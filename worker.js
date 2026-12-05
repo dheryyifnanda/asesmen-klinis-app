@@ -490,7 +490,7 @@ async function handleListSubmittedClients(request, env) {
           clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
           completedSessions: completedSessions.filter(key => sessions.includes(key)),
           sessions,
-          latestSession: sessions[sessions.length-1],
+          latestSession: (completedSessions.filter(key => sessions.includes(key)).slice(-1)[0] || sessions[sessions.length-1]),
           latestSubmissionAt: sessions.map(key => submissions[key].savedAt || "").sort().pop() || "",
           updatedAt: record.updatedAt || ""
         });
