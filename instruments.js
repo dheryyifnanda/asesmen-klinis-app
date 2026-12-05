@@ -32,18 +32,8 @@ const INSTRUMENTS = {
     ],
     score: function (answers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
-      var level = "Regulasi Emosi Cukup Adaptif";
+      var level = "Skor total deskriptif; tidak ada cut-off klinis universal";
       var severity = "normal";
-      if (total >= 56) {
-        level = "Disregulasi Emosi Tinggi (Prioritas Stabilisasi)";
-        severity = "severe";
-      } else if (total >= 40) {
-        level = "Kesulitan Regulasi Emosi Sedang";
-        severity = "moderate";
-      } else if (total >= 28) {
-        level = "Kesulitan Regulasi Ringan";
-        severity = "mild";
-      }
       return { total: total, display: total + " / 80", level: level, severity: severity };
     }
   },
@@ -153,13 +143,10 @@ const INSTRUMENTS = {
       var dMetCount = dSlice.filter(function (v) { return v >= 2; }).length;
       var eMetCount = eSlice.filter(function (v) { return v >= 2; }).length;
 
-      var level = "Di Bawah Cut-off Klinis";
+      var level = "Di bawah cut-off skrining yang sering digunakan";
       var severity = "normal";
       if (total >= 31) {
-        level = "Indikasi Klinis PTSD (Cut-off 31-33)";
-        severity = "severe";
-      } else if (total >= 20) {
-        level = "Gejala Sub-klinis Stres Pasca-Trauma";
+        level = "Mencapai cut-off skrining yang sering digunakan (31–33); perlu evaluasi klinis";
         severity = "moderate";
       }
 
@@ -203,10 +190,8 @@ const INSTRUMENTS = {
     ],
     score: function (answers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
-      var level = "Tidak Terpapar (0)";
+      var level = "Jumlah pengalaman adversitas masa kanak-kanak (deskriptif)";
       var severity = "normal";
-      if (total >= 4) { level = "Paparan Kumulatif Tinggi (>=4)"; severity = "severe"; }
-      else if (total >= 1) { level = "Risiko Sedang (1-3)"; severity = "moderate"; }
       return { total: total, display: total + " / 10", level: level, severity: severity };
     }
   },
@@ -246,13 +231,8 @@ const INSTRUMENTS = {
       var controlIbu = sumIbu([7, 8, 9]);
       var controlAyah = sumAyah([7, 8, 9]);
 
-      var highNegative = rejectIbu >= 6 || rejectAyah >= 6 || controlIbu >= 6 || controlAyah >= 6 || warmthIbu <= 4 || warmthAyah <= 4;
-      var modNegative = rejectIbu >= 4 || rejectAyah >= 4 || controlIbu >= 4 || controlAyah >= 4;
-
-      var level = "Pola Asuh Cukup Suportif";
+      var level = "Profil deskriptif persepsi pengasuhan; bukan skala normatif";
       var severity = "normal";
-      if (highNegative) { level = "Indikasi Penolakan / Kontrol Tinggi"; severity = "severe"; }
-      else if (modNegative) { level = "Dinamika Pengasuhan Perlu Eksplorasi"; severity = "moderate"; }
 
       return {
         warmthIbu: warmthIbu,
@@ -295,11 +275,8 @@ const INSTRUMENTS = {
     ],
     score: function (answers, contextAnswers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
-      var level = "Tidak Ada / Minimal";
+      var level = "Frekuensi pengalaman perundungan (skrining eksploratif; tanpa cut-off tervalidasi)";
       var severity = "normal";
-      if (total >= 8) { level = "Viktimisasi Perundungan Berat"; severity = "severe"; }
-      else if (total >= 3) { level = "Riwayat Perundungan Signifikan"; severity = "moderate"; }
-      else if (total >= 1) { level = "Paparan Perundungan Ringan"; severity = "mild"; }
 
       return { total: total, contextAnswers: contextAnswers || [], display: total + " / 15", level: level, severity: severity };
     }
@@ -339,11 +316,8 @@ const INSTRUMENTS = {
       var anxAvg = Number((anxIdx.reduce(function (s, i) { return s + (answers[i] || 1); }, 0) / 6).toFixed(2));
       var avoAvg = Number((avoIdx.reduce(function (s, i) { return s + (answers[i] || 1); }, 0) / 6).toFixed(2));
 
-      var style = "Secure (Aman)";
+      var style = "Dimensi kecemasan dan penghindaran dilaporkan secara kontinu; bukan klasifikasi gaya kelekatan";
       var severity = "normal";
-      if (anxAvg >= 4.0 && avoAvg >= 4.0) { style = "Fearful-Avoidant (Cemas & Menghindar)"; severity = "severe"; }
-      else if (anxAvg >= 4.0) { style = "Anxious-Preoccupied (Kelekatan Cemas)"; severity = "moderate"; }
-      else if (avoAvg >= 4.0) { style = "Dismissive-Avoidant (Kelekatan Menghindar)"; severity = "moderate"; }
 
       return {
         anxAvg: anxAvg,
@@ -378,10 +352,9 @@ const INSTRUMENTS = {
     score: function (answers) {
       var raw = answers.reduce(function (a, b) { return a + b; }, 0);
       var pct = raw * 4;
-      var level = "Baik";
+      var level = "Kesejahteraan relatif baik";
       var severity = "normal";
-      if (pct <= 28) { level = "Sangat Rendah (Indikasi Depresi Klinis)"; severity = "severe"; }
-      else if (pct < 50) { level = "Rendah (Perlu Skrining Lanjutan)"; severity = "moderate"; }
+      if (pct < 50) { level = "Kesejahteraan rendah (perlu penilaian lanjutan; bukan diagnosis)"; severity = "moderate"; }
       return { raw: raw, total: pct, display: pct + "% (" + raw + "/25)", level: level, severity: severity };
     }
   },
