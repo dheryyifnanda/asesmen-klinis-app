@@ -1268,6 +1268,8 @@ function generateAPAClinicalNote(scores, alerts, recs) {
   var demoParts = [];
   if (m.ageGender) demoParts.push(m.ageGender);
   if (m.eduJob) demoParts.push(m.eduJob);
+  if (m.identity && m.identity.address) demoParts.push("Alamat: " + m.identity.address);
+  if (m.identity && m.identity.whatsapp) demoParts.push("WhatsApp: " + m.identity.whatsapp);
   var demoText = demoParts.length ? " (" + demoParts.join(", ") + ")" : "";
 
   var lines = [];
@@ -1338,8 +1340,14 @@ function renderClinicianReport() {
   var sessLabel = SESSION_CONFIG[state.meta.activeSessionKey] ? SESSION_CONFIG[state.meta.activeSessionKey].label : "-";
   var doneList = state.meta.normalizedClientName ? (state.completedByClient[state.meta.normalizedClientName] || []) : [];
 
+  var identity = state.meta.identity || {};
+  var identitySummary = identity.birthDate
+    ? " • Usia: " + (identity.age || "-") + " • Jenis kelamin: " + (identity.gender || "-") +
+      " • Pendidikan: " + (identity.education || "-") + " • Pekerjaan: " + (identity.occupation || "-") +
+      " • Alamat: " + (identity.address || "-") + " • WhatsApp: " + (identity.whatsapp || "Tidak diisi")
+    : "";
   el("clinician-client-status").textContent =
-    "ID: " + state.clientId + " - Klien: " + clientLabel + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
+    "ID: " + state.clientId + " - Klien: " + clientLabel + identitySummary + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
   el("report-client-title").textContent = clientLabel;
   el("report-meta").textContent = "ID Klien: " + state.clientId + " - Sesi: " + sessLabel + " - Waktu: " + state.lastComputed.timestamp;
 
