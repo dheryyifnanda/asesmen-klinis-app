@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check app.js
           node --check instruments.js
+          node --check sw.js
           node --input-type=module --check < worker.js
 
       - name: Check DOM references, API routes, and local assets
@@ -35,6 +36,7 @@ jobs:
           const html = readFileSync("index.html", "utf8");
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
+          const serviceWorker = readFileSync("sw.js", "utf8");
 
           const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
           const refs = [...app.matchAll(/\bel\(["']([^"']+)["']\)/g)].map((m) => m[1]);
@@ -52,7 +54,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session"];
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -80,5 +82,11 @@ jobs:
             throw new Error("Counselor header interactions or default login route are incomplete.");
           }
 
-          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, and the counselor header.");
+          const notificationIds = ["btn-enable-counselor-notifications", "counselor-notification-status", "counselor-notification-list"];
+          const missingNotificationIds = notificationIds.filter((id) => !ids.has(id));
+          if (missingNotificationIds.length) throw new Error("Notification UI elements missing: " + missingNotificationIds.join(", "));
+          if (!app.includes("enableCounselorPushNotifications") || !app.includes("pushManager.subscribe") || !serviceWorker.includes("addEventListener(\"push\"")) {
+            throw new Error("Push notification subscription or service worker handler is missing.");
+          }
+          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, counselor header, and mobile push notifications.");
           NODE
