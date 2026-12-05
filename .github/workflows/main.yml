@@ -121,6 +121,12 @@ jobs:
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
+          if (!worker.includes("async function callGeminiClinicalModel") ||
+              !worker.includes("env.GEMINI_API_KEY") ||
+              !worker.includes("gemini-2.5-flash:generateContent") ||
+              worker.includes("env.AI.run(")) {
+            throw new Error("Gemini API integration is missing, misconfigured, or still falling back to Workers AI.");
+          }
           const wrangler = readFileSync("wrangler.toml", "utf8");
           if (!app.includes("/api/client-access/claim") ||
               !app.includes("X-Client-Device-ID") ||
