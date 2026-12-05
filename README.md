@@ -36,3 +36,11 @@ Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6
    - Membuat/mengatur ID Klien, menyalin tautan klien, atau mengirim tautan via WhatsApp.
    - Mengizinkan klien lanjut ke **Sesi 1**, **Sesi 2**, atau **Sesi 3** melalui `/api/allow-session`.
    - Meninjau rekap skor, peringatan risiko klinis, mengedit draf **Catatan Observasi Klinis (Format APA)**, dan mencetak/menyimpan PDF.
+
+
+## Keamanan Akses Klien
+- Endpoint `/api/client-session` mewajibkan token berbagi klien yang valid atau token konselor. ID klien saja tidak memberikan akses.
+- Tautan dibangkitkan dari dashboard konselor setelah login. Token acak 256-bit disimpan sebagai hash di KV dan ditempatkan pada URL fragment (`#access=...`) agar tidak ikut dikirim pada permintaan HTTP atau header Referer.
+- Membuat tautan baru untuk klien yang sama akan mengganti token sebelumnya. Tautan lama tidak berlaku; buat dan bagikan ulang tautan dari dashboard konselor.
+- Pengiriman jawaban hanya diterima untuk sesi yang sedang diizinkan oleh konselor. Percobaan login dibatasi per kombinasi alamat IP dan nama pengguna.
+- Data KV lama tidak dihapus atau di-reset saat pembaruan ini. Tautan lama tanpa token perlu dibuat ulang dari dashboard konselor.
