@@ -179,7 +179,9 @@ function getClientShareUrl() {
   try {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
-    u.searchParams.set("session", "sesi1");
+    var authorizedSession = state.serverRecord && ["sesi1", "sesi2", "sesi3"].includes(state.serverRecord.allowedSession)
+      ? state.serverRecord.allowedSession : (state.meta.activeSessionKey || "sesi1");
+    u.searchParams.set("session", authorizedSession);
     u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
     return u.toString();
   } catch (e) {
@@ -848,7 +850,9 @@ function renderSessionCards() {
 }
 
 async function handleSelectSession(sessionKey) {
-  sessionKey = "sesi1";
+  var serverAllowedSession = state.serverRecord && state.serverRecord.allowedSession;
+  if (["sesi1", "sesi2", "sesi3"].includes(serverAllowedSession)) sessionKey = serverAllowedSession;
+  if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey)) sessionKey = "sesi1";
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
@@ -926,6 +930,8 @@ async function handleSelectSession(sessionKey) {
   el("consent-error").classList.add("hidden");
   resetConsentSignature();
   showView("consent");
+  var signatureCanvas = el("consent-signature-pad");
+  if (signatureCanvas && signatureCanvas._resizeSignaturePad) signatureCanvas._resizeSignaturePad();
 }
 
 function currentClientSubmission() {
@@ -1132,7 +1138,8 @@ function updateClientCompletionScreen() {
   var norm = state.meta.normalizedClientName || normalizeName(state.meta.clientName);
   var completed = norm ? (state.completedByClient[norm] || []) : [];
   var message = el("completion-message");
-  if (message) message.textContent = "Jawaban Kuesioner Sesi 1 Anda telah berhasil dikirim. Terima kasih atas kesediaan dan partisipasi Anda. Silakan tutup halaman ini.";
+  var completedSession = SESSION_CONFIG[state.meta.activeSessionKey] ? SESSION_CONFIG[state.meta.activeSessionKey].label : "Sesi";
+  if (message) message.textContent = "Jawaban Kuesioner " + completedSession + " Anda telah berhasil dikirim. Terima kasih atas kesediaan dan partisipasi Anda. Silakan tutup halaman ini.";
 }
 
 function computeScores() {
