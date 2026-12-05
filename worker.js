@@ -1211,12 +1211,12 @@ async function handleCreateTelecounselingInvitation(request, env) {
     status: "active", meetingId: "", codeExpiresAt: endsAtMs + 15 * 60 * 1000
   };
   try {
-    const meetingResponse = await realtimeKitRequest(env, "/meetings", "POST", { title: "Sesi konseling individual" });
+    const meetingResponse = await realtimeKitRequest(env, "/meetings", "POST", { title: "Sesi konseling individual", record_on_start: false, live_stream_on_start: false, persist_chat: false, transcribe_on_end: false, summarize_on_end: false });
     const meetingId = meetingResponse.data && meetingResponse.data.id || meetingResponse.result && meetingResponse.result.id;
     if (!meetingId) throw new Error("REALTIMEKIT_MEETING_ID_MISSING");
     invitation.meetingId = meetingId;
     await env.ASESMEN_KV.put("telecounseling:invitation:" + invitationId, JSON.stringify(invitation), { expirationTtl: 60 * 60 * 24 * 31 });
-    const otpResult = await callClientAccessLock(invitationId, env, { type: "otp_issue", codeHash: await sha256Hex(accessCode), expiresAt: invitation.codeExpiresAt });
+    const otpResult = await callClientAccessLock(invitationId, env, { type: "otp_issue", codeHash: await sha256Hex(String(env.TOKEN_SECRET || "") + ":" + invitationId + ":" + accessCode), expiresAt: invitation.codeExpiresAt });
     if (!otpResult || !otpResult.ok) throw new Error("TELECOUNSELING_OTP_SETUP_FAILED");
     await appendClinicalAudit(env, clientId, actor, "create_telecounseling_invitation", ["telecounseling_schedule"]);
     return jsonResponse({
@@ -1229,7 +1229,7 @@ async function handleCreateTelecounselingInvitation(request, env) {
   } catch (error) {
     console.error("Telecounseling invitation creation failed", String(error && error.message || "ERROR"));
     if (invitation.meetingId) {
-      try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "DELETE"); } catch (_) {}
+      try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" }); } catch (_) {}
     }
     await env.ASESMEN_KV.delete("telecounseling:invitation:" + invitationId);
     return jsonResponse({ ok: false, message: "Undangan telekonseling belum dapat dibuat. Periksa konfigurasi RealtimeKit dan coba lagi." }, 502);
@@ -1318,7 +1318,7 @@ async function handleTelecounselingClientJoin(request, env) {
   const window = telecounselingWindow(invitation);
   if (!window.ok) return jsonResponse({ ok: false, message: "Sesi belum dibuka atau sudah berakhir." }, 403);
   const claimId = crypto.randomUUID();
-  const claim = await callClientAccessLock(invitationId, env, { type: "otp_claim", codeHash: await sha256Hex(code), claimId, now: Date.now() });
+  const claim = await callClientAccessLock(invitationId, env, { type: "otp_claim", codeHash: await sha256Hex(String(env.TOKEN_SECRET || "") + ":" + invitationId + ":" + code), claimId, now: Date.now() });
   if (!claim || !claim.ok) {
     const message = claim && claim.reason === "attempts" ? "Terlalu banyak percobaan. Hubungi konselor untuk menerbitkan kode baru." :
       claim && claim.reason === "processing" ? "Permintaan sedang diproses. Tunggu sebentar lalu coba kembali." :
