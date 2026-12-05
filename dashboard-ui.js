@@ -28,26 +28,60 @@
     const style = document.createElement("style");
     style.id = "dashboard-section-layout-style";
     style.textContent = `
-      #clinician-report-panel { gap:1.25rem; padding-bottom:1.5rem; }
-      .dashboard-section-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.55rem; padding:.55rem; background:#F1F5F9; border:1px solid #E2E8F0; border-radius:1rem; }
-      .dashboard-section-tab { display:flex; align-items:center; justify-content:center; gap:.45rem; min-height:2.8rem; padding:.65rem .75rem; border-radius:.75rem; color:#475569; font-size:.78rem; font-weight:700; transition:all .18s ease; }
-      .dashboard-section-tab:hover { background:#fff; color:#142B4A; }
-      .dashboard-section-tab[aria-selected="true"] { background:#142B4A; color:#fff; box-shadow:0 4px 10px rgba(20,43,74,.12); }
+      #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
+      #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
+      .dashboard-workspace-hero { position:relative; overflow:hidden; isolation:isolate; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.35rem 1.5rem; border-radius:1.25rem; color:#fff; background:linear-gradient(115deg,#102641 0%,#183d5b 58%,#087f7b 100%); box-shadow:0 16px 34px rgba(20,43,74,.15); }
+      .dashboard-workspace-hero:after { content:""; position:absolute; z-index:-1; width:15rem; height:15rem; right:-4rem; top:-8rem; border:1px solid rgba(255,255,255,.16); border-radius:50%; box-shadow:0 0 0 2rem rgba(255,255,255,.035),0 0 0 4rem rgba(255,255,255,.025); }
+      .dashboard-workspace-kicker { color:#9ce7df; font-size:.66rem; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+      .dashboard-workspace-title { margin-top:.3rem; color:#fff; font-size:clamp(1.15rem,2.5vw,1.55rem); line-height:1.2; font-weight:800; letter-spacing:-.025em; }
+      .dashboard-workspace-copy { margin-top:.4rem; max-width:38rem; color:#d5e4ee; font-size:.78rem; line-height:1.55; }
+      .dashboard-workspace-mark { display:grid; flex:0 0 auto; width:3.15rem; height:3.15rem; place-items:center; border:1px solid rgba(255,255,255,.25); border-radius:1rem; background:rgba(255,255,255,.1); color:#c8f5ef; font-size:1.45rem; }
+      .dashboard-section-nav { position:sticky; top:4.5rem; z-index:20; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; padding:.45rem; background:rgba(255,255,255,.94); border:1px solid #e2eaf0; border-radius:1rem; box-shadow:0 6px 20px rgba(20,43,74,.07); backdrop-filter:blur(14px); }
+      .dashboard-section-tab { display:flex; align-items:center; justify-content:center; gap:.5rem; min-width:0; min-height:3rem; padding:.7rem .8rem; border:1px solid transparent; border-radius:.72rem; color:#526579; font-size:.78rem; font-weight:750; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
+      .dashboard-section-tab > span:first-child { display:grid; width:1.55rem; height:1.55rem; flex:0 0 auto; place-items:center; border-radius:.5rem; background:#edf3f7; color:#35516b; font-size:.95rem; }
+      .dashboard-section-tab:hover { background:#f4f8fa; color:#142b4a; }
+      .dashboard-section-tab[aria-selected="true"] { border-color:#173d59; background:#142b4a; color:#fff; box-shadow:0 5px 12px rgba(20,43,74,.17); }
+      .dashboard-section-tab[aria-selected="true"] > span:first-child { background:rgba(255,255,255,.14); color:#a8eee5; }
+      .dashboard-section-tab:focus-visible { outline:3px solid rgba(15,159,154,.32); outline-offset:2px; }
       .dashboard-section-panel { display:none; min-width:0; }
-      .dashboard-section-panel.is-active { display:block; animation:dashboardFadeIn .18s ease-out; }
+      .dashboard-section-panel.is-active { display:block; animation:dashboardFadeIn .2s ease-out; }
       .dashboard-section-panel > * + * { margin-top:1rem; }
       .dashboard-section-panel > .glass-panel, .dashboard-section-panel > section { min-width:0; }
-      @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(4px)} to {opacity:1;transform:translateY(0)} }
+      #clinician-report-panel .dashboard-section-panel .glass-panel { border:1px solid #e2eaf0; border-radius:1.15rem; box-shadow:0 8px 24px rgba(20,43,74,.055); }
+      #clients-results-panel { background:#fff; }
+      #clients-results-panel h3 { font-size:1rem; letter-spacing:-.015em; }
+      #clients-results-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; }
+      #clients-results-list button { position:relative; min-height:5.25rem; padding:1rem 2.5rem 1rem 1rem; border:1px solid #e1e9ef; border-radius:.9rem; background:linear-gradient(145deg,#fff,#f8fbfc); transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
+      #clients-results-list button:after { content:"›"; position:absolute; right:1rem; top:50%; transform:translateY(-50%); color:#0f918b; font-size:1.5rem; }
+      #clients-results-list button:hover { transform:translateY(-2px); border-color:#8bd2cb; box-shadow:0 8px 18px rgba(15,120,116,.08); }
+      #client-result-detail { margin-top:1.1rem; padding-top:1.25rem; }
+      #client-result-detail > section { border-color:#e3ebf0; border-radius:.9rem; }
+      #client-result-detail pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.72rem; }
+      #client-result-detail button { min-height:2.9rem; box-shadow:0 6px 14px rgba(20,43,74,.12); }
+      #clinician-report-panel input:not([type=checkbox]):not([type=radio]), #clinician-report-panel select, #clinician-report-panel textarea { border-radius:.75rem; }
+      #clinician-report-panel button { transition:filter .15s ease,transform .15s ease,box-shadow .15s ease; }
+      #clinician-report-panel button:active { transform:translateY(1px); }
+      @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
       @media(max-width:640px) {
-        .dashboard-section-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
-        .dashboard-section-tab { justify-content:flex-start; font-size:.75rem; }
+        #clinician-report-panel { gap:1rem; padding-inline:0; }
+        .dashboard-workspace-hero { padding:1.1rem 1rem; border-radius:1rem; }
+        .dashboard-workspace-mark { width:2.65rem; height:2.65rem; border-radius:.85rem; }
+        .dashboard-section-nav { position:sticky; top:3.7rem; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.35rem; border-radius:.9rem; }
+        .dashboard-section-tab { justify-content:flex-start; min-height:2.8rem; padding:.55rem .6rem; font-size:.73rem; }
+        #clients-results-list { grid-template-columns:1fr; }
+        #clients-results-panel { padding:1rem; }
       }
+      @media(prefers-reduced-motion:reduce) { .dashboard-section-panel.is-active, .dashboard-section-tab, #clients-results-list button { animation:none; transition:none; } }
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
 
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
     nav.setAttribute("aria-label","Bagian dashboard konselor");
+
+    const hero = document.createElement("header");
+    hero.className = "dashboard-workspace-hero no-print";
+    hero.innerHTML = '<div><p class="dashboard-workspace-kicker">Ruang kerja profesional</p><h1 class="dashboard-workspace-title">Dashboard Konselor</h1><p class="dashboard-workspace-copy">Kelola akses sesi, tinjau hasil asesmen, dan lanjutkan dokumentasi klinis dalam satu ruang kerja yang terstruktur.</p></div><div class="dashboard-workspace-mark" aria-hidden="true">✦</div>';
 
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
@@ -83,7 +117,7 @@
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     content.querySelector("#dashboard-section-documentation").appendChild(resultsPanel);
 
-    main.replaceChildren(nav,content);
+    main.replaceChildren(hero,nav,content);
     panel.dataset.sectioned="true";
 
     async function loadSubmittedClients() {
