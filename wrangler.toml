@@ -10,3 +10,6 @@ id = "cef3a59013354006af1b046b2bb51047"
 directory = "."
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+
+[ai]
+binding = "AI"
