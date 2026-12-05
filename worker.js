@@ -9,6 +9,7 @@ export default {
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
+    if (url.pathname === "/api/clients" && request.method === "GET") return handleListSubmittedClients(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
@@ -467,6 +468,38 @@ async function handleClaimClientAccess(request, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Verifikasi perangkat gagal. Silakan coba kembali atau hubungi konselor." }, 503);
   }
+}
+
+async function handleListSubmittedClients(request, env) {
+  if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clients = [];
+  let cursor;
+  do {
+    const page = await env.ASESMEN_KV.list({ prefix: "client:", limit: 1000, cursor });
+    for (const item of page.keys || []) {
+      const raw = await env.ASESMEN_KV.get(item.name);
+      if (!raw) continue;
+      try {
+        const record = JSON.parse(raw);
+        const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+        const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+        const sessions = ["sesi1","sesi2","sesi3"].filter(key => submissions[key] && submissions[key].answers);
+        if (!sessions.length) continue;
+        clients.push({
+          clientId: record.clientId || item.name.slice(7),
+          clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
+          completedSessions: completedSessions.filter(key => sessions.includes(key)),
+          sessions,
+          latestSession: sessions[sessions.length-1],
+          latestSubmissionAt: sessions.map(key => submissions[key].savedAt || "").sort().pop() || "",
+          updatedAt: record.updatedAt || ""
+        });
+      } catch (_) {}
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  clients.sort((a,b) => String(b.latestSubmissionAt).localeCompare(String(a.latestSubmissionAt)));
+  return jsonResponse({ ok: true, clients });
 }
 
 async function handleGetClientSession(request, url, env) {
