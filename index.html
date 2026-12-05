@@ -835,55 +835,7 @@
         </div>
         </section>
       </div>
-  <nav id="counselor-bottom-nav" class="no-print hidden" aria-label="Navigasi dashboard konselor">
-    <button type="button" data-dashboard-target="ai-clinical-panel" aria-current="page">Ringkasan</button>
-    <button type="button" data-dashboard-target="clinician-session-access">Klien &amp; Sesi</button>
-    <button type="button" data-dashboard-target="clinician-documentation">Hasil Asesmen</button>
-    <button type="button" data-dashboard-target="adult-record-panel">Rekam Klinis</button>
-  </nav>
-  <script>
-    (function () {
-      var nav = document.getElementById("counselor-bottom-nav");
-      if (!nav) return;
-      var buttons = Array.prototype.slice.call(nav.querySelectorAll("[data-dashboard-target]"));
-      var viewIds = ["dashboard-summary-view", "clinician-session-access", "clinician-documentation", "adult-record-panel"];
-      function setActive(button) {
-        buttons.forEach(function (item) {
-          if (item === button) item.setAttribute("aria-current", "page");
-          else item.removeAttribute("aria-current");
-        });
-      }
-      function showView(targetId, button) {
-        viewIds.forEach(function (id) {
-          var view = document.getElementById(id);
-          if (!view) return;
-          view.classList.toggle("hidden", id !== targetId);
-        });
-        var selected = document.getElementById(targetId);
-        if (selected) {
-          selected.classList.remove("hidden");
-          selected.scrollIntoView({ behavior: "auto", block: "start" });
-          setActive(button);
-        }
-      }
-      buttons.forEach(function (button) {
-        button.addEventListener("click", function () {
-          showView(button.getAttribute("data-dashboard-target"), button);
-        });
-      });
-      showView("dashboard-summary-view", buttons[0]);
-      var reportPanel = document.getElementById("clinician-report-panel");
-      function updateVisibility() {
-        var active = reportPanel && !reportPanel.classList.contains("hidden");
-        nav.classList.toggle("hidden", !active);
-        document.body.classList.toggle("counselor-dashboard-active", !!active);
-      }
-      if (reportPanel && window.MutationObserver) {
-        new MutationObserver(updateVisibility).observe(reportPanel, { attributes: true, attributeFilter: ["class"] });
-      }
-      updateVisibility();
-    })();
-  </script>
+
       </div>
     </section>
 
