@@ -403,9 +403,6 @@ async function handleCreateClientShare(request, env) {
 async function handleGetClientSession(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "clientId tidak valid." }, 400);
-  if (!await authorizeClientRequest(request, clientId, env)) {
-    return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
-  }
   const accessRole = await authorizeClientRequest(request, clientId, env);
   if (!accessRole) return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -432,7 +429,8 @@ async function handleSaveClientProgress(request, env, ctx) {
     return jsonResponse({ ok: false, message: "Data sesi tidak valid." }, 400);
   }
   if (clientName.length > 160) return jsonResponse({ ok: false, message: "Nama klien terlalu panjang." }, 400);
-  if (!await authorizeClientRequest(request, clientId, env)) {
+  const accessRole = await authorizeClientRequest(request, clientId, env);
+  if (!accessRole) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
 
@@ -484,6 +482,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       clientName: record.clientName || "Klien",
       sessionKey
     }));
+  }
+  if (accessRole !== "counselor") {
+    const safeRecord = Object.assign({}, record);
+    delete safeRecord.submissions;
+    return jsonResponse({ ok: true, record: safeRecord });
   }
   return jsonResponse({ ok: true, record });
 }
