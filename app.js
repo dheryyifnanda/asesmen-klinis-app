@@ -1081,30 +1081,21 @@ function generateInterventions(scores) {
   if (scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1) {
     alerts.push({
       type: "critical",
-      title: "PERINGATAN RISIKO KRITIS (PHQ-9 Item 9 >= 1)",
-      detail: "Prioritaskan asesmen risiko bunuh diri mendalam, penyusunan Safety Plan, dan dukungan/rujukan darurat."
+      title: "TINDAK LANJUT KESELAMATAN (PHQ-9 Item 9 positif)",
+      detail: "Lakukan penilaian langsung dan segera mengenai pikiran/niat/rencana, akses sarana, faktor protektif, serta kebutuhan perlindungan. Respons item ini tidak menetapkan tingkat risiko dengan sendirinya; tentukan safety plan atau rujukan berdasarkan asesmen klinis."
     });
   }
 
   var highPcl = scores["PCL-5"] && scores["PCL-5"].total >= 31;
-  var modPcl = scores["PCL-5"] && scores["PCL-5"].total >= 20;
   // Non-standardized measures (ACES, DERS-16, bullying, parenting and ECR-12)
   // are descriptive/exploratory only; their local cutoffs must not drive clinical
   // severity labels or automated treatment recommendations.
-  var highAce = false;
-  var modAce = false;
-  var highBully = false;
-  var highParentNeg = false;
-  var highDers = false;
-
   var severeDistress =
-    highDers ||
     (scores["DASS-21"] && scores["DASS-21"].severity === "severe") ||
     (scores["PHQ-9"] && scores["PHQ-9"].severity === "severe") ||
     (scores["GAD-7"] && scores["GAD-7"].severity === "severe");
 
   var moderateDistress =
-    (scores["DERS-16"] && scores["DERS-16"].severity === "moderate") ||
     (scores["DASS-21"] && scores["DASS-21"].severity === "moderate") ||
     (scores["PHQ-9"] && scores["PHQ-9"].severity === "moderate") ||
     (scores["GAD-7"] && scores["GAD-7"].severity === "moderate");
@@ -1112,8 +1103,8 @@ function generateInterventions(scores) {
   if (highPcl) {
     alerts.push({
       type: "warning",
-      title: "PERHATIAN KLINIS: REGULASI EMOSI / TRAUMA / RIWAYAT MASA LALU",
-      detail: "Terdeteksi indikasi disregulasi emosi, gejala stres pasca-trauma, atau paparan pengalaman buruk masa lalu. Utamakan stabilisasi dan regulasi emosi sebelum eksplorasi mendalam."
+      title: "TINJAUAN LANJUT PCL-5",
+      detail: "Skor mencapai cut-off skrining yang sering digunakan. Lakukan wawancara dan evaluasi diagnostik yang sesuai; skor PCL-5 sendiri tidak menetapkan diagnosis PTSD."
     });
   }
 
@@ -1122,20 +1113,20 @@ function generateInterventions(scores) {
       phase: "Prioritas 1 - Fase Stabilisasi & Regulasi Emosi",
       focus: "Memperkuat kapasitas regulasi emosi dan keamanan afektif klien.",
       actions: [
-        "Psikoedukasi respons emosi/trauma secara normalisasi dan suportif.",
-        "Latihan grounding sensorik, pernapasan teratur, dan pemetaan pemicu (triggers).",
-        "Penyusunan rencana koping dan pengamanan (safety plan) harian."
+        "Klarifikasi gejala, kebutuhan, sumber daya, dan faktor protektif melalui wawancara.",
+        "Tawarkan keterampilan coping/grounding sebagai pilihan suportif sesuai kebutuhan dan persetujuan klien.",
+        "Susun safety plan hanya bila asesmen risiko individual menunjukkan kebutuhan."
       ]
     });
   }
 
   if (highPcl) {
     recs.push({
-      phase: "Prioritas 2 - Intervensi Berfokus Trauma (Setelah Stabil)",
-      focus: "Pemrosesan memori dan keyakinan terkait trauma secara bertahap setelah regulasi emosi cukup stabil.",
+      phase: "Evaluasi Klinis Lanjutan terkait Trauma",
+      focus: "Menentukan apakah gejala, durasi, dampak fungsi, dan kriteria diagnostik memerlukan pemeriksaan lebih lanjut.",
       actions: [
-        "Pertimbangkan pendekatan Trauma-Focused CBT atau intervensi pemrosesan trauma sesuai kompetensi klinis.",
-        "Evaluasi perkembangan klaster intrusi, penghindaran, kognisi/mood, dan hiperarousal."
+        "Lengkapi wawancara klinis, riwayat trauma, dampak pada fungsi, faktor protektif, dan diagnosis banding.",
+        "Diskusikan pilihan intervensi berbasis bukti hanya setelah kebutuhan, kesiapan, preferensi klien, dan kompetensi klinisi dinilai."
       ]
     });
   }
@@ -1146,18 +1137,17 @@ function generateInterventions(scores) {
     moderateDistress
   ) {
     recs.push({
-      phase: "Intervensi Gejala Afektif, Kecemasan & Regulasi",
-      focus: "Menangani kelelahan emosional, kecemasan, dan hambatan aktivitas harian.",
+      phase: "Pertimbangan Evaluasi Gejala Afektif dan Kecemasan",
+      focus: "Skor skrining berada pada rentang yang perlu ditindaklanjuti; konfirmasi gejala, durasi, gangguan fungsi, dan konteks sebelum menetapkan rencana.",
       actions: [
-        "Behavioral Activation bertahap untuk penurunan minat/energi atau suasana hati tertekan.",
-        "Cognitive Restructuring (CBT) atau Acceptance & Commitment Therapy (ACT) untuk kecemasan/ruminasi."
+        "Lengkapi wawancara klinis dan evaluasi kebutuhan/diagnosis banding.",
+        "Pilih intervensi berbasis bukti bersama klien setelah formulasi kasus dan preferensi klien dipertimbangkan."
       ]
     });
   }
 
   if (scores["ACES"] || scores["LEC-5"] || scores["BULLYING"] || scores["POLA-ASUH"] || scores["ECR-12"]) {
     // Exploration is offered as a clinical question, not a risk classification.
-    recs.push({
     recs.push({
       phase: "Eksplorasi Pola Kelekatan, Pola Asuh & Relasi",
       focus: "Mengaitkan pengalaman masa kecil, pola asuh orang tua/perundungan, dan pola kelekatan dalam relasi saat ini.",
