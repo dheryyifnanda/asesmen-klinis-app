@@ -695,7 +695,7 @@ async function handleAiClinicalAssistant(request, env) {
     ];
     let generated;
     try {
-      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages: adultPrompt, max_tokens: 1800, temperature: 0.1 });
+      const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages: adultPrompt, max_tokens: 1800, temperature: 0.1 });
       generated = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
       generated = generated.replace(/^`{3}(?:json)?\s*/i, "").replace(/\s*`{3}$/i, "").trim();
     } catch (error) {
@@ -781,7 +781,7 @@ async function handleAiClinicalAssistant(request, env) {
   let output = "";
   let provider = "Cloudflare Workers AI";
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages, max_tokens: 2200, temperature: 0.2 });
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages, max_tokens: 2200, temperature: 0.2 });
     output = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
     if (!output.trim()) throw new Error("Workers AI returned an empty response");
   } catch (primaryError) {
