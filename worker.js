@@ -817,9 +817,9 @@ async function handleAiClinicalAssistant(request, env) {
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  const sessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
-  const storageKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
+  const requestedSessionKey = String(body.requestedSessionKey || "sesi1");
+  if (!["sesi1","sesi2","sesi3"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
   if (body.action === "load") {
     let rawDraft = await env.ASESMEN_KV.get(storageKey);
     if (!rawDraft) {
@@ -827,7 +827,7 @@ async function handleAiClinicalAssistant(request, env) {
       if (legacyRaw) {
         try {
           const legacyDraft = JSON.parse(legacyRaw);
-          if (!legacyDraft.sessionKey || legacyDraft.sessionKey === sessionKey) rawDraft = legacyRaw;
+          if (!legacyDraft.requestedSessionKey || legacyDraft.requestedSessionKey === requestedSessionKey) rawDraft = legacyRaw;
         } catch (_) {}
       }
     }
