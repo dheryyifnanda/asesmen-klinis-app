@@ -1,98 +1,104 @@
-// instruments.js - Bank Soal & Norma Psikometri Klinis Lengkap
+// instruments.js - Bank Soal & Norma Psikometri Klinis Lengkap (3 Sesi)
 const INSTRUMENTS = {
-  "DASS-21": {
-    id: "DASS-21",
-    shortName: "DASS-21",
-    title: "Kondisi Emosional Satu Minggu Terakhir (DASS-21)",
-    clientInstruction: "Bacalah setiap pernyataan dan pilih angka 0, 1, 2, atau 3 yang paling menggambarkan kondisi Anda selama satu minggu terakhir.",
+  "DERS-16": {
+    id: "DERS-16",
+    shortName: "DERS-16",
+    title: "Kesulitan Regulasi Emosi (DERS-16)",
+    clientInstruction: "Seberapa sering pernyataan-pernyataan berikut berlaku bagi Anda saat Anda merasa kesal, sedih, atau tertekan?",
     scale: [
-      { value: 0, label: "Tidak sesuai / Tidak pernah" },
-      { value: 1, label: "Kadang-kadang" },
-      { value: 2, label: "Lumayan sering" },
-      { value: 3, label: "Sangat sering / Hampir selalu" }
+      { value: 1, label: "Hampir tidak pernah (0–10%)" },
+      { value: 2, label: "Kadang-kadang (11–35%)" },
+      { value: 3, label: "Sekitar separuh waktu (36–65%)" },
+      { value: 4, label: "Sebagian besar waktu (66–90%)" },
+      { value: 5, label: "Hampir selalu (91–100%)" }
     ],
     items: [
-      "Saya merasa sulit untuk menenangkan diri.",
-      "Saya menyadari mulut saya terasa kering.",
-      "Saya sama sekali tidak dapat merasakan perasaan positif (seperti senang atau gembira).",
-      "Saya mengalami kesulitan bernapas (misalnya napas terasa sangat cepat atau sesak tanpa melakukan aktivitas fisik berat).",
-      "Saya merasa sulit untuk berinisiatif melakukan sesuatu.",
-      "Saya cenderung bereaksi berlebihan terhadap suatu situasi.",
-      "Saya merasa gemetar (misalnya pada tangan).",
-      "Saya merasa telah menghabiskan banyak energi karena merasa cemas atau gelisah.",
-      "Saya mengkhawatirkan situasi di mana saya mungkin menjadi panik dan mempermalukan diri sendiri.",
-      "Saya merasa tidak memiliki hal yang dapat diharapkan di masa depan.",
-      "Saya mendapati diri saya menjadi gelisah.",
-      "Saya merasa sulit untuk bersantai atau rileks.",
-      "Saya merasa sedih dan murung.",
-      "Saya tidak dapat memaklumi hal apa pun yang menghalangi saya untuk menyelesaikan apa yang sedang saya lakukan.",
-      "Saya merasa hampir panik.",
-      "Saya tidak mampu merasa antusias terhadap hal apa pun.",
-      "Saya merasa diri saya tidak berharga sebagai seorang manusia.",
-      "Saya merasa bahwa saya agak mudah tersinggung.",
-      "Saya menyadari kerja jantung saya meskipun tidak sedang beraktivitas fisik (misalnya detak jantung meningkat atau berdebar-debar).",
-      "Saya merasa takut tanpa alasan yang jelas.",
-      "Saya merasa hidup ini tidak berarti."
-    ],
-    score: (answers) => {
-      const dIdx = [2, 4, 9, 12, 15, 16, 20];
-      const aIdx = [1, 3, 6, 8, 14, 18, 19];
-      const sIdx = [0, 5, 7, 10, 11, 13, 17];
-
-      const rawDep = dIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
-      const rawAnx = aIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
-      const rawStr = sIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
-
-      const dep = rawDep * 2;
-      const anx = rawAnx * 2;
-      const str = rawStr * 2;
-
-      const catDep = dep >= 28 ? "Sangat Berat" : dep >= 21 ? "Berat" : dep >= 14 ? "Sedang" : dep >= 10 ? "Ringan" : "Normal";
-      const catAnx = anx >= 20 ? "Sangat Berat" : anx >= 15 ? "Berat" : anx >= 10 ? "Sedang" : anx >= 8 ? "Ringan" : "Normal";
-      const catStr = str >= 34 ? "Sangat Berat" : str >= 26 ? "Berat" : str >= 19 ? "Sedang" : str >= 15 ? "Ringan" : "Normal";
-
-      let severity = "normal";
-      if (dep >= 21 || anx >= 15 || str >= 26) severity = "severe";
-      else if (dep >= 14 || anx >= 10 || str >= 19) severity = "moderate";
-      else if (dep >= 10 || anx >= 8 || str >= 15) severity = "mild";
-
-      return {
-        rawDep, rawAnx, rawStr, dep, anx, str, catDep, catAnx, catStr,
-        display: `Depresi: ${dep} (${catDep}) | Cemas: ${anx} (${catAnx}) | Stres: ${str} (${catStr})`,
-        level: `D:${catDep} • A:${catAnx} • S:${catStr}`,
-        severity
-      };
-    }
-  },
-
-  "ACES": {
-    id: "ACES",
-    shortName: "ACEs",
-    title: "Pengalaman Masa Kecil & Lingkungan Keluarga (ACES)",
-    clientInstruction: "Pertanyaan berikut berkaitan dengan pengalaman Anda sebelum berusia 18 tahun. Pilih Ya (1) atau Tidak (0) sesuai pengalaman yang benar-benar terjadi.",
-    scale: [
-      { value: 0, label: "Tidak" },
-      { value: 1, label: "Ya" }
-    ],
-    items: [
-      "Apakah orang tua atau orang dewasa lain di rumah Anda sering atau sangat sering memaki, menghina, merendahkan, mempermalukan Anda, atau bersikap sedemikian rupa sehingga Anda takut akan disakiti secara fisik?",
-      "Apakah orang tua atau orang dewasa lain di rumah Anda sering atau sangat sering mendorong, mencengkeram, menampar, melempari Anda sesuatu, atau memukul Anda begitu keras hingga meninggalkan bekas luka atau cedera?",
-      "Apakah orang dewasa atau seseorang yang berusia minimal 5 tahun lebih tua dari Anda pernah menyentuh, meraba-raba Anda, menyuruh Anda menyentuh tubuhnya secara seksual, atau mencoba/melakukan hubungan seksual dalam bentuk apa pun dengan Anda?",
-      "Apakah Anda sering atau sangat sering merasa bahwa tidak ada seorang pun di keluarga Anda yang mencintai Anda, menganggap Anda penting/istimewa, atau anggota keluarga Anda tidak saling peduli, tidak dekat satu sama lain, dan tidak saling mendukung?",
-      "Apakah Anda sering atau sangat sering merasa bahwa Anda tidak memiliki cukup makanan, harus memakai pakaian kotor, tidak ada yang melindungi Anda, atau orang tua Anda terlalu mabuk/terpengaruh zat sehingga tidak mampu merawat atau membawa Anda ke dokter saat membutuhkannya?",
-      "Apakah orang tua kandung Anda pernah berpisah atau bercerai?",
-      "Apakah ibu atau ibu tiri Anda sering atau sangat sering didorong, dicengkeram, ditampar, dilempari benda, ditendang, digigit, dipukul dengan kepalan tangan/benda keras, dipukul berulang kali selama beberapa menit, atau diancam dengan senjata tajam/senjata api?",
-      "Apakah Anda pernah tinggal serumah dengan seseorang yang merupakan peminum alkohol berat atau pengguna narkoba/zat terlarang?",
-      "Apakah ada anggota rumah tangga Anda yang mengalami depresi, gangguan jiwa, atau pernah mencoba bunuh diri?",
-      "Apakah ada anggota rumah tangga Anda yang pernah masuk penjara?"
+      "Saya kesulitan memahami perasaan saya sendiri.",
+      "Saya merasa bingung tentang apa yang sebenarnya saya rasakan.",
+      "Ketika saya merasa kesal, saya kesulitan menyelesaikan pekerjaan.",
+      "Ketika saya merasa kesal, saya menjadi tidak terkendali.",
+      "Ketika saya merasa kesal, saya yakin akan tetap merasa seperti itu untuk waktu yang lama.",
+      "Ketika saya merasa kesal, saya yakin pada akhirnya akan merasa sangat tertekan.",
+      "Ketika saya merasa kesal, saya kesulitan berfokus pada hal lain.",
+      "Ketika saya merasa kesal, saya merasa kehilangan kendali.",
+      "Ketika saya merasa kesal, saya merasa malu pada diri sendiri karena merasakan hal tersebut.",
+      "Ketika saya merasa kesal, saya merasa diri saya lemah.",
+      "Ketika saya merasa kesal, saya kesulitan mengendalikan perilaku saya.",
+      "Ketika saya merasa kesal, saya yakin tidak ada yang dapat saya lakukan untuk membuat diri merasa lebih baik.",
+      "Ketika saya merasa kesal, saya menjadi kesal pada diri sendiri karena merasa seperti itu.",
+      "Ketika saya merasa kesal, saya mulai merasa sangat buruk tentang diri sendiri.",
+      "Ketika saya merasa kesal, saya kesulitan memikirkan hal lain.",
+      "Ketika saya merasa kesal, emosi saya terasa sangat meluap dan menguasai diri saya."
     ],
     score: (answers) => {
       const total = answers.reduce((a, b) => a + b, 0);
-      let level = "Tidak Terpapar (0)";
+      let level = "Regulasi Emosi Cukup Adaptif";
       let severity = "normal";
-      if (total >= 4) { level = "Paparan Kumulatif Tinggi (≥4)"; severity = "severe"; }
-      else if (total >= 1) { level = "Risiko Sedang (1–3)"; severity = "moderate"; }
-      return { total, display: `${total} / 10`, level, severity };
+      if (total >= 56) {
+        level = "Disregulasi Emosi Tinggi (Prioritas Stabilisasi)";
+        severity = "severe";
+      } else if (total >= 40) {
+        level = "Kesulitan Regulasi Emosi Sedang";
+        severity = "moderate";
+      } else if (total >= 28) {
+        level = "Kesulitan Regulasi Ringan";
+        severity = "mild";
+      }
+      return { total, display: `${total} / 80`, level, severity };
+    }
+  },
+
+  "LEC-5": {
+    id: "LEC-5",
+    shortName: "LEC-5",
+    title: "Daftar Peristiwa Hidup Menekan (LEC-5)",
+    clientInstruction: "Berikut adalah daftar peristiwa berat atau traumatis yang terkadang dialami orang. Pilih tingkat paparan yang paling sesuai dengan pengalaman hidup Anda.",
+    scale: [
+      { value: 0, label: "Tidak berlaku bagi saya" },
+      { value: 1, label: "Tidak yakin" },
+      { value: 2, label: "Tahu dari cerita orang lain" },
+      { value: 3, label: "Bagian dari pekerjaan saya" },
+      { value: 4, label: "Menyaksikannya langsung" },
+      { value: 5, label: "Mengalaminya sendiri secara langsung" }
+    ],
+    items: [
+      "Bencana alam (misalnya banjir, gempa bumi, badai)",
+      "Kebakaran atau ledakan",
+      "Kecelakaan transportasi serius (mobil, motor, kapal, pesawat)",
+      "Kecelakaan serius di tempat kerja, rumah, atau saat aktivitas rekreasi",
+      "Paparan zat beracun (bahan kimia berbahaya, radiasi)",
+      "Serangan fisik (diserang, dipukul, ditampar, dihajar)",
+      "Serangan dengan senjata (ditembak, ditusuk, diancam pisau/senjata)",
+      "Kekerasan seksual (pemerkosaan, percobaan pemerkosaan, dipaksa melakukan tindakan seksual)",
+      "Pengalaman seksual lain yang tidak diinginkan atau tidak nyaman",
+      "Pertempuran atau berada di zona perang/konflik bersenjata",
+      "Penawanan (diculik, disandera, ditahan secara paksa)",
+      "Penyakit atau cedera yang mengancam nyawa",
+      "Penderitaan manusia yang berat",
+      "Kematian mendadak akibat kekerasan (pembunuhan, bunuh diri orang dekat)",
+      "Kematian mendadak akibat kecelakaan pada orang terdekat",
+      "Cedera serius, bahaya, atau kematian yang Anda sebabkan pada orang lain",
+      "Peristiwa atau pengalaman lain yang sangat menekan/traumatis"
+    ],
+    score: (answers) => {
+      const directCount = answers.filter((v) => v === 5).length;
+      const witnessCount = answers.filter((v) => v === 4).length;
+      let level = "Tidak Ada Paparan Langsung";
+      let severity = "normal";
+      if (directCount >= 2 || (directCount >= 1 && witnessCount >= 1)) {
+        level = `Paparan Trauma Multipel (${directCount} dialami, ${witnessCount} disaksikan)`;
+        severity = "severe";
+      } else if (directCount === 1 || witnessCount >= 1) {
+        level = "Teridentifikasi Paparan Peristiwa Traumatis";
+        severity = "moderate";
+      }
+      return {
+        directCount,
+        witnessCount,
+        display: `Dialami langsung: ${directCount} | Disaksikan: ${witnessCount}`,
+        level,
+        severity
+      };
     }
   },
 
@@ -174,6 +180,37 @@ const INSTRUMENTS = {
     }
   },
 
+  "ACES": {
+    id: "ACES",
+    shortName: "ACEs",
+    title: "Pengalaman Masa Kecil & Lingkungan Keluarga (ACES)",
+    clientInstruction: "Pertanyaan berikut berkaitan dengan pengalaman Anda sebelum berusia 18 tahun. Pilih Ya (1) atau Tidak (0) sesuai pengalaman yang benar-benar terjadi.",
+    scale: [
+      { value: 0, label: "Tidak" },
+      { value: 1, label: "Ya" }
+    ],
+    items: [
+      "Apakah orang tua atau orang dewasa lain di rumah Anda sering atau sangat sering memaki, menghina, merendahkan, mempermalukan Anda, atau bersikap sedemikian rupa sehingga Anda takut akan disakiti secara fisik?",
+      "Apakah orang tua atau orang dewasa lain di rumah Anda sering atau sangat sering mendorong, mencengkeram, menampar, melempari Anda sesuatu, atau memukul Anda begitu keras hingga meninggalkan bekas luka atau cedera?",
+      "Apakah orang dewasa atau seseorang yang berusia minimal 5 tahun lebih tua dari Anda pernah menyentuh, meraba-raba Anda, menyuruh Anda menyentuh tubuhnya secara seksual, atau mencoba/melakukan hubungan seksual dalam bentuk apa pun dengan Anda?",
+      "Apakah Anda sering atau sangat sering merasa bahwa tidak ada seorang pun di keluarga Anda yang mencintai Anda, menganggap Anda penting/istimewa, atau anggota keluarga Anda tidak saling peduli, tidak dekat satu sama lain, dan tidak saling mendukung?",
+      "Apakah Anda sering atau sangat sering merasa bahwa Anda tidak memiliki cukup makanan, harus memakai pakaian kotor, tidak ada yang melindungi Anda, atau orang tua Anda terlalu mabuk/terpengaruh zat sehingga tidak mampu merawat atau membawa Anda ke dokter saat membutuhkannya?",
+      "Apakah orang tua kandung Anda pernah berpisah atau bercerai?",
+      "Apakah ibu atau ibu tiri Anda sering atau sangat sering didorong, dicengkeram, ditampar, dilempari benda, ditendang, digigit, dipukul dengan kepalan tangan/benda keras, dipukul berulang kali selama beberapa menit, atau diancam dengan senjata tajam/senjata api?",
+      "Apakah Anda pernah tinggal serumah dengan seseorang yang merupakan peminum alkohol berat atau pengguna narkoba/zat terlarang?",
+      "Apakah ada anggota rumah tangga Anda yang mengalami depresi, gangguan jiwa, atau pernah mencoba bunuh diri?",
+      "Apakah ada anggota rumah tangga Anda yang pernah masuk penjara?"
+    ],
+    score: (answers) => {
+      const total = answers.reduce((a, b) => a + b, 0);
+      let level = "Tidak Terpapar (0)";
+      let severity = "normal";
+      if (total >= 4) { level = "Paparan Kumulatif Tinggi (≥4)"; severity = "severe"; }
+      else if (total >= 1) { level = "Risiko Sedang (1–3)"; severity = "moderate"; }
+      return { total, display: `${total} / 10`, level, severity };
+    }
+  },
+
   "POLA-ASUH": {
     id: "POLA-ASUH",
     shortName: "Pola Asuh (Ibu & Ayah)",
@@ -199,7 +236,6 @@ const INSTRUMENTS = {
       "Bersikap sangat cemas atau melarang saya mencoba hal-hal baru karena takut terjadi sesuatu yang buruk."
     ],
     score: (answers) => {
-      // answers adalah array of { ibu: 0..3, ayah: 0..3 }
       const sumIbu = (idxs) => idxs.reduce((s, i) => s + ((answers[i] && answers[i].ibu) || 0), 0);
       const sumAyah = (idxs) => idxs.reduce((s, i) => s + ((answers[i] && answers[i].ayah) || 0), 0);
 
@@ -262,11 +298,55 @@ const INSTRUMENTS = {
       else if (total >= 3) { level = "Riwayat Perundungan Signifikan"; severity = "moderate"; }
       else if (total >= 1) { level = "Paparan Perundungan Ringan"; severity = "mild"; }
 
+      return { total, contextAnswers, display: `${total} / 15`, level, severity };
+    }
+  },
+
+  "ECR-12": {
+    id: "ECR-12",
+    shortName: "ECR-12 (Kelekatan)",
+    title: "Pola Kelekatan dalam Relasi Dekat (ECR-12)",
+    clientInstruction: "Pernyataan berikut berkaitan dengan cara Anda merasakan dan bersikap dalam hubungan dekat (pasangan/orang terdekat). Pilih angka 1 sampai 7.",
+    scale: [
+      { value: 1, label: "Sangat Tidak Setuju" },
+      { value: 2, label: "Tidak Setuju" },
+      { value: 3, label: "Agak Tidak Setuju" },
+      { value: 4, label: "Netral" },
+      { value: 5, label: "Agak Setuju" },
+      { value: 6, label: "Setuju" },
+      { value: 7, label: "Sangat Setuju" }
+    ],
+    items: [
+      "Saya khawatir pasangan/orang terdekat saya tidak benar-benar peduli pada saya sebesar saya peduli padanya.",
+      "Saya merasa tidak nyaman membuka diri sepenuhnya kepada pasangan/orang terdekat.",
+      "Saya sering khawatir pasangan/orang terdekat saya akan meninggalkan saya.",
+      "Saya lebih memilih tidak terlalu dekat secara emosional dengan pasangan/orang terdekat.",
+      "Saya membutuhkan banyak kepastian bahwa saya benar-benar dicintai atau dihargai.",
+      "Saya merasa sulit mengandalkan orang lain dalam hubungan dekat.",
+      "Saya takut jika pasangan/orang terdekat mengenal saya yang sebenarnya, ia tidak akan menyukai saya.",
+      "Saya merasa gugup ketika orang lain menjadi terlalu dekat secara emosional dengan saya.",
+      "Saya sering merasa kesal karena tidak mendapatkan perhatian dan kasih sayang yang cukup.",
+      "Saya lebih suka menyimpan perasaan terdalam saya untuk diri sendiri.",
+      "Keinginan saya untuk selalu sangat dekat terkadang membuat orang lain menjauh.",
+      "Saya berusaha menghindari ketergantungan emosional pada pasangan/orang terdekat."
+    ],
+    score: (answers) => {
+      const anxIdx = [0, 2, 4, 6, 8, 10];
+      const avoIdx = [1, 3, 5, 7, 9, 11];
+      const anxAvg = +(anxIdx.reduce((s, i) => s + (answers[i] || 1), 0) / 6).toFixed(2);
+      const avoAvg = +(avoIdx.reduce((s, i) => s + (answers[i] || 1), 0) / 6).toFixed(2);
+
+      let style = "Secure (Aman)";
+      let severity = "normal";
+      if (anxAvg >= 4.0 && avoAvg >= 4.0) { style = "Fearful-Avoidant (Cemas & Menghindar)"; severity = "severe"; }
+      else if (anxAvg >= 4.0) { style = "Anxious-Preoccupied (Kelekatan Cemas)"; severity = "moderate"; }
+      else if (avoAvg >= 4.0) { style = "Dismissive-Avoidant (Kelekatan Menghindar)"; severity = "moderate"; }
+
       return {
-        total,
-        contextAnswers,
-        display: `${total} / 15`,
-        level,
+        anxAvg,
+        avoAvg,
+        display: `Anxiety: ${anxAvg}/7 | Avoidance: ${avoAvg}/7`,
+        level: style,
         severity
       };
     }
@@ -366,6 +446,71 @@ const INSTRUMENTS = {
       else if (total >= 10) { level = "Kecemasan Sedang (Cut-off Klinis)"; severity = "moderate"; }
       else if (total >= 5) { level = "Kecemasan Ringan"; severity = "mild"; }
       return { total, display: `${total} / 21`, level, severity };
+    }
+  },
+
+  "DASS-21": {
+    id: "DASS-21",
+    shortName: "DASS-21",
+    title: "Kondisi Emosional Satu Minggu Terakhir (DASS-21)",
+    clientInstruction: "Bacalah setiap pernyataan dan pilih angka 0, 1, 2, atau 3 yang paling menggambarkan kondisi Anda selama satu minggu terakhir.",
+    scale: [
+      { value: 0, label: "Tidak sesuai / Tidak pernah" },
+      { value: 1, label: "Kadang-kadang" },
+      { value: 2, label: "Lumayan sering" },
+      { value: 3, label: "Sangat sering / Hampir selalu" }
+    ],
+    items: [
+      "Saya merasa sulit untuk menenangkan diri.",
+      "Saya menyadari mulut saya terasa kering.",
+      "Saya sama sekali tidak dapat merasakan perasaan positif (seperti senang atau gembira).",
+      "Saya mengalami kesulitan bernapas (misalnya napas terasa sangat cepat atau sesak tanpa melakukan aktivitas fisik berat).",
+      "Saya merasa sulit untuk berinisiatif melakukan sesuatu.",
+      "Saya cenderung bereaksi berlebihan terhadap suatu situasi.",
+      "Saya merasa gemetar (misalnya pada tangan).",
+      "Saya merasa telah menghabiskan banyak energi karena merasa cemas atau gelisah.",
+      "Saya mengkhawatirkan situasi di mana saya mungkin menjadi panik dan mempermalukan diri sendiri.",
+      "Saya merasa tidak memiliki hal yang dapat diharapkan di masa depan.",
+      "Saya mendapati diri saya menjadi gelisah.",
+      "Saya merasa sulit untuk bersantai atau rileks.",
+      "Saya merasa sedih dan murung.",
+      "Saya tidak dapat memaklumi hal apa pun yang menghalangi saya untuk menyelesaikan apa yang sedang saya lakukan.",
+      "Saya merasa hampir panik.",
+      "Saya tidak mampu merasa antusias terhadap hal apa pun.",
+      "Saya merasa diri saya tidak berharga sebagai seorang manusia.",
+      "Saya merasa bahwa saya agak mudah tersinggung.",
+      "Saya menyadari kerja jantung saya meskipun tidak sedang beraktivitas fisik (misalnya detak jantung meningkat atau berdebar-debar).",
+      "Saya merasa takut tanpa alasan yang jelas.",
+      "Saya merasa hidup ini tidak berarti."
+    ],
+    score: (answers) => {
+      const dIdx = [2, 4, 9, 12, 15, 16, 20];
+      const aIdx = [1, 3, 6, 8, 14, 18, 19];
+      const sIdx = [0, 5, 7, 10, 11, 13, 17];
+
+      const rawDep = dIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
+      const rawAnx = aIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
+      const rawStr = sIdx.reduce((sum, i) => sum + (answers[i] || 0), 0);
+
+      const dep = rawDep * 2;
+      const anx = rawAnx * 2;
+      const str = rawStr * 2;
+
+      const catDep = dep >= 28 ? "Sangat Berat" : dep >= 21 ? "Berat" : dep >= 14 ? "Sedang" : dep >= 10 ? "Ringan" : "Normal";
+      const catAnx = anx >= 20 ? "Sangat Berat" : anx >= 15 ? "Berat" : anx >= 10 ? "Sedang" : anx >= 8 ? "Ringan" : "Normal";
+      const catStr = str >= 34 ? "Sangat Berat" : str >= 26 ? "Berat" : str >= 19 ? "Sedang" : str >= 15 ? "Ringan" : "Normal";
+
+      let severity = "normal";
+      if (dep >= 21 || anx >= 15 || str >= 26) severity = "severe";
+      else if (dep >= 14 || anx >= 10 || str >= 19) severity = "moderate";
+      else if (dep >= 10 || anx >= 8 || str >= 15) severity = "mild";
+
+      return {
+        rawDep, rawAnx, rawStr, dep, anx, str, catDep, catAnx, catStr,
+        display: `Depresi: ${dep} (${catDep}) | Cemas: ${anx} (${catAnx}) | Stres: ${str} (${catStr})`,
+        level: `D:${catDep} • A:${catAnx} • S:${catStr}`,
+        severity
+      };
     }
   }
 };
