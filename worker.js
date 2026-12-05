@@ -15,7 +15,7 @@ export default {
       return handleAllowSession(request, env);
     }
 
-    // Jika memakai Workers Assets, teruskan permintaan file statis ke env.ASSETS
+    // Melayani aset statis frontend (index.html, app.js, instruments.js) melalui Workers Assets
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
@@ -49,27 +49,31 @@ async function createToken(payloadObj, secret) {
 async function verifyToken(token, secret) {
   if (!token || !token.includes(".")) return null;
   const [b64Payload, b64Sig] = token.split(".");
-  const rawPayload = Uint8Array.from(atob(b64Payload), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret || "dev-secret-change-me"),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
-  const sigBytes = Uint8Array.from(atob(b64Sig), (c) => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify("HMAC", key, sigBytes, rawPayload);
-  if (!valid) return null;
-  const parsed = JSON.parse(new TextDecoder().decode(rawPayload));
-  if (parsed.exp && Date.now() > parsed.exp) return null;
-  return parsed;
+  try {
+    const rawPayload = Uint8Array.from(atob(b64Payload), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret || "dev-secret-change-me"),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = Uint8Array.from(atob(b64Sig), (c) => c.charCodeAt(0));
+    const valid = await crypto.subtle.verify("HMAC", key, sigBytes, rawPayload);
+    if (!valid) return null;
+    const parsed = JSON.parse(new TextDecoder().decode(rawPayload));
+    if (parsed.exp && Date.now() > parsed.exp) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
 }
 
 async function handleLogin(request, env) {
   const body = await request.json().catch(() => ({}));
   const password = String(body.password || "");
   if (!env.COUNSELOR_PASSWORD || password !== env.COUNSELOR_PASSWORD) {
-    return jsonResponse({ ok: false, message: "Password konselor tidak valid." }, 401);
+    return jsonResponse({ ok: false, message: "Password/PIN konselor tidak valid." }, 401);
   }
   const token = await createToken(
     { role: "counselor", exp: Date.now() + 1000 * 60 * 60 * 12 },
@@ -114,8 +118,15 @@ async function handleSaveClientProgress(request, env) {
   const record = raw ? JSON.parse(raw) : defaultClientRecord(clientId);
 
   if (clientName) {
-    if (record.lockedByName && record.clientName && record.clientName.toLowerCase() !== clientName.toLowerCase()) {
-      return jsonResponse({ ok: false, message: "Nama klien tidak sesuai dengan sesi yang terkunci." }, 403);
+    if (
+      record.lockedByName &&
+      record.clientName &&
+      record.clientName.toLowerCase() !== clientName.toLowerCase()
+    ) {
+      return jsonResponse(
+        { ok: false, message: "Nama klien tidak sesuai dengan sesi yang sudah terkunci." },
+        403
+      );
     }
     record.clientName = clientName;
     record.lockedByName = true;
@@ -123,9 +134,7 @@ async function handleSaveClientProgress(request, env) {
 
   if (completed && !record.completedSessions.includes(sessionKey)) {
     record.completedSessions.push(sessionKey);
-    if (sessionKey === "sesi1") record.allowedSession = "none";
-    if (sessionKey === "sesi2") record.allowedSession = "none";
-    if (sessionKey === "sesi3") record.allowedSession = "none";
+    record.allowedSession = "none";
   }
 
   if (body.submission) {
@@ -151,7 +160,10 @@ async function handleAllowSession(request, env) {
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   const verified = await verifyToken(token, env.TOKEN_SECRET);
   if (!verified || verified.role !== "counselor") {
-    return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
+    return jsonResponse(
+      { ok: false, message: "Sesi login konselor tidak valid atau telah kedaluwarsa." },
+      401
+    );
   }
 
   const body = await request.json().catch(() => ({}));
