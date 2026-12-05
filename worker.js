@@ -10,6 +10,8 @@ export default {
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
+    if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
+    if (url.pathname === "/api/clinical-documentation" && request.method === "POST") return handleSaveClinicalDocumentation(request, env);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
 
     if (env.ASSETS) {
@@ -534,6 +536,52 @@ async function handleSaveClientProgress(request, env, ctx) {
     return jsonResponse({ ok: true, record: safeRecord });
   }
   return jsonResponse({ ok: true, record });
+}
+
+const CLINICAL_DOCUMENTATION_FIELDS = {
+  referral: 3000, background: 5000, interview: 8000, observation: 8000,
+  informants: 5000, functioning: 5000, riskAssessment: 6000, safetyPlan: 6000,
+  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000
+};
+
+async function handleGetClinicalDocumentation(request, url, env) {
+  if (!await authenticateCounselor(request, env)) {
+    return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  }
+  const clientId = (url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const raw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+  if (!raw) return jsonResponse({ ok: true, documentation: { clientId, riskStatus: "belum", updatedAt: null } });
+  try {
+    return jsonResponse({ ok: true, documentation: JSON.parse(raw) });
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Dokumentasi klinis tidak dapat dibaca." }, 500);
+  }
+}
+
+async function handleSaveClinicalDocumentation(request, env) {
+  if (!await authenticateCounselor(request, env)) {
+    return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  }
+  const parsed = await readJson(request, 90000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const input = body.documentation && typeof body.documentation === "object" && !Array.isArray(body.documentation)
+    ? body.documentation : {};
+  const allowedRisk = ["belum", "tidak-teridentifikasi", "perlu-pendalaman", "ada-kekhawatiran", "rujukan-darurat"];
+  const riskStatus = allowedRisk.includes(input.riskStatus) ? input.riskStatus : "belum";
+  const documentation = { clientId, riskStatus, updatedAt: new Date().toISOString() };
+  for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
+    const value = input[field] == null ? "" : String(input[field]);
+    if (value.length > maxLength) {
+      return jsonResponse({ ok: false, message: "Kolom " + field + " melebihi batas karakter." }, 400);
+    }
+    documentation[field] = value;
+  }
+  await env.ASESMEN_KV.put("clinical-documentation:" + clientId, JSON.stringify(documentation));
+  return jsonResponse({ ok: true, documentation });
 }
 
 async function handleAllowSession(request, env) {
