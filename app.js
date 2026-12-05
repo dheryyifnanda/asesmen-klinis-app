@@ -1237,6 +1237,8 @@ function generateAPAClinicalNote(scores, alerts, recs) {
 }
 
 function severityBadgeClass(sev) {
+  if (sev === "descriptive") return "bg-slate-100 text-slate-700 border-slate-200";
+  if (sev === "screen-positive") return "bg-amber-100 text-amber-800 border-amber-200";
   if (sev === "severe") return "bg-red-100 text-red-800 border-red-200";
   if (sev === "moderate") return "bg-amber-100 text-amber-800 border-amber-200";
   if (sev === "mild") return "bg-cornflower-light text-cornflower-deep border-cornflower-soft";
