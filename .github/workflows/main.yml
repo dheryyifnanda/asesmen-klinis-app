@@ -54,7 +54,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation"];
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -103,6 +103,9 @@ jobs:
             "clinical-protective-factors",
             "clinical-formulation",
             "clinical-limitations",
+            "clinical-client-age", "clinical-consent-status", "clinical-guardian-name",
+            "clinical-guardian-relationship", "clinical-guardian-consent", "clinical-child-assent",
+            "clinical-consent-notes", "clinical-audit-list",
             "btn-save-clinical-documentation"
           ];
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
@@ -114,7 +117,10 @@ jobs:
           if (!html.includes("bukan alat diagnosis otomatis") || !app.includes("consent-2026-12-05-v1")) {
             throw new Error("Informed consent disclosure or consent version capture is missing.");
           }
-          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, counselor header, and mobile push notifications.");
+          if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
+            throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
+          }
+          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, consent documentation, and clinical audit trail.");
           NODE
 
   deploy:
