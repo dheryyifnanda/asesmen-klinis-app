@@ -371,7 +371,7 @@ function updateCounselorHeader() {
 
   var initialsNode = el("counselor-profile-avatar");
   if (initialsNode) {
-    var initials = name.split(/[\\s.]+/).filter(Boolean).slice(0, 2)
+    var initials = name.split(/[ .]+/).filter(Boolean).slice(0, 2)
       .map(function (part) { return part.charAt(0); }).join("").toUpperCase();
     initialsNode.textContent = initials || "K";
     initialsNode.setAttribute("aria-label", "Avatar konselor " + name);
