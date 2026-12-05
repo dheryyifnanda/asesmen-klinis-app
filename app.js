@@ -79,6 +79,22 @@ function saveClientShareToken(token) {
   } catch (e) {}
 }
 
+function getClientDeviceId(clientId) {
+  try {
+    var key = "asesmen_device_" + clientId;
+    var existing = localStorage.getItem(key) || "";
+    if (/^[A-Za-z0-9_-]{40,80}$/.test(existing)) return existing;
+    if (!window.crypto || !window.crypto.getRandomValues) return "";
+    var bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    var binary = "";
+    bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+    var created = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    localStorage.setItem(key, created);
+    return created;
+  } catch (e) { return ""; }
+}
+
 function getSavedCounselorToken() {
   try {
     return sessionStorage.getItem("asesmen_counselor_token") || "";
@@ -101,6 +117,7 @@ const initialClientId = getInitialClientId();
 const state = {
   clientId: initialClientId,
   clientShareToken: getInitialClientShareToken(initialClientId),
+  clientDeviceId: getClientDeviceId(initialClientId),
   clientAccessReady: false,
   counselorToken: getSavedCounselorToken(),
   meta: {
@@ -242,8 +259,30 @@ function applyServerRecordToState(record) {
 async function syncClientSessionFromServer() {
   if (!state.clientId) return;
   try {
+    if (!state.counselorToken) {
+      if (!state.clientShareToken || !state.clientDeviceId) {
+        throw new Error("Link asesmen tidak valid. Buka tautan terbaru dari konselor pada perangkat yang diizinkan.");
+      }
+      var claimRes = await fetch("/api/client-access/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Client-Share-Token": state.clientShareToken },
+        body: JSON.stringify({ clientId: state.clientId, deviceId: state.clientDeviceId })
+      });
+      var claimData = await claimRes.json().catch(function () { return {}; });
+      if (!claimRes.ok || !claimData.ok) {
+        state.clientAccessReady = false;
+        var claimError = el("portal-error");
+        if (claimError) {
+          claimError.textContent = claimData.message || "Link asesmen tidak dapat digunakan pada perangkat ini.";
+          claimError.classList.remove("hidden");
+        }
+        renderSessionCards();
+        return;
+      }
+    }
     var headers = { Accept: "application/json" };
     if (state.clientShareToken) headers["X-Client-Share-Token"] = state.clientShareToken;
+    if (state.clientDeviceId) headers["X-Client-Device-ID"] = state.clientDeviceId;
     if (state.counselorToken) headers.Authorization = "Bearer " + state.counselorToken;
     var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(state.clientId), {
       method: "GET",
@@ -294,6 +333,7 @@ async function pushClientProgressToServer(payload) {
       headers: Object.assign(
         { "Content-Type": "application/json" },
         state.clientShareToken ? { "X-Client-Share-Token": state.clientShareToken } : {},
+        state.clientDeviceId ? { "X-Client-Device-ID": state.clientDeviceId } : {},
         state.counselorToken ? { Authorization: "Bearer " + state.counselorToken } : {}
       ),
       body: JSON.stringify({
@@ -326,6 +366,20 @@ async function ensureClientShareToken() {
   });
   var data = await res.json().catch(function () { return {}; });
   if (!res.ok || !data.ok || !data.token) throw new Error(data.message || "Gagal membuat token akses klien.");
+  saveClientShareToken(data.token);
+  updateShareLinkUI();
+  return data.token;
+}
+
+async function reissueClientShareToken() {
+  if (!state.counselorToken) throw new Error("Hanya konselor yang login yang dapat menerbitkan ulang link.");
+  var res = await fetch("/api/client-share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+    body: JSON.stringify({ clientId: state.clientId, action: "reissue" })
+  });
+  var data = await res.json().catch(function () { return {}; });
+  if (!res.ok || !data.ok || !data.token) throw new Error(data.message || "Gagal menerbitkan ulang link asesmen.");
   saveClientShareToken(data.token);
   updateShareLinkUI();
   return data.token;
@@ -1623,6 +1677,7 @@ function initApp() {
       var val = e.target.value.trim();
       if (val) {
         state.clientId = val;
+        state.clientDeviceId = getClientDeviceId(val);
         state.clientAccessReady = false;
         saveClientIdToStorage(val);
         saveClientShareToken("");
@@ -1636,6 +1691,7 @@ function initApp() {
     el("btn-new-client-id").addEventListener("click", function () {
       var freshId = generateClientId();
       state.clientId = freshId;
+      state.clientDeviceId = getClientDeviceId(freshId);
       state.clientAccessReady = false;
       saveClientIdToStorage(freshId);
       saveClientShareToken("");
@@ -1665,6 +1721,18 @@ function initApp() {
         setTimeout(function () { el("btn-copy-client-link").textContent = "Salin Link Klien"; }, 1600);
       } catch (e) {
         alert(e.message || "Gagal membuat atau menyalin tautan klien.");
+      }
+    });
+  }
+
+  if (el("btn-reissue-client-link")) {
+    el("btn-reissue-client-link").addEventListener("click", async function () {
+      if (!window.confirm("Terbitkan link baru? Link lama akan langsung tidak berlaku dan akses perangkat lama akan dicabut.")) return;
+      try {
+        await reissueClientShareToken();
+        alert("Link baru berhasil diterbitkan. Berlaku 7 hari sejak diterbitkan dan hanya dapat diklaim pada perangkat pertama yang membukanya.");
+      } catch (err) {
+        alert(err.message || "Gagal menerbitkan ulang link.");
       }
     });
   }
