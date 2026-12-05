@@ -222,13 +222,23 @@ async function syncClientSessionFromServer() {
     });
     if (!res.ok) {
       state.clientAccessReady = false;
-      if (res.status === 401 && !state.clientShareToken && !state.counselorToken) {
+      if (res.status === 401 && state.counselorToken) {
+        state.counselorToken = "";
+        state.clinicianUnlocked = false;
+        setSavedCounselorToken("");
+        var authBox = el("clinician-auth-box");
+        var reportPanel = el("clinician-report-panel");
+        if (authBox) authBox.classList.remove("hidden");
+        if (reportPanel) reportPanel.classList.add("hidden");
+      }
+      if (res.status === 401) {
         var errorBox = el("portal-error");
         if (errorBox) {
-          errorBox.textContent = "Akses belum terverifikasi. Gunakan tautan khusus dari konselor yang memuat token akses.";
+          errorBox.textContent = "Akses belum terverifikasi atau tautan telah diganti. Gunakan tautan terbaru dari konselor.";
           errorBox.classList.remove("hidden");
         }
       }
+      renderSessionCards();
       return;
     }
     var data = await res.json();
@@ -376,7 +386,7 @@ function renderSessionCards() {
   ["sesi1", "sesi2", "sesi3"].forEach(function (key) {
     var cfg = SESSION_CONFIG[key];
     var isCompleted = doneList.indexOf(key) !== -1;
-    var isAllowed = isSessionAllowedForClient(key, currentNorm) && !isCompleted;
+    var isAllowed = state.clientAccessReady && isSessionAllowedForClient(key, currentNorm) && !isCompleted;
 
     var statusLabel = "Terkunci";
     var statusClass = "bg-white/60 text-slate-500 border-slate-200/80";
@@ -1032,7 +1042,7 @@ function initApp() {
         el("btn-copy-client-link").textContent = "Link Tersalin";
         setTimeout(function () { el("btn-copy-client-link").textContent = "Salin Link Klien"; }, 1600);
       } catch (e) {
-        alert("Link klien: " + shareUrl);
+        alert(e.message || "Gagal membuat atau menyalin tautan klien.");
       }
     });
   }
