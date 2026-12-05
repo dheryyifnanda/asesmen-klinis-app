@@ -16,9 +16,14 @@ const SESSION_CONFIG = {
   sesi3: {
     key: "sesi3",
     label: "Sesi 3",
-    title: "Kondisi Terkini",
+    title: "Kondisi Emosional & Kesejahteraan",
     subtitle: "WHO-5, PHQ-9, GAD-7 & DASS-21",
     instruments: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21"]
+  },
+  sesi4: {
+    key: "sesi4", label: "Sesi 4", title: "Kondisi Terkini",
+    subtitle: "Check-in psikologis eksploratif (25 butir)",
+    instruments: ["KONDISI-TERKINI-25"]
   }
 };
 
@@ -143,7 +148,8 @@ const state = {
   sessionAccess: {
     sesi1: true,
     sesi2: false,
-    sesi3: false
+    sesi3: false,
+    sesi4: false
   },
   completedByClient: {},
   lockedOtherSessionsForClient: false,
@@ -182,7 +188,7 @@ function getClientShareUrl() {
   try {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
-    var authorizedSession = state.serverRecord && ["sesi1", "sesi2", "sesi3"].includes(state.serverRecord.allowedSession)
+    var authorizedSession = state.serverRecord && ["sesi1", "sesi2", "sesi3", "sesi4"].includes(state.serverRecord.allowedSession)
       ? state.serverRecord.allowedSession : (state.meta.activeSessionKey || "sesi1");
     u.searchParams.set("session", authorizedSession);
     u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
@@ -210,7 +216,7 @@ function applyServerRecordToState(record) {
   state.clientId = record.clientId || state.clientId;
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
     var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-    var allowedRestoreKey = ["sesi1", "sesi2", "sesi3"].indexOf(record.allowedSession) !== -1
+    var allowedRestoreKey = ["sesi1", "sesi2", "sesi3", "sesi4"].indexOf(record.allowedSession) !== -1
       ? record.allowedSession : "";
     var restoreKey = allowedRestoreKey && record.submissions[allowedRestoreKey]
       ? allowedRestoreKey
@@ -252,10 +258,11 @@ function applyServerRecordToState(record) {
   state.sessionAccess = {
     sesi1: allowed === "sesi1",
     sesi2: allowed === "sesi2",
-    sesi3: allowed === "sesi3"
+    sesi3: allowed === "sesi3",
+    sesi4: allowed === "sesi4"
   };
 
-  if (["sesi1", "sesi2", "sesi3"].indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
+  if (["sesi1", "sesi2", "sesi3", "sesi4"].indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
     state.meta.activeSessionKey = allowed;
     state.selectedIds = SESSION_CONFIG[allowed].instruments.slice();
   }
@@ -760,6 +767,7 @@ function isSessionAllowedForClient(sessionKey, normName) {
   if (sessionKey === "sesi3") {
     return Boolean(state.sessionAccess.sesi3 && doneList.indexOf("sesi2") !== -1 && doneList.indexOf("sesi3") === -1);
   }
+  if (sessionKey === "sesi4") return Boolean(state.sessionAccess.sesi4 && doneList.indexOf("sesi3") !== -1 && doneList.indexOf("sesi4") === -1);
   if (sessionKey === "sesi1") {
     return Boolean(state.sessionAccess.sesi1 && (doneList.indexOf("sesi1") === -1 || state.lockedOtherSessionsForClient === false));
   }
@@ -801,7 +809,7 @@ function renderSessionCards() {
   var currentNorm = normalizeName(el("client-full-name").value) || state.meta.normalizedClientName;
   var doneList = currentNorm ? (state.completedByClient[currentNorm] || []) : [];
 
-  ["sesi1", "sesi2", "sesi3"].forEach(function (key) {
+  ["sesi1", "sesi2", "sesi3", "sesi4"].forEach(function (key) {
     var cfg = SESSION_CONFIG[key];
     var isCompleted = doneList.indexOf(key) !== -1;
     var isAllowed = state.clientAccessReady && isSessionAllowedForClient(key, currentNorm) && !isCompleted;
@@ -854,8 +862,8 @@ function renderSessionCards() {
 
 async function handleSelectSession(sessionKey) {
   var serverAllowedSession = state.serverRecord && state.serverRecord.allowedSession;
-  if (["sesi1", "sesi2", "sesi3"].includes(serverAllowedSession)) sessionKey = serverAllowedSession;
-  if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey)) sessionKey = "sesi1";
+  if (["sesi1", "sesi2", "sesi3", "sesi4"].includes(serverAllowedSession)) sessionKey = serverAllowedSession;
+  if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) sessionKey = "sesi1";
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
@@ -908,7 +916,7 @@ async function handleSelectSession(sessionKey) {
   state.lockedOtherSessionsForClient = true;
   state.noteManuallyEdited = false;
 
-  ["sesi1", "sesi2", "sesi3"].forEach(function (k) {
+  ["sesi1", "sesi2", "sesi3", "sesi4"].forEach(function (k) {
     if (k !== sessionKey) {
       state.sessionAccess[k] = false;
     }
@@ -1886,7 +1894,7 @@ function initApp() {
       state.meta.clientName = "";
       state.meta.normalizedClientName = "";
       state.lockedOtherSessionsForClient = false;
-      state.sessionAccess = { sesi1: true, sesi2: false, sesi3: false };
+      state.sessionAccess = { sesi1: true, sesi2: false, sesi3: false, sesi4: false };
       state.meta.activeSessionKey = "sesi1";
       el("client-full-name").value = "";
       updateShareLinkUI();
