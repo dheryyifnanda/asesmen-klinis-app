@@ -65,6 +65,7 @@
       const button = event.target.closest('[data-section]');
       if (!button) return;
       const selected = button.dataset.section;
+      if (selected === 'documentation') loadSubmittedClients();
       nav.querySelectorAll('[data-section]').forEach(tab => {
         tab.setAttribute('aria-selected', tab === button ? 'true' : 'false');
       });
