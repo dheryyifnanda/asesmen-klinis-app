@@ -1,0 +1,8 @@
+# Keep repository metadata and server-side files out of public static assets
+.git/
+.wrangler/
+node_modules/
+worker.js
+wrangler.toml
+README.md
+*.map
