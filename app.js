@@ -1353,7 +1353,11 @@ function buildPrintableDocument() {
     functioning: "Fungsi sehari-hari & konteks", riskAssessment: "Temuan asesmen risiko & faktor protektif",
     safetyPlan: "Rencana keselamatan / respons krisis", referralPlan: "Rujukan dan tindak lanjut",
     protectiveFactors: "Kekuatan dan faktor pelindung", formulation: "Formulasi / hipotesis klinis sementara",
-    limitations: "Keterbatasan asesmen"
+    limitations: "Keterbatasan asesmen",
+    clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
+    guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
+    guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
+    consentNotes: "Catatan proses persetujuan"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
@@ -1456,7 +1460,11 @@ const CLINICAL_FIELD_MAP = {
   referralPlan: "clinical-referral-plan",
   protectiveFactors: "clinical-protective-factors",
   formulation: "clinical-formulation",
-  limitations: "clinical-limitations"
+  limitations: "clinical-limitations",
+  consentStatus: "clinical-consent-status", clientAge: "clinical-client-age",
+  guardianName: "clinical-guardian-name", guardianRelationship: "clinical-guardian-relationship",
+  guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
+  consentNotes: "clinical-consent-notes"
 };
 
 function setClinicalDocumentationStatus(message, isError) {
@@ -1470,7 +1478,7 @@ function setClinicalDocumentationStatus(message, isError) {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
-  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = field === "riskStatus" ? "belum" : ""; });
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent"].includes(field) ? "belum" : ""; });
   state.clinicalDocumentation = {};
   try {
     var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
@@ -1482,16 +1490,39 @@ async function loadClinicalDocumentation() {
     state.clinicalDocumentation = doc;
     Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
       var node = el(CLINICAL_FIELD_MAP[field]);
-      if (node) node.value = doc[field] == null ? (field === "riskStatus" ? "belum" : "") : String(doc[field]);
+      if (node) node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent"].includes(field) ? "belum" : "") : String(doc[field]);
     });
     setClinicalDocumentationStatus(doc.updatedAt
       ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + state.clientId
       : "Belum ada catatan tersimpan untuk " + state.clientId + ".");
+    loadClinicalAudit();
   } catch (error) {
     setClinicalDocumentationStatus(error.message || "Dokumentasi gagal dimuat.", true);
   }
 }
 
+
+async function loadClinicalAudit() {
+  var node = el("clinical-audit-list");
+  if (!node || !state.counselorToken || !state.clientId) return;
+  node.textContent = "Memuat riwayat aktivitas...";
+  try {
+    var response = await fetch("/api/clinical-audit?clientId=" + encodeURIComponent(state.clientId), {
+      headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
+    });
+    var data = await response.json().catch(function () { return null; });
+    if (!response.ok || !data || !data.ok) throw new Error("Riwayat aktivitas tidak dapat dimuat.");
+    node.replaceChildren();
+    if (!data.entries.length) { node.textContent = "Belum ada riwayat aktivitas."; return; }
+    data.entries.slice(0, 20).forEach(function (entry) {
+      var item = document.createElement("li");
+      item.textContent = new Date(entry.at).toLocaleString("id-ID") + " — " + entry.actor + " — " +
+        (entry.action === "view_documentation" ? "Melihat dokumentasi" : "Memperbarui dokumentasi") +
+        (entry.fields && entry.fields.length ? " (" + entry.fields.join(", ") + ")" : "");
+      node.appendChild(item);
+    });
+  } catch (error) { node.textContent = error.message || "Gagal memuat audit."; }
+}
 async function saveClinicalDocumentation() {
   if (!state.counselorToken) {
     setClinicalDocumentationStatus("Login konselor diperlukan untuk menyimpan catatan.", true);
