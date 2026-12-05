@@ -695,6 +695,19 @@ async function handleAllowSession(request, env) {
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+  const requiredPrevious = targetSession === "sesi2" ? "sesi1" : targetSession === "sesi3" ? "sesi2" : null;
+  if (requiredPrevious) {
+    const previousSubmission = record.submissions && record.submissions[requiredPrevious];
+    if (!completed.includes(requiredPrevious) || !previousSubmission || previousSubmission.completed !== true) {
+      return jsonResponse({
+        ok: false,
+        message: "Belum dapat membuka " + targetSession.toUpperCase() + ". " +
+          (requiredPrevious === "sesi1" ? "Sesi 1" : "Sesi 2") +
+          " harus selesai dan tersimpan terlebih dahulu."
+      }, 409);
+    }
+  }
   record.allowedSession = targetSession;
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
