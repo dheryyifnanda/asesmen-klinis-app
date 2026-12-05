@@ -145,6 +145,74 @@
         print-color-adjust: exact;
       }
     }
+
+    /* Counselor dashboard: navy, white, and teal visual system */
+    #clinician-report-panel {
+      --dash-navy: #142B4A;
+      --dash-navy-soft: #203D60;
+      --dash-teal: #0F9F9A;
+      --dash-teal-dark: #087F7B;
+      --dash-ink: #172B43;
+      --dash-muted: #64748B;
+      color: var(--dash-ink);
+    }
+    #clinician-report-panel > .glass-panel,
+    #clinician-report-panel > div > .glass-panel {
+      background: #FFFFFF;
+      border: 1px solid #E2EAF2;
+      box-shadow: 0 12px 30px rgba(20, 43, 74, .07);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-radius: 1.15rem;
+    }
+    #clinician-report-panel .glass-card {
+      background: #F7FAFC;
+      border: 1px solid #E3EBF2;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    #clinician-report-panel .glass-pill-btn {
+      background: #FFFFFF;
+      border: 1px solid #D6E1EA;
+      color: var(--dash-navy);
+      box-shadow: none;
+    }
+    #clinician-report-panel button[class*="bg-cornflower"] {
+      background: var(--dash-teal);
+      color: #FFFFFF;
+      box-shadow: 0 5px 12px rgba(15, 159, 154, .16);
+    }
+    #clinician-report-panel button[class*="bg-cornflower"]:hover {
+      background: var(--dash-teal-dark);
+    }
+    #clinician-report-panel .text-cornflower-deep { color: var(--dash-navy); }
+    #clinician-report-panel .text-slate-900 { color: var(--dash-navy); }
+    #clinician-report-panel .border-white\/70 { border-color: #E6EDF3; }
+    #clinician-report-panel .glass-input {
+      background: #FFFFFF;
+      border: 1px solid #D7E2EB;
+    }
+    #clinician-report-panel .glass-input:focus {
+      border-color: var(--dash-teal);
+      box-shadow: 0 0 0 3px rgba(15, 159, 154, .13);
+    }
+    #clinician-report-panel .dashboard-hero {
+      background: linear-gradient(120deg, #142B4A 0%, #203D60 72%, #176C73 100%);
+      border: 0;
+      color: #FFFFFF;
+      box-shadow: 0 16px 34px rgba(20, 43, 74, .18);
+    }
+    #clinician-report-panel .dashboard-hero p { color: #D6E5F1; }
+    #clinician-report-panel .dashboard-eyebrow {
+      color: #8DE0D8;
+      letter-spacing: .16em;
+    }
+    @media (max-width: 640px) {
+      #clinician-report-panel { gap: 1rem; }
+      #clinician-report-panel > .glass-panel { padding: 1rem; }
+    }
+
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -386,6 +454,17 @@
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
+        <header class="dashboard-hero rounded-2xl px-5 py-6 sm:px-7 sm:py-8">
+          <div class="max-w-3xl">
+            <div class="dashboard-eyebrow text-[10px] sm:text-xs font-bold uppercase mb-2">Ruang kerja konselor</div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Dashboard Klinis</h1>
+            <p class="text-sm sm:text-base mt-2 leading-relaxed">Kelola akses asesmen, pantau hasil pemeriksaan, dan susun tindak lanjut klien dalam satu ruang kerja.</p>
+          </div>
+          <div class="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
+            <span class="rounded-full px-3 py-1.5 bg-white/10 border border-white/20 text-white">Akses konselor</span>
+            <span class="rounded-full px-3 py-1.5 bg-white/10 border border-white/20 text-white">Data pemeriksaan privat</span>
+          </div>
+        </header>
         <!-- Kontrol Sesi & Share Link Klien oleh Konselor -->
         <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/70 pb-3">
