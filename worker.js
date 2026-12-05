@@ -11,6 +11,7 @@ export default {
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
+    if (url.pathname === "/api/clinical-audit" && request.method === "GET") return handleGetClinicalAudit(request, url, env);
     if (url.pathname === "/api/clinical-documentation" && request.method === "POST") return handleSaveClinicalDocumentation(request, env);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
 
@@ -544,6 +545,25 @@ const CLINICAL_DOCUMENTATION_FIELDS = {
   referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000
 };
 
+
+async function appendClinicalAudit(env, clientId, actor, action, fields) {
+  const key = "clinical-audit:" + clientId;
+  let entries = [];
+  try { entries = JSON.parse(await env.ASESMEN_KV.get(key) || "[]"); } catch (_) {}
+  if (!Array.isArray(entries)) entries = [];
+  entries.unshift({ at: new Date().toISOString(), actor: String(actor && actor.user || "konselor").slice(0, 120), action, fields: Array.isArray(fields) ? fields.slice(0, 30) : [] });
+  await env.ASESMEN_KV.put(key, JSON.stringify(entries.slice(0, 100)));
+}
+async function handleGetClinicalAudit(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = (url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  let entries = [];
+  try { entries = JSON.parse(await env.ASESMEN_KV.get("clinical-audit:" + clientId) || "[]"); } catch (_) {}
+  return jsonResponse({ ok: true, entries: Array.isArray(entries) ? entries.slice(0, 100) : [] });
+}
+
 async function handleGetClinicalDocumentation(request, url, env) {
   if (!await authenticateCounselor(request, env)) {
     return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
@@ -551,6 +571,7 @@ async function handleGetClinicalDocumentation(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const raw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+  await appendClinicalAudit(env, clientId, await authenticateCounselor(request, env), "view_documentation", []);
   if (!raw) return jsonResponse({ ok: true, documentation: { clientId, riskStatus: "belum", updatedAt: null } });
   try {
     return jsonResponse({ ok: true, documentation: JSON.parse(raw) });
@@ -573,6 +594,13 @@ async function handleSaveClinicalDocumentation(request, env) {
   const allowedRisk = ["belum", "tidak-teridentifikasi", "perlu-pendalaman", "ada-kekhawatiran", "rujukan-darurat"];
   const riskStatus = allowedRisk.includes(input.riskStatus) ? input.riskStatus : "belum";
   const documentation = { clientId, riskStatus, updatedAt: new Date().toISOString() };
+  const consentStatus = ["belum", "setuju", "menolak", "ditunda"].includes(input.consentStatus) ? input.consentStatus : "belum";
+  const guardianConsent = ["belum", "setuju", "menolak", "tidak-berlaku"].includes(input.guardianConsent) ? input.guardianConsent : "belum";
+  const childAssent = ["belum", "setuju", "menolak", "belum-mampu-menilai", "tidak-berlaku"].includes(input.childAssent) ? input.childAssent : "belum";
+  const clientAge = input.clientAge === "" || input.clientAge == null ? null : Number(input.clientAge);
+  if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
+  documentation.consentStatus = consentStatus; documentation.clientAge = clientAge;
+  documentation.guardianConsent = guardianConsent; documentation.childAssent = childAssent;
   for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
     const value = input[field] == null ? "" : String(input[field]);
     if (value.length > maxLength) {
@@ -581,6 +609,7 @@ async function handleSaveClinicalDocumentation(request, env) {
     documentation[field] = value;
   }
   await env.ASESMEN_KV.put("clinical-documentation:" + clientId, JSON.stringify(documentation));
+  await appendClinicalAudit(env, clientId, await authenticateCounselor(request, env), "update_documentation", Object.keys(documentation).filter(key => key !== "clientId" && key !== "updatedAt"));
   return jsonResponse({ ok: true, documentation });
 }
 
