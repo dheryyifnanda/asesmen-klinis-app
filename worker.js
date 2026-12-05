@@ -56,15 +56,13 @@ async function handleLogin(request, env) {
   const body = await request.json().catch(() => ({}));
   const username = String(body.username || "").trim();
   const password = String(body.password || "");
-  const pin = String(body.pin || "").trim();
-  if (!env.COUNSELOR_USERNAME || !env.COUNSELOR_PASSWORD || !env.COUNSELOR_PIN || !env.TOKEN_SECRET) {
+  if (!env.COUNSELOR_USERNAME || !env.COUNSELOR_PASSWORD || !env.TOKEN_SECRET) {
     return jsonResponse({ ok: false, message: "Autentikasi belum dikonfigurasi." }, 503);
   }
   const expectedUser = String(env.COUNSELOR_USERNAME).trim();
   if (username.toLowerCase() !== expectedUser.toLowerCase() ||
-      password !== String(env.COUNSELOR_PASSWORD) ||
-      pin !== String(env.COUNSELOR_PIN).trim()) {
-    return jsonResponse({ ok: false, message: "User, password, atau PIN konselor tidak valid." }, 401);
+      password !== String(env.COUNSELOR_PASSWORD)) {
+    return jsonResponse({ ok: false, message: "User atau password konselor tidak valid." }, 401);
   }
   const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 43200000 }, env.TOKEN_SECRET);
   return jsonResponse({ ok: true, token, user: expectedUser });
