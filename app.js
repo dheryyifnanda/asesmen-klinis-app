@@ -635,6 +635,7 @@ async function saveCounselorProfile() {
 }
 
 function showView(viewName) {
+  document.body.classList.toggle("client-quiz-active", viewName === "quiz");
   ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
     if (node) {
@@ -887,11 +888,7 @@ function renderCurrentQuestion() {
           ? "bg-cornflower border-cornflower text-white font-semibold shadow-sm"
           : "glass-card hover:bg-white/90 text-slate-800"
       );
-      btn.innerHTML =
-        '<span class="text-sm">' + escapeHtml(opt.label) + "</span>" +
-        '<span class="text-xs px-2.5 py-0.5 rounded-full ' + (isSelected ? "bg-white/20 text-white" : "bg-cornflower-light text-cornflower-deep font-semibold") + '">' +
-          opt.value +
-        "</span>";
+      btn.innerHTML = '<span class="text-sm">' + escapeHtml(opt.label) + "</span>";
 
       btn.addEventListener("click", function () {
         state.answers[item.instrumentId][item.itemIndex] = opt.value;
@@ -921,7 +918,7 @@ function renderCurrentQuestion() {
             ? "bg-cornflower border-cornflower text-white font-bold shadow-sm"
             : "bg-white/80 border-white/80 hover:border-cornflower text-slate-700"
         );
-        b.textContent = opt.value + " - " + opt.label;
+        b.textContent = opt.label;
         b.addEventListener("click", function () {
           state.answers[item.instrumentId][item.itemIndex][role] = opt.value;
           renderCurrentQuestion();
@@ -1327,7 +1324,44 @@ async function allowSessionFromClinician(targetKey) {
   }
 }
 
+function initClientPrivacyDeterrents() {
+  var shield = el("client-privacy-shield");
+  function updateShield() {
+    if (!shield) return;
+    var shouldMask = document.body.classList.contains("client-quiz-active") && document.visibilityState === "hidden";
+    shield.classList.toggle("is-visible", shouldMask);
+  }
+  document.addEventListener("visibilitychange", updateShield);
+  document.addEventListener("contextmenu", function (event) {
+    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+  });
+  document.addEventListener("copy", function (event) {
+    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+  });
+  document.addEventListener("cut", function (event) {
+    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+  });
+  document.addEventListener("selectstart", function (event) {
+    if (document.body.classList.contains("client-quiz-active") &&
+        !event.target.closest("input, textarea")) event.preventDefault();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (!document.body.classList.contains("client-quiz-active")) return;
+    var key = String(event.key || "").toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && ["p", "s", "u", "c", "x"].indexOf(key) !== -1) {
+      event.preventDefault();
+    }
+  });
+  window.addEventListener("beforeprint", function (event) {
+    if (document.body.classList.contains("client-quiz-active")) {
+      event.preventDefault();
+      window.alert("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
+    }
+  });
+}
+
 function initApp() {
+  initClientPrivacyDeterrents();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
 
