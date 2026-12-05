@@ -257,7 +257,8 @@
               if(typeof renderClinicianReport==="function")renderClinicianReport();
             }
             detail.replaceChildren();
-            status.textContent="Data klien berhasil dihapus.";
+            const listStatus=document.getElementById("clients-results-status");
+            if(listStatus)listStatus.textContent="Data klien berhasil dihapus.";
             await loadSubmittedClients();
           }catch(error){
             deleteButton.disabled=false;deleteButton.textContent="Hapus Klien";
