@@ -771,13 +771,13 @@
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-slate-200 pb-3">
             <div><span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">AI Clinical Assistant</span>
               <h3 class="text-base font-bold text-slate-900">Analisis Klinis Berbantuan AI</h3>
-              <p class="mt-1 text-xs text-slate-600">Menggunakan Cloudflare Workers AI langsung. Tidak memakai Gemini atau kredit AI Gateway.</p></div>
+              <p class="mt-1 text-xs text-slate-600">Menggunakan Google Gemini API melalui Cloudflare Worker. Kunci API disimpan sebagai secret di server dan tidak dikirim ke browser.</p></div>
             <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-semibold text-amber-800">DRAF — perlu tinjauan konselor</span>
           </div>
           <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
             AI bukan alat diagnosis dan bukan pengganti penilaian profesional. Skor numerik dihitung oleh aturan instrumen aplikasi; AI hanya membantu merangkum dan menyusun hipotesis/rekomendasi. Verifikasi manual kunci, norma, versi, kelengkapan, dan lisensi setiap instrumen sebelum penggunaan klinis.
           </div>
-          <p class="text-xs text-slate-500">Mode hemat biaya: hanya Workers AI. Pemakaian mengikuti kuota gratis Cloudflare dan akan berhenti jika kuota harian habis.</p>
+          <p class="text-xs text-slate-500">Analisis menggunakan skor dan jawaban kuesioner pada sesi aktif klien yang dipilih. Draf disimpan terpisah per klien dan per sesi; tombol muat ulang hanya membaca penyimpanan dan tidak memanggil AI.</p>
           <div class="flex flex-wrap gap-2">
             <button id="btn-generate-ai-draft" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Buat Draf Analisis AI</button>
             <button id="btn-refresh-ai-draft" type="button" class="glass-pill-btn rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-700">Muat Ulang Draf Tersimpan</button>
@@ -884,7 +884,7 @@
   </div>
 
   <script src="instruments.js"></script>
-  <script src="app.js"></script>
-  <script src="rekam-klinis-dewasa.js?v=3"></script>\n  <script src="dashboard-ui.js?v=4"></script>
+  <script src="app.js?v=2"></script>
+  <script src="rekam-klinis-dewasa.js?v=3"></script>\n  <script src="dashboard-ui.js?v=5"></script>
 </body>
 </html>
