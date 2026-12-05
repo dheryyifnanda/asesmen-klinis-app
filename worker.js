@@ -107,7 +107,7 @@ async function authorizeClientRequest(request, clientId, env) {
 
 async function loginRateKey(request, username) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  return "login-attempt:" + await sha256Hex(ip + "|" + username.toLowerCase());
+  return "login-attempt:" + await sha256Hex(ip);
 }
 
 async function isLoginRateLimited(request, username, env) {
