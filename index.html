@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Asesmen Klinis & Rekomendasi Intervensi</title>
+  <title>Asesmen Klinis &amp; Rekomendasi Intervensi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -29,7 +29,6 @@
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    /* Gaya Khusus Cetak PDF (A4) */
     @media print {
       @page {
         size: A4 portrait;
@@ -103,140 +102,96 @@
             Asesmen Klinis &amp; Dukungan Intervensi
           </h1>
           <p id="mode-subtitle" class="text-xs text-slate-500">
-            Standar Psikometri Internasional • Mode Persiapan
+            Portal Klien • Sesi 1 Terbuka, Sesi 2 &amp; 3 Terkunci
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button
-          id="btn-open-clinician"
-          type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-cornflower text-cornflower-deep bg-cornflower-light hover:bg-cornflower-soft transition cursor-pointer"
-        >
-          Dashboard Klinisi
-        </button>
-      </div>
+      <button
+        id="btn-open-clinician"
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-cornflower text-cornflower-deep bg-cornflower-light hover:bg-cornflower-soft transition cursor-pointer"
+      >
+        Dashboard Konselor
+      </button>
     </div>
   </header>
 
   <!-- Main Interactive Container -->
   <main class="no-print flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
 
-    <!-- VIEW 1: SETUP / KLINISI PRA-SESI -->
-    <section id="view-setup" class="space-y-6">
-      <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div class="pb-4 border-b border-cornflower-light">
+    <!-- VIEW 1: PORTAL KLIEN 3 SESI -->
+    <section id="view-portal" class="space-y-6">
+      <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="border-b border-cornflower-light pb-4">
           <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cornflower-light text-cornflower-deep mb-1.5">
-            Lembar Asesmen Praktik Profesi Psikologi
+            Alur Asesmen Bertahap Klien
           </span>
-          <h2 class="text-xl font-bold text-slate-900">Identitas &amp; Paket Kuesioner Klien</h2>
-          <p class="text-sm text-slate-500 mt-0.5">
-            Lengkapi identitas untuk kop laporan PDF klinis, pilih paket instrumen, lalu serahkan perangkat ke klien.
+          <h2 class="text-xl font-bold text-slate-900">Pilih Sesi Kuesioner</h2>
+          <p id="portal-guide-text" class="text-sm text-slate-500 mt-1">
+            Mulai dari <strong>Sesi 1</strong> terlebih dahulu. Saat Anda memasukkan Nama Lengkap dan membuka sesi yang diizinkan, sesi lainnya akan otomatis terkunci.
           </p>
         </div>
 
-        <!-- Identitas Lengkap Sesuai Template PDF -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
-          <div>
-            <label for="client-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-              Inisial / Kode Klien
+        <!-- Input Nama Lengkap Klien -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="client-full-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+              Nama Lengkap Klien *
             </label>
-            <input id="client-code" type="text" placeholder="Contoh: A.R. / KLN-001"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
-          </div>
-          <div>
-            <label for="client-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-              Tanggal Pengisian
-            </label>
-            <input id="client-date" type="date"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
+            <input
+              id="client-full-name"
+              type="text"
+              placeholder="Ketik nama lengkap Anda..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower focus:ring-2 focus:ring-cornflower-soft text-sm"
+            />
           </div>
           <div>
             <label for="client-age-gender" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
               Usia / Jenis Kelamin
             </label>
-            <input id="client-age-gender" type="text" placeholder="Contoh: 26 Tahun / Perempuan"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
-          </div>
-          <div>
-            <label for="client-session" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-              Sesi Ke-
-            </label>
-            <input id="client-session" type="text" placeholder="Contoh: Sesi 1 (Asesmen Awal)"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
+            <input
+              id="client-age-gender"
+              type="text"
+              placeholder="Contoh: 25 Tahun / Perempuan"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm"
+            />
           </div>
           <div>
             <label for="client-edu-job" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
               Pendidikan / Pekerjaan
             </label>
-            <input id="client-edu-job" type="text" placeholder="Contoh: S1 / Staf Administrasi"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
-          </div>
-          <div>
-            <label for="examiner-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-              Nama Pemeriksa
-            </label>
-            <input id="examiner-name" type="text" placeholder="Nama Pemeriksa / Konselor"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm" />
+            <input
+              id="client-edu-job"
+              type="text"
+              placeholder="Contoh: S1 / Karyawan"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm"
+            />
           </div>
         </div>
 
-        <div class="mt-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Pilih Instrumen Asesmen
-            </span>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <button id="btn-preset-pdf" type="button" class="text-cornflower-deep hover:underline font-semibold cursor-pointer">
-                Paket PDF Lengkap (DASS-21, ACES, PCL-5, Pola Asuh, Bullying)
-              </button>
-              <span class="text-slate-300">|</span>
-              <button id="btn-preset-basic" type="button" class="text-cornflower-deep hover:underline font-medium cursor-pointer">
-                Skrining Dasar (WHO-5, PHQ-9, GAD-7, DASS-21)
-              </button>
-              <span class="text-slate-300">|</span>
-              <button id="btn-preset-all" type="button" class="text-cornflower-deep hover:underline font-medium cursor-pointer">
-                Semua (8)
-              </button>
-            </div>
-          </div>
+        <div id="portal-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium"></div>
 
-          <div id="instrument-selector" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-        </div>
-
-        <div id="setup-error" class="hidden mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium"></div>
-
-        <div class="mt-6 pt-4 border-t border-cornflower-light flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p class="text-xs text-slate-500">
-            Total layar pertanyaan: <strong id="selected-item-count" class="text-cornflower-deep">0</strong> langkah
-          </p>
-          <button
-            id="btn-start-consent"
-            type="button"
-            class="px-5 py-3 rounded-xl bg-cornflower hover:bg-cornflower-dark text-white font-semibold text-sm shadow-sm transition cursor-pointer"
-          >
-            Mulai Mode Klien &rarr;
-          </button>
-        </div>
+        <!-- 3 Kartu Sesi -->
+        <div id="session-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1"></div>
       </div>
     </section>
 
     <!-- VIEW 2: INFORMED CONSENT KLIEN -->
     <section id="view-consent" class="hidden space-y-6">
       <div class="bg-white border border-cornflower-soft rounded-2xl p-6 sm:p-8 shadow-sm">
-        <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-cornflower-light text-cornflower-deep mb-3">
-          Informasi &amp; Persetujuan Pengisian
+        <span id="consent-session-badge" class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-cornflower-light text-cornflower-deep mb-3">
+          Sesi 1
         </span>
-        <h2 class="text-2xl font-bold text-slate-900">Lembar Persetujuan Asesmen</h2>
+        <h2 class="text-2xl font-bold text-slate-900">Informasi &amp; Persetujuan Pengisian</h2>
         <p class="text-sm text-slate-600 mt-3 leading-relaxed">
-          Seluruh informasi yang Anda isikan dalam lembar ini bersifat <strong>rahasia</strong> dan hanya digunakan untuk kepentingan asesmen serta layanan psikologis profesional. Tidak ada jawaban yang benar atau salah. Apabila selama pengisian muncul rasa tidak nyaman secara emosional, Anda berhak beristirahat sejenak atau mendiskusikannya langsung dengan pemeriksa.
+          Seluruh informasi yang Anda isikan dalam kuesioner ini bersifat <strong>rahasia</strong> dan hanya digunakan untuk kepentingan asesmen serta pendampingan psikologis. Tidak ada jawaban yang benar atau salah. Jika muncul rasa tidak nyaman secara emosional, Anda berhak beristirahat sejenak atau menyampaikannya kepada konselor.
         </p>
 
         <label class="mt-6 flex items-start gap-3 cursor-pointer select-none p-4 rounded-xl bg-cornflower-light/60 border border-cornflower-soft">
           <input id="consent-checkbox" type="checkbox" class="mt-1 w-4 h-4 accent-[#6495ED] rounded cursor-pointer" />
           <span class="text-sm text-slate-700">
-            Saya memahami informasi kerahasiaan di atas dan bersedia mengisi kuesioner ini sesuai kondisi yang saya alami.
+            Saya (<strong id="consent-client-name">Klien</strong>) memahami informasi ini dan bersedia mengisi kuesioner sesi ini dengan jujur.
           </span>
         </label>
 
@@ -246,7 +201,7 @@
 
         <div class="mt-6 flex items-center justify-between gap-3">
           <button
-            id="btn-back-setup"
+            id="btn-back-portal"
             type="button"
             class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-medium cursor-pointer"
           >
@@ -257,7 +212,7 @@
             type="button"
             class="px-6 py-3 rounded-xl bg-cornflower hover:bg-cornflower-dark text-white font-semibold text-sm shadow-sm transition cursor-pointer"
           >
-            Lanjutkan ke Pertanyaan &rarr;
+            Mulai Mengisi &rarr;
           </button>
         </div>
       </div>
@@ -278,7 +233,6 @@
         <p id="quiz-instruction" class="text-xs sm:text-sm text-slate-500 mb-2"></p>
         <h2 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-6"></h2>
 
-        <!-- Pilihan Standar / Dual Parent / Contextual Text -->
         <div id="quiz-options" class="space-y-3"></div>
 
         <div class="mt-8 pt-4 border-t border-cornflower-light flex items-center justify-between gap-3">
@@ -309,32 +263,39 @@
         </div>
         <h2 class="text-2xl font-bold text-slate-900">Terima Kasih Telah Mengisi</h2>
         <p class="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-          Seluruh jawaban Anda telah tersimpan. Silakan kembalikan perangkat ini kepada pemeriksa atau konselor Anda.
+          Jawaban Anda telah tercatat. Silakan kembalikan perangkat kepada konselor Anda untuk peninjauan hasil dan pengaturan sesi berikutnya.
         </p>
-        <div class="pt-4">
+        <div class="pt-4 flex flex-wrap justify-center gap-3">
+          <button
+            id="btn-back-to-portal"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-cornflower text-cornflower-deep bg-cornflower-light hover:bg-cornflower-soft text-sm font-semibold transition cursor-pointer"
+          >
+            Kembali ke Menu Sesi
+          </button>
           <button
             id="btn-done-to-clinician"
             type="button"
             class="px-5 py-2.5 rounded-xl bg-cornflower hover:bg-cornflower-dark text-white text-sm font-semibold transition cursor-pointer"
           >
-            Buka Dashboard Pemeriksa &amp; Cetak PDF
+            Dashboard Konselor &amp; Cetak PDF
           </button>
         </div>
       </div>
     </section>
 
-    <!-- VIEW 5: DASHBOARD KLINISI -->
+    <!-- VIEW 5: DASHBOARD KONSELOR -->
     <section id="view-clinician" class="hidden space-y-6">
       <div id="clinician-auth-box" class="bg-white border border-cornflower-soft rounded-2xl p-6 max-w-md mx-auto shadow-sm space-y-4">
-        <h2 class="text-lg font-bold text-slate-900">Akses Dokumen Internal Pemeriksa</h2>
+        <h2 class="text-lg font-bold text-slate-900">Akses Dashboard Konselor</h2>
         <p class="text-xs text-slate-500">
-          Masukkan PIN pemeriksa untuk membuka lembar skoring, rekomendasi intervensi, dan cetak berkas PDF. (PIN default: <code class="px-1.5 py-0.5 bg-cornflower-light rounded text-cornflower-deep">1234</code>)
+          Masukkan PIN konselor untuk mengatur izin sesi klien, melihat skoring &amp; rekomendasi intervensi, serta mencetak PDF. (PIN default: <code class="px-1.5 py-0.5 bg-cornflower-light rounded text-cornflower-deep">1234</code>)
         </p>
         <input
           id="clinician-pin-input"
           type="password"
           inputmode="numeric"
-          placeholder="Masukkan PIN Pemeriksa"
+          placeholder="Masukkan PIN Konselor"
           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm"
         />
         <div id="pin-error" class="hidden text-xs text-red-600 font-medium">PIN salah. Silakan coba lagi.</div>
@@ -349,6 +310,37 @@
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
+        <!-- Kontrol Sesi Klien oleh Konselor -->
+        <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-cornflower-light pb-3">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">
+                Kontrol Izin Sesi Klien
+              </span>
+              <h3 class="text-base font-bold text-slate-900">Pengaturan Akses Sesi 1, Sesi 2, &amp; Sesi 3</h3>
+              <p id="clinician-client-status" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <button id="btn-reset-locks" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+              Reset Kunci Sesi
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button id="btn-allow-sesi1" type="button" class="p-3 rounded-xl border border-cornflower-soft bg-cornflower-light/50 hover:bg-cornflower-light text-left cursor-pointer">
+              <div class="text-xs font-bold text-cornflower-deep">Izinkan Sesi 1</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">Trauma &amp; Regulasi</div>
+            </button>
+            <button id="btn-allow-sesi2" type="button" class="p-3 rounded-xl border border-cornflower-soft bg-cornflower-light/50 hover:bg-cornflower-light text-left cursor-pointer">
+              <div class="text-xs font-bold text-cornflower-deep">Izinkan Lanjut ke Sesi 2</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">Perkembangan &amp; Relasi</div>
+            </button>
+            <button id="btn-allow-sesi3" type="button" class="p-3 rounded-xl border border-cornflower-soft bg-cornflower-light/50 hover:bg-cornflower-light text-left cursor-pointer">
+              <div class="text-xs font-bold text-cornflower-deep">Izinkan Lanjut ke Sesi 3</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">Kondisi Terkini</div>
+            </button>
+          </div>
+        </div>
+
         <!-- Header Laporan & Tombol Cetak PDF -->
         <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -368,9 +360,6 @@
             <button id="btn-share-wa" type="button" class="px-3.5 py-2 rounded-xl border border-cornflower text-cornflower-deep hover:bg-cornflower-light text-xs font-semibold cursor-pointer">
               Kirim WA
             </button>
-            <button id="btn-new-session" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
-              Sesi Baru
-            </button>
           </div>
         </div>
 
@@ -385,15 +374,15 @@
           <div id="score-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- Catatan Observasi Klinis Pemeriksa (Ikut Tercetak di PDF) -->
+        <!-- Catatan Observasi Klinis -->
         <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
           <label for="clinician-observation-notes" class="block text-sm font-bold text-slate-900">
-            Catatan Observasi Klinis &amp; Prioritas Tindak Lanjut Pemeriksa (Akan Tercetak di Lembar PDF)
+            Catatan Observasi Klinis &amp; Prioritas Tindak Lanjut Pemeriksa (Ikut Tercetak di PDF)
           </label>
           <textarea
             id="clinician-observation-notes"
             rows="3"
-            placeholder="Tuliskan observasi perilaku non-verbal, dinamika wawancara, atau catatan khusus sesi di sini sebelum mencetak PDF..."
+            placeholder="Tuliskan observasi klinis, dinamika sesi, atau rencana intervensi lanjutan..."
             class="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower text-sm"
           ></textarea>
         </div>
@@ -403,7 +392,7 @@
           <div class="border-b border-cornflower-light pb-3">
             <h3 class="text-base font-bold text-slate-900">Rekomendasi Arah Intervensi Klinis</h3>
             <p class="text-xs text-slate-500">
-              Disusun berdasarkan profil skor lintas instrumen (prinsip stabilisasi sebelum eksplorasi mendalam).
+              Disusun otomatis berdasarkan profil skor lintas instrumen.
             </p>
           </div>
           <div id="intervention-recommendations" class="space-y-3"></div>
@@ -413,7 +402,7 @@
 
   </main>
 
-  <!-- AREA KHUSUS CETAK PDF (Tersembunyi di layar, muncul otomatis saat window.print()) -->
+  <!-- AREA KHUSUS CETAK PDF -->
   <div id="print-report-container" class="hidden"></div>
 
   <script src="instruments.js"></script>
