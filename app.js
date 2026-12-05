@@ -1898,7 +1898,7 @@ function initApp() {
     }
     el("consent-error").classList.add("hidden");
     state.meta.consent = {
-      accepted: true, version: "consent-2026-12-06-v1",
+      accepted: true, version: "consent-2026-12-05-v1",
       acceptedAt: new Date().toISOString(), clientName: state.meta.clientName,
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
