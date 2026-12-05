@@ -13,6 +13,8 @@ export default {
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
     if (url.pathname === "/api/clinical-audit" && request.method === "GET") return handleGetClinicalAudit(request, url, env);
     if (url.pathname === "/api/clinical-documentation" && request.method === "POST") return handleSaveClinicalDocumentation(request, env);
+    if (url.pathname === "/api/adult-clinical-record" && request.method === "GET") return handleGetAdultClinicalRecord(request, url, env);
+    if (url.pathname === "/api/adult-clinical-record" && request.method === "POST") return handleSaveAdultClinicalRecord(request, env);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
 
     if (env.ASSETS) {
@@ -632,5 +634,38 @@ async function handleAllowSession(request, env) {
   record.allowedSession = targetSession;
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  return jsonResponse({ ok: true, record });
+}
+
+async function handleGetAdultClinicalRecord(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = (url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
+  if (!raw) return jsonResponse({ ok: true, record: { clientId, data: {}, updatedAt: null } });
+  try { return jsonResponse({ ok: true, record: JSON.parse(raw) }); }
+  catch (_) { return jsonResponse({ ok: false, message: "Rekam klinis tidak dapat dibaca." }, 500); }
+}
+async function handleSaveAdultClinicalRecord(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 90000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  if (!body.data || typeof body.data !== "object" || Array.isArray(body.data) || JSON.stringify(body.data).length > 80000) {
+    return jsonResponse({ ok: false, message: "Isi rekam klinis tidak valid atau terlalu besar." }, 400);
+  }
+  const data = {};
+  for (const [key, value] of Object.entries(body.data)) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,39}$/.test(key)) continue;
+    const text = value == null ? "" : String(value);
+    if (text.length > 6000) return jsonResponse({ ok: false, message: "Ada kolom yang melebihi batas 6.000 karakter." }, 400);
+    data[key] = text;
+  }
+  const record = { clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120) };
+  await env.ASESMEN_KV.put("adult-clinical-record:" + clientId, JSON.stringify(record));
   return jsonResponse({ ok: true, record });
 }
