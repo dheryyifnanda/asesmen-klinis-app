@@ -91,7 +91,8 @@ async function notifyCounselorOfCompletion(env, details) {
   try { subscriptions = rawSubs ? JSON.parse(rawSubs) : []; } catch (_) {}
   if (!Array.isArray(subscriptions) || !subscriptions.length || !env.VAPID_PRIVATE_KEY) return;
 
-  const results = await Promise.allSettled(subscriptions.map(sub => sendWebPush(sub, notification, env)));
+  const pushMessage = { id, title: "Asesmen Klinis", body: "Ada kuesioner klien yang telah selesai. Buka dashboard untuk melihat pemberitahuan." };
+  const results = await Promise.allSettled(subscriptions.map(sub => sendWebPush(sub, pushMessage, env)));
   const expired = new Set();
   results.forEach((result, index) => {
     if (result.status === "fulfilled" && result.value === "expired") expired.add(subscriptions[index].endpoint);
@@ -124,7 +125,7 @@ async function hmacSha256(keyBytes, data) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
 }
 async function hkdfExpand(prk, info, length) {
-  const infoBytes = new TextEncoder().encode(info);
+  const infoBytes = info instanceof Uint8Array ? info : new TextEncoder().encode(info);
   let previous = new Uint8Array(0);
   let output = new Uint8Array(0);
   for (let counter = 1; output.length < length; counter++) {
@@ -154,7 +155,7 @@ async function encryptPushPayload(subscription, payload) {
   const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: clientKey }, serverPair.privateKey, 256));
   const authPrk = await hmacSha256(authSecret, sharedSecret);
   const keyInfo = concatBytes(new TextEncoder().encode("WebPush: info\0"), clientPublic, serverPublic);
-  const inputKey = await hkdfExpand(authPrk, new TextDecoder().decode(keyInfo), 32);
+  const inputKey = await hkdfExpand(authPrk, keyInfo, 32);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const contentPrk = await hmacSha256(salt, inputKey);
   const cek = await hkdfExpand(contentPrk, "Content-Encoding: aes128gcm\0", 16);
