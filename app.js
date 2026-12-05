@@ -215,6 +215,7 @@ function applyServerRecordToState(record) {
     var savedSubmission = restoreKey && record.submissions[restoreKey] ? record.submissions[restoreKey] : null;
     if (savedSubmission && savedSubmission.answers) {
       state.meta = Object.assign({}, state.meta, savedSubmission.meta || {});
+      if (state.meta.identity) delete state.meta.identity.whatsapp;
       state.meta.activeSessionKey = restoreKey;
       state.selectedIds = SESSION_CONFIG[restoreKey].instruments.slice();
       state.answers = savedSubmission.answers;
@@ -321,7 +322,13 @@ async function syncClientSessionFromServer() {
       }
     }
   } catch (e) {
-    // Tetap berjalan menggunakan state lokal jika endpoint belum aktif
+    state.clientAccessReady = false;
+    var portalError = el("portal-error");
+    if (portalError) {
+      portalError.textContent = e && e.message ? e.message : "Koneksi ke server gagal saat memverifikasi link. Periksa koneksi internet lalu muat ulang link terbaru dari konselor.";
+      portalError.classList.remove("hidden");
+    }
+    renderSessionCards();
   }
 }
 
@@ -887,7 +894,6 @@ async function handleSelectSession(sessionKey) {
     clientId: state.clientId, fullName: rawName, birthDate: birthDate, age: ageText,
     address: el("client-address").value.trim(), gender: el("client-gender").value,
     education: el("client-education").value, occupation: el("client-occupation").value.trim(),
-    whatsapp: el("client-whatsapp").value.trim()
   };
   state.meta.ageGender = ageText + " / " + state.meta.identity.gender;
   state.meta.eduJob = state.meta.identity.education + " / " + state.meta.identity.occupation;
@@ -918,6 +924,7 @@ async function handleSelectSession(sessionKey) {
   el("consent-client-name").textContent = rawName;
   el("consent-checkbox").checked = false;
   el("consent-error").classList.add("hidden");
+  resetConsentSignature();
   showView("consent");
 }
 
@@ -1269,7 +1276,6 @@ function generateAPAClinicalNote(scores, alerts, recs) {
   if (m.ageGender) demoParts.push(m.ageGender);
   if (m.eduJob) demoParts.push(m.eduJob);
   if (m.identity && m.identity.address) demoParts.push("Alamat: " + m.identity.address);
-  if (m.identity && m.identity.whatsapp) demoParts.push("WhatsApp: " + m.identity.whatsapp);
   var demoText = demoParts.length ? " (" + demoParts.join(", ") + ")" : "";
 
   var lines = [];
@@ -1344,7 +1350,7 @@ function renderClinicianReport() {
   var identitySummary = identity.birthDate
     ? " • Usia: " + (identity.age || "-") + " • Jenis kelamin: " + (identity.gender || "-") +
       " • Pendidikan: " + (identity.education || "-") + " • Pekerjaan: " + (identity.occupation || "-") +
-      " • Alamat: " + (identity.address || "-") + " • WhatsApp: " + (identity.whatsapp || "Tidak diisi")
+      " • Alamat: " + (identity.address || "-")
     : "";
   el("clinician-client-status").textContent =
     "ID: " + state.clientId + " - Klien: " + clientLabel + identitySummary + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
@@ -1698,8 +1704,65 @@ async function saveClinicalDocumentation() {
   }
 }
 
+
+var signaturePadHasInk = false;
+function initConsentSignaturePad() {
+  var canvas = el("consent-signature-pad");
+  if (!canvas || canvas.dataset.initialized === "true") return;
+  canvas.dataset.initialized = "true";
+  var ctx = canvas.getContext("2d");
+  var drawing = false;
+  function resizeCanvas() {
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    var ratio = Math.max(1, window.devicePixelRatio || 1);
+    var previous = signaturePadHasInk ? canvas.toDataURL("image/png") : "";
+    canvas.width = Math.round(rect.width * ratio);
+    canvas.height = Math.round(160 * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#142B4A";
+    if (previous) {
+      var image = new Image();
+      image.onload = function () { ctx.drawImage(image, 0, 0, rect.width, 160); };
+      image.src = previous;
+    }
+  }
+  canvas._resizeSignaturePad = resizeCanvas;
+  resizeCanvas();
+  canvas.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    drawing = true; canvas.setPointerCapture(event.pointerId);
+    ctx.beginPath(); ctx.moveTo(event.clientX - rect.left, event.clientY - rect.top);
+  });
+  canvas.addEventListener("pointermove", function (event) {
+    if (!drawing) return;
+    event.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    ctx.lineTo(event.clientX - rect.left, event.clientY - rect.top); ctx.stroke();
+    signaturePadHasInk = true;
+    var status = el("signature-status");
+    if (status) status.textContent = "Tanda tangan sudah dibuat.";
+  });
+  function stopDrawing() { drawing = false; }
+  canvas.addEventListener("pointerup", stopDrawing);
+  canvas.addEventListener("pointercancel", stopDrawing);
+  canvas.addEventListener("lostpointercapture", stopDrawing);
+  window.addEventListener("resize", resizeCanvas);
+  var clear = el("btn-clear-signature");
+  if (clear) clear.addEventListener("click", resetConsentSignature);
+}
+function resetConsentSignature() {
+  var canvas = el("consent-signature-pad");
+  if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  signaturePadHasInk = false;
+  var status = el("signature-status");
+  if (status) status.textContent = "Belum ada tanda tangan.";
+}
+
 function initApp() {
   initClientPrivacyDeterrents();
+  initConsentSignaturePad();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
   if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
@@ -1826,12 +1889,20 @@ function initApp() {
   }
 
   el("btn-begin-quiz").addEventListener("click", function () {
-    if (!el("consent-checkbox").checked) {
+    if (!el("consent-checkbox").checked || !signaturePadHasInk) {
+      el("consent-error").textContent = !el("consent-checkbox").checked
+        ? "Centang persetujuan dan bubuhkan tanda tangan sebelum melanjutkan."
+        : "Tanda tangan elektronik wajib dibubuhkan sebelum melanjutkan.";
       el("consent-error").classList.remove("hidden");
       return;
     }
     el("consent-error").classList.add("hidden");
-    state.meta.consent = { accepted: true, version: "consent-2026-12-05-v1", acceptedAt: new Date().toISOString() };
+    state.meta.consent = {
+      accepted: true, version: "consent-2026-12-06-v1",
+      acceptedAt: new Date().toISOString(), clientName: state.meta.clientName,
+      sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
+      signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
+    };
     buildQuestionQueue();
     scheduleClientDraftSave();
     renderCurrentQuestion();
