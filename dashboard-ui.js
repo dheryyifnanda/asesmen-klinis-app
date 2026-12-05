@@ -59,10 +59,8 @@
       @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
       @media(max-width:640px) {
         #clinician-report-panel { gap:1rem; padding-inline:0; }
-        .dashboard-workspace-hero { padding:1.1rem 1rem; border-radius:1rem; }
-        .dashboard-workspace-mark { width:2.65rem; height:2.65rem; border-radius:.85rem; }
-        .dashboard-section-nav { position:sticky; top:3.7rem; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; padding:.35rem; border-radius:.9rem; }
-        .dashboard-section-tab { justify-content:flex-start; min-height:2.8rem; padding:.55rem .6rem; font-size:.73rem; }
+        .dashboard-section-nav { position:fixed; bottom:max(.55rem,env(safe-area-inset-bottom)); grid-template-columns:repeat(4,minmax(0,1fr)); gap:.15rem; padding:.3rem; }
+        .dashboard-section-tab { min-height:3rem; padding:.3rem .1rem; font-size:.62rem; }
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
       }
