@@ -129,7 +129,7 @@
         const panel=document.getElementById('adult-record-panel'); panel.classList.remove('hidden');
         const titleNode=panel.querySelector('h3'); if(titleNode) titleNode.textContent='Rekam Klinis — '+targetSession.toUpperCase()+' • '+client.clientName;
         const recordNav=document.querySelector('[data-section="adult-record"]'); if(recordNav)recordNav.click();
-        const open=document.getElementById('btn-open-adult-record'); if(open)open.click();
+        if (typeof window.openAdultClinicalRecord === 'function') window.openAdultClinicalRecord();
       });
       detail.appendChild(next);
     }
