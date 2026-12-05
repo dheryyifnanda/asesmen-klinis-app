@@ -36,7 +36,7 @@
     const sections = [
       { id:'overview', label:'Ringkasan', icon:'▦', nodes:[reportHeader, alerts, scores, recommendations] },
       { id:'clients', label:'Klien & Sesi', icon:'♙', nodes:[sessionTools] },
-      { id:'documentation', label:'Dokumentasi', icon:'▤', nodes:[documentation] },
+      { id:'documentation', label:'Hasil Asesmen', icon:'▤', nodes:[] },
       { id:'adult-record', label:'Rekam Klinis', icon:'＋', nodes:[adultCard, adultRecord].filter(Boolean) }
     ];
 
@@ -75,6 +75,68 @@
         adultRecord.scrollIntoView({ block:'nearest', behavior:'smooth' });
       }
     });
+    const resultsPanel = document.createElement('section');
+    resultsPanel.id = 'clients-results-panel';
+    resultsPanel.className = 'glass-panel rounded-2xl p-5 sm:p-6 space-y-4';
+    resultsPanel.innerHTML = '<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Memuat daftar klien…</p><button id="btn-refresh-client-results" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
+    const documentationPanel = document.getElementById('clinician-documentation');
+    if (documentationPanel) documentationPanel.classList.add('hidden');
+    const resultsPage = content.querySelector('#dashboard-section-documentation');
+    if (resultsPage) resultsPage.appendChild(resultsPanel);
+    async function loadSubmittedClients() {
+      const status = document.getElementById('clients-results-status');
+      const host = document.getElementById('clients-results-list');
+      if (!status || !host || !window.state || !state.counselorToken) return;
+      status.textContent = 'Memuat daftar klien…';
+      try {
+        const response = await fetch('/api/clients', {headers:{Authorization:'Bearer '+state.counselorToken}});
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.message || 'Gagal memuat daftar klien.');
+        host.replaceChildren();
+        if (!data.clients.length) { status.textContent = 'Belum ada klien yang mengirim jawaban kuesioner.'; return; }
+        status.textContent = data.clients.length + ' klien telah mengirim jawaban.';
+        data.clients.forEach(client => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300';
+          const name = document.createElement('div'); name.className='font-bold text-sm text-slate-900'; name.textContent=client.clientName;
+          const meta = document.createElement('div'); meta.className='mt-1 text-xs text-slate-600'; meta.textContent=client.clientId+' • '+client.sessions.map(x=>x.toUpperCase()).join(', ')+' • Terakhir: '+client.latestSession.toUpperCase();
+          button.append(name,meta);
+          button.addEventListener('click',()=>showClientResult(client));
+          host.appendChild(button);
+        });
+      } catch(error) { status.textContent=error.message || 'Gagal memuat daftar klien.'; }
+    }
+    async function showClientResult(client) {
+      const detail=document.getElementById('client-result-detail');
+      detail.classList.remove('hidden'); detail.replaceChildren();
+      const heading=document.createElement('h4'); heading.className='font-bold text-sm text-slate-900'; heading.textContent='Hasil asesmen — '+client.clientName; detail.appendChild(heading);
+      const response=await fetch('/api/client-session?clientId='+encodeURIComponent(client.clientId),{headers:{Authorization:'Bearer '+state.counselorToken}});
+      const payload=await response.json();
+      if(!response.ok||!payload.ok) { const err=document.createElement('p');err.className='text-xs text-red-600';err.textContent=payload.message||'Hasil tidak dapat dimuat.';detail.appendChild(err);return; }
+      const record=payload.record||{};
+      client.sessions.forEach(sessionKey=>{
+        const submission=record.submissions&&record.submissions[sessionKey]; if(!submission)return;
+        const section=document.createElement('section');section.className='rounded-xl border border-slate-200 bg-white p-3 space-y-2';
+        const title=document.createElement('h5');title.className='font-semibold text-xs';title.textContent=sessionKey.toUpperCase()+' • '+(submission.savedAt?new Date(submission.savedAt).toLocaleString('id-ID'):'');section.appendChild(title);
+        const answers=document.createElement('pre');answers.className='whitespace-pre-wrap break-words text-xs text-slate-700';answers.textContent=Object.entries(submission.answers||{}).map(([instrument,values])=>instrument+': '+JSON.stringify(values)).join('\n\n') || 'Jawaban tidak tersedia';section.appendChild(answers);detail.appendChild(section);
+      });
+      const targetSession=client.latestSession;
+      const next=document.createElement('button');next.type='button';next.className='w-full rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-semibold text-white';next.textContent='Lanjut ke Rekam Klinis '+targetSession.toUpperCase();
+      next.addEventListener('click',()=>{
+        state.clientId=client.clientId; state.serverRecord=record; state.meta.clientName=client.clientName;
+        state.meta.activeSessionKey=targetSession;
+        const panel=document.getElementById('adult-record-panel'); panel.classList.remove('hidden');
+        const titleNode=panel.querySelector('h3'); if(titleNode) titleNode.textContent='Rekam Klinis — '+targetSession.toUpperCase()+' • '+client.clientName;
+        const recordNav=document.querySelector('[data-section="adult-record"]'); if(recordNav)recordNav.click();
+        const open=document.getElementById('btn-open-adult-record'); if(open)open.click();
+      });
+      detail.appendChild(next);
+    }
+    document.getElementById('btn-refresh-client-results')?.addEventListener('click',loadSubmittedClients);
+    const originalLogin=window.loadSubmittedClients;
+    loadSubmittedClients();
+
     panel.dataset.sectioned = 'true';
   };
 
