@@ -835,7 +835,7 @@ async function handleSaveAdultClinicalRecord(request, env) {
     if (text.length > 6000) return jsonResponse({ ok: false, message: "Ada kolom yang melebihi batas 6.000 karakter." }, 400);
     data[key] = text;
   }
-  const record = { clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120) };
+  const record = { clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId, JSON.stringify(record));
   return jsonResponse({ ok: true, record });
 }
