@@ -827,6 +827,42 @@ async function handleAiClinicalAssistant(request, env) {
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
   }
+  if (body.action === "generate-session-record") {
+    const sessionKey = String(body.sessionKey || "");
+    if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi tidak valid."},400);
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!clientRaw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
+    let clientRecord; try { clientRecord=JSON.parse(clientRaw); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
+    const submission = clientRecord.submissions && clientRecord.submissions[sessionKey];
+    if (!submission || !submission.answers || !Array.isArray(clientRecord.completedSessions) || !clientRecord.completedSessions.includes(sessionKey)) return jsonResponse({ok:false,message:"Kuesioner sesi ini belum selesai dikirim."},409);
+    const answerInput = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : submission.answers;
+    const compactAnswers = {};
+    for (const [key,value] of Object.entries(answerInput).slice(0,20)) {
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(key)) continue;
+      compactAnswers[key] = Array.isArray(value) ? value.slice(0,100).map(v => v && typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0,8)) : v) : value;
+    }
+    const sessionStorageKey = "adult-clinical-record:" + clientId + ":" + sessionKey;
+    let existing={clientId,sessionKey,data:{}};
+    try { existing=JSON.parse(await env.ASESMEN_KV.get(sessionStorageKey)||"null")||existing; } catch (_) {}
+    if (existing.aiDraftStatus === "draft" || existing.aiDraftStatus === "reviewed") return jsonResponse({ok:true,record:existing,alreadyGenerated:true});
+    const prompt = {
+      instruction:"Susun draf pengisian rekam klinis berbasis jawaban kuesioner yang diberikan. Jawab JSON valid {data:{test1,test2,test3,test4,predisposing,precipitating,perpetuating,protective,shortTerm,longTerm,therapy,referralPrognosis}}. Gunakan hanya informasi yang benar-benar didukung jawaban. Jangan mengarang wawancara, kutipan, riwayat hidup, observasi/MSE, risiko, diagnosis, atau kesimpulan klinis. Jangan menetapkan diagnosis atau tingkat risiko. Isi field yang tidak didukung dengan string kosong. Jelaskan hasil sebagai ringkasan jawaban instrumen dan bukan diagnosis. Bahasa Indonesia. Jangan memasukkan identitas klien.",
+      session:sessionKey, answers:compactAnswers,
+      bullyingContextAnswers:Array.isArray(body.bullyingContextAnswers)?body.bullyingContextAnswers.slice(0,30):[],
+      existingData:existing.data||{}
+    };
+    let generated;
+    try { generated=await callGeminiClinicalModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),{maxOutputTokens:1400,temperature:0.1,responseMimeType:"application/json"}); }
+    catch(error){ console.error("Gemini session record failed",String(error&&error.code||"GEMINI_ERROR")); return jsonResponse({ok:false,message:"AI belum dapat membuat draf. Periksa konfigurasi API dan kuota; rekam klinis tidak diubah."},502); }
+    let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
+    const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
+    const data=Object.assign({},existing.data||{});
+    for(const [key,value] of Object.entries(parsed.data||{})) if(allowed.has(key)&&typeof value==="string"&&!String(data[key]||"").trim()) data[key]=value.slice(0,6000);
+    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf AI berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
+    await env.ASESMEN_KV.put(sessionStorageKey,JSON.stringify(record));
+    await appendClinicalAudit(env,clientId,actor,"generate_session_record_ai_draft",[sessionKey]);
+    return jsonResponse({ok:true,record,alreadyGenerated:false});
+  }
   if (body.action === "generate-adult-record") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
     if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien belum tersedia." }, 404);
@@ -980,8 +1016,14 @@ async function handleGetAdultClinicalRecord(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
-  if (!raw) return jsonResponse({ ok: true, record: { clientId, data: {}, updatedAt: null } });
+  const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
+  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
+  if (!raw && sessionKey === "sesi1") {
+    const legacy = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
+    if (legacy) return jsonResponse({ ok:true, record: JSON.parse(legacy) });
+  }
+  if (!raw) return jsonResponse({ ok: true, record: { clientId, sessionKey, data: {}, updatedAt: null } });
   try { return jsonResponse({ ok: true, record: JSON.parse(raw) }); }
   catch (_) { return jsonResponse({ ok: false, message: "Rekam klinis tidak dapat dibaca." }, 500); }
 }
@@ -1003,8 +1045,10 @@ async function handleSaveAdultClinicalRecord(request, env) {
     if (text.length > 6000) return jsonResponse({ ok: false, message: "Ada kolom yang melebihi batas 6.000 karakter." }, 400);
     data[key] = text;
   }
-  const record = { clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
-  await env.ASESMEN_KV.put("adult-clinical-record:" + clientId, JSON.stringify(record));
+  const sessionKey = String(body.sessionKey || "sesi1");
+  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
+  await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
   return jsonResponse({ ok: true, record });
 }
 
