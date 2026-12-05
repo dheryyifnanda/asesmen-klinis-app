@@ -1309,7 +1309,8 @@ async function handleTelecounselingClientJoin(request, env) {
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const invitationId = String(parsed.body && parsed.body.invitationId || "");
   const code = String(parsed.body && parsed.body.code || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(invitationId) || !/^\d{8}$/.test(code)) return jsonResponse({ ok: false, message: "Kode atau undangan tidak valid." }, 400);
+  const consent = parsed.body && parsed.body.consent === true;
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId) || !/^\d{8}$/.test(code) || !consent) return jsonResponse({ ok: false, message: "Kode atau undangan tidak valid." }, 400);
   const raw = await env.ASESMEN_KV.get("telecounseling:invitation:" + invitationId);
   if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan atau telah kedaluwarsa." }, 404);
   let invitation;
@@ -1330,6 +1331,8 @@ async function handleTelecounselingClientJoin(request, env) {
     const participant = await createTelecounselingParticipant(env, invitation, "client");
     const consumed = await callClientAccessLock(invitationId, env, { type: "otp_consume", claimId, now: Date.now() });
     if (!consumed || !consumed.ok) throw new Error("TELECOUNSELING_CODE_FINALIZE_FAILED");
+    invitation.clientConsentAt = new Date().toISOString();
+    await env.ASESMEN_KV.put("telecounseling:invitation:" + invitationId, JSON.stringify(invitation), { expirationTtl: 60 * 60 * 24 * 31 });
     return jsonResponse({ ok: true, participant });
   } catch (error) {
     await callClientAccessLock(invitationId, env, { type: "otp_release", claimId, now: Date.now() }).catch(() => null);
@@ -1350,7 +1353,7 @@ async function handleRevokeTelecounselingInvitation(request, env) {
   if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan." }, 404);
   const invitation = JSON.parse(raw);
   if (invitation.status !== "revoked") {
-    try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "DELETE"); }
+    try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" }); }
     catch (_) { return jsonResponse({ ok: false, message: "Akses belum dapat dicabut di RealtimeKit. Coba kembali." }, 502); }
     invitation.status = "revoked";
     invitation.revokedAt = new Date().toISOString();
