@@ -123,7 +123,9 @@
         const answers=document.createElement('pre');answers.className='whitespace-pre-wrap break-words text-xs text-slate-700';answers.textContent=Object.entries(submission.answers||{}).map(([instrument,values])=>instrument+': '+JSON.stringify(values)).join('\n\n') || 'Jawaban tidak tersedia';section.appendChild(answers);detail.appendChild(section);
       });
       const targetSession=client.latestSession;
-      const next=document.createElement('button');next.type='button';next.className='w-full rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-semibold text-white';next.textContent='Lanjut ke Rekam Klinis '+targetSession.toUpperCase();
+      const next=document.createElement('button');next.type='button';next.className='w-full rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-semibold text-white';next.textContent=client.completedSessions && client.completedSessions.includes(targetSession) ? 'Lanjut ke Rekam Klinis '+targetSession.toUpperCase() : 'Sesi belum selesai — lihat jawaban sementara';
+      next.disabled=!(client.completedSessions && client.completedSessions.includes(targetSession));
+      next.classList.toggle('opacity-50',next.disabled);
       next.addEventListener('click',()=>{
         state.clientId=client.clientId; state.serverRecord=record; state.meta.clientName=client.clientName;
         state.meta.activeSessionKey=targetSession;
