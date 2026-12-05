@@ -1,5 +1,5 @@
 // app.js - Alur Klien, Skoring Otomatis, Rekomendasi Intervensi & Cetak PDF Klinis Resmi
-const CLINICIAN_PIN = "1234";
+const CLINICIAN_PIN = "1611";
 
 const state = {
   meta: {
