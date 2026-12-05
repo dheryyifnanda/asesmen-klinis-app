@@ -31,37 +31,25 @@ function jsonResponse(data, status = 200) {
 }
 
 async function createToken(payloadObj, secret) {
+  if (!secret) throw new Error("TOKEN_SECRET is not configured");
   const data = new TextEncoder().encode(JSON.stringify(payloadObj));
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret || "dev-secret-change-me"),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, data);
-  const b64Payload = btoa(String.fromCharCode(...data));
-  const b64Sig = btoa(String.fromCharCode(...new Uint8Array(sig)));
-  return `${b64Payload}.${b64Sig}`;
+  return btoa(String.fromCharCode(...data)) + "." + btoa(String.fromCharCode(...new Uint8Array(sig)));
 }
 
 async function verifyToken(token, secret) {
-  if (!token || !token.includes(".")) return null;
-  const [b64Payload, b64Sig] = token.split(".");
-  const rawPayload = Uint8Array.from(atob(b64Payload), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret || "dev-secret-change-me"),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
-  const sigBytes = Uint8Array.from(atob(b64Sig), (c) => c.charCodeAt(0));
-  const valid = await crypto.subtle.verify("HMAC", key, sigBytes, rawPayload);
-  if (!valid) return null;
-  const parsed = JSON.parse(new TextDecoder().decode(rawPayload));
-  if (parsed.exp && Date.now() > parsed.exp) return null;
-  return parsed;
+  try {
+    if (!secret || !token || token.length > 4096) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const payload = Uint8Array.from(atob(parts[0]), c => c.charCodeAt(0));
+    const signature = Uint8Array.from(atob(parts[1]), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    if (!await crypto.subtle.verify("HMAC", key, signature, payload)) return null;
+    const value = JSON.parse(new TextDecoder().decode(payload));
+    return Number.isFinite(value.exp) && Date.now() <= value.exp ? value : null;
+  } catch (_) { return null; }
 }
 
 async function handleLogin(request, env) {
@@ -69,23 +57,16 @@ async function handleLogin(request, env) {
   const username = String(body.username || "").trim();
   const password = String(body.password || "");
   const pin = String(body.pin || "").trim();
-
-  const expectedUser = String(env.COUNSELOR_USERNAME || "Dhery.Finanda").trim();
-  const expectedPass = String(env.COUNSELOR_PASSWORD || "anakayaM11!");
-  const expectedPin = String(env.COUNSELOR_PIN || "1611").trim();
-
-  if (
-    username.toLowerCase() !== expectedUser.toLowerCase() ||
-    password !== expectedPass ||
-    pin !== expectedPin
-  ) {
+  if (!env.COUNSELOR_USERNAME || !env.COUNSELOR_PASSWORD || !env.COUNSELOR_PIN || !env.TOKEN_SECRET) {
+    return jsonResponse({ ok: false, message: "Autentikasi belum dikonfigurasi." }, 503);
+  }
+  const expectedUser = String(env.COUNSELOR_USERNAME).trim();
+  if (username.toLowerCase() !== expectedUser.toLowerCase() ||
+      password !== String(env.COUNSELOR_PASSWORD) ||
+      pin !== String(env.COUNSELOR_PIN).trim()) {
     return jsonResponse({ ok: false, message: "User, password, atau PIN konselor tidak valid." }, 401);
   }
-
-  const token = await createToken(
-    { role: "counselor", user: expectedUser, exp: Date.now() + 1000 * 60 * 60 * 12 },
-    env.TOKEN_SECRET
-  );
+  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 43200000 }, env.TOKEN_SECRET);
   return jsonResponse({ ok: true, token, user: expectedUser });
 }
 
