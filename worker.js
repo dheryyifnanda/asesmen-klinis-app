@@ -406,10 +406,17 @@ async function handleGetClientSession(request, url, env) {
   if (!await authorizeClientRequest(request, clientId, env)) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
+  const accessRole = await authorizeClientRequest(request, clientId, env);
+  if (!accessRole) return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  if (accessRole !== "counselor") {
+    const safeRecord = Object.assign({}, record);
+    delete safeRecord.submissions;
+    return jsonResponse({ ok: true, record: safeRecord });
+  }
   return jsonResponse({ ok: true, record });
 }
 
@@ -450,12 +457,24 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.allowedSession = "none";
   }
   if (body.submission !== null && body.submission !== undefined) {
-    if (typeof body.submission !== "object" || Array.isArray(body.submission)) {
-      return jsonResponse({ ok: false, message: "Format hasil asesmen tidak valid." }, 400);
+    if (typeof body.submission !== "object" || Array.isArray(body.submission) ||
+        !body.submission.answers || typeof body.submission.answers !== "object" ||
+        JSON.stringify(body.submission).length > 240000) {
+      return jsonResponse({ ok: false, message: "Format draf jawaban tidak valid atau terlalu besar." }, 400);
     }
-    await env.ASESMEN_KV.put("submission:" + clientId + ":" + sessionKey + ":" + Date.now(), JSON.stringify({
-      clientId, clientName: record.clientName, sessionKey, submission: body.submission, savedAt: new Date().toISOString()
-    }));
+    if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) {
+      record.submissions = {};
+    }
+    // Store the latest full answer snapshot per session; score values sent by the
+    // browser are treated as untrusted and recalculated by the counselor UI.
+    record.submissions[sessionKey] = {
+      meta: body.submission.meta || {},
+      answers: body.submission.answers,
+      bullyingContextAnswers: Array.isArray(body.submission.bullyingContextAnswers)
+        ? body.submission.bullyingContextAnswers : [],
+      savedAt: new Date().toISOString(),
+      completed: completed
+    };
   }
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
