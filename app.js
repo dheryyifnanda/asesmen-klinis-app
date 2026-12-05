@@ -1,5 +1,3 @@
-const CLINICIAN_PIN = "1611";
-
 const SESSION_CONFIG = {
   sesi1: {
     key: "sesi1",
@@ -24,7 +22,47 @@ const SESSION_CONFIG = {
   }
 };
 
+function getInitialClientId() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var fromUrl = (params.get("client") || params.get("clientId") || "").trim();
+    if (fromUrl) return fromUrl;
+  } catch (e) {}
+
+  var saved = "";
+  try {
+    saved = sessionStorage.getItem("asesmen_client_id") || "";
+  } catch (e) {}
+  if (saved) return saved;
+
+  var generated = "CLI-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+  try {
+    sessionStorage.setItem("asesmen_client_id", generated);
+  } catch (e) {}
+  return generated;
+}
+
+function getSavedCounselorToken() {
+  try {
+    return sessionStorage.getItem("asesmen_counselor_token") || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function setSavedCounselorToken(token) {
+  try {
+    if (token) {
+      sessionStorage.setItem("asesmen_counselor_token", token);
+    } else {
+      sessionStorage.removeItem("asesmen_counselor_token");
+    }
+  } catch (e) {}
+}
+
 const state = {
+  clientId: getInitialClientId(),
+  counselorToken: getSavedCounselorToken(),
   meta: {
     clientName: "",
     normalizedClientName: "",
@@ -32,6 +70,13 @@ const state = {
     eduJob: "",
     activeSessionKey: "sesi1",
     examiner: ""
+  },
+  serverRecord: {
+    clientId: "",
+    clientName: "",
+    allowedSession: "sesi1",
+    completedSessions: [],
+    lockedByName: false
   },
   sessionAccess: {
     sesi1: true,
@@ -45,7 +90,7 @@ const state = {
   currentIndex: 0,
   answers: {},
   bullyingContextAnswers: ["", "", "", ""],
-  clinicianUnlocked: false,
+  clinicianUnlocked: Boolean(getSavedCounselorToken()),
   lastComputed: null,
   noteManuallyEdited: false
 };
@@ -66,6 +111,123 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function applyServerRecordToState(record) {
+  if (!record) return;
+  state.serverRecord = record;
+  state.clientId = record.clientId || state.clientId;
+
+  var completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+  var norm = normalizeName(record.clientName || state.meta.clientName);
+
+  if (record.clientName && !el("client-full-name").value.trim()) {
+    el("client-full-name").value = record.clientName;
+  }
+  if (record.clientName) {
+    state.meta.clientName = record.clientName;
+    state.meta.normalizedClientName = normalizeName(record.clientName);
+  }
+  if (norm) {
+    state.completedByClient[norm] = completed.slice();
+  }
+
+  state.lockedOtherSessionsForClient = Boolean(record.lockedByName);
+  var allowed = record.allowedSession || "sesi1";
+
+  state.sessionAccess = {
+    sesi1: allowed === "sesi1",
+    sesi2: allowed === "sesi2",
+    sesi3: allowed === "sesi3"
+  };
+
+  if (["sesi1", "sesi2", "sesi3"].indexOf(allowed) !== -1) {
+    state.meta.activeSessionKey = allowed;
+    state.selectedIds = SESSION_CONFIG[allowed].instruments.slice();
+  }
+}
+
+async function syncClientSessionFromServer() {
+  if (!state.clientId) return;
+  try {
+    var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(state.clientId), {
+      method: "GET",
+      headers: { Accept: "application/json" }
+    });
+    if (!res.ok) return;
+    var data = await res.json();
+    if (data && data.ok && data.record) {
+      applyServerRecordToState(data.record);
+      renderSessionCards();
+      if (state.clinicianUnlocked) {
+        renderClinicianReport();
+      }
+    }
+  } catch (e) {
+    // Tetap berjalan menggunakan state lokal jika endpoint belum aktif
+  }
+}
+
+async function pushClientProgressToServer(payload) {
+  if (!state.clientId) return null;
+  try {
+    var res = await fetch("/api/client-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: state.clientId,
+        clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
+        sessionKey: payload.sessionKey || state.meta.activeSessionKey,
+        completed: Boolean(payload.completed),
+        submission: payload.submission || null
+      })
+    });
+    var data = await res.json().catch(function () { return null; });
+    if (res.ok && data && data.ok && data.record) {
+      applyServerRecordToState(data.record);
+      renderSessionCards();
+      return data.record;
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function requestCounselorLogin(password) {
+  var res = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: password })
+  });
+  var data = await res.json().catch(function () { return {}; });
+  if (!res.ok || !data.ok || !data.token) {
+    throw new Error(data.message || "Login konselor gagal.");
+  }
+  return data.token;
+}
+
+async function requestAllowSessionOnServer(targetSession) {
+  if (!state.counselorToken) {
+    throw new Error("Token login konselor tidak ditemukan. Silakan login ulang.");
+  }
+  var res = await fetch("/api/allow-session", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + state.counselorToken
+    },
+    body: JSON.stringify({
+      clientId: state.clientId,
+      targetSession: targetSession
+    })
+  });
+  var data = await res.json().catch(function () { return {}; });
+  if (!res.ok || !data.ok || !data.record) {
+    throw new Error(data.message || "Gagal memperbarui izin sesi di server.");
+  }
+  applyServerRecordToState(data.record);
+  return data.record;
+}
+
 function showView(viewName) {
   ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
@@ -76,7 +238,7 @@ function showView(viewName) {
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
-    portal: "Portal Klien - Sesi 1 Terbuka, Sesi 2 & 3 Terkunci",
+    portal: "Portal Klien (" + state.clientId + ") - Sesi 1 Terbuka, Sesi 2 & 3 Terkunci",
     consent: "Mode Klien - " + (cfg ? cfg.label : "Sesi"),
     quiz: "Mode Klien - Pengisian " + (cfg ? cfg.label : "Sesi"),
     done: "Mode Klien - Sesi Selesai",
@@ -87,7 +249,8 @@ function showView(viewName) {
 }
 
 function isSessionAllowedForClient(sessionKey, normName) {
-  var doneList = normName ? (state.completedByClient[normName] || []) : [];
+  var lookupName = normName || state.meta.normalizedClientName;
+  var doneList = lookupName ? (state.completedByClient[lookupName] || []) : [];
 
   if (sessionKey === "sesi2") {
     return Boolean(state.sessionAccess.sesi2 && doneList.indexOf("sesi1") !== -1 && doneList.indexOf("sesi2") === -1);
@@ -106,7 +269,7 @@ function renderSessionCards() {
   if (!grid) return;
   grid.innerHTML = "";
 
-  var currentNorm = normalizeName(el("client-full-name").value);
+  var currentNorm = normalizeName(el("client-full-name").value) || state.meta.normalizedClientName;
   var doneList = currentNorm ? (state.completedByClient[currentNorm] || []) : [];
 
   ["sesi1", "sesi2", "sesi3"].forEach(function (key) {
@@ -160,12 +323,22 @@ function renderSessionCards() {
   });
 }
 
-function handleSelectSession(sessionKey) {
+async function handleSelectSession(sessionKey) {
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
   if (!rawName) {
     el("portal-error").textContent = "Silakan masukkan Nama Lengkap Anda terlebih dahulu sebelum membuka sesi.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
+
+  if (
+    state.lockedOtherSessionsForClient &&
+    state.meta.normalizedClientName &&
+    state.meta.normalizedClientName !== normName
+  ) {
+    el("portal-error").textContent = "Sesi ini sudah dikunci untuk nama klien yang terdaftar (" + state.meta.clientName + ").";
     el("portal-error").classList.remove("hidden");
     return;
   }
@@ -202,4 +375,619 @@ function handleSelectSession(sessionKey) {
     }
   });
 
-  state.selectedIds = SESSION_CONFIG
+  await pushClientProgressToServer({
+    clientId: state.clientId,
+    clientName: rawName,
+    sessionKey: sessionKey,
+    completed: false
+  });
+
+  state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
+  el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
+  el("consent-client-name").textContent = rawName;
+  el("consent-checkbox").checked = false;
+  el("consent-error").classList.add("hidden");
+  showView("consent");
+}
+
+function buildQuestionQueue() {
+  var queue = [];
+  state.answers = {};
+  state.bullyingContextAnswers = ["", "", "", ""];
+
+  state.selectedIds.forEach(function (id, secIdx) {
+    var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+    if (!inst) return;
+
+    if (inst.type === "dual-parent") {
+      state.answers[id] = inst.items.map(function () {
+        return { ibu: null, ayah: null };
+      });
+    } else {
+      state.answers[id] = inst.items.map(function () {
+        return null;
+      });
+    }
+
+    inst.items.forEach(function (qText, idx) {
+      queue.push({
+        kind: inst.type === "dual-parent" ? "dual-parent" : "standard",
+        instrumentId: id,
+        itemIndex: idx,
+        questionText: qText,
+        scale: inst.scale,
+        instruction: inst.clientInstruction,
+        sectionTitle: "Bagian " + (secIdx + 1) + ": " + inst.title
+      });
+    });
+
+    if (inst.type === "bullying") {
+      queue.push({
+        kind: "bullying-context",
+        instrumentId: id,
+        itemIndex: inst.items.length,
+        questionText: "Pertanyaan Kontekstual (Diisi Bila Ada Pengalaman Perundungan)",
+        questions: inst.contextualQuestions,
+        instruction: "Tuliskan jawaban singkat pada poin yang relevan dengan pengalaman Anda.",
+        sectionTitle: "Bagian " + (secIdx + 1) + ": " + inst.title
+      });
+    }
+  });
+
+  state.queue = queue;
+  state.currentIndex = 0;
+}
+
+function renderCurrentQuestion() {
+  var item = state.queue[state.currentIndex];
+  if (!item) return;
+
+  var total = state.queue.length;
+  var pct = Math.round(((state.currentIndex + 1) / total) * 100);
+
+  el("quiz-section-badge").textContent = item.sectionTitle;
+  el("quiz-progress-text").textContent = "Langkah " + (state.currentIndex + 1) + " dari " + total + " (" + pct + "%)";
+  el("quiz-progress-bar").style.width = pct + "%";
+  el("quiz-instruction").textContent = item.instruction;
+  el("quiz-question-text").textContent =
+    item.kind === "bullying-context"
+      ? item.questionText
+      : (item.itemIndex + 1) + ". " + item.questionText;
+
+  var optionsBox = el("quiz-options");
+  optionsBox.innerHTML = "";
+
+  if (item.kind === "standard") {
+    var currentAnswer = state.answers[item.instrumentId][item.itemIndex];
+    item.scale.forEach(function (opt) {
+      var isSelected = currentAnswer === opt.value;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "w-full text-left px-4 py-3.5 rounded-xl border flex items-center justify-between gap-3 transition cursor-pointer " + (
+        isSelected
+          ? "bg-cornflower border-cornflower text-white font-semibold shadow-sm"
+          : "glass-card hover:bg-white/90 text-slate-800"
+      );
+      btn.innerHTML =
+        '<span class="text-sm">' + escapeHtml(opt.label) + "</span>" +
+        '<span class="text-xs px-2.5 py-0.5 rounded-full ' + (isSelected ? "bg-white/20 text-white" : "bg-cornflower-light text-cornflower-deep font-semibold") + '">' +
+          opt.value +
+        "</span>";
+
+      btn.addEventListener("click", function () {
+        state.answers[item.instrumentId][item.itemIndex] = opt.value;
+        renderCurrentQuestion();
+      });
+
+      optionsBox.appendChild(btn);
+    });
+    el("btn-next-question").disabled = currentAnswer === null;
+  } else if (item.kind === "dual-parent") {
+    var currentPair = state.answers[item.instrumentId][item.itemIndex] || { ibu: null, ayah: null };
+    ["ibu", "ayah"].forEach(function (role) {
+      var roleLabel = role === "ibu" ? "Figur Ibu (atau Pengganti Ibu)" : "Figur Ayah (atau Pengganti Ayah)";
+      var block = document.createElement("div");
+      block.className = "glass-card p-4 rounded-xl space-y-2.5";
+      block.innerHTML = '<div class="text-xs font-bold uppercase tracking-wider text-cornflower-deep">' + roleLabel + "</div>";
+
+      var grid = document.createElement("div");
+      grid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2";
+
+      item.scale.forEach(function (opt) {
+        var selected = currentPair[role] === opt.value;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "px-3 py-2.5 rounded-xl border text-xs font-medium text-center transition cursor-pointer " + (
+          selected
+            ? "bg-cornflower border-cornflower text-white font-bold shadow-sm"
+            : "bg-white/80 border-white/80 hover:border-cornflower text-slate-700"
+        );
+        b.textContent = opt.value + " - " + opt.label;
+        b.addEventListener("click", function () {
+          state.answers[item.instrumentId][item.itemIndex][role] = opt.value;
+          renderCurrentQuestion();
+        });
+        grid.appendChild(b);
+      });
+
+      block.appendChild(grid);
+      optionsBox.appendChild(block);
+    });
+    el("btn-next-question").disabled = currentPair.ibu === null || currentPair.ayah === null;
+  } else if (item.kind === "bullying-context") {
+    item.questions.forEach(function (qLabel, qIdx) {
+      var wrap = document.createElement("div");
+      wrap.className = "space-y-1";
+      wrap.innerHTML =
+        '<label class="block text-xs font-semibold text-slate-700">' + escapeHtml(qLabel) + "</label>" +
+        '<input type="text" value="' + escapeHtml(state.bullyingContextAnswers[qIdx]) + '" placeholder="Tulis jawaban singkat atau kosongkan..." class="glass-input w-full px-3.5 py-2 rounded-xl focus:outline-none text-sm" />';
+      wrap.querySelector("input").addEventListener("input", function (e) {
+        state.bullyingContextAnswers[qIdx] = e.target.value;
+      });
+      optionsBox.appendChild(wrap);
+    });
+    el("btn-next-question").disabled = false;
+  }
+
+  el("btn-prev-question").disabled = state.currentIndex === 0;
+  el("btn-next-question").textContent = state.currentIndex === total - 1 ? "Selesai & Kirim" : "Berikutnya";
+}
+
+async function completeActiveSession() {
+  var norm = state.meta.normalizedClientName;
+  var activeKey = state.meta.activeSessionKey;
+  if (norm && activeKey) {
+    if (!state.completedByClient[norm]) {
+      state.completedByClient[norm] = [];
+    }
+    if (state.completedByClient[norm].indexOf(activeKey) === -1) {
+      state.completedByClient[norm].push(activeKey);
+    }
+  }
+
+  var scores = computeScores();
+  await pushClientProgressToServer({
+    clientId: state.clientId,
+    clientName: state.meta.clientName,
+    sessionKey: activeKey,
+    completed: true,
+    submission: {
+      meta: state.meta,
+      answers: state.answers,
+      bullyingContextAnswers: state.bullyingContextAnswers,
+      scores: scores
+    }
+  });
+
+  state.noteManuallyEdited = false;
+  renderSessionCards();
+  showView("done");
+}
+
+function computeScores() {
+  var results = {};
+  state.selectedIds.forEach(function (id) {
+    var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+    if (!inst || typeof inst.score !== "function") return;
+    if (inst.type === "dual-parent") {
+      results[id] = inst.score(state.answers[id] || []);
+    } else if (inst.type === "bullying") {
+      var ansB = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      results[id] = inst.score(ansB, state.bullyingContextAnswers);
+    } else {
+      var ans = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      results[id] = inst.score(ans);
+    }
+  });
+  return results;
+}
+
+function generateInterventions(scores) {
+  var alerts = [];
+  var recs = [];
+
+  if (scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1) {
+    alerts.push({
+      type: "critical",
+      title: "PERINGATAN RISIKO KRITIS (PHQ-9 Item 9 >= 1)",
+      detail: "Prioritaskan asesmen risiko bunuh diri mendalam, penyusunan Safety Plan, dan dukungan/rujukan darurat."
+    });
+  }
+
+  var highPcl = scores["PCL-5"] && scores["PCL-5"].total >= 31;
+  var modPcl = scores["PCL-5"] && scores["PCL-5"].total >= 20;
+  var highAce = scores["ACES"] && scores["ACES"].total >= 4;
+  var modAce = scores["ACES"] && scores["ACES"].total >= 1;
+  var highBully = scores["BULLYING"] && scores["BULLYING"].total >= 8;
+  var highParentNeg = scores["POLA-ASUH"] && scores["POLA-ASUH"].severity === "severe";
+  var highDers = scores["DERS-16"] && scores["DERS-16"].total >= 56;
+
+  var severeDistress =
+    highDers ||
+    (scores["DASS-21"] && scores["DASS-21"].severity === "severe") ||
+    (scores["PHQ-9"] && scores["PHQ-9"].severity === "severe") ||
+    (scores["GAD-7"] && scores["GAD-7"].severity === "severe");
+
+  var moderateDistress =
+    (scores["DERS-16"] && scores["DERS-16"].severity === "moderate") ||
+    (scores["DASS-21"] && scores["DASS-21"].severity === "moderate") ||
+    (scores["PHQ-9"] && scores["PHQ-9"].severity === "moderate") ||
+    (scores["GAD-7"] && scores["GAD-7"].severity === "moderate");
+
+  if (highPcl || modPcl || highAce || highDers) {
+    alerts.push({
+      type: "warning",
+      title: "PERHATIAN KLINIS: REGULASI EMOSI / TRAUMA / RIWAYAT MASA LALU",
+      detail: "Terdeteksi indikasi disregulasi emosi, gejala stres pasca-trauma, atau paparan pengalaman buruk masa lalu. Utamakan stabilisasi dan regulasi emosi sebelum eksplorasi mendalam."
+    });
+  }
+
+  if (highPcl || severeDistress || highAce) {
+    recs.push({
+      phase: "Prioritas 1 - Fase Stabilisasi & Regulasi Emosi",
+      focus: "Memperkuat kapasitas regulasi emosi dan keamanan afektif klien.",
+      actions: [
+        "Psikoedukasi respons emosi/trauma secara normalisasi dan suportif.",
+        "Latihan grounding sensorik, pernapasan teratur, dan pemetaan pemicu (triggers).",
+        "Penyusunan rencana koping dan pengamanan (safety plan) harian."
+      ]
+    });
+  }
+
+  if (highPcl) {
+    recs.push({
+      phase: "Prioritas 2 - Intervensi Berfokus Trauma (Setelah Stabil)",
+      focus: "Pemrosesan memori dan keyakinan terkait trauma secara bertahap setelah regulasi emosi cukup stabil.",
+      actions: [
+        "Pertimbangkan pendekatan Trauma-Focused CBT atau intervensi pemrosesan trauma sesuai kompetensi klinis.",
+        "Evaluasi perkembangan klaster intrusi, penghindaran, kognisi/mood, dan hiperarousal."
+      ]
+    });
+  }
+
+  if (
+    (scores["PHQ-9"] && scores["PHQ-9"].total >= 10) ||
+    (scores["GAD-7"] && scores["GAD-7"].total >= 10) ||
+    moderateDistress
+  ) {
+    recs.push({
+      phase: "Intervensi Gejala Afektif, Kecemasan & Regulasi",
+      focus: "Menangani kelelahan emosional, kecemasan, dan hambatan aktivitas harian.",
+      actions: [
+        "Behavioral Activation bertahap untuk penurunan minat/energi atau suasana hati tertekan.",
+        "Cognitive Restructuring (CBT) atau Acceptance & Commitment Therapy (ACT) untuk kecemasan/ruminasi."
+      ]
+    });
+  }
+
+  if (highAce || modAce || highParentNeg || highBully || (scores["ECR-12"] && scores["ECR-12"].severity !== "normal")) {
+    recs.push({
+      phase: "Eksplorasi Pola Kelekatan, Pola Asuh & Relasi",
+      focus: "Mengaitkan pengalaman masa kecil, pola asuh orang tua/perundungan, dan pola kelekatan dalam relasi saat ini.",
+      actions: [
+        "Eksplorasi skema diri, batas relasional (boundaries), dan pola kelekatan secara bertahap.",
+        "Penguatan keterampilan komunikasi asertif dan dukungan sosial yang sehat."
+      ]
+    });
+  }
+
+  if (scores["WHO-5"] && scores["WHO-5"].total < 50 && recs.length === 0) {
+    recs.push({
+      phase: "Penguatan Kesejahteraan Psikologis (Well-being)",
+      focus: "Skor kesejahteraan berada di bawah ambang optimal (<50%).",
+      actions: ["Psikoedukasi rutinitas pemulihan, kualitas tidur, dan pemantauan kondisi harian."]
+    });
+  }
+
+  if (!recs.length) {
+    recs.push({
+      phase: "Pemeliharaan & Konseling Suportif",
+      focus: "Skor instrumen berada dalam rentang normal/rendah; selaraskan dengan wawancara klinis.",
+      actions: ["Klarifikasi tujuan sesi dan penguatan strategi koping adaptif."]
+    });
+  }
+
+  return { alerts: alerts, recs: recs };
+}
+
+function generateAPAClinicalNote(scores, alerts, recs) {
+  var m = state.meta;
+  var cfg = SESSION_CONFIG[m.activeSessionKey];
+  var dateStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+  var clientName = m.clientName || "[Nama Klien]";
+  var demoParts = [];
+  if (m.ageGender) demoParts.push(m.ageGender);
+  if (m.eduJob) demoParts.push(m.eduJob);
+  var demoText = demoParts.length ? " (" + demoParts.join(", ") + ")" : "";
+
+  var lines = [];
+  lines.push("1. IDENTITAS & PROSEDUR ASESMEN");
+  lines.push(
+    "Pada " + dateStr + ", klien " + clientName + demoText + " (ID: " + state.clientId + ") menyelesaikan " +
+    (cfg ? cfg.label + " (" + cfg.title + ")" : "sesi asesmen") +
+    " dengan persetujuan sadar (informed consent). Instrumen yang diadministrasikan: " +
+    state.selectedIds.join(", ") + "."
+  );
+  lines.push("");
+
+  lines.push("2. SINTESIS TEMUAN PSIKOMETRIS (DATA OBJEKTIF)");
+  Object.keys(scores).forEach(function (id) {
+    var sc = scores[id];
+    var inst = INSTRUMENTS[id];
+    lines.push("- " + (inst ? inst.shortName : id) + ": " + sc.display + " -> Interpretasi: " + sc.level + ".");
+  });
+  lines.push("");
+
+  lines.push("3. EVALUASI RISIKO & KESELAMATAN (SAFETY SCREENING)");
+  if (alerts.length > 0) {
+    alerts.forEach(function (a) {
+      lines.push("- [PERHATIAN] " + a.title + ": " + a.detail);
+    });
+  } else {
+    lines.push("- Tidak terdeteksi indikator risiko krisis akut pada butir skrining yang diisi; tetap lakukan pemantauan klinis berkala.");
+  }
+  lines.push("");
+
+  lines.push("4. IMPRESI KLINIS & RENCANA TINDAK LANJUT");
+  lines.push(
+    "Catatan: Skor instrumen merupakan data skrining dan perlu diintegrasikan dengan wawancara klinis serta observasi perilaku " +
+    "(sesuai APA Guidelines for Psychological Assessment and Evaluation)."
+  );
+  recs.forEach(function (r) {
+    lines.push("- " + r.phase + ": " + r.focus);
+  });
+  lines.push("");
+
+  lines.push("5. OBSERVASI PERILAKU & CATATAN TAMBAHAN PEMERIKSA (ISI/EDIT DI SINI)");
+  lines.push("- Penampilan, afek, kontak mata, & kooperativitas: [Tambahkan observasi sesi]");
+  lines.push("- Dinamika wawancara & kesepakatan sesi berikutnya: [Tambahkan catatan tindak lanjut]");
+
+  return lines.join("\n");
+}
+
+function severityBadgeClass(sev) {
+  if (sev === "severe") return "bg-red-100 text-red-800 border-red-200";
+  if (sev === "moderate") return "bg-amber-100 text-amber-800 border-amber-200";
+  if (sev === "mild") return "bg-cornflower-light text-cornflower-deep border-cornflower-soft";
+  return "bg-emerald-50 text-emerald-700 border-emerald-200";
+}
+
+function renderClinicianReport() {
+  var scores = computeScores();
+  var gen = generateInterventions(scores);
+  state.lastComputed = {
+    scores: scores,
+    alerts: gen.alerts,
+    recs: gen.recs,
+    timestamp: new Date().toLocaleString("id-ID")
+  };
+
+  var clientLabel = state.meta.clientName || "Belum Ada Klien Terdaftar";
+  var sessLabel = SESSION_CONFIG[state.meta.activeSessionKey] ? SESSION_CONFIG[state.meta.activeSessionKey].label : "-";
+  var doneList = state.meta.normalizedClientName ? (state.completedByClient[state.meta.normalizedClientName] || []) : [];
+
+  el("clinician-client-status").textContent =
+    "ID: " + state.clientId + " - Klien: " + clientLabel + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
+  el("report-client-title").textContent = clientLabel;
+  el("report-meta").textContent = "ID Klien: " + state.clientId + " - Sesi: " + sessLabel + " - Waktu: " + state.lastComputed.timestamp;
+
+  var alertBox = el("clinical-alerts");
+  alertBox.innerHTML = "";
+  gen.alerts.forEach(function (a) {
+    var isCrit = a.type === "critical";
+    var div = document.createElement("div");
+    div.className = "p-4 rounded-2xl border " + (isCrit ? "bg-red-50/90 border-red-300 text-red-900" : "bg-amber-50/90 border-amber-300 text-amber-900");
+    div.innerHTML = '<div class="font-bold text-sm">' + escapeHtml(a.title) + '</div><p class="text-xs mt-1">' + escapeHtml(a.detail) + "</p>";
+    alertBox.appendChild(div);
+  });
+
+  var grid = el("score-cards-grid");
+  grid.innerHTML = "";
+  Object.keys(scores).forEach(function (id) {
+    var sc = scores[id];
+    var inst = INSTRUMENTS[id];
+    var card = document.createElement("div");
+    card.className = "glass-card rounded-2xl p-4 space-y-2";
+    card.innerHTML =
+      '<div class="flex items-start justify-between gap-2">' +
+        "<div>" +
+          '<span class="text-xs font-bold text-cornflower-deep">' + escapeHtml(inst.shortName || id) + "</span>" +
+          '<h4 class="text-sm font-bold text-slate-900">' + escapeHtml(inst.title) + "</h4>" +
+        "</div>" +
+        '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ' + severityBadgeClass(sc.severity) + '">' + escapeHtml(sc.level) + "</span>" +
+      "</div>" +
+      '<p class="text-xs font-semibold text-slate-700 pt-1">Hasil: ' + escapeHtml(sc.display) + "</p>";
+    grid.appendChild(card);
+  });
+
+  var recBox = el("intervention-recommendations");
+  recBox.innerHTML = "";
+  gen.recs.forEach(function (r) {
+    var item = document.createElement("div");
+    item.className = "glass-card p-4 rounded-xl space-y-1.5";
+    item.innerHTML =
+      '<div class="text-sm font-bold text-cornflower-deep">' + escapeHtml(r.phase) + "</div>" +
+      '<p class="text-xs text-slate-700">' + escapeHtml(r.focus) + "</p>" +
+      '<ul class="list-disc list-inside text-xs text-slate-700 space-y-1 pt-1">' +
+        r.actions.map(function (act) { return "<li>" + escapeHtml(act) + "</li>"; }).join("") +
+      "</ul>";
+    recBox.appendChild(item);
+  });
+
+  var noteBox = el("clinician-observation-notes");
+  if (noteBox && (!state.noteManuallyEdited || !noteBox.value.trim())) {
+    noteBox.value = generateAPAClinicalNote(scores, gen.alerts, gen.recs);
+  }
+}
+
+function buildPrintableDocument() {
+  if (!state.lastComputed) renderClinicianReport();
+  var scores = state.lastComputed.scores;
+  var recs = state.lastComputed.recs;
+  var m = state.meta;
+  var obsNotes = el("clinician-observation-notes").value.trim();
+
+  var scoreRows = Object.keys(scores).map(function (id) {
+    var sc = scores[id];
+    return "<tr><td><strong>" + escapeHtml(id) + "</strong></td><td>" + escapeHtml(INSTRUMENTS[id].title) + "</td><td><strong>" + escapeHtml(sc.display) + "</strong></td><td>" + escapeHtml(sc.level) + "</td></tr>";
+  }).join("");
+
+  el("print-report-container").innerHTML =
+    '<div><div style="font-size:12pt;font-weight:800;color:#1E3A8A;border-bottom:2px solid #6495ED;padding-bottom:6px;margin-bottom:10px;">LEMBAR ASESMEN PRAKTIK PROFESI PSIKOLOGI - RAHASIA</div>' +
+    "<p><strong>Nama Klien:</strong> " + escapeHtml(m.clientName || "-") + " | <strong>ID:</strong> " + escapeHtml(state.clientId) + " | <strong>Sesi:</strong> " + escapeHtml(SESSION_CONFIG[m.activeSessionKey] ? SESSION_CONFIG[m.activeSessionKey].label : "-") + "</p>" +
+    '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
+    '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' +
+    recs.map(function (r) { return "<p><strong>" + escapeHtml(r.phase) + ":</strong> " + escapeHtml(r.focus) + "</p>"; }).join("") + "</div>" +
+    '<div style="margin-top:10px;border:1px solid #64748B;padding:8px;"><strong>Catatan Observasi Klinis &amp; Evaluasi (Format APA):</strong><div style="white-space:pre-wrap;margin-top:4px;">' + escapeHtml(obsNotes || "-") + "</div></div></div>";
+}
+
+function openClinicianDashboard() {
+  showView("clinician");
+  if (state.clinicianUnlocked && state.counselorToken) {
+    el("clinician-auth-box").classList.add("hidden");
+    el("clinician-report-panel").classList.remove("hidden");
+    syncClientSessionFromServer();
+    renderClinicianReport();
+  } else {
+    el("clinician-auth-box").classList.remove("hidden");
+    el("clinician-report-panel").classList.add("hidden");
+    el("clinician-pin-input").value = "";
+    el("pin-error").classList.add("hidden");
+  }
+}
+
+async function allowSessionFromClinician(targetKey) {
+  try {
+    await requestAllowSessionOnServer(targetKey);
+    state.noteManuallyEdited = false;
+    renderSessionCards();
+    renderClinicianReport();
+    alert(SESSION_CONFIG[targetKey].label + " kini diizinkan di server untuk " + state.clientId + " dan sesi lainnya dikunci.");
+  } catch (err) {
+    alert(err.message || "Gagal memperbarui izin sesi.");
+  }
+}
+
+function initApp() {
+  el("client-full-name").addEventListener("input", renderSessionCards);
+
+  el("clinician-observation-notes").addEventListener("input", function () {
+    state.noteManuallyEdited = true;
+  });
+
+  if (el("btn-regenerate-apa-note")) {
+    el("btn-regenerate-apa-note").addEventListener("click", function () {
+      state.noteManuallyEdited = false;
+      renderClinicianReport();
+    });
+  }
+
+  el("btn-back-portal").addEventListener("click", function () {
+    renderSessionCards();
+    showView("portal");
+  });
+
+  el("btn-begin-quiz").addEventListener("click", function () {
+    if (!el("consent-checkbox").checked) {
+      el("consent-error").classList.remove("hidden");
+      return;
+    }
+    el("consent-error").classList.add("hidden");
+    buildQuestionQueue();
+    renderCurrentQuestion();
+    showView("quiz");
+  });
+
+  el("btn-prev-question").addEventListener("click", function () {
+    if (state.currentIndex > 0) {
+      state.currentIndex -= 1;
+      renderCurrentQuestion();
+    }
+  });
+
+  el("btn-next-question").addEventListener("click", function () {
+    if (state.currentIndex < state.queue.length - 1) {
+      state.currentIndex += 1;
+      renderCurrentQuestion();
+    } else {
+      completeActiveSession();
+    }
+  });
+
+  el("btn-back-to-portal").addEventListener("click", function () {
+    renderSessionCards();
+    showView("portal");
+  });
+
+  el("btn-done-to-clinician").addEventListener("click", openClinicianDashboard);
+  el("btn-open-clinician").addEventListener("click", openClinicianDashboard);
+
+  el("btn-cancel-pin").addEventListener("click", function () {
+    renderSessionCards();
+    showView("portal");
+  });
+
+  el("btn-verify-pin").addEventListener("click", async function () {
+    var pwd = el("clinician-pin-input").value;
+    if (!pwd) {
+      el("pin-error").textContent = "Silakan masukkan password/PIN konselor.";
+      el("pin-error").classList.remove("hidden");
+      return;
+    }
+    try {
+      var token = await requestCounselorLogin(pwd);
+      state.counselorToken = token;
+      setSavedCounselorToken(token);
+      state.clinicianUnlocked = true;
+      el("pin-error").classList.add("hidden");
+      el("clinician-auth-box").classList.add("hidden");
+      el("clinician-report-panel").classList.remove("hidden");
+      await syncClientSessionFromServer();
+      renderClinicianReport();
+    } catch (err) {
+      state.clinicianUnlocked = false;
+      setSavedCounselorToken("");
+      el("pin-error").textContent = err.message || "Password/PIN salah. Silakan coba lagi.";
+      el("pin-error").classList.remove("hidden");
+    }
+  });
+
+  el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
+  el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
+  el("btn-allow-sesi3").addEventListener("click", function () { allowSessionFromClinician("sesi3"); });
+
+  el("btn-reset-locks").addEventListener("click", function () {
+    allowSessionFromClinician("sesi1");
+  });
+
+  el("btn-print-pdf").addEventListener("click", function () {
+    buildPrintableDocument();
+    window.print();
+  });
+
+  el("btn-copy-summary").addEventListener("click", function () {
+    if (!state.lastComputed) return;
+    var txt = el("clinician-observation-notes").value.trim() || ("Klien: " + (state.meta.clientName || "-"));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt);
+    }
+    el("btn-copy-summary").textContent = "Tersalin";
+    setTimeout(function () { el("btn-copy-summary").textContent = "Salin Ringkasan"; }, 1500);
+  });
+
+  el("btn-share-wa").addEventListener("click", function () {
+    if (!state.lastComputed) return;
+    var txt = el("clinician-observation-notes").value.trim() || ("Ringkasan Asesmen - Klien: " + (state.meta.clientName || "-"));
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener,noreferrer");
+  });
+
+  renderSessionCards();
+  showView("portal");
+  syncClientSessionFromServer();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
