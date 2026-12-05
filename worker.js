@@ -2,6 +2,12 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
+    if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
+    if (url.pathname === "/api/telecounseling/invitations" && request.method === "GET") return handleListTelecounselingInvitations(request, url, env);
+    if (url.pathname === "/api/telecounseling/invitation" && request.method === "GET") return handleGetTelecounselingInvitation(url, env);
+    if (url.pathname === "/api/telecounseling/host-token" && request.method === "POST") return handleTelecounselingHostToken(request, env);
+    if (url.pathname === "/api/telecounseling/client-join" && request.method === "POST") return handleTelecounselingClientJoin(request, env);
+    if (url.pathname === "/api/telecounseling/revoke" && request.method === "POST") return handleRevokeTelecounselingInvitation(request, env);
     if (url.pathname === "/api/push-subscription" && request.method === "POST") return handleSavePushSubscription(request, env);
     if (url.pathname === "/api/notifications" && request.method === "GET") return handleGetNotifications(request, env);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
@@ -1145,6 +1151,216 @@ async function handleSaveAdultClinicalRecord(request, env) {
   return jsonResponse({ ok: true, record });
 }
 
+
+// RealtimeKit integration. API credentials remain server-side; never return them to the browser.
+function realtimeKitConfig(env) {
+  const accountId = String(env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const appId = String(env.REALTIMEKIT_APP_ID || "").trim();
+  const apiToken = String(env.CLOUDFLARE_API_TOKEN || "").trim();
+  if (!accountId || !appId || !apiToken) throw new Error("REALTIMEKIT_CONFIGURATION_MISSING");
+  return { accountId, appId, apiToken };
+}
+
+async function realtimeKitRequest(env, path, method = "GET", body) {
+  const cfg = realtimeKitConfig(env);
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(cfg.accountId) + "/realtime/kit/" + encodeURIComponent(cfg.appId) + path, {
+    method,
+    headers: { "Authorization": "Bearer " + cfg.apiToken, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let payload = {};
+  try { payload = await response.json(); } catch (_) {}
+  if (!response.ok || payload.success === false) {
+    console.error("RealtimeKit API failure", response.status, Array.isArray(payload.errors) ? payload.errors.map(e => e.code).join(",") : "API_ERROR");
+    throw new Error("REALTIMEKIT_API_ERROR");
+  }
+  return payload;
+}
+
+function telecounselingWindow(invitation, now = Date.now()) {
+  const start = Date.parse(invitation.startsAt);
+  const end = Date.parse(invitation.endsAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return { ok: false, reason: "invalid" };
+  const notBefore = start - 10 * 60 * 1000;
+  const expiresAt = end + 15 * 60 * 1000;
+  return { ok: now >= notBefore && now < expiresAt, notBefore, expiresAt, startsAt: start, endsAt: end };
+}
+
+async function handleCreateTelecounselingInvitation(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 8192);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const startsAtMs = Date.parse(body.startsAt);
+  const endsAtMs = Date.parse(body.endsAt);
+  const now = Date.now();
+  if (!Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || startsAtMs < now - 5 * 60 * 1000 ||
+      startsAtMs > now + 30 * 24 * 60 * 60 * 1000 || endsAtMs <= startsAtMs || endsAtMs - startsAtMs > 120 * 60 * 1000) {
+    return jsonResponse({ ok: false, message: "Jadwal tidak valid. Sesi maksimal 120 menit dan dapat dijadwalkan hingga 30 hari ke depan." }, 400);
+  }
+  const invitationId = crypto.randomUUID();
+  const codeBytes = new Uint32Array(1);
+  crypto.getRandomValues(codeBytes);
+  const accessCode = String(codeBytes[0] % 100000000).padStart(8, "0");
+  const invitation = {
+    id: invitationId, clientId, startsAt: new Date(startsAtMs).toISOString(), endsAt: new Date(endsAtMs).toISOString(),
+    createdAt: new Date(now).toISOString(), createdBy: String(actor.user || "konselor").slice(0, 120),
+    status: "active", meetingId: "", codeExpiresAt: endsAtMs + 15 * 60 * 1000
+  };
+  try {
+    const meetingResponse = await realtimeKitRequest(env, "/meetings", "POST", { title: "Sesi konseling individual" });
+    const meetingId = meetingResponse.data && meetingResponse.data.id || meetingResponse.result && meetingResponse.result.id;
+    if (!meetingId) throw new Error("REALTIMEKIT_MEETING_ID_MISSING");
+    invitation.meetingId = meetingId;
+    await env.ASESMEN_KV.put("telecounseling:invitation:" + invitationId, JSON.stringify(invitation), { expirationTtl: 60 * 60 * 24 * 31 });
+    const otpResult = await callClientAccessLock(invitationId, env, { type: "otp_issue", codeHash: await sha256Hex(accessCode), expiresAt: invitation.codeExpiresAt });
+    if (!otpResult || !otpResult.ok) throw new Error("TELECOUNSELING_OTP_SETUP_FAILED");
+    await appendClinicalAudit(env, clientId, actor, "create_telecounseling_invitation", ["telecounseling_schedule"]);
+    return jsonResponse({
+      ok: true,
+      invitation: { id: invitationId, startsAt: invitation.startsAt, endsAt: invitation.endsAt, status: invitation.status },
+      inviteUrl: new URL("/telekonseling.html?invite=" + encodeURIComponent(invitationId), request.url).toString(),
+      accessCode,
+      deliveryNote: "Sampaikan kode secara terpisah melalui kanal yang telah disepakati dengan klien. Kode hanya ditampilkan saat pembuatan undangan."
+    });
+  } catch (error) {
+    console.error("Telecounseling invitation creation failed", String(error && error.message || "ERROR"));
+    if (invitation.meetingId) {
+      try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "DELETE"); } catch (_) {}
+    }
+    await env.ASESMEN_KV.delete("telecounseling:invitation:" + invitationId);
+    return jsonResponse({ ok: false, message: "Undangan telekonseling belum dapat dibuat. Periksa konfigurasi RealtimeKit dan coba lagi." }, 502);
+  }
+}
+
+async function handleListTelecounselingInvitations(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const listed = await env.ASESMEN_KV.list({ prefix: "telecounseling:invitation:", limit: 100 });
+  const invitations = [];
+  for (const key of listed.keys || []) {
+    const raw = await env.ASESMEN_KV.get(key.name);
+    if (!raw) continue;
+    try {
+      const item = JSON.parse(raw);
+      if (item.clientId === clientId) invitations.push({ id: item.id, startsAt: item.startsAt, endsAt: item.endsAt, status: item.status });
+    } catch (_) {}
+  }
+  invitations.sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
+  return jsonResponse({ ok: true, invitations });
+}
+
+async function handleGetTelecounselingInvitation(url, env) {
+  const invitationId = String(url.searchParams.get("invite") || "");
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId)) return jsonResponse({ ok: false, message: "Undangan tidak valid." }, 404);
+  const raw = await env.ASESMEN_KV.get("telecounseling:invitation:" + invitationId);
+  if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan atau telah kedaluwarsa." }, 404);
+  let invitation;
+  try { invitation = JSON.parse(raw); } catch (_) { return jsonResponse({ ok: false, message: "Undangan tidak dapat dibaca." }, 404); }
+  if (invitation.status !== "active") return jsonResponse({ ok: false, message: "Undangan telah dicabut." }, 410);
+  const window = telecounselingWindow(invitation);
+  return jsonResponse({ ok: true, invitation: { startsAt: invitation.startsAt, endsAt: invitation.endsAt, joinAvailable: window.ok } });
+}
+
+async function createTelecounselingParticipant(env, invitation, role) {
+  const now = Date.now();
+  const window = telecounselingWindow(invitation, now);
+  if (!window.ok) throw new Error("TELECOUNSELING_OUTSIDE_WINDOW");
+  const preset = role === "host" ? env.REALTIMEKIT_HOST_PRESET : env.REALTIMEKIT_CLIENT_PRESET;
+  if (!preset) throw new Error("REALTIMEKIT_PRESET_MISSING");
+  const response = await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId) + "/participants", "POST", {
+    custom_participant_id: crypto.randomUUID(),
+    preset_name: String(preset),
+    name: role === "host" ? "Konselor" : "Klien",
+    token: { not_before: new Date(window.notBefore).toISOString(), expires_on: new Date(window.expiresAt).toISOString() }
+  });
+  const participant = response.data || response.result;
+  if (!participant || !participant.token) throw new Error("REALTIMEKIT_PARTICIPANT_TOKEN_MISSING");
+  return { authToken: participant.token, meetingId: invitation.meetingId, participantId: participant.id, expiresAt: new Date(window.expiresAt).toISOString() };
+}
+
+async function handleTelecounselingHostToken(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const invitationId = String(parsed.body && parsed.body.invitationId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId)) return jsonResponse({ ok: false, message: "Undangan tidak valid." }, 400);
+  const raw = await env.ASESMEN_KV.get("telecounseling:invitation:" + invitationId);
+  if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan." }, 404);
+  const invitation = JSON.parse(raw);
+  if (invitation.status !== "active") return jsonResponse({ ok: false, message: "Undangan telah dicabut." }, 410);
+  try {
+    const participant = await createTelecounselingParticipant(env, invitation, "host");
+    return jsonResponse({ ok: true, participant });
+  } catch (error) {
+    const status = error && error.message === "TELECOUNSELING_OUTSIDE_WINDOW" ? 403 : 502;
+    return jsonResponse({ ok: false, message: status === 403 ? "Sesi belum dibuka atau sudah berakhir." : "Token konselor belum dapat dibuat." }, status);
+  }
+}
+
+async function handleTelecounselingClientJoin(request, env) {
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const invitationId = String(parsed.body && parsed.body.invitationId || "");
+  const code = String(parsed.body && parsed.body.code || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId) || !/^\d{8}$/.test(code)) return jsonResponse({ ok: false, message: "Kode atau undangan tidak valid." }, 400);
+  const raw = await env.ASESMEN_KV.get("telecounseling:invitation:" + invitationId);
+  if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan atau telah kedaluwarsa." }, 404);
+  let invitation;
+  try { invitation = JSON.parse(raw); } catch (_) { return jsonResponse({ ok: false, message: "Undangan tidak valid." }, 404); }
+  if (invitation.status !== "active") return jsonResponse({ ok: false, message: "Undangan telah dicabut." }, 410);
+  const window = telecounselingWindow(invitation);
+  if (!window.ok) return jsonResponse({ ok: false, message: "Sesi belum dibuka atau sudah berakhir." }, 403);
+  const claimId = crypto.randomUUID();
+  const claim = await callClientAccessLock(invitationId, env, { type: "otp_claim", codeHash: await sha256Hex(code), claimId, now: Date.now() });
+  if (!claim || !claim.ok) {
+    const message = claim && claim.reason === "attempts" ? "Terlalu banyak percobaan. Hubungi konselor untuk menerbitkan kode baru." :
+      claim && claim.reason === "processing" ? "Permintaan sedang diproses. Tunggu sebentar lalu coba kembali." :
+      claim && claim.reason === "consumed" ? "Kode sudah digunakan. Hubungi konselor jika perlu masuk kembali." :
+      "Kode akses salah atau telah kedaluwarsa.";
+    return jsonResponse({ ok: false, message }, 401);
+  }
+  try {
+    const participant = await createTelecounselingParticipant(env, invitation, "client");
+    const consumed = await callClientAccessLock(invitationId, env, { type: "otp_consume", claimId, now: Date.now() });
+    if (!consumed || !consumed.ok) throw new Error("TELECOUNSELING_CODE_FINALIZE_FAILED");
+    return jsonResponse({ ok: true, participant });
+  } catch (error) {
+    await callClientAccessLock(invitationId, env, { type: "otp_release", claimId, now: Date.now() }).catch(() => null);
+    const status = error && error.message === "TELECOUNSELING_OUTSIDE_WINDOW" ? 403 : 502;
+    return jsonResponse({ ok: false, message: status === 403 ? "Sesi belum dibuka atau sudah berakhir." : "Koneksi sesi belum dapat disiapkan. Silakan coba kembali atau hubungi konselor." }, status);
+  }
+}
+
+async function handleRevokeTelecounselingInvitation(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const invitationId = String(parsed.body && parsed.body.invitationId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId)) return jsonResponse({ ok: false, message: "Undangan tidak valid." }, 400);
+  const key = "telecounseling:invitation:" + invitationId;
+  const raw = await env.ASESMEN_KV.get(key);
+  if (!raw) return jsonResponse({ ok: false, message: "Undangan tidak ditemukan." }, 404);
+  const invitation = JSON.parse(raw);
+  if (invitation.status !== "revoked") {
+    try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "DELETE"); }
+    catch (_) { return jsonResponse({ ok: false, message: "Akses belum dapat dicabut di RealtimeKit. Coba kembali." }, 502); }
+    invitation.status = "revoked";
+    invitation.revokedAt = new Date().toISOString();
+    await env.ASESMEN_KV.put(key, JSON.stringify(invitation), { expirationTtl: 60 * 60 * 24 * 31 });
+    await callClientAccessLock(invitationId, env, { type: "otp_revoke" });
+    if (validClientId(invitation.clientId)) await appendClinicalAudit(env, invitation.clientId, actor, "revoke_telecounseling_invitation", ["telecounseling_access"]);
+  }
+  return jsonResponse({ ok: true, revoked: true });
+}
+
 // Atomic single-device claim. A Durable Object is used because KV alone is eventually
 // consistent and cannot safely arbitrate two simultaneous first-use claims.
 export class ClientAccessLock {
@@ -1159,6 +1375,41 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "otp_issue") {
+        if (typeof body.codeHash !== "string" || !/^[a-f0-9]{64}$/.test(body.codeHash) || !Number.isFinite(body.expiresAt)) return { ok: false };
+        await txn.put("otp", { codeHash: body.codeHash, expiresAt: body.expiresAt, attempts: 0, consumed: false, processingId: "", processingUntil: 0 });
+        return { ok: true };
+      }
+      if (body.type === "otp_revoke") {
+        await txn.delete("otp");
+        return { ok: true, revoked: true };
+      }
+      if (body.type === "otp_claim") {
+        const otp = await txn.get("otp");
+        if (!otp || !Number.isFinite(otp.expiresAt) || body.now > otp.expiresAt) return { ok: false, reason: "expired" };
+        if (otp.consumed) return { ok: false, reason: "consumed" };
+        if (otp.attempts >= 5) return { ok: false, reason: "attempts" };
+        if (otp.processingId && otp.processingUntil > body.now) return { ok: false, reason: "processing" };
+        if (typeof body.codeHash !== "string" || otp.codeHash !== body.codeHash) {
+          otp.attempts += 1;
+          await txn.put("otp", otp);
+          return { ok: false, reason: otp.attempts >= 5 ? "attempts" : "invalid" };
+        }
+        if (typeof body.claimId !== "string") return { ok: false, reason: "invalid" };
+        otp.processingId = body.claimId;
+        otp.processingUntil = body.now + 60000;
+        await txn.put("otp", otp);
+        return { ok: true };
+      }
+      if (body.type === "otp_consume" || body.type === "otp_release") {
+        const otp = await txn.get("otp");
+        if (!otp || !body.claimId || otp.processingId !== body.claimId) return { ok: false };
+        if (body.type === "otp_consume") otp.consumed = true;
+        otp.processingId = "";
+        otp.processingUntil = 0;
+        await txn.put("otp", otp);
+        return { ok: true, consumed: otp.consumed };
+      }
       if (body.type === "revoke") {
         await txn.delete("active");
         await txn.delete("claim");
