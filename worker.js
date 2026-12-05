@@ -10,6 +10,7 @@ export default {
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
     if (url.pathname === "/api/clients" && request.method === "GET") return handleListSubmittedClients(request, env);
+    if (url.pathname === "/api/client" && request.method === "DELETE") return handleDeleteClient(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
@@ -533,6 +534,28 @@ async function handleListSubmittedClients(request, env) {
   } while (cursor);
   clients.sort((a,b) => String(b.latestSubmissionAt).localeCompare(String(a.latestSubmissionAt)));
   return jsonResponse({ ok: true, clients });
+}
+
+async function handleDeleteClient(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  try { await callClientAccessLock(clientId, env, { type: "revoke" }); }
+  catch (_) { return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503); }
+  const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
+  for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
+  for (const sessionKey of ["sesi1", "sesi2", "sesi3"]) {
+    await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
+    await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
+  }
+  let cursor;
+  do {
+    const page = await env.ASESMEN_KV.list({ prefix: "submission:" + clientId + ":", limit: 1000, cursor });
+    for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return jsonResponse({ ok: true, deleted: true, clientId });
 }
 
 async function handleGetClientSession(request, url, env) {
@@ -1136,6 +1159,11 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "revoke") {
+        await txn.delete("active");
+        await txn.delete("claim");
+        return { ok: true, revoked: true };
+      }
       if (body.type === "issue") {
         if (typeof body.tokenHash !== "string" || !Number.isFinite(body.expiresAt)) return { ok: false };
         await txn.put("active", { tokenHash: body.tokenHash, expiresAt: body.expiresAt });
