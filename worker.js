@@ -691,7 +691,7 @@ async function handleAiClinicalAssistant(request, env) {
       existingData: existing.data && typeof existing.data === "object" ? Object.fromEntries(Object.entries(existing.data).filter(([k,v]) => ["family","chiefComplaint","onset","impact","educationWorkHistory","relationships","medicalHistory","substances","suicideRisk","harmRisk","appearance","mood","speechThought","perception","cognition","insight","predisposing","precipitating","perpetuating","protective","diagnosis","shortTerm","longTerm","therapy","referralPrognosis","test1","test2","test3","test4"].includes(k) && String(v || "").trim()).map(([k,v]) => [k,String(v).slice(0,2500)])) : {}
     };
     const adultPrompt = [
-      { role: "system", content: "Anda membantu dokumentasi klinis. Bukan alat diagnosis. Jangan mengisi kekosongan dengan asumsi. Kembalikan JSON valid saja: {\\"data\\":{...}}. Hanya gunakan field allowedFields. Jangan mengubah atau menimpa data existingData yang sudah terisi. Jangan mengeluarkan identitas klien." },
+      { role: "system", content: "Anda membantu dokumentasi klinis. Bukan alat diagnosis. Jangan mengisi kekosongan dengan asumsi. Kembalikan JSON valid saja: {\"data\":{...}}. Hanya gunakan field allowedFields. Jangan mengubah atau menimpa data existingData yang sudah terisi. Jangan mengeluarkan identitas klien." },
       { role: "user", content: JSON.stringify(prompt) }
     ];
     let generated;
