@@ -1,6 +1,6 @@
 # Rancangan Integrasi Telekonseling — Cloudflare RealtimeKit
 
-Status: rancangan teknis; belum ada perubahan kode telekonseling atau deployment produksi.
+Status: infrastruktur RealtimeKit Production sudah dibuat dan identitasnya dikonfigurasi di wrangler.toml. Backend telekonseling dan UI belum diaktifkan; API Token Worker masih harus disiapkan.
 
 ## Keputusan produk
 
@@ -72,14 +72,20 @@ Dokumentasi Cloudflare saat ini menggunakan REST API:
 
 Preset yang direncanakan: host konselor dengan host controls seperlunya, dan participant klien dengan hak audio/video dasar tanpa host controls. Jangan mengasumsikan nama preset sebelum app dibuat dan preset aktual diperiksa.
 
+## Infrastruktur Production yang sudah dibuat
+
+- RealtimeKit App: `asesmen-klinis-app-production`
+- App ID: `9440da5a-5d86-4c28-a52d-58e2f1fc68e0`
+- Preset konselor: `clinical_counselor_host`
+- Preset klien: `clinical_client_guest`
+- Preset khusus dibuat dengan audio/video aktif, tanpa perekaman, transkripsi, chat, polling, plugin, dan screen sharing. Konselor dapat mengelola peserta; klien tidak memiliki hak host.
+- `wrangler.toml` sudah memuat `CLOUDFLARE_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_HOST_PRESET`, dan `REALTIMEKIT_CLIENT_PRESET`.
+
 ## Konfigurasi yang masih diperlukan
 
-1. Buat RealtimeKit App khusus Production melalui Cloudflare Dashboard (pisahkan dari app staging bila kelak diperlukan).
-2. Catat App ID dari dashboard.
-3. Buat Cloudflare API token dengan izin minimum Realtime / Realtime Admin sesuai endpoint yang digunakan, lalu simpan langsung sebagai Worker Secret `CLOUDFLARE_API_TOKEN`. Jangan kirim token melalui chat.
-4. Catat nama preset host dan participant yang tersedia di App.
-5. Tambahkan variable `REALTIMEKIT_APP_ID`, `CLOUDFLARE_ACCOUNT_ID`, `REALTIMEKIT_HOST_PRESET`, dan `REALTIMEKIT_CLIENT_PRESET` ke Worker Production.
-6. Verifikasi biaya RealtimeKit sesuai jumlah peserta dan durasi panggilan sebelum penggunaan rutin.
+1. Buat Cloudflare API Token dengan izin `Realtime Admin` pada akun yang benar, lalu simpan langsung sebagai Worker Secret `CLOUDFLARE_API_TOKEN`. Jangan kirim token melalui chat.
+2. Pastikan Worker Production menerima variable yang sudah dicatat di `wrangler.toml`.
+3. Verifikasi biaya RealtimeKit sesuai jumlah peserta dan durasi panggilan sebelum penggunaan rutin.
 
 ## Kriteria uji sebelum produksi
 
