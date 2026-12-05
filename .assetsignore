@@ -1,5 +1,6 @@
 # Keep repository metadata and server-side files out of public static assets
 .git/
+.github/
 .wrangler/
 node_modules/
 worker.js
