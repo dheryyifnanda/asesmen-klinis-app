@@ -23,7 +23,12 @@ const SESSION_CONFIG = {
 };
 
 function generateClientId() {
-  return "CLI-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+  var bytes = new Uint8Array(8);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+    return "CLI-" + Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("").toUpperCase();
+  }
+  return "CLI-" + Math.random().toString(36).substring(2, 12).toUpperCase();
 }
 
 function getInitialClientId() {
@@ -52,6 +57,28 @@ function saveClientIdToStorage(id) {
   } catch (e) {}
 }
 
+function getInitialClientShareToken(clientId) {
+  try {
+    var hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    var fromUrl = hash.get("access") || "";
+    if (fromUrl) return fromUrl;
+    var saved = JSON.parse(sessionStorage.getItem("asesmen_client_share") || "null");
+    if (saved && saved.clientId === clientId && typeof saved.token === "string") return saved.token;
+  } catch (e) {}
+  return "";
+}
+
+function saveClientShareToken(token) {
+  state.clientShareToken = token || "";
+  try {
+    if (state.clientShareToken) {
+      sessionStorage.setItem("asesmen_client_share", JSON.stringify({ clientId: state.clientId, token: state.clientShareToken }));
+    } else {
+      sessionStorage.removeItem("asesmen_client_share");
+    }
+  } catch (e) {}
+}
+
 function getSavedCounselorToken() {
   try {
     return sessionStorage.getItem("asesmen_counselor_token") || "";
@@ -70,8 +97,11 @@ function setSavedCounselorToken(token) {
   } catch (e) {}
 }
 
+const initialClientId = getInitialClientId();
 const state = {
-  clientId: getInitialClientId(),
+  clientId: initialClientId,
+  clientShareToken: getInitialClientShareToken(initialClientId),
+  clientAccessReady: false,
   counselorToken: getSavedCounselorToken(),
   meta: {
     clientName: "",
@@ -126,6 +156,7 @@ function getClientShareUrl() {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
     u.searchParams.set("session", state.meta.activeSessionKey || "sesi1");
+    u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
     return u.toString();
   } catch (e) {
     return window.location.origin + window.location.pathname + "?client=" + encodeURIComponent(state.clientId);
@@ -182,13 +213,27 @@ function applyServerRecordToState(record) {
 async function syncClientSessionFromServer() {
   if (!state.clientId) return;
   try {
+    var headers = { Accept: "application/json" };
+    if (state.clientShareToken) headers["X-Client-Share-Token"] = state.clientShareToken;
+    if (state.counselorToken) headers.Authorization = "Bearer " + state.counselorToken;
     var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(state.clientId), {
       method: "GET",
-      headers: { Accept: "application/json" }
+      headers: headers
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      state.clientAccessReady = false;
+      if (res.status === 401 && !state.clientShareToken && !state.counselorToken) {
+        var errorBox = el("portal-error");
+        if (errorBox) {
+          errorBox.textContent = "Akses belum terverifikasi. Gunakan tautan khusus dari konselor yang memuat token akses.";
+          errorBox.classList.remove("hidden");
+        }
+      }
+      return;
+    }
     var data = await res.json();
     if (data && data.ok && data.record) {
+      state.clientAccessReady = true;
       applyServerRecordToState(data.record);
       renderSessionCards();
       if (state.clinicianUnlocked) {
@@ -205,7 +250,11 @@ async function pushClientProgressToServer(payload) {
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: Object.assign(
+        { "Content-Type": "application/json" },
+        state.clientShareToken ? { "X-Client-Share-Token": state.clientShareToken } : {},
+        state.counselorToken ? { Authorization: "Bearer " + state.counselorToken } : {}
+      ),
       body: JSON.stringify({
         clientId: state.clientId,
         clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
@@ -224,6 +273,21 @@ async function pushClientProgressToServer(payload) {
   } catch (e) {
     return null;
   }
+}
+
+async function ensureClientShareToken() {
+  if (state.clientShareToken) return state.clientShareToken;
+  if (!state.counselorToken) throw new Error("Login konselor diperlukan untuk membuat tautan akses klien.");
+  var res = await fetch("/api/client-share", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+    body: JSON.stringify({ clientId: state.clientId })
+  });
+  var data = await res.json().catch(function () { return {}; });
+  if (!res.ok || !data.ok || !data.token) throw new Error(data.message || "Gagal membuat token akses klien.");
+  saveClientShareToken(data.token);
+  updateShareLinkUI();
+  return data.token;
 }
 
 async function requestCounselorLogin(password, username) {
@@ -364,6 +428,12 @@ async function handleSelectSession(sessionKey) {
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
+  if (!state.clientAccessReady) {
+    el("portal-error").textContent = "Akses belum terverifikasi. Buka tautan khusus yang diberikan konselor atau hubungi konselor untuk tautan baru.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
+
   if (!rawName) {
     el("portal-error").textContent = "Silakan masukkan Nama Lengkap Anda terlebih dahulu sebelum membuka sesi.";
     el("portal-error").classList.remove("hidden");
@@ -412,12 +482,17 @@ async function handleSelectSession(sessionKey) {
     }
   });
 
-  await pushClientProgressToServer({
+  var savedRecord = await pushClientProgressToServer({
     clientId: state.clientId,
     clientName: rawName,
     sessionKey: sessionKey,
     completed: false
   });
+  if (!savedRecord) {
+    el("portal-error").textContent = "Gagal memverifikasi akses atau menyimpan identitas. Silakan muat ulang tautan atau hubungi konselor.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
 
   state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
   el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
@@ -573,17 +648,8 @@ function renderCurrentQuestion() {
 async function completeActiveSession() {
   var norm = state.meta.normalizedClientName;
   var activeKey = state.meta.activeSessionKey;
-  if (norm && activeKey) {
-    if (!state.completedByClient[norm]) {
-      state.completedByClient[norm] = [];
-    }
-    if (state.completedByClient[norm].indexOf(activeKey) === -1) {
-      state.completedByClient[norm].push(activeKey);
-    }
-  }
-
   var scores = computeScores();
-  await pushClientProgressToServer({
+  var savedRecord = await pushClientProgressToServer({
     clientId: state.clientId,
     clientName: state.meta.clientName,
     sessionKey: activeKey,
@@ -595,6 +661,11 @@ async function completeActiveSession() {
       scores: scores
     }
   });
+
+  if (!savedRecord) {
+    alert("Jawaban belum berhasil disimpan ke server. Periksa koneksi atau minta konselor memeriksa tautan akses sebelum menutup halaman.");
+    return;
+  }
 
   state.noteManuallyEdited = false;
   renderSessionCards();
@@ -920,7 +991,9 @@ function initApp() {
       var val = e.target.value.trim();
       if (val) {
         state.clientId = val;
+        state.clientAccessReady = false;
         saveClientIdToStorage(val);
+        saveClientShareToken("");
         updateShareLinkUI();
         syncClientSessionFromServer();
       }
@@ -931,7 +1004,9 @@ function initApp() {
     el("btn-new-client-id").addEventListener("click", function () {
       var freshId = generateClientId();
       state.clientId = freshId;
+      state.clientAccessReady = false;
       saveClientIdToStorage(freshId);
+      saveClientShareToken("");
       state.meta.clientName = "";
       state.meta.normalizedClientName = "";
       state.lockedOtherSessionsForClient = false;
@@ -941,14 +1016,16 @@ function initApp() {
       updateShareLinkUI();
       renderSessionCards();
       renderClinicianReport();
+      syncClientSessionFromServer();
     });
   }
 
   if (el("btn-copy-client-link")) {
     el("btn-copy-client-link").addEventListener("click", async function () {
-      var shareUrl = getClientShareUrl();
-      if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
       try {
+        await ensureClientShareToken();
+        var shareUrl = getClientShareUrl();
+        if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(shareUrl);
         }
@@ -961,11 +1038,16 @@ function initApp() {
   }
 
   if (el("btn-share-client-link-wa")) {
-    el("btn-share-client-link-wa").addEventListener("click", function () {
-      var shareUrl = getClientShareUrl();
-      var sessTitle = SESSION_CONFIG[state.meta.activeSessionKey]?.label || "Sesi";
-      var msg = "Halo, silakan buka tautan kuesioner asesmen (" + sessTitle + " - ID: " + state.clientId + ") melalui link berikut:\n" + shareUrl;
-      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+    el("btn-share-client-link-wa").addEventListener("click", async function () {
+      try {
+        await ensureClientShareToken();
+        var shareUrl = getClientShareUrl();
+        var sessTitle = SESSION_CONFIG[state.meta.activeSessionKey]?.label || "Sesi";
+        var msg = "Halo, silakan buka tautan kuesioner asesmen (" + sessTitle + " - ID: " + state.clientId + ") melalui link berikut:\n" + shareUrl;
+        window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
+      } catch (err) {
+        alert(err.message || "Gagal membuat tautan klien.");
+      }
     });
   }
 
@@ -1027,7 +1109,7 @@ function initApp() {
 
   el("btn-verify-pin").addEventListener("click", async function () {
     var userInput = el("clinician-username-input") ? el("clinician-username-input").value.trim() : "";
-    var pwd = el("clinician-pin-input").value;
+    var pwd = el("clinician-password-input") ? el("clinician-password-input").value : "";
     if (!userInput || !pwd) {
       el("pin-error").textContent = "Silakan lengkapi User dan Password.";
       el("pin-error").classList.remove("hidden");
