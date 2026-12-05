@@ -657,6 +657,70 @@ async function handleAiClinicalAssistant(request, env) {
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
   }
+  if (body.action === "generate-adult-record") {
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien belum tersedia." }, 404);
+    let clientRecord;
+    try { clientRecord = JSON.parse(clientRaw); } catch (_) { return jsonResponse({ ok: false, message: "Data sesi klien tidak dapat dibaca." }, 500); }
+    const requiredSessions = ["sesi1", "sesi2", "sesi3"];
+    const completed = Array.isArray(clientRecord.completedSessions) ? clientRecord.completedSessions : [];
+    if (!requiredSessions.every(key => completed.includes(key) && clientRecord.submissions && clientRecord.submissions[key])) {
+      return jsonResponse({ ok: false, message: "Draf otomatis tersedia setelah ketiga sesi selesai dan tersimpan." }, 409);
+    }
+    const existingRaw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
+    let existing = { clientId, data: {} };
+    try { if (existingRaw) existing = JSON.parse(existingRaw); } catch (_) {}
+    if (existing.aiDraftStatus === "draft" || existing.aiDraftStatus === "reviewed" || existing.aiDraftStatus === "approved") {
+      return jsonResponse({ ok: true, record: existing, alreadyGenerated: true });
+    }
+    const scoreInput = body.scores && typeof body.scores === "object" && !Array.isArray(body.scores) ? body.scores : {};
+    const safeScores = {};
+    for (const [key, value] of Object.entries(scoreInput).slice(0, 20)) {
+      if (!/^[A-Z0-9-]{2,24}$/i.test(key) || !value || typeof value !== "object") continue;
+      safeScores[key] = { display: String(value.display || "").slice(0, 500), level: String(value.level || "").slice(0, 250) };
+      for (const field of ["total", "raw", "item9", "anxAvg", "avoAvg", "warmthIbu", "warmthAyah", "rejectIbu", "rejectAyah", "controlIbu", "controlAyah"]) {
+        if (Number.isFinite(Number(value[field]))) safeScores[key][field] = Number(value[field]);
+      }
+    }
+    if (Object.keys(safeScores).length < 3) return jsonResponse({ ok: false, message: "Ringkasan skor dari ketiga sesi belum lengkap." }, 400);
+    const prompt = {
+      instruksi: "Susun nilai untuk formulir Rekam Psikologis Klinis Dewasa. Kembalikan SATU objek JSON valid tanpa markdown, dengan properti data yang berisi hanya field yang diizinkan. Isi hanya bagian yang dapat didukung langsung oleh skor/hasil instrumen. Jangan mengarang wawancara, kutipan klien, riwayat, observasi/MSE, identitas, tanggal, tanda tangan, informed consent, risiko, diagnosis, atau prognosis. Field yang tidak dapat disimpulkan harus berupa string kosong. Diagnosis wajib kosong. suicideRisk dan harmRisk wajib kosong; PHQ-9 item 9 positif hanya beri catatan kewaspadaan pada field referralPrognosis untuk penilaian langsung konselor, bukan klasifikasi risiko. Gunakan bahasa Indonesia, tulis secara deskriptif dan tentatif. Tandai semua interpretasi sebagai draf AI.",
+      allowedFields: ["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis","family"],
+      clientName: String(clientRecord.clientName || "").slice(0, 120),
+      scores: safeScores,
+      existingData: existing.data && typeof existing.data === "object" ? Object.fromEntries(Object.entries(existing.data).filter(([k,v]) => ["family","chiefComplaint","onset","impact","educationWorkHistory","relationships","medicalHistory","substances","suicideRisk","harmRisk","appearance","mood","speechThought","perception","cognition","insight","predisposing","precipitating","perpetuating","protective","diagnosis","shortTerm","longTerm","therapy","referralPrognosis","test1","test2","test3","test4"].includes(k) && String(v || "").trim()).map(([k,v]) => [k,String(v).slice(0,2500)])) : {}
+    };
+    const adultPrompt = [
+      { role: "system", content: "Anda membantu dokumentasi klinis. Bukan alat diagnosis. Jangan mengisi kekosongan dengan asumsi. Kembalikan JSON valid saja: {\\"data\\":{...}}. Hanya gunakan field allowedFields. Jangan mengubah atau menimpa data existingData yang sudah terisi. Jangan mengeluarkan identitas klien." },
+      { role: "user", content: JSON.stringify(prompt) }
+    ];
+    let generated;
+    try {
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages: adultPrompt, max_tokens: 1800, temperature: 0.1 });
+      generated = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
+      generated = generated.replace(/^`{3}(?:json)?\s*/i, "").replace(/\s*`{3}$/i, "").trim();
+    } catch (error) {
+      console.error("Adult record AI draft failed", String(error && error.message || error));
+      return jsonResponse({ ok: false, message: "Workers AI tidak tersedia atau kuota gratis harian habis. Rekam klinis belum diubah." }, 502);
+    }
+    let parsedDraft;
+    try { parsedDraft = JSON.parse(generated); } catch (_) { return jsonResponse({ ok: false, message: "AI menghasilkan format yang tidak valid. Rekam klinis tidak diubah; silakan coba lagi." }, 502); }
+    const allowed = new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis","family"]);
+    const data = Object.assign({}, existing.data && typeof existing.data === "object" ? existing.data : {});
+    const source = parsedDraft && parsedDraft.data && typeof parsedDraft.data === "object" ? parsedDraft.data : {};
+    for (const [key, value] of Object.entries(source)) {
+      if (!allowed.has(key) || (data[key] && String(data[key]).trim())) continue;
+      if (typeof value === "string") data[key] = value.slice(0, 6000);
+    }
+    const record = {
+      clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120),
+      aiDraftStatus: "draft", aiDraftCreatedAt: new Date().toISOString(), aiDraftReviewRequired: true,
+      aiDraftNotice: "Draf AI; wajib diperiksa dan disunting konselor. Bukan diagnosis atau rekam final."
+    };
+    await env.ASESMEN_KV.put("adult-clinical-record:" + clientId, JSON.stringify(record));
+    await appendClinicalAudit(env, clientId, actor, "generate_adult_record_ai_draft", Object.keys(source).filter(key => allowed.has(key)));
+    return jsonResponse({ ok: true, record, alreadyGenerated: false });
+  }
   if (body.action !== "generate") return jsonResponse({ ok: false, message: "Aksi tidak valid." }, 400);
   const rateKey = "ai-rate:" + await sha256Hex(String(actor.user || "counselor"));
   let rateEntry = null;
