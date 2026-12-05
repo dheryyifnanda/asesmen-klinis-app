@@ -715,7 +715,7 @@ async function handleAllowSession(request, env) {
 }
 
 
-const GEMINI_CLINICAL_MODEL = "gemini-2.5-flash";
+const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash";
 
 async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
   const apiKey = env.GEMINI_API_KEY;
@@ -725,22 +725,44 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
     throw error;
   }
   const config = options && typeof options === "object" ? options : {};
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
-      contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
-      generationConfig: {
-        temperature: Number.isFinite(config.temperature) ? config.temperature : 0.2,
-        maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 2200,
-        responseMimeType: config.responseMimeType || "text/plain"
-      }
-    })
+  const requestBody = JSON.stringify({
+    systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
+    contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
+    generationConfig: {
+      temperature: Number.isFinite(config.temperature) ? config.temperature : 0.2,
+      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 2200,
+      responseMimeType: config.responseMimeType || "text/plain"
+    }
   });
-  if (!response.ok) {
-    const error = new Error("Gemini API menolak permintaan (HTTP " + response.status + ").");
-    error.code = "GEMINI_HTTP_" + response.status;
+  let response = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
+        body: requestBody
+      });
+    } catch (_) {
+      if (attempt === 2) {
+        const error = new Error("Koneksi ke Gemini API gagal.");
+        error.code = "GEMINI_NETWORK_ERROR";
+        throw error;
+      }
+      await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
+      continue;
+    }
+    if (response.ok) break;
+    const retryable = [429, 500, 502, 503, 504].includes(response.status);
+    if (!retryable || attempt === 2) {
+      const error = new Error("Gemini API menolak permintaan (HTTP " + response.status + ").");
+      error.code = "GEMINI_HTTP_" + response.status;
+      throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
+  }
+  if (!response || !response.ok) {
+    const error = new Error("Gemini API tidak memberikan respons berhasil.");
+    error.code = "GEMINI_UNAVAILABLE";
     throw error;
   }
   const result = await response.json();
