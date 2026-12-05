@@ -658,6 +658,15 @@ async function handleAiClinicalAssistant(request, env) {
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
   }
   if (body.action !== "generate") return jsonResponse({ ok: false, message: "Aksi tidak valid." }, 400);
+  const rateKey = "ai-rate:" + await sha256Hex(String(actor.user || "counselor"));
+  let rateEntry = null;
+  try { rateEntry = JSON.parse(await env.ASESMEN_KV.get(rateKey) || "null"); } catch (_) {}
+  if (!rateEntry || !Number.isFinite(rateEntry.startedAt) || Date.now() - rateEntry.startedAt >= 600000) {
+    rateEntry = { startedAt: Date.now(), count: 0 };
+  }
+  if (rateEntry.count >= 5) return jsonResponse({ ok: false, message: "Batas sementara tercapai: maksimal 5 permintaan AI per 10 menit. Silakan coba kembali nanti." }, 429);
+  rateEntry.count += 1;
+  await env.ASESMEN_KV.put(rateKey, JSON.stringify(rateEntry), { expirationTtl: 600 });
   const sessionKey = String(body.sessionKey || "");
   if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
   const scores = body.scores && typeof body.scores === "object" && !Array.isArray(body.scores) ? body.scores : {};
