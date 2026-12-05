@@ -182,13 +182,18 @@ function updateShareLinkUI() {
 
 function applyServerRecordToState(record) {
   if (!record) return;
+  state.loadedSubmission = false;
   state.serverRecord = record;
   state.clientId = record.clientId || state.clientId;
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
     var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-    var restoreKey = ["sesi1", "sesi2", "sesi3"].indexOf(record.allowedSession) !== -1
-      ? record.allowedSession
-      : completedForRestore.length ? completedForRestore[completedForRestore.length - 1] : "";
+    var allowedRestoreKey = ["sesi1", "sesi2", "sesi3"].indexOf(record.allowedSession) !== -1
+      ? record.allowedSession : "";
+    var restoreKey = allowedRestoreKey && record.submissions[allowedRestoreKey]
+      ? allowedRestoreKey
+      : completedForRestore.slice().reverse().find(function (key) {
+          return record.submissions[key] && record.submissions[key].answers;
+        }) || "";
     var savedSubmission = restoreKey && record.submissions[restoreKey] ? record.submissions[restoreKey] : null;
     if (savedSubmission && savedSubmission.answers) {
       state.meta = Object.assign({}, state.meta, savedSubmission.meta || {});
@@ -226,7 +231,7 @@ function applyServerRecordToState(record) {
     sesi3: allowed === "sesi3"
   };
 
-  if (["sesi1", "sesi2", "sesi3"].indexOf(allowed) !== -1) {
+  if (["sesi1", "sesi2", "sesi3"].indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
     state.meta.activeSessionKey = allowed;
     state.selectedIds = SESSION_CONFIG[allowed].instruments.slice();
   }
