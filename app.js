@@ -1447,7 +1447,6 @@ function initApp() {
   });
 
   el("btn-done-to-clinician").addEventListener("click", openClinicianDashboard);
-  el("btn-open-clinician").addEventListener("click", openClinicianDashboard);
 
   el("btn-cancel-pin").addEventListener("click", function () {
     el("clinician-username-input").value = "";
