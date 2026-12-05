@@ -184,7 +184,7 @@ const INSTRUMENTS = {
     id: "ACES",
     shortName: "ACEs",
     title: "Pengalaman Masa Kecil & Lingkungan Keluarga (ACES)",
-    clientInstruction: "Pertanyaan berikut berkaitan dengan pengalaman Anda sebelum berusia 18 tahun. Pilih Ya (1) atau Tidak (0) sesuai pengalaman yang benar-benar terjadi.",
+    clientInstruction: "Pertanyaan berikut berkaitan dengan pengalaman Anda sebelum berusia 18 tahun. Pilih Ya atau Tidak sesuai pengalaman yang benar-benar terjadi.",
     scale: [
       { value: 0, label: "Tidak" },
       { value: 1, label: "Ya" }
@@ -309,7 +309,7 @@ const INSTRUMENTS = {
     id: "ECR-12",
     shortName: "ECR-12 (Kelekatan)",
     title: "Pola Kelekatan dalam Relasi Dekat (ECR-12)",
-    clientInstruction: "Pernyataan berikut berkaitan dengan cara Anda merasakan dan bersikap dalam hubungan dekat (pasangan/orang terdekat). Pilih angka 1 sampai 7.",
+    clientInstruction: "Pernyataan berikut berkaitan dengan cara Anda merasakan dan bersikap dalam hubungan dekat (pasangan/orang terdekat). Pilih tingkat persetujuan yang paling sesuai.",
     scale: [
       { value: 1, label: "Sangat Tidak Setuju" },
       { value: 2, label: "Tidak Setuju" },
@@ -456,7 +456,7 @@ const INSTRUMENTS = {
     id: "DASS-21",
     shortName: "DASS-21",
     title: "Kondisi Emosional Satu Minggu Terakhir (DASS-21)",
-    clientInstruction: "Bacalah setiap pernyataan dan pilih angka 0, 1, 2, atau 3 yang paling menggambarkan kondisi Anda selama satu minggu terakhir.",
+    clientInstruction: "Bacalah setiap pernyataan dan pilih jawaban yang paling menggambarkan kondisi Anda selama satu minggu terakhir.",
     scale: [
       { value: 0, label: "Tidak sesuai / Tidak pernah" },
       { value: 1, label: "Kadang-kadang" },
