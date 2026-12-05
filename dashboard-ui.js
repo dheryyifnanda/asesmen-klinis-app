@@ -120,7 +120,34 @@
         const submission=record.submissions&&record.submissions[sessionKey]; if(!submission)return;
         const section=document.createElement('section');section.className='rounded-xl border border-slate-200 bg-white p-3 space-y-2';
         const title=document.createElement('h5');title.className='font-semibold text-xs';title.textContent=sessionKey.toUpperCase()+' • '+(submission.savedAt?new Date(submission.savedAt).toLocaleString('id-ID'):'');section.appendChild(title);
-        const answers=document.createElement('pre');answers.className='whitespace-pre-wrap break-words text-xs text-slate-700';answers.textContent=Object.entries(submission.answers||{}).map(([instrument,values])=>instrument+': '+JSON.stringify(values)).join('\n\n') || 'Jawaban tidak tersedia';section.appendChild(answers);detail.appendChild(section);
+        const answers=document.createElement('div');answers.className='space-y-3 text-xs text-slate-700';
+        Object.entries(submission.answers||{}).forEach(([instrument,values])=>{
+          const inst=window.INSTRUMENTS && INSTRUMENTS[instrument];
+          const group=document.createElement('div');group.className='rounded-lg bg-slate-50 p-3';
+          const name=document.createElement('div');name.className='font-semibold text-slate-800';name.textContent=inst?(inst.title||instrument):instrument;group.appendChild(name);
+          if(Array.isArray(values)&&inst&&Array.isArray(inst.items)){
+            const list=document.createElement('ol');list.className='mt-2 list-decimal space-y-1 pl-4';
+            values.forEach((value,index)=>{
+              const li=document.createElement('li');
+              const item=inst.items[index];const question=typeof item==='string'?item:(item&&(item.text||item.question))||('Butir '+(index+1));
+              const option=(inst.scale||[]).find(x=>x.value===value);
+              const response=value&&typeof value==='object'?JSON.stringify(value):(option?option.label:String(value));
+              li.textContent=question+' — '+response;list.appendChild(li);
+            });
+            group.appendChild(list);
+            try {
+              if(typeof inst.score==='function'&&values.every(v=>typeof v==='number')){
+                const score=inst.score(values);
+                if(score&&score.display){const summary=document.createElement('p');summary.className='mt-2 font-semibold text-slate-800';summary.textContent='Skor lokal: '+score.display;group.appendChild(summary);}
+              }
+            } catch(_){}
+          } else {
+            const raw=document.createElement('pre');raw.className='mt-2 whitespace-pre-wrap break-words';raw.textContent=JSON.stringify(values);group.appendChild(raw);
+          }
+          answers.appendChild(group);
+        });
+        if(!answers.childNodes.length)answers.textContent='Jawaban tidak tersedia';
+        section.appendChild(answers);detail.appendChild(section);
       });
       const targetSession=client.latestSession;
       const next=document.createElement('button');next.type='button';next.className='w-full rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-semibold text-white';next.textContent=client.completedSessions && client.completedSessions.includes(targetSession) ? 'Lanjut ke Rekam Klinis '+targetSession.toUpperCase() : 'Sesi belum selesai — lihat jawaban sementara';
