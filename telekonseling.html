@@ -151,7 +151,7 @@ if (adminMode) {
     if(!document.getElementById("consent").checked){showStatus(status,"Konfirmasi persetujuan sebelum melanjutkan.","error");return;}
     join.disabled=true;
     try{
-      const data=await api("/api/telecounseling/client-join",{method:"POST",body:JSON.stringify({invitationId:inviteId,code})});
+      const data=await api("/api/telecounseling/client-join",{method:"POST",body:JSON.stringify({invitationId:inviteId,code,consent:true})});
       form.classList.add("hidden");
       showStatus(status,"Kode diterima. Menyiapkan koneksi video…","success");
       await startMeeting(data.participant.authToken,"Sesi telekonseling · Klien");
