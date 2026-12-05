@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asesmen Klinis & Rekomendasi Intervensi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cornflower: {
+              DEFAULT: '#6495ED',
+              light: '#EEF4FF',
+              soft: '#DCE8FD',
+              dark: '#4173D4',
+              deep: '#274F9E'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FFFFFF;
+      color: #1E293B;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-cornflower-soft">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-cornflower flex items-center justify-center text-white font-bold shadow-sm">
+          AK
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Asesmen Klinis &amp; Dukungan Intervensi
+          </h1>
+          <p id="mode-subtitle" class="text-xs text-slate-500">
+            Standar Psikometri Internasional • Mode Persiapan
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-open-clinician"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-cornflower text-cornflower-deep bg-cornflower-light hover:bg-cornflower-soft transition cursor-pointer"
+        >
+          Dashboard Klinisi
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- VIEW 1: SETUP / KLINISI PRA-SESI -->
+    <section id="view-setup" class="space-y-6">
+      <div class="bg-white border border-cornflower-soft rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-cornflower-light">
+          <div>
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cornflower-light text-cornflower-deep mb-1.5">
+              Langkah Awal Sesi
+            </span>
+            <h2 class="text-xl font-bold text-slate-900">Pengaturan Paket Kuesioner Klien</h2>
+            <p class="text-sm text-slate-500 mt-0.5">
+              Pilih instrumen yang akan diisi klien, lalu serahkan perangkat ke klien.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+          <div>
+            <label for="client-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              Kode / Inisial Klien
+            </label>
+            <input
+              id="client-code"
+              type="text"
+              placeholder="Contoh: KLN-001 atau A.R."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower focus:ring-2 focus:ring-cornflower-soft text-sm"
+            />
+          </div>
+          <div>
+            <label for="session-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              Konteks / Sesi (Opsional)
+            </label>
+            <input
+              id="session-note"
+              type="text"
+              placeholder="Contoh: Asesmen Awal Sesi 1"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-cornflower focus:ring-2 focus:ring-cornflower-soft text-sm"
+            />
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+              Pilih Instrumen (6 Alat Ukur Terstandar)
+            </span>
+            <div class="flex gap-2 text-xs">
+              <button id="btn-preset-basic" type="button" class="text-cornflower-deep hover:underline font-medium cursor-pointer">
+                Paket Dasar (WHO-5, PHQ-9, GAD-7, DASS-21)
+              </button>
+              <span class="text-slate-300">|</span>
+              <button id="btn-preset-all" type="button" class="text-cornflower-deep hover:underline font-medium cursor-pointer">
+                Pilih Semua
+              </button>
+            </div>
+          </div>
+
+          <div id="instrument-selector" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div id="setup-error" class="hidden mt-4 p-3 rounded-xl bg-red-5
