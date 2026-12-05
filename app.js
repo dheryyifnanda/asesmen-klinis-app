@@ -355,29 +355,49 @@ function updateWallpaperBackground() {
   document.body.classList.toggle("wallpaper-active", Boolean(portalVisible || loginVisible));
 }
 
+function renderCounselorAvatar(photoId, initialsId, name, photoDataUrl) {
+  var photo = el(photoId);
+  var initials = el(initialsId);
+  var label = String(name || "Konselor").trim() || "Konselor";
+  var letters = label.split(/[ .]+/).filter(Boolean).slice(0, 2)
+    .map(function (part) { return part.charAt(0); }).join("").toUpperCase();
+  if (photo) {
+    if (photoDataUrl) { photo.src = photoDataUrl; photo.classList.remove("hidden"); }
+    else { photo.removeAttribute("src"); photo.classList.add("hidden"); }
+  }
+  if (initials) {
+    initials.textContent = letters || "K";
+    initials.classList.toggle("hidden", Boolean(photoDataUrl));
+  }
+}
+
 function updateCounselorHeader() {
   var actions = el("counselor-top-actions");
+  var topbar = el("app-topbar");
   var reportPanel = el("clinician-report-panel");
-  var isAuthenticated = Boolean(
-    state.clinicianUnlocked &&
-    state.counselorToken &&
-    reportPanel &&
-    !reportPanel.classList.contains("hidden")
-  );
-
+  var clinicianView = el("view-clinician");
+  var authBox = el("clinician-auth-box");
+  var isAuthenticated = Boolean(state.clinicianUnlocked && state.counselorToken &&
+    reportPanel && !reportPanel.classList.contains("hidden") &&
+    clinicianView && !clinicianView.classList.contains("hidden"));
+  var loginVisible = Boolean(clinicianView && !clinicianView.classList.contains("hidden") &&
+    authBox && !authBox.classList.contains("hidden"));
   if (actions) actions.classList.toggle("hidden", !isAuthenticated);
+  if (topbar) topbar.classList.toggle("hidden", !isAuthenticated);
+  document.body.classList.toggle("auth-login-active", loginVisible && !isAuthenticated);
 
-  var name = String(state.meta.examiner || "Konselor").trim() || "Konselor";
+  var profile = state.counselorProfile || {};
+  var name = String(profile.name || state.meta.examiner || "Dhery.Finanda").trim() || "Konselor";
+  state.meta.examiner = name;
   var nameNode = el("counselor-display-name");
   if (nameNode) nameNode.textContent = name;
-
-  var initialsNode = el("counselor-profile-avatar");
-  if (initialsNode) {
-    var initials = name.split(/[ .]+/).filter(Boolean).slice(0, 2)
-      .map(function (part) { return part.charAt(0); }).join("").toUpperCase();
-    initialsNode.textContent = initials || "K";
-    initialsNode.setAttribute("aria-label", "Avatar konselor " + name);
-    initialsNode.setAttribute("title", "Foto profil " + name + " belum diunggah");
+  renderCounselorAvatar("counselor-profile-photo", "counselor-profile-initials", name, profile.photoDataUrl || "");
+  renderCounselorAvatar("counselor-profile-preview-photo", "counselor-profile-preview-initials", name,
+    state.counselorProfileDraftPhoto || profile.photoDataUrl || "");
+  var avatarButton = el("btn-edit-counselor-profile");
+  if (avatarButton) {
+    avatarButton.setAttribute("aria-label", "Edit foto dan profil konselor " + name);
+    avatarButton.setAttribute("title", "Klik foto untuk edit profil");
   }
 }
 
