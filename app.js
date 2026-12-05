@@ -134,8 +134,12 @@ const state = {
   bullyingContextAnswers: ["", "", "", ""],
   clinicianUnlocked: Boolean(getSavedCounselorToken()),
   lastComputed: null,
-  noteManuallyEdited: false
+  noteManuallyEdited: false,
+  loadedSubmission: false
 };
+
+var clientDraftSaveTimer = null;
+var clientDraftSaveChain = Promise.resolve();
 
 function el(id) {
   return document.getElementById(id);
@@ -180,6 +184,23 @@ function applyServerRecordToState(record) {
   if (!record) return;
   state.serverRecord = record;
   state.clientId = record.clientId || state.clientId;
+  if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
+    var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+    var restoreKey = ["sesi1", "sesi2", "sesi3"].indexOf(record.allowedSession) !== -1
+      ? record.allowedSession
+      : completedForRestore.length ? completedForRestore[completedForRestore.length - 1] : "";
+    var savedSubmission = restoreKey && record.submissions[restoreKey] ? record.submissions[restoreKey] : null;
+    if (savedSubmission && savedSubmission.answers) {
+      state.meta = Object.assign({}, state.meta, savedSubmission.meta || {});
+      state.meta.activeSessionKey = restoreKey;
+      state.selectedIds = SESSION_CONFIG[restoreKey].instruments.slice();
+      state.answers = savedSubmission.answers;
+      state.bullyingContextAnswers = Array.isArray(savedSubmission.bullyingContextAnswers)
+        ? savedSubmission.bullyingContextAnswers.slice() : ["", "", "", ""];
+      state.loadedSubmission = true;
+      state.lastComputed = null;
+    }
+  }
   saveClientIdToStorage(state.clientId);
 
   var completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
@@ -810,6 +831,31 @@ async function handleSelectSession(sessionKey) {
   showView("consent");
 }
 
+function currentClientSubmission() {
+  return {
+    meta: state.meta,
+    answers: state.answers,
+    bullyingContextAnswers: state.bullyingContextAnswers
+  };
+}
+
+function scheduleClientDraftSave() {
+  if (!state.clientAccessReady || !state.clientShareToken || !state.meta.clientName) return;
+  if (clientDraftSaveTimer) window.clearTimeout(clientDraftSaveTimer);
+  var snapshot = JSON.parse(JSON.stringify(currentClientSubmission()));
+  clientDraftSaveTimer = window.setTimeout(function () {
+    clientDraftSaveTimer = null;
+    clientDraftSaveChain = clientDraftSaveChain.then(function () {
+      return pushClientProgressToServer({
+        clientName: state.meta.clientName,
+        sessionKey: state.meta.activeSessionKey,
+        completed: false,
+        submission: snapshot
+      });
+    }).catch(function () {});
+  }, 650);
+}
+
 function buildQuestionQueue() {
   var queue = [];
   state.answers = {};
@@ -892,6 +938,7 @@ function renderCurrentQuestion() {
 
       btn.addEventListener("click", function () {
         state.answers[item.instrumentId][item.itemIndex] = opt.value;
+        scheduleClientDraftSave();
         renderCurrentQuestion();
       });
 
@@ -921,6 +968,7 @@ function renderCurrentQuestion() {
         b.textContent = opt.label;
         b.addEventListener("click", function () {
           state.answers[item.instrumentId][item.itemIndex][role] = opt.value;
+          scheduleClientDraftSave();
           renderCurrentQuestion();
         });
         grid.appendChild(b);
@@ -939,6 +987,7 @@ function renderCurrentQuestion() {
         '<input type="text" value="' + escapeHtml(state.bullyingContextAnswers[qIdx]) + '" placeholder="Tulis jawaban singkat atau kosongkan..." class="glass-input w-full px-3.5 py-2 rounded-xl focus:outline-none text-sm" />';
       wrap.querySelector("input").addEventListener("input", function (e) {
         state.bullyingContextAnswers[qIdx] = e.target.value;
+        scheduleClientDraftSave();
       });
       optionsBox.appendChild(wrap);
     });
@@ -950,6 +999,11 @@ function renderCurrentQuestion() {
 }
 
 async function completeActiveSession() {
+  if (clientDraftSaveTimer) {
+    window.clearTimeout(clientDraftSaveTimer);
+    clientDraftSaveTimer = null;
+  }
+  await clientDraftSaveChain;
   var norm = state.meta.normalizedClientName;
   var activeKey = state.meta.activeSessionKey;
   var scores = computeScores();
@@ -996,6 +1050,16 @@ function computeScores() {
   state.selectedIds.forEach(function (id) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst || typeof inst.score !== "function") return;
+    var savedAnswers = state.answers[id];
+    if (!Array.isArray(savedAnswers)) return;
+    var complete = inst.type === "dual-parent"
+      ? savedAnswers.length === inst.items.length && savedAnswers.every(function (pair) {
+          return pair && typeof pair.ibu === "number" && typeof pair.ayah === "number";
+        })
+      : savedAnswers.length === inst.items.length && savedAnswers.every(function (value) {
+          return typeof value === "number" && Number.isFinite(value);
+        });
+    if (!complete) return;
     if (inst.type === "dual-parent") {
       results[id] = inst.score(state.answers[id] || []);
     } else if (inst.type === "bullying") {
@@ -1012,6 +1076,7 @@ function computeScores() {
 function generateInterventions(scores) {
   var alerts = [];
   var recs = [];
+  if (!scores || !Object.keys(scores).length) return { alerts: alerts, recs: recs };
 
   if (scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1) {
     alerts.push({
@@ -1023,11 +1088,14 @@ function generateInterventions(scores) {
 
   var highPcl = scores["PCL-5"] && scores["PCL-5"].total >= 31;
   var modPcl = scores["PCL-5"] && scores["PCL-5"].total >= 20;
-  var highAce = scores["ACES"] && scores["ACES"].total >= 4;
-  var modAce = scores["ACES"] && scores["ACES"].total >= 1;
-  var highBully = scores["BULLYING"] && scores["BULLYING"].total >= 8;
-  var highParentNeg = scores["POLA-ASUH"] && scores["POLA-ASUH"].severity === "severe";
-  var highDers = scores["DERS-16"] && scores["DERS-16"].total >= 56;
+  // Non-standardized measures (ACES, DERS-16, bullying, parenting and ECR-12)
+  // are descriptive/exploratory only; their local cutoffs must not drive clinical
+  // severity labels or automated treatment recommendations.
+  var highAce = false;
+  var modAce = false;
+  var highBully = false;
+  var highParentNeg = false;
+  var highDers = false;
 
   var severeDistress =
     highDers ||
@@ -1041,7 +1109,7 @@ function generateInterventions(scores) {
     (scores["PHQ-9"] && scores["PHQ-9"].severity === "moderate") ||
     (scores["GAD-7"] && scores["GAD-7"].severity === "moderate");
 
-  if (highPcl || modPcl || highAce || highDers) {
+  if (highPcl) {
     alerts.push({
       type: "warning",
       title: "PERHATIAN KLINIS: REGULASI EMOSI / TRAUMA / RIWAYAT MASA LALU",
@@ -1049,7 +1117,7 @@ function generateInterventions(scores) {
     });
   }
 
-  if (highPcl || severeDistress || highAce) {
+  if (highPcl || severeDistress) {
     recs.push({
       phase: "Prioritas 1 - Fase Stabilisasi & Regulasi Emosi",
       focus: "Memperkuat kapasitas regulasi emosi dan keamanan afektif klien.",
@@ -1087,13 +1155,15 @@ function generateInterventions(scores) {
     });
   }
 
-  if (highAce || modAce || highParentNeg || highBully || (scores["ECR-12"] && scores["ECR-12"].severity !== "normal")) {
+  if (scores["ACES"] || scores["LEC-5"] || scores["BULLYING"] || scores["POLA-ASUH"] || scores["ECR-12"]) {
+    // Exploration is offered as a clinical question, not a risk classification.
+    recs.push({
     recs.push({
       phase: "Eksplorasi Pola Kelekatan, Pola Asuh & Relasi",
       focus: "Mengaitkan pengalaman masa kecil, pola asuh orang tua/perundungan, dan pola kelekatan dalam relasi saat ini.",
       actions: [
-        "Eksplorasi skema diri, batas relasional (boundaries), dan pola kelekatan secara bertahap.",
-        "Penguatan keterampilan komunikasi asertif dan dukungan sosial yang sehat."
+        "Klarifikasi pengalaman relasional dan konteks perkembangan melalui wawancara; jangan menyimpulkan pola atau risiko dari skor eksploratif saja.",
+        "Eksplorasi batas relasional, dukungan sosial, dan kebutuhan klien sesuai hasil wawancara."
       ]
     });
   }
@@ -1101,15 +1171,15 @@ function generateInterventions(scores) {
   if (scores["WHO-5"] && scores["WHO-5"].total < 50 && recs.length === 0) {
     recs.push({
       phase: "Penguatan Kesejahteraan Psikologis (Well-being)",
-      focus: "Skor kesejahteraan berada di bawah ambang optimal (<50%).",
+      focus: "Skor kesejahteraan berada di bawah ambang skrining WHO-5 (<50%); bukan diagnosis.",
       actions: ["Psikoedukasi rutinitas pemulihan, kualitas tidur, dan pemantauan kondisi harian."]
     });
   }
 
   if (!recs.length) {
     recs.push({
-      phase: "Pemeliharaan & Konseling Suportif",
-      focus: "Skor instrumen berada dalam rentang normal/rendah; selaraskan dengan wawancara klinis.",
+      phase: "Tinjauan Klinis & Konseling Suportif",
+      focus: "Tidak ada pemicu rekomendasi otomatis dari skor yang tersedia; integrasikan hasil dengan wawancara, observasi, fungsi harian, dan preferensi klien.",
       actions: ["Klarifikasi tujuan sesi dan penguatan strategi koping adaptif."]
     });
   }
@@ -1157,8 +1227,7 @@ function generateAPAClinicalNote(scores, alerts, recs) {
 
   lines.push("4. IMPRESI KLINIS & RENCANA TINDAK LANJUT");
   lines.push(
-    "Catatan: Skor instrumen merupakan data skrining dan perlu diintegrasikan dengan wawancara klinis serta observasi perilaku " +
-    "(sesuai APA Guidelines for Psychological Assessment and Evaluation)."
+    "Catatan: Hasil ini merupakan data laporan diri/skrining, bukan diagnosis. Integrasikan dengan wawancara, observasi, riwayat, fungsi sehari-hari, konteks budaya/bahasa, dan sumber informasi relevan. Verifikasi manual, versi, izin penggunaan, serta validitas instrumen untuk populasi klien."
   );
   recs.forEach(function (r) {
     lines.push("- " + r.phase + ": " + r.focus);
