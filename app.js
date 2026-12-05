@@ -1173,6 +1173,7 @@ function openClinicianDashboard() {
     el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }
+  loadCounselorProfile();
   updateWallpaperBackground();
   updateCounselorHeader();
 }
