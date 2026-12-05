@@ -1,0 +1,16 @@
+{
+  "name": "Asesmen Klinis",
+  "short_name": "Asesmen Klinis",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#142B4A",
+  "icons": [
+    {
+      "src": "/assets/logo-asesmen-klinis.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
