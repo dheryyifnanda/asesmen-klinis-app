@@ -1213,6 +1213,42 @@ function generateInterventions(scores) {
     });
   }
 
+  if (scores["DERS-16"]) {
+    recs.push({
+      phase: "Eksplorasi Regulasi Emosi (DERS-16)",
+      focus: "Gunakan skor total dan subskala sebagai petunjuk area yang perlu dieksplorasi; DERS-16 tidak memiliki satu cut-off diagnostik universal.",
+      actions: [
+        "Tanyakan situasi pemicu, emosi dominan, respons tubuh, dan strategi yang biasa digunakan klien.",
+        "Verifikasi dampak kesulitan regulasi emosi terhadap fungsi sehari-hari melalui wawancara.",
+        "Pertimbangkan latihan keterampilan regulasi emosi atau toleransi distres secara kolaboratif sesuai kebutuhan dan kesiapan klien."
+      ]
+    });
+  }
+
+  if (scores["LEC-5"] && ((scores["LEC-5"].directCount || 0) + (scores["LEC-5"].witnessCount || 0) > 0)) {
+    recs.push({
+      phase: "Klarifikasi Paparan Peristiwa Menekan (LEC-5)",
+      focus: "Terdapat laporan paparan peristiwa yang perlu diklarifikasi secara sensitif; LEC-5 memetakan paparan dan bukan ukuran diagnosis atau keparahan gejala.",
+      actions: [
+        "Tanyakan hanya sejauh diperlukan dan dengan persetujuan klien tentang konteks, waktu, dampak saat ini, dan kebutuhan dukungan.",
+        "Hindari meminta detail traumatis yang tidak diperlukan; perhatikan stabilitas, keselamatan, dan kendali klien selama wawancara.",
+        "Gunakan PCL-5 dan wawancara klinis secara terpisah bila relevan untuk mengevaluasi gejala."
+      ]
+    });
+  }
+
+  if (scores["PCL-5"]) {
+    recs.push({
+      phase: "Tinjauan Gejala Pascaperistiwa (PCL-5)",
+      focus: "Tinjau pola gejala dan dampak fungsional bersama riwayat paparan; skor PCL-5 adalah skrining dan tidak menetapkan PTSD.",
+      actions: [
+        "Klarifikasi durasi, frekuensi, distress, gangguan fungsi, dan hubungan gejala dengan peristiwa yang dimaksud.",
+        "Periksa konteks, diagnosis banding, kondisi komorbid, faktor protektif, dan preferensi klien.",
+        "Jika skor mencapai rentang skrining yang sering digunakan, lakukan evaluasi klinis lanjutan; jangan menyimpulkan diagnosis dari skor."
+      ]
+    });
+  }
+
   if (highPcl || severeDistress) {
     recs.push({
       phase: "Prioritas 1 - Fase Stabilisasi & Regulasi Emosi",
@@ -1251,7 +1287,7 @@ function generateInterventions(scores) {
     });
   }
 
-  if (scores["ACES"] || scores["LEC-5"] || scores["BULLYING"] || scores["POLA-ASUH"] || scores["ECR-12"]) {
+  if (scores["ACES"] || scores["BULLYING"] || scores["POLA-ASUH"] || scores["ECR-12"]) {
     // Exploration is offered as a clinical question, not a risk classification.
     recs.push({
       phase: "Eksplorasi Pola Kelekatan, Pola Asuh & Relasi",
