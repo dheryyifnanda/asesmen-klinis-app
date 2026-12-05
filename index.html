@@ -626,6 +626,17 @@
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+          <div><span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">Formulir Khusus</span><h3 class="text-base font-bold text-slate-900">Rekam Psikologis Klinis Dewasa</h3><p class="text-xs text-slate-600 mt-1">Formulir rekam klinis lima halaman berdasarkan lembar standar yang disediakan.</p></div>
+          <button id="btn-open-adult-record" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Buka Formulir Rekam Klinis Dewasa</button>
+        </div>
+        <section id="adult-record-panel" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3"><div><h3 class="font-bold text-slate-900">Rekam Psikologis Klinis Dewasa</h3><p class="text-xs text-slate-600 mt-1">Data tersimpan terpisah berdasarkan ID klien aktif.</p></div><button id="btn-close-adult-record" class="glass-pill-btn rounded-lg px-3 py-2 text-xs">Tutup</button></div>
+          <div id="adult-record-fields" class="space-y-4"></div>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-slate-200 pt-4"><p id="record-status" class="text-xs text-slate-500" role="status">Formulir belum dimuat.</p><div class="flex gap-2"><button id="btn-save-adult-record" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold">Simpan Rekam Klinis</button><button id="btn-generate-adult-record" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Generate & Cetak A4</button></div></div>
+        </section>
+        <div id="clinician-main-content">
+
         <!-- Kontrol Sesi & Share Link Klien oleh Konselor -->
         <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/70 pb-3">
@@ -790,6 +801,7 @@
           <div id="intervention-recommendations" class="space-y-3"></div>
         </div>
       </div>
+      </div>
     </section>
 
   </main>
@@ -836,5 +848,6 @@
 
   <script src="instruments.js"></script>
   <script src="app.js"></script>
+  <script src="rekam-klinis-dewasa.js"></script>
 </body>
 </html>
