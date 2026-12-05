@@ -54,7 +54,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit"];
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-access/claim", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -120,7 +120,20 @@ jobs:
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
-          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, consent documentation, and clinical audit trail.");
+          const wrangler = readFileSync("wrangler.toml", "utf8");
+          if (!app.includes("/api/client-access/claim") ||
+              !app.includes("X-Client-Device-ID") ||
+              !app.includes("reissueClientShareToken")) {
+            throw new Error("Single-use client link claim, device binding, or counselor reissue flow is missing.");
+          }
+          if (!worker.includes("export class ClientAccessLock") ||
+              !worker.includes('type: "claim"') ||
+              !worker.includes('type: "authorize"') ||
+              !wrangler.includes('name = "CLIENT_ACCESS_LOCKS"') ||
+              !wrangler.includes('new_sqlite_classes = ["ClientAccessLock"]')) {
+            throw new Error("Atomic Durable Object access lock or Wrangler migration configuration is missing.");
+          }
+          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, single-use device-bound links, consent documentation, and clinical audit trail.");
           NODE
 
   deploy:
