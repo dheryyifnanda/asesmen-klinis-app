@@ -44,4 +44,7 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 - Membuat tautan baru untuk klien yang sama akan mengganti token sebelumnya. Tautan lama tidak berlaku; buat dan bagikan ulang tautan dari dashboard konselor.
 - Pengiriman jawaban hanya diterima untuk sesi yang sedang diizinkan oleh konselor. Percobaan login dibatasi per alamat IP selama 15 menit.
 - Data KV lama tidak dihapus atau di-reset saat pembaruan ini. Tautan lama tanpa token perlu dibuat ulang dari dashboard konselor.
-\n\n## Validasi Otomatis\nGitHub Actions menjalankan pemeriksaan sintaks JavaScript, kecocokan ID DOM, rute API, serta keberadaan aset frontend pada setiap push ke `main` dan setiap pull request.\n
+
+
+## Validasi Otomatis
+GitHub Actions menjalankan pemeriksaan sintaks JavaScript, kecocokan ID DOM, rute API, serta keberadaan aset frontend pada setiap push ke `main` dan setiap pull request.
