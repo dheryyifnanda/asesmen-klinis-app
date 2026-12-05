@@ -414,6 +414,51 @@ async function handleGetClientSession(request, url, env) {
     delete safeRecord.submissions;
     return jsonResponse({ ok: true, record: safeRecord });
   }
+
+  // Backfill submissions written by earlier app versions under timestamped keys.
+  // This migration runs only after counselor authentication.
+  if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) {
+    record.submissions = {};
+  }
+  let cursor;
+  let migrated = false;
+  do {
+    const page = await env.ASESMEN_KV.list({
+      prefix: "submission:" + clientId + ":",
+      limit: 1000,
+      cursor
+    });
+    for (const item of page.keys || []) {
+      const legacyRaw = await env.ASESMEN_KV.get(item.name);
+      if (!legacyRaw) continue;
+      try {
+        const legacy = JSON.parse(legacyRaw);
+        const sessionKey = legacy.sessionKey;
+        const submission = legacy.submission;
+        if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey) ||
+            !submission || !submission.answers) continue;
+        const savedAt = legacy.savedAt || item.metadata?.savedAt || "";
+        const current = record.submissions[sessionKey];
+        if (!current || String(savedAt) > String(current.savedAt || "")) {
+          record.submissions[sessionKey] = {
+            meta: submission.meta || {},
+            answers: submission.answers,
+            bullyingContextAnswers: Array.isArray(submission.bullyingContextAnswers)
+              ? submission.bullyingContextAnswers : [],
+            savedAt: savedAt || new Date().toISOString(),
+            completed: true
+          };
+          migrated = true;
+        }
+      } catch (_) {}
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+
+  if (migrated) {
+    record.updatedAt = new Date().toISOString();
+    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  }
   return jsonResponse({ ok: true, record });
 }
 
