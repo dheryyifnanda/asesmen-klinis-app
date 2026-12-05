@@ -112,8 +112,8 @@
   }
   function init(){
     renderForm();
-    $("btn-open-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.remove("hidden");$("clinician-main-content").classList.add("hidden");load();});
-    $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");$("clinician-main-content").classList.remove("hidden");});
+    $("btn-open-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.remove("hidden");load();});
+    $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");});
     $("btn-save-adult-record")?.addEventListener("click",save);
     $("btn-generate-adult-record")?.addEventListener("click",printable);
     document.addEventListener("click",e=>{if(e.target&&e.target.id==="btn-new-client-id")setTimeout(()=>{if(!$("adult-record-panel").classList.contains("hidden"))load();},300);});
