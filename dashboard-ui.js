@@ -122,7 +122,7 @@
         const title=document.createElement('h5');title.className='font-semibold text-xs';title.textContent=sessionKey.toUpperCase()+' • '+(submission.savedAt?new Date(submission.savedAt).toLocaleString('id-ID'):'');section.appendChild(title);
         const answers=document.createElement('div');answers.className='space-y-3 text-xs text-slate-700';
         Object.entries(submission.answers||{}).forEach(([instrument,values])=>{
-          const inst=window.INSTRUMENTS && INSTRUMENTS[instrument];
+          const inst=typeof INSTRUMENTS !== 'undefined' ? INSTRUMENTS[instrument] : null;
           const group=document.createElement('div');group.className='rounded-lg bg-slate-50 p-3';
           const name=document.createElement('div');name.className='font-semibold text-slate-800';name.textContent=inst?(inst.title||instrument):instrument;group.appendChild(name);
           if(Array.isArray(values)&&inst&&Array.isArray(inst.items)){
