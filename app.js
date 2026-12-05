@@ -1131,6 +1131,24 @@ function renderClinicianReport() {
 
 }
 
+function createCounselorSummaryText() {
+  if (!state.lastComputed) renderClinicianReport();
+  var snapshot = state.lastComputed || { scores: {}, alerts: [] };
+  var lines = [
+    "Ringkasan Asesmen - Klien: " + (state.meta.clientName || "-"),
+    "ID Klien: " + state.clientId,
+    "Konselor: " + (state.counselorProfile.name || state.meta.examiner || "-")
+  ];
+  Object.keys(snapshot.scores || {}).forEach(function (id) {
+    var score = snapshot.scores[id];
+    lines.push(id + ": " + score.display + " (" + score.level + ")");
+  });
+  (snapshot.alerts || []).forEach(function (item) {
+    lines.push("Perhatian: " + item.title + " - " + item.detail);
+  });
+  return lines.join("\n");
+}
+
 function buildPrintableDocument() {
   if (!state.lastComputed) renderClinicianReport();
   var scores = state.lastComputed.scores;
@@ -1416,7 +1434,7 @@ function initApp() {
 
   el("btn-copy-summary").addEventListener("click", function () {
     if (!state.lastComputed) return;
-    var txt = el("clinician-observation-notes").value.trim() || ("Klien: " + (state.meta.clientName || "-"));
+    var txt = createCounselorSummaryText();
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt);
     }
@@ -1426,7 +1444,7 @@ function initApp() {
 
   el("btn-share-wa").addEventListener("click", function () {
     if (!state.lastComputed) return;
-    var txt = el("clinician-observation-notes").value.trim() || ("Ringkasan Asesmen - Klien: " + (state.meta.clientName || "-"));
+    var txt = createCounselorSummaryText();
     window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener,noreferrer");
   });
 
