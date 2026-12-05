@@ -150,6 +150,36 @@
       }
     }
 
+    /* Client questionnaire privacy deterrents (not screenshot-proof) */
+    body.client-quiz-active #view-quiz {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    body.client-quiz-active #view-quiz input,
+    body.client-quiz-active #view-quiz textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #client-privacy-shield {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background: #142B4A;
+      color: #FFFFFF;
+      text-align: center;
+    }
+    #client-privacy-shield.is-visible { display: flex; }
+    @media print {
+      body.client-quiz-active #view-quiz,
+      body.client-quiz-active #client-privacy-shield {
+        display: none !important;
+      }
+    }
+
     /* Counselor dashboard: navy, white, and teal visual system */
     #clinician-report-panel {
       --dash-navy: #142B4A;
@@ -707,6 +737,10 @@
 
   <!-- AREA KHUSUS CETAK PDF -->
   <div id="print-report-container" class="hidden"></div>
+
+  <div id="client-privacy-shield" role="status" aria-live="polite">
+    <p class="max-w-sm text-sm font-semibold leading-relaxed">Tampilan kuesioner disamarkan untuk menjaga privasi. Kembali ke halaman ini untuk melanjutkan.</p>
+  </div>
 
   <script src="instruments.js"></script>
   <script src="app.js"></script>
