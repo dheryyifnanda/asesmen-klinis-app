@@ -148,12 +148,14 @@
       fillForm(d.record&&d.record.data||{});
       counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
       if (d.record && d.record.aiDraftStatus === "draft") {
-        status("Draf AI tersedia dan perlu ditinjau. Periksa serta edit sebelum dicetak.");
+        status("Rekam klinis terbuka. Draf AI tersedia dan perlu ditinjau; periksa serta edit sebelum disimpan atau dicetak.");
+      } else if (d.record && d.record.aiDraftStatus === "reviewed") {
+        status("Rekam klinis terbuka. Catatan terakhir telah ditinjau konselor; simpan kembali setelah melakukan perubahan.");
       } else {
-        try { await generateAutomaticDraft(); }
-        catch(error) { status(error.message || "Draf AI otomatis belum tersedia.",true); }
+        status(d.record && d.record.updatedAt
+          ? "Rekam klinis tersimpan dan berhasil dibuka."
+          : "Formulir rekam klinis siap diisi. Data asesmen sesi terpilih tetap tersedia pada Hasil Asesmen.");
       }
-      if (d.record && d.record.aiDraftStatus === "reviewed") status("Rekam klinis telah ditinjau konselor. Jika melakukan perubahan, simpan kembali sebelum mencetak.");
     }catch(e){status(e.message,true);}
   }
   async function save() {
