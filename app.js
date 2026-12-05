@@ -226,14 +226,13 @@ async function pushClientProgressToServer(payload) {
   }
 }
 
-async function requestCounselorLogin(password, username, pin) {
+async function requestCounselorLogin(password, username) {
   var res = await fetch("/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       username: username,
-      password: password,
-      pin: pin
+      password: password
     })
   });
   var data = await res.json().catch(function () { return {}; });
@@ -894,10 +893,7 @@ function openClinicianDashboard() {
     if (el("clinician-username-input")) {
       el("clinician-username-input").value = "";
     }
-    el("clinician-pin-input").value = "";
-    if (el("clinician-security-pin-input")) {
-      el("clinician-security-pin-input").value = "";
-    }
+    el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }
 }
@@ -1032,14 +1028,13 @@ function initApp() {
   el("btn-verify-pin").addEventListener("click", async function () {
     var userInput = el("clinician-username-input") ? el("clinician-username-input").value.trim() : "";
     var pwd = el("clinician-pin-input").value;
-    var secPin = el("clinician-security-pin-input") ? el("clinician-security-pin-input").value.trim() : "";
-    if (!userInput || !pwd || !secPin) {
-      el("pin-error").textContent = "Silakan lengkapi User, Password, dan PIN.";
+    if (!userInput || !pwd) {
+      el("pin-error").textContent = "Silakan lengkapi User dan Password.";
       el("pin-error").classList.remove("hidden");
       return;
     }
     try {
-      var token = await requestCounselorLogin(pwd, userInput, secPin);
+      var token = await requestCounselorLogin(pwd, userInput);
       state.counselorToken = token;
       setSavedCounselorToken(token);
       state.clinicianUnlocked = true;
@@ -1051,7 +1046,7 @@ function initApp() {
     } catch (err) {
       state.clinicianUnlocked = false;
       setSavedCounselorToken("");
-      el("pin-error").textContent = err.message || "User, password, atau PIN salah. Silakan coba lagi.";
+      el("pin-error").textContent = err.message || "User atau password salah. Silakan coba lagi.";
       el("pin-error").classList.remove("hidden");
     }
   });
