@@ -111,6 +111,8 @@ const state = {
     activeSessionKey: "sesi1",
     examiner: "Dhery.Finanda"
   },
+  counselorProfile: { name: "Dhery.Finanda", photoDataUrl: "" },
+  counselorProfileDraftPhoto: "",
   serverRecord: {
     clientId: "",
     clientName: "",
