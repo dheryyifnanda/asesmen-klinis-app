@@ -13,3 +13,12 @@ run_worker_first = ["/api/*"]
 
 [ai]
 binding = "AI"
+
+
+[[durable_objects.bindings]]
+name = "CLIENT_ACCESS_LOCKS"
+class_name = "ClientAccessLock"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ClientAccessLock"]
