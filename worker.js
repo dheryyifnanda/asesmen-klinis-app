@@ -2,6 +2,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
+    if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
+    if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env);
