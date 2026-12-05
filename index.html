@@ -664,7 +664,7 @@
         <div id="clinician-main-content">
 
         <!-- Kontrol Sesi & Share Link Klien oleh Konselor -->
-        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div id="clinician-session-access" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/70 pb-3">
             <div>
               <span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">
@@ -860,6 +860,50 @@
     </section>
 
   </main>
+
+  <nav id="counselor-bottom-nav" class="no-print hidden" aria-label="Navigasi dashboard konselor">
+    <button type="button" data-dashboard-target="ai-clinical-panel" aria-current="page">Ringkasan</button>
+    <button type="button" data-dashboard-target="clinician-session-access">Klien &amp; Sesi</button>
+    <button type="button" data-dashboard-target="clinician-documentation">Dokumentasi</button>
+    <button type="button" data-dashboard-target="adult-record-panel">Rekam Klinis</button>
+  </nav>
+  <script>
+    (function () {
+      var nav = document.getElementById("counselor-bottom-nav");
+      if (!nav) return;
+      var buttons = Array.prototype.slice.call(nav.querySelectorAll("[data-dashboard-target]"));
+      function setActive(button) {
+        buttons.forEach(function (item) {
+          if (item === button) item.setAttribute("aria-current", "page");
+          else item.removeAttribute("aria-current");
+        });
+      }
+      buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var targetId = button.getAttribute("data-dashboard-target");
+          var target = document.getElementById(targetId);
+          if (targetId === "adult-record-panel" && target && target.classList.contains("hidden")) {
+            var openButton = document.getElementById("btn-open-adult-record");
+            if (openButton) openButton.click();
+          }
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+            setActive(button);
+          }
+        });
+      });
+      var reportPanel = document.getElementById("clinician-report-panel");
+      function updateVisibility() {
+        var active = reportPanel && !reportPanel.classList.contains("hidden");
+        nav.classList.toggle("hidden", !active);
+        document.body.classList.toggle("counselor-dashboard-active", !!active);
+      }
+      if (reportPanel && window.MutationObserver) {
+        new MutationObserver(updateVisibility).observe(reportPanel, { attributes: true, attributeFilter: ["class"] });
+      }
+      updateVisibility();
+    })();
+  </script>
 
   <!-- Dialog Edit Profil Konselor -->
   <div id="counselor-profile-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4">
