@@ -8,6 +8,7 @@ export default {
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
+    if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
@@ -268,20 +269,40 @@ async function authenticateCounselor(request, env) {
   return verified && verified.role === "counselor" ? verified : null;
 }
 
-async function verifyClientShareToken(clientId, token, env) {
-  if (!token || token.length < 40 || token.length > 80 || !/^[A-Za-z0-9_-]+$/.test(token)) return false;
-  const raw = await env.ASESMEN_KV.get("client-share:" + clientId);
-  if (!raw) return false;
-  let stored;
-  try { stored = JSON.parse(raw); } catch (_) { return false; }
-  return safeEqual(await sha256Hex(token), stored.tokenHash || "");
+async function getClientAccessLock(clientId, env) {
+  if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLIENT_ACCESS_LOCKS binding is not configured");
+  const id = env.CLIENT_ACCESS_LOCKS.idFromName(clientId);
+  return env.CLIENT_ACCESS_LOCKS.get(id);
+}
+
+async function callClientAccessLock(clientId, env, operation) {
+  const stub = await getClientAccessLock(clientId, env);
+  const response = await stub.fetch("https://client-access-lock/" + operation.type, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(operation)
+  });
+  return response.json();
 }
 
 async function authorizeClientRequest(request, clientId, env) {
   if (await authenticateCounselor(request, env)) return "counselor";
   const token = request.headers.get("X-Client-Share-Token") || "";
-  if (await verifyClientShareToken(clientId, token, env)) return "client";
-  return null;
+  const deviceId = request.headers.get("X-Client-Device-ID") || "";
+  if (!token || token.length < 40 || token.length > 80 || !/^[A-Za-z0-9_-]+$/.test(token) ||
+      !deviceId || deviceId.length < 40 || deviceId.length > 80 || !/^[A-Za-z0-9_-]+$/.test(deviceId)) return null;
+  const raw = await env.ASESMEN_KV.get("client-share:" + clientId);
+  if (!raw) return null;
+  let stored;
+  try { stored = JSON.parse(raw); } catch (_) { return null; }
+  const tokenHash = await sha256Hex(token);
+  if (!safeEqual(tokenHash, stored.tokenHash || "") ||
+      !Number.isFinite(stored.expiresAt) || Date.now() > stored.expiresAt) return null;
+  const deviceHash = await sha256Hex(deviceId);
+  try {
+    const result = await callClientAccessLock(clientId, env, { type: "authorize", tokenHash, deviceHash, now: Date.now() });
+    return result && result.ok ? "client" : null;
+  } catch (_) { return null; }
 }
 
 async function loginRateKey(request, username) {
@@ -397,13 +418,57 @@ async function handleCreateClientShare(request, env) {
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const clientId = String((parsed.body || {}).clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  if (!env.CLIENT_ACCESS_LOCKS) return jsonResponse({ ok: false, message: "Pengunci akses belum dikonfigurasi. Tautan baru tidak dapat diterbitkan." }, 503);
 
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const tokenHash = await sha256Hex(token);
-  await env.ASESMEN_KV.put("client-share:" + clientId, JSON.stringify({ tokenHash, createdAt: new Date().toISOString() }));
-  return jsonResponse({ ok: true, clientId, token });
+  const now = Date.now();
+  const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
+  try {
+    const lockResult = await callClientAccessLock(clientId, env, { type: "issue", tokenHash, expiresAt });
+    if (!lockResult || !lockResult.ok) throw new Error("Gagal mengaktifkan token baru.");
+    await env.ASESMEN_KV.put("client-share:" + clientId, JSON.stringify({
+      tokenHash, createdAt: new Date(now).toISOString(), expiresAt, claimPolicy: "first-device"
+    }), { expirationTtl: 7 * 24 * 60 * 60 });
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Tautan belum dapat diterbitkan. Periksa konfigurasi pengunci akses Cloudflare." }, 503);
+  }
+  return jsonResponse({ ok: true, clientId, token, expiresAt, expiresInDays: 7 });
+}
+
+async function handleClaimClientAccess(request, env) {
+  const parsed = await readJson(request, 8192);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const deviceId = String(body.deviceId || "");
+  const token = request.headers.get("X-Client-Share-Token") || "";
+  if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
+      !/^[A-Za-z0-9_-]{40,80}$/.test(deviceId)) {
+    return jsonResponse({ ok: false, message: "Link asesmen tidak valid atau tidak dapat digunakan." }, 401);
+  }
+  const raw = await env.ASESMEN_KV.get("client-share:" + clientId);
+  if (!raw) return jsonResponse({ ok: false, message: "Link asesmen tidak valid atau sudah kedaluwarsa." }, 401);
+  let stored;
+  try { stored = JSON.parse(raw); } catch (_) { return jsonResponse({ ok: false, message: "Link asesmen tidak valid." }, 401); }
+  const tokenHash = await sha256Hex(token);
+  if (!safeEqual(tokenHash, stored.tokenHash || "") ||
+      !Number.isFinite(stored.expiresAt) || Date.now() > stored.expiresAt) {
+    return jsonResponse({ ok: false, message: "Link asesmen tidak valid, sudah kedaluwarsa, atau telah diterbitkan ulang." }, 401);
+  }
+  try {
+    const result = await callClientAccessLock(clientId, env, {
+      type: "claim", tokenHash, deviceHash: await sha256Hex(deviceId), now: Date.now()
+    });
+    if (!result || !result.ok) {
+      return jsonResponse({ ok: false, message: "Link asesmen sudah diklaim pada perangkat lain. Hubungi konselor untuk bantuan." }, 409);
+    }
+    return jsonResponse({ ok: true, claimed: true, expiresAt: stored.expiresAt, resumed: result.resumed === true });
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Verifikasi perangkat gagal. Silakan coba kembali atau hubungi konselor." }, 503);
+  }
 }
 
 async function handleGetClientSession(request, url, env) {
@@ -837,4 +902,56 @@ async function handleSaveAdultClinicalRecord(request, env) {
   const record = { clientId, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId, JSON.stringify(record));
   return jsonResponse({ ok: true, record });
+}
+
+// Atomic single-device claim. A Durable Object is used because KV alone is eventually
+// consistent and cannot safely arbitrate two simultaneous first-use claims.
+export class ClientAccessLock {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    let body;
+    try { body = await request.json(); } catch (_) {
+      return new Response(JSON.stringify({ ok: false }), { status: 400 });
+    }
+    const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "issue") {
+        if (typeof body.tokenHash !== "string" || !Number.isFinite(body.expiresAt)) return { ok: false };
+        await txn.put("active", { tokenHash: body.tokenHash, expiresAt: body.expiresAt });
+        await txn.delete("claim");
+        return { ok: true };
+      }
+      const active = await txn.get("active");
+      if (!active || active.tokenHash !== body.tokenHash ||
+          !Number.isFinite(active.expiresAt) || body.now > active.expiresAt) return { ok: false };
+      if (body.type === "claim") {
+        if (typeof body.deviceHash !== "string") return { ok: false };
+        const claim = await txn.get("claim");
+        if (claim && claim.tokenHash === body.tokenHash) {
+          if (claim.deviceHash !== body.deviceHash) return { ok: false };
+          return { ok: true, resumed: true };
+        }
+        await txn.put("claim", {
+          tokenHash: body.tokenHash,
+          deviceHash: body.deviceHash,
+          claimedAt: Date.now()
+        });
+        return { ok: true, resumed: false };
+      }
+      if (body.type === "authorize") {
+        const claim = await txn.get("claim");
+        return {
+          ok: Boolean(claim && claim.tokenHash === body.tokenHash && claim.deviceHash === body.deviceHash)
+        };
+      }
+      return { ok: false };
+    });
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    });
+  }
 }
