@@ -230,13 +230,41 @@
           if(recordTitle)recordTitle.textContent="Rekam Klinis — "+targetSession.toUpperCase()+" • "+(client.clientName||"Klien");
           const recordTab=nav.querySelector('[data-section="adult-record"]');
           if(recordTab)recordTab.click();
-          if(typeof window.openAdultClinicalRecord==="function")window.openAdultClinicalRecord();
-          else {
-            const status=document.getElementById("record-status");
-            if(status)status.textContent="Modul rekam klinis belum siap. Muat ulang halaman dan coba kembali.";
+          const recordStatus=document.getElementById("record-status");
+          if(typeof window.openAdultClinicalRecord==="function"){
+            window.requestAnimationFrame(()=>window.openAdultClinicalRecord());
+          } else if(recordStatus) {
+            recordStatus.textContent="Modul rekam klinis belum siap. Muat ulang halaman dan coba kembali.";
           }
         });
         detail.appendChild(next);
+
+        const deleteButton=document.createElement("button");
+        deleteButton.type="button";
+        deleteButton.className="w-full rounded-xl border border-red-300 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50";
+        deleteButton.textContent="Hapus Klien";
+        deleteButton.addEventListener("click",async()=>{
+          const confirmed=window.confirm("Hapus permanen klien "+(client.clientName||client.clientId)+"? Seluruh jawaban asesmen, rekam klinis, draf AI, dokumentasi, dan riwayat terkait klien ini akan dihapus. Tindakan ini tidak dapat dibatalkan.");
+          if(!confirmed)return;
+          deleteButton.disabled=true;deleteButton.textContent="Menghapus data klien…";
+          try{
+            const deleted=await fetch("/api/client?clientId="+encodeURIComponent(client.clientId),{method:"DELETE",headers:{Authorization:"Bearer "+state.counselorToken}});
+            const result=await deleted.json();
+            if(!deleted.ok||!result.ok)throw new Error(result.message||"Klien gagal dihapus.");
+            if(state.clientId===client.clientId){
+              state.clientId="";state.serverRecord=null;state.answers={};state.bullyingContextAnswers=[];
+              state.meta.clientName="";state.meta.normalizedClientName="";state.meta.activeSessionKey="sesi1";
+              if(typeof renderClinicianReport==="function")renderClinicianReport();
+            }
+            detail.replaceChildren();
+            status.textContent="Data klien berhasil dihapus.";
+            await loadSubmittedClients();
+          }catch(error){
+            deleteButton.disabled=false;deleteButton.textContent="Hapus Klien";
+            window.alert(error.message||"Gagal menghapus data klien.");
+          }
+        });
+        detail.appendChild(deleteButton);
       } catch(error) {
         const err=document.createElement("p");err.className="text-xs text-red-600";err.textContent=error.message||"Hasil tidak dapat dimuat.";detail.appendChild(err);
       }
