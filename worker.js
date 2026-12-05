@@ -812,20 +812,31 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  if (!env.GEMINI_API_KEY) {
-    return jsonResponse({ ok: false, message: "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY pada Cloudflare Worker." }, 503);
-  }
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  const storageKey = "ai-clinical-draft:" + clientId;
+  const sessionKey = String(body.sessionKey || "sesi1");
+  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  const storageKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
   if (body.action === "load") {
-    const rawDraft = await env.ASESMEN_KV.get(storageKey);
+    let rawDraft = await env.ASESMEN_KV.get(storageKey);
+    if (!rawDraft) {
+      const legacyRaw = await env.ASESMEN_KV.get("ai-clinical-draft:" + clientId);
+      if (legacyRaw) {
+        try {
+          const legacyDraft = JSON.parse(legacyRaw);
+          if (!legacyDraft.sessionKey || legacyDraft.sessionKey === sessionKey) rawDraft = legacyRaw;
+        } catch (_) {}
+      }
+    }
     if (!rawDraft) return jsonResponse({ ok: true, draft: null });
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+  }
+  if (!env.GEMINI_API_KEY) {
+    return jsonResponse({ ok: false, message: "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY pada Cloudflare Worker." }, 503);
   }
   if (body.action === "generate-session-record") {
     const sessionKey = String(body.sessionKey || "");
