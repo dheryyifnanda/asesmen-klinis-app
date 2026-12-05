@@ -486,7 +486,7 @@ async function handleListSubmittedClients(request, env) {
       try{
         const legacy=JSON.parse(legacyRaw);
         const sessionKey=legacy.sessionKey, submission=legacy.submission;
-        if(!["sesi1","sesi2","sesi3"].includes(sessionKey)||!submission||!submission.answers)continue;
+        if(!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)||!submission||!submission.answers)continue;
         const clientKey="client:"+clientId;
         let record;
         try{record=JSON.parse(await env.ASESMEN_KV.get(clientKey)||"null")||defaultClientRecord(clientId);}catch(_){record=defaultClientRecord(clientId);}
@@ -517,7 +517,7 @@ async function handleListSubmittedClients(request, env) {
         const record = JSON.parse(raw);
         const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-        const sessions = ["sesi1","sesi2","sesi3"].filter(key => submissions[key] && submissions[key].answers);
+        const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
         if (!sessions.length) continue;
         clients.push({
           clientId: record.clientId || item.name.slice(7),
@@ -545,7 +545,7 @@ async function handleDeleteClient(request, url, env) {
   catch (_) { return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503); }
   const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
-  for (const sessionKey of ["sesi1", "sesi2", "sesi3"]) {
+  for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
   }
@@ -593,7 +593,7 @@ async function handleGetClientSession(request, url, env) {
         const legacy = JSON.parse(legacyRaw);
         const sessionKey = legacy.sessionKey;
         const submission = legacy.submission;
-        if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey) ||
+        if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey) ||
             !submission || !submission.answers) continue;
         const savedAt = legacy.savedAt || item.metadata?.savedAt || "";
         const current = record.submissions[sessionKey];
@@ -631,7 +631,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   const clientName = String(body.clientName || "").trim();
   const sessionKey = String(body.sessionKey || "").trim();
   const completed = body.completed === true;
-  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3"].includes(sessionKey)) {
+  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) {
     return jsonResponse({ ok: false, message: "Data sesi tidak valid." }, 400);
   }
   if (clientName.length > 160) return jsonResponse({ ok: false, message: "Nama klien terlalu panjang." }, 400);
@@ -780,7 +780,7 @@ async function handleAllowSession(request, env) {
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   const targetSession = String(body.targetSession || "sesi1").trim();
-  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3"].includes(targetSession)) {
+  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(targetSession)) {
     return jsonResponse({ ok: false, message: "Parameter tidak valid." }, 400);
   }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -788,7 +788,7 @@ async function handleAllowSession(request, env) {
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
   const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-  const requiredPrevious = targetSession === "sesi2" ? "sesi1" : targetSession === "sesi3" ? "sesi2" : null;
+  const requiredPrevious = targetSession === "sesi2" ? "sesi1" : targetSession === "sesi3" ? "sesi2" : targetSession === "sesi4" ? "sesi3" : null;
   if (requiredPrevious) {
     const previousSubmission = record.submissions && record.submissions[requiredPrevious];
     if (!completed.includes(requiredPrevious) || !previousSubmission || previousSubmission.completed !== true) {
@@ -877,7 +877,7 @@ async function handleAiClinicalAssistant(request, env) {
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  if (!["sesi1","sesi2","sesi3","sesi4"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
   if (body.action === "load") {
     let rawDraft = await env.ASESMEN_KV.get(storageKey);
@@ -899,7 +899,7 @@ async function handleAiClinicalAssistant(request, env) {
   }
   if (body.action === "generate-session-record") {
     const sessionKey = String(body.sessionKey || "");
-    if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi tidak valid."},400);
+    if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi tidak valid."},400);
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
     if (!clientRaw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
     let clientRecord; try { clientRecord=JSON.parse(clientRaw); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
@@ -939,7 +939,7 @@ async function handleAiClinicalAssistant(request, env) {
     if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien belum tersedia." }, 404);
     let clientRecord;
     try { clientRecord = JSON.parse(clientRaw); } catch (_) { return jsonResponse({ ok: false, message: "Data sesi klien tidak dapat dibaca." }, 500); }
-    const requiredSessions = ["sesi1", "sesi2", "sesi3"];
+    const requiredSessions = ["sesi1", "sesi2", "sesi3", "sesi4"];
     const completed = Array.isArray(clientRecord.completedSessions) ? clientRecord.completedSessions : [];
     if (!requiredSessions.every(key => completed.includes(key) && clientRecord.submissions && clientRecord.submissions[key])) {
       return jsonResponse({ ok: false, message: "Draf otomatis tersedia setelah ketiga sesi selesai dan tersimpan." }, 409);
@@ -1008,7 +1008,7 @@ async function handleAiClinicalAssistant(request, env) {
   rateEntry.count += 1;
   await env.ASESMEN_KV.put(rateKey, JSON.stringify(rateEntry), { expirationTtl: 600 });
   const sessionKey = String(body.sessionKey || "");
-  if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
+  if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
   const clientRawForAnalysis = await env.ASESMEN_KV.get("client:" + clientId);
   if (!clientRawForAnalysis) return jsonResponse({ok:false,message:"Data klien belum ditemukan. Pilih klien yang sudah mengirim kuesioner."},404);
   let clientForAnalysis;
@@ -1110,7 +1110,7 @@ async function handleGetAdultClinicalRecord(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
-  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
   if (!raw && sessionKey === "sesi1") {
     const legacy = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
@@ -1139,7 +1139,7 @@ async function handleSaveAdultClinicalRecord(request, env) {
     data[key] = text;
   }
   const sessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
   return jsonResponse({ ok: true, record });
