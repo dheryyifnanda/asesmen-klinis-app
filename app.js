@@ -231,9 +231,9 @@ async function requestCounselorLogin(password, username, pin) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      username: username || "Dhery.Finanda",
+      username: username,
       password: password,
-      pin: pin || "1611"
+      pin: pin
     })
   });
   var data = await res.json().catch(function () { return {}; });
@@ -892,7 +892,7 @@ function openClinicianDashboard() {
     el("clinician-auth-box").classList.remove("hidden");
     el("clinician-report-panel").classList.add("hidden");
     if (el("clinician-username-input")) {
-      el("clinician-username-input").value = "Dhery.Finanda";
+      el("clinician-username-input").value = "";
     }
     el("clinician-pin-input").value = "";
     if (el("clinician-security-pin-input")) {
@@ -1030,9 +1030,9 @@ function initApp() {
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
-    var userInput = el("clinician-username-input") ? el("clinician-username-input").value.trim() : "Dhery.Finanda";
+    var userInput = el("clinician-username-input") ? el("clinician-username-input").value.trim() : "";
     var pwd = el("clinician-pin-input").value;
-    var secPin = el("clinician-security-pin-input") ? el("clinician-security-pin-input").value.trim() : "1611";
+    var secPin = el("clinician-security-pin-input") ? el("clinician-security-pin-input").value.trim() : "";
     if (!userInput || !pwd || !secPin) {
       el("pin-error").textContent = "Silakan lengkapi User, Password, dan PIN.";
       el("pin-error").classList.remove("hidden");
