@@ -28,11 +28,11 @@ Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
 2. Pada pengaturan Worker, tambahkan binding KV dengan nama variabel `ASESMEN_KV` yang mengarah ke namespace tersebut.
-3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, ``, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
+3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
 
 ## Panduan Penggunaan
 1. **Portal Klien & Link Klien**: Klien dapat membuka aplikasi langsung atau melalui tautan khusus (`?client=CLI-XXXXX&session=sesi1`). Secara bawaan hanya **Sesi 1** yang terbuka; setelah **Nama Lengkap** dikunci pada sesi aktif, sesi lain terkunci.
-2. **Dashboard Konselor**: Masuk menggunakan **User**, **Password**, dan **PIN** yang diverifikasi ke `/api/login` untuk:
+2. **Dashboard Konselor**: Masuk menggunakan **User** dan **Password** yang diverifikasi ke `/api/login` untuk:
    - Membuat/mengatur ID Klien, menyalin tautan klien, atau mengirim tautan via WhatsApp.
    - Mengizinkan klien lanjut ke **Sesi 1**, **Sesi 2**, atau **Sesi 3** melalui `/api/allow-session`.
    - Meninjau rekap skor, peringatan risiko klinis, mengedit draf **Catatan Observasi Klinis (Format APA)**, dan mencetak/menyimpan PDF.
