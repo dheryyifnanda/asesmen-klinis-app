@@ -86,7 +86,7 @@
     async function loadSubmittedClients() {
       const status = document.getElementById('clients-results-status');
       const host = document.getElementById('clients-results-list');
-      if (!status || !host || !window.state || !state.counselorToken) return;
+      if (!status || !host || !state.counselorToken) return;
       status.textContent = 'Memuat daftar klien…';
       try {
         const response = await fetch('/api/clients', {headers:{Authorization:'Bearer '+state.counselorToken}});
