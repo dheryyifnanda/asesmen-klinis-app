@@ -48,3 +48,8 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 
 ## Validasi Otomatis
 GitHub Actions menjalankan pemeriksaan sintaks JavaScript, kecocokan ID DOM, rute API, serta keberadaan aset frontend pada setiap push ke `main` dan setiap pull request.
+
+
+## Telekonseling
+
+Rancangan integrasi Cloudflare RealtimeKit, alur undangan klien tanpa akun permanen dengan kode akses sekali pakai, rancangan endpoint Worker, keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md). Status integrasi dan prasyarat konfigurasi dijelaskan di dokumen tersebut.
