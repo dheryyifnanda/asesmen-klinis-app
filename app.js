@@ -1602,7 +1602,7 @@ function buildPrintableDocument() {
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
     (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
     '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div>" +
-    + aiDraftHtml +
+    aiDraftHtml +
     '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>Dokumentasi Klinis &amp; Pertimbangan Profesional</strong><p><strong>Status pemeriksaan keselamatan:</strong>' + escapeHtml(riskStatusLabel) + "</p>" + consentRow + clinicalRows + "</div></div>";
 }
 
