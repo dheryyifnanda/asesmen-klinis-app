@@ -700,6 +700,19 @@
             <h3 id="clinical-documentation-title" class="text-base font-bold text-slate-900">Profil, Wawancara, Observasi &amp; Keselamatan</h3>
             <p class="mt-1 text-xs leading-relaxed text-slate-600">Catatan profesional konselor. Lengkapi berdasarkan informasi yang benar-benar diperoleh; bedakan laporan klien, informasi pihak lain, dan observasi langsung.</p>
           </div>
+          <div class="rounded-xl border border-slate-200 bg-white/70 p-4 space-y-3">
+            <h4 class="text-sm font-bold text-slate-900">Persetujuan klien, wali &amp; assent anak</h4>
+            <p class="text-xs text-slate-600">Catat proses persetujuan. Status ini bukan pengganti penjelasan, pemeriksaan kapasitas, atau ketentuan hukum yang berlaku.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label for="clinical-client-age" class="mb-1 block text-xs font-semibold text-slate-700">Usia klien (tahun)</label><input id="clinical-client-age" type="number" min="0" max="120" class="glass-input w-full rounded-xl p-2.5 text-sm" /></div>
+              <div><label for="clinical-consent-status" class="mb-1 block text-xs font-semibold text-slate-700">Persetujuan klien</label><select id="clinical-consent-status" class="glass-input w-full rounded-xl p-2.5 text-sm"><option value="belum">Belum didokumentasikan</option><option value="setuju">Setuju</option><option value="menolak">Menolak</option><option value="ditunda">Ditunda / perlu klarifikasi</option></select></div>
+              <div><label for="clinical-guardian-name" class="mb-1 block text-xs font-semibold text-slate-700">Nama orang tua / wali</label><input id="clinical-guardian-name" maxlength="200" class="glass-input w-full rounded-xl p-2.5 text-sm" /></div>
+              <div><label for="clinical-guardian-relationship" class="mb-1 block text-xs font-semibold text-slate-700">Hubungan dengan klien</label><input id="clinical-guardian-relationship" maxlength="120" class="glass-input w-full rounded-xl p-2.5 text-sm" /></div>
+              <div><label for="clinical-guardian-consent" class="mb-1 block text-xs font-semibold text-slate-700">Persetujuan orang tua / wali</label><select id="clinical-guardian-consent" class="glass-input w-full rounded-xl p-2.5 text-sm"><option value="belum">Belum didokumentasikan</option><option value="setuju">Setuju</option><option value="menolak">Menolak</option><option value="tidak-berlaku">Tidak berlaku</option></select></div>
+              <div><label for="clinical-child-assent" class="mb-1 block text-xs font-semibold text-slate-700">Assent anak / remaja</label><select id="clinical-child-assent" class="glass-input w-full rounded-xl p-2.5 text-sm"><option value="belum">Belum didokumentasikan</option><option value="setuju">Setuju</option><option value="menolak">Menolak</option><option value="belum-mampu-menilai">Belum mampu menilai / perlu asesmen kapasitas</option><option value="tidak-berlaku">Tidak berlaku</option></select></div>
+              <div class="sm:col-span-2"><label for="clinical-consent-notes" class="mb-1 block text-xs font-semibold text-slate-700">Catatan proses persetujuan</label><textarea id="clinical-consent-notes" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Tanggal, cara pemberian informasi, pertanyaan yang dijawab, dan pertimbangan kapasitas..."></textarea></div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label for="clinical-referral" class="mb-1 block text-xs font-semibold text-slate-700">Tujuan / pertanyaan rujukan</label><textarea id="clinical-referral" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Alasan asesmen dan pertanyaan yang ingin dijawab..."></textarea></div>
             <div><label for="clinical-background" class="mb-1 block text-xs font-semibold text-slate-700">Latar belakang relevan</label><textarea id="clinical-background" rows="2" maxlength="5000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Riwayat, pendidikan/pekerjaan, keluarga, sosial, budaya, bahasa..."></textarea></div>
@@ -721,6 +734,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label for="clinical-formulation" class="mb-1 block text-xs font-semibold text-slate-700">Formulasi / hipotesis klinis sementara</label><textarea id="clinical-formulation" rows="3" maxlength="6000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Integrasi data dan hipotesis kerja; hindari kesimpulan yang melampaui bukti."></textarea></div>
             <div><label for="clinical-limitations" class="mb-1 block text-xs font-semibold text-slate-700">Keterbatasan asesmen</label><textarea id="clinical-limitations" rows="3" maxlength="4000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Data belum tersedia, keterbatasan instrumen, bahasa, kondisi administrasi, sumber bias..."></textarea></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white/70 p-4 space-y-2">
+            <h4 class="text-sm font-bold text-slate-900">Audit aktivitas dokumentasi</h4>
+            <p class="text-xs text-slate-600">Log mencatat akses dan perubahan tanpa menyalin isi catatan klinis.</p>
+            <ol id="clinical-audit-list" class="list-decimal pl-5 space-y-1 text-xs text-slate-600" aria-live="polite"><li>Riwayat belum dimuat.</li></ol>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/70 pt-3">
             <p id="clinical-documentation-status" class="text-xs text-slate-500" role="status">Catatan belum dimuat.</p>
