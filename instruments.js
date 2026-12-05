@@ -38,7 +38,7 @@ const INSTRUMENTS = {
       var strategies = answers[4] + answers[5] + answers[11] + answers[13] + answers[15];
       var nonacceptance = answers[8] + answers[9] + answers[12];
       var level = "Skor total dan subskala deskriptif; tidak ada cut-off diagnostik universal";
-      var severity = "normal";
+      var severity = "descriptive";
       return {
         total: total,
         clarity: clarity,
@@ -88,15 +88,8 @@ const INSTRUMENTS = {
     score: function (answers) {
       var directCount = answers.filter(function (v) { return v === 5; }).length;
       var witnessCount = answers.filter(function (v) { return v === 4; }).length;
-      var level = "Tidak Ada Paparan Langsung";
-      var severity = "normal";
-      if (directCount >= 2 || (directCount >= 1 && witnessCount >= 1)) {
-        level = "Paparan Trauma Multipel (" + directCount + " dialami, " + witnessCount + " disaksikan)";
-        severity = "severe";
-      } else if (directCount === 1 || witnessCount >= 1) {
-        level = "Teridentifikasi Paparan Peristiwa Traumatis";
-        severity = "moderate";
-      }
+      var level = "Paparan peristiwa (jumlah pengalaman langsung dan disaksikan; deskriptif)";
+      var severity = "descriptive";
       return {
         directCount: directCount,
         witnessCount: witnessCount,
@@ -159,10 +152,10 @@ const INSTRUMENTS = {
       var eMetCount = eSlice.filter(function (v) { return v >= 2; }).length;
 
       var level = "Di bawah cut-off skrining yang sering digunakan";
-      var severity = "normal";
+      var severity = "descriptive";
       if (total >= 31) {
         level = "Mencapai cut-off skrining yang sering digunakan (31–33); perlu evaluasi klinis";
-        severity = "moderate";
+        severity = "screen-positive";
       }
 
       return {
@@ -176,7 +169,7 @@ const INSTRUMENTS = {
         dMet: dMetCount >= 2,
         eMet: eMetCount >= 2,
         provisionalClusterRuleMet: bMetCount >= 1 && cMetCount >= 1 && dMetCount >= 2 && eMetCount >= 2,
-        display: total + " / 80 (B:" + clusterB + " | C:" + clusterC + " | D:" + clusterD + " | E:" + clusterE + ")",
+        display: total + " / 80 (B:" + clusterB + " | C:" + clusterC + " | D:" + clusterD + " | E:" + clusterE + ") | Aturan gejala DSM: " + (bMetCount >= 1 && cMetCount >= 1 && dMetCount >= 2 && eMetCount >= 2 ? "terpenuhi (provisional)" : "belum terpenuhi"),
         level: level,
         severity: severity
       };
@@ -207,7 +200,7 @@ const INSTRUMENTS = {
     score: function (answers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
       var level = "Jumlah pengalaman adversitas masa kanak-kanak (deskriptif)";
-      var severity = "normal";
+      var severity = "descriptive";
       return { total: total, display: total + " / 10", level: level, severity: severity };
     }
   },
@@ -248,7 +241,7 @@ const INSTRUMENTS = {
       var controlAyah = sumAyah([7, 8, 9]);
 
       var level = "Profil deskriptif persepsi pengasuhan; bukan skala normatif";
-      var severity = "normal";
+      var severity = "descriptive";
 
       return {
         warmthIbu: warmthIbu,
@@ -292,7 +285,7 @@ const INSTRUMENTS = {
     score: function (answers, contextAnswers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
       var level = "Frekuensi pengalaman perundungan (skrining eksploratif; tanpa cut-off tervalidasi)";
-      var severity = "normal";
+      var severity = "descriptive";
 
       return { total: total, contextAnswers: contextAnswers || [], display: total + " / 15", level: level, severity: severity };
     }
@@ -369,8 +362,8 @@ const INSTRUMENTS = {
       var raw = answers.reduce(function (a, b) { return a + b; }, 0);
       var pct = raw * 4;
       var level = "Kesejahteraan relatif baik";
-      var severity = "normal";
-      if (pct < 50) { level = "Kesejahteraan rendah (perlu penilaian lanjutan; bukan diagnosis)"; severity = "moderate"; }
+      var severity = "descriptive";
+      if (pct < 50) { level = "Kesejahteraan rendah (perlu penilaian lanjutan; bukan diagnosis)"; severity = "screen-positive"; }
       return { raw: raw, total: pct, display: pct + "% (" + raw + "/25)", level: level, severity: severity };
     }
   },
