@@ -371,6 +371,104 @@ function renderCounselorAvatar(photoId, initialsId, name, photoDataUrl) {
   }
 }
 
+
+const COUNSELOR_PUSH_PUBLIC_KEY = "BLKV9fZrX6n1x4qZ9O-mBjNFytqLhhUKxzMFfWIiWpOHKYYNDj5zylS8V0aT7AQecgkttuXVY0XevnLWEUW5KLs";
+
+function decodePushKey(value) {
+  var normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  var binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, function (ch) { return ch.charCodeAt(0); });
+}
+
+function setNotificationStatus(message, isError) {
+  var node = el("counselor-notification-status");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("text-red-600", Boolean(isError));
+  node.classList.toggle("text-slate-500", !isError);
+}
+
+async function loadCounselorNotifications() {
+  if (!state.counselorToken) return;
+  try {
+    var response = await fetch("/api/notifications", {
+      headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
+    });
+    if (!response.ok) throw new Error("Tidak dapat memuat pemberitahuan.");
+    var data = await response.json();
+    var items = Array.isArray(data.notifications) ? data.notifications : [];
+    var list = el("counselor-notification-list");
+    var count = el("counselor-notification-count");
+    if (count) count.textContent = String(items.length);
+    if (!list) return;
+    if (!items.length) {
+      list.innerHTML = '<p class="text-xs text-slate-500">Belum ada klien yang menyelesaikan kuesioner.</p>';
+      return;
+    }
+    list.innerHTML = items.map(function (item) {
+      var date = item.createdAt ? new Date(item.createdAt).toLocaleString("id-ID") : "";
+      return '<article class="rounded-xl bg-slate-50 p-3">' +
+        '<p class="text-xs font-bold text-slate-800">' + escapeHtml(item.title || "Kuesioner selesai") + '</p>' +
+        '<p class="mt-1 text-xs text-slate-600">' + escapeHtml(item.body || "") + '</p>' +
+        '<p class="mt-1 text-[10px] text-slate-400">' + escapeHtml(date) + '</p>' +
+      '</article>';
+    }).join("");
+  } catch (error) {
+    setNotificationStatus(error.message || "Gagal memuat pemberitahuan.", true);
+  }
+}
+
+async function enableCounselorPushNotifications() {
+  if (!state.counselorToken) {
+    setNotificationStatus("Silakan login sebagai konselor terlebih dahulu.", true);
+    return;
+  }
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    setNotificationStatus("Browser ini belum mendukung notifikasi aplikasi. Coba Chrome atau browser yang mendukung PWA.", true);
+    return;
+  }
+  if (!window.isSecureContext) {
+    setNotificationStatus("Notifikasi memerlukan koneksi HTTPS.", true);
+    return;
+  }
+  try {
+    var permission = Notification.permission;
+    if (permission !== "granted") permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      setNotificationStatus(permission === "denied"
+        ? "Izin ditolak. Ubah izin notifikasi situs ini melalui pengaturan browser/ponsel."
+        : "Izin notifikasi belum diberikan.", true);
+      return;
+    }
+    setNotificationStatus("Menyiapkan notifikasi pada perangkat...");
+    var registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.ready;
+    var subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodePushKey(COUNSELOR_PUSH_PUBLIC_KEY)
+      });
+    }
+    var response = await fetch("/api/push-subscription", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + state.counselorToken
+      },
+      body: JSON.stringify({ subscription: subscription.toJSON() })
+    });
+    var data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.message || "Pendaftaran notifikasi gagal.");
+    setNotificationStatus("Notifikasi aktif di perangkat ini. Ponsel akan memberi tahu saat klien menyelesaikan kuesioner.");
+    var button = el("btn-enable-counselor-notifications");
+    if (button) button.textContent = "Notifikasi aktif";
+    await loadCounselorNotifications();
+  } catch (error) {
+    setNotificationStatus(error.message || "Tidak dapat mengaktifkan notifikasi.", true);
+  }
+}
+
 function updateCounselorHeader() {
   var actions = el("counselor-top-actions");
   var topbar = el("app-topbar");
@@ -383,6 +481,9 @@ function updateCounselorHeader() {
   var loginVisible = Boolean(clinicianView && !clinicianView.classList.contains("hidden") &&
     authBox && !authBox.classList.contains("hidden"));
   if (actions) actions.classList.toggle("hidden", !isAuthenticated);
+  if (isAuthenticated && "Notification" in window && Notification.permission === "granted") {
+    setNotificationStatus("Izin notifikasi perangkat sudah diberikan.");
+  }
   if (topbar) topbar.classList.toggle("hidden", !isAuthenticated);
   document.body.classList.toggle("auth-login-active", loginVisible && !isAuthenticated);
 
@@ -1384,7 +1485,10 @@ function initApp() {
     var willOpen = panel.classList.contains("hidden");
     panel.classList.toggle("hidden", !willOpen);
     button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    if (willOpen) loadCounselorNotifications();
   });
+
+  el("btn-enable-counselor-notifications").addEventListener("click", enableCounselorPushNotifications);
 
   document.addEventListener("click", function (event) {
     var panel = el("counselor-notification-panel");
