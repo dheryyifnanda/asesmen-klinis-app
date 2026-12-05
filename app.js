@@ -394,7 +394,7 @@ function updateCounselorHeader() {
   renderCounselorAvatar("counselor-profile-photo", "counselor-profile-initials", name, profile.photoDataUrl || "");
   renderCounselorAvatar("counselor-profile-preview-photo", "counselor-profile-preview-initials", name,
     state.counselorProfileDraftPhoto || profile.photoDataUrl || "");
-  var avatarButton = el("btn-edit-counselor-profile");
+  var avatarButton = el("counselor-profile-avatar");
   if (avatarButton) {
     avatarButton.setAttribute("aria-label", "Edit foto dan profil konselor " + name);
     avatarButton.setAttribute("title", "Klik foto untuk edit profil");
@@ -1280,8 +1280,8 @@ function initApp() {
     });
   }
 
-  if (el("btn-edit-counselor-profile")) {
-    el("btn-edit-counselor-profile").addEventListener("click", openCounselorProfileEditor);
+  if (el("counselor-profile-avatar")) {
+    el("counselor-profile-avatar").addEventListener("click", openCounselorProfileEditor);
   }
   if (el("btn-close-counselor-profile")) el("btn-close-counselor-profile").addEventListener("click", closeCounselorProfileEditor);
   if (el("btn-cancel-counselor-profile")) el("btn-cancel-counselor-profile").addEventListener("click", closeCounselorProfileEditor);
