@@ -1,6 +1,6 @@
 # Asesmen Klinis & Dukungan Intervensi (3 Sesi Bertahap)
 
-Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6495ED`) untuk administrasi kuesioner psikologis bertahap dalam 3 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
+Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Putih & *Cornflower Blue* `#6495ED`, serta dashboard konselor bertema Navy & Teal untuk administrasi kuesioner psikologis bertahap dalam 3 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 3 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -42,5 +42,6 @@ Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6
 - Endpoint `/api/client-session` mewajibkan token berbagi klien yang valid atau token konselor. ID klien saja tidak memberikan akses.
 - Tautan dibangkitkan dari dashboard konselor setelah login. Token acak 256-bit disimpan sebagai hash di KV dan ditempatkan pada URL fragment (`#access=...`) agar tidak ikut dikirim pada permintaan HTTP atau header Referer.
 - Membuat tautan baru untuk klien yang sama akan mengganti token sebelumnya. Tautan lama tidak berlaku; buat dan bagikan ulang tautan dari dashboard konselor.
-- Pengiriman jawaban hanya diterima untuk sesi yang sedang diizinkan oleh konselor. Percobaan login dibatasi per kombinasi alamat IP dan nama pengguna.
+- Pengiriman jawaban hanya diterima untuk sesi yang sedang diizinkan oleh konselor. Percobaan login dibatasi per alamat IP selama 15 menit.
 - Data KV lama tidak dihapus atau di-reset saat pembaruan ini. Tautan lama tanpa token perlu dibuat ulang dari dashboard konselor.
+\n\n## Validasi Otomatis\nGitHub Actions menjalankan pemeriksaan sintaks JavaScript, kecocokan ID DOM, rute API, serta keberadaan aset frontend pada setiap push ke `main` dan setiap pull request.\n
