@@ -379,6 +379,147 @@
       border-color: rgba(255, 255, 255, 0.92);
     }
 
+
+    /* Modern glass workspace — counselor dashboard */
+    body.counselor-dashboard-active {
+      background-color: #eaf3f2 !important;
+      background-image:
+        radial-gradient(ellipse at 8% 8%, rgba(92, 190, 180, .25) 0%, transparent 38%),
+        radial-gradient(ellipse at 92% 12%, rgba(107, 154, 207, .20) 0%, transparent 42%),
+        radial-gradient(ellipse at 52% 100%, rgba(182, 218, 211, .32) 0%, transparent 48%),
+        linear-gradient(135deg, #f7fbfa 0%, #edf4f6 48%, #e7f1f0 100%) !important;
+      background-attachment: fixed !important;
+    }
+    body.counselor-dashboard-active main {
+      max-width: 80rem !important;
+      padding-inline: clamp(1rem, 3vw, 2.25rem) !important;
+      padding-top: clamp(1.25rem, 3vw, 2.25rem) !important;
+    }
+    body.counselor-dashboard-active #app-topbar {
+      background: rgba(246, 252, 251, .68) !important;
+      border-color: rgba(255,255,255,.82) !important;
+      box-shadow: 0 8px 28px rgba(29, 72, 82, .08), inset 0 1px 0 rgba(255,255,255,.9) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+      backdrop-filter: blur(22px) saturate(165%) !important;
+    }
+    #clinician-report-panel {
+      --dash-navy: #18384a;
+      --dash-teal: #167f79;
+      --dash-teal-dark: #106b66;
+      --dash-ink: #1b3542;
+      --dash-muted: #617985;
+      max-width: 76rem !important;
+      margin-inline: auto !important;
+    }
+    #clinician-report-panel > .glass-panel,
+    #clinician-report-panel > div > .glass-panel,
+    #clinician-report-panel .dashboard-section-panel .glass-panel,
+    #clinician-report-panel #clients-results-panel,
+    #clinician-report-panel #client-result-detail > section {
+      background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(239,248,247,.57)) !important;
+      border: 1px solid rgba(255,255,255,.88) !important;
+      border-radius: 1.35rem !important;
+      -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+      backdrop-filter: blur(22px) saturate(155%) !important;
+      box-shadow: 0 16px 38px rgba(27, 67, 76, .09), inset 0 1px 0 rgba(255,255,255,.92) !important;
+    }
+    #clinician-report-panel .glass-card,
+    #clinician-report-panel .dashboard-section-panel .rounded-xl.border,
+    #clinician-report-panel #clients-results-list button,
+    #clinician-report-panel #client-result-detail .bg-slate-50 {
+      background: rgba(255,255,255,.58) !important;
+      border-color: rgba(255,255,255,.86) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+      backdrop-filter: blur(14px) saturate(145%) !important;
+      box-shadow: 0 8px 22px rgba(27,67,76,.055), inset 0 1px 0 rgba(255,255,255,.82) !important;
+    }
+    #clinician-report-panel .dashboard-hero {
+      background: linear-gradient(118deg, rgba(20,55,72,.94), rgba(26,103,103,.88) 68%, rgba(44,132,128,.82)) !important;
+      border: 1px solid rgba(255,255,255,.25) !important;
+      border-radius: 1.5rem !important;
+      -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+      backdrop-filter: blur(18px) saturate(145%) !important;
+      box-shadow: 0 20px 42px rgba(18,67,74,.2), inset 0 1px 0 rgba(255,255,255,.2) !important;
+    }
+    #clinician-report-panel .glass-input,
+    #clinician-report-panel input:not([type=checkbox]):not([type=radio]),
+    #clinician-report-panel select,
+    #clinician-report-panel textarea {
+      background: rgba(255,255,255,.66) !important;
+      border: 1px solid rgba(255,255,255,.95) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      backdrop-filter: blur(12px) !important;
+      box-shadow: inset 0 1px 2px rgba(35,73,83,.035) !important;
+    }
+    #clinician-report-panel .glass-input:focus,
+    #clinician-report-panel input:focus,
+    #clinician-report-panel select:focus,
+    #clinician-report-panel textarea:focus {
+      background: rgba(255,255,255,.9) !important;
+      border-color: rgba(22,127,121,.55) !important;
+      box-shadow: 0 0 0 4px rgba(22,127,121,.12) !important;
+      outline: none !important;
+    }
+    #clinician-report-panel .glass-pill-btn,
+    #clinician-report-panel .dashboard-section-panel button:not([class*="bg-red"]) {
+      border-color: rgba(255,255,255,.86);
+    }
+    #counselor-bottom-nav,
+    .dashboard-section-nav {
+      background: rgba(246,252,251,.72) !important;
+      border: 1px solid rgba(255,255,255,.9) !important;
+      border-radius: 1.2rem !important;
+      padding: .42rem !important;
+      box-shadow: 0 14px 36px rgba(23,65,75,.16), inset 0 1px 0 rgba(255,255,255,.95) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(175%) !important;
+      backdrop-filter: blur(24px) saturate(175%) !important;
+    }
+    #counselor-bottom-nav button[aria-current="page"],
+    .dashboard-section-tab[aria-selected="true"] {
+      color: #fff !important;
+      background: linear-gradient(135deg, #174b55, #167f79) !important;
+      border-color: rgba(255,255,255,.18) !important;
+      box-shadow: 0 7px 18px rgba(19,91,89,.24), inset 0 1px 0 rgba(255,255,255,.18) !important;
+    }
+    .dashboard-section-tab:not([aria-selected="true"]) {
+      color: #4d6874 !important;
+    }
+    .dashboard-section-tab:not([aria-selected="true"]):hover {
+      background: rgba(255,255,255,.62) !important;
+    }
+    #counselor-bottom-nav button:not([aria-current="page"]) {
+      color: #4d6874 !important;
+    }
+    #counselor-top-actions .top-icon-button {
+      background: rgba(255,255,255,.62) !important;
+      border-color: rgba(255,255,255,.9) !important;
+      -webkit-backdrop-filter: blur(14px) !important;
+      backdrop-filter: blur(14px) !important;
+    }
+    #clinician-report-panel h2,
+    #clinician-report-panel h3,
+    #clinician-report-panel h4 { letter-spacing: -.025em; }
+    #clinician-report-panel button {
+      border-radius: .85rem;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    #clinician-report-panel button:hover:not(:disabled) {
+      box-shadow: 0 8px 20px rgba(24,76,83,.10);
+    }
+    @media (max-width: 640px) {
+      body.counselor-dashboard-active main { padding-inline: .85rem !important; }
+      #clinician-report-panel > .glass-panel,
+      #clinician-report-panel .dashboard-section-panel .glass-panel,
+      #clinician-report-panel #clients-results-panel { border-radius: 1.1rem !important; }
+      #counselor-bottom-nav, .dashboard-section-nav {
+        width: min(94vw, 560px) !important;
+        bottom: max(.55rem, env(safe-area-inset-bottom)) !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #clinician-report-panel button { transition: none !important; }
+    }
+
   </style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
