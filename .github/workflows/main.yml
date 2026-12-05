@@ -62,5 +62,23 @@ jobs:
             throw new Error("Login wallpaper reference or activation logic is missing.");
           }
 
-          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, and " + requiredRoutes.length + " API routes.");
+          const counselorHeaderIds = [
+            "counselor-top-actions",
+            "counselor-profile-avatar",
+            "counselor-display-name",
+            "btn-counselor-notifications",
+            "counselor-notification-panel",
+            "btn-counselor-logout"
+          ];
+          const missingHeaderIds = counselorHeaderIds.filter((id) => !ids.has(id));
+          if (missingHeaderIds.length) {
+            throw new Error("Counselor header elements are missing: " + missingHeaderIds.join(", "));
+          }
+          if (!app.includes('el("btn-counselor-notifications").addEventListener') ||
+              !app.includes('el("btn-counselor-logout").addEventListener') ||
+              !app.includes("openClinicianDashboard();")) {
+            throw new Error("Counselor header interactions or default login route are incomplete.");
+          }
+
+          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, and the counselor header.");
           NODE
