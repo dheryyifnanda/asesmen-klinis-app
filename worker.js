@@ -472,6 +472,39 @@ async function handleClaimClientAccess(request, env) {
 
 async function handleListSubmittedClients(request, env) {
   if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  // Migrate legacy timestamped submissions before building the client list so
+  // clients who completed questionnaires on earlier app versions remain visible.
+  let legacyCursor;
+  do {
+    const legacyPage=await env.ASESMEN_KV.list({prefix:"submission:",limit:1000,cursor:legacyCursor});
+    for(const item of legacyPage.keys||[]){
+      const clientId=item.name.slice("submission:".length).split(":")[0];
+      if(!validClientId(clientId))continue;
+      const legacyRaw=await env.ASESMEN_KV.get(item.name);
+      if(!legacyRaw)continue;
+      try{
+        const legacy=JSON.parse(legacyRaw);
+        const sessionKey=legacy.sessionKey, submission=legacy.submission;
+        if(!["sesi1","sesi2","sesi3"].includes(sessionKey)||!submission||!submission.answers)continue;
+        const clientKey="client:"+clientId;
+        let record;
+        try{record=JSON.parse(await env.ASESMEN_KV.get(clientKey)||"null")||defaultClientRecord(clientId);}catch(_){record=defaultClientRecord(clientId);}
+        if(!record.submissions||typeof record.submissions!=="object"||Array.isArray(record.submissions))record.submissions={};
+        const savedAt=legacy.savedAt||item.metadata?.savedAt||new Date().toISOString();
+        const current=record.submissions[sessionKey];
+        if(!current||String(savedAt)>String(current.savedAt||"")){
+          record.submissions[sessionKey]={meta:submission.meta||{},answers:submission.answers,bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers)?submission.bullyingContextAnswers:[],savedAt,completed:true};
+          if(!Array.isArray(record.completedSessions))record.completedSessions=[];
+          if(!record.completedSessions.includes(sessionKey))record.completedSessions.push(sessionKey);
+          const submittedName=String(submission.meta?.clientName||submission.clientName||"").trim();
+          if(!record.clientName&&submittedName)record.clientName=submittedName.slice(0,160);
+          record.updatedAt=new Date().toISOString();
+          await env.ASESMEN_KV.put(clientKey,JSON.stringify(record));
+        }
+      }catch(_){}
+    }
+    legacyCursor=legacyPage.list_complete?undefined:legacyPage.cursor;
+  }while(legacyCursor);
   const clients = [];
   let cursor;
   do {
@@ -550,6 +583,9 @@ async function handleGetClientSession(request, url, env) {
             savedAt: savedAt || new Date().toISOString(),
             completed: true
           };
+          if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
+          if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
+          if (!record.clientName && submission.meta && submission.meta.clientName) record.clientName = String(submission.meta.clientName).slice(0,160);
           migrated = true;
         }
       } catch (_) {}
