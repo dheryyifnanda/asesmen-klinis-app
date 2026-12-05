@@ -100,12 +100,13 @@
     return Object.keys(scores).length ? scores : null;
   }
   async function generateAutomaticDraft() {
-    const scores = collectAllSessionScores();
-    if (!scores) { status("Draf AI otomatis menunggu ketiga sesi dan hasil skoring lengkap.",false); return null; }
-    status("Ketiga sesi selesai. AI sedang menyusun draf rekam klinis...");
+    const sessionKey = state.meta.activeSessionKey || "sesi1";
+    const submission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[sessionKey];
+    if (!submission || !submission.answers) { status("Jawaban kuesioner untuk "+sessionKey.toUpperCase()+" belum tersedia.",false); return null; }
+    status("AI sedang menyusun draf rekam klinis berdasarkan jawaban "+sessionKey.toUpperCase()+"...");
     const response = await fetch("/api/ai-clinical-assistant", {
       method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
-      body:JSON.stringify({action:"generate-adult-record",clientId:state.clientId,scores})
+      body:JSON.stringify({action:"generate-session-record",clientId:state.clientId,sessionKey,answers:submission.answers,bullyingContextAnswers:submission.bullyingContextAnswers||[]})
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.message || "Gagal membuat draf otomatis.");
@@ -117,7 +118,8 @@
     if(!state.counselorToken || !state.clientId){status("Login konselor dan pilih ID klien terlebih dahulu.",true);return;}
     status("Memuat rekam klinis "+state.clientId+"...");
     try{
-      const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId),{headers:{Authorization:"Bearer "+state.counselorToken}});
+      const sessionKey=state.meta.activeSessionKey||"sesi1";
+      const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId)+"&sessionKey="+encodeURIComponent(sessionKey),{headers:{Authorization:"Bearer "+state.counselorToken}});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal memuat data.");
       fillForm(d.record&&d.record.data||{});
       counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
@@ -134,7 +136,7 @@
     if(!state.counselorToken||!state.clientId){status("Login konselor diperlukan.",true);return;}
     const b=$("btn-save-adult-record"); b.disabled=true; b.textContent="Menyimpan...";
     try{
-      const r=await fetch("/api/adult-clinical-record",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({clientId:state.clientId,data:readForm()})});
+      const r=await fetch("/api/adult-clinical-record",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({clientId:state.clientId,sessionKey:state.meta.activeSessionKey||"sesi1",data:readForm()})});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal menyimpan.");
       counselorReviewed = true;
       status("Rekam klinis tersimpan dan ditandai telah ditinjau konselor "+new Date(d.record.updatedAt).toLocaleString("id-ID")+" • "+state.clientId+".");
