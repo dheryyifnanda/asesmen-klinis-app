@@ -1153,21 +1153,27 @@ function buildPrintableDocument() {
   if (!state.lastComputed) renderClinicianReport();
   var scores = state.lastComputed.scores;
   var recs = state.lastComputed.recs;
+  var alerts = state.lastComputed.alerts || [];
   var m = state.meta;
-  var obsNotes = el("clinician-observation-notes").value.trim();
 
   var scoreRows = Object.keys(scores).map(function (id) {
     var sc = scores[id];
     return "<tr><td><strong>" + escapeHtml(id) + "</strong></td><td>" + escapeHtml(INSTRUMENTS[id].title) + "</td><td><strong>" + escapeHtml(sc.display) + "</strong></td><td>" + escapeHtml(sc.level) + "</td></tr>";
   }).join("");
+  var alertRows = alerts.map(function (item) {
+    return "<p><strong>" + escapeHtml(item.title) + ":</strong> " + escapeHtml(item.detail) + "</p>";
+  }).join("");
+  var recommendationRows = recs.map(function (r) {
+    return "<p><strong>" + escapeHtml(r.phase) + ":</strong> " + escapeHtml(r.focus) + "</p>";
+  }).join("");
 
   el("print-report-container").innerHTML =
     '<div><div style="font-size:12pt;font-weight:800;color:#1E3A8A;border-bottom:2px solid #6495ED;padding-bottom:6px;margin-bottom:10px;">LEMBAR ASESMEN PRAKTIK PROFESI PSIKOLOGI - RAHASIA</div>' +
     "<p><strong>Nama Klien:</strong> " + escapeHtml(m.clientName || "-") + " | <strong>ID:</strong> " + escapeHtml(state.clientId) + " | <strong>Sesi:</strong> " + escapeHtml(SESSION_CONFIG[m.activeSessionKey] ? SESSION_CONFIG[m.activeSessionKey].label : "-") + "</p>" +
+    "<p><strong>Konselor:</strong> " + escapeHtml(state.counselorProfile.name || m.examiner || "-") + "</p>" +
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
-    '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' +
-    recs.map(function (r) { return "<p><strong>" + escapeHtml(r.phase) + ":</strong> " + escapeHtml(r.focus) + "</p>"; }).join("") + "</div>" +
-    '<div style="margin-top:10px;border:1px solid #64748B;padding:8px;"><strong>Catatan Observasi Klinis &amp; Evaluasi (Format APA):</strong><div style="white-space:pre-wrap;margin-top:4px;">' + escapeHtml(obsNotes || "-") + "</div></div></div>";
+    (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
+    '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div></div>";
 }
 
 function openClinicianDashboard() {
