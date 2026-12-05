@@ -976,7 +976,22 @@ async function completeActiveSession() {
 
   state.noteManuallyEdited = false;
   renderSessionCards();
+  updateClientCompletionScreen();
   showView("done");
+}
+
+function updateClientCompletionScreen() {
+  var norm = state.meta.normalizedClientName || normalizeName(state.meta.clientName);
+  var completed = norm ? (state.completedByClient[norm] || []) : [];
+  var allSessionsCompleted = ["sesi1", "sesi2", "sesi3"].every(function (key) {
+    return completed.indexOf(key) !== -1;
+  });
+  var actions = el("completion-navigation-actions");
+  var message = el("completion-message");
+  if (actions) actions.classList.toggle("hidden", allSessionsCompleted);
+  if (message && allSessionsCompleted) {
+    message.textContent = "Seluruh sesi kuesioner telah selesai diisi. Terima kasih. Silakan kembalikan perangkat kepada konselor.";
+  }
 }
 
 function computeScores() {
