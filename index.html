@@ -233,6 +233,26 @@
       letter-spacing: .04em;
       box-shadow: 0 2px 8px rgba(20, 43, 74, .16);
     }
+    body.auth-login-active #app-topbar { display: none !important; }
+    body.auth-login-active main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 100%;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+    }
+    body.auth-login-active #view-clinician {
+      width: 100%;
+      margin: auto;
+    }
+    body.auth-login-active #clinician-auth-box {
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
     .top-icon-button {
       width: 2.55rem;
       height: 2.55rem;
@@ -280,63 +300,45 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Topbar Glass -->
-  <header class="no-print sticky top-0 z-30 glass-panel border-b border-white/70" id="app-topbar">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-      <div class="flex min-w-0 items-center gap-3">
-        <div class="w-10 h-10 shrink-0 rounded-xl bg-white flex items-center justify-center shadow-sm border border-white/60 overflow-hidden">
-          <img src="/assets/logo-asesmen-klinis.png" alt="Logo Asesmen Klinis" class="w-full h-full object-contain" />
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">
-            Asesmen Klinis &amp; Dukungan Intervensi
-          </h1>
-          <p id="mode-subtitle" class="text-[11px] sm:text-xs text-slate-600 truncate">
-            Login Dashboard Konselor
-          </p>
-        </div>
-      </div>
-
-      <div id="counselor-top-actions" class="hidden flex w-full sm:w-auto sm:shrink-0 justify-end items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2">
-          <div id="counselor-profile-avatar" role="img" aria-label="Avatar konselor" class="counselor-avatar">DF</div>
-          <div class="block min-w-0">
-            <p id="counselor-display-name" class="max-w-[112px] sm:max-w-[150px] truncate text-xs sm:text-sm font-bold text-slate-900">Dhery.Finanda</p>
+  <!-- Header Dashboard Konselor -->
+  <header class="no-print sticky top-0 z-30 glass-panel border-b border-white/70 hidden" id="app-topbar">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div id="counselor-top-actions" class="hidden flex w-full items-center justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <button id="btn-edit-counselor-profile" type="button" class="counselor-avatar overflow-hidden cursor-pointer" aria-label="Edit profil konselor" title="Klik untuk edit profil">
+            <img id="counselor-profile-photo" class="hidden w-full h-full object-cover" alt="" />
+            <span id="counselor-profile-initials">DF</span>
+          </button>
+          <div class="min-w-0">
+            <p id="counselor-display-name" class="max-w-[150px] sm:max-w-[240px] truncate text-xs sm:text-sm font-bold text-slate-900">Dhery.Finanda</p>
             <p class="text-[10px] uppercase tracking-wider text-slate-500">Konselor</p>
           </div>
         </div>
-
-        <div class="relative">
-          <button id="btn-counselor-notifications" type="button" aria-label="Buka pemberitahuan" aria-expanded="false" aria-controls="counselor-notification-panel" class="top-icon-button" title="Pemberitahuan">
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
-              <path d="M10 21h4"/>
-            </svg>
-          </button>
-          <div id="counselor-notification-panel" class="hidden absolute right-0 top-12 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
-            <p class="text-sm font-bold text-slate-900">Pemberitahuan</p>
-            <p class="mt-1 text-xs leading-relaxed text-slate-600">Belum ada pemberitahuan baru.</p>
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div class="relative">
+            <button id="btn-counselor-notifications" type="button" aria-label="Buka pemberitahuan" aria-expanded="false" aria-controls="counselor-notification-panel" class="top-icon-button" title="Pemberitahuan">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                <path d="M10 21h4"/>
+              </svg>
+            </button>
+            <div id="counselor-notification-panel" class="hidden absolute right-0 top-12 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
+              <p class="text-sm font-bold text-slate-900">Pemberitahuan</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-600">Belum ada pemberitahuan baru.</p>
+            </div>
           </div>
+          <button id="btn-counselor-logout" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[#142B4A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#203D60]" title="Keluar dari dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 17l5-5-5-5"/>
+              <path d="M15 12H3"/>
+              <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+            </svg>
+            <span>Keluar</span>
+          </button>
         </div>
-
-        <button id="btn-counselor-logout" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[#142B4A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#203D60]" title="Keluar dari dashboard">
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 17l5-5-5-5"/>
-            <path d="M15 12H3"/>
-            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
-          </svg>
-          <span>Keluar</span>
-        </button>
       </div>
-
-      <button
-        id="btn-open-clinician"
-        type="button"
-        class="hidden glass-pill-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cornflower-deep hover:bg-white/90 transition cursor-pointer"
-      >
-        Dashboard Konselor
-      </button>
     </div>
+    <span id="mode-subtitle" class="hidden"></span>
   </header>
 
   <!-- Main Interactive Container -->
@@ -660,28 +662,6 @@
           <div id="score-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- Catatan Observasi Klinis Otomatis Standar APA (Dapat Diedit) -->
-        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="clinician-observation-notes" class="block text-sm font-bold text-slate-900">
-              Catatan Observasi Klinis &amp; Prioritas Tindak Lanjut Pemeriksa (Format APA &bull; Dapat Diedit)
-            </label>
-            <button
-              id="btn-regenerate-apa-note"
-              type="button"
-              class="glass-pill-btn px-3 py-1.5 rounded-lg hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer"
-            >
-              Regenerasi Draf APA
-            </button>
-          </div>
-          <textarea
-            id="clinician-observation-notes"
-            rows="10"
-            placeholder="Draf catatan klinis terstruktur akan terisi otomatis setelah klien menyelesaikan sesi..."
-            class="glass-input w-full p-3.5 rounded-xl focus:outline-none text-xs sm:text-sm leading-relaxed font-mono"
-          ></textarea>
-        </div>
-
         <!-- Rekomendasi Intervensi Klinis -->
         <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="border-b border-white/70 pb-3">
@@ -696,6 +676,39 @@
     </section>
 
   </main>
+
+  <!-- Dialog Edit Profil Konselor -->
+  <div id="counselor-profile-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="counselor-profile-title">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="counselor-profile-title" class="text-lg font-bold text-slate-900">Edit Profil Konselor</h2>
+          <p class="mt-1 text-xs text-slate-500">Ubah foto dan nama yang ditampilkan pada dashboard.</p>
+        </div>
+        <button id="btn-close-counselor-profile" type="button" class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100" aria-label="Tutup">✕</button>
+      </div>
+      <div class="mt-5 flex items-center gap-4">
+        <div class="counselor-avatar h-16 w-16 shrink-0 overflow-hidden">
+          <img id="counselor-profile-preview-photo" class="hidden h-full w-full object-cover" alt="Pratinjau foto profil" />
+          <span id="counselor-profile-preview-initials">DF</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <label for="counselor-profile-photo-input" class="mb-1 block text-xs font-semibold text-slate-700">Foto Profil</label>
+          <input id="counselor-profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700" />
+          <p class="mt-1 text-[10px] text-slate-500">Foto akan dipotong persegi dan dioptimalkan otomatis.</p>
+        </div>
+      </div>
+      <div class="mt-5">
+        <label for="counselor-profile-name-input" class="mb-1 block text-xs font-semibold text-slate-700">Nama Lengkap Konselor</label>
+        <input id="counselor-profile-name-input" type="text" maxlength="120" autocomplete="name" placeholder="Masukkan nama lengkap" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none" />
+      </div>
+      <p id="counselor-profile-error" class="mt-3 hidden text-xs font-medium text-red-600" role="alert"></p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btn-cancel-counselor-profile" type="button" class="glass-pill-btn rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-700">Batal</button>
+        <button id="btn-save-counselor-profile" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#203D60]">Simpan</button>
+      </div>
+    </div>
+  </div>
 
   <!-- AREA KHUSUS CETAK PDF -->
   <div id="print-report-container" class="hidden"></div>
