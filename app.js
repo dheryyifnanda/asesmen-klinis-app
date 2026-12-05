@@ -1128,8 +1128,24 @@ function initApp() {
   el("btn-open-clinician").addEventListener("click", openClinicianDashboard);
 
   el("btn-cancel-pin").addEventListener("click", function () {
-    renderSessionCards();
-    showView("portal");
+    el("clinician-username-input").value = "";
+    el("clinician-password-input").value = "";
+    el("pin-error").classList.add("hidden");
+    el("clinician-username-input").focus();
+  });
+
+  el("btn-counselor-logout").addEventListener("click", function () {
+    state.counselorToken = "";
+    state.clinicianUnlocked = false;
+    setSavedCounselorToken("");
+    el("clinician-password-input").value = "";
+    el("clinician-auth-box").classList.remove("hidden");
+    el("clinician-report-panel").classList.add("hidden");
+    el("pin-error").classList.add("hidden");
+    el("clinician-username-input").value = "";
+    showView("clinician");
+    updateWallpaperBackground();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
@@ -1189,8 +1205,14 @@ function initApp() {
   });
 
   renderSessionCards();
-  showView("portal");
-  syncClientSessionFromServer();
+  // The app opens on counselor login by default. Client questionnaire links
+  // keep their existing flow when an explicit client ID is present in the URL.
+  var launchParams = new URLSearchParams(window.location.search);
+  var hasExplicitClientLink = Boolean((launchParams.get("client") || launchParams.get("clientId") || "").trim());
+  showView(hasExplicitClientLink ? "portal" : "clinician");
+  if (hasExplicitClientLink) {
+    syncClientSessionFromServer();
+  }
 }
 
 if (document.readyState === "loading") {
