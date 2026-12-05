@@ -179,7 +179,7 @@ function getClientShareUrl() {
   try {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
-    u.searchParams.set("session", state.meta.activeSessionKey || "sesi1");
+    u.searchParams.set("session", "sesi1");
     u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
     return u.toString();
   } catch (e) {
@@ -754,7 +754,34 @@ function isSessionAllowedForClient(sessionKey, normName) {
   return false;
 }
 
+function calculateClientAge(dateValue) {
+  if (!dateValue) return "";
+  var birth = new Date(dateValue + "T00:00:00");
+  var today = new Date();
+  if (Number.isNaN(birth.getTime()) || birth > today) return "";
+  var years = today.getFullYear() - birth.getFullYear();
+  var months = today.getMonth() - birth.getMonth();
+  var days = today.getDate() - birth.getDate();
+  if (days < 0) {
+    months -= 1;
+    var daysInPreviousMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+    days += daysInPreviousMonth;
+  }
+  if (months < 0) { years -= 1; months += 12; }
+  return years + "th/" + months + "bulan/" + days + "hari";
+}
+
+function updateClientAgePreview() {
+  var birthInput = el("client-birth-date");
+  var preview = el("client-age-live");
+  if (!birthInput || !preview) return;
+  var age = calculateClientAge(birthInput.value);
+  preview.textContent = age || (birthInput.value ? "Tanggal lahir tidak valid" : "Belum dihitung");
+}
+
 function renderSessionCards() {
+  var nextIdentity = el("btn-next-identity");
+  if (nextIdentity) nextIdentity.disabled = !state.clientAccessReady;
   var grid = el("session-cards-grid");
   if (!grid) return;
   grid.innerHTML = "";
@@ -814,6 +841,7 @@ function renderSessionCards() {
 }
 
 async function handleSelectSession(sessionKey) {
+  sessionKey = "sesi1";
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
@@ -853,8 +881,16 @@ async function handleSelectSession(sessionKey) {
 
   state.meta.clientName = rawName;
   state.meta.normalizedClientName = normName;
-  state.meta.ageGender = el("client-age-gender").value.trim();
-  state.meta.eduJob = el("client-edu-job").value.trim();
+  var birthDate = el("client-birth-date").value;
+  var ageText = calculateClientAge(birthDate);
+  state.meta.identity = {
+    clientId: state.clientId, fullName: rawName, birthDate: birthDate, age: ageText,
+    address: el("client-address").value.trim(), gender: el("client-gender").value,
+    education: el("client-education").value, occupation: el("client-occupation").value.trim(),
+    whatsapp: el("client-whatsapp").value.trim()
+  };
+  state.meta.ageGender = ageText + " / " + state.meta.identity.gender;
+  state.meta.eduJob = state.meta.identity.education + " / " + state.meta.identity.occupation;
   state.meta.activeSessionKey = sessionKey;
   state.lockedOtherSessionsForClient = true;
   state.noteManuallyEdited = false;
@@ -1088,15 +1124,8 @@ async function completeActiveSession() {
 function updateClientCompletionScreen() {
   var norm = state.meta.normalizedClientName || normalizeName(state.meta.clientName);
   var completed = norm ? (state.completedByClient[norm] || []) : [];
-  var allSessionsCompleted = ["sesi1", "sesi2", "sesi3"].every(function (key) {
-    return completed.indexOf(key) !== -1;
-  });
-  var actions = el("completion-navigation-actions");
   var message = el("completion-message");
-  if (actions) actions.classList.toggle("hidden", allSessionsCompleted);
-  if (message && allSessionsCompleted) {
-    message.textContent = "Seluruh sesi kuesioner telah selesai diisi. Terima kasih. Silakan kembalikan perangkat kepada konselor.";
-  }
+  if (message) message.textContent = "Jawaban Kuesioner Sesi 1 Anda telah berhasil dikirim. Terima kasih atas kesediaan dan partisipasi Anda. Silakan tutup halaman ini.";
 }
 
 function computeScores() {
@@ -1665,6 +1694,21 @@ function initApp() {
   initClientPrivacyDeterrents();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
+  if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
+  if (el("client-id-display")) el("client-id-display").value = state.clientId;
+  if (el("btn-next-identity")) el("btn-next-identity").addEventListener("click", function () {
+    var required = ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"];
+    var invalid = required.find(function (id) { var node = el(id); return !node || !node.value.trim(); });
+    var age = calculateClientAge(el("client-birth-date").value);
+    if (invalid || !age) {
+      el("portal-error").textContent = !age && el("client-birth-date").value ? "Tanggal lahir tidak valid atau berada di masa depan." : "Mohon lengkapi seluruh kolom wajib sebelum melanjutkan.";
+      el("portal-error").classList.remove("hidden");
+      if (invalid) el(invalid).focus();
+      return;
+    }
+    el("portal-error").classList.add("hidden");
+    handleSelectSession("sesi1");
+  });
 
   if (el("client-id-custom-input")) {
     el("client-id-custom-input").addEventListener("input", function (e) {
@@ -1773,11 +1817,6 @@ function initApp() {
     });
   }
 
-  el("btn-back-portal").addEventListener("click", function () {
-    renderSessionCards();
-    showView("portal");
-  });
-
   el("btn-begin-quiz").addEventListener("click", function () {
     if (!el("consent-checkbox").checked) {
       el("consent-error").classList.remove("hidden");
@@ -1812,13 +1851,6 @@ function initApp() {
       completeActiveSession();
     }
   });
-
-  el("btn-back-to-portal").addEventListener("click", function () {
-    renderSessionCards();
-    showView("portal");
-  });
-
-  el("btn-done-to-clinician").addEventListener("click", openClinicianDashboard);
 
   el("btn-cancel-pin").addEventListener("click", function () {
     el("clinician-username-input").value = "";
