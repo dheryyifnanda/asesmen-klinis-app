@@ -1348,7 +1348,6 @@ async function requestAiClinicalDraft(loadOnly) {
         alerts: state.lastComputed ? state.lastComputed.alerts : [],
         recommendations: state.lastComputed ? state.lastComputed.recs : [],
         clinicalDocumentation: state.clinicalDocumentation || {},
-        allowGemini: Boolean(el("ai-gemini-consent") && el("ai-gemini-consent").checked)
       })
     });
     var data = await response.json().catch(function () { return {}; });
