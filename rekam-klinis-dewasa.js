@@ -73,6 +73,45 @@
       return '<label class="block text-xs font-semibold text-slate-700">'+esc(f[1])+(multi?'<textarea id="record-'+f[0]+'" rows="'+(f[2]==="long"?3:2)+'" maxlength="6000" class="mt-1 glass-input w-full rounded-lg p-2.5 text-sm font-normal"></textarea>':'<input id="record-'+f[0]+'" maxlength="1200" class="mt-1 glass-input w-full rounded-lg p-2.5 text-sm font-normal"/>')+'</label>';
     }).join("")+'</div></section>').join("");
   }
+  function collectAllSessionScores() {
+    const record = state.serverRecord || {};
+    const submissions = record.submissions || {};
+    const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+    if (!["sesi1","sesi2","sesi3"].every(key => completed.includes(key) && submissions[key] && submissions[key].answers)) return null;
+    const scores = {};
+    ["sesi1","sesi2","sesi3"].forEach(sessionKey => {
+      const submission = submissions[sessionKey];
+      const answers = submission.answers || {};
+      const ids = (SESSION_CONFIG[sessionKey] && SESSION_CONFIG[sessionKey].instruments) || [];
+      ids.forEach(id => {
+        const inst = INSTRUMENTS && INSTRUMENTS[id];
+        const values = answers[id];
+        if (!inst || typeof inst.score !== "function" || !Array.isArray(values)) return;
+        const complete = inst.type === "dual-parent"
+          ? values.length === inst.items.length && values.every(pair => pair && typeof pair.ibu === "number" && typeof pair.ayah === "number")
+          : values.length === inst.items.length && values.every(value => typeof value === "number" && Number.isFinite(value));
+        if (!complete) return;
+        if (inst.type === "dual-parent") scores[id] = inst.score(values);
+        else if (inst.type === "bullying") scores[id] = inst.score(values.map(value => value == null ? 0 : value), submission.bullyingContextAnswers || []);
+        else scores[id] = inst.score(values.map(value => value == null ? 0 : value));
+      });
+    });
+    return Object.keys(scores).length ? scores : null;
+  }
+  async function generateAutomaticDraft() {
+    const scores = collectAllSessionScores();
+    if (!scores) { status("Draf AI otomatis menunggu ketiga sesi dan hasil skoring lengkap.",false); return null; }
+    status("Ketiga sesi selesai. AI sedang menyusun draf rekam klinis...");
+    const response = await fetch("/api/ai-clinical-assistant", {
+      method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
+      body:JSON.stringify({action:"generate-adult-record",clientId:state.clientId,scores})
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw Error(result.message || "Gagal membuat draf otomatis.");
+    fillForm(result.record && result.record.data || {});
+    status(result.alreadyGenerated ? "Draf AI sebelumnya dimuat. Periksa dan edit sebelum disimpan atau dicetak." : "Draf AI berhasil dibuat. Periksa dan edit setiap kolom; data yang tidak tersedia tetap kosong.");
+    return result.record;
+  }
   async function load() {
     if(!state.counselorToken || !state.clientId){status("Login konselor dan pilih ID klien terlebih dahulu.",true);return;}
     status("Memuat rekam klinis "+state.clientId+"...");
@@ -80,7 +119,13 @@
       const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId),{headers:{Authorization:"Bearer "+state.counselorToken}});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal memuat data.");
       fillForm(d.record&&d.record.data||{});
-      status(d.record&&d.record.updatedAt?"Tersimpan terakhir "+new Date(d.record.updatedAt).toLocaleString("id-ID"):"Belum ada rekam klinis untuk "+state.clientId+".");
+      if (d.record && d.record.aiDraftStatus === "draft") {
+        status("Draf AI tersedia dan perlu ditinjau. Periksa serta edit sebelum dicetak.");
+      } else {
+        try { await generateAutomaticDraft(); }
+        catch(error) { status(error.message || "Draf AI otomatis belum tersedia.",true); }
+      }
+      if (d.record && d.record.aiDraftStatus === "reviewed") status("Rekam klinis telah ditinjau konselor.");
     }catch(e){status(e.message,true);}
   }
   async function save() {
@@ -89,7 +134,7 @@
     try{
       const r=await fetch("/api/adult-clinical-record",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({clientId:state.clientId,data:readForm()})});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal menyimpan.");
-      status("Rekam klinis tersimpan "+new Date(d.record.updatedAt).toLocaleString("id-ID")+" • "+state.clientId);
+      status("Rekam klinis tersimpan "+new Date(d.record.updatedAt).toLocaleString("id-ID")+" • "+state.clientId+". Draf tetap perlu ditinjau dan disetujui sebelum dicetak.");
     }catch(e){status(e.message,true);}
     finally{b.disabled=false;b.textContent="Simpan Rekam Klinis";}
   }
