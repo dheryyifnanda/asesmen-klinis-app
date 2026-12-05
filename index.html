@@ -218,15 +218,21 @@
     }
 
   
-    /* Gunakan foto wallpaper asli yang diunggah pengguna tanpa overlay/gradasi */
-    body:has(#view-portal:not(.hidden)),
-    body:has(#clinician-auth-box:not(.hidden)) {
+    /* Wallpaper foto unggahan hanya aktif di portal klien dan form login konselor */
+    body.wallpaper-active {
       background-color: #FFFFFF;
-      background-image: url('/assets/wallpaper-login.webp');
+      background-image: url('/assets/wallpaper-login.jpg');
       background-position: center center;
       background-size: cover;
       background-repeat: no-repeat;
       background-attachment: fixed;
+    }
+    body.wallpaper-active #view-portal > .glass-panel,
+    body.wallpaper-active #clinician-auth-box {
+      background: rgba(255, 255, 255, 0.74);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      backdrop-filter: blur(10px) saturate(120%);
+      border-color: rgba(255, 255, 255, 0.92);
     }
 
   </style>
