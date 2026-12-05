@@ -289,17 +289,14 @@ async function authorizeClientRequest(request, clientId, env) {
   if (await authenticateCounselor(request, env)) return "counselor";
   const token = request.headers.get("X-Client-Share-Token") || "";
   const deviceId = request.headers.get("X-Client-Device-ID") || "";
-  if (!token || token.length < 40 || token.length > 80 || !/^[A-Za-z0-9_-]+$/.test(token) ||
-      !deviceId || deviceId.length < 40 || deviceId.length > 80 || !/^[A-Za-z0-9_-]+$/.test(deviceId)) return null;
-  const raw = await env.ASESMEN_KV.get("client-share:" + clientId);
-  if (!raw) return null;
-  let stored;
-  try { stored = JSON.parse(raw); } catch (_) { return null; }
+  if (!token || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
+      !deviceId || !/^[A-Za-z0-9_-]{40,80}$/.test(deviceId)) return null;
   const tokenHash = await sha256Hex(token);
-  if (!safeEqual(tokenHash, stored.tokenHash || "") ||
-      !Number.isFinite(stored.expiresAt) || Date.now() > stored.expiresAt) return null;
   const deviceHash = await sha256Hex(deviceId);
   try {
+    // The Durable Object is the strongly consistent authority. KV retains the
+    // seven-day token metadata, but is not used for immediate authorization
+    // because KV propagation is eventually consistent.
     const result = await callClientAccessLock(clientId, env, { type: "authorize", tokenHash, deviceHash, now: Date.now() });
     return result && result.ok ? "client" : null;
   } catch (_) { return null; }
@@ -449,23 +446,24 @@ async function handleClaimClientAccess(request, env) {
       !/^[A-Za-z0-9_-]{40,80}$/.test(deviceId)) {
     return jsonResponse({ ok: false, message: "Link asesmen tidak valid atau tidak dapat digunakan." }, 401);
   }
-  const raw = await env.ASESMEN_KV.get("client-share:" + clientId);
-  if (!raw) return jsonResponse({ ok: false, message: "Link asesmen tidak valid atau sudah kedaluwarsa." }, 401);
-  let stored;
-  try { stored = JSON.parse(raw); } catch (_) { return jsonResponse({ ok: false, message: "Link asesmen tidak valid." }, 401); }
-  const tokenHash = await sha256Hex(token);
-  if (!safeEqual(tokenHash, stored.tokenHash || "") ||
-      !Number.isFinite(stored.expiresAt) || Date.now() > stored.expiresAt) {
-    return jsonResponse({ ok: false, message: "Link asesmen tidak valid, sudah kedaluwarsa, atau telah diterbitkan ulang." }, 401);
-  }
   try {
     const result = await callClientAccessLock(clientId, env, {
-      type: "claim", tokenHash, deviceHash: await sha256Hex(deviceId), now: Date.now()
+      type: "claim", tokenHash: await sha256Hex(token),
+      deviceHash: await sha256Hex(deviceId), now: Date.now()
     });
     if (!result || !result.ok) {
-      return jsonResponse({ ok: false, message: "Link asesmen sudah diklaim pada perangkat lain. Hubungi konselor untuk bantuan." }, 409);
+      const claimedElsewhere = result && result.reason === "claimed";
+      return jsonResponse({
+        ok: false,
+        message: claimedElsewhere
+          ? "Link asesmen sudah diklaim pada perangkat lain. Hubungi konselor untuk bantuan."
+          : "Link asesmen tidak valid, telah kedaluwarsa, atau sudah diterbitkan ulang."
+      }, claimedElsewhere ? 409 : 401);
     }
-    return jsonResponse({ ok: true, claimed: true, expiresAt: stored.expiresAt, resumed: result.resumed === true });
+    return jsonResponse({
+      ok: true, claimed: true, expiresAt: result.expiresAt,
+      resumed: result.resumed === true
+    });
   } catch (_) {
     return jsonResponse({ ok: false, message: "Verifikasi perangkat gagal. Silakan coba kembali atau hubungi konselor." }, 503);
   }
@@ -925,21 +923,21 @@ export class ClientAccessLock {
         return { ok: true };
       }
       const active = await txn.get("active");
-      if (!active || active.tokenHash !== body.tokenHash ||
-          !Number.isFinite(active.expiresAt) || body.now > active.expiresAt) return { ok: false };
+      if (!active || active.tokenHash !== body.tokenHash) return { ok: false, reason: "invalid" };
+      if (!Number.isFinite(active.expiresAt) || body.now > active.expiresAt) return { ok: false, reason: "expired" };
       if (body.type === "claim") {
         if (typeof body.deviceHash !== "string") return { ok: false };
         const claim = await txn.get("claim");
         if (claim && claim.tokenHash === body.tokenHash) {
-          if (claim.deviceHash !== body.deviceHash) return { ok: false };
-          return { ok: true, resumed: true };
+          if (claim.deviceHash !== body.deviceHash) return { ok: false, reason: "claimed" };
+          return { ok: true, resumed: true, expiresAt: active.expiresAt };
         }
         await txn.put("claim", {
           tokenHash: body.tokenHash,
           deviceHash: body.deviceHash,
           claimedAt: Date.now()
         });
-        return { ok: true, resumed: false };
+        return { ok: true, resumed: false, expiresAt: active.expiresAt };
       }
       if (body.type === "authorize") {
         const claim = await txn.get("claim");
