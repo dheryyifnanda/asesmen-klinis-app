@@ -230,6 +230,7 @@ async function syncClientSessionFromServer() {
         var reportPanel = el("clinician-report-panel");
         if (authBox) authBox.classList.remove("hidden");
         if (reportPanel) reportPanel.classList.add("hidden");
+        updateWallpaperBackground();
       }
       if (res.status === 401) {
         var errorBox = el("portal-error");
@@ -339,6 +340,18 @@ async function requestAllowSessionOnServer(targetSession) {
   return data.record;
 }
 
+function updateWallpaperBackground() {
+  var portal = el("view-portal");
+  var clinicianView = el("view-clinician");
+  var authBox = el("clinician-auth-box");
+  var portalVisible = portal && !portal.classList.contains("hidden");
+  var loginVisible = clinicianView &&
+    !clinicianView.classList.contains("hidden") &&
+    authBox && !authBox.classList.contains("hidden");
+
+  document.body.classList.toggle("wallpaper-active", Boolean(portalVisible || loginVisible));
+}
+
 function showView(viewName) {
   ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
@@ -346,6 +359,7 @@ function showView(viewName) {
       node.classList.toggle("hidden", v !== viewName);
     }
   });
+  updateWallpaperBackground();
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
@@ -977,6 +991,7 @@ function openClinicianDashboard() {
     el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }
+  updateWallpaperBackground();
 }
 
 async function allowSessionFromClinician(targetKey) {
@@ -1133,6 +1148,7 @@ function initApp() {
       el("pin-error").classList.add("hidden");
       el("clinician-auth-box").classList.add("hidden");
       el("clinician-report-panel").classList.remove("hidden");
+      updateWallpaperBackground();
       await syncClientSessionFromServer();
       renderClinicianReport();
     } catch (err) {
