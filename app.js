@@ -401,6 +401,138 @@ function updateCounselorHeader() {
   }
 }
 
+
+async function loadCounselorProfile() {
+  if (!state.counselorToken) return;
+  try {
+    var res = await fetch("/api/counselor-profile", {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: "Bearer " + state.counselorToken }
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok || !data.profile) return;
+    state.counselorProfile = {
+      name: String(data.profile.name || "Dhery.Finanda"),
+      photoDataUrl: String(data.profile.photoDataUrl || "")
+    };
+    state.meta.examiner = state.counselorProfile.name;
+    updateCounselorHeader();
+  } catch (err) {
+    // Profil tetap memakai nilai lokal sampai server dapat dijangkau.
+  }
+}
+
+function updateCounselorProfilePreview(photoDataUrl) {
+  var profile = state.counselorProfile || {};
+  renderCounselorAvatar("counselor-profile-preview-photo", "counselor-profile-preview-initials",
+    profile.name || "Dhery.Finanda", photoDataUrl || profile.photoDataUrl || "");
+}
+
+function openCounselorProfileEditor() {
+  var modal = el("counselor-profile-modal");
+  if (!modal) return;
+  var profile = state.counselorProfile || {};
+  state.counselorProfileDraftPhoto = "";
+  el("counselor-profile-name-input").value = profile.name || "Dhery.Finanda";
+  el("counselor-profile-photo-input").value = "";
+  el("counselor-profile-error").classList.add("hidden");
+  updateCounselorProfilePreview(profile.photoDataUrl || "");
+  modal.classList.remove("hidden");
+  window.setTimeout(function () { el("counselor-profile-name-input").focus(); }, 0);
+}
+
+function closeCounselorProfileEditor() {
+  var modal = el("counselor-profile-modal");
+  if (modal) modal.classList.add("hidden");
+  state.counselorProfileDraftPhoto = "";
+}
+
+function compressCounselorPhoto(file) {
+  return new Promise(function (resolve, reject) {
+    var allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!file || allowed.indexOf(file.type) === -1) {
+      reject(new Error("Pilih foto berformat JPG, PNG, atau WebP."));
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      reject(new Error("Ukuran foto maksimal 10 MB sebelum dioptimalkan."));
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function () { reject(new Error("Foto tidak dapat dibaca.")); };
+    reader.onload = function () {
+      var image = new Image();
+      image.onerror = function () { reject(new Error("Format foto tidak dapat dibuka.")); };
+      image.onload = function () {
+        var size = 384;
+        var crop = Math.min(image.width, image.height);
+        var sx = (image.width - crop) / 2;
+        var sy = (image.height - crop) / 2;
+        var canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        var context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("Peramban tidak mendukung pemrosesan foto."));
+          return;
+        }
+        context.drawImage(image, sx, sy, crop, crop, 0, 0, size, size);
+        var output = canvas.toDataURL("image/jpeg", 0.78);
+        if (output.length > 700000) {
+          reject(new Error("Foto masih terlalu besar setelah dioptimalkan. Coba foto lain."));
+          return;
+        }
+        resolve(output);
+      };
+      image.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveCounselorProfile() {
+  var errorNode = el("counselor-profile-error");
+  var saveButton = el("btn-save-counselor-profile");
+  var name = el("counselor-profile-name-input").value.trim();
+  if (name.length < 2 || name.length > 120) {
+    errorNode.textContent = "Masukkan nama lengkap antara 2 sampai 120 karakter.";
+    errorNode.classList.remove("hidden");
+    return;
+  }
+  if (!state.counselorToken) {
+    errorNode.textContent = "Sesi login telah berakhir. Silakan login kembali.";
+    errorNode.classList.remove("hidden");
+    return;
+  }
+  saveButton.disabled = true;
+  saveButton.textContent = "Menyimpan...";
+  errorNode.classList.add("hidden");
+  try {
+    var payload = { name: name };
+    if (state.counselorProfileDraftPhoto) payload.photoDataUrl = state.counselorProfileDraftPhoto;
+    var res = await fetch("/api/counselor-profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok || !data.profile) throw new Error(data.message || "Profil gagal disimpan.");
+    state.counselorProfile = {
+      name: String(data.profile.name || name),
+      photoDataUrl: String(data.profile.photoDataUrl || "")
+    };
+    state.meta.examiner = state.counselorProfile.name;
+    updateCounselorHeader();
+    closeCounselorProfileEditor();
+  } catch (err) {
+    errorNode.textContent = err.message || "Profil gagal disimpan. Periksa koneksi internet.";
+    errorNode.classList.remove("hidden");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Simpan";
+  }
+}
+
 function showView(viewName) {
   ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
