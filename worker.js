@@ -717,16 +717,24 @@ async function handleAiClinicalAssistant(request, env) {
   ];
   let output = "";
   let provider = "Cloudflare Workers AI";
+  const aiGatewayOptions = {
+    gateway: {
+      id: String(env.AI_GATEWAY_ID || "default"),
+      collectLog: true
+    }
+  };
   try {
-    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages, max_tokens: 2200, temperature: 0.2 });
+    const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", { messages, max_tokens: 2200, temperature: 0.2 }, aiGatewayOptions);
     output = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
+    if (!output.trim()) throw new Error("Workers AI returned an empty response");
   } catch (primaryError) {
     if (body.allowGemini !== true || env.AI_GEMINI_ENABLED !== "true") {
       return jsonResponse({ ok: false, message: "Cloudflare AI gagal memproses. Gemini fallback tidak digunakan tanpa persetujuan dan konfigurasi aktif." }, 502);
     }
     try {
-      const fallback = await env.AI.run("google/gemini-3-flash", { messages, max_tokens: 2200, temperature: 0.2 });
+      const fallback = await env.AI.run("google/gemini-3-flash", { messages, max_tokens: 2200, temperature: 0.2 }, aiGatewayOptions);
       output = typeof fallback === "string" ? fallback : String(fallback && (fallback.response || fallback.result && fallback.result.response) || "");
+      if (!output.trim()) throw new Error("Gemini returned an empty response");
       provider = "Google Gemini melalui Cloudflare AI Gateway";
     } catch (_) {
       return jsonResponse({ ok: false, message: "Cloudflare AI dan Gemini tidak dapat memproses permintaan." }, 502);
