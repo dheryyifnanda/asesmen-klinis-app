@@ -231,6 +231,7 @@ async function syncClientSessionFromServer() {
         if (authBox) authBox.classList.remove("hidden");
         if (reportPanel) reportPanel.classList.add("hidden");
         updateWallpaperBackground();
+        updateCounselorHeader();
       }
       if (res.status === 401) {
         var errorBox = el("portal-error");
@@ -352,6 +353,32 @@ function updateWallpaperBackground() {
   document.body.classList.toggle("wallpaper-active", Boolean(portalVisible || loginVisible));
 }
 
+function updateCounselorHeader() {
+  var actions = el("counselor-top-actions");
+  var reportPanel = el("clinician-report-panel");
+  var isAuthenticated = Boolean(
+    state.clinicianUnlocked &&
+    state.counselorToken &&
+    reportPanel &&
+    !reportPanel.classList.contains("hidden")
+  );
+
+  if (actions) actions.classList.toggle("hidden", !isAuthenticated);
+
+  var name = String(state.meta.examiner || "Konselor").trim() || "Konselor";
+  var nameNode = el("counselor-display-name");
+  if (nameNode) nameNode.textContent = name;
+
+  var initialsNode = el("counselor-profile-avatar");
+  if (initialsNode) {
+    var initials = name.split(/[\\s.]+/).filter(Boolean).slice(0, 2)
+      .map(function (part) { return part.charAt(0); }).join("").toUpperCase();
+    initialsNode.textContent = initials || "K";
+    initialsNode.setAttribute("aria-label", "Avatar konselor " + name);
+    initialsNode.setAttribute("title", "Foto profil " + name + " belum diunggah");
+  }
+}
+
 function showView(viewName) {
   ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
@@ -360,6 +387,7 @@ function showView(viewName) {
     }
   });
   updateWallpaperBackground();
+  updateCounselorHeader();
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
@@ -992,6 +1020,7 @@ function openClinicianDashboard() {
     el("pin-error").classList.add("hidden");
   }
   updateWallpaperBackground();
+  updateCounselorHeader();
 }
 
 async function allowSessionFromClinician(targetKey) {
@@ -1143,9 +1172,36 @@ function initApp() {
     el("clinician-report-panel").classList.add("hidden");
     el("pin-error").classList.add("hidden");
     el("clinician-username-input").value = "";
+
+    var notificationPanel = el("counselor-notification-panel");
+    var notificationButton = el("btn-counselor-notifications");
+    if (notificationPanel) notificationPanel.classList.add("hidden");
+    if (notificationButton) notificationButton.setAttribute("aria-expanded", "false");
+
     showView("clinician");
     updateWallpaperBackground();
+    updateCounselorHeader();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  el("btn-counselor-notifications").addEventListener("click", function (event) {
+    event.stopPropagation();
+    var panel = el("counselor-notification-panel");
+    var button = el("btn-counselor-notifications");
+    if (!panel || !button) return;
+    var willOpen = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !willOpen);
+    button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  });
+
+  document.addEventListener("click", function (event) {
+    var panel = el("counselor-notification-panel");
+    var button = el("btn-counselor-notifications");
+    if (!panel || !button) return;
+    if (!panel.contains(event.target) && !button.contains(event.target)) {
+      panel.classList.add("hidden");
+      button.setAttribute("aria-expanded", "false");
+    }
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
@@ -1165,6 +1221,7 @@ function initApp() {
       el("clinician-auth-box").classList.add("hidden");
       el("clinician-report-panel").classList.remove("hidden");
       updateWallpaperBackground();
+      updateCounselorHeader();
       await syncClientSessionFromServer();
       renderClinicianReport();
     } catch (err) {
@@ -1209,9 +1266,11 @@ function initApp() {
   // keep their existing flow when an explicit client ID is present in the URL.
   var launchParams = new URLSearchParams(window.location.search);
   var hasExplicitClientLink = Boolean((launchParams.get("client") || launchParams.get("clientId") || "").trim());
-  showView(hasExplicitClientLink ? "portal" : "clinician");
   if (hasExplicitClientLink) {
+    showView("portal");
     syncClientSessionFromServer();
+  } else {
+    openClinicianDashboard();
   }
 }
 
