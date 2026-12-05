@@ -1,12 +1,15 @@
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
+    if (url.pathname === "/api/push-subscription" && request.method === "POST") return handleSavePushSubscription(request, env);
+    if (url.pathname === "/api/notifications" && request.method === "GET") return handleGetNotifications(request, env);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
-    if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env);
+    if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
 
     if (env.ASSETS) {
@@ -19,6 +22,173 @@ export default {
     return new Response("Not Found", { status: 404, headers: securityHeaders() });
   }
 };
+
+
+const VAPID_PUBLIC_KEY = "BLKV9fZrX6n1x4qZ9O-mBjNFytqLhhUKxzMFfWIiWpOHKYYNDj5zylS8V0aT7AQecgkttuXVY0XevnLWEUW5KLs";
+const VAPID_SUBJECT = "https://asesmen-klinis-app.denyarifinmartyonns.workers.dev";
+
+async function handlePushPublicKey(env) {
+  if (!env.VAPID_PRIVATE_KEY) return jsonResponse({ ok: false, message: "Layanan notifikasi belum dikonfigurasi." }, 503);
+  return jsonResponse({ ok: true, publicKey: VAPID_PUBLIC_KEY });
+}
+
+async function handleSavePushSubscription(request, env) {
+  if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 16384);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const raw = await env.ASESMEN_KV.get("push:subscriptions");
+  let subscriptions = [];
+  try { subscriptions = raw ? JSON.parse(raw) : []; } catch (_) {}
+  if (!Array.isArray(subscriptions)) subscriptions = [];
+  if (body.action === "unsubscribe") {
+    const endpoint = String(body.endpoint || "");
+    subscriptions = subscriptions.filter(item => item.endpoint !== endpoint);
+    await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(subscriptions));
+    return jsonResponse({ ok: true, subscribed: false });
+  }
+  const sub = body.subscription;
+  if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://") ||
+      !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" ||
+      sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 256) {
+    return jsonResponse({ ok: false, message: "Data izin notifikasi tidak valid." }, 400);
+  }
+  subscriptions = subscriptions.filter(item => item.endpoint !== sub.endpoint);
+  subscriptions.push({ endpoint: sub.endpoint, keys: sub.keys, updatedAt: new Date().toISOString() });
+  await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(subscriptions));
+  return jsonResponse({ ok: true, subscribed: true, count: subscriptions.length });
+}
+
+async function handleGetNotifications(request, env) {
+  if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const raw = await env.ASESMEN_KV.get("notifications:recent");
+  let notifications = [];
+  try { notifications = raw ? JSON.parse(raw) : []; } catch (_) {}
+  if (!Array.isArray(notifications)) notifications = [];
+  return jsonResponse({ ok: true, notifications: notifications.slice(0, 30) });
+}
+
+async function notifyCounselorOfCompletion(env, details) {
+  const id = crypto.randomUUID();
+  const notification = {
+    id,
+    title: "Kuesioner selesai diisi",
+    body: (details.clientName || "Klien") + " telah menyelesaikan " + details.sessionKey.toUpperCase() + ".",
+    clientId: details.clientId,
+    clientName: details.clientName || "Klien",
+    sessionKey: details.sessionKey,
+    createdAt: new Date().toISOString()
+  };
+  const raw = await env.ASESMEN_KV.get("notifications:recent");
+  let history = [];
+  try { history = raw ? JSON.parse(raw) : []; } catch (_) {}
+  if (!Array.isArray(history)) history = [];
+  history.unshift(notification);
+  await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(history.slice(0, 50)));
+
+  const rawSubs = await env.ASESMEN_KV.get("push:subscriptions");
+  let subscriptions = [];
+  try { subscriptions = rawSubs ? JSON.parse(rawSubs) : []; } catch (_) {}
+  if (!Array.isArray(subscriptions) || !subscriptions.length || !env.VAPID_PRIVATE_KEY) return;
+
+  const results = await Promise.allSettled(subscriptions.map(sub => sendWebPush(sub, notification, env)));
+  const expired = new Set();
+  results.forEach((result, index) => {
+    if (result.status === "fulfilled" && result.value === "expired") expired.add(subscriptions[index].endpoint);
+  });
+  if (expired.size) {
+    const remaining = subscriptions.filter(sub => !expired.has(sub.endpoint));
+    await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(remaining));
+  }
+}
+
+function base64UrlToBytes(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, ch => ch.charCodeAt(0));
+}
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function concatBytes() {
+  const arrays = Array.from(arguments);
+  const result = new Uint8Array(arrays.reduce((sum, item) => sum + item.length, 0));
+  let offset = 0;
+  arrays.forEach(item => { result.set(item, offset); offset += item.length; });
+  return result;
+}
+async function hmacSha256(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+async function hkdfExpand(prk, info, length) {
+  const infoBytes = new TextEncoder().encode(info);
+  let previous = new Uint8Array(0);
+  let output = new Uint8Array(0);
+  for (let counter = 1; output.length < length; counter++) {
+    previous = await hmacSha256(prk, concatBytes(previous, infoBytes, new Uint8Array([counter])));
+    output = concatBytes(output, previous);
+  }
+  return output.slice(0, length);
+}
+async function createVapidAuthorization(endpoint, env) {
+  const audience = new URL(endpoint).origin;
+  const header = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({
+    aud: audience, exp: Math.floor(Date.now() / 1000) + 12 * 60 * 60, sub: VAPID_SUBJECT
+  })));
+  const unsigned = header + "." + payload;
+  const privateBytes = Uint8Array.from(atob(env.VAPID_PRIVATE_KEY), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", privateBytes, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(unsigned)));
+  return "vapid t=" + unsigned + "." + bytesToBase64Url(signature) + ", k=" + VAPID_PUBLIC_KEY;
+}
+async function encryptPushPayload(subscription, payload) {
+  const clientPublic = base64UrlToBytes(subscription.keys.p256dh);
+  const authSecret = base64UrlToBytes(subscription.keys.auth);
+  const clientKey = await crypto.subtle.importKey("raw", clientPublic, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const serverPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", serverPair.publicKey));
+  const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: clientKey }, serverPair.privateKey, 256));
+  const authPrk = await hmacSha256(authSecret, sharedSecret);
+  const keyInfo = concatBytes(new TextEncoder().encode("WebPush: info\0"), clientPublic, serverPublic);
+  const inputKey = await hkdfExpand(authPrk, new TextDecoder().decode(keyInfo), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const contentPrk = await hmacSha256(salt, inputKey);
+  const cek = await hkdfExpand(contentPrk, "Content-Encoding: aes128gcm\0", 16);
+  const nonce = await hkdfExpand(contentPrk, "Content-Encoding: nonce\0", 12);
+  const plaintext = concatBytes(new TextEncoder().encode(JSON.stringify(payload)), new Uint8Array([2]));
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, plaintext));
+  const rs = new Uint8Array([0, 0, 16, 0]);
+  const keyIdLength = new Uint8Array([serverPublic.length]);
+  return concatBytes(salt, rs, keyIdLength, serverPublic, ciphertext);
+}
+async function sendWebPush(subscription, payload, env) {
+  try {
+    const body = await encryptPushPayload(subscription, payload);
+    const authorization = await createVapidAuthorization(subscription.endpoint, env);
+    const response = await fetch(subscription.endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: authorization,
+        "Content-Encoding": "aes128gcm",
+        "Content-Type": "application/octet-stream",
+        "TTL": "86400",
+        "Urgency": "high"
+      },
+      body
+    });
+    if (response.status === 404 || response.status === 410) return "expired";
+    if (!response.ok) throw new Error("Push endpoint returned " + response.status);
+    return "sent";
+  } catch (error) {
+    console.error("web-push delivery failed", String(error && error.message || error));
+    return "failed";
+  }
+}
 
 function securityHeaders() {
   return {
@@ -242,7 +412,7 @@ async function handleGetClientSession(request, url, env) {
   return jsonResponse({ ok: true, record });
 }
 
-async function handleSaveClientProgress(request, env) {
+async function handleSaveClientProgress(request, env, ctx) {
   const parsed = await readJson(request, 262144);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
@@ -272,6 +442,7 @@ async function handleSaveClientProgress(request, env) {
     record.clientName = clientName;
     record.lockedByName = true;
   }
+  const isNewCompletion = completed && !(Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey));
   if (completed) {
     if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
     if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
@@ -287,6 +458,13 @@ async function handleSaveClientProgress(request, env) {
   }
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  if (isNewCompletion && ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(notifyCounselorOfCompletion(env, {
+      clientId,
+      clientName: record.clientName || "Klien",
+      sessionKey
+    }));
+  }
   return jsonResponse({ ok: true, record });
 }
 
