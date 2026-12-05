@@ -1,12 +1,13 @@
 # Asesmen Klinis & Dukungan Intervensi (3 Sesi Bertahap)
 
-Aplikasi web dan mobile wrapper (*glassmorphism* Putih & *Cornflower Blue* `#6495ED`) untuk administrasi kuesioner psikologis bertahap dalam 3 sesi, penguncian alur sesi berdasarkan identitas klien, skoring otomatis, penyusunan draf catatan observasi klinis standar APA, serta ekspor PDF resmi.
+Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6495ED`) untuk administrasi kuesioner psikologis bertahap dalam 3 sesi, penguncian sesi berdasarkan identitas dan kode klien (`clientId`), autentikasi konselor serta penyimpanan status di Cloudflare Worker & KV, generator *share link* klien (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 3 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-PIN, dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien 3 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (termasuk kontrol izin sesi & *share link* klien), serta tata letak cetak PDF A4.
+- `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), generator dan penyalinan/pengiriman *share link* klien (`?client=...&session=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk seluruh instrumen Sesi 1, Sesi 2, dan Sesi 3.
-- `app.js`: Logika penguncian sesi otomatis per nama lengkap klien, kalkulasi skor, deteksi indikator risiko (*red flags*), generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
-- `README.md`: Dokumentasi struktur dan panduan penggunaan.
+- `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256, penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
+- `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
 ## Pembagian 3 Sesi Kuesioner
 1. **Sesi 1 — Trauma & Regulasi**
@@ -24,11 +25,14 @@ Aplikasi web dan mobile wrapper (*glassmorphism* Putih & *Cornflower Blue* `#649
    - `GAD-7` (*Generalized Anxiety Disorder-7*)
    - `DASS-21` (*Depression Anxiety Stress Scales-21*)
 
-## Alur Penggunaan & Penguncian Sesi
-1. **Portal Klien**: Secara bawaan hanya **Sesi 1** yang terbuka untuk diisi, sementara **Sesi 2** dan **Sesi 3** terkunci.
-2. **Kunci Nama Lengkap**: Setelah klien memasukkan **Nama Lengkap** dan memulai sesi yang diizinkan, aplikasi mencatat identitas klien dan mengunci sesi lainnya.
-3. **Kontrol Konselor**: Masuk ke **Dashboard Konselor** (PIN bawaan `1234`, dapat diubah pada baris pertama `app.js`) untuk:
-   - Mengizinkan klien melanjutkan ke **Sesi 2** atau **Sesi 3** (sekaligus mengunci sesi lainnya).
-   - Meninjau skor otomatis, peringatan risiko klinis, dan rekomendasi arah intervensi.
-   - Mengedit draf **Catatan Observasi Klinis (Format APA)** yang terisi otomatis.
-   - Mencetak atau menyimpan laporan PDF melalui tombol **Cetak / Simpan PDF Klinis**.
+## Konfigurasi Cloudflare Worker & KV
+1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
+2. Pada pengaturan Worker, tambahkan binding KV dengan nama variabel `ASESMEN_KV` yang mengarah ke namespace tersebut.
+3. Pada **Settings -> Variables and Secrets**, tambahkan *Secret* `COUNSELOR_PASSWORD` (wajib) dan `TOKEN_SECRET` (disarankan).
+
+## Panduan Penggunaan
+1. **Portal Klien & Link Klien**: Klien dapat membuka aplikasi langsung atau melalui tautan khusus (`?client=CLI-XXXXX&session=sesi1`). Secara bawaan hanya **Sesi 1** yang terbuka; setelah **Nama Lengkap** dikunci pada sesi aktif, sesi lain terkunci.
+2. **Dashboard Konselor**: Masuk menggunakan password/PIN konselor yang diverifikasi ke `/api/login` untuk:
+   - Membuat/mengatur ID Klien, menyalin tautan klien, atau mengirim tautan via WhatsApp.
+   - Mengizinkan klien lanjut ke **Sesi 1**, **Sesi 2**, atau **Sesi 3** melalui `/api/allow-session`.
+   - Meninjau rekap skor, peringatan risiko klinis, mengedit draf **Catatan Observasi Klinis (Format APA)**, dan mencetak/menyimpan PDF.
