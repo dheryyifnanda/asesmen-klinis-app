@@ -123,7 +123,8 @@ jobs:
           }
           if (!worker.includes("async function callGeminiClinicalModel") ||
               !worker.includes("env.GEMINI_API_KEY") ||
-              !worker.includes("gemini-2.5-flash:generateContent") ||
+              !worker.includes('const GEMINI_CLINICAL_MODEL = "gemini-2.5-flash"') ||
+              !worker.includes('":generateContent"') ||
               worker.includes("env.AI.run(")) {
             throw new Error("Gemini API integration is missing, misconfigured, or still falling back to Workers AI.");
           }
