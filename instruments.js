@@ -506,4 +506,34 @@ const INSTRUMENTS = {
       };
     }
   }
+  "KONDISI-TERKINI-25": {
+    id: "KONDISI-TERKINI-25", shortName: "Kondisi Terkini (25)",
+    title: "Check-in Kondisi Psikologis Terkini",
+    clientInstruction: "Pilih frekuensi selama 2 minggu terakhir. Ini check-in eksploratif buatan aplikasi, bukan instrumen tervalidasi atau alat diagnosis.",
+    scale: [{value:0,label:"Tidak pernah"},{value:1,label:"Jarang"},{value:2,label:"Sering"},{value:3,label:"Hampir selalu"}],
+    items: [
+      "Saya merasa sedih atau suasana hati mudah berubah.","Saya merasa khawatir atau tegang.","Saya mudah tersinggung atau marah.","Saya sulit mengendalikan dorongan bertindak.","Saya merasa curiga atau sulit mempercayai orang.",
+      "Saya kehilangan minat berinteraksi.","Saya menjauh dari orang meski membutuhkan dukungan.","Saya sulit menikmati kebersamaan.","Saya mudah berkonflik dengan orang lain.","Saya sulit mempertimbangkan akibat sebelum bertindak.",
+      "Saya bertindak spontan lalu menyesal.","Saya sulit menahan diri saat frustrasi.","Saya sulit mengikuti rutinitas atau tanggung jawab.","Saya mengambil keputusan saat emosi kuat.","Saya sulit mengatur prioritas dan menyelesaikan tugas.",
+      "Pikiran atau pengalaman tertentu mengganggu ketenangan.","Saya tidak nyaman menghadapi ketidakpastian.","Saya sulit membedakan kekhawatiran dan fakta.","Saya kewalahan menghadapi tuntutan sehari-hari.","Saya sulit menenangkan diri setelah tertekan.",
+      "Saya sulit mempertahankan perhatian.","Perilaku saya berubah ketika tertekan.","Saya membutuhkan bantuan tetapi sulit menyampaikannya.","Dukungan sekitar belum mencukupi kebutuhan saya.","Kondisi psikologis mengganggu aktivitas atau hubungan."
+    ],
+    score: function (answers) {
+      var sumDomain = function (idxs) { return idxs.reduce(function (s,i) { return s + (Number(answers[i]) || 0); },0); };
+      var na=sumDomain([0,5,10,15,20]), de=sumDomain([1,6,11,16,21]), an=sumDomain([2,7,12,17,22]), di=sumDomain([3,8,13,18,23]), ps=sumDomain([4,9,14,19,24]);
+      var avg=function(v){return Number((v/5).toFixed(2));}, highDomains=[], clusterNotes=[];
+      if(na>=10)highDomains.push("Afek negatif (NA)");
+      if(de>=10)highDomains.push("Menarik diri (DE)");
+      if(an>=10)highDomains.push("Konflik interpersonal (AN)");
+      if(di>=10)highDomains.push("Kesulitan pengendalian perilaku (DI)");
+      if(ps>=10)highDomains.push("Pengalaman/pikiran tidak biasa (PS)");
+      if(na>=10&&di>=10)clusterNotes.push("Afek negatif dan kesulitan pengendalian perilaku sama-sama menonjol; klarifikasi konteks dan dampaknya.");
+      if(an>=10&&di>=10)clusterNotes.push("Konflik interpersonal dan tindakan impulsif sama-sama dilaporkan; eksplorasi perilaku konkret.");
+      if(an>=10&&(na>=8||de>=8))clusterNotes.push("Kesulitan relasional muncul bersama afek negatif atau kecenderungan menarik diri; eksplorasi kebutuhan dukungan.");
+      return {na:na,de:de,an:an,di:di,ps:ps,naAvg:avg(na),deAvg:avg(de),anAvg:avg(an),diAvg:avg(di),psAvg:avg(ps),highDomains:highDomains,clusterNotes:clusterNotes,
+        display:"NA:"+na+"/15 ("+avg(na)+") | DE:"+de+"/15 ("+avg(de)+") | AN:"+an+"/15 ("+avg(an)+") | DI:"+di+"/15 ("+avg(di)+") | PS:"+ps+"/15 ("+avg(ps)+")",
+        level:highDomains.length?"Area untuk klarifikasi: "+highDomains.join(", ")+(clusterNotes.length?" | "+clusterNotes.join("; "):""):"Tidak ada area melewati ambang eksploratif; tinjau jawaban per butir.",
+        severity:"descriptive",interpretationNote:"Ambang 10/15 dan pengelompokan ini belum divalidasi secara psikometrik atau normatif. Tidak digunakan untuk diagnosis, tingkat keparahan, atau label gangguan."};
+    }
+  },
 };
