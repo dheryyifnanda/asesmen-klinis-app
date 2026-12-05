@@ -155,6 +155,61 @@ async function handleLogin(request, env) {
   return jsonResponse({ ok: true, token, user: expectedUser });
 }
 
+
+function defaultCounselorProfile() {
+  return { name: "Dhery.Finanda", photoDataUrl: "", updatedAt: null };
+}
+
+async function handleGetCounselorProfile(request, env) {
+  if (!await authenticateCounselor(request, env)) {
+    return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
+  }
+  const raw = await env.ASESMEN_KV.get("counselor:profile");
+  let profile = defaultCounselorProfile();
+  try {
+    if (raw) profile = Object.assign(profile, JSON.parse(raw));
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Data profil konselor tidak dapat dibaca." }, 500);
+  }
+  return jsonResponse({ ok: true, profile });
+}
+
+async function handleSaveCounselorProfile(request, env) {
+  if (!await authenticateCounselor(request, env)) {
+    return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
+  }
+  const parsed = await readJson(request, 750000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const name = String(body.name || "").trim();
+  if (name.length < 2 || name.length > 120) {
+    return jsonResponse({ ok: false, message: "Nama konselor harus berisi 2 sampai 120 karakter." }, 400);
+  }
+
+  const raw = await env.ASESMEN_KV.get("counselor:profile");
+  let current = defaultCounselorProfile();
+  try {
+    if (raw) current = Object.assign(current, JSON.parse(raw));
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Data profil konselor tidak dapat dibaca." }, 500);
+  }
+
+  let photoDataUrl = current.photoDataUrl || "";
+  if (body.photoDataUrl !== undefined && body.photoDataUrl !== null && body.photoDataUrl !== "") {
+    const validPhoto = typeof body.photoDataUrl === "string" &&
+      body.photoDataUrl.length <= 700000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(body.photoDataUrl);
+    if (!validPhoto) {
+      return jsonResponse({ ok: false, message: "Foto profil tidak valid atau terlalu besar. Silakan pilih foto lain." }, 400);
+    }
+    photoDataUrl = body.photoDataUrl;
+  }
+
+  const profile = { name, photoDataUrl, updatedAt: new Date().toISOString() };
+  await env.ASESMEN_KV.put("counselor:profile", JSON.stringify(profile));
+  return jsonResponse({ ok: true, profile });
+}
+
 function defaultClientRecord(clientId) {
   return { clientId, clientName: "", allowedSession: "sesi1", completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
 }
