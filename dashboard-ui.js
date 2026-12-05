@@ -30,19 +30,14 @@
     style.textContent = `
       #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
-      .dashboard-workspace-hero { position:relative; overflow:hidden; isolation:isolate; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.35rem 1.5rem; border-radius:1.25rem; color:#fff; background:linear-gradient(115deg,#102641 0%,#183d5b 58%,#087f7b 100%); box-shadow:0 16px 34px rgba(20,43,74,.15); }
-      .dashboard-workspace-hero:after { content:""; position:absolute; z-index:-1; width:15rem; height:15rem; right:-4rem; top:-8rem; border:1px solid rgba(255,255,255,.16); border-radius:50%; box-shadow:0 0 0 2rem rgba(255,255,255,.035),0 0 0 4rem rgba(255,255,255,.025); }
-      .dashboard-workspace-kicker { color:#9ce7df; font-size:.66rem; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
-      .dashboard-workspace-title { margin-top:.3rem; color:#fff; font-size:clamp(1.15rem,2.5vw,1.55rem); line-height:1.2; font-weight:800; letter-spacing:-.025em; }
-      .dashboard-workspace-copy { margin-top:.4rem; max-width:38rem; color:#d5e4ee; font-size:.78rem; line-height:1.55; }
-      .dashboard-workspace-mark { display:grid; flex:0 0 auto; width:3.15rem; height:3.15rem; place-items:center; border:1px solid rgba(255,255,255,.25); border-radius:1rem; background:rgba(255,255,255,.1); color:#c8f5ef; font-size:1.45rem; }
-      .dashboard-section-nav { position:sticky; top:4.5rem; z-index:20; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; padding:.45rem; background:rgba(255,255,255,.94); border:1px solid #e2eaf0; border-radius:1rem; box-shadow:0 6px 20px rgba(20,43,74,.07); backdrop-filter:blur(14px); }
-      .dashboard-section-tab { display:flex; align-items:center; justify-content:center; gap:.5rem; min-width:0; min-height:3rem; padding:.7rem .8rem; border:1px solid transparent; border-radius:.72rem; color:#526579; font-size:.78rem; font-weight:750; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
-      .dashboard-section-tab > span:first-child { display:grid; width:1.55rem; height:1.55rem; flex:0 0 auto; place-items:center; border-radius:.5rem; background:#edf3f7; color:#35516b; font-size:.95rem; }
+      .dashboard-section-nav { position:fixed; left:50%; bottom:max(.55rem,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:80; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; width:min(94vw,560px); padding:.4rem; background:rgba(255,255,255,.97); border:1px solid #dce7ef; border-radius:1rem; box-shadow:0 10px 28px rgba(20,43,74,.18); backdrop-filter:blur(16px); }
+      .dashboard-section-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-width:0; min-height:3.15rem; padding:.35rem .2rem; border:1px solid transparent; border-radius:.72rem; color:#526579; font-size:.67rem; line-height:1.1; font-weight:750; transition:background .18s ease,color .18s ease; }
+      .dashboard-section-tab > span:first-child { display:grid; width:1.35rem; height:1.25rem; place-items:center; color:#35516b; font-size:1rem; }
       .dashboard-section-tab:hover { background:#f4f8fa; color:#142b4a; }
-      .dashboard-section-tab[aria-selected="true"] { border-color:#173d59; background:#142b4a; color:#fff; box-shadow:0 5px 12px rgba(20,43,74,.17); }
-      .dashboard-section-tab[aria-selected="true"] > span:first-child { background:rgba(255,255,255,.14); color:#a8eee5; }
+      .dashboard-section-tab[aria-selected="true"] { background:#142b4a; color:#fff; box-shadow:0 4px 12px rgba(20,43,74,.17); }
+      .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#a8eee5; }
       .dashboard-section-tab:focus-visible { outline:3px solid rgba(15,159,154,.32); outline-offset:2px; }
+      .dashboard-section-content { padding-bottom:5.8rem; }
       .dashboard-section-panel { display:none; min-width:0; }
       .dashboard-section-panel.is-active { display:block; animation:dashboardFadeIn .2s ease-out; }
       .dashboard-section-panel > * + * { margin-top:1rem; }
@@ -79,10 +74,6 @@
     nav.className = "dashboard-section-nav no-print";
     nav.setAttribute("aria-label","Bagian dashboard konselor");
 
-    const hero = document.createElement("header");
-    hero.className = "dashboard-workspace-hero no-print";
-    hero.innerHTML = '<div><p class="dashboard-workspace-kicker">Ruang kerja profesional</p><h1 class="dashboard-workspace-title">Dashboard Konselor</h1><p class="dashboard-workspace-copy">Kelola akses sesi, tinjau hasil asesmen, dan lanjutkan dokumentasi klinis dalam satu ruang kerja yang terstruktur.</p></div><div class="dashboard-workspace-mark" aria-hidden="true">✦</div>';
-
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
@@ -117,7 +108,10 @@
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     content.querySelector("#dashboard-section-documentation").appendChild(resultsPanel);
 
-    main.replaceChildren(hero,nav,content);
+    nav.id = "counselor-bottom-nav";
+    nav.classList.add("no-print");
+    main.replaceChildren(content);
+    panel.appendChild(nav);
     panel.dataset.sectioned="true";
 
     async function loadSubmittedClients() {
@@ -154,6 +148,14 @@
         const payload=await response.json();
         if(!response.ok||!payload.ok)throw new Error(payload.message||"Hasil tidak dapat dimuat.");
         const record=payload.record||{};
+        const completedSessions=Array.isArray(client.completedSessions)?client.completedSessions:[];
+        const activeSession=completedSessions.includes(client.latestSession)?client.latestSession:(completedSessions[completedSessions.length-1]||"sesi1");
+        state.clientId=client.clientId; state.serverRecord=record; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
+        state.meta.activeSessionKey=activeSession;
+        if(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[activeSession])state.selectedIds=SESSION_CONFIG[activeSession].instruments.slice();
+        state.answers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].answers)||{};
+        state.bullyingContextAnswers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].bullyingContextAnswers)||[];
+        if(typeof renderClinicianReport==="function")renderClinicianReport();
         (client.sessions||[]).forEach(sessionKey=>{
           const submission=record.submissions&&record.submissions[sessionKey];if(!submission)return;
           const section=document.createElement("section");section.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
@@ -186,9 +188,32 @@
             answers.appendChild(group);
           });
           if(!answers.childNodes.length)answers.textContent="Jawaban tidak tersedia";
-          section.appendChild(answers);detail.appendChild(section);
+          section.appendChild(answers);
+          const scores={};
+          const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
+          ids.forEach(id=>{
+            const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
+            if(!inst||typeof inst.score!=="function"||!Array.isArray(values))return;
+            const complete=inst.type==="dual-parent"
+              ? values.length===inst.items.length&&values.every(v=>v&&typeof v.ibu==="number"&&typeof v.ayah==="number")
+              : values.length===inst.items.length&&values.every(v=>typeof v==="number"&&Number.isFinite(v));
+            if(!complete)return;
+            try { if(inst.type==="bullying")scores[id]=inst.score(values,submission.bullyingContextAnswers||[]); else scores[id]=inst.score(values); }
+            catch(error){console.warn("Skoring gagal untuk",id,error);}
+          });
+          const scoreBox=document.createElement("div");scoreBox.className="rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
+          const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="Ringkasan skor terhitung";scoreBox.appendChild(scoreTitle);
+          if(Object.keys(scores).length){
+            Object.entries(scores).forEach(([id,score])=>{const line=document.createElement("p");line.className="text-xs text-slate-700";line.textContent=id+": "+(score.display||"Skor tersedia")+" — "+(score.level||"Deskriptif");scoreBox.appendChild(line);});
+            if(typeof generateInterventions==="function"){
+              const generated=generateInterventions(scores);
+              const recTitle=document.createElement("p");recTitle.className="pt-2 text-xs font-bold text-teal-900";recTitle.textContent="Arah tindak lanjut untuk ditinjau konselor";scoreBox.appendChild(recTitle);
+              (generated.recs||[]).forEach(rec=>{const article=document.createElement("div");article.className="border-t border-teal-100 pt-2";const h=document.createElement("p");h.className="text-xs font-semibold text-slate-800";h.textContent=rec.phase;const p=document.createElement("p");p.className="mt-1 text-xs text-slate-700";p.textContent=rec.focus;article.append(h,p);(rec.actions||[]).forEach(action=>{const li=document.createElement("p");li.className="mt-1 pl-3 text-xs text-slate-600";li.textContent="• "+action;article.appendChild(li);});scoreBox.appendChild(article);});
+            }
+          } else {const empty=document.createElement("p");empty.className="text-xs text-amber-800";empty.textContent="Belum ada instrumen dengan jawaban lengkap yang dapat dihitung. Periksa kelengkapan data pada sesi ini.";scoreBox.appendChild(empty);}
+          section.appendChild(scoreBox);detail.appendChild(section);
         });
-        const targetSession=client.latestSession;
+        const targetSession=activeSession;
         const completed=Array.isArray(client.completedSessions)&&client.completedSessions.includes(targetSession);
         const next=document.createElement("button");next.type="button";
         next.className="w-full rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
@@ -197,6 +222,10 @@
         next.addEventListener("click",()=>{
           state.clientId=client.clientId;state.serverRecord=record;
           state.meta.clientName=client.clientName||"";state.meta.activeSessionKey=targetSession;
+          state.answers=(record.submissions&&record.submissions[targetSession]&&record.submissions[targetSession].answers)||{};
+          state.bullyingContextAnswers=(record.submissions&&record.submissions[targetSession]&&record.submissions[targetSession].bullyingContextAnswers)||[];
+          if(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[targetSession])state.selectedIds=SESSION_CONFIG[targetSession].instruments.slice();
+          if(typeof renderClinicianReport==="function")renderClinicianReport();
           const recordPanel=document.getElementById("adult-record-panel");
           if(recordPanel)recordPanel.classList.remove("hidden");
           const recordTitle=recordPanel&&recordPanel.querySelector("h3");
