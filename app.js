@@ -1129,10 +1129,6 @@ function renderClinicianReport() {
     recBox.appendChild(item);
   });
 
-  var noteBox = el("clinician-observation-notes");
-  if (noteBox && (!state.noteManuallyEdited || !noteBox.value.trim())) {
-    noteBox.value = generateAPAClinicalNote(scores, gen.alerts, gen.recs);
-  }
 }
 
 function buildPrintableDocument() {
@@ -1260,14 +1256,31 @@ function initApp() {
     });
   }
 
-  el("clinician-observation-notes").addEventListener("input", function () {
-    state.noteManuallyEdited = true;
-  });
-
-  if (el("btn-regenerate-apa-note")) {
-    el("btn-regenerate-apa-note").addEventListener("click", function () {
-      state.noteManuallyEdited = false;
-      renderClinicianReport();
+  if (el("btn-edit-counselor-profile")) {
+    el("btn-edit-counselor-profile").addEventListener("click", openCounselorProfileEditor);
+  }
+  if (el("btn-close-counselor-profile")) el("btn-close-counselor-profile").addEventListener("click", closeCounselorProfileEditor);
+  if (el("btn-cancel-counselor-profile")) el("btn-cancel-counselor-profile").addEventListener("click", closeCounselorProfileEditor);
+  if (el("btn-save-counselor-profile")) el("btn-save-counselor-profile").addEventListener("click", saveCounselorProfile);
+  if (el("counselor-profile-modal")) {
+    el("counselor-profile-modal").addEventListener("click", function (event) {
+      if (event.target === el("counselor-profile-modal")) closeCounselorProfileEditor();
+    });
+  }
+  if (el("counselor-profile-photo-input")) {
+    el("counselor-profile-photo-input").addEventListener("change", async function (event) {
+      var file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        state.counselorProfileDraftPhoto = await compressCounselorPhoto(file);
+        updateCounselorProfilePreview(state.counselorProfileDraftPhoto);
+        el("counselor-profile-error").classList.add("hidden");
+      } catch (err) {
+        state.counselorProfileDraftPhoto = "";
+        event.target.value = "";
+        el("counselor-profile-error").textContent = err.message || "Foto tidak dapat diproses.";
+        el("counselor-profile-error").classList.remove("hidden");
+      }
     });
   }
 
