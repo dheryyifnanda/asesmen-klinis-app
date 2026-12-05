@@ -1311,6 +1311,62 @@ function renderClinicianReport() {
 
 }
 
+
+var aiClinicalDraft = null;
+function setAiClinicalStatus(message, isError) {
+  var node = el("ai-clinical-status");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("text-red-600", Boolean(isError));
+  node.classList.toggle("text-slate-500", !isError);
+}
+function renderAiClinicalDraft(draft) {
+  aiClinicalDraft = draft || null;
+  var box = el("ai-clinical-result");
+  if (!box) return;
+  if (!draft || !draft.content) { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  el("ai-clinical-text").textContent = draft.content;
+  el("ai-provider-label").textContent = "Model: " + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
+  el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";
+}
+async function requestAiClinicalDraft(loadOnly) {
+  if (!state.counselorToken) { setAiClinicalStatus("Login konselor diperlukan.", true); return; }
+  if (!state.lastComputed) renderClinicianReport();
+  var button = el(loadOnly ? "btn-refresh-ai-draft" : "btn-generate-ai-draft");
+  if (button) button.disabled = true;
+  setAiClinicalStatus(loadOnly ? "Memuat draf tersimpan..." : "Menyusun draf analisis. Proses dapat memerlukan waktu...", false);
+  try {
+    var response = await fetch("/api/ai-clinical-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      body: JSON.stringify({
+        action: loadOnly ? "load" : "generate",
+        clientId: state.clientId,
+        sessionKey: state.meta.activeSessionKey,
+        scores: state.lastComputed ? state.lastComputed.scores : computeScores(),
+        alerts: state.lastComputed ? state.lastComputed.alerts : [],
+        recommendations: state.lastComputed ? state.lastComputed.recs : [],
+        clinicalDocumentation: state.clinicalDocumentation || {},
+        allowGemini: Boolean(el("ai-gemini-consent") && el("ai-gemini-consent").checked)
+      })
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok || !data.ok) throw new Error(data.message || "Layanan AI tidak tersedia.");
+    if (data.draft) {
+      renderAiClinicalDraft(data.draft);
+      setAiClinicalStatus(loadOnly ? "Draf tersimpan berhasil dimuat." : "Draf berhasil dibuat dan disimpan. Belum disetujui.", false);
+    } else {
+      renderAiClinicalDraft(null);
+      setAiClinicalStatus("Belum ada draf tersimpan untuk klien ini.", false);
+    }
+  } catch (error) {
+    setAiClinicalStatus(error.message || "Gagal memproses permintaan AI.", true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 function createCounselorSummaryText() {
   if (!state.lastComputed) renderClinicianReport();
   var snapshot = state.lastComputed || { scores: {}, alerts: [] };
@@ -1780,6 +1836,8 @@ function initApp() {
   });
 
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
+  el("btn-generate-ai-draft").addEventListener("click", function () { requestAiClinicalDraft(false); });
+  el("btn-refresh-ai-draft").addEventListener("click", function () { requestAiClinicalDraft(true); });
 
   el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
