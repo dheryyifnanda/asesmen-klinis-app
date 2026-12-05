@@ -1471,6 +1471,12 @@ function initApp() {
     el("consent-error").classList.add("hidden");
     buildQuestionQueue();
     renderCurrentQuestion();
+    var watermark = el("quiz-watermark");
+    if (watermark) {
+      var clientLabel = state.meta.clientName || "Klien";
+      watermark.textContent = "PRIVAT • " + clientLabel + " • " + state.clientId;
+      watermark.classList.remove("hidden");
+    }
     showView("quiz");
   });
 
