@@ -1371,6 +1371,7 @@ function initApp() {
       state.counselorToken = token;
       setSavedCounselorToken(token);
       state.clinicianUnlocked = true;
+      await loadCounselorProfile();
       el("pin-error").classList.add("hidden");
       el("clinician-auth-box").classList.add("hidden");
       el("clinician-report-panel").classList.remove("hidden");
