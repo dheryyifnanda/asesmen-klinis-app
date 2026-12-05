@@ -28,7 +28,7 @@ Aplikasi web dan *mobile wrapper* (*glassmorphism* Putih & *Cornflower Blue* `#6
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
 2. Pada pengaturan Worker, tambahkan binding KV dengan nama variabel `ASESMEN_KV` yang mengarah ke namespace tersebut.
-3. Pada **Settings -> Variables and Secrets**, Anda dapat mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, `COUNSELOR_PIN`, dan `TOKEN_SECRET` (atau menggunakan nilai bawaan yang sudah dikonfigurasi di `worker.js`), lalu klik **Save / Deploy**.
+3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, `COUNSELOR_PIN`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
 
 ## Panduan Penggunaan
 1. **Portal Klien & Link Klien**: Klien dapat membuka aplikasi langsung atau melalui tautan khusus (`?client=CLI-XXXXX&session=sesi1`). Secara bawaan hanya **Sesi 1** yang terbuka; setelah **Nama Lengkap** dikunci pada sesi aktif, sesi lain terkunci.
