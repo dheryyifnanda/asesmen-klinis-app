@@ -42,4 +42,47 @@ const INSTRUMENTS = {
         severity = "moderate";
       } else if (total >= 28) {
         level = "Kesulitan Regulasi Ringan";
-        severity =
+        severity = "mild";
+      }
+      return { total: total, display: total + " / 80", level: level, severity: severity };
+    }
+  },
+
+  "LEC-5": {
+    id: "LEC-5",
+    shortName: "LEC-5",
+    title: "Daftar Peristiwa Hidup Menekan (LEC-5)",
+    clientInstruction: "Berikut adalah daftar peristiwa berat atau traumatis yang terkadang dialami orang. Pilih tingkat paparan yang paling sesuai dengan pengalaman hidup Anda.",
+    scale: [
+      { value: 0, label: "Tidak berlaku bagi saya" },
+      { value: 1, label: "Tidak yakin" },
+      { value: 2, label: "Tahu dari cerita orang lain" },
+      { value: 3, label: "Bagian dari pekerjaan saya" },
+      { value: 4, label: "Menyaksikannya langsung" },
+      { value: 5, label: "Mengalaminya sendiri secara langsung" }
+    ],
+    items: [
+      "Bencana alam (misalnya banjir, gempa bumi, badai)",
+      "Kebakaran atau ledakan",
+      "Kecelakaan transportasi serius (mobil, motor, kapal, pesawat)",
+      "Kecelakaan serius di tempat kerja, rumah, atau saat aktivitas rekreasi",
+      "Paparan zat beracun (bahan kimia berbahaya, radiasi)",
+      "Serangan fisik (diserang, dipukul, ditampar, dihajar)",
+      "Serangan dengan senjata (ditembak, ditusuk, diancam pisau/senjata)",
+      "Kekerasan seksual (pemerkosaan, percobaan pemerkosaan, dipaksa melakukan tindakan seksual)",
+      "Pengalaman seksual lain yang tidak diinginkan atau tidak nyaman",
+      "Pertempuran atau berada di zona perang/konflik bersenjata",
+      "Penawanan (diculik, disandera, ditahan secara paksa)",
+      "Penyakit atau cedera yang mengancam nyawa",
+      "Penderitaan manusia yang berat",
+      "Kematian mendadak akibat kekerasan (pembunuhan, bunuh diri orang dekat)",
+      "Kematian mendadak akibat kecelakaan pada orang terdekat",
+      "Cedera serius, bahaya, atau kematian yang Anda sebabkan pada orang lain",
+      "Peristiwa atau pengalaman lain yang sangat menekan/traumatis"
+    ],
+    score: function (answers) {
+      var directCount = answers.filter(function (v) { return v === 5; }).length;
+      var witnessCount = answers.filter(function (v) { return v === 4; }).length;
+      var level = "Tidak Ada Paparan Langsung";
+      var severity = "normal";
+      if (directCount >= 2 || (directCount >=
