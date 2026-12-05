@@ -839,15 +839,9 @@ async function handleSelectSession(sessionKey) {
     return;
   }
 
-  if (
-    state.lockedOtherSessionsForClient &&
-    state.meta.normalizedClientName &&
-    sessionKey !== state.meta.activeSessionKey
-  ) {
-    el("portal-error").textContent = "Akses untuk " + rawName + " hanya dibuka pada " + SESSION_CONFIG[state.meta.activeSessionKey].label + ". Sesi lainnya terkunci.";
-    el("portal-error").classList.remove("hidden");
-    return;
-  }
+  // Server-issued allowedSession is authoritative. Do not compare against
+  // activeSessionKey here: counselor report restoration may point to the last
+  // completed session and incorrectly block the newly authorized next session.
 
   if (!isSessionAllowedForClient(sessionKey, normName)) {
     el("portal-error").textContent = SESSION_CONFIG[sessionKey].label + " belum terbuka atau sudah selesai diisi.";
