@@ -1,1 +1,66 @@
+name: Repository validation
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check instruments.js
+          node --input-type=module --check < worker.js
+
+      - name: Check DOM references, API routes, and local assets
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from "node:fs";
+
+          const html = readFileSync("index.html", "utf8");
+          const app = readFileSync("app.js", "utf8");
+          const worker = readFileSync("worker.js", "utf8");
+
+          const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((m) => m[1]));
+          const refs = [...app.matchAll(/\\bel\\(["']([^"']+)["']\\)/g)].map((m) => m[1]);
+          const missingIds = [...new Set(refs.filter((id) => !ids.has(id)))];
+          if (missingIds.length) {
+            throw new Error("DOM IDs referenced by app.js but missing in index.html: " + missingIds.join(", "));
+          }
+
+          const localAssets = [
+            "assets/logo-asesmen-klinis.png",
+            "assets/wallpaper-login.jpg"
+          ];
+          const missingAssets = localAssets.filter((path) => !existsSync(path));
+          if (missingAssets.length) {
+            throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
+          }
+
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session"];
+          const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
+          if (missingRoutes.length) {
+            throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
+          }
+
+          if (!html.includes("/assets/wallpaper-login.jpg") || !app.includes("updateWallpaperBackground")) {
+            throw new Error("Login wallpaper reference or activation logic is missing.");
+          }
+
+          console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, and " + requiredRoutes.length + " API routes.");
+          NODE
