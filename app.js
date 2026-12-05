@@ -135,7 +135,8 @@ const state = {
   clinicianUnlocked: Boolean(getSavedCounselorToken()),
   lastComputed: null,
   noteManuallyEdited: false,
-  loadedSubmission: false
+  loadedSubmission: false,
+  clinicalDocumentation: {}
 };
 
 var clientDraftSaveTimer = null;
@@ -1345,6 +1346,21 @@ function buildPrintableDocument() {
   var recommendationRows = recs.map(function (r) {
     return "<p><strong>" + escapeHtml(r.phase) + ":</strong> " + escapeHtml(r.focus) + "</p>";
   }).join("");
+  var clinicalDoc = state.clinicalDocumentation || {};
+  var clinicalLabels = {
+    referral: "Tujuan / pertanyaan rujukan", background: "Latar belakang relevan", interview: "Ringkasan wawancara",
+    observation: "Observasi langsung / status mental", informants: "Sumber informasi / multi-informan",
+    functioning: "Fungsi sehari-hari & konteks", riskAssessment: "Temuan asesmen risiko & faktor protektif",
+    safetyPlan: "Rencana keselamatan / respons krisis", referralPlan: "Rujukan dan tindak lanjut",
+    protectiveFactors: "Kekuatan dan faktor pelindung", formulation: "Formulasi / hipotesis klinis sementara",
+    limitations: "Keterbatasan asesmen"
+  };
+  var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
+    var value = String(clinicalDoc[key] || "").trim();
+    return value ? "<p><strong>" + escapeHtml(clinicalLabels[key]) + ":</strong><br>" + escapeHtml(value).replace(/\n/g, "<br>") + "</p>" : "";
+  }).join("");
+  var riskStatusLabel = ({ belum: "Belum diperiksa / belum diketahui", "tidak-teridentifikasi": "Tidak teridentifikasi pada pemeriksaan saat ini", "perlu-pendalaman": "Perlu pendalaman lebih lanjut", "ada-kekhawatiran": "Ada kekhawatiran keselamatan", "rujukan-darurat": "Perlu tindakan segera / rujukan darurat" })[clinicalDoc.riskStatus] || "Belum diperiksa / belum diketahui";
+  var consentRow = m.consent && m.consent.accepted ? "<p><strong>Persetujuan digital:</strong> Disetujui pada " + escapeHtml(new Date(m.consent.acceptedAt).toLocaleString("id-ID")) + " (versi " + escapeHtml(m.consent.version) + ").</p>" : "<p><strong>Persetujuan digital:</strong> Tidak tercatat pada data sesi ini.</p>";
 
   el("print-report-container").innerHTML =
     '<div><div style="font-size:12pt;font-weight:800;color:#1E3A8A;border-bottom:2px solid #6495ED;padding-bottom:6px;margin-bottom:10px;">LEMBAR ASESMEN PRAKTIK PROFESI PSIKOLOGI - RAHASIA</div>' +
@@ -1352,7 +1368,8 @@ function buildPrintableDocument() {
     "<p><strong>Konselor:</strong> " + escapeHtml(state.counselorProfile.name || m.examiner || "-") + "</p>" +
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
     (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
-    '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div></div>";
+    '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div>" +
+    '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>Dokumentasi Klinis &amp; Pertimbangan Profesional</strong><p><strong>Status pemeriksaan keselamatan:</strong>' + escapeHtml(riskStatusLabel) + "</p>" + consentRow + clinicalRows + "</div></div>";
 }
 
 function openClinicianDashboard() {
@@ -1453,6 +1470,8 @@ function setClinicalDocumentationStatus(message, isError) {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = field === "riskStatus" ? "belum" : ""; });
+  state.clinicalDocumentation = {};
   try {
     var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
       headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
@@ -1460,6 +1479,7 @@ async function loadClinicalDocumentation() {
     var data = await response.json().catch(function () { return null; });
     if (!response.ok || !data || !data.ok) throw new Error(data && data.message || "Dokumentasi gagal dimuat.");
     var doc = data.documentation || {};
+    state.clinicalDocumentation = doc;
     Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
       var node = el(CLINICAL_FIELD_MAP[field]);
       if (node) node.value = doc[field] == null ? (field === "riskStatus" ? "belum" : "") : String(doc[field]);
@@ -1493,6 +1513,7 @@ async function saveClinicalDocumentation() {
     });
     var data = await response.json().catch(function () { return null; });
     if (!response.ok || !data || !data.ok) throw new Error(data && data.message || "Dokumentasi gagal disimpan.");
+    state.clinicalDocumentation = data.documentation;
     setClinicalDocumentationStatus("Tersimpan " + new Date(data.documentation.updatedAt).toLocaleString("id-ID") + " • " + state.clientId);
   } catch (error) {
     setClinicalDocumentationStatus(error.message || "Dokumentasi gagal disimpan.", true);
