@@ -74,7 +74,7 @@
     }).join("")+'</div></section>').join("");
   }
   async function load() {
-    if(!window.state || !state.counselorToken || !state.clientId){status("Login konselor dan pilih ID klien terlebih dahulu.",true);return;}
+    if(!state.counselorToken || !state.clientId){status("Login konselor dan pilih ID klien terlebih dahulu.",true);return;}
     status("Memuat rekam klinis "+state.clientId+"...");
     try{
       const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId),{headers:{Authorization:"Bearer "+state.counselorToken}});
