@@ -218,14 +218,12 @@
     }
 
   
-    /* Landing/login wallpaper: artwork stays behind readable glass panels */
+    /* Gunakan foto wallpaper asli yang diunggah pengguna tanpa overlay/gradasi */
     body:has(#view-portal:not(.hidden)),
     body:has(#clinician-auth-box:not(.hidden)) {
-      background-color: #F4F8FF;
-      background-image:
-        linear-gradient(180deg, rgba(255,255,255,0.76), rgba(238,244,255,0.82)),
-        url('/assets/wallpaper-login.jpg');
-      background-position: center 24%;
+      background-color: #FFFFFF;
+      background-image: url('/assets/wallpaper-login.webp');
+      background-position: center center;
       background-size: cover;
       background-repeat: no-repeat;
       background-attachment: fixed;
