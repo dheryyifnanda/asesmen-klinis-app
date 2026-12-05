@@ -99,6 +99,30 @@
     });
     return Object.keys(scores).length ? scores : null;
   }
+  function buildSessionInstrumentContext(sessionKey, submission) {
+    const answers=submission && submission.answers || {};
+    const ids=(SESSION_CONFIG[sessionKey] && SESSION_CONFIG[sessionKey].instruments) || [];
+    return ids.map(id=>{
+      const inst=INSTRUMENTS && INSTRUMENTS[id], values=answers[id];
+      if(!inst || !Array.isArray(values)) return null;
+      const complete=values.length===inst.items.length && values.every(v=>typeof v==="number" || (v && typeof v==="object"));
+      if(!complete) return {id,title:inst.title||id,completion:"Belum lengkap"};
+      const items=inst.items.map((item,index)=>{
+        const q=typeof item==="string"?item:(item.text||item.question||JSON.stringify(item));
+        const value=values[index];
+        if(value && typeof value==="object") return {question:q,response:value};
+        const option=(inst.scale||[]).find(x=>x.value===value);
+        return {question:q,response:option?option.label:value};
+      });
+      let score=null;
+      try {
+        if(inst.type==="bullying") score=inst.score(values.map(v=>v==null?0:v),submission.bullyingContextAnswers||[]);
+        else if(inst.type==="dual-parent") score=inst.score(values);
+        else if(values.every(v=>typeof v==="number")) score=inst.score(values);
+      } catch (_) {}
+      return {id,title:inst.title||id,items,score:score?{display:score.display||"",level:score.level||""}:null};
+    }).filter(Boolean);
+  }
   async function generateAutomaticDraft() {
     const sessionKey = state.meta.activeSessionKey || "sesi1";
     const submission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[sessionKey];
@@ -106,7 +130,7 @@
     status("AI sedang menyusun draf rekam klinis berdasarkan jawaban "+sessionKey.toUpperCase()+"...");
     const response = await fetch("/api/ai-clinical-assistant", {
       method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
-      body:JSON.stringify({action:"generate-session-record",clientId:state.clientId,sessionKey,answers:submission.answers,bullyingContextAnswers:submission.bullyingContextAnswers||[]})
+      body:JSON.stringify({action:"generate-session-record",clientId:state.clientId,sessionKey,answers:submission.answers,bullyingContextAnswers:submission.bullyingContextAnswers||[],instrumentContext:buildSessionInstrumentContext(sessionKey,submission)})
     });
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.message || "Gagal membuat draf otomatis.");
