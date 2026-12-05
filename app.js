@@ -1449,6 +1449,22 @@ async function requestAiClinicalDraft(loadOnly) {
         alerts: state.lastComputed ? state.lastComputed.alerts : [],
         recommendations: state.lastComputed ? state.lastComputed.recs : [],
         clinicalDocumentation: state.clinicalDocumentation || {},
+        instrumentContext: (function () {
+          var sessionKey=state.meta.activeSessionKey||"sesi1";
+          var submission=state.serverRecord&&state.serverRecord.submissions&&state.serverRecord.submissions[sessionKey];
+          var answers=(submission&&submission.answers)||state.answers||{};
+          var ids=(SESSION_CONFIG[sessionKey]&&SESSION_CONFIG[sessionKey].instruments)||[];
+          return ids.map(function(id){
+            var inst=INSTRUMENTS[id], values=answers[id];
+            if(!inst||!Array.isArray(values))return null;
+            return {id:id,title:inst.title||id,items:inst.items.map(function(item,index){
+              var question=typeof item==="string"?item:(item.text||item.question||("Butir "+(index+1)));
+              var value=values[index];
+              var option=(inst.scale||[]).find(function(entry){return entry.value===value;});
+              return {question:question,response:option?option.label:value};
+            })};
+          }).filter(Boolean);
+        })()
       })
     });
     var data = await response.json().catch(function () { return {}; });
