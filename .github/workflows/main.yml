@@ -36,8 +36,8 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
 
-          const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((m) => m[1]));
-          const refs = [...app.matchAll(/\\bel\\(["']([^"']+)["']\\)/g)].map((m) => m[1]);
+          const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
+          const refs = [...app.matchAll(/\bel\(["']([^"']+)["']\)/g)].map((m) => m[1]);
           const missingIds = [...new Set(refs.filter((id) => !ids.has(id)))];
           if (missingIds.length) {
             throw new Error("DOM IDs referenced by app.js but missing in index.html: " + missingIds.join(", "));
