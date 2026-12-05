@@ -1422,6 +1422,10 @@ function buildPrintableDocument() {
   var riskStatusLabel = ({ belum: "Belum diperiksa / belum diketahui", "tidak-teridentifikasi": "Tidak teridentifikasi pada pemeriksaan saat ini", "perlu-pendalaman": "Perlu pendalaman lebih lanjut", "ada-kekhawatiran": "Ada kekhawatiran keselamatan", "rujukan-darurat": "Perlu tindakan segera / rujukan darurat" })[clinicalDoc.riskStatus] || "Belum diperiksa / belum diketahui";
   var consentRow = m.consent && m.consent.accepted ? "<p><strong>Persetujuan digital:</strong> Disetujui pada " + escapeHtml(new Date(m.consent.acceptedAt).toLocaleString("id-ID")) + " (versi " + escapeHtml(m.consent.version) + ").</p>" : "<p><strong>Persetujuan digital:</strong> Tidak tercatat pada data sesi ini.</p>";
 
+  var aiDraftHtml = aiClinicalDraft && aiClinicalDraft.content
+    ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>DRAF ANALISIS AI — BELUM DISETUJUI KONSELOR</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Model: ' + escapeHtml(aiClinicalDraft.provider || "AI") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
+    : "";
+
   el("print-report-container").innerHTML =
     '<div><div style="font-size:12pt;font-weight:800;color:#1E3A8A;border-bottom:2px solid #6495ED;padding-bottom:6px;margin-bottom:10px;">LEMBAR ASESMEN PRAKTIK PROFESI PSIKOLOGI - RAHASIA</div>' +
     "<p><strong>Nama Klien:</strong> " + escapeHtml(m.clientName || "-") + " | <strong>ID:</strong> " + escapeHtml(state.clientId) + " | <strong>Sesi:</strong> " + escapeHtml(SESSION_CONFIG[m.activeSessionKey] ? SESSION_CONFIG[m.activeSessionKey].label : "-") + "</p>" +
@@ -1429,6 +1433,7 @@ function buildPrintableDocument() {
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
     (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
     '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div>" +
+    + aiDraftHtml +
     '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>Dokumentasi Klinis &amp; Pertimbangan Profesional</strong><p><strong>Status pemeriksaan keselamatan:</strong>' + escapeHtml(riskStatusLabel) + "</p>" + consentRow + clinicalRows + "</div></div>";
 }
 
