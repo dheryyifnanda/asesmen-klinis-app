@@ -53,6 +53,7 @@
   const $ = id => document.getElementById(id);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const fields = sections.flatMap(s => s.fields);
+  let counselorReviewed = false;
   const fieldMap = Object.fromEntries(fields.map(f => [f[0],f[1]]));
   function status(message,error) {
     const n=$("record-status"); if(!n)return;
@@ -119,13 +120,14 @@
       const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId),{headers:{Authorization:"Bearer "+state.counselorToken}});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal memuat data.");
       fillForm(d.record&&d.record.data||{});
+      counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
       if (d.record && d.record.aiDraftStatus === "draft") {
         status("Draf AI tersedia dan perlu ditinjau. Periksa serta edit sebelum dicetak.");
       } else {
         try { await generateAutomaticDraft(); }
         catch(error) { status(error.message || "Draf AI otomatis belum tersedia.",true); }
       }
-      if (d.record && d.record.aiDraftStatus === "reviewed") status("Rekam klinis telah ditinjau konselor.");
+      if (d.record && d.record.aiDraftStatus === "reviewed") status("Rekam klinis telah ditinjau konselor. Jika melakukan perubahan, simpan kembali sebelum mencetak.");
     }catch(e){status(e.message,true);}
   }
   async function save() {
@@ -134,11 +136,13 @@
     try{
       const r=await fetch("/api/adult-clinical-record",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({clientId:state.clientId,data:readForm()})});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal menyimpan.");
-      status("Rekam klinis tersimpan "+new Date(d.record.updatedAt).toLocaleString("id-ID")+" • "+state.clientId+". Draf tetap perlu ditinjau dan disetujui sebelum dicetak.");
+      counselorReviewed = true;
+      status("Rekam klinis tersimpan dan ditandai telah ditinjau konselor "+new Date(d.record.updatedAt).toLocaleString("id-ID")+" • "+state.clientId+".");
     }catch(e){status(e.message,true);}
     finally{b.disabled=false;b.textContent="Simpan Rekam Klinis";}
   }
   function printable() {
+    if (!counselorReviewed) { status("Simpan terlebih dahulu setelah memeriksa dan menyempurnakan seluruh kolom. Pencetakan dikunci sampai peninjauan konselor tercatat.",true); return; }
     const data=readForm(), client=state.clientId||"—";
     const pages=[
       {title:"LEMBAR PERSETUJUAN TINDAKAN PSIKOLOGIS (INFORMED CONSENT)",sub:"Formulir Standar Praktik Psikologi Klinis — Klien Dewasa (Mengacu pada Kode Etik Psikologi Indonesia)",body:
@@ -157,6 +161,7 @@
   }
   function init(){
     renderForm();
+    fields.forEach(f=>{ const node=$("record-"+f[0]); node?.addEventListener("input",()=>{ counselorReviewed=false; }); });
     $("btn-open-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.remove("hidden");load();});
     $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");});
     $("btn-save-adult-record")?.addEventListener("click",save);
