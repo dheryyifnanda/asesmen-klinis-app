@@ -950,6 +950,27 @@ async function handleAiClinicalAssistant(request, env) {
   await env.ASESMEN_KV.put(rateKey, JSON.stringify(rateEntry), { expirationTtl: 600 });
   const sessionKey = String(body.sessionKey || "");
   if (!["sesi1", "sesi2", "sesi3"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
+  const clientRawForAnalysis = await env.ASESMEN_KV.get("client:" + clientId);
+  if (!clientRawForAnalysis) return jsonResponse({ok:false,message:"Data klien belum ditemukan. Pilih klien yang sudah mengirim kuesioner."},404);
+  let clientForAnalysis;
+  try { clientForAnalysis=JSON.parse(clientRawForAnalysis); } catch (_) { return jsonResponse({ok:false,message:"Data asesmen klien tidak dapat dibaca."},500); }
+  const submittedSession = clientForAnalysis.submissions && clientForAnalysis.submissions[sessionKey];
+  if (!submittedSession || !submittedSession.answers || !Array.isArray(clientForAnalysis.completedSessions) || !clientForAnalysis.completedSessions.includes(sessionKey)) {
+    return jsonResponse({ok:false,message:"Belum ada kuesioner lengkap yang tersimpan untuk sesi aktif klien ini."},409);
+  }
+  const questionnaireResponses = {};
+  for (const [key,value] of Object.entries(submittedSession.answers).slice(0,20)) {
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(key)) continue;
+    questionnaireResponses[key] = Array.isArray(value) ? value.slice(0,100).map(v => v && typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0,8)) : v) : value;
+  }
+  const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext.slice(0,8).map(item => {
+    const id=String(item && item.id || "").slice(0,40);
+    const serverValues=submittedSession.answers[id];
+    return {id,title:String(item && item.title || id).slice(0,200),items:Array.isArray(item && item.items)?item.items.slice(0,100).map((entry,index)=>({
+      question:String(entry && entry.question || "").slice(0,500),
+      response:Array.isArray(serverValues)?serverValues[index]:null
+    })):[]};
+  }) : [];
   const scores = body.scores && typeof body.scores === "object" && !Array.isArray(body.scores) ? body.scores : {};
   const alerts = Array.isArray(body.alerts) ? body.alerts.slice(0, 20) : [];
   const recommendations = Array.isArray(body.recommendations) ? body.recommendations.slice(0, 20) : [];
@@ -981,10 +1002,10 @@ async function handleAiClinicalAssistant(request, env) {
   }));
   if (!Object.keys(safeScores).length) return jsonResponse({ ok: false, message: "Belum ada hasil skoring lengkap untuk dianalisis." }, 400);
 
-  const payload = { session: sessionKey, scores: safeScores, existingAlerts: safeAlerts, existingRecommendations: safeRecommendations, clinicalDocumentation };
+  const payload = { session: sessionKey, scores: safeScores, questionnaireResponses, instrumentContext: safeInstrumentContext, existingAlerts: safeAlerts, existingRecommendations: safeRecommendations, clinicalDocumentation };
   const systemPrompt = [
     "Anda adalah asisten dokumentasi klinis untuk membantu konselor/psikolog; bukan dokter, bukan alat diagnosis, dan bukan pengambil keputusan.",
-    "Tugas: susun DRAF berbahasa Indonesia dengan bagian: (1) ringkasan skor dan batas interpretasi, (2) interpretasi deskriptif dan pola lintas instrumen, (3) formulasi kasus sementara dengan bukti pendukung, hipotesis alternatif dan data yang belum tersedia, (4) rekomendasi intervensi berbasis bukti yang dipertimbangkan secara kolaboratif, (5) rencana sesi bertahap beserta tujuan dan indikator evaluasi, (6) pertanyaan asesmen lanjutan, (7) keterbatasan dan referensi/sumber yang perlu diverifikasi.",
+    "Tugas: analisis jawaban kuesioner mentah yang berasal dari penyimpanan server bersama ringkasan skor lokal. Gunakan label butir pada instrumentContext untuk menjelaskan pola jawaban tanpa menghitung ulang skor. Susun DRAF berbahasa Indonesia dengan bagian: (1) ringkasan skor dan batas interpretasi, (2) interpretasi deskriptif dan pola lintas instrumen, (3) formulasi kasus sementara dengan bukti pendukung, hipotesis alternatif dan data yang belum tersedia, (4) rekomendasi intervensi berbasis bukti yang dipertimbangkan secara kolaboratif, (5) rencana sesi bertahap beserta tujuan dan indikator evaluasi, (6) pertanyaan asesmen lanjutan, (7) keterbatasan dan referensi/sumber yang perlu diverifikasi.",
     "Gunakan prinsip APA Evidence-Based Practice in Psychology: integrasikan bukti riset terbaik, keahlian klinis, karakteristik/budaya/preferensi klien. Jangan mengklaim APA mengesahkan rencana ini atau mengarang kutipan, guideline, norma, cut-off, validitas, reliabilitas, diagnosis, atau fakta.",
     "Jangan menghitung ulang skor. Anggap angka sebagai ringkasan dari aplikasi yang tetap harus diverifikasi terhadap kunci skoring, versi, kelengkapan jawaban, norma dan lisensi resmi instrumen. Jangan beri label klinis jika rentang interpretasi tidak disediakan.",
     "Jangan menyimpulkan diagnosis dari skor skrining. PHQ-9 item 9 positif memerlukan penilaian keselamatan langsung oleh profesional; jangan menilai risiko bunuh diri hanya dari angka dan jangan menunda respons krisis. Jangan memberi instruksi berbahaya.",
