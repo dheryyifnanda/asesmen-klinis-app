@@ -80,21 +80,24 @@ function saveClientShareToken(token) {
 }
 
 function getClientDeviceId(clientId) {
-  try {
-    var key = "asesmen_device_" + clientId;
-    var existing = localStorage.getItem(key) || "";
-    if (/^[A-Za-z0-9_-]{40,80}$/.test(existing)) return existing;
-    if (!window.crypto || !window.crypto.getRandomValues) return "";
-    var bytes = new Uint8Array(32);
-    window.crypto.getRandomValues(bytes);
-    var binary = "";
-    bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-    var created = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
-    localStorage.setItem(key, created);
-    return created;
-  } catch (e) { return ""; }
+  var key = "asesmen_device_" + clientId;
+  var existing = "";
+  try { existing = localStorage.getItem(key) || ""; } catch (e) {}
+  if (!/^[A-Fa-f0-9]{64}$/.test(existing)) {
+    try { existing = sessionStorage.getItem(key) || ""; } catch (e) {}
+  }
+  if (/^[A-Fa-f0-9]{64}$/.test(existing)) return existing;
+  if (!window.crypto || !window.crypto.getRandomValues) return "";
+  var bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  var created = Array.from(bytes, function (byte) {
+    return byte.toString(16).padStart(2, "0");
+  }).join("");
+  try { localStorage.setItem(key, created); } catch (e) {
+    try { sessionStorage.setItem(key, created); } catch (ignored) {}
+  }
+  return created;
 }
-
 function getSavedCounselorToken() {
   try {
     return sessionStorage.getItem("asesmen_counselor_token") || "";
