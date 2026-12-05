@@ -259,7 +259,7 @@
       <button
         id="btn-open-clinician"
         type="button"
-        class="glass-pill-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cornflower-deep hover:bg-white/90 transition cursor-pointer"
+        class="hidden glass-pill-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-cornflower-deep hover:bg-white/90 transition cursor-pointer"
       >
         Dashboard Konselor
       </button>
@@ -477,10 +477,13 @@
 
       <div id="clinician-report-panel" class="hidden space-y-6">
         <header class="dashboard-hero rounded-2xl px-5 py-6 sm:px-7 sm:py-8">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div class="max-w-3xl">
             <div class="dashboard-eyebrow text-[10px] sm:text-xs font-bold uppercase mb-2">Ruang kerja konselor</div>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Dashboard Klinis</h1>
             <p class="text-sm sm:text-base mt-2 leading-relaxed">Kelola akses asesmen, pantau hasil pemeriksaan, dan susun tindak lanjut klien dalam satu ruang kerja.</p>
+          </div>
+          <button id="btn-counselor-logout" type="button" class="shrink-0 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 transition">Keluar</button>
           </div>
           <div class="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold">
             <span class="rounded-full px-3 py-1.5 bg-white/10 border border-white/20 text-white">Akses konselor</span>
