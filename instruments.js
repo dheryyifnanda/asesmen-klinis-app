@@ -32,9 +32,24 @@ const INSTRUMENTS = {
     ],
     score: function (answers) {
       var total = answers.reduce(function (a, b) { return a + b; }, 0);
-      var level = "Skor total deskriptif; tidak ada cut-off klinis universal";
+      var clarity = answers[0] + answers[1];
+      var goals = answers[2] + answers[6] + answers[14];
+      var impulse = answers[3] + answers[7] + answers[10];
+      var strategies = answers[4] + answers[5] + answers[11] + answers[13] + answers[15];
+      var nonacceptance = answers[8] + answers[9] + answers[12];
+      var level = "Skor total dan subskala deskriptif; tidak ada cut-off diagnostik universal";
       var severity = "normal";
-      return { total: total, display: total + " / 80", level: level, severity: severity };
+      return {
+        total: total,
+        clarity: clarity,
+        goals: goals,
+        impulse: impulse,
+        strategies: strategies,
+        nonacceptance: nonacceptance,
+        display: total + " / 80 (Kejelasan:" + clarity + "/10; Tujuan:" + goals + "/15; Impuls:" + impulse + "/15; Strategi:" + strategies + "/25; Penerimaan:" + nonacceptance + "/15)",
+        level: level,
+        severity: severity
+      };
     }
   },
 
@@ -160,6 +175,7 @@ const INSTRUMENTS = {
         cMet: cMetCount >= 1,
         dMet: dMetCount >= 2,
         eMet: eMetCount >= 2,
+        provisionalClusterRuleMet: bMetCount >= 1 && cMetCount >= 1 && dMetCount >= 2 && eMetCount >= 2,
         display: total + " / 80 (B:" + clusterB + " | C:" + clusterC + " | D:" + clusterD + " | E:" + clusterE + ")",
         level: level,
         severity: severity
