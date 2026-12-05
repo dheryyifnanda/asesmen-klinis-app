@@ -968,6 +968,7 @@ async function handleAiClinicalAssistant(request, env) {
     const serverValues=submittedSession.answers[id];
     return {id,title:String(item && item.title || id).slice(0,200),items:Array.isArray(item && item.items)?item.items.slice(0,100).map((entry,index)=>({
       question:String(entry && entry.question || "").slice(0,500),
+      responseLabel:String(entry && entry.response != null ? entry.response : "").slice(0,500),
       response:Array.isArray(serverValues)?serverValues[index]:null
     })):[]};
   }) : [];
