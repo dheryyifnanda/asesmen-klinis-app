@@ -543,3 +543,100 @@ function renderCurrentQuestion() {
         });
         grid.appendChild(b);
       });
+
+      block.appendChild(grid);
+      optionsBox.appendChild(block);
+    });
+    el("btn-next-question").disabled = currentPair.ibu === null || currentPair.ayah === null;
+  } else if (item.kind === "bullying-context") {
+    item.questions.forEach(function (qLabel, qIdx) {
+      var wrap = document.createElement("div");
+      wrap.className = "space-y-1";
+      wrap.innerHTML =
+        '<label class="block text-xs font-semibold text-slate-700">' + escapeHtml(qLabel) + "</label>" +
+        '<input type="text" value="' + escapeHtml(state.bullyingContextAnswers[qIdx]) + '" placeholder="Tulis jawaban singkat atau kosongkan..." class="glass-input w-full px-3.5 py-2 rounded-xl focus:outline-none text-sm" />';
+      wrap.querySelector("input").addEventListener("input", function (e) {
+        state.bullyingContextAnswers[qIdx] = e.target.value;
+      });
+      optionsBox.appendChild(wrap);
+    });
+    el("btn-next-question").disabled = false;
+  }
+
+  el("btn-prev-question").disabled = state.currentIndex === 0;
+  el("btn-next-question").textContent = state.currentIndex === total - 1 ? "Selesai & Kirim" : "Berikutnya";
+}
+
+async function completeActiveSession() {
+  var norm = state.meta.normalizedClientName;
+  var activeKey = state.meta.activeSessionKey;
+  if (norm && activeKey) {
+    if (!state.completedByClient[norm]) {
+      state.completedByClient[norm] = [];
+    }
+    if (state.completedByClient[norm].indexOf(activeKey) === -1) {
+      state.completedByClient[norm].push(activeKey);
+    }
+  }
+
+  var scores = computeScores();
+  await pushClientProgressToServer({
+    clientId: state.clientId,
+    clientName: state.meta.clientName,
+    sessionKey: activeKey,
+    completed: true,
+    submission: {
+      meta: state.meta,
+      answers: state.answers,
+      bullyingContextAnswers: state.bullyingContextAnswers,
+      scores: scores
+    }
+  });
+
+  state.noteManuallyEdited = false;
+  renderSessionCards();
+  showView("done");
+}
+
+function computeScores() {
+  var results = {};
+  state.selectedIds.forEach(function (id) {
+    var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+    if (!inst || typeof inst.score !== "function") return;
+    if (inst.type === "dual-parent") {
+      results[id] = inst.score(state.answers[id] || []);
+    } else if (inst.type === "bullying") {
+      var ansB = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      results[id] = inst.score(ansB, state.bullyingContextAnswers);
+    } else {
+      var ans = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      results[id] = inst.score(ans);
+    }
+  });
+  return results;
+}
+
+function generateInterventions(scores) {
+  var alerts = [];
+  var recs = [];
+
+  if (scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1) {
+    alerts.push({
+      type: "critical",
+      title: "PERINGATAN RISIKO KRITIS (PHQ-9 Item 9 >= 1)",
+      detail: "Prioritaskan asesmen risiko bunuh diri mendalam, penyusunan Safety Plan, dan dukungan/rujukan darurat."
+    });
+  }
+
+  var highPcl = scores["PCL-5"] && scores["PCL-5"].total >= 31;
+  var modPcl = scores["PCL-5"] && scores["PCL-5"].total >= 20;
+  var highAce = scores["ACES"] && scores["ACES"].total >= 4;
+  var modAce = scores["ACES"] && scores["ACES"].total >= 1;
+  var highBully = scores["BULLYING"] && scores["BULLYING"].total >= 8;
+  var highParentNeg = scores["POLA-ASUH"] && scores["POLA-ASUH"].severity === "severe";
+  var highDers = scores["DERS-16"] && scores["DERS-16"].total >= 56;
+
+  var severeDistress =
+    highDers ||
+    (scores["DASS-21"] && scores["DASS-21"].severity === "severe") ||
+    (scores["PHQ-9"] && scores["PHQ-9"].severity === "
