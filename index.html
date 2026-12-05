@@ -273,6 +273,32 @@
       #clinician-report-panel { gap: 1rem; }
       #clinician-report-panel > .glass-panel { padding: 1rem; }
     }
+    /* Navigasi dashboard konselor di bagian bawah */
+    #counselor-bottom-nav {
+      position: fixed; left: 50%; bottom: max(.65rem, env(safe-area-inset-bottom));
+      transform: translateX(-50%); z-index: 60; width: min(96vw, 760px);
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .35rem; padding: .45rem; border: 1px solid #DCE7EF;
+      border-radius: 1.15rem; background: rgba(255,255,255,.96);
+      box-shadow: 0 12px 34px rgba(20,43,74,.18);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    #counselor-bottom-nav button {
+      min-width: 0; min-height: 2.9rem; padding: .45rem .3rem;
+      border-radius: .8rem; color: #53657A; font-size: .72rem;
+      line-height: 1.15; font-weight: 700; white-space: nowrap;
+      transition: background .15s ease, color .15s ease;
+    }
+    #counselor-bottom-nav button[aria-current="page"] {
+      color: #FFFFFF; background: #142B4A;
+      box-shadow: 0 4px 10px rgba(20,43,74,.18);
+    }
+    #counselor-bottom-nav button:focus-visible { outline: 3px solid rgba(15,159,154,.35); outline-offset: 2px; }
+    body.counselor-dashboard-active { padding-bottom: 5.6rem; }
+    @media (max-width: 390px) {
+      #counselor-bottom-nav { gap: .15rem; padding: .35rem; }
+      #counselor-bottom-nav button { font-size: .64rem; }
+    }
 
   
     .counselor-avatar {
@@ -709,7 +735,7 @@
         </div>
 
         <!-- Dokumentasi klinis terstruktur: hanya dapat diakses konselor -->
-        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4" aria-labelledby="clinical-documentation-title">
+        <section id="clinician-documentation" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4" aria-labelledby="clinical-documentation-title">
           <div class="border-b border-white/70 pb-3">
             <span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">Dokumentasi Klinis</span>
             <h3 id="clinical-documentation-title" class="text-base font-bold text-slate-900">Profil, Wawancara, Observasi &amp; Keselamatan</h3>
