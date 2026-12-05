@@ -505,7 +505,7 @@ const INSTRUMENTS = {
         severity: severity
       };
     }
-  }
+  },
   "KONDISI-TERKINI-25": {
     id: "KONDISI-TERKINI-25", shortName: "Kondisi Terkini (25)",
     title: "Check-in Kondisi Psikologis Terkini",
