@@ -1147,10 +1147,15 @@ function updateClientCompletionScreen() {
 
 function computeScores() {
   var results = {};
+  var activeSession = state.meta.activeSessionKey || "sesi1";
+  var serverSubmission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[activeSession];
+  var answerSource = serverSubmission && serverSubmission.answers ? serverSubmission.answers : state.answers;
+  var bullyingContext = serverSubmission && Array.isArray(serverSubmission.bullyingContextAnswers)
+    ? serverSubmission.bullyingContextAnswers : state.bullyingContextAnswers;
   state.selectedIds.forEach(function (id) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst || typeof inst.score !== "function") return;
-    var savedAnswers = state.answers[id];
+    var savedAnswers = answerSource[id];
     if (!Array.isArray(savedAnswers)) return;
     var complete = inst.type === "dual-parent"
       ? savedAnswers.length === inst.items.length && savedAnswers.every(function (pair) {
@@ -1164,7 +1169,7 @@ function computeScores() {
       results[id] = inst.score(state.answers[id] || []);
     } else if (inst.type === "bullying") {
       var ansB = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
-      results[id] = inst.score(ansB, state.bullyingContextAnswers);
+      results[id] = inst.score(ansB, bullyingContext);
     } else {
       var ans = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
       results[id] = inst.score(ans);
@@ -1379,6 +1384,12 @@ function renderClinicianReport() {
 
   var grid = el("score-cards-grid");
   grid.innerHTML = "";
+  if (!Object.keys(scores).length) {
+    var emptyScore = document.createElement("p");
+    emptyScore.className = "rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600";
+    emptyScore.textContent = "Belum ada skor yang dapat ditampilkan untuk sesi aktif. Buka menu Hasil Asesmen, pilih klien yang telah mengirim kuesioner, lalu periksa sesi yang sudah lengkap.";
+    grid.appendChild(emptyScore);
+  }
   Object.keys(scores).forEach(function (id) {
     var sc = scores[id];
     var inst = INSTRUMENTS[id];
@@ -1398,6 +1409,12 @@ function renderClinicianReport() {
 
   var recBox = el("intervention-recommendations");
   recBox.innerHTML = "";
+  if (!gen.recs.length) {
+    var emptyRecommendation = document.createElement("p");
+    emptyRecommendation.className = "rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600";
+    emptyRecommendation.textContent = "Rekomendasi belum dapat disusun karena belum ada hasil skoring lengkap pada sesi aktif. Pilih klien dan sesi dari menu Hasil Asesmen terlebih dahulu.";
+    recBox.appendChild(emptyRecommendation);
+  }
   gen.recs.forEach(function (r) {
     var item = document.createElement("div");
     item.className = "glass-card p-4 rounded-xl space-y-1.5";
