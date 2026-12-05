@@ -25,6 +25,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check dashboard-ui.js
+          node --check rekam-klinis-dewasa.js
           node --check instruments.js
           node --check sw.js
           node --input-type=module --check < worker.js
@@ -55,7 +57,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-access/claim", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit"];
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-access/claim", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit", "/api/ai-clinical-assistant"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
