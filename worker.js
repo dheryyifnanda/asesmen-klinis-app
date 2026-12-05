@@ -715,11 +715,50 @@ async function handleAllowSession(request, env) {
 }
 
 
+const GEMINI_CLINICAL_MODEL = "gemini-2.5-flash";
+
+async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
+    const error = new Error("GEMINI_API_KEY belum dikonfigurasi.");
+    error.code = "GEMINI_KEY_MISSING";
+    throw error;
+  }
+  const config = options && typeof options === "object" ? options : {};
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
+      contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
+      generationConfig: {
+        temperature: Number.isFinite(config.temperature) ? config.temperature : 0.2,
+        maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 2200,
+        responseMimeType: config.responseMimeType || "text/plain"
+      }
+    })
+  });
+  if (!response.ok) {
+    const error = new Error("Gemini API menolak permintaan (HTTP " + response.status + ").");
+    error.code = "GEMINI_HTTP_" + response.status;
+    throw error;
+  }
+  const result = await response.json();
+  const candidate = result && Array.isArray(result.candidates) ? result.candidates[0] : null;
+  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
+  const output = parts.map(part => typeof part.text === "string" ? part.text : "").join("").trim();
+  if (!output) {
+    const error = new Error("Gemini tidak menghasilkan teks yang dapat digunakan.");
+    error.code = "GEMINI_EMPTY_RESPONSE";
+    throw error;
+  }
+  return output;
+}
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  if (!env.AI || typeof env.AI.run !== "function") {
-    return jsonResponse({ ok: false, message: "Workers AI belum diaktifkan. Tambahkan binding AI pada Cloudflare Worker." }, 503);
+  if (!env.GEMINI_API_KEY) {
+    return jsonResponse({ ok: false, message: "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY pada Cloudflare Worker." }, 503);
   }
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
@@ -771,12 +810,12 @@ async function handleAiClinicalAssistant(request, env) {
     ];
     let generated;
     try {
-      const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages: adultPrompt, max_tokens: 1800, temperature: 0.1 });
-      generated = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
+      generated = await callGeminiClinicalModel(env, adultPrompt[0].content, adultPrompt[1].content, { maxOutputTokens: 1800, temperature: 0.1, responseMimeType: "application/json" });
       generated = generated.replace(/^`{3}(?:json)?\s*/i, "").replace(/\s*`{3}$/i, "").trim();
     } catch (error) {
-      console.error("Adult record AI draft failed", String(error && error.message || error));
-      return jsonResponse({ ok: false, message: "Workers AI tidak tersedia atau kuota gratis harian habis. Rekam klinis belum diubah." }, 502);
+      console.error("Gemini adult record draft failed", String(error && error.code || "GEMINI_ERROR"));
+      const status = error && error.code === "GEMINI_KEY_MISSING" ? 503 : 502;
+      return jsonResponse({ ok: false, message: status === 503 ? "Gemini API belum dikonfigurasi. Rekam klinis belum diubah." : "Gemini API gagal menghasilkan draf. Periksa API key, izin API, dan kuota. Rekam klinis belum diubah." }, status);
     }
     let parsedDraft;
     try { parsedDraft = JSON.parse(generated); } catch (_) { return jsonResponse({ ok: false, message: "AI menghasilkan format yang tidak valid. Rekam klinis tidak diubah; silakan coba lagi." }, 502); }
@@ -855,14 +894,13 @@ async function handleAiClinicalAssistant(request, env) {
     { role: "user", content: "Buat draf analisis dari data minimal-identitas berikut. Jangan mengulang data sensitif yang tidak diperlukan.\n" + JSON.stringify(payload) }
   ];
   let output = "";
-  let provider = "Cloudflare Workers AI";
+  const provider = "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")";
   try {
-    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages, max_tokens: 2200, temperature: 0.2 });
-    output = typeof result === "string" ? result : String(result && (result.response || result.result && result.result.response) || "");
-    if (!output.trim()) throw new Error("Workers AI returned an empty response");
+    output = await callGeminiClinicalModel(env, systemPrompt, JSON.stringify(payload), { maxOutputTokens: 2200, temperature: 0.2 });
   } catch (primaryError) {
-    console.error("Workers AI clinical draft failed", String(primaryError && primaryError.message || primaryError));
-    return jsonResponse({ ok: false, message: "Workers AI sedang tidak tersedia atau kuota gratis harian telah tercapai. Coba kembali setelah kuota direset." }, 502);
+    console.error("Gemini clinical draft failed", String(primaryError && primaryError.code || "GEMINI_ERROR"));
+    const status = primaryError && primaryError.code === "GEMINI_KEY_MISSING" ? 503 : 502;
+    return jsonResponse({ ok: false, message: status === 503 ? "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY." : "Gemini API sedang tidak tersedia atau permintaan ditolak. Periksa API key, izin API, dan kuota Google AI Studio." }, status);
   }
   if (!output.trim()) return jsonResponse({ ok: false, message: "Model AI tidak mengembalikan draf yang dapat dibaca." }, 502);
   const draft = {
