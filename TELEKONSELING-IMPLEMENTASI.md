@@ -1,6 +1,6 @@
 # Rancangan Integrasi Telekonseling — Cloudflare RealtimeKit
 
-Status: infrastruktur RealtimeKit Production sudah dibuat dan identitasnya dikonfigurasi di wrangler.toml. Backend telekonseling dan UI belum diaktifkan; API Token Worker masih harus disiapkan.
+Status: RealtimeKit App dan preset Production sudah dibuat; Secret API Token sudah terdaftar pada Worker. Endpoint backend telekonseling dan halaman undangan/panggilan sudah ditambahkan ke repository. Belum dinyatakan siap produksi sampai deployment dan pengujian end-to-end berhasil.
 
 ## Keputusan produk
 
@@ -13,13 +13,13 @@ Status: infrastruktur RealtimeKit Production sudah dibuat dan identitasnya dikon
 ## Alur pengguna
 
 1. Konselor login, memilih klien dari daftar, lalu membuat undangan telekonseling dan menetapkan jendela jadwal.
-2. Worker membuat meeting RealtimeKit, membuat participant konselor, dan menyimpan metadata rapat serta hash kode undangan.
+2. Worker membuat meeting RealtimeKit dan menyimpan metadata serta hash kode undangan. Token konselor dibuat saat konselor menekan tombol Mulai sebagai konselor.
 3. Aplikasi menampilkan tautan undangan dan kode akses. Demi keamanan, kode sebaiknya dikirim melalui kanal terpisah dari tautan.
 4. Klien membuka tautan, memasukkan kode, membaca dan menyetujui informed consent telekonseling, lalu meminta akses masuk.
 5. Worker memeriksa masa berlaku, jadwal, status undangan, batas percobaan, dan penggunaan kode. Konsumsi kode harus atomik melalui Durable Object.
-6. Hanya setelah verifikasi sukses, Worker membuat participant klien dan mengembalikan token peserta RealtimeKit ke browser klien.
-7. Konselor membuka sesi melalui dashboard dan menerima token peserta konselor. Keduanya bergabung ke meeting ID yang sama melalui RealtimeKit SDK.
-8. Konselor mengakhiri sesi; undangan ditandai selesai/dicabut dan metadata audit minimal disimpan.
+6. Hanya setelah verifikasi sukses, Worker membuat participant klien dan mengembalikan token peserta RealtimeKit ke browser klien. Kode di-claim dan dikonsumsi atomik melalui Durable Object; percobaan salah dibatasi lima kali.
+7. Konselor membuka halaman admin telekonseling untuk klien terpilih, membuat undangan, lalu menekan Mulai sebagai konselor. Keduanya bergabung ke meeting ID yang sama melalui RealtimeKit SDK.
+8. Konselor dapat mencabut undangan. Pencabutan mengubah status meeting RealtimeKit menjadi INACTIVE dan menghapus data kode akses dari Durable Object.
 
 ## Rancangan endpoint Worker
 
@@ -38,26 +38,26 @@ Rute publik untuk membuka undangan hanya mengembalikan tampilan form kode dan st
 
 - Cloudflare API token dan RealtimeKit App ID disimpan sebagai Worker secrets/variables; API token tidak pernah masuk ke HTML, JavaScript browser, URL, atau log.
 - Gunakan secret Worker: `CLOUDFLARE_API_TOKEN`; variable: `REALTIMEKIT_APP_ID`, `REALTIMEKIT_HOST_PRESET`, dan `REALTIMEKIT_CLIENT_PRESET`. Account ID dapat berupa variable `CLOUDFLARE_ACCOUNT_ID`.
-- Token kode undangan: angka acak kriptografis 8 digit; simpan hash saja. Berlaku singkat (misalnya 10 menit), maksimum 5 percobaan, sekali pakai, serta terikat ke undangan dan klien yang dipilih konselor.
+- Token kode undangan: angka acak kriptografis 8 digit; simpan hash yang diberi secret server-side saja. Berlaku hingga jendela sesi berakhir, maksimum 5 percobaan, sekali pakai, serta terikat ke undangan dan klien yang dipilih konselor.
 - Invitation ID dan client participant ID dibuat acak dan tidak memuat nama, nomor telepon, atau diagnosis.
 - Gunakan Durable Object untuk konsumsi kode atomik dan mencegah dua permintaan paralel menggunakan kode yang sama. KV hanya menyimpan metadata non-otoritatif dengan TTL; KV bukan sumber kebenaran untuk keputusan sekali pakai.
-- Batasi waktu join sesuai jadwal, misalnya 10 menit sebelum hingga 30 menit setelah jadwal berakhir. Backend wajib memeriksa waktu, bukan hanya UI.
+- Batasi waktu join 10 menit sebelum jadwal hingga 15 menit setelah waktu selesai. Backend wajib memeriksa waktu, bukan hanya UI.
 - Jangan menaruh nama lengkap/ID klinis pada judul meeting atau nama peserta RealtimeKit. Gunakan label netral.
 - Meeting dibuat dengan `record_on_start: false`, `transcribe_on_end: false`, `summarize_on_end: false`, `persist_chat: false`, dan `live_stream_on_start: false`.
 - Jangan menyimpan media audio/video di KV. Audit hanya metadata minimum: ID undangan internal, aktor, waktu, status, dan hasil tindakan; hindari isi percakapan.
 - Hapus atau cabut participant ketika sesi dibatalkan, klien salah masuk, atau akses perlu dihentikan.
 - Terapkan informed consent khusus telekonseling yang mencakup penggunaan penyedia infrastruktur pihak ketiga, risiko jaringan/perangkat, privasi lokasi klien, prosedur keadaan darurat, dan kebijakan perekaman (default tidak direkam).
 
-## UI yang akan ditambahkan
+## UI yang ditambahkan
 
 Dashboard konselor:
-- Panel Telekonseling pada halaman klien terpilih.
+- Halaman admin telekonseling di `telekonseling.html?admin=1&clientId=...`; memakai token konselor dari sessionStorage yang sudah digunakan aplikasi.
 - Tombol Buat Undangan, Salin Tautan, Tampilkan/Salin Kode, Mulai Panggilan, Akhiri Panggilan, dan Cabut Undangan.
 - Status: draf, menunggu klien, terverifikasi, berlangsung, selesai, kedaluwarsa, dicabut.
 - Kode tidak ditampilkan lagi setelah alur distribusi selesai kecuali konselor menerbitkan kode baru.
 
 Portal klien:
-- Halaman undangan khusus yang tidak menampilkan dashboard atau data klinis.
+- Halaman undangan khusus `telekonseling.html?invite=...` yang tidak menampilkan dashboard atau data klinis.
 - Input kode akses, penjelasan consent, persiapan kamera/mikrofon, dan tombol Gabung Konseling.
 - Komponen RealtimeKit UI tampil di dalam halaman aplikasi. Token peserta hanya berada di memori halaman selama sesi, tidak disimpan ke localStorage/sessionStorage.
 - Halaman berakhir setelah klien keluar; refresh memerlukan proses join yang aman sesuai kebijakan token.
