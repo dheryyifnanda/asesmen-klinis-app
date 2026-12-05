@@ -54,7 +54,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications"];
+          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -87,6 +87,32 @@ jobs:
           if (missingNotificationIds.length) throw new Error("Notification UI elements missing: " + missingNotificationIds.join(", "));
           if (!app.includes("enableCounselorPushNotifications") || !app.includes("pushManager.subscribe") || !serviceWorker.includes("addEventListener(\"push\"")) {
             throw new Error("Push notification subscription or service worker handler is missing.");
+          }
+          const clinicalIds = [
+            "clinical-documentation-title",
+            "clinical-referral",
+            "clinical-background",
+            "clinical-interview",
+            "clinical-observation",
+            "clinical-informants",
+            "clinical-functioning",
+            "clinical-risk-status",
+            "clinical-risk-assessment",
+            "clinical-safety-plan",
+            "clinical-referral-plan",
+            "clinical-protective-factors",
+            "clinical-formulation",
+            "clinical-limitations",
+            "btn-save-clinical-documentation"
+          ];
+          const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
+          if (missingClinicalIds.length) throw new Error("Clinical documentation UI elements are missing: " + missingClinicalIds.join(", "));
+          if (!app.includes("loadClinicalDocumentation") || !app.includes("saveClinicalDocumentation") ||
+              !app.includes("state.clinicalDocumentation") || !app.includes("clinicalRows")) {
+            throw new Error("Clinical documentation persistence or printable report integration is incomplete.");
+          }
+          if (!html.includes("bukan alat diagnosis otomatis") || !app.includes("consent-2026-12-05-v1")) {
+            throw new Error("Informed consent disclosure or consent version capture is missing.");
           }
           console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, counselor header, and mobile push notifications.");
           NODE
