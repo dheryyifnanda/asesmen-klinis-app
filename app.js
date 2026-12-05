@@ -1166,12 +1166,12 @@ function computeScores() {
         });
     if (!complete) return;
     if (inst.type === "dual-parent") {
-      results[id] = inst.score(state.answers[id] || []);
+      results[id] = inst.score(answerSource[id] || []);
     } else if (inst.type === "bullying") {
-      var ansB = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      var ansB = (answerSource[id] || []).map(function (v) { return v === null ? 0 : v; });
       results[id] = inst.score(ansB, bullyingContext);
     } else {
-      var ans = (state.answers[id] || []).map(function (v) { return v === null ? 0 : v; });
+      var ans = (answerSource[id] || []).map(function (v) { return v === null ? 0 : v; });
       results[id] = inst.score(ans);
     }
   });
