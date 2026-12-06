@@ -1506,6 +1506,38 @@ async function handleAiClinicalAssistant(request, env) {
     if (!affirmative.enabled || !affirmative.clientConsent || affirmative.clientConsent.accepted !== true) {
       return jsonResponse({ok:false,message:"Persetujuan khusus kuisioner LGBTQ+/HIV belum tercatat."},409);
     }
+    const awarenessHub = clientRecord.lgbtqHivAwareness && typeof clientRecord.lgbtqHivAwareness === "object" ? clientRecord.lgbtqHivAwareness : {};
+    const hubAff = awarenessHub.affirmative && typeof awarenessHub.affirmative === "object" ? awarenessHub.affirmative : {};
+    const hubResearch = awarenessHub.research && typeof awarenessHub.research === "object" ? awarenessHub.research : {};
+    const hubAnswers = Array.isArray(hubResearch.answers) ? hubResearch.answers.slice(0,30) : [];
+    const favorableItems = [true,false,true,true,false,true,true,false,true,true,false,true,false,false,true,true,false,true,false,true,true,false,true,false,true,false,true,false,true,true];
+    const hubSectionScores = { II:{score:0,answered:0}, III:{score:0,answered:0}, IV:{score:0,answered:0} };
+    hubAnswers.forEach((value,index) => {
+      if (!Number.isInteger(value) || value < 1 || value > 4) return;
+      const section = index < 10 ? "II" : index < 20 ? "III" : "IV";
+      hubSectionScores[section].score += favorableItems[index] ? value : 5 - value;
+      hubSectionScores[section].answered++;
+    });
+    const safeHub = {
+      affirmative: hubAff.consent === true ? {
+        attractionOnset:String(hubAff.attractionOnset||"").slice(0,1200),
+        firstIntimacy:String(hubAff.firstIntimacy||"").slice(0,1200),
+        comfortFactors:String(hubAff.comfortFactors||"").slice(0,1200),
+        identityStigma:String(hubAff.identityStigma||"").slice(0,1200),
+        identityCoping:String(hubAff.identityCoping||"").slice(0,1200),
+        hivStiStatus:String(hubAff.hivStiStatus||"").slice(0,100),
+        hivStiFeelings:String(hubAff.hivStiFeelings||"").slice(0,1200),
+        adherenceStatus:String(hubAff.adherenceStatus||"").slice(0,100),
+        healthStigma:String(hubAff.healthStigma||"").slice(0,1200),
+        healthCoping:String(hubAff.healthCoping||"").slice(0,1200)
+      } : null,
+      research: hubResearch.consent === "ya" ? {
+        answers:hubAnswers,
+        demographics:hubResearch.demographics && typeof hubResearch.demographics === "object" ? Object.fromEntries(["age","gender","education","occupation","domicile","priorEducation"].map(k=>[k,String(hubResearch.demographics[k]||"").slice(0,100)])) : {},
+        sectionScores:hubSectionScores,
+        completed:hubAnswers.length===30 && hubAnswers.every(v=>Number.isInteger(v)&&v>=1&&v<=4)
+      } : null
+    };
     const safe = {
       identityStigmaScores:Array.isArray(affirmative.identityStigmaScores)?affirmative.identityStigmaScores.slice(0,4):[],
       healthStigmaScores:Array.isArray(affirmative.healthStigmaScores)?affirmative.healthStigmaScores.slice(0,3):[],
@@ -1519,7 +1551,8 @@ async function handleAiClinicalAssistant(request, env) {
       treatmentAdherenceStatus:String(affirmative.treatmentAdherenceStatus||"tidak_relevan"),
       treatmentBarriersAndSupport:String(affirmative.treatmentBarriersAndSupport||"").slice(0,1500),
       healthStigmaExperiences:String(affirmative.healthStigmaExperiences||"").slice(0,1500),
-      healthCopingStrategies:String(affirmative.healthCopingStrategies||"").slice(0,1500)
+      healthCopingStrategies:String(affirmative.healthCopingStrategies||"").slice(0,1500),
+      integratedAwarenessHub:safeHub
     };
     const prompt = {
       instruction:"Buat draf analisis psikososial afirmatif dalam Bahasa Indonesia. Orientasi seksual dan identitas gender bukan gangguan jiwa dan tidak boleh diperlakukan sebagai gejala atau diagnosis. APA/WPA/PDSKJI adalah kerangka praktik etis/klinis, bukan rumus skoring universal. Skor item di bawah hanya jumlah deskriptif dari butir eksploratif yang belum tervalidasi; jangan memberi cut-off, kategori keparahan, diagnosis, atau estimasi risiko. Bedakan laporan diri dari fakta medis terverifikasi. Susun: ringkasan temuan, faktor stresor dan dukungan, pertanyaan eksplorasi untuk sesi, pilihan intervensi afirmatif berbasis preferensi klien, indikasi koordinasi/rujukan medis HIV/IMS hanya bila relevan dan disetujui klien, serta keterbatasan data. Jangan menyimpulkan status HIV atau memberi instruksi medis. Semua rekomendasi adalah opsi untuk ditinjau konselor.",
