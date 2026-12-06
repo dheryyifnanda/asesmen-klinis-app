@@ -952,7 +952,10 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
       return jsonResponse({ ok: false, message: "Format data konseling afirmatif tidak valid." }, 400);
     }
-    if (incoming.enabled !== true) {
+    if (typeof incoming.enabled !== "boolean") {
+      return jsonResponse({ ok: false, message: "Status aktivasi ruang konseling afirmatif tidak valid." }, 400);
+    }
+    if (incoming.enabled === false) {
       delete record.lgbtqAffirmative;
       await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "withdraw_lgbtq_affirmative", ["lgbtqAffirmative"]);
     } else {
@@ -990,7 +993,8 @@ async function handleSaveClientProgress(request, env, ctx) {
       }
       clean.discussLater = Array.isArray(incoming.discussLater) ? [...new Set(incoming.discussLater)] : [];
       // Clinician-authored notes can only be changed through counselor authentication.
-      const priorNotes = record.lgbtqAffirmative && record.lgbtqAffirmative.clinicianAffirmativeNotes || "";
+      const storedNotes = record.lgbtqAffirmative && record.lgbtqAffirmative.clinicianAffirmativeNotes;
+      const priorNotes = typeof storedNotes === "string" ? storedNotes.slice(0, 3000) : "";
       if (accessRole === "counselor" && incoming.clinicianAffirmativeNotes !== undefined) {
         if (typeof incoming.clinicianAffirmativeNotes !== "string" || incoming.clinicianAffirmativeNotes.length > 3000) {
           return jsonResponse({ ok: false, message: "Catatan konselor terlalu panjang atau tidak valid." }, 400);
