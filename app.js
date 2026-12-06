@@ -407,6 +407,10 @@ async function pushClientProgressToServer(payload) {
     });
     var data = await res.json().catch(function () { return null; });
     if (res.ok && data && data.ok && data.record) {
+      if (payload.completed && window.ClinicalHubBootstrap &&
+          typeof window.ClinicalHubBootstrap.clearClientSubmissionQueue === "function") {
+        window.ClinicalHubBootstrap.clearClientSubmissionQueue(state.clientId);
+      }
       applyServerRecordToState(data.record);
       renderSessionCards();
       return data.record;
