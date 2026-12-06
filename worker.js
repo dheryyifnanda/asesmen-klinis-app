@@ -980,6 +980,25 @@ async function handleSaveClientProgress(request, env, ctx) {
         identityConsent: incoming.identityConsent === true, healthConsent: incoming.healthConsent === true,
         consentConfirmedAt: typeof priorConsentAt === "string" ? priorConsentAt : new Date().toISOString(),
         consentVersion: "lgbtq-affirmative-layered-2026-12-v2" };
+      const priorClientConsent = record.lgbtqAffirmative && record.lgbtqAffirmative.clientConsent;
+      const clientConsent = incoming.clientConsent && typeof incoming.clientConsent === "object" ? incoming.clientConsent : priorClientConsent;
+      if (!clientConsent || clientConsent.accepted !== true ||
+          clientConsent.version !== "lgbtq-hiv-awareness-consent-2026-12-v1" ||
+          typeof clientConsent.clientName !== "string" ||
+          clientConsent.clientName.trim().toLowerCase() !== String(clientName || record.clientName || "").trim().toLowerCase() ||
+          clientConsent.signatureMethod !== "touchscreen-or-pointer" ||
+          typeof clientConsent.signatureDataUrl !== "string" ||
+          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(clientConsent.signatureDataUrl) ||
+          clientConsent.signatureDataUrl.length > 180000) {
+        return jsonResponse({ ok: false, message: "Persetujuan dan tanda tangan elektronik klien wajib tercatat sebelum menyimpan kuisioner afirmatif." }, 400);
+      }
+      clean.clientConsent = {
+        accepted: true, version: clientConsent.version,
+        acceptedAt: typeof clientConsent.acceptedAt === "string" ? clientConsent.acceptedAt.slice(0,40) : new Date().toISOString(),
+        clientName: clientConsent.clientName.trim().slice(0,160),
+        signatureMethod: clientConsent.signatureMethod,
+        signatureDataUrl: clientConsent.signatureDataUrl
+      };
       for (const [field, limit] of Object.entries(textLimits)) {
         const value = incoming[field] == null ? "" : incoming[field];
         if (typeof value !== "string" || value.length > limit) {
