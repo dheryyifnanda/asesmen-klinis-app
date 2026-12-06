@@ -1171,7 +1171,7 @@ async function handleAiClinicalAssistant(request, env) {
   const scores = body.scores && typeof body.scores === "object" && !Array.isArray(body.scores) ? body.scores : {};
   const alerts = Array.isArray(body.alerts) ? body.alerts.slice(0, 20) : [];
   const recommendations = Array.isArray(body.recommendations) ? body.recommendations.slice(0, 20) : [];
-  const sourceDoc = body.clinicalDocumentation && typeof body.clinicalDocumentation === "object" && !Array.isArray(body.clinicalDocumentation) ? body.clinicalDocumentation : {};
+  const sourceDoc = consentDocumentation && typeof consentDocumentation === "object" ? consentDocumentation : {};
   const allowedDocFields = ["referral", "background", "interview", "observation", "informants", "functioning", "riskAssessment", "safetyPlan", "referralPlan", "protectiveFactors", "formulation", "limitations"];
   const clinicalDocumentation = {};
   for (const field of allowedDocFields) {
@@ -1179,9 +1179,18 @@ async function handleAiClinicalAssistant(request, env) {
     if (value.length > 5000) return jsonResponse({ ok: false, message: "Dokumentasi klinis terlalu panjang." }, 400);
     clinicalDocumentation[field] = value;
   }
+  const scoreInstrumentSessions = {
+    "DERS-16": "sesi1", "LEC-5": "sesi1", "PCL-5": "sesi1",
+    "ACES": "sesi2", "POLA-ASUH": "sesi2", "BULLYING": "sesi2", "ECR-12": "sesi2",
+    "WHO-5": "sesi3", "PHQ-9": "sesi3", "GAD-7": "sesi3", "DASS-21": "sesi3",
+    "KONDISI-TERKINI-25": "sesi4"
+  };
+  const storedCompleted = Array.isArray(clientForAnalysis.completedSessions) ? clientForAnalysis.completedSessions : [];
   const safeScores = {};
   for (const [instrument, result] of Object.entries(scores).slice(0, 20)) {
-    if (!/^[A-Z0-9-]{2,24}$/i.test(instrument) || !result || typeof result !== "object") continue;
+    if (!Object.prototype.hasOwnProperty.call(scoreInstrumentSessions, instrument) ||
+        !storedCompleted.includes(scoreInstrumentSessions[instrument]) ||
+        !result || typeof result !== "object" || Array.isArray(result)) continue;
     safeScores[instrument] = {
       display: String(result.display || "").slice(0, 1000),
       level: String(result.level || "").slice(0, 300),
@@ -1191,7 +1200,34 @@ async function handleAiClinicalAssistant(request, env) {
       if (["total", "item9", "directCount", "witnessCount"].includes(key) && Number.isFinite(Number(value))) safeScores[instrument][key] = Number(value);
     }
   }
-  const safeAlerts = alerts.map(item => ({ title: String(item && item.title || "").slice(0, 300), detail: String(item && item.detail || "").slice(0, 1500) }));
+  // PHQ-9 item 9 and total are never trusted from the browser. Rebuild them
+  // from the validated Sesi 3 answers stored by the Worker.
+  const storedPhq9 = clientForAnalysis.submissions &&
+    clientForAnalysis.submissions.sesi3 &&
+    clientForAnalysis.submissions.sesi3.answers &&
+    clientForAnalysis.submissions.sesi3.answers["PHQ-9"];
+  let serverPhq9Item9 = null;
+  if (storedCompleted.includes("sesi3") && Array.isArray(storedPhq9) && storedPhq9.length === 9 &&
+      storedPhq9.every(value => Number.isInteger(value) && value >= 0 && value <= 3)) {
+    serverPhq9Item9 = storedPhq9[8];
+    const phq9Total = storedPhq9.reduce((sum, value) => sum + value, 0);
+    safeScores["PHQ-9"] = {
+      total: phq9Total,
+      item9: serverPhq9Item9,
+      display: "Total dihitung dari jawaban tersimpan di server: " + phq9Total + "/27; item 9: " + serverPhq9Item9 + "/3",
+      level: "Ringkasan skrining deskriptif; bukan diagnosis atau klasifikasi risiko",
+      severity: "descriptive"
+    };
+  } else {
+    delete safeScores["PHQ-9"];
+  }
+  let safeAlerts = alerts.map(item => ({ title: String(item && item.title || "").slice(0, 300), detail: String(item && item.detail || "").slice(0, 1500) }));
+  if (serverPhq9Item9 !== null && serverPhq9Item9 >= 1) {
+    safeAlerts.unshift({
+      title: "TINDAK LANJUT KESELAMATAN (PHQ-9 Item 9 positif)",
+      detail: "Jawaban PHQ-9 item 9 yang tersimpan di server bernilai " + serverPhq9Item9 + "/3. Lakukan penilaian keselamatan langsung oleh profesional. Respons item ini tidak menetapkan tingkat risiko dengan sendirinya."
+    });
+  }
   const safeRecommendations = recommendations.map(item => ({
     phase: String(item && item.phase || "").slice(0, 300),
     focus: String(item && item.focus || "").slice(0, 1000),
