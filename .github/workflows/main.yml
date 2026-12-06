@@ -34,6 +34,7 @@ jobs:
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
           node --check lgbtq-affirmative-questionnaire.js
+          node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
           node --check clinical-hub-bootstrap.js
           node --check sw.js
@@ -52,6 +53,7 @@ jobs:
           const worker = readFileSync("worker.js", "utf8");
           const serviceWorker = readFileSync("sw.js", "utf8");
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
+          const awarenessHub = readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
           const dash = readFileSync("dashboard-ui.js", "utf8");
 
           if (!html.includes('id="view-lgbtq"') ||
@@ -72,8 +74,12 @@ jobs:
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
               affirmative.includes('type="checkbox"') ||
-              !dash.includes('affirmative-work-tabs') ||
+              !html.includes('lgbtq-hiv-awareness-hub.js?v=20261206-hub-v1') ||
+              !dash.includes('lgbtq-hiv-awareness-menu-container') ||
               !dash.includes('btn-affirmative-ai-analysis') ||
+              !awarenessHub.includes('scoreResearch') ||
+              !awarenessHub.includes('favorable') ||
+              !worker.includes('save_lgbtq_hiv_awareness_hub') ||
               !worker.includes('requestedSessionKey === "affirmative"') ||
               !worker.includes('identityStigmaScores') ||
               !worker.includes('healthStigmaScores') ||
