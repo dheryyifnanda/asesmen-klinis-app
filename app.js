@@ -984,6 +984,13 @@ async function handleSelectSession(sessionKey) {
     return;
   }
 
+  var launchParams = new URLSearchParams(window.location.search);
+  if (launchParams.get("module") === "affirmative") {
+    state.selectedIds = [];
+    showView("lgbtq");
+    return;
+  }
+
   state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
   el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
   el("consent-client-name").textContent = rawName;
@@ -2014,8 +2021,7 @@ function initLgbtqClientModule() {
 function initApp() {
   initClientPrivacyDeterrents();
   initLgbtqClientModule();
-  if (el("btn-open-lgbtq-questionnaire")) el("btn-open-lgbtq-questionnaire").addEventListener("click", function () { showView("lgbtq"); });
-  if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("consent"); });
+  if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("portal"); });
   initConsentSignaturePad();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
@@ -2078,6 +2084,24 @@ function initApp() {
       renderSessionCards();
       renderClinicianReport();
       syncClientSessionFromServer().then(function () { if (state.clinicianUnlocked) loadClinicalDocumentation(); });
+    });
+  }
+
+  if (el("btn-copy-lgbtq-client-link")) {
+    el("btn-copy-lgbtq-client-link").addEventListener("click", async function () {
+      var status = el("lgbtq-link-status");
+      try {
+        if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
+        await ensureClientShareToken();
+        var dedicatedUrl = new URL(getClientShareUrl());
+        dedicatedUrl.searchParams.set("module", "affirmative");
+        var value = dedicatedUrl.toString();
+        if (el("lgbtq-client-link-input")) el("lgbtq-client-link-input").value = value;
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+        if (status) status.textContent = "Tautan kuisioner independen berhasil dibuat dan disalin.";
+      } catch (error) {
+        if (status) status.textContent = error.message || "Gagal membuat tautan kuisioner khusus.";
+      }
     });
   }
 
