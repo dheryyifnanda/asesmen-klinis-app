@@ -272,6 +272,7 @@
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
       if(selected==="documentation")loadSubmittedClients();
       if(selected==="adult-record") {
+        adultRecord.classList.remove("hidden");
         adultRecord.scrollIntoView({block:"nearest",behavior:"smooth"});
         const recordStatus=document.getElementById("record-status");
         if(typeof window.openAdultClinicalRecord==="function") {
