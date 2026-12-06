@@ -325,9 +325,13 @@
         printHtml("Ringkasan Rujukan Dokter Sp.KJ", referral); return;
       }
       if (choice === "3") {
+        var affirmativeSoapText = global.LgbtqAffirmativeModule
+          ? global.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(global.LgbtqAffirmativeModule.readLgbtqDataFromUI()) : "";
+        var affirmativeSoapHtml = affirmativeSoapText
+          ? '<h2>Konteks Konseling Afirmatif (rahasia; laporan diri)</h2><pre>' + esc(affirmativeSoapText) + '</pre><p><em>Integrasikan secara selektif ke formulasi dan rencana SOAP setelah verifikasi; informasi ini bukan diagnosis atau penilaian risiko.</em></p>' : "";
         var soapHtml = '<h1>Catatan Kemajuan SOAP</h1><h3>S — Subjective</h3><p>' + esc(soap.subjective) +
           '</p><h3>O — Objective</h3><p>' + esc(soap.objective) + '</p><h3>A — Assessment</h3><p>' +
-          esc(soap.assessment) + '</p><h3>P — Plan</h3><p>' + esc(soap.plan) + '</p>';
+          esc(soap.assessment) + '</p><h3>P — Plan</h3><p>' + esc(soap.plan) + '</p>' + affirmativeSoapHtml;
         printHtml("Catatan Kemajuan SOAP", soapHtml); return;
       }
       if (choice !== "1") return;
