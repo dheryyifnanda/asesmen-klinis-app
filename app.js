@@ -2018,6 +2018,8 @@ function initLgbtqClientModule() {
   var mount = el("lgbtq-affirmative-mount");
   if (!mount || !window.LgbtqAffirmativeModule) return;
   mount.innerHTML = window.LgbtqAffirmativeModule.renderClientAffirmativePanelHtml();
+  var privacyWatermark = el("lgbtq-privacy-watermark");
+  if (privacyWatermark) privacyWatermark.textContent = "PRIVAT • " + (state.meta.clientName || "Klien") + " • " + state.clientId;
   window.LgbtqAffirmativeModule.bindLgbtqModuleEvents({
     onSave: async function (data) {
       state.lgbtqAffirmative = data;
