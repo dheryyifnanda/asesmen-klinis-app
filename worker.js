@@ -611,7 +611,7 @@ async function handleDeleteClient(request, url, env) {
 async function handleClientRetention(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
-  const parsed = await readJson(request,32768);
+  const parsed = await readJson(request,131072);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body=parsed.body||{}, clientId=String(body.clientId||"").trim(), action=String(body.action||"");
   if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
