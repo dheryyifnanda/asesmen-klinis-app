@@ -132,6 +132,12 @@ jobs:
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
+          if (!worker.includes('consentDocumentation.aiProcessingConsent !== "setuju"') ||
+              !worker.includes("ai_processing_blocked_without_consent") ||
+              !html.includes('id="clinical-ai-consent-status"') ||
+              !app.includes('aiProcessingConsent: "clinical-ai-consent-status"')) {
+            throw new Error("External AI generation must be blocked until the client's separate AI-processing consent is documented.");
+          }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
               !recordScript.includes('$("btn-generate-adult-record-ai")?.addEventListener') ||
