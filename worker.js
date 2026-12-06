@@ -1810,7 +1810,18 @@ async function handleAiClinicalAssistant(request, env) {
       return jsonResponse({ok:false,message:"Revisi hanya dapat disimpan untuk sesi yang sudah selesai."},409);
     }
     let draft={}; try { draft=JSON.parse(await env.ASESMEN_KV.get(storageKey)||"{}"); } catch (_) {}
-    draft={...draft,clientId,sessionKey:requestedSessionKey,sections:{...(draft.sections||{}),[sectionKey]:body.content},updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),status:"draft",reviewRequired:true};
+    const updatedSections={...(draft.sections||{}),[sectionKey]:body.content};
+    const sectionTitles={
+      scoringResult:"HASIL SKORING",
+      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
+      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+    };
+    draft={...draft,clientId,sessionKey:requestedSessionKey,sections:updatedSections,
+      content:Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(updatedSections[key]||"")).join("\n\n"),
+      updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),status:"draft",reviewRequired:true};
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
@@ -2076,7 +2087,14 @@ async function handleAiClinicalAssistant(request, env) {
     id: crypto.randomUUID(),
     clientId,
     sessionKey,
-    content: output.slice(0, 60000),
+    content: Object.entries({
+      scoringResult:"HASIL SKORING",
+      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
+      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+    }).map(([key,title],index)=>(index+1)+". "+title+"\n"+structuredSections[key]).join("\n\n").slice(0,60000),
     sections: structuredSections,
     provider,
     status: "draft",
