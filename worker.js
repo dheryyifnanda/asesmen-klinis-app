@@ -17,6 +17,7 @@ export default {
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
     if (url.pathname === "/api/clients" && request.method === "GET") return handleListSubmittedClients(request, env);
     if (url.pathname === "/api/client" && request.method === "DELETE") return handleDeleteClient(request, url, env);
+    if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
@@ -431,17 +432,24 @@ async function handleCreateClientShare(request, env) {
   const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const tokenHash = await sha256Hex(token);
   const now = Date.now();
-  const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
+  const daysValid = Math.max(1, Math.min(30, Number(parsed.body.daysValid) || 7));
+  const expiresAt = now + daysValid * 24 * 60 * 60 * 1000;
   try {
     const lockResult = await callClientAccessLock(clientId, env, { type: "issue", tokenHash, expiresAt });
     if (!lockResult || !lockResult.ok) throw new Error("Gagal mengaktifkan token baru.");
     await env.ASESMEN_KV.put("client-share:" + clientId, JSON.stringify({
       tokenHash, createdAt: new Date(now).toISOString(), expiresAt, claimPolicy: "first-device"
-    }), { expirationTtl: 7 * 24 * 60 * 60 });
+    }), { expirationTtl: daysValid * 24 * 60 * 60 });
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    const clientRecord = clientRaw ? JSON.parse(clientRaw) : defaultClientRecord(clientId);
+    clientRecord.linkDaysValid = daysValid;
+    clientRecord.linkExpiresAt = new Date(expiresAt).toISOString();
+    clientRecord.updatedAt = new Date().toISOString();
+    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(clientRecord));
   } catch (_) {
     return jsonResponse({ ok: false, message: "Tautan belum dapat diterbitkan. Periksa konfigurasi pengunci akses Cloudflare." }, 503);
   }
-  return jsonResponse({ ok: true, clientId, token, expiresAt, expiresInDays: 7 });
+  return jsonResponse({ ok: true, clientId, token, expiresAt, expiresInDays: daysValid });
 }
 
 async function handleClaimClientAccess(request, env) {
@@ -600,6 +608,58 @@ async function handleDeleteClient(request, url, env) {
   return jsonResponse({ ok: true, deleted: true, clientId });
 }
 
+async function handleClientRetention(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const parsed = await readJson(request,32768);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body=parsed.body||{}, clientId=String(body.clientId||"").trim(), action=String(body.action||"");
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  if (action==="delete") return handleDeleteClient(request,new URL("https://internal.local/api/client?clientId="+encodeURIComponent(clientId)),env);
+  const key="client:"+clientId, raw=await env.ASESMEN_KV.get(key);
+  if (!raw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
+  let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
+  if (action==="anonymize") {
+    const oldName=String(record.clientName||"Klien");
+    const initials=oldName.split(/\\s+/).map(w=>w[0]?w[0].toUpperCase():"").join("").slice(0,3)||"KL";
+    const pseudonym="Anonim ("+initials+"-"+clientId.slice(-4)+")";
+    record.clientName=pseudonym;
+    if(record.consentLog) record.consentLog.clientNameAtConsent=pseudonym;
+    for(const submission of Object.values(record.submissions||{})) {
+      if(!submission||!submission.meta) continue;
+      submission.meta.clientName=pseudonym;
+      if(submission.meta.identity) submission.meta.identity.fullName=pseudonym;
+    }
+    record.anonymizedAt=new Date().toISOString();
+    await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",["clientName","submission.meta.clientName"]);
+  } else if (action==="set_ttl") {
+    const days=Math.max(1,Math.min(30,Number(body.daysValid)||7));
+    const shareKey="client-share:"+clientId, shareRaw=await env.ASESMEN_KV.get(shareKey);
+    if(!shareRaw) return jsonResponse({ok:false,message:"Metadata tautan aktif tidak ditemukan. Terbitkan ulang tautan terlebih dahulu."},409);
+    let share; try {share=JSON.parse(shareRaw);} catch (_) {return jsonResponse({ok:false,message:"Metadata tautan rusak."},500);}
+    const expiresAt=Date.now()+days*86400000;
+    const lock=await callClientAccessLock(clientId,env,{type:"issue",tokenHash:share.tokenHash,expiresAt});
+    if(!lock||!lock.ok) return jsonResponse({ok:false,message:"Masa berlaku tautan belum dapat diperbarui."},503);
+    record.linkDaysValid=days;record.linkExpiresAt=new Date(expiresAt).toISOString();
+    share.expiresAt=expiresAt;
+    await env.ASESMEN_KV.put(shareKey,JSON.stringify(share),{expirationTtl:days*86400});
+    await appendClinicalAudit(env,clientId,actor,"set_client_link_ttl",["linkExpiresAt"]);
+  } else if (action==="save_soap") {
+    const soap=body.soapNote;
+    if(!soap||typeof soap!=="object"||Array.isArray(soap)) return jsonResponse({ok:false,message:"SOAP tidak valid."},400);
+    const clean={};
+    for(const field of ["subjective","objective","assessment","plan"]) {
+      if(typeof soap[field]!=="string"||soap[field].length>12000) return jsonResponse({ok:false,message:"Isi SOAP tidak valid."},400);
+      clean[field]=soap[field];
+    }
+    record.soapNote=Object.assign(clean,{updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120)});
+    await appendClinicalAudit(env,clientId,actor,"save_soap_note",["soapNote"]);
+  } else return jsonResponse({ok:false,message:"Aksi retensi tidak dikenal."},400);
+  record.updatedAt=new Date().toISOString();
+  await env.ASESMEN_KV.put(key,JSON.stringify(record));
+  return jsonResponse({ok:true,record:{clientId:record.clientId,clientName:record.clientName,linkDaysValid:record.linkDaysValid,linkExpiresAt:record.linkExpiresAt,anonymizedAt:record.anonymizedAt,soapNote:record.soapNote}});
+}
+
 async function handleGetClientSession(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "clientId tidak valid." }, 400);
@@ -609,6 +669,12 @@ async function handleGetClientSession(request, url, env) {
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  if (accessRole !== "counselor" && record.linkExpiresAt) {
+    const expiryMs = Date.parse(record.linkExpiresAt);
+    if (Number.isFinite(expiryMs) && Date.now() > expiryMs) {
+      return jsonResponse({ ok: false, expired: true, error: "Tautan asesmen ini telah melewati batas masa aktif. Silakan hubungi konselor untuk tautan baru." }, 410);
+    }
+  }
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
     delete safeRecord.submissions;
@@ -809,6 +875,31 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.clientName = clientName;
     record.lockedByName = true;
   }
+  if (accessRole !== "counselor" && body.consentLog && typeof body.consentLog === "object" && body.consentLog.accepted === true) {
+    const consent = body.consentLog;
+    if (typeof consent.version !== "string" || consent.version.length > 80 ||
+        (consent.clientNameAtConsent != null && (typeof consent.clientNameAtConsent !== "string" || consent.clientNameAtConsent.length > 160))) {
+      return jsonResponse({ ok: false, message: "Catatan informed consent tidak valid." }, 400);
+    }
+    record.consentLog = { accepted: true, version: consent.version,
+      clientNameAtConsent: String(consent.clientNameAtConsent || clientName || "").slice(0,160),
+      acceptedAt: new Date().toISOString(), sessionKey };
+    const consentKey = "consent-audit:" + clientId;
+    let consentHistory = [];
+    try { consentHistory = JSON.parse(await env.ASESMEN_KV.get(consentKey) || "[]"); } catch (_) {}
+    if (!Array.isArray(consentHistory)) consentHistory = [];
+    consentHistory.unshift({ acceptedAt: record.consentLog.acceptedAt, version: record.consentLog.version, sessionKey });
+    await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
+  }
+  if (accessRole === "counselor" && body.soapNote && typeof body.soapNote === "object" && !Array.isArray(body.soapNote)) {
+    const cleanSoap = {};
+    for (const field of ["subjective","objective","assessment","plan"]) {
+      const value = body.soapNote[field] == null ? "" : body.soapNote[field];
+      if (typeof value !== "string" || value.length > 12000) return jsonResponse({ ok:false, message:"Catatan SOAP tidak valid atau terlalu panjang." },400);
+      cleanSoap[field] = value;
+    }
+    record.soapNote = Object.assign(cleanSoap, { updatedAt: new Date().toISOString() });
+  }
   // Clinical review contains clinician-only safety/formulation notes. Never accept
   // it from a client share-link request; validate type, keys, and field lengths.
   if (accessRole === "counselor" && body.clinicalReview && typeof body.clinicalReview === "object" &&
@@ -892,6 +983,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
     delete safeRecord.submissions;
+    delete safeRecord.soapNote;
     return jsonResponse({ ok: true, record: safeRecord });
   }
   return jsonResponse({ ok: true, record });
