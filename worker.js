@@ -15,6 +15,13 @@ export default {
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
+    if (url.pathname === "/api/verify-pin" && request.method === "POST") return handleClinicalPinUnlock(request, env, ctx);
+    const clinicalClientMatch = url.pathname.match(/^\/api\/clients\/([^/]+)$/);
+    if (clinicalClientMatch && request.method === "GET") return handleClinicalClientDetail(request, env, decodeURIComponent(clinicalClientMatch[1]));
+    const clinicalPhotoMatch = url.pathname.match(/^\/api\/clients\/([^/]+)\/photo$/);
+    if (clinicalPhotoMatch && request.method === "PUT") return handleClinicalClientPhoto(request, env, decodeURIComponent(clinicalPhotoMatch[1]));
+    const clinicalSessionMatch = url.pathname.match(/^\/api\/clients\/([^/]+)\/sessions\/(\d+)$/);
+    if (clinicalSessionMatch && request.method === "PUT") return handleClinicalSessionSave(request, env, decodeURIComponent(clinicalSessionMatch[1]), Number(clinicalSessionMatch[2]));
     if (url.pathname === "/api/clients" && request.method === "GET") return handleListSubmittedClients(request, env);
     if (url.pathname === "/api/client" && request.method === "DELETE") return handleDeleteClient(request, url, env);
     if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
@@ -490,6 +497,156 @@ async function handleClaimClientAccess(request, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Verifikasi perangkat gagal. Silakan coba kembali atau hubungi konselor." }, 503);
   }
+}
+
+
+// Counselor-only clinical workspace. The short-lived unlock token is layered
+// on top of the existing signed counselor session; it never replaces login.
+async function verifyClinicalUnlock(request, env) {
+  const counselor = await authenticateCounselor(request, env);
+  if (!counselor) return { ok: false, status: 401, message: "Sesi login konselor tidak valid." };
+  const token = String(request.headers.get("X-Clinical-Unlock") || "");
+  if (!/^[A-Za-z0-9_-]{40,80}$/.test(token)) return { ok: false, status: 423, message: "Akses rekam klinis terkunci." };
+  const tokenHash = await sha256Hex(token);
+  const raw = await env.ASESMEN_KV.get("clinical-unlock:" + tokenHash);
+  if (!raw) return { ok: false, status: 423, message: "Sesi buka rekam klinis berakhir. Masukkan PIN kembali." };
+  let session;
+  try { session = JSON.parse(raw); } catch (_) { return { ok: false, status: 423, message: "Sesi buka rekam klinis tidak valid." }; }
+  if (!session || session.user !== counselor.user || Number(session.expiresAt) <= Date.now()) {
+    return { ok: false, status: 423, message: "Sesi buka rekam klinis kedaluwarsa." };
+  }
+  return { ok: true, counselor, expiresAt: session.expiresAt };
+}
+
+async function handleClinicalPinUnlock(request, env, ctx) {
+  const counselor = await authenticateCounselor(request, env);
+  if (!counselor) return jsonResponse({ ok: false, message: "Silakan login sebagai konselor sebelum membuka rekam klinis." }, 401);
+  if (!env.COUNSELOR_PIN) return jsonResponse({ ok: false, message: "Secret COUNSELOR_PIN belum dikonfigurasi." }, 503);
+  const parsed = await readJson(request, 2048);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const pin = String(parsed.body?.pin || "");
+  if (!/^\d{4,8}$/.test(pin)) return jsonResponse({ ok: false, message: "Format PIN harus 4–8 digit." }, 400);
+  let attempt;
+  try { attempt = await loginRateOperation(request, env, "login_rate_attempt"); }
+  catch (_) { return jsonResponse({ ok: false, message: "Pembatasan percobaan PIN tidak tersedia." }, 503); }
+  if (!attempt || !attempt.ok) return jsonResponse({ ok: false, message: "Terlalu banyak percobaan. Coba kembali setelah 15 menit." }, 429);
+  if (!safeEqual(pin, String(env.COUNSELOR_PIN))) {
+    return jsonResponse({ ok: false, message: "PIN tidak sesuai." }, 401);
+  }
+  try { await loginRateOperation(request, env, "login_rate_reset"); }
+  catch (_) { return jsonResponse({ ok: false, message: "PIN valid, tetapi status pembatasan belum dapat direset." }, 503); }
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  const ttlSeconds = 30 * 60;
+  const expiresAt = Date.now() + ttlSeconds * 1000;
+  await env.ASESMEN_KV.put("clinical-unlock:" + await sha256Hex(token), JSON.stringify({
+    user: counselor.user, createdAt: new Date().toISOString(), expiresAt
+  }), { expirationTtl: ttlSeconds });
+  ctx.waitUntil(env.ASESMEN_KV.put("audit:clinical-unlock:" + Date.now() + ":" + crypto.randomUUID(), JSON.stringify({
+    event: "CLINICAL_RECORD_UNLOCKED", counselor: counselor.user, timestamp: new Date().toISOString(), expiresAt
+  }), { expirationTtl: 60 * 60 * 24 * 90 }));
+  return jsonResponse({ ok: true, unlockToken: token, expiresAt, ttlSeconds });
+}
+
+async function handleClinicalClientDetail(request, env, clientId) {
+  const auth = await verifyClinicalUnlock(request, env);
+  if (!auth.ok) return jsonResponse({ ok: false, locked: true, message: auth.message }, auth.status);
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const [clientRaw, profileRaw, sessionsRaw, photo] = await Promise.all([
+    env.ASESMEN_KV.get("client:" + clientId),
+    env.ASESMEN_KV.get("clinical-profile:" + clientId),
+    env.ASESMEN_KV.get("clinical-sessions:" + clientId),
+    env.ASESMEN_KV.get("clinical-photo:" + clientId)
+  ]);
+  if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
+  let record, profile = {}, sessions = [];
+  try {
+    record = JSON.parse(clientRaw);
+    profile = profileRaw ? JSON.parse(profileRaw) : {};
+    sessions = sessionsRaw ? JSON.parse(sessionsRaw) : [];
+    if (!Array.isArray(sessions)) sessions = [];
+  } catch (_) { return jsonResponse({ ok: false, message: "Data rekam klien tidak dapat dibaca." }, 500); }
+  const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+  return jsonResponse({
+    ok: true,
+    record: {
+      clientId, identity: Object.assign({}, profile.identity || {}, {
+        fullName: profile.identity?.fullName || record.clientName || "Klien",
+        initials: profile.identity?.initials || String(record.clientName || "K").split(/\s+/).map(v => v[0]).join("").slice(0,2).toUpperCase(),
+        informedConsent: profile.identity?.informedConsent || { signed: Boolean(record.consentLog?.signedAt), signedAt: record.consentLog?.signedAt || "" }
+      }),
+      examinerPhoto: { uploadedByCounselorOnly: true, dataUrl: photo || "", updatedAt: profile.photoUpdatedAt || "" },
+      currentSession: Math.max(1, sessions.reduce((n,s) => Math.max(n, Number(s.sessionNumber)||0), 0)),
+      sessions,
+      questionnaires: submissions
+    }
+  });
+}
+
+async function handleClinicalClientPhoto(request, env, clientId) {
+  const auth = await verifyClinicalUnlock(request, env);
+  if (!auth.ok) return jsonResponse({ ok: false, locked: true, message: auth.message }, auth.status);
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const parsed = await readJson(request, 360000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const photo = parsed.body?.photoDataUrl;
+  if (typeof photo !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+    return jsonResponse({ ok: false, message: "Foto harus berupa JPEG, PNG, atau WebP." }, 400);
+  }
+  if (photo.length > 350000) return jsonResponse({ ok: false, message: "Foto terkompresi melebihi batas 350 KB." }, 413);
+  const key = "clinical-profile:" + clientId;
+  let profile = {};
+  try { profile = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
+  const now = new Date().toISOString();
+  await Promise.all([
+    env.ASESMEN_KV.put("clinical-photo:" + clientId, photo),
+    env.ASESMEN_KV.put(key, JSON.stringify(Object.assign({}, profile, { photoUpdatedAt: now })))
+  ]);
+  return jsonResponse({ ok: true, clientId, updatedAt: now });
+}
+
+async function handleClinicalSessionSave(request, env, clientId, sessionNumber) {
+  const auth = await verifyClinicalUnlock(request, env);
+  if (!auth.ok) return jsonResponse({ ok: false, locked: true, message: auth.message }, auth.status);
+  if (!validClientId(clientId) || !Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > 100) {
+    return jsonResponse({ ok: false, message: "ID atau nomor sesi tidak valid." }, 400);
+  }
+  const parsed = await readJson(request, 65536);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const payload = parsed.body || {};
+  const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+  if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
+  let sessions = [];
+  try { sessions = JSON.parse(await env.ASESMEN_KV.get("clinical-sessions:" + clientId) || "[]"); } catch (_) {}
+  if (!Array.isArray(sessions)) sessions = [];
+  const idx = sessions.findIndex(s => Number(s.sessionNumber) === sessionNumber);
+  const previous = idx >= 0 ? sessions[idx] : {};
+  const soapInput = payload.clinicalDraft?.soap || {};
+  const cleanText = value => typeof value === "string" ? value.slice(0, 12000) : "";
+  const updated = {
+    sessionNumber,
+    label: cleanText(payload.label || previous.label || ("Sesi " + sessionNumber)).slice(0,180),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || "")) ? payload.date : (previous.date || new Date().toISOString().slice(0,10)),
+    instruments: payload.instruments && typeof payload.instruments === "object" && !Array.isArray(payload.instruments) ? payload.instruments : (previous.instruments || {}),
+    interviewHistory: payload.interviewHistory === undefined ? (previous.interviewHistory || "") : cleanText(payload.interviewHistory),
+    interventionHistory: payload.interventionHistory === undefined ? (previous.interventionHistory || "") : cleanText(payload.interventionHistory),
+    clinicalDraft: {
+      status: payload.clinicalDraft?.status === "FINAL_REVIEWED" ? "FINAL_REVIEWED" : "DRAF_TINJAUAN_KONSELOR",
+      soap: { S: cleanText(soapInput.S), O: cleanText(soapInput.O), A: cleanText(soapInput.A), P: cleanText(soapInput.P) }
+    },
+    updatedAt: new Date().toISOString(),
+    updatedBy: auth.counselor.user
+  };
+  if (idx >= 0) sessions[idx] = updated; else sessions.push(updated);
+  sessions.sort((a,b) => a.sessionNumber-b.sessionNumber);
+  await env.ASESMEN_KV.put("clinical-sessions:" + clientId, JSON.stringify(sessions));
+  const profileKey = "clinical-profile:" + clientId;
+  let profile = {};
+  try { profile = JSON.parse(await env.ASESMEN_KV.get(profileKey) || "{}"); } catch (_) {}
+  profile.currentSession = Math.max(Number(profile.currentSession)||1, sessionNumber);
+  await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
+  return jsonResponse({ ok: true, clientId, session: updated });
 }
 
 async function handleListSubmittedClients(request, env) {
