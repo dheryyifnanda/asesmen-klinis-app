@@ -638,7 +638,7 @@ async function handleClientRetention(request, env) {
     if(!shareRaw) return jsonResponse({ok:false,message:"Metadata tautan aktif tidak ditemukan. Terbitkan ulang tautan terlebih dahulu."},409);
     let share; try {share=JSON.parse(shareRaw);} catch (_) {return jsonResponse({ok:false,message:"Metadata tautan rusak."},500);}
     const expiresAt=Date.now()+days*86400000;
-    const lock=await callClientAccessLock(clientId,env,{type:"issue",tokenHash:share.tokenHash,expiresAt});
+    const lock=await callClientAccessLock(clientId,env,{type:"extend_expiry",tokenHash:share.tokenHash,expiresAt});
     if(!lock||!lock.ok) return jsonResponse({ok:false,message:"Masa berlaku tautan belum dapat diperbarui."},503);
     record.linkDaysValid=days;record.linkExpiresAt=new Date(expiresAt).toISOString();
     share.expiresAt=expiresAt;
@@ -1801,6 +1801,13 @@ export class ClientAccessLock {
         await txn.put("active", { tokenHash: body.tokenHash, expiresAt: body.expiresAt });
         await txn.delete("claim");
         return { ok: true };
+      }
+      if (body.type === "extend_expiry") {
+        const active = await txn.get("active");
+        if (!active || active.tokenHash !== body.tokenHash || !Number.isFinite(body.expiresAt)) return { ok: false };
+        active.expiresAt = body.expiresAt;
+        await txn.put("active", active);
+        return { ok: true, expiresAt: active.expiresAt };
       }
       const active = await txn.get("active");
       if (!active || active.tokenHash !== body.tokenHash) return { ok: false, reason: "invalid" };
