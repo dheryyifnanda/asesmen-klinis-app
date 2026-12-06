@@ -32,6 +32,7 @@ jobs:
           node --check dashboard-ui.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
+          node --check lgbtq-affirmative-questionnaire.js
           node --check sos-tele-summary.js
           node --check clinical-hub-bootstrap.js
           node --check sw.js
@@ -49,6 +50,16 @@ jobs:
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
           const serviceWorker = readFileSync("sw.js", "utf8");
+          const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
+
+          if (!html.includes('lgbtq-affirmative-questionnaire.js') ||
+              !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
+              !affirmative.includes('scoreAffirmativeQuestionnaire') ||
+              !affirmative.includes('consentConfirmed') ||
+              !worker.includes('identityStigmaScores') ||
+              !worker.includes('healthStigmaScores')) {
+            throw new Error("Layered-consent affirmative questionnaire, descriptive item scoring, or server validation is incomplete.");
+          }
 
           const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
           const refs = [...app.matchAll(/\bel\(["']([^"']+)["']\)/g)].map((m) => m[1]);
