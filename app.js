@@ -123,6 +123,7 @@ function setSavedCounselorToken(token) {
 
 const initialClientId = getInitialClientId();
 const state = {
+  affirmativeClientFlow: false,
   clientId: initialClientId,
   clientShareToken: getInitialClientShareToken(initialClientId),
   clientDeviceId: getClientDeviceId(initialClientId),
@@ -785,6 +786,7 @@ async function saveCounselorProfile() {
 
 function showView(viewName) {
   document.body.classList.toggle("client-quiz-active", viewName === "quiz");
+  document.body.classList.toggle("client-affirmative-active", state.affirmativeClientFlow && (viewName === "consent" || viewName === "lgbtq"));
   ["portal", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
     if (node) {
@@ -986,8 +988,17 @@ async function handleSelectSession(sessionKey) {
 
   var launchParams = new URLSearchParams(window.location.search);
   if (launchParams.get("module") === "affirmative") {
+    state.affirmativeClientFlow = true;
     state.selectedIds = [];
-    showView("lgbtq");
+    el("consent-session-badge").textContent = "Kuesioner Khusus LGBTQ+ dan HIV Awareness";
+    el("consent-client-name").textContent = rawName;
+    el("consent-checkbox").checked = false;
+    el("consent-error").classList.add("hidden");
+    resetConsentSignature();
+    el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner LGBTQ+ dan HIV Awareness →";
+    showView("consent");
+    var affirmativeSignatureCanvas = el("consent-signature-pad");
+    if (affirmativeSignatureCanvas && affirmativeSignatureCanvas._resizeSignaturePad) affirmativeSignatureCanvas._resizeSignaturePad();
     return;
   }
 
@@ -1799,12 +1810,12 @@ function initClientPrivacyDeterrents() {
   var shield = el("client-privacy-shield");
   function updateShield() {
     if (!shield) return;
-    var shouldMask = document.body.classList.contains("client-quiz-active") && document.visibilityState === "hidden";
+    var shouldMask = (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) && document.visibilityState === "hidden";
     shield.classList.toggle("is-visible", shouldMask);
   }
   document.addEventListener("visibilitychange", updateShield);
   document.addEventListener("contextmenu", function (event) {
-    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+    if (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) event.preventDefault();
   });
   document.addEventListener("copy", function (event) {
     if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
@@ -1813,18 +1824,18 @@ function initClientPrivacyDeterrents() {
     if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
   });
   document.addEventListener("selectstart", function (event) {
-    if (document.body.classList.contains("client-quiz-active") &&
+    if ((document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) &&
         !event.target.closest("input, textarea")) event.preventDefault();
   });
   document.addEventListener("keydown", function (event) {
-    if (!document.body.classList.contains("client-quiz-active")) return;
+    if (!document.body.classList.contains("client-quiz-active") && !document.body.classList.contains("client-affirmative-active")) return;
     var key = String(event.key || "").toLowerCase();
     if ((event.ctrlKey || event.metaKey) && ["p", "s", "u", "c", "x"].indexOf(key) !== -1) {
       event.preventDefault();
     }
   });
   window.addEventListener("beforeprint", function (event) {
-    if (document.body.classList.contains("client-quiz-active")) {
+    if (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) {
       event.preventDefault();
       window.alert("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
     }
@@ -2201,6 +2212,30 @@ function initApp() {
     if (!consentSaved) {
       el("consent-error").textContent = "Persetujuan belum berhasil dicatat ke server. Periksa koneksi dan coba kembali.";
       el("consent-error").classList.remove("hidden");
+      return;
+    }
+    if (state.affirmativeClientFlow) {
+      var affirmativeData = Object.assign({}, state.lgbtqAffirmative || {}, {
+        enabled: true, consentConfirmed: true,
+        clientConsent: {
+          accepted: true, version: "lgbtq-hiv-awareness-consent-2026-12-v1",
+          acceptedAt: state.meta.consent.acceptedAt, clientName: state.meta.clientName,
+          signatureMethod: "touchscreen-or-pointer",
+          signatureDataUrl: state.meta.consent.signatureDataUrl
+        }
+      });
+      var affirmativeSaved = await pushClientProgressToServer({
+        clientName: state.meta.clientName, sessionKey: state.meta.activeSessionKey,
+        completed: false, lgbtqAffirmative: affirmativeData
+      });
+      if (!affirmativeSaved) {
+        el("consent-error").textContent = "Persetujuan kuisioner khusus belum berhasil dicatat. Silakan coba kembali.";
+        el("consent-error").classList.remove("hidden");
+        return;
+      }
+      state.lgbtqAffirmative = Object.assign({}, affirmativeData, affirmativeSaved.lgbtqAffirmative || {});
+      if (window.LgbtqAffirmativeModule) window.LgbtqAffirmativeModule.applyLgbtqDataToUI(state.lgbtqAffirmative);
+      showView("lgbtq");
       return;
     }
     buildQuestionQueue();
