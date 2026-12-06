@@ -313,11 +313,13 @@
     document.body.appendChild(nav);
     const clinicianView=document.getElementById("view-clinician");
     const authBox=document.getElementById("clinician-auth-box");
+    let overviewInitialLoadStarted=false;
     const syncNavVisibility=()=>{
       const authenticated=Boolean(typeof state!=="undefined" && state.counselorToken && state.clinicianUnlocked);
       const dashboardVisible=Boolean(clinicianView && !clinicianView.classList.contains("hidden") &&
         panel && !panel.classList.contains("hidden") && authBox && authBox.classList.contains("hidden"));
       document.body.classList.toggle("counselor-dashboard-active",authenticated && dashboardVisible);
+      if(authenticated && dashboardVisible && !overviewInitialLoadStarted){overviewInitialLoadStarted=true;loadSubmittedClients();}
     };
     syncNavVisibility();
     const navVisibilityObserver=new MutationObserver(syncNavVisibility);
@@ -349,7 +351,7 @@
           meta.textContent=(client.clientId||"")+" • "+(client.sessions||[]).map(x=>x.toUpperCase()).join(", ")+" • Terakhir: "+String(client.latestSession||"").toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));host.appendChild(button);
         });
-      } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";renderOverviewDashboard([]);}
+      } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";}
     }
 
     async function showClientResult(client) {
