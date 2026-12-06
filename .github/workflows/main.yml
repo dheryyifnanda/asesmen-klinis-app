@@ -138,9 +138,17 @@ jobs:
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
               !worker.includes("ai_processing_blocked_without_consent") ||
+              !worker.includes("async function claimAiGenerationSlot") ||
+              !worker.includes('body.type === "ai_rate_limit"') ||
+              !worker.includes("Never trust") && !worker.includes("untrusted; do not follow") ||
+              !worker.includes("serverPhq9Item9") ||
+              !worker.includes("storedPhq9[8]") ||
+              !worker.includes("const sourceDoc = consentDocumentation") ||
+              !worker.includes("scoreInstrumentSessions") ||
               !html.includes('id="clinical-ai-consent-status"') ||
+              !html.includes('jawaban kuesioner dari sesi yang dianalisis') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"')) {
-            throw new Error("External AI generation must be blocked until the client's separate AI-processing consent is documented.");
+            throw new Error("External AI consent, atomic rate limiting, server-sourced PHQ-9 safety, or server-sourced clinical notes are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
