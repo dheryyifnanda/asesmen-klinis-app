@@ -225,6 +225,13 @@
           const validity=window.ResponseValidityModule?window.ResponseValidityModule.assessValidity({answersByInstrument:latestSubmission.answers||{},timingByInstrument:record.timingByInstrument||{},instrumentsMap:typeof INSTRUMENTS!=="undefined"?INSTRUMENTS:{},scores:longitudinalScores[activeSession]||{}}):null;
           const soap=governance.generateSoapDraft({scores:longitudinalScores[activeSession]||{},validity:validity,clinicalReview:record.clinicalReview||{},existingSoap:record.soapNote||{}});
           ["subjective","objective","assessment","plan"].forEach(field=>{const input=document.getElementById("soap-"+field);if(input)input.value=soap[field]||"";});
+          const consentSummary=document.getElementById("consent-log-summary");
+          if(consentSummary) {
+            const consent=record.consentLog;
+            consentSummary.textContent=consent&&consent.accepted
+              ? "Informed consent: diterima • Versi "+String(consent.version||"-")+" • "+(consent.acceptedAt?new Date(consent.acceptedAt).toLocaleString("id-ID"):"waktu tidak tersedia")
+              : "Log informed consent belum tersedia pada rekaman sesi ini.";
+          }
           const status=document.getElementById("governance-action-status");
           const action=async(actionName,extra={})=>{const response=await fetch("/api/client-retention",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify(Object.assign({clientId:client.clientId,action:actionName},extra))});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.message||"Aksi tata kelola gagal.");return result;};
           const ttlButton=document.getElementById("btn-save-link-ttl");
