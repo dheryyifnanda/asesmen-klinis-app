@@ -42,6 +42,7 @@
     ]},
     {title:"Rencana Intervensi & Tindak Lanjut",fields:[
       ["shortTerm","Target Terapi Jangka Pendek","long"],["longTerm","Target Terapi Jangka Panjang","long"],
+      ["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"],
       ["therapy","Pendekatan / Teknik Terapi (CBT / ACT / Psikoedukasi / Mindfulness-Relaksasi / Lainnya)"],
       ["referralPrognosis","Rekomendasi / Rujukan & Prognosis (Baik / Cukup / Dubia)","long"]
     ]},
@@ -145,7 +146,13 @@
       const sessionKey=state.meta.activeSessionKey||"sesi1";
       const r=await fetch("/api/adult-clinical-record?clientId="+encodeURIComponent(state.clientId)+"&sessionKey="+encodeURIComponent(sessionKey),{headers:{Authorization:"Bearer "+state.counselorToken}});
       const d=await r.json(); if(!r.ok||!d.ok)throw Error(d.message||"Gagal memuat data.");
-      fillForm(d.record&&d.record.data||{});
+      const savedData=d.record&&d.record.data||{};
+      fillForm(savedData);
+      const affirmative=state.serverRecord&&state.serverRecord.lgbtqAffirmative;
+      const affirmativeField=$("record-affirmativeSupport");
+      if(affirmativeField&&!String(savedData.affirmativeSupport||"").trim()&&window.LgbtqAffirmativeModule&&affirmative&&affirmative.enabled===true&&affirmative.consentConfirmed===true){
+        affirmativeField.value=window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(affirmative)+"\n\nTINDAK LANJUT: Tinjau bersama klien, verifikasi kebutuhan saat sesi, dan rumuskan intervensi sesuai preferensi serta persetujuan klien. Jangan menyimpulkan diagnosis atau risiko dari ringkasan ini.";
+      }
       counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
       if (d.record && d.record.aiDraftStatus === "draft") {
         status("Rekam klinis terbuka. Draf AI tersedia dan perlu ditinjau; periksa serta edit sebelum disimpan atau dicetak.");
