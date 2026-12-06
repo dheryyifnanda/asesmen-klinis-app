@@ -58,6 +58,8 @@
     d.identityStigmaDiscussLater=Array.from(document.querySelectorAll('[data-lgbtq-item-discuss="lgbtq-id-stigma"]:checked')).map(function(n){return Number(n.getAttribute("data-index"));});
     d.healthStigmaDiscussLater=Array.from(document.querySelectorAll('[data-lgbtq-item-discuss="lgbtq-health-stigma"]:checked')).map(function(n){return Number(n.getAttribute("data-index"));});
     d.discussLater=Array.from(document.querySelectorAll("[data-lgbtq-discuss]:checked")).map(function(n){return n.getAttribute("data-lgbtq-discuss");});
+    if(!d.identityConsent){["attractionOnset","firstIntimacyContext","comfortFactors","identityStigmaExperiences","identityCopingStrategies"].forEach(function(k){d[k]="";});d.identityStigmaScores=[null,null,null,null];d.identityStigmaDiscussLater=[];}
+    if(!d.healthConsent){["hivStiEmotionalResponse","treatmentBarriersAndSupport","healthStigmaExperiences","healthCopingStrategies"].forEach(function(k){d[k]="";});d.hivStiExposureStatus="belum_diisi";d.treatmentAdherenceStatus="tidak_relevan";d.healthStigmaScores=[null,null,null];d.healthStigmaDiscussLater=[];}
     d.clinicianAffirmativeNotes=el("clinician-lgbtq-notes")?el("clinician-lgbtq-notes").value.trim():"";d.updatedAt=new Date().toISOString();return d;
   }
   function applyScores(prefix,values){(values||[]).forEach(function(v,i){if(v===null||v===undefined)return;var n=document.querySelector('input[name="'+prefix+'-'+i+'"][value="'+v+'"]');if(n)n.checked=true;});}
