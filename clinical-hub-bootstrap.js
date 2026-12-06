@@ -118,7 +118,7 @@
     var target = { clientId: active.clientId, token: active.token };
     var payload = snapshot();
     latestPayload = payload;
-    storageChain = storageChain.then(function () { return storeEncrypted(target.clientId, payload); });
+    storageChain = storageChain.catch(function () { return undefined; }).then(function () { return storeEncrypted(target.clientId, payload); });
     storageChain.then(function () {
       if (active && active.clientId === target.clientId) badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
       clearTimeout(timer);
