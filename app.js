@@ -1722,7 +1722,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan AI eksternal", aiConsentNotes: "Catatan persetujuan AI"
+    consentNotes: "Catatan proses persetujuan", aiCloudflareConsent: "Persetujuan pemrosesan AI Cloudflare", aiCloudflareConsentNotes: "Catatan persetujuan AI Cloudflare", aiProcessingConsent: "Persetujuan pemrosesan Google Gemini", aiConsentNotes: "Catatan persetujuan Gemini"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
@@ -1842,6 +1842,8 @@ const CLINICAL_FIELD_MAP = {
   guardianName: "clinical-guardian-name", guardianRelationship: "clinical-guardian-relationship",
   guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
   consentNotes: "clinical-consent-notes",
+  aiCloudflareConsent: "clinical-ai-cloudflare-consent-status",
+  aiCloudflareConsentNotes: "clinical-ai-cloudflare-consent-notes",
   aiProcessingConsent: "clinical-ai-consent-status",
   aiConsentNotes: "clinical-ai-consent-notes",
   riskSuicidalIdeation: "risk-suicidal-ideation", riskIntentPlan: "risk-intent-plan",
@@ -1863,7 +1865,7 @@ function setClinicalDocumentationStatus(message, isError) {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
-  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) { if (node.type === "checkbox") node.checked = false; else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : ""; } });
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) { if (node.type === "checkbox") node.checked = false; else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent", "aiCloudflareConsent"].includes(field) ? "belum" : ""; } });
   state.clinicalDocumentation = {};
   try {
     var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
@@ -1875,7 +1877,7 @@ async function loadClinicalDocumentation() {
     state.clinicalDocumentation = doc;
     Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
       var node = el(CLINICAL_FIELD_MAP[field]);
-      if (node) { if (node.type === "checkbox") node.checked = doc[field] === true || doc[field] === "true"; else node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : "") : String(doc[field]); }
+      if (node) { if (node.type === "checkbox") node.checked = doc[field] === true || doc[field] === "true"; else node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent", "aiCloudflareConsent"].includes(field) ? "belum" : "") : String(doc[field]); }
     });
     setClinicalDocumentationStatus(doc.updatedAt
       ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + state.clientId
