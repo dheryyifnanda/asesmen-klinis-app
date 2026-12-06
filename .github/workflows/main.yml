@@ -56,7 +56,11 @@ jobs:
           if (!html.includes('id="view-lgbtq"') ||
               !html.includes('id="btn-open-lgbtq-questionnaire"') ||
               !html.includes('id="lgbtq-affirmative-mount"') ||
+              !html.includes('id="clinician-lgbtq-tools"') ||
+              !html.includes('id="btn-copy-lgbtq-client-link"') ||
+              html.includes('id="btn-open-lgbtq-questionnaire"') ||
               !app.includes('showView("lgbtq")') ||
+              !app.includes('launchParams.get("module") === "affirmative"') ||
               !app.includes('showView("consent")') ||
               !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
               !html.includes('Modul tersendiri pada menu dashboard konselor') ||
@@ -154,7 +158,7 @@ jobs:
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
               !dashboardUi.includes('id:"affirmative",label:"LGBTQ+ dan HIV Awareness"') ||
-              !dashboardUi.includes("nodes:[affirmativeBox]") ||
+              !dashboardUi.includes("nodes:[affirmativeTools]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
