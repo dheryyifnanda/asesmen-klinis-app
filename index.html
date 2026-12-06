@@ -13,15 +13,18 @@
     html:not(.app-view-ready) #view-done,
     html:not(.app-view-ready) #view-clinician { display:none !important; }
     html:not(.app-view-ready):not(.client-entry) #view-clinician { display:block !important; }
-    html:not(.app-view-ready).client-entry #view-portal { display:block !important; }
     html:not(.app-view-ready):not(.client-entry) #app-topbar { display:none !important; }
   </style>
   <script>
     (function () {
       try {
         var params = new URLSearchParams(window.location.search);
-        var hasClientLink = Boolean((params.get("client") || params.get("clientId") || "").trim());
-        if (hasClientLink) document.documentElement.classList.add("client-entry");
+        var clientId = (params.get("client") || params.get("clientId") || "").trim();
+        var accessToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("access") || "";
+        // Only signed client-share links may enter the client questionnaire flow.
+        // A stale client/clientId query parameter alone must never bypass counselor login.
+        var hasAuthorizedClientLink = Boolean(clientId && /^[A-Za-z0-9_-]{24,256}$/.test(accessToken));
+        if (hasAuthorizedClientLink) document.documentElement.classList.add("client-entry");
       } catch (_) {}
     })();
   </script>
@@ -1223,7 +1226,7 @@
   <script src="sos-tele-summary.js?v=1"></script>
   <script src="lgbtq-affirmative-questionnaire.js?v=20261206-affirmative-v2"></script>
   <script src="lgbtq-hiv-awareness-hub.js?v=20261206-hub-v1"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
   <script src="rekam-klinis-dewasa.js?v=6"></script>
   <script src="dashboard-ui.js?v=12"></script>
   <script src="clinical-hub-bootstrap.js?v=2"></script>
