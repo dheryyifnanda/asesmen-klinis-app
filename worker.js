@@ -1063,6 +1063,42 @@ function schemaHasDual(schema) {
   return schema && schema.type === "dual";
 }
 
+async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
+  try {
+    const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+    let consent = {};
+    try { consent = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
+    const geminiAllowed = consent.consentStatus === "setuju" && consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
+    const cloudflareAllowed = consent.consentStatus === "setuju" && consent.aiCloudflareConsent === "setuju" && String(consent.aiCloudflareConsentNotes || "").trim();
+    if (!geminiAllowed && !cloudflareAllowed) {
+      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "ai_processing_blocked_without_consent", ["aiCloudflareConsent", "aiProcessingConsent", sessionKey]);
+      return;
+    }
+    const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
+    const existingRaw = await env.ASESMEN_KV.get(draftKey);
+    if (existingRaw) {
+      try {
+        const existing = JSON.parse(existingRaw);
+        if (existing && (existing.status === "draft" || existing.status === "reviewed")) return;
+      } catch (_) {}
+    }
+    const token = await createToken({ role: "counselor", user: "system-ai", exp: Date.now() + 5 * 60 * 1000 }, env.TOKEN_SECRET);
+    const internalRequest = new Request("https://internal.local/api/ai-clinical-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ action: "generate", clientId, sessionKey })
+    });
+    const response = await handleAiClinicalAssistant(internalRequest, env);
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "automatic_ai_draft_failed", [sessionKey, String(response.status), String(result.message || "provider_error").slice(0, 120)]);
+    }
+  } catch (error) {
+    console.error("Automatic clinical AI generation failed", String(error && error.message || "unknown"));
+    await appendClinicalAudit(env, clientId, { user: "system-ai" }, "automatic_ai_draft_failed", [sessionKey]);
+  }
+}
+
 async function handleSaveClientProgress(request, env, ctx) {
   const parsed = await readJson(request, 262144);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
@@ -1391,6 +1427,9 @@ async function handleSaveClientProgress(request, env, ctx) {
       clientName: record.clientName || "Klien",
       sessionKey
     }));
+    // Generate the session-specific AI draft in the background only after the
+    // completed submission is durably stored and separate AI consent is verified.
+    ctx.waitUntil(generateAutomaticClinicalAiDraft(env, clientId, sessionKey));
   }
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
