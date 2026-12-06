@@ -864,6 +864,21 @@ async function handleSaveClientProgress(request, env, ctx) {
       completed: completed
     };
   }
+  if (body.timingByInstrument && typeof body.timingByInstrument === "object" && !Array.isArray(body.timingByInstrument)) {
+    const cleanTiming = {};
+    const timingEntries = Object.entries(body.timingByInstrument).slice(0, 40);
+    for (const [instrumentId, timing] of timingEntries) {
+      if (!/^[A-Z0-9-]{1,40}$/.test(instrumentId) || !timing || typeof timing !== "object" || Array.isArray(timing)) continue;
+      const startedAt = Number(timing.startedAt);
+      const finishedAt = Number(timing.finishedAt);
+      if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) ||
+          startedAt <= 0 || finishedAt <= startedAt ||
+          finishedAt > Date.now() + 5 * 60 * 1000 ||
+          finishedAt - startedAt > 24 * 60 * 60 * 1000) continue;
+      cleanTiming[instrumentId] = { startedAt, finishedAt };
+    }
+    record.timingByInstrument = cleanTiming;
+  }
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
   if (isNewCompletion && ctx && typeof ctx.waitUntil === "function") {
