@@ -29,6 +29,7 @@ jobs:
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
           node --check sw.js
+          node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
 
       - name: Check DOM references, API routes, and local assets
@@ -57,7 +58,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/login", "/api/client-share", "/api/client-access/claim", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit", "/api/ai-clinical-assistant"];
+          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/client-share", "/api/client-access/claim", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-audit", "/api/ai-clinical-assistant"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -142,6 +143,21 @@ jobs:
               !wrangler.includes('name = "CLIENT_ACCESS_LOCKS"') ||
               !wrangler.includes('new_sqlite_classes = ["ClientAccessLock"]')) {
             throw new Error("Atomic Durable Object access lock or Wrangler migration configuration is missing.");
+          }
+          if (!worker.includes("function validateSessionSubmission") ||
+              !worker.includes("if (completed)") ||
+              !worker.includes("expireTelecounselingInvitations") ||
+              !wrangler.includes('crons = ["*/5 * * * *"]')) {
+            throw new Error("Server-side completion validation or scheduled telecounseling expiry cleanup is missing.");
+          }
+          const teleHtml = readFileSync("telekonseling.html", "utf8");
+          const teleInlineScripts = [...teleHtml.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!teleInlineScripts.length || !teleInlineScripts.some((m) => m[1].includes("RealtimeKitClient.init"))) {
+            throw new Error("Telecounseling client page or RealtimeKit initialization is missing.");
+          }
+          const assetsIgnore = readFileSync(".assetsignore", "utf8");
+          if (!assetsIgnore.includes("docs/") || !assetsIgnore.includes("*.md")) {
+            throw new Error("Internal Markdown documentation must be excluded from public static assets.");
           }
           console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, single-use device-bound links, consent documentation, and clinical audit trail.");
           NODE
