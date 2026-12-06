@@ -147,7 +147,7 @@
     clientContext = context;
     readEncrypted(context.clientId, "client").then(function (queued) {
       if (!queued) return;
-      if (typeof context.onRecover === "function") context.onRecover(queued.submission);
+      if (typeof context.onRecover === "function") context.onRecover(queued.submission, queued.timingByInstrument || {});
       clientContext = Object.assign({}, context, queued);
       flushClientQueue(clientContext);
     }).catch(function () {});
