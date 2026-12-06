@@ -53,6 +53,7 @@ jobs:
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
 
           if (!html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
+              !html.includes('Ruang opsional ini ditampilkan pada halaman persetujuan klien') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
