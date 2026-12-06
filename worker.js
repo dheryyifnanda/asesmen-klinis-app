@@ -35,6 +35,9 @@ export default {
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
     return new Response("Not Found", { status: 404, headers: securityHeaders() });
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(expireTelecounselingInvitations(env));
   }
 };
 
@@ -549,6 +552,30 @@ async function handleDeleteClient(request, url, env) {
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   try { await callClientAccessLock(clientId, env, { type: "revoke" }); }
   catch (_) { return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503); }
+  // Stop and revoke every RealtimeKit invitation before deleting the client's
+  // clinical data. A failed remote revocation aborts deletion so an active room
+  // cannot remain orphaned after its clinical record is removed.
+  try {
+    let inviteCursor;
+    do {
+      const invitePage = await env.ASESMEN_KV.list({ prefix: "telecounseling:invitation:", limit: 1000, cursor: inviteCursor });
+      for (const item of invitePage.keys || []) {
+        const inviteRaw = await env.ASESMEN_KV.get(item.name);
+        if (!inviteRaw) continue;
+        let invitation;
+        try { invitation = JSON.parse(inviteRaw); } catch (_) { continue; }
+        if (invitation.clientId !== clientId) continue;
+        if (invitation.status === "active" && invitation.meetingId) {
+          await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" });
+        }
+        if (invitation.id) await callClientAccessLock(invitation.id, env, { type: "otp_revoke" });
+        await env.ASESMEN_KV.delete(item.name);
+      }
+      inviteCursor = invitePage.list_complete ? undefined : invitePage.cursor;
+    } while (inviteCursor);
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klinis tidak dihapus; coba ulangi setelah koneksi RealtimeKit pulih." }, 502);
+  }
   const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
@@ -629,6 +656,98 @@ async function handleGetClientSession(request, url, env) {
   return jsonResponse({ ok: true, record });
 }
 
+function validateSessionSubmission(sessionKey, submission, requireComplete) {
+  const schemas = {
+    sesi1: {
+      "DERS-16": { length: 16, min: 1, max: 5 },
+      "LEC-5": { length: 17, min: 0, max: 5 },
+      "PCL-5": { length: 20, min: 0, max: 4 }
+    },
+    sesi2: {
+      "ACES": { length: 10, min: 0, max: 1 },
+      "POLA-ASUH": { length: 10, type: "dual", min: 0, max: 3 },
+      "BULLYING": { length: 5, min: 0, max: 3 },
+      "ECR-12": { length: 12, min: 1, max: 7 }
+    },
+    sesi3: {
+      "WHO-5": { length: 5, min: 0, max: 5 },
+      "PHQ-9": { length: 9, min: 0, max: 3 },
+      "GAD-7": { length: 7, min: 0, max: 3 },
+      "DASS-21": { length: 21, min: 0, max: 3 }
+    },
+    sesi4: {
+      "KONDISI-TERKINI-25": { length: 25, min: 0, max: 3 }
+    }
+  };
+  const expected = schemas[sessionKey];
+  if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
+      !submission.answers || typeof submission.answers !== "object" || Array.isArray(submission.answers)) {
+    return { ok: false, message: "Format jawaban sesi tidak valid." };
+  }
+  const answers = submission.answers;
+  for (const key of Object.keys(answers)) {
+    if (!Object.prototype.hasOwnProperty.call(expected, key)) {
+      return { ok: false, message: "Ada instrumen yang tidak sesuai dengan sesi aktif." };
+    }
+  }
+  for (const [instrumentId, schema] of Object.entries(expected)) {
+    const values = answers[instrumentId];
+    if (values === undefined) {
+      if (requireComplete) return { ok: false, message: "Jawaban " + instrumentId + " belum lengkap." };
+      continue;
+    }
+    if (!Array.isArray(values) || values.length !== schema.length) {
+      return { ok: false, message: "Struktur jawaban " + instrumentId + " tidak sesuai." };
+    }
+    if (schema.type === "dual") {
+      for (const pair of values) {
+        if (pair === null && !requireComplete) continue;
+        if (!pair || typeof pair !== "object" || Array.isArray(pair)) {
+          return { ok: false, message: "Jawaban Ibu dan Ayah pada " + instrumentId + " tidak valid." };
+        }
+        for (const role of ["ibu", "ayah"]) {
+          const value = pair[role];
+          if (value === null && !requireComplete) continue;
+          if (!Number.isInteger(value) || value < schema.min || value > schema.max) {
+            return { ok: false, message: "Rentang jawaban " + role + " pada " + instrumentId + " tidak valid." };
+          }
+        }
+      }
+    } else {
+      for (const value of values) {
+        if (value === null && !requireComplete) continue;
+        if (!Number.isInteger(value) || value < schema.min || value > schema.max) {
+          return { ok: false, message: "Ada nilai jawaban di luar rentang instrumen " + instrumentId + "." };
+        }
+      }
+    }
+  }
+  if (requireComplete) {
+    const missing = Object.keys(expected).filter(id => !Array.isArray(answers[id]) ||
+      (schemaHasDual(expected[id])
+        ? !answers[id].every(pair => pair && Number.isInteger(pair.ibu) && Number.isInteger(pair.ayah))
+        : !answers[id].every(Number.isInteger)));
+    if (missing.length) return { ok: false, message: "Sesi belum lengkap. Periksa kembali: " + missing.join(", ") + "." };
+  }
+  if (sessionKey === "sesi2" && requireComplete) {
+    const context = submission.bullyingContextAnswers;
+    if (!Array.isArray(context) || context.length !== 4 ||
+        context.some(value => typeof value !== "string" || value.length > 2000)) {
+      return { ok: false, message: "Data konteks skrining perundungan tidak valid." };
+    }
+  }
+  if (submission.bullyingContextAnswers !== undefined &&
+      (!Array.isArray(submission.bullyingContextAnswers) || submission.bullyingContextAnswers.length !== 4 ||
+       submission.bullyingContextAnswers.some(value => typeof value !== "string" || value.length > 2000))) {
+    return { ok: false, message: "Jawaban kontekstual perundungan tidak valid." };
+  }
+  return { ok: true };
+}
+
+function schemaHasDual(schema) {
+  return schema && schema.type === "dual";
+}
+
 async function handleSaveClientProgress(request, env, ctx) {
   const parsed = await readJson(request, 262144);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
@@ -637,6 +756,24 @@ async function handleSaveClientProgress(request, env, ctx) {
   const clientName = String(body.clientName || "").trim();
   const sessionKey = String(body.sessionKey || "").trim();
   const completed = body.completed === true;
+  if (completed) {
+    if (!body.submission || typeof body.submission !== "object" || Array.isArray(body.submission)) {
+      return jsonResponse({ ok: false, message: "Jawaban lengkap harus dikirim sebelum sesi dapat ditutup." }, 400);
+    }
+    let submissionSize = 0;
+    try { submissionSize = JSON.stringify(body.submission).length; } catch (_) {}
+    if (submissionSize > 240000) return jsonResponse({ ok: false, message: "Ukuran jawaban terlalu besar." }, 400);
+    const validation = validateSessionSubmission(sessionKey, body.submission, true);
+    if (!validation.ok) return jsonResponse({ ok: false, message: validation.message }, 400);
+  } else if (body.submission !== null && body.submission !== undefined) {
+    if (typeof body.submission !== "object" || Array.isArray(body.submission) ||
+        !body.submission.answers || typeof body.submission.answers !== "object" ||
+        Array.isArray(body.submission.answers) || JSON.stringify(body.submission).length > 240000) {
+      return jsonResponse({ ok: false, message: "Format draf jawaban tidak valid atau terlalu besar." }, 400);
+    }
+    const validation = validateSessionSubmission(sessionKey, body.submission, false);
+    if (!validation.ok) return jsonResponse({ ok: false, message: validation.message }, 400);
+  }
   if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) {
     return jsonResponse({ ok: false, message: "Data sesi tidak valid." }, 400);
   }
@@ -1152,6 +1289,41 @@ async function handleSaveAdultClinicalRecord(request, env) {
 }
 
 
+
+async function expireTelecounselingInvitations(env) {
+  const now = Date.now();
+  let cursor;
+  let ended = 0;
+  do {
+    const page = await env.ASESMEN_KV.list({ prefix: "telecounseling:invitation:", limit: 1000, cursor });
+    for (const item of page.keys || []) {
+      const raw = await env.ASESMEN_KV.get(item.name);
+      if (!raw) continue;
+      let invitation;
+      try { invitation = JSON.parse(raw); } catch (_) { continue; }
+      if (invitation.status !== "active" || !invitation.meetingId) continue;
+      const endsAt = Date.parse(invitation.endsAt);
+      if (!Number.isFinite(endsAt) || now < endsAt + 15 * 60 * 1000) continue;
+      try {
+        await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" });
+        if (invitation.id) await callClientAccessLock(invitation.id, env, { type: "otp_revoke" });
+        invitation.status = "ended";
+        invitation.endedAt = new Date(now).toISOString();
+        await env.ASESMEN_KV.put(item.name, JSON.stringify(invitation), { expirationTtl: 60 * 60 * 24 * 31 });
+        if (validClientId(invitation.clientId)) {
+          await appendClinicalAudit(env, invitation.clientId, { user: "sistem" }, "auto_end_telecounseling", ["telecounseling_session"]);
+        }
+        ended += 1;
+      } catch (_) {
+        // Leave the invitation active so the next cron run can retry safely.
+        console.error("RealtimeKit scheduled end failed for an invitation.");
+      }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return { ended };
+}
+
 // RealtimeKit integration. API credentials remain server-side; never return them to the browser.
 function realtimeKitConfig(env) {
   const accountId = String(env.CLOUDFLARE_ACCOUNT_ID || "").trim();
@@ -1400,7 +1572,7 @@ export class ClientAccessLock {
         }
         if (typeof body.claimId !== "string") return { ok: false, reason: "invalid" };
         otp.processingId = body.claimId;
-        otp.processingUntil = body.now + 60000;
+        otp.processingUntil = body.now + 180000;
         await txn.put("otp", otp);
         return { ok: true };
       }
