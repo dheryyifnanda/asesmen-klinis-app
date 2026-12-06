@@ -223,7 +223,18 @@
       color: #FFFFFF;
       text-align: center;
     }
-    #client-privacy-shield.is-visible { display: flex; }
+    #client-privacy-shield.is-visible { display: flex; cursor: pointer; }
+    /* Visible deterrent watermark; no client-identifying information is embedded. */
+    body.privacy-watermark-active::after {
+      content: "RAHASIA • DILARANG MEREKAM / MENYEBARKAN • DATA KLINIS";
+      position: fixed; inset: 0; z-index: 9998; pointer-events: none;
+      display: grid; place-items: center; overflow: hidden;
+      color: rgba(20, 43, 74, .12); font-size: clamp(15px, 2.2vw, 24px);
+      font-weight: 900; letter-spacing: .12em; text-align: center;
+      line-height: 5; transform: rotate(-24deg) scale(1.25);
+      background-image: repeating-linear-gradient(0deg, transparent 0 115px, rgba(20,43,74,.035) 116px 117px);
+    }
+    #client-privacy-shield { user-select: none; -webkit-user-select: none; }
     @media print {
       body.client-quiz-active #view-quiz,
       body.client-quiz-active #client-privacy-shield {
