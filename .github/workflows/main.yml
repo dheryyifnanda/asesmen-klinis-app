@@ -61,7 +61,11 @@ jobs:
               !app.includes('showView("lgbtq")') ||
               !app.includes('launchParams.get("module") === "affirmative"') ||
               !app.includes('showView("consent")') ||
-              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
+              !app.includes('state.affirmativeClientFlow') ||
+              !app.includes('signatureDataUrl: state.meta.consent.signatureDataUrl') ||
+              !worker.includes('clientConsent.signatureDataUrl') ||
+              !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
+              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-consent-v1') ||
               !html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
