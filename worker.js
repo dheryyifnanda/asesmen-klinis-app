@@ -1686,6 +1686,7 @@ async function claimAiGenerationSlot(actor, env) {
 }
 
 
+// Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis. Gunakan hanya hasil server_calculated yang tervalidasi pada payload.
 function calculateServerClinicalScores(sessionKey, answers) {
   const out = {};
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) return out;
@@ -1695,7 +1696,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
   };
   const sum = a => a.reduce((n, v) => n + v, 0);
   const save = (id, display, level, interpretationNote) => {
-    out[id] = { display, level, source: "server_calculated_from_stored_answers", interpretationNote };
+    out[id] = { display, level, source: "server_calculated", calculationMethod: "server_calculated_from_stored_answers", interpretationNote };
   };
   if (sessionKey === "sesi1") {
     const a = arr("DERS-16",16,1,5);
