@@ -104,6 +104,7 @@
       };
     } catch (_) {}
     if (active && active.clientId === clientId) active = null;
+    if (clientContext && clientContext.clientId === clientId) { clientContext = null; clearTimeout(clientTimer); }
     badge("Draf lokal klien telah dibersihkan", "info");
   }
   function syncClientSubmission(context) {
