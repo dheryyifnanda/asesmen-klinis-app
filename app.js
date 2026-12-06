@@ -165,6 +165,8 @@ const state = {
   currentIndex: 0,
   answers: {},
   timingByInstrument: {},
+  consentLog: null,
+  soapNote: {},
   bullyingContextAnswers: ["", "", "", ""],
   clinicianUnlocked: Boolean(getSavedCounselorToken()),
   lastComputed: null,
@@ -222,6 +224,8 @@ function applyServerRecordToState(record) {
   state.loadedSubmission = false;
   state.serverRecord = record;
   state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
+  state.consentLog = record.consentLog || state.consentLog;
+  state.soapNote = record.soapNote && typeof record.soapNote === "object" ? record.soapNote : state.soapNote;
   if (record.clinicalReview && window.ClinicalApaExtension) {
     state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
   }
@@ -378,7 +382,9 @@ async function pushClientProgressToServer(payload) {
         completed: Boolean(payload.completed),
         submission: payload.submission || null,
         clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload,
-        timingByInstrument: state.timingByInstrument
+        timingByInstrument: state.timingByInstrument,
+        consentLog: payload.consentLog || state.consentLog,
+        soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined)
       })
     });
     var data = await res.json().catch(function () { return null; });
@@ -2060,7 +2066,7 @@ function initApp() {
     });
   }
 
-  el("btn-begin-quiz").addEventListener("click", function () {
+  el("btn-begin-quiz").addEventListener("click", async function () {
     if (!el("consent-checkbox").checked || !signaturePadHasInk) {
       el("consent-error").textContent = !el("consent-checkbox").checked
         ? "Centang persetujuan dan bubuhkan tanda tangan sebelum melanjutkan."
@@ -2075,6 +2081,18 @@ function initApp() {
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
     };
+    state.consentLog = window.ClinicalGovernanceSuite
+      ? window.ClinicalGovernanceSuite.buildConsentRecord(state.meta.clientName, true)
+      : { accepted: true, version: "consent-2026-12-05-v1", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName };
+    var consentSaved = await pushClientProgressToServer({
+      clientName: state.meta.clientName, sessionKey: state.meta.activeSessionKey,
+      completed: false, consentLog: state.consentLog
+    });
+    if (!consentSaved) {
+      el("consent-error").textContent = "Persetujuan belum berhasil dicatat ke server. Periksa koneksi dan coba kembali.";
+      el("consent-error").classList.remove("hidden");
+      return;
+    }
     buildQuestionQueue();
     scheduleClientDraftSave();
     renderCurrentQuestion();
