@@ -225,6 +225,14 @@
           const validity=window.ResponseValidityModule?window.ResponseValidityModule.assessValidity({answersByInstrument:latestSubmission.answers||{},timingByInstrument:record.timingByInstrument||{},instrumentsMap:typeof INSTRUMENTS!=="undefined"?INSTRUMENTS:{},scores:longitudinalScores[activeSession]||{}}):null;
           const soap=governance.generateSoapDraft({scores:longitudinalScores[activeSession]||{},validity:validity,clinicalReview:record.clinicalReview||{},existingSoap:record.soapNote||{}});
           ["subjective","objective","assessment","plan"].forEach(field=>{const input=document.getElementById("soap-"+field);if(input)input.value=soap[field]||"";});
+          // Give the late-loaded clinical orchestrator one authenticated, scoped context.
+          window.dispatchEvent(new CustomEvent("clinical:client-selected", { detail: {
+            clientId: client.clientId, token: state.counselorToken, sessionKey: activeSession,
+            clientName: client.clientName || "", ageGender: state.meta.ageGender || "",
+            examiner: state.meta.examiner || "Konselor", anonymizedAt: record.anonymizedAt || "",
+            clinicalReview: record.clinicalReview || {}, soapNote: record.soapNote || {},
+            scores: longitudinalScores[activeSession] || {}, validity: validity || {}
+          }}));
           const consentSummary=document.getElementById("consent-log-summary");
           if(consentSummary) {
             const consent=record.consentLog;
