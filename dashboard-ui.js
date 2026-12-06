@@ -226,6 +226,8 @@
           ["subjective","objective","assessment","plan"].forEach(field=>{const input=document.getElementById("soap-"+field);if(input)input.value=soap[field]||"";});
           const status=document.getElementById("governance-action-status");
           const action=async(actionName,extra={})=>{const response=await fetch("/api/client-retention",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify(Object.assign({clientId:client.clientId,action:actionName},extra))});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.message||"Aksi tata kelola gagal.");return result;};
+          const ttlButton=document.getElementById("btn-save-link-ttl");
+          if(ttlButton)ttlButton.onclick=async()=>{const days=Number(document.getElementById("client-link-ttl-days")?.value||7);if(!Number.isInteger(days)||days<1||days>30){if(status)status.textContent="Masukkan TTL antara 1–30 hari.";return;}try{const result=await action("set_ttl",{daysValid:days});if(status)status.textContent="Masa berlaku tautan diperbarui hingga "+new Date(result.record.linkExpiresAt).toLocaleString("id-ID")+". Tautan yang sama tetap digunakan."; }catch(e){if(status)status.textContent=e.message;}};
           const save=document.getElementById("btn-save-soap");
           if(save)save.onclick=async()=>{try{const soapNote={};["subjective","objective","assessment","plan"].forEach(f=>soapNote[f]=document.getElementById("soap-"+f)?.value||"");await action("save_soap",{soapNote});if(status)status.textContent="SOAP tersimpan dan dicatat dalam audit."; }catch(e){if(status)status.textContent=e.message;}};
           const print=document.getElementById("btn-print-spkj-referral");
