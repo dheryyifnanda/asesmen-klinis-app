@@ -15,7 +15,6 @@ export default {
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
-    if (url.pathname === "/api/verify-pin" && request.method === "POST") return handleClinicalPinUnlock(request, env, ctx);
     const clinicalClientMatch = url.pathname.match(/^\/api\/clients\/([^/]+)$/);
     if (clinicalClientMatch && request.method === "GET") return handleClinicalClientDetail(request, env, decodeURIComponent(clinicalClientMatch[1]));
     const clinicalPhotoMatch = url.pathname.match(/^\/api\/clients\/([^/]+)\/photo$/);
@@ -504,49 +503,8 @@ async function handleClaimClientAccess(request, env) {
 // on top of the existing signed counselor session; it never replaces login.
 async function verifyClinicalUnlock(request, env) {
   const counselor = await authenticateCounselor(request, env);
-  if (!counselor) return { ok: false, status: 401, message: "Sesi login konselor tidak valid." };
-  const token = String(request.headers.get("X-Clinical-Unlock") || "");
-  if (!/^[A-Za-z0-9_-]{40,80}$/.test(token)) return { ok: false, status: 423, message: "Akses rekam klinis terkunci." };
-  const tokenHash = await sha256Hex(token);
-  const raw = await env.ASESMEN_KV.get("clinical-unlock:" + tokenHash);
-  if (!raw) return { ok: false, status: 423, message: "Sesi buka rekam klinis berakhir. Masukkan PIN kembali." };
-  let session;
-  try { session = JSON.parse(raw); } catch (_) { return { ok: false, status: 423, message: "Sesi buka rekam klinis tidak valid." }; }
-  if (!session || session.user !== counselor.user || Number(session.expiresAt) <= Date.now()) {
-    return { ok: false, status: 423, message: "Sesi buka rekam klinis kedaluwarsa." };
-  }
-  return { ok: true, counselor, expiresAt: session.expiresAt };
-}
-
-async function handleClinicalPinUnlock(request, env, ctx) {
-  const counselor = await authenticateCounselor(request, env);
-  if (!counselor) return jsonResponse({ ok: false, message: "Silakan login sebagai konselor sebelum membuka rekam klinis." }, 401);
-  if (!env.COUNSELOR_PIN) return jsonResponse({ ok: false, message: "Secret COUNSELOR_PIN belum dikonfigurasi." }, 503);
-  const parsed = await readJson(request, 2048);
-  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
-  const pin = String(parsed.body?.pin || "");
-  if (!/^\d{4,8}$/.test(pin)) return jsonResponse({ ok: false, message: "Format PIN harus 4–8 digit." }, 400);
-  let attempt;
-  try { attempt = await loginRateOperation(request, env, "login_rate_attempt"); }
-  catch (_) { return jsonResponse({ ok: false, message: "Pembatasan percobaan PIN tidak tersedia." }, 503); }
-  if (!attempt || !attempt.ok) return jsonResponse({ ok: false, message: "Terlalu banyak percobaan. Coba kembali setelah 15 menit." }, 429);
-  if (!safeEqual(pin, String(env.COUNSELOR_PIN))) {
-    return jsonResponse({ ok: false, message: "PIN tidak sesuai." }, 401);
-  }
-  try { await loginRateOperation(request, env, "login_rate_reset"); }
-  catch (_) { return jsonResponse({ ok: false, message: "PIN valid, tetapi status pembatasan belum dapat direset." }, 503); }
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-  const ttlSeconds = 30 * 60;
-  const expiresAt = Date.now() + ttlSeconds * 1000;
-  await env.ASESMEN_KV.put("clinical-unlock:" + await sha256Hex(token), JSON.stringify({
-    user: counselor.user, createdAt: new Date().toISOString(), expiresAt
-  }), { expirationTtl: ttlSeconds });
-  ctx.waitUntil(env.ASESMEN_KV.put("audit:clinical-unlock:" + Date.now() + ":" + crypto.randomUUID(), JSON.stringify({
-    event: "CLINICAL_RECORD_UNLOCKED", counselor: counselor.user, timestamp: new Date().toISOString(), expiresAt
-  }), { expirationTtl: 60 * 60 * 24 * 90 }));
-  return jsonResponse({ ok: true, unlockToken: token, expiresAt, ttlSeconds });
+  if (!counselor) return { ok: false, status: 401, message: "Sesi login konselor tidak valid atau kedaluwarsa." };
+  return { ok: true, counselor };
 }
 
 async function handleClinicalClientDetail(request, env, clientId) {
