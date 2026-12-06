@@ -208,3 +208,9 @@ body:not(.wallpaper-active):not(.counselor-dashboard-active) {
     background:#fff !important;background-image:none !important;
   }
 }
+
+/* Dedicated LGBTQ+ & HIV Awareness client privacy deterrents */
+body.client-affirmative-active, body.client-affirmative-active #view-consent, body.client-affirmative-active #view-lgbtq { -webkit-user-select:none !important; user-select:none !important; }
+body.client-affirmative-active input, body.client-affirmative-active textarea, body.client-affirmative-active canvas { -webkit-user-select:text !important; user-select:text !important; }
+body.client-affirmative-active #view-consent, body.client-affirmative-active #view-lgbtq { -webkit-touch-callout:none; }
+@media print { body.client-affirmative-active #view-consent, body.client-affirmative-active #view-lgbtq { display:none !important; } }
