@@ -73,6 +73,21 @@
   function clearQueue(clientId, kind) {
     try { localStorage.removeItem(queueKey(clientId, kind)); } catch (_) {}
   }
+  function clearClientSubmissionQueue(clientId) {
+    if (!clientId) return;
+    clearQueue(clientId, "client");
+    try {
+      var request = global.indexedDB.open("asesmen-clinical-secure", 1);
+      request.onsuccess = function () {
+        var db = request.result;
+        if (db.objectStoreNames.contains("keys")) {
+          var tx = db.transaction("keys", "readwrite");
+          tx.objectStore("keys").delete(encryptionKeyId(clientId, "client"));
+          tx.oncomplete = function () { db.close(); };
+        } else db.close();
+      };
+    } catch (_) {}
+  }
   function clearDeviceDraft(clientId) {
     if (!clientId) return;
     clearQueue(clientId); clearQueue(clientId, "client");
@@ -313,6 +328,7 @@
   global.addEventListener("clinical:client-deleted", function (event) { clearDeviceDraft(event.detail && event.detail.clientId); });
   global.ClinicalHubBootstrap = {
     activate: activate, activateClient: activateClient, queueClientSubmission: queueClientSubmission,
+    clearClientSubmissionQueue: clearClientSubmissionQueue,
     scheduleSave: schedule, flushSyncQueue: flush, flushClientQueue: flushClientQueue,
     setSyncBadge: badge, printHtml: printHtml
   };
