@@ -721,6 +721,8 @@ async function handleListSubmittedClients(request, env) {
         clients.push({
           clientId: record.clientId || item.name.slice(7),
           clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
+          age: String((((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
+          gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),
           completedSessions: completedSessions.filter(key => sessions.includes(key)),
           sessions,
           latestSession: (completedSessions.filter(key => sessions.includes(key)).slice(-1)[0] || sessions[sessions.length-1]),
