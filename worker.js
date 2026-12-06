@@ -499,8 +499,7 @@ async function handleClaimClientAccess(request, env) {
 }
 
 
-// Counselor-only clinical workspace. The short-lived unlock token is layered
-// on top of the existing signed counselor session; it never replaces login.
+// Counselor-only clinical workspace; every request requires a valid signed counselor session.
 async function verifyClinicalUnlock(request, env) {
   const counselor = await authenticateCounselor(request, env);
   if (!counselor) return { ok: false, status: 401, message: "Sesi login konselor tidak valid atau kedaluwarsa." };
