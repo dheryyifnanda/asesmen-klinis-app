@@ -160,7 +160,10 @@
       clearTimeout(clientTimer);
       clientContext = target;
       clientTimer = setTimeout(function () { flushClientQueue(target); }, 600);
-    }).catch(function () {});
+    }).catch(function () {
+      // If secure local storage is unavailable, retain the existing online save path.
+      if (global.navigator.onLine) syncClientSubmission(target).catch(function () {});
+    });
   }
   function activateClient(context) {
     if (!context || !context.clientId || !context.shareToken || !context.deviceId) return;
