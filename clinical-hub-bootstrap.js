@@ -215,7 +215,7 @@
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok || !data.ok) throw new Error(data.message || "Sinkronisasi ditolak server.");
-        return true;
+        return data.updatedAt || true;
       });
     });
   }
@@ -230,7 +230,10 @@
       return sync(queued, target).then(function (ok) {
         if (ok) {
           clearQueueIfCurrent(target.clientId, undefined, queuedRevision);
-          if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
+          if (active && active.clientId === target.clientId) {
+            if (typeof ok === "string") active.updatedAt = ok;
+            badge("Tersimpan di Cloud", "ok");
+          }
         }
         return ok;
       });
@@ -252,7 +255,10 @@
         sync(payload, target).then(function (ok) {
           if (ok) {
             clearQueueIfCurrent(target.clientId, undefined, revision);
-            if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
+            if (active && active.clientId === target.clientId) {
+              if (typeof ok === "string") active.updatedAt = ok;
+              badge("Tersimpan di Cloud", "ok");
+            }
           }
         }).catch(function () {
           if (active && active.clientId === target.clientId) badge("Menunggu sinyal — draf terenkripsi lokal", "warn");
