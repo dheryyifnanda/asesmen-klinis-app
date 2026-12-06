@@ -69,6 +69,23 @@
   function clearQueue(clientId) {
     try { localStorage.removeItem(QUEUE_PREFIX + clientId); } catch (_) {}
   }
+  function clearDeviceDraft(clientId) {
+    if (!clientId) return;
+    clearQueue(clientId);
+    try {
+      var request = global.indexedDB.open("asesmen-clinical-secure", 1);
+      request.onsuccess = function () {
+        var db = request.result;
+        if (db.objectStoreNames.contains("keys")) {
+          var tx = db.transaction("keys", "readwrite");
+          tx.objectStore("keys").delete(clientId);
+          tx.oncomplete = function () { db.close(); };
+        } else db.close();
+      };
+    } catch (_) {}
+    if (active && active.clientId === clientId) active = null;
+    badge("Draf lokal klien telah dibersihkan", "info");
+  }
   function snapshot() {
     var api = global.ClinicalApaExtension;
     var review = api && typeof api.readReviewFromUI === "function" ? api.readReviewFromUI() : null;
@@ -227,6 +244,7 @@
   global.addEventListener("online", flush);
   global.addEventListener("offline", function () { if (active) badge("Offline — draf terenkripsi tersimpan lokal", "warn"); });
   global.addEventListener("clinical:client-selected", function (event) { activate(event.detail || {}); });
+  global.addEventListener("clinical:client-deleted", function (event) { clearDeviceDraft(event.detail && event.detail.clientId); });
   global.ClinicalHubBootstrap = {
     activate: activate, scheduleSave: schedule, flushSyncQueue: flush,
     setSyncBadge: badge, printHtml: printHtml
