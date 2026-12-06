@@ -123,6 +123,7 @@ jobs:
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           if (!dashboardUi.includes('selected==="adult-record"') ||
               !dashboardUi.includes("window.openAdultClinicalRecord()") ||
+              !dashboardUi.includes('adultRecord.classList.remove("hidden")') ||
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
