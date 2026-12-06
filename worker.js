@@ -753,7 +753,7 @@ async function handleDeleteClient(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klinis tidak dihapus; coba ulangi setelah koneksi RealtimeKit pulih." }, 502);
   }
-  const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
+  const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
