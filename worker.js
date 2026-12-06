@@ -675,8 +675,19 @@ async function handleClientRetention(request, env) {
       if(typeof soap[field]!=="string"||soap[field].length>12000) return jsonResponse({ok:false,message:"Isi SOAP tidak valid."},400);
       clean[field]=soap[field];
     }
-    record.soapNote=Object.assign(clean,{updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120)});
+    const packetKey="clinical-packet:"+clientId;
+    let existingPacket={};
+    try { existingPacket=JSON.parse(await env.ASESMEN_KV.get(packetKey)||"{}"); } catch (_) {}
+    const updatedAt=new Date().toISOString();
+    const updatedBy=String(actor.user||"konselor").slice(0,120);
+    const packet={
+      clinicalReview: existingPacket.clinicalReview || record.clinicalReview || {},
+      soapNote: Object.assign(clean,{updatedAt:updatedAt,updatedBy:updatedBy}),
+      updatedAt:updatedAt,updatedBy:updatedBy
+    };
+    await env.ASESMEN_KV.put(packetKey,JSON.stringify(packet));
     await appendClinicalAudit(env,clientId,actor,"save_soap_note",["soapNote"]);
+    return jsonResponse({ok:true,updatedAt:updatedAt,record:{clientId:record.clientId,soapNote:packet.soapNote}});
   } else return jsonResponse({ok:false,message:"Aksi retensi tidak dikenal."},400);
   record.updatedAt=new Date().toISOString();
   await env.ASESMEN_KV.put(key,JSON.stringify(record));
