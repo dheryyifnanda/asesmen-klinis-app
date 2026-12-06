@@ -713,6 +713,7 @@ async function handleGetClientSession(request, url, env) {
     const safeRecord = Object.assign({}, record);
     delete safeRecord.submissions;
     delete safeRecord.clinicalReview;
+    if (safeRecord.lgbtqAffirmative) { safeRecord.lgbtqAffirmative = Object.assign({}, safeRecord.lgbtqAffirmative); delete safeRecord.lgbtqAffirmative.clinicianAffirmativeNotes; }
     return jsonResponse({ ok: true, record: safeRecord });
   }
 
@@ -944,6 +945,65 @@ async function handleSaveClientProgress(request, env, ctx) {
     consentHistory.unshift({ acceptedAt: record.consentLog.acceptedAt, version: record.consentLog.version, sessionKey });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
   }
+  // Affirmative counseling data is optional and accepted only with its own explicit consent.
+  // Store a strict allow-list; never write sensitive free text to audit logs.
+  if (body.lgbtqAffirmative !== undefined) {
+    const incoming = body.lgbtqAffirmative;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+      return jsonResponse({ ok: false, message: "Format data konseling afirmatif tidak valid." }, 400);
+    }
+    if (incoming.enabled !== true) {
+      delete record.lgbtqAffirmative;
+      await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "withdraw_lgbtq_affirmative", ["lgbtqAffirmative"]);
+    } else {
+      if (incoming.consentConfirmed !== true) {
+        return jsonResponse({ ok: false, message: "Persetujuan terpisah diperlukan untuk menyimpan ruang konseling afirmatif." }, 400);
+      }
+      const textLimits = {
+        attractionOnset: 3000, firstIntimacyContext: 3000, comfortFactors: 3000,
+        identityStigmaExperiences: 3000, identityCopingStrategies: 3000,
+        hivStiEmotionalResponse: 3000, treatmentBarriersAndSupport: 3000,
+        healthStigmaExperiences: 3000, healthCopingStrategies: 3000
+      };
+      const allowedDiscuss = Object.keys(textLimits);
+      const clean = { enabled: true, consentConfirmed: true };
+      for (const [field, limit] of Object.entries(textLimits)) {
+        const value = incoming[field] == null ? "" : incoming[field];
+        if (typeof value !== "string" || value.length > limit) {
+          return jsonResponse({ ok: false, message: "Isian konseling afirmatif terlalu panjang atau tidak valid." }, 400);
+        }
+        clean[field] = value;
+      }
+      const statusEnums = {
+        hivStiExposureStatus: ["belum_diisi","negatif","reaktif_hiv","riwayat_ims","reaktif_hiv_dan_ims","proses_tes","bahas_di_sesi"],
+        treatmentAdherenceStatus: ["tidak_relevan","patuh_rutin","kadang_terlewat","berhenti_sementara","belum_mulai","bahas_di_sesi"]
+      };
+      for (const [field, values] of Object.entries(statusEnums)) {
+        const value = incoming[field] || (field === "hivStiExposureStatus" ? "belum_diisi" : "tidak_relevan");
+        if (!values.includes(value)) return jsonResponse({ ok: false, message: "Pilihan status konseling afirmatif tidak valid." }, 400);
+        clean[field] = value;
+      }
+      if (incoming.discussLater !== undefined && (!Array.isArray(incoming.discussLater) ||
+          incoming.discussLater.length > allowedDiscuss.length ||
+          incoming.discussLater.some((field) => !allowedDiscuss.includes(field)))) {
+        return jsonResponse({ ok: false, message: "Pilihan pembahasan saat sesi tidak valid." }, 400);
+      }
+      clean.discussLater = Array.isArray(incoming.discussLater) ? [...new Set(incoming.discussLater)] : [];
+      // Clinician-authored notes can only be changed through counselor authentication.
+      const priorNotes = record.lgbtqAffirmative && record.lgbtqAffirmative.clinicianAffirmativeNotes || "";
+      if (accessRole === "counselor" && incoming.clinicianAffirmativeNotes !== undefined) {
+        if (typeof incoming.clinicianAffirmativeNotes !== "string" || incoming.clinicianAffirmativeNotes.length > 3000) {
+          return jsonResponse({ ok: false, message: "Catatan konselor terlalu panjang atau tidak valid." }, 400);
+        }
+        clean.clinicianAffirmativeNotes = incoming.clinicianAffirmativeNotes;
+      } else {
+        clean.clinicianAffirmativeNotes = priorNotes;
+      }
+      clean.updatedAt = new Date().toISOString();
+      record.lgbtqAffirmative = clean;
+      await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "save_lgbtq_affirmative", ["lgbtqAffirmative"]);
+    }
+  }
   if (accessRole === "counselor" && body.soapNote && typeof body.soapNote === "object" && !Array.isArray(body.soapNote)) {
     const cleanSoap = {};
     for (const field of ["subjective","objective","assessment","plan"]) {
@@ -1037,6 +1097,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     const safeRecord = Object.assign({}, record);
     delete safeRecord.submissions;
     delete safeRecord.soapNote;
+    if (safeRecord.lgbtqAffirmative) { safeRecord.lgbtqAffirmative = Object.assign({}, safeRecord.lgbtqAffirmative); delete safeRecord.lgbtqAffirmative.clinicianAffirmativeNotes; }
     return jsonResponse({ ok: true, record: safeRecord });
   }
   return jsonResponse({ ok: true, record });
