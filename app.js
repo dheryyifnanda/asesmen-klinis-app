@@ -411,11 +411,18 @@ async function pushClientProgressToServer(payload) {
         timingByInstrument: state.timingByInstrument,
         consentLog: payload.consentLog || state.consentLog,
         soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined),
-        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : (state.lgbtqAffirmative && state.lgbtqAffirmative.enabled ? state.lgbtqAffirmative : undefined),
+        // Optional sensitive modules are sent only by their own explicit save action.
+        // Do not let stale/legacy LGBTQ data block identity or standard-session saves.
+        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
         lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
       })
     });
     var data = await res.json().catch(function () { return null; });
+    if (!res.ok || !data || !data.ok || !data.record) {
+      state.lastClientSaveError = (data && data.message) || ("Server menolak penyimpanan (HTTP " + res.status + ").");
+      return null;
+    }
+    state.lastClientSaveError = "";
     if (res.ok && data && data.ok && data.record) {
       if (payload.completed && window.ClinicalHubBootstrap &&
           typeof window.ClinicalHubBootstrap.clearClientSubmissionQueue === "function") {
@@ -426,7 +433,10 @@ async function pushClientProgressToServer(payload) {
       return data.record;
     }
     return null;
-  } catch (e) { return null; }
+  } catch (e) {
+    state.lastClientSaveError = e && e.message ? e.message : "Koneksi server gagal saat menyimpan.";
+    return null;
+  }
 }
 
 async function ensureClientShareToken() {
@@ -987,7 +997,7 @@ async function handleSelectSession(sessionKey) {
     completed: false
   });
   if (!savedRecord) {
-    el("portal-error").textContent = "Gagal memverifikasi akses atau menyimpan identitas. Silakan muat ulang tautan atau hubungi konselor.";
+    el("portal-error").textContent = "Identitas belum tersimpan: " + (state.lastClientSaveError || "akses server belum dapat diverifikasi") + ". Periksa tautan dari konselor dan coba kembali.";
     el("portal-error").classList.remove("hidden");
     return;
   }
