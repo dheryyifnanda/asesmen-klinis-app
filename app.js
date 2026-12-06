@@ -797,6 +797,8 @@ function showView(viewName) {
       node.classList.toggle("hidden", v !== viewName);
     }
   });
+  // Remove the first-paint guard only after the intended view has been selected.
+  document.documentElement.classList.add("app-view-ready");
   updateWallpaperBackground();
   updateCounselorHeader();
 
