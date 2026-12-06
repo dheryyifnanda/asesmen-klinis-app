@@ -115,6 +115,37 @@
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
       }
+      /* Five-icon clinical navigation: icon-only, glassmorphism 72%, label appears on activation. */
+      #counselor-bottom-nav.dashboard-section-nav {
+        width:min(390px,calc(100vw - 32px)) !important; min-height:70px !important;
+        padding:6px !important; gap:4px !important; border-radius:999px !important;
+        background:rgba(255,255,255,.72) !important; border:1px solid rgba(255,255,255,.68) !important;
+        box-shadow:0 14px 32px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.78) !important;
+        -webkit-backdrop-filter:blur(15px) saturate(145%) !important; backdrop-filter:blur(15px) saturate(145%) !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab {
+        height:54px !important; min-height:54px !important; border-radius:999px !important;
+        color:#475569 !important; background:transparent !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon {
+        display:grid !important; width:28px !important; height:28px !important; place-items:center !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon svg {
+        display:block !important; width:24px !important; height:24px !important; overflow:visible;
+      }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
+        color:#fff !important; background:linear-gradient(135deg,#6495ED 0%,#8B5CF6 65%,#8f14b8 100%) !important;
+        box-shadow:0 6px 16px rgba(139,92,246,.32) !important; transform:translateY(-1px) !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab > span:last-child { display:none !important; }
+      .dashboard-nav-label-popup {
+        position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:10000;
+        transform:translateX(-50%); padding:6px 14px; border-radius:999px;
+        color:#fff; background:linear-gradient(135deg,#8B5CF6 0%,#8f14b8 100%);
+        border:1px solid rgba(255,255,255,.35); box-shadow:0 10px 24px rgba(143,20,184,.28);
+        font:700 12px/1.2 ui-sans-serif,system-ui,sans-serif; white-space:nowrap; pointer-events:none;
+      }
+      .dashboard-nav-label-popup[hidden] { display:none !important; }
       @media(prefers-reduced-motion:reduce) { .dashboard-section-panel.is-active, .dashboard-section-tab, #clients-results-list button { animation:none; transition:none; } }
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
@@ -196,16 +227,25 @@
     }
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
-    nav.setAttribute("aria-label","Bagian dashboard konselor");
+    nav.id = "counselor-bottom-nav";
+    nav.setAttribute("aria-label","Navigasi utama aplikasi");
+    const navPopup=document.createElement("div");
+    navPopup.className="dashboard-nav-label-popup";
+    navPopup.id="dashboard-nav-label-popup";
+    navPopup.setAttribute("role","status");
+    navPopup.setAttribute("aria-live","polite");
+    navPopup.hidden=true;
+    document.body.appendChild(navPopup);
+    let navPopupTimer=null;
 
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
-      {id:"overview",label:"Ringkasan",icon:"▦",nodes:[aiPanel,reportHeader,alerts,validity,governancePanel,scores,recommendations]},
-      {id:"psych-tests",label:"Alat Test Psikologi",icon:"♙",nodes:[sessionTools]},
-      {id:"affirmative",label:"LGBTQ+ dan HIV Awareness",icon:"♡",nodes:[affirmativeTools]},
-      {id:"documentation",label:"Hasil Asesmen",icon:"▤",nodes:[]},
-      {id:"adult-record",label:"Rekam Klinis",icon:"＋",nodes:[adultRecord]}
+      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[aiPanel,reportHeader,alerts,validity,governancePanel,scores,recommendations]},
+      {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 4.5V3.8A1.8 1.8 0 0 1 10.8 2h2.4A1.8 1.8 0 0 1 15 3.8v.7"/><path d="M12 8v8M7.5 9.5c0 2.1 1.9 3.7 4.5 3.7s4.5-1.6 4.5-3.7M9.5 18h5"/></svg>',nodes:[sessionTools]},
+      {id:"affirmative",label:"LGBTQ+ dan HIV Aids",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.8 4 9.7A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 8 1.9c0 6.1-8 10.8-8 10.8Z"/><path d="M8.1 5.2 10 3.5l2 2 2-2 2 1.7"/><path d="m8.2 12.4 3.8 6.2 3.8-6.2"/></svg>',nodes:[affirmativeTools]},
+      {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[]},
+      {id:"adult-record",label:"Rekam Klinis",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]}
     ];
     sections.forEach((section,index) => {
       const button=document.createElement("button");
@@ -214,7 +254,7 @@
       button.setAttribute("aria-controls","dashboard-section-"+section.id);
       button.setAttribute("aria-selected",index===0?"true":"false");
       button.setAttribute("aria-label",section.label); button.title=section.label;
-      button.innerHTML='<span aria-hidden="true">'+section.icon+'</span><span>'+section.label+'</span>';
+      button.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true">'+section.icon+'</span>';
       nav.appendChild(button);
 
       const page=document.createElement("section");
@@ -563,6 +603,18 @@
     nav.addEventListener("click",event=>{
       const button=event.target.closest("[data-section]");if(!button)return;
       const selected=button.dataset.section;
+      const sectionMeta=sections.find(item=>item.id===selected);
+      if(sectionMeta && navPopup) {
+        navPopup.textContent=sectionMeta.label;
+        navPopup.hidden=false;
+        const navRect=nav.getBoundingClientRect();
+        const buttonRect=button.getBoundingClientRect();
+        navPopup.style.left=(buttonRect.left+buttonRect.width/2)+"px";
+        navPopup.style.transform="translateX(-50%)";
+        navPopup.style.bottom=(window.innerHeight-navRect.top+10)+"px";
+        window.clearTimeout(navPopupTimer);
+        navPopupTimer=window.setTimeout(()=>{navPopup.hidden=true;},1500);
+      }
       nav.querySelectorAll("[data-section]").forEach(tab=>{
         tab.setAttribute("aria-selected",tab===button?"true":"false");
         tab.classList.remove("is-pop");
