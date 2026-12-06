@@ -366,6 +366,9 @@ jobs:
           if (!assetsIgnore.includes("docs/") || !assetsIgnore.includes("*.md")) {
             throw new Error("Internal Markdown documentation must be excluded from public static assets.");
           }
+          if (!assetsIgnore.includes("package.json") || !assetsIgnore.includes("package-lock.json")) {
+            throw new Error("Temporary Wrangler npm installation manifests must be excluded from public static assets.");
+          }
           console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, single-use device-bound links, consent documentation, and clinical audit trail.");
           NODE
 
