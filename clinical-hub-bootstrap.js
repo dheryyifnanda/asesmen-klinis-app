@@ -1,0 +1,212 @@
+// clinical-hub-bootstrap.js
+// Clinical autosave orchestration, encrypted offline retry queue, and selective packet printing.
+(function (global) {
+  "use strict";
+  var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
+  var KEY_PREFIX = "asesmen_clinical_key_v2_";
+  var timer = null, active = null, latestPayload = null, inFlight = false;
+
+  function el(id) { return document.getElementById(id); }
+  function badge(text, tone) {
+    var node = el("clinical-sync-badge");
+    if (!node) return;
+    node.textContent = text;
+    node.style.background = tone === "ok" ? "#DCFCE7" : tone === "warn" ? "#FEF3C7" : "#E0E7FF";
+    node.style.color = tone === "ok" ? "#166534" : tone === "warn" ? "#92400E" : "#1E3A8A";
+    node.setAttribute("role", "status");
+    node.setAttribute("aria-live", "polite");
+  }
+  function bytesToB64(bytes) {
+    var binary = ""; new Uint8Array(bytes).forEach(function (b) { binary += String.fromCharCode(b); });
+    return btoa(binary);
+  }
+  function b64ToBytes(value) {
+    var binary = atob(value), out = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+    return out;
+  }
+  function getKey(clientId) {
+    if (!global.crypto || !global.crypto.subtle) return Promise.reject(new Error("Enkripsi lokal tidak tersedia."));
+    var keyName = KEY_PREFIX + clientId, stored = "";
+    try { stored = sessionStorage.getItem(keyName) || ""; } catch (_) {}
+    if (stored) return global.crypto.subtle.importKey("raw", b64ToBytes(stored), "AES-GCM", false, ["encrypt", "decrypt"]);
+    return global.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]).then(function (key) {
+      return global.crypto.subtle.exportKey("raw", key).then(function (raw) {
+        try { sessionStorage.setItem(keyName, bytesToB64(raw)); } catch (_) { throw new Error("Penyimpanan kunci sesi tidak tersedia."); }
+        return global.crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+      });
+    });
+  }
+  function storeEncrypted(clientId, payload) {
+    return getKey(clientId).then(function (key) {
+      var iv = global.crypto.getRandomValues(new Uint8Array(12));
+      return global.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(payload))).then(function (cipher) {
+        localStorage.setItem(QUEUE_PREFIX + clientId, JSON.stringify({ v: 2, iv: bytesToB64(iv), data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
+      });
+    });
+  }
+  function readEncrypted(clientId) {
+    var raw = localStorage.getItem(QUEUE_PREFIX + clientId);
+    if (!raw) return Promise.resolve(null);
+    var packet = JSON.parse(raw);
+    if (!packet || packet.v !== 2 || !packet.iv || !packet.data) throw new Error("Format antrean lokal tidak dikenal.");
+    return getKey(clientId).then(function (key) {
+      return global.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(packet.iv) }, key, b64ToBytes(packet.data));
+    }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+  }
+  function clearQueue(clientId) {
+    try { localStorage.removeItem(QUEUE_PREFIX + clientId); } catch (_) {}
+  }
+  function snapshot() {
+    var api = global.ClinicalApaExtension;
+    var review = api && typeof api.readReviewFromUI === "function" ? api.readReviewFromUI() : null;
+    var soap = {};
+    ["subjective", "objective", "assessment", "plan"].forEach(function (field) {
+      var node = el("soap-" + field); soap[field] = node ? node.value : "";
+    });
+    return { clinicalReview: review, soapNote: soap, updatedAt: new Date().toISOString() };
+  }
+  function sync(payload) {
+    if (!active || !active.clientId || !active.token || !active.sessionKey) return Promise.resolve(false);
+    return fetch("/api/client-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + active.token },
+      body: JSON.stringify({
+        clientId: active.clientId, sessionKey: active.sessionKey, completed: false, submission: null,
+        clinicalReview: payload.clinicalReview, soapNote: payload.soapNote
+      })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok || !data.ok) throw new Error(data.message || "Sinkronisasi ditolak server.");
+        return true;
+      });
+    });
+  }
+  function flush() {
+    if (!active || !active.clientId || !global.navigator.onLine || inFlight) return;
+    inFlight = true;
+    readEncrypted(active.clientId).then(function (queued) {
+      if (!queued) return false;
+      badge("Menyinkronkan draf terenkripsi…", "info");
+      return sync(queued).then(function (ok) {
+        if (ok) {
+          clearQueue(active.clientId);
+          badge("Tersimpan di Cloud", "ok");
+        }
+        return ok;
+      });
+    }).catch(function () { badge("Menunggu sinyal — draf terenkripsi lokal", "warn"); })
+      .finally(function () { inFlight = false; });
+  }
+  function schedule() {
+    if (!active || !active.clientId) return;
+    latestPayload = snapshot();
+    storeEncrypted(active.clientId, latestPayload).then(function () {
+      badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!global.navigator.onLine) return;
+        sync(latestPayload).then(function (ok) {
+          if (ok) { clearQueue(active.clientId); badge("Tersimpan di Cloud", "ok"); }
+        }).catch(function () { badge("Menunggu sinyal — draf terenkripsi lokal", "warn"); });
+      }, 600);
+    }).catch(function () { badge("Penyimpanan lokal aman tidak tersedia", "warn"); });
+  }
+  function bindFields() {
+    var ids = [
+      "risk-suicidal-ideation", "risk-intent-plan", "risk-protective-factor", "clinician-safety-plan",
+      "ref-spkj-somatic", "ref-spkj-psychotic-dissoc", "ref-spkj-pharmacotherapy", "clinician-spkj-notes",
+      "cc-predisposing", "cc-precipitating", "cc-maintaining", "cc-protective",
+      "soap-subjective", "soap-objective", "soap-assessment", "soap-plan"
+    ];
+    ids.forEach(function (id) {
+      var node = el(id); if (!node || node.dataset.clinicalAutosaveBound === "true") return;
+      node.dataset.clinicalAutosaveBound = "true";
+      node.addEventListener(node.type === "checkbox" ? "change" : "input", schedule, { passive: true });
+      node.addEventListener("change", schedule, { passive: true });
+    });
+  }
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function footer() {
+    var stamp = new Date().toLocaleString("id-ID");
+    var anonymized = active && active.anonymizedAt ? "Ya (" + new Date(active.anonymizedAt).toLocaleDateString("id-ID") + ")" : "Tidak / belum tercatat";
+    return '<footer style="margin-top:22px;padding-top:8px;border-top:1px solid #94A3B8;font:9pt Arial;color:#475569">Pembaruan/ekspor: ' +
+      esc(stamp) + ' • Pemeriksa: ' + esc(active && active.examiner || "Konselor") +
+      ' • Status anonimisasi: ' + esc(anonymized) + '</footer>';
+  }
+  function printHtml(title, body) {
+    var win = global.open("", "_blank", "width=900,height=1000");
+    if (!win) { badge("Izinkan pop-up untuk mencetak dokumen", "warn"); return; }
+    win.document.open();
+    win.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>' + esc(title) +
+      '</title><style>@page{size:A4;margin:14mm}body{font:10pt/1.5 Arial,sans-serif;color:#0f172a;margin:0}h1,h2,h3{color:#18384a}pre{white-space:pre-wrap}table{width:100%;border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:5px;text-align:left}</style></head><body>' +
+      body + footer() + '<script>window.onload=function(){setTimeout(function(){window.print();},250)};<\/script></body></html>');
+    win.document.close();
+  }
+  function installPacketActions() {
+    var header = el("report-client-title");
+    var host = header && header.closest(".glass-panel");
+    if (!host || el("btn-clinical-packet")) return;
+    var actions = host.querySelector(".flex.flex-wrap.gap-2") || host;
+    var button = document.createElement("button");
+    button.id = "btn-clinical-packet"; button.type = "button";
+    button.className = "glass-pill-btn px-3.5 py-2 rounded-xl text-xs font-semibold";
+    button.textContent = "Paket Cetak Klinis";
+    button.addEventListener("click", function () {
+      var choice = global.prompt("Pilih paket: 1 = Laporan Asesmen APA lengkap, 2 = Ringkasan Rujukan Sp.KJ, 3 = Catatan SOAP");
+      if (!choice) return;
+      var review = global.ClinicalApaExtension ? global.ClinicalApaExtension.readReviewFromUI() : {};
+      var soap = snapshot().soapNote;
+      if (choice === "2" && global.ClinicalGovernanceSuite) {
+        var referral = global.ClinicalGovernanceSuite.buildSpkjReferralLetterHtml({
+          meta: { clientId: active && active.clientId, clientName: active && active.clientName, ageGender: active && active.ageGender },
+          scores: active && active.scores || {}, clinicalReview: review, validity: active && active.validity || {}
+        });
+        printHtml("Ringkasan Rujukan Dokter Sp.KJ", referral); return;
+      }
+      if (choice === "3") {
+        var soapHtml = '<h1>Catatan Kemajuan SOAP</h1><h3>S — Subjective</h3><p>' + esc(soap.subjective) +
+          '</p><h3>O — Objective</h3><p>' + esc(soap.objective) + '</p><h3>A — Assessment</h3><p>' +
+          esc(soap.assessment) + '</p><h3>P — Plan</h3><p>' + esc(soap.plan) + '</p>';
+        printHtml("Catatan Kemajuan SOAP", soapHtml); return;
+      }
+      if (choice !== "1") return;
+      var report = el("dashboard-summary-view");
+      var reportText = report ? esc(report.innerText || report.textContent || "").replace(/\n/g, "<br>") : "Laporan belum tersedia.";
+      var reviewHtml = '<h2>Safety Plan &amp; Evaluasi Risiko</h2><pre>' + esc(JSON.stringify(review, null, 2)) +
+        '</pre><h2>Case Conceptualization</h2><pre>' + esc([review.predisposing, review.precipitating, review.maintaining, review.protectiveCrossVal].filter(Boolean).join("\n")) +
+        '</pre><h2>Laporan Asesmen, Validitas Respons &amp; Tren</h2><div>' + reportText + '</div>';
+      printHtml("Laporan Asesmen APA Lengkap", '<h1>Laporan Asesmen Klinis</h1>' + reviewHtml);
+    });
+    actions.appendChild(button);
+  }
+  function activate(context) {
+    if (!context || !context.clientId || !context.token) return;
+    active = context;
+    bindFields(); installPacketActions();
+    badge("Siap Sinkronisasi", "info");
+    readEncrypted(active.clientId).then(function (queued) {
+      if (queued) {
+        latestPayload = queued;
+        if (global.ClinicalApaExtension && queued.clinicalReview) global.ClinicalApaExtension.applyReviewToUI(queued.clinicalReview);
+        Object.keys(queued.soapNote || {}).forEach(function (field) {
+          var node = el("soap-" + field); if (node) node.value = queued.soapNote[field];
+        });
+        badge("Draf lokal dipulihkan — menunggu sinkronisasi", "warn");
+        flush();
+      }
+    }).catch(function () { badge("Antrean lokal tidak dapat dibuka pada sesi ini", "warn"); });
+  }
+  global.addEventListener("online", flush);
+  global.addEventListener("offline", function () { if (active) badge("Offline — draf terenkripsi tersimpan lokal", "warn"); });
+  global.addEventListener("clinical:client-selected", function (event) { activate(event.detail || {}); });
+  global.ClinicalHubBootstrap = {
+    activate: activate, scheduleSave: schedule, flushSyncQueue: flush,
+    setSyncBadge: badge, printHtml: printHtml
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindFields, { once: true });
+  else bindFields();
+})(window);
