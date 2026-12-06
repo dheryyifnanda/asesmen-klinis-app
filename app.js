@@ -1700,7 +1700,13 @@ const CLINICAL_FIELD_MAP = {
   guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
   consentNotes: "clinical-consent-notes",
   aiProcessingConsent: "clinical-ai-consent-status",
-  aiConsentNotes: "clinical-ai-consent-notes"
+  aiConsentNotes: "clinical-ai-consent-notes",
+  riskSuicidalIdeation: "risk-suicidal-ideation", riskIntentPlan: "risk-intent-plan",
+  riskProtectiveFactor: "risk-protective-factor", clinicianSafetyPlan: "clinician-safety-plan",
+  refSpkjSomatic: "ref-spkj-somatic", refSpkjPsychoticDissoc: "ref-spkj-psychotic-dissoc",
+  refSpkjPharmacotherapy: "ref-spkj-pharmacotherapy", clinicianSpkjNotes: "clinician-spkj-notes",
+  ccPredisposing: "cc-predisposing", ccPrecipitating: "cc-precipitating",
+  ccMaintaining: "cc-maintaining", ccProtective: "cc-protective"
 };
 
 function setClinicalDocumentationStatus(message, isError) {
@@ -1726,7 +1732,7 @@ async function loadClinicalDocumentation() {
     state.clinicalDocumentation = doc;
     Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
       var node = el(CLINICAL_FIELD_MAP[field]);
-      if (node) node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : "") : String(doc[field]);
+      if (node) { if (node.type === "checkbox") node.checked = doc[field] === true || doc[field] === "true"; else node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : "") : String(doc[field]); }
     });
     setClinicalDocumentationStatus(doc.updatedAt
       ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + state.clientId
@@ -1769,7 +1775,7 @@ async function saveClinicalDocumentation() {
   var documentation = {};
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
     var node = el(CLINICAL_FIELD_MAP[field]);
-    documentation[field] = node ? node.value : "";
+    documentation[field] = node ? (node.type === "checkbox" ? node.checked : node.value) : "";
   });
   setClinicalDocumentationStatus("Menyimpan dokumentasi...");
   try {
