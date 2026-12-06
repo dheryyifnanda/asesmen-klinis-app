@@ -1061,6 +1061,11 @@
             <div><label for="soap-objective" class="block text-xs font-semibold mb-1">O — Objective</label><textarea id="soap-objective" rows="3" maxlength="12000" class="glass-input w-full rounded-xl p-3 text-sm"></textarea></div>
             <div><label for="soap-assessment" class="block text-xs font-semibold mb-1">A — Assessment</label><textarea id="soap-assessment" rows="3" maxlength="12000" class="glass-input w-full rounded-xl p-3 text-sm"></textarea></div>
             <div><label for="soap-plan" class="block text-xs font-semibold mb-1">P — Plan</label><textarea id="soap-plan" rows="3" maxlength="12000" class="glass-input w-full rounded-xl p-3 text-sm"></textarea></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="client-link-ttl-days" class="text-xs font-semibold text-slate-700">TTL link (hari)</label>
+              <input id="client-link-ttl-days" type="number" min="1" max="30" value="7" class="glass-input w-20 rounded-lg px-2 py-2 text-xs" />
+              <button id="btn-save-link-ttl" type="button" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700">Perbarui TTL Link</button>
+            </div>
             <div class="flex flex-wrap gap-2">
               <button id="btn-save-soap" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Simpan SOAP</button>
               <button id="btn-print-spkj-referral" type="button" class="rounded-xl border border-teal-300 bg-white px-4 py-2.5 text-xs font-semibold text-teal-800">Cetak Surat Rujukan Sp.KJ (1 Halaman)</button>
