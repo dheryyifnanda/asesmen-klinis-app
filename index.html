@@ -1119,12 +1119,8 @@
               <h3 class="text-base font-bold text-slate-900">Analisis Klinis</h3></div>
             <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-semibold text-amber-800">DRAF — perlu tinjauan konselor</span>
           </div>
-          <p class="text-xs text-slate-500">Analisis menggunakan skor dan jawaban kuesioner pada sesi aktif klien yang dipilih. Draf disimpan terpisah per klien dan per sesi.</p>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-generate-ai-draft" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Buat Draft Analisis</button>
-            <button id="btn-refresh-ai-draft" type="button" class="glass-pill-btn rounded-xl px-4 py-2.5 text-xs font-semibold text-slate-700">Muat Ulang Draf Tersimpan</button>
-          </div>
-          <p id="ai-clinical-status" class="text-xs text-slate-500" role="status" aria-live="polite">Draf belum dibuat.</p>
+          <p class="text-xs text-slate-500">Analisis AI dibuat otomatis setelah sesi kuesioner selesai dan data sesi dimuat pada dashboard konselor. Pemrosesan hanya berjalan jika persetujuan khusus AI terdokumentasi. Hasil disimpan per klien dan per sesi sebagai draf untuk ditinjau konselor.</p>
+          <p id="ai-clinical-status" class="text-xs text-slate-500" role="status" aria-live="polite">Menunggu sesi selesai atau verifikasi persetujuan pemrosesan AI.</p>
           <div id="ai-clinical-result" class="hidden rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex items-center justify-between gap-2 mb-2"><h4 class="text-sm font-bold text-slate-900">Draf Analisis Klinis</h4><span id="ai-provider-label" class="text-[10px] text-slate-500"></span></div>
             <pre id="ai-clinical-text" class="whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700 font-sans"></pre>
