@@ -612,6 +612,7 @@ async function handleGetClientSession(request, url, env) {
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
     delete safeRecord.submissions;
+    delete safeRecord.clinicalReview;
     return jsonResponse({ ok: true, record: safeRecord });
   }
 
