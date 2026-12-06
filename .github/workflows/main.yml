@@ -144,6 +144,7 @@ jobs:
               !worker.includes("serverPhq9Item9") ||
               !worker.includes("storedPhq9[8]") ||
               !worker.includes("const sourceDoc = consentDocumentation") ||
+              !worker.includes("const safeAlerts = []") ||
               !worker.includes("scoreInstrumentSessions") ||
               !html.includes('id="clinical-ai-consent-status"') ||
               !html.includes('jawaban kuesioner dari sesi yang dianalisis') ||
