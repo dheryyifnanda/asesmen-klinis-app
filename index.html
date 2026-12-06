@@ -704,7 +704,16 @@
           <p class="text-xs text-slate-600">Sebelum menyetujui, pastikan tujuan asesmen, penggunaan hasil, pihak yang dapat menerima laporan, dan cara menghubungi konselor telah dijelaskan kepada Anda.</p>
         </div>
 
-        <div id="lgbtq-affirmative-mount" class="mt-5"></div>
+        <div class="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-indigo-800">Kuesioner terpisah • Opsional • Rahasia</p>
+              <h3 class="mt-1 text-sm font-bold text-slate-900">Konseling Afirmatif LGBTQ+ &amp; Dukungan HIV/IMS</h3>
+              <p class="mt-1 text-xs text-slate-700">Kuesioner khusus ini terpisah dari asesmen utama. Anda dapat membukanya, mengisi secara sukarela, atau melewatinya tanpa memengaruhi sesi utama.</p>
+            </div>
+            <button id="btn-open-lgbtq-questionnaire" type="button" class="shrink-0 rounded-xl bg-indigo-700 px-4 py-3 text-xs font-semibold text-white">Buka Kuesioner Khusus &rarr;</button>
+          </div>
+        </div>
 
         <label class="mt-6 flex items-start gap-3 cursor-pointer select-none p-4 rounded-xl glass-card">
           <input id="consent-checkbox" type="checkbox" class="mt-1 w-4 h-4 accent-[#6495ED] rounded cursor-pointer" />
@@ -735,6 +744,21 @@
             Lanjut ke Kuesioner &rarr;
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- VIEW KHUSUS: KUESIONER LGBTQ+ & HIV/IMS TERPISAH -->
+    <section id="view-lgbtq" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-5 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Kuesioner khusus • Terpisah dari asesmen utama</span>
+            <h2 class="mt-1 text-xl font-bold text-slate-900">Konseling Afirmatif LGBTQ+ &amp; Dukungan HIV/IMS</h2>
+            <p class="mt-2 text-sm text-slate-600">Bagian ini bersifat sukarela dan rahasia. Tidak mengubah atau menggantikan kuesioner utama. Anda dapat melewati butir atau kembali ke persetujuan sesi utama kapan saja.</p>
+          </div>
+          <button id="btn-back-from-lgbtq" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700">&larr; Kembali</button>
+        </div>
+        <div id="lgbtq-affirmative-mount" class="mt-5"></div>
       </div>
     </section>
 
