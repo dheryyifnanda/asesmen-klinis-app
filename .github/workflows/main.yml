@@ -120,7 +120,7 @@ jobs:
             "clinical-limitations",
             "clinical-client-age", "clinical-consent-status", "clinical-guardian-name",
             "clinical-guardian-relationship", "clinical-guardian-consent", "clinical-child-assent",
-            "clinical-consent-notes", "clinical-audit-list",
+            "clinical-consent-notes", "clinical-ai-consent-status", "clinical-ai-consent-notes", "clinical-audit-list",
             "btn-save-clinical-documentation"
           ];
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
@@ -154,6 +154,11 @@ jobs:
           }
           if (!html.includes("bukan alat diagnosis otomatis") || !app.includes("consent-2026-12-05-v1")) {
             throw new Error("Informed consent disclosure or consent version capture is missing.");
+          }
+          if (app.includes("Psikopatologi Luas & Gangguan Kepribadian Klinis") ||
+              html.includes("Psikopatologi Luas &amp; Gangguan Kepribadian Klinis") ||
+              !app.includes("Check-in Kondisi Psikologis Terkini (Eksploratif)")) {
+            throw new Error("Session 4 must be labelled as a non-diagnostic exploratory check-in, not psychopathology/personality-disorder testing.");
           }
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
