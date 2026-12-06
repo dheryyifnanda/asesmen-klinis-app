@@ -155,6 +155,7 @@
         state.answers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].answers)||{};
         state.bullyingContextAnswers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].bullyingContextAnswers)||[];
         if(typeof renderClinicianReport==="function")renderClinicianReport();
+        const longitudinalScores={};
         (client.sessions||[]).forEach(sessionKey=>{
           const submission=record.submissions&&record.submissions[sessionKey];if(!submission)return;
           const section=document.createElement("section");section.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
@@ -200,6 +201,7 @@
             try { if(inst.type==="bullying")scores[id]=inst.score(values,submission.bullyingContextAnswers||[]); else scores[id]=inst.score(values); }
             catch(error){console.warn("Skoring gagal untuk",id,error);}
           });
+          longitudinalScores[sessionKey]=scores;
           const scoreBox=document.createElement("div");scoreBox.className="rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
           const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="Ringkasan skor terhitung";scoreBox.appendChild(scoreTitle);
           if(Object.keys(scores).length){
@@ -212,6 +214,27 @@
           } else {const empty=document.createElement("p");empty.className="text-xs text-amber-800";empty.textContent="Belum ada instrumen dengan jawaban lengkap yang dapat dihitung. Periksa kelengkapan data pada sesi ini.";scoreBox.appendChild(empty);}
           section.appendChild(scoreBox);detail.appendChild(section);
         });
+        const governance=window.ClinicalGovernanceSuite;
+        if(governance) {
+          const ordered=(client.sessions||[]).slice().sort((a,b)=>String(record.submissions[a]?.savedAt||"").localeCompare(String(record.submissions[b]?.savedAt||"")));
+          const baseline=ordered.length?longitudinalScores[ordered[0]]||{}:{}, latest=ordered.length?longitudinalScores[ordered[ordered.length-1]]||{}:{};
+          const trend=document.getElementById("longitudinal-trend-box");
+          if(trend) trend.innerHTML=governance.renderLongitudinalHtml(governance.compareLongitudinalScores(baseline,latest));
+          const latestSubmission=record.submissions&&record.submissions[activeSession]||{};
+          const validity=window.ResponseValidityModule?window.ResponseValidityModule.assessValidity({answersByInstrument:latestSubmission.answers||{},timingByInstrument:record.timingByInstrument||{},instrumentsMap:typeof INSTRUMENTS!=="undefined"?INSTRUMENTS:{},scores:longitudinalScores[activeSession]||{}}):null;
+          const soap=governance.generateSoapDraft({scores:longitudinalScores[activeSession]||{},validity:validity,clinicalReview:record.clinicalReview||{},existingSoap:record.soapNote||{}});
+          ["subjective","objective","assessment","plan"].forEach(field=>{const input=document.getElementById("soap-"+field);if(input)input.value=soap[field]||"";});
+          const status=document.getElementById("governance-action-status");
+          const action=async(actionName,extra={})=>{const response=await fetch("/api/client-retention",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify(Object.assign({clientId:client.clientId,action:actionName},extra))});const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.message||"Aksi tata kelola gagal.");return result;};
+          const save=document.getElementById("btn-save-soap");
+          if(save)save.onclick=async()=>{try{const soapNote={};["subjective","objective","assessment","plan"].forEach(f=>soapNote[f]=document.getElementById("soap-"+f)?.value||"");await action("save_soap",{soapNote});if(status)status.textContent="SOAP tersimpan dan dicatat dalam audit."; }catch(e){if(status)status.textContent=e.message;}};
+          const print=document.getElementById("btn-print-spkj-referral");
+          if(print)print.onclick=()=>{const html=governance.buildSpkjReferralLetterHtml({meta:{clientId:client.clientId,clientName:client.clientName,ageGender:state.meta.ageGender},scores:longitudinalScores[activeSession]||{},clinicalReview:record.clinicalReview||{},validity:validity});const win=window.open("","_blank");if(!win){if(status)status.textContent="Izinkan pop-up untuk mencetak surat.";return;}win.document.open();win.document.write("<!doctype html><html><head><title>Rujukan Sp.KJ</title><style>@page{size:A4;margin:12mm}body{margin:0}</style></head><body>"+html+"<script>window.onload=function(){window.print();};<\\/script></body></html>");win.document.close();};
+          const anon=document.getElementById("btn-anonymize-client");
+          if(anon)anon.onclick=async()=>{if(!window.confirm("Anonimkan nama pada metadata klien dan metadata sesi? Teks bebas pada catatan tidak otomatis disamarkan."))return;try{await action("anonymize");if(status)status.textContent="Nama terstruktur dianonimkan. Periksa teks bebas/dokumen terkait secara manual.";await loadSubmittedClients();}catch(e){if(status)status.textContent=e.message;}};
+          const remove=document.getElementById("btn-retention-delete");
+          if(remove)remove.onclick=async()=>{if(!window.confirm("Hapus permanen data klien, sesi, dokumentasi, dan draf terkait dari KV? Tindakan ini tidak dapat dibatalkan."))return;try{await action("delete");detail.replaceChildren();await loadSubmittedClients();}catch(e){if(status)status.textContent=e.message;}};
+        }
         const targetSession=activeSession;
         const completed=Array.isArray(client.completedSessions)&&client.completedSessions.includes(targetSession);
         const next=document.createElement("button");next.type="button";
