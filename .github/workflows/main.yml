@@ -133,6 +133,10 @@ jobs:
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
           if (!worker.includes('consentDocumentation.aiProcessingConsent !== "setuju"') ||
+              !worker.includes('consentDocumentation.consentStatus !== "setuju"') ||
+              !worker.includes("!String(consentDocumentation.aiConsentNotes || \"\").trim()") ||
+              !worker.includes("update_adult_clinical_record") ||
+              !worker.includes("view_adult_clinical_record") ||
               !worker.includes("ai_processing_blocked_without_consent") ||
               !html.includes('id="clinical-ai-consent-status"') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"')) {
