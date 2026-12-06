@@ -644,6 +644,29 @@ async function handleClientRetention(request, env) {
     share.expiresAt=expiresAt;
     await env.ASESMEN_KV.put(shareKey,JSON.stringify(share),{expirationTtl:days*86400});
     await appendClinicalAudit(env,clientId,actor,"set_client_link_ttl",["linkExpiresAt"]);
+  } else if (action==="save_clinical_packet") {
+    const review=body.clinicalReview, soap=body.soapNote;
+    if(!review||typeof review!=="object"||Array.isArray(review)||!soap||typeof soap!=="object"||Array.isArray(soap))
+      return jsonResponse({ok:false,message:"Paket dokumentasi klinis tidak valid."},400);
+    const textLimits={safetyPlan:6000,spkjNotes:5000,predisposing:6000,precipitating:6000,maintaining:6000,protectiveCrossVal:6000};
+    const cleanReview={};
+    for(const field of ["suicidalIdeation","intentPlan","protectiveFactor","refSomatic","refPsychoticDissoc","refPharmacotherapy"])
+      cleanReview[field]=review[field]===true;
+    for(const [field,limit] of Object.entries(textLimits)){
+      const value=review[field]==null?"":review[field];
+      if(typeof value!=="string"||value.length>limit)return jsonResponse({ok:false,message:"Field "+field+" tidak valid atau terlalu panjang."},400);
+      cleanReview[field]=value;
+    }
+    const cleanSoap={};
+    for(const field of ["subjective","objective","assessment","plan"]){
+      if(typeof soap[field]!=="string"||soap[field].length>12000)return jsonResponse({ok:false,message:"Isi SOAP tidak valid."},400);
+      cleanSoap[field]=soap[field];
+    }
+    const updatedAt=new Date().toISOString();
+    const packet={clinicalReview:cleanReview,soapNote:Object.assign(cleanSoap,{updatedAt:updatedAt,updatedBy:String(actor.user||"konselor").slice(0,120)}),updatedAt:updatedAt,updatedBy:String(actor.user||"konselor").slice(0,120)};
+    await env.ASESMEN_KV.put("clinical-packet:"+clientId,JSON.stringify(packet));
+    await appendClinicalAudit(env,clientId,actor,"autosave_clinical_packet",["clinicalReview","soapNote"]);
+    return jsonResponse({ok:true,updatedAt:updatedAt});
   } else if (action==="save_soap") {
     const soap=body.soapNote;
     if(!soap||typeof soap!=="object"||Array.isArray(soap)) return jsonResponse({ok:false,message:"SOAP tidak valid."},400);
@@ -680,6 +703,18 @@ async function handleGetClientSession(request, url, env) {
     delete safeRecord.submissions;
     delete safeRecord.clinicalReview;
     return jsonResponse({ ok: true, record: safeRecord });
+  }
+
+  // Clinical notes are stored under a separate KV key so autosave cannot overwrite
+  // questionnaire submissions being written concurrently by a client device.
+  const packetRaw = await env.ASESMEN_KV.get("clinical-packet:" + clientId);
+  if (packetRaw) {
+    try {
+      const packet = JSON.parse(packetRaw);
+      if (packet && packet.clinicalReview) record.clinicalReview = packet.clinicalReview;
+      if (packet && packet.soapNote) record.soapNote = packet.soapNote;
+      if (packet && packet.updatedAt) record.clinicalPacketUpdatedAt = packet.updatedAt;
+    } catch (_) {}
   }
 
   // Backfill submissions written by earlier app versions under timestamped keys.
