@@ -10,6 +10,7 @@
     const documentation = document.getElementById("clinician-documentation");
     const summary = document.getElementById("dashboard-summary-view");
     const adultRecord = document.getElementById("adult-record-panel");
+    const affirmativeBox = document.getElementById("clinician-lgbtq-summary-box");
     if (!sessionTools || !documentation || !summary || !adultRecord) {
       console.error("Dashboard layout: required sections are missing.");
       return;
@@ -32,7 +33,7 @@
     style.textContent = `
       #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
-      .dashboard-section-nav { position:fixed; left:50%; bottom:max(.55rem,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:80; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; width:min(94vw,560px); padding:.4rem; background:rgba(255,255,255,.97); border:1px solid #dce7ef; border-radius:1rem; box-shadow:0 10px 28px rgba(20,43,74,.18); backdrop-filter:blur(16px); }
+      .dashboard-section-nav { position:fixed; left:50%; bottom:max(.55rem,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:80; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.25rem; width:min(94vw,560px); padding:.4rem; background:rgba(255,255,255,.97); border:1px solid #dce7ef; border-radius:1rem; box-shadow:0 10px 28px rgba(20,43,74,.18); backdrop-filter:blur(16px); }
       .dashboard-section-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-width:0; min-height:3.15rem; padding:.35rem .2rem; border:1px solid transparent; border-radius:.72rem; color:#526579; font-size:.67rem; line-height:1.1; font-weight:750; transition:background .18s ease,color .18s ease; }
       .dashboard-section-tab > span:first-child { display:grid; width:1.35rem; height:1.25rem; place-items:center; color:#35516b; font-size:1rem; }
       .dashboard-section-tab:hover { background:#f4f8fa; color:#142b4a; }
@@ -61,7 +62,7 @@
       @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
       @media(max-width:640px) {
         #clinician-report-panel { gap:1rem; padding-inline:0; }
-        .dashboard-section-nav { position:fixed; bottom:max(.55rem,env(safe-area-inset-bottom)); grid-template-columns:repeat(4,minmax(0,1fr)); gap:.15rem; padding:.3rem; }
+        .dashboard-section-nav { position:fixed; bottom:max(.55rem,env(safe-area-inset-bottom)); grid-template-columns:repeat(5,minmax(0,1fr)); gap:.12rem; padding:.3rem; }
         .dashboard-section-tab { min-height:3rem; padding:.3rem .1rem; font-size:.62rem; }
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
@@ -80,7 +81,8 @@
       {id:"overview",label:"Ringkasan",icon:"▦",nodes:[aiPanel,reportHeader,alerts,validity,governancePanel,scores,recommendations]},
       {id:"clients",label:"Klien & Sesi",icon:"♙",nodes:[sessionTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:"▤",nodes:[]},
-      {id:"adult-record",label:"Rekam Klinis",icon:"＋",nodes:[adultRecord]}
+      {id:"adult-record",label:"Rekam Klinis",icon:"＋",nodes:[adultRecord]},
+      {id:"affirmative",label:"LGBTQ+ & HIV/IMS",icon:"♡",nodes:[affirmativeBox]}
     ];
     sections.forEach((section,index) => {
       const button=document.createElement("button");
@@ -151,6 +153,7 @@
         const completedSessions=Array.isArray(client.completedSessions)?client.completedSessions:[];
         const activeSession=completedSessions.includes(client.latestSession)?client.latestSession:(completedSessions[completedSessions.length-1]||"sesi1");
         state.clientId=client.clientId; state.serverRecord=record; state.timingByInstrument=record.timingByInstrument&&typeof record.timingByInstrument==="object"?record.timingByInstrument:{}; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
+        if(window.LgbtqAffirmativeModule)state.lgbtqAffirmative=window.LgbtqAffirmativeModule.applyLgbtqDataToUI(record.lgbtqAffirmative||window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA);
         state.meta.activeSessionKey=activeSession;
         if(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[activeSession])state.selectedIds=SESSION_CONFIG[activeSession].instruments.slice();
         state.answers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].answers)||{};
