@@ -751,7 +751,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "WHO-5": { length: 5, min: 0, max: 5 },
       "PHQ-9": { length: 9, min: 0, max: 3 },
       "GAD-7": { length: 7, min: 0, max: 3 },
-      "DASS-21": { length: 21, min: 0, max: 3 }
+      "DASS-21": { length: 21, min: 0, max: 3 },
+      "WHODAS-2-12": { length: 12, min: 0, max: 4 }
     },
     sesi4: {
       "KONDISI-TERKINI-25": { length: 25, min: 0, max: 3 }
