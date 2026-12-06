@@ -60,6 +60,7 @@
     host.appendChild(root);
     const $=id=>root.querySelector("#"+id);
     let clients=[], selected=null, workspaceOpen=true, filter="";
+    const inFlightRequests=new Map();
     const counselorToken=()=>{try{return sessionStorage.getItem("asesmen_counselor_token")||""}catch(_){return""}};
     const headers=()=>({"Authorization":"Bearer "+counselorToken()});
     const unlocked=()=>Boolean(workspaceOpen&&counselorToken());
@@ -80,15 +81,21 @@
         for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
           if(!submission||submission.completed!==true)continue;
           try{
-            const result=await request("/api/ai-clinical-assistant",{
-              method:"POST",
-              headers:{"Content-Type":"application/json"},
-              body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
-            });
+            const requestKey=selected.clientId+":"+sessionKey;
+            let pending=inFlightRequests.get(requestKey);
+            if(!pending){
+              pending=request("/api/ai-clinical-assistant",{
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
+              });
+              inFlightRequests.set(requestKey,pending);
+            }
+            const result=await pending;
             if(result.draft)selected.aiAssessments[sessionKey]=result.draft;
           }catch(error){
             selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
-          }
+          } finally { inFlightRequests.delete(selected.clientId+":"+sessionKey); }
         }
         renderDetail();
         status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
@@ -177,6 +184,7 @@
             const editor=el("textarea",{class:"cw-ai-editor","aria-label":section.title});
             editor.rows=6;
             editor.value=assessment&&assessment.sections&&typeof assessment.sections[key]==="string"?assessment.sections[key]:(legacy?legacy[index]:"");
+            editor.style.height="auto";editor.style.height=Math.max(150,editor.scrollHeight)+"px";
             editor.addEventListener("input",()=>{editor.style.height="auto";editor.style.height=Math.max(150,editor.scrollHeight)+"px";});
             const controls=el("div",{class:"cw-ai-head"});
             const saveStatus=el("span",{class:"cw-ai-status",text:assessment&&assessment.updatedAt?"Revisi terakhir: "+new Date(assessment.updatedAt).toLocaleString("id-ID"):"Draf dapat direvisi oleh konselor."});
