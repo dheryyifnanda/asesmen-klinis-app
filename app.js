@@ -127,6 +127,13 @@ const state = {
   clientShareToken: getInitialClientShareToken(initialClientId),
   clientDeviceId: getClientDeviceId(initialClientId),
   clientAccessReady: false,
+  clinicalReview: window.ClinicalApaExtension
+    ? Object.assign({}, window.ClinicalApaExtension.DEFAULT_REVIEW)
+    : {
+        suicidalIdeation: false, intentPlan: false, protectiveFactor: false, safetyPlan: "",
+        refSomatic: false, refPsychoticDissoc: false, refPharmacotherapy: false, spkjNotes: "",
+        predisposing: "", precipitating: "", maintaining: "", protectiveCrossVal: ""
+      },
   counselorToken: getSavedCounselorToken(),
   meta: {
     clientName: "",
@@ -214,8 +221,7 @@ function applyServerRecordToState(record) {
   state.loadedSubmission = false;
   state.serverRecord = record;
   if (record.clinicalReview && window.ClinicalApaExtension) {
-    state.clinicalReview = record.clinicalReview;
-    window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
+    state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
   }
   state.clientId = record.clientId || state.clientId;
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
@@ -350,6 +356,10 @@ async function syncClientSessionFromServer() {
 
 async function pushClientProgressToServer(payload) {
   if (!state.clientId) return null;
+  var reviewPayload = window.ClinicalApaExtension
+    ? window.ClinicalApaExtension.readReviewFromUI()
+    : state.clinicalReview;
+  state.clinicalReview = reviewPayload;
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
@@ -365,9 +375,7 @@ async function pushClientProgressToServer(payload) {
         sessionKey: payload.sessionKey || state.meta.activeSessionKey,
         completed: Boolean(payload.completed),
         submission: payload.submission || null,
-        clinicalReview: window.ClinicalApaExtension
-          ? window.ClinicalApaExtension.readReviewFromUI()
-          : state.clinicalReview
+        clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload
       })
     });
     var data = await res.json().catch(function () { return null; });
@@ -377,9 +385,7 @@ async function pushClientProgressToServer(payload) {
       return data.record;
     }
     return null;
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 
 async function ensureClientShareToken() {
@@ -1373,6 +1379,13 @@ function generateAPAClinicalNote(scores, alerts, recs) {
   });
   lines.push("");
 
+  if (window.ClinicalApaExtension) {
+    var rev = window.ClinicalApaExtension.readReviewFromUI();
+    state.clinicalReview = rev;
+    lines.push(window.ClinicalApaExtension.buildApaExtensionText(rev, alerts));
+    lines.push("");
+  }
+
   lines.push("3. EVALUASI RISIKO & KESELAMATAN (SAFETY SCREENING)");
   if (alerts.length > 0) {
     alerts.forEach(function (a) {
@@ -1590,6 +1603,9 @@ function buildPrintableDocument() {
   var alertRows = alerts.map(function (item) {
     return "<p><strong>" + escapeHtml(item.title) + ":</strong> " + escapeHtml(item.detail) + "</p>";
   }).join("");
+  var rev = window.ClinicalApaExtension ? window.ClinicalApaExtension.readReviewFromUI() : state.clinicalReview;
+  state.clinicalReview = rev;
+  var extHtml = window.ClinicalApaExtension ? window.ClinicalApaExtension.buildPrintExtensionHtml(rev) : "";
   var recommendationRows = recs.map(function (r) {
     return "<p><strong>" + escapeHtml(r.phase) + ":</strong> " + escapeHtml(r.focus) + "</p>";
   }).join("");
@@ -1622,6 +1638,7 @@ function buildPrintableDocument() {
     "<p><strong>Nama Klien:</strong> " + escapeHtml(m.clientName || "-") + " | <strong>ID:</strong> " + escapeHtml(state.clientId) + " | <strong>Sesi:</strong> " + escapeHtml(SESSION_CONFIG[m.activeSessionKey] ? SESSION_CONFIG[m.activeSessionKey].label : "-") + "</p>" +
     "<p><strong>Konselor:</strong> " + escapeHtml(state.counselorProfile.name || m.examiner || "-") + "</p>" +
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
+    extHtml +
     (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
     '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div>" +
     aiDraftHtml +
