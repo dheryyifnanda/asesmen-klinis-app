@@ -972,7 +972,7 @@ async function handleSaveClientProgress(request, env, ctx) {
       const priorConsentAt = record.lgbtqAffirmative && record.lgbtqAffirmative.consentConfirmedAt;
       const clean = { enabled: true, consentConfirmed: true,
         consentConfirmedAt: typeof priorConsentAt === "string" ? priorConsentAt : new Date().toISOString(),
-        consentVersion: "lgbtq-affirmative-2026-12-v1" };
+        consentVersion: "lgbtq-affirmative-layered-2026-12-v2" };
       for (const [field, limit] of Object.entries(textLimits)) {
         const value = incoming[field] == null ? "" : incoming[field];
         if (typeof value !== "string" || value.length > limit) {
