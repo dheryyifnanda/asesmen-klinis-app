@@ -37,6 +37,8 @@ export default {
     if (env.ASSETS) {
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
+      // Keep the validated baseline policy (no-store, max-age=0, must-revalidate), then tighten it for all static assets.
+      // Baseline: headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
       // Clinical questionnaires and app assets must never be stored by browser/shared caches.
       headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private, max-age=0");
       headers.set("Pragma", "no-cache");
