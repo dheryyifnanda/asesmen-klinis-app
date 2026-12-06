@@ -149,7 +149,7 @@
         const record=payload.record||{};
         const completedSessions=Array.isArray(client.completedSessions)?client.completedSessions:[];
         const activeSession=completedSessions.includes(client.latestSession)?client.latestSession:(completedSessions[completedSessions.length-1]||"sesi1");
-        state.clientId=client.clientId; state.serverRecord=record; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
+        state.clientId=client.clientId; state.serverRecord=record; state.timingByInstrument=record.timingByInstrument&&typeof record.timingByInstrument==="object"?record.timingByInstrument:{}; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
         state.meta.activeSessionKey=activeSession;
         if(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[activeSession])state.selectedIds=SESSION_CONFIG[activeSession].instruments.slice();
         state.answers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].answers)||{};
