@@ -164,6 +164,7 @@ const state = {
   queue: [],
   currentIndex: 0,
   answers: {},
+  timingByInstrument: {},
   bullyingContextAnswers: ["", "", "", ""],
   clinicianUnlocked: Boolean(getSavedCounselorToken()),
   lastComputed: null,
@@ -220,6 +221,7 @@ function applyServerRecordToState(record) {
   if (!record) return;
   state.loadedSubmission = false;
   state.serverRecord = record;
+  state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
   if (record.clinicalReview && window.ClinicalApaExtension) {
     state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
   }
@@ -375,7 +377,8 @@ async function pushClientProgressToServer(payload) {
         sessionKey: payload.sessionKey || state.meta.activeSessionKey,
         completed: Boolean(payload.completed),
         submission: payload.submission || null,
-        clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload
+        clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload,
+        timingByInstrument: state.timingByInstrument
       })
     });
     var data = await res.json().catch(function () { return null; });
@@ -1034,6 +1037,12 @@ function buildQuestionQueue() {
 function renderCurrentQuestion() {
   var item = state.queue[state.currentIndex];
   if (!item) return;
+  if (item.instrumentId && item.kind !== "bullying-context") {
+    if (!state.timingByInstrument) state.timingByInstrument = {};
+    if (!state.timingByInstrument[item.instrumentId] || !state.timingByInstrument[item.instrumentId].startedAt) {
+      state.timingByInstrument[item.instrumentId] = { startedAt: Date.now(), finishedAt: null };
+    }
+  }
 
   var total = state.queue.length;
   var pct = Math.round(((state.currentIndex + 1) / total) * 100);
@@ -1134,6 +1143,10 @@ async function completeActiveSession() {
   var norm = state.meta.normalizedClientName;
   var activeKey = state.meta.activeSessionKey;
   var scores = computeScores();
+  Object.keys(state.timingByInstrument || {}).forEach(function (instrumentId) {
+    var timingEntry = state.timingByInstrument[instrumentId];
+    if (timingEntry && timingEntry.startedAt && !timingEntry.finishedAt) timingEntry.finishedAt = Date.now();
+  });
   var savedRecord = await pushClientProgressToServer({
     clientId: state.clientId,
     clientName: state.meta.clientName,
@@ -1379,6 +1392,15 @@ function generateAPAClinicalNote(scores, alerts, recs) {
   });
   lines.push("");
 
+  var validityRes = state.lastComputed && state.lastComputed.validity;
+  if (!validityRes && window.ResponseValidityModule) {
+    validityRes = window.ResponseValidityModule.assessValidity({ answersByInstrument: state.answers, timingByInstrument: state.timingByInstrument, instrumentsMap: INSTRUMENTS, scores: scores });
+  }
+  if (validityRes && window.ResponseValidityModule) {
+    lines.push(window.ResponseValidityModule.buildValidityApaText(validityRes));
+    lines.push("");
+  }
+
   if (window.ClinicalApaExtension) {
     var rev = window.ClinicalApaExtension.readReviewFromUI();
     state.clinicalReview = rev;
@@ -1425,10 +1447,23 @@ function renderClinicianReport() {
   updateShareLinkUI();
   var scores = computeScores();
   var gen = generateInterventions(scores);
+  var validityRes = window.ResponseValidityModule
+    ? window.ResponseValidityModule.assessValidity({
+        answersByInstrument: state.answers,
+        timingByInstrument: state.timingByInstrument,
+        instrumentsMap: INSTRUMENTS,
+        scores: scores
+      })
+    : null;
+  var validityBox = el("response-validity-box");
+  if (validityBox && window.ResponseValidityModule) {
+    validityBox.innerHTML = window.ResponseValidityModule.renderValiditySummaryHtml(validityRes);
+  }
   state.lastComputed = {
     scores: scores,
     alerts: gen.alerts,
     recs: gen.recs,
+    validity: validityRes,
     timestamp: new Date().toLocaleString("id-ID")
   };
 
@@ -2059,6 +2094,14 @@ function initApp() {
   });
 
   el("btn-next-question").addEventListener("click", function () {
+    var currentItem = state.queue[state.currentIndex];
+    if (currentItem && currentItem.instrumentId && currentItem.kind !== "bullying-context") {
+      var currentInstrument = INSTRUMENTS[currentItem.instrumentId];
+      if (currentInstrument && currentItem.itemIndex === currentInstrument.items.length - 1) {
+        var timingEntry = state.timingByInstrument[currentItem.instrumentId];
+        if (timingEntry && !timingEntry.finishedAt) timingEntry.finishedAt = Date.now();
+      }
+    }
     if (state.currentIndex < state.queue.length - 1) {
       state.currentIndex += 1;
       renderCurrentQuestion();
