@@ -65,14 +65,110 @@
     function renderList(){const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}rows.forEach(c=>{const b=el("button",{type:"button",class:"cw-client"});const left=el("span",{});left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")}));b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});list.append(b);});}
     const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
     function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);}
-    async function openClient(id){try{const d=await request("/api/clients/"+encodeURIComponent(id));selected=d.record;selected.aiAssessments=selected.aiAssessments||{};for(const sessionKey of Object.keys(selected.questionnaires||{})){try{const draft=await request("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"load",clientId:selected.clientId,sessionKey})});if(draft.draft)selected.aiAssessments[sessionKey]=draft.draft;}catch(_){}}renderDetail();status("Profil klien dimuat. Identitas sesi 1 dan draf hasil asesmen tersedia bila pernah dibuat.");}catch(e){status(e.message);}}
-    function assessmentContext(sessionKey){const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];return ids.map(id=>{const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;if(!inst)return null;return{id,title:inst.title||id,items:(inst.items||[]).map((item,index)=>({question:typeof item==="string"?item:(item.text||item.question||("Butir "+(index+1)))}))};}).filter(Boolean);}
-    async function generateAssessment(sessionKey,button){if(!selected)return;button.disabled=true;button.textContent="Menyusun hasil asesmen…";status("AI sedang menganalisis jawaban yang tersimpan di server. Persetujuan pemrosesan AI harus sudah tercatat.");try{const result=await request("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})});selected.aiAssessments=selected.aiAssessments||{};selected.aiAssessments[sessionKey]=result.draft;renderDetail();status("Draf analisis mendalam AI tersedia. Tinjau sebelum digunakan dalam keputusan klinis.");}catch(e){button.disabled=false;button.textContent="Buat Analisis Mendalam AI";status(e.message);}}
+    async function openClient(id){
+      try {
+        const d=await request("/api/clients/"+encodeURIComponent(id));
+        selected=d.record;
+        selected.aiAssessments=selected.aiAssessments||{};
+        selected.aiAssessmentErrors={};
+        for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
+          if(!submission||submission.completed!==true)continue;
+          try{
+            const result=await request("/api/ai-clinical-assistant",{
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
+            });
+            if(result.draft)selected.aiAssessments[sessionKey]=result.draft;
+          }catch(error){
+            selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
+          }
+        }
+        renderDetail();
+        status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
+      }catch(e){status(e.message);}
+    }
+    function assessmentContext(sessionKey){
+      const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
+      return ids.map(id=>{
+        const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;
+        if(!inst)return null;
+        return{id,title:inst.title||id,items:(inst.items||[]).map((item,index)=>({question:typeof item==="string"?item:(item.text||item.question||("Butir "+(index+1)))}))};
+      }).filter(Boolean);
+    }
+    const AI_ASSESSMENT_SECTIONS=[
+      {title:"Hasil Skoring",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:1[.)]\\s*)?HASIL\\s+SKORING(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
+      {title:"Interpretasi Skor terhadap Norma & Batasan Klinis",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:2[.)]\\s*)?INTERPRETASI\\s+SKOR\\s+TERHADAP\\s+NORMA\\s*(?:&|DAN)\\s*BATASAN\\s+KLINIS(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
+      {title:"Evaluasi Validitas Protokol & Kualitas Respons",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:3[.)]\\s*)?EVALUASI\\s+VALIDITAS\\s+PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS\\s+RESPONS(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
+      {title:"Validitas Silang (Triangulasi Data)",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:4[.)]\\s*)?VALIDITAS\\s+SILANG\\s*\\(TRIANGULASI\\s+DATA\\)(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
+      {title:"Formulasi Kasus (Case Conceptualization)",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:5[.)]\\s*)?FORMULASI\\s+KASUS\\s*\\(CASE\\s+CONCEPTUALIZATION\\)(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
+      {title:"Rumusan Masalah Klinis & Rencana Tindak Lanjut",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:6[.)]\\s*)?RUMUSAN\\s+MASALAH\\s+KLINIS\\s*(?:&|DAN)\\s*RENCANA\\s+TINDAK\\s+LANJUT(?:\\*\\*)?\\s*[:：—-]?\\s*/i}
+    ];
+    function splitAiAssessment(content){
+      const text=String(content||"").replace(/\\r/g,"");
+      const hits=[];
+      AI_ASSESSMENT_SECTIONS.forEach((section,index)=>{
+        const match=section.pattern.exec(text);
+        if(match)hits.push({index,start:match.index,end:match.index+match[0].length});
+      });
+      hits.sort((a,b)=>a.start-b.start);
+      const result=AI_ASSESSMENT_SECTIONS.map(()=> "");
+      if(!hits.length){result[0]=text.trim();return result;}
+      hits.forEach((hit,i)=>{
+        const next=hits[i+1];
+        result[hit.index]=text.slice(hit.end,next?next.start:text.length).trim();
+      });
+      return result;
+    }
     function renderDetail(){const r=selected;if(!r)return;const box=$("cw-detail");box.replaceChildren();const head=el("div",{style:"display:flex;align-items:center;gap:12px;flex-wrap:wrap"});const title=el("div",{style:"flex:1;min-width:150px"});title.append(el("h3",{text:r.identity.fullName||"Klien"}),el("p",{class:"cw-muted",text:r.clientId+" • Sesi aktif "+(r.currentSession||1)}));head.append(title);const photoFrame=el("label",{class:"cw-photo-frame",title:"Klik bingkai untuk mengunggah atau mengganti foto klien"});const photo=el("img",{class:"cw-avatar",alt:"Foto klien; klik untuk mengunggah"});if(r.examinerPhoto?.dataUrl)photo.src=r.examinerPhoto.dataUrl;else photo.classList.add("hidden");const photoPlaceholder=el("span",{class:"cw-muted",text:"＋ Foto klien"});photoPlaceholder.style.cssText="font-size:11px;font-weight:700";photoPlaceholder.hidden=Boolean(r.examinerPhoto?.dataUrl);const upload=el("input",{type:"file",accept:"image/jpeg,image/png,image/webp","aria-label":"Unggah foto klien"});upload.style.cssText="position:absolute;width:1px;height:1px;opacity:0";upload.addEventListener("change",uploadPhoto);photoFrame.append(photo,photoPlaceholder,el("span",{class:"cw-photo-hint",text:"Klik untuk unggah"}),upload);head.append(photoFrame);box.append(head);
       const tabs=el("div",{class:"cw-tabs","role":"tablist"});["Identitas","Hasil Asesmen","Wawancara & Intervensi","Rekam Klinis"].forEach((label,i)=>{const b=el("button",{type:"button",class:"cw-tab cw-soft","aria-selected":String(i===0)});b.dataset.tab=["identity","questionnaire","history","soap"][i];b.textContent=label;b.addEventListener("click",()=>switchTab(b.dataset.tab));tabs.append(b);});box.append(tabs);
       const panels=el("div",{});["identity","questionnaire","history","soap"].forEach((name,i)=>{const p=el("div",{class:"cw-panel",id:"cw-panel-"+name});p.hidden=i!==0;panels.append(p);});box.append(panels);
       const ident=$("cw-panel-identity");ident.append(field("Nama lengkap","cw-name",r.identity.fullName),field("Usia otomatis dari sesi 1","cw-age",r.identity.age||"Belum tercatat"),field("Jenis kelamin otomatis dari sesi 1","cw-gender",r.identity.gender||"Belum tercatat"),field("Keluhan utama","cw-complaint",r.identity.chiefComplaint||"",true),el("p",{class:"cw-muted",text:"Usia dan jenis kelamin bersumber dari identitas yang klien isi pada kuisioner sesi 1. Konselor tidak perlu mengisi ulang. Status persetujuan: "+(r.identity.informedConsent?.signed?"Tercatat":"Belum tercatat")}));$("cw-age").readOnly=true;$("cw-gender").readOnly=true;
-      const q=$("cw-panel-questionnaire");const assessmentFields={test1:"Ringkasan instrumen 1",test2:"Ringkasan instrumen 2",test3:"Ringkasan instrumen 3",test4:"Ringkasan instrumen 4",predisposing:"Faktor predisposisi",precipitating:"Faktor presipitasi",perpetuating:"Faktor perpetuasi",protective:"Faktor protektif",shortTerm:"Fokus jangka pendek",longTerm:"Fokus jangka panjang",therapy:"Pertimbangan intervensi",referralPrognosis:"Rujukan dan prognosis"};Object.entries(r.questionnaires||{}).forEach(([sessionKey,v])=>{const d=el("details",{});d.open=true;const assessment=(r.aiAssessments||{})[sessionKey];d.append(el("summary",{text:sessionKey.toUpperCase()+" • "+(v.completed?"Selesai":"Draf")+" • "+(v.savedAt?new Date(v.savedAt).toLocaleDateString("id-ID"):"")}));const scoreWrap=el("div",{class:"cw-card",style:"margin:8px 0"});scoreWrap.append(el("strong",{text:"Hasil skoring instrumen"}));let scoreCount=0;const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];ids.forEach(id=>{const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null,values=(v.answers||{})[id];if(!inst||typeof inst.score!=="function"||!Array.isArray(values))return;const complete=inst.type==="dual-parent"?values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number"):values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x));if(!complete)return;try{const score=inst.type==="bullying"?inst.score(values,v.bullyingContextAnswers||[]):inst.score(values);const line=el("p",{class:"cw-muted",text:(inst.shortName||id)+": "+(score.display||"Skor tersedia")+" • "+(score.level||"Deskriptif")});scoreWrap.append(line);scoreCount++;}catch(_){}});if(!scoreCount)scoreWrap.append(el("p",{class:"cw-muted",text:"Belum ada skor lengkap yang dapat dihitung untuk sesi ini."}));d.append(scoreWrap);if(assessment&&assessment.content){const notice=el("p",{class:"cw-muted",text:"DRAF ANALISIS AI • "+(assessment.provider||"AI")+" • "+(assessment.createdAt?new Date(assessment.createdAt).toLocaleString("id-ID"):"")+". Wajib ditinjau, dikoreksi, dan disahkan konselor."});d.append(notice);d.append(el("div",{class:"cw-card cw-assessment",text:assessment.content}));}else{d.append(el("p",{class:"cw-muted",text:"Belum ada analisis AI tersimpan. Analisis hanya dapat dibuat setelah persetujuan pemrosesan AI didokumentasikan."}));}const generate=el("button",{type:"button",class:"cw-primary",text:assessment?"Perbarui Draf Hasil Asesmen":"Buat Analisis Mendalam AI"});generate.addEventListener("click",()=>generateAssessment(sessionKey,generate));d.append(generate);q.append(d);});
+      const q=$("cw-panel-questionnaire");
+      Object.entries(r.questionnaires||{}).forEach(([sessionKey,v])=>{
+        const d=el("details",{});d.open=true;
+        const assessment=(r.aiAssessments||{})[sessionKey];
+        d.append(el("summary",{text:sessionKey.toUpperCase()+" • "+(v.completed?"Selesai":"Draf")+" • "+(v.savedAt?new Date(v.savedAt).toLocaleDateString("id-ID"):"")}));
+        const scoreWrap=el("div",{class:"cw-card",style:"margin:8px 0"});
+        scoreWrap.append(el("strong",{text:"Hasil skoring instrumen"}));
+        let scoreCount=0;
+        const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
+        ids.forEach(id=>{
+          const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null,values=(v.answers||{})[id];
+          if(!inst||typeof inst.score!=="function"||!Array.isArray(values))return;
+          const complete=inst.type==="dual-parent"
+            ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
+            : values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x));
+          if(!complete)return;
+          try{
+            const score=inst.type==="bullying"?inst.score(values,v.bullyingContextAnswers||[]):inst.score(values);
+            scoreWrap.append(el("p",{class:"cw-muted",text:(inst.shortName||id)+": "+(score.display||"Skor tersedia")+" • "+(score.level||"Deskriptif")}));
+            scoreCount++;
+          }catch(_){}
+        });
+        if(!scoreCount)scoreWrap.append(el("p",{class:"cw-muted",text:"Belum ada skor lengkap yang dapat dihitung untuk sesi ini."}));
+        d.append(scoreWrap);
+        if(assessment&&assessment.content){
+          d.append(el("p",{class:"cw-muted",text:"DRAF ANALISIS AI • "+(assessment.provider||"AI")+" • "+(assessment.createdAt?new Date(assessment.createdAt).toLocaleString("id-ID"):"")+". Wajib ditinjau, dikoreksi, dan disahkan konselor."}));
+          const sectionWrap=el("div",{class:"cw-ai-sections"});
+          splitAiAssessment(assessment.content).forEach((content,index)=>{
+            const card=el("section",{class:"cw-card cw-ai-section"});
+            card.append(el("h4",{text:(index+1)+". "+AI_ASSESSMENT_SECTIONS[index].title}));
+            card.append(el("p",{class:"cw-ai-section-content",text:content||"Belum ada informasi yang dapat disimpulkan pada bagian ini dari data yang tersedia. Konselor perlu melengkapi sumber data terkait."}));
+            sectionWrap.append(card);
+          });
+          d.append(sectionWrap);
+        }else{
+          const issue=(r.aiAssessmentErrors||{})[sessionKey];
+          const message=issue
+            ? "Analisis AI belum dapat ditampilkan: "+issue
+            : v.completed
+              ? "Analisis AI sedang menunggu proses otomatis. Muat ulang detail klien untuk memeriksa hasil terbaru."
+              : "Analisis AI akan diproses otomatis setelah klien menyelesaikan sesi ini dan persetujuan khusus pemrosesan AI terdokumentasi.";
+          d.append(el("p",{class:"cw-muted",text:message}));
+        }
+        q.append(d);
+      });
       const history=$("cw-panel-history");(r.sessions||[]).forEach(s=>{const d=el("article",{class:"cw-card",style:"margin:8px 0"});d.append(el("strong",{text:(s.label||"Sesi "+s.sessionNumber)+" • "+(s.date||"")}),el("p",{class:"cw-muted",text:"Wawancara: "+(s.interviewHistory||"-")}),el("p",{class:"cw-muted",text:"Intervensi: "+(s.interventionHistory||"-")}));history.append(d);});
       const soap=$("cw-panel-soap");const current=(r.sessions||[]).find(s=>s.sessionNumber===r.currentSession)||{};const draft=current.clinicalDraft||{};const form=el("form",{});form.append(field("Nomor sesi","cw-session",r.currentSession||1),field("Judul sesi","cw-label",current.label||""),field("Tanggal (YYYY-MM-DD)","cw-date",current.date||new Date().toISOString().slice(0,10)),field("Riwayat wawancara","cw-interview",current.interviewHistory||"",true),field("Riwayat intervensi","cw-intervention",current.interventionHistory||"",true));["S","O","A","P"].forEach(k=>form.append(field(({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k],"cw-soap-"+k,draft.soap?.[k]||"",true)));const save=el("button",{type:"submit",class:"cw-primary",text:"Simpan Catatan Sesi"});form.append(save);form.addEventListener("submit",saveSession);soap.append(form);
       const actions=el("div",{class:"cw-action-row"});const next=el("button",{type:"button",class:"cw-primary",text:"Lanjut Proses Rekam Klien"});next.addEventListener("click",()=>{switchTab("soap");soap.scrollIntoView({behavior:"smooth",block:"start"});$("cw-session").focus();});const remove=el("button",{type:"button",class:"cw-danger",text:"Hapus Klien"});remove.addEventListener("click",async()=>{if(!selected||!window.confirm("Hapus permanen seluruh data klien, jawaban asesmen, foto, rekam klinis, dan draf AI? Tindakan ini tidak dapat dibatalkan."))return;remove.disabled=true;remove.textContent="Menghapus…";try{await request("/api/client?clientId="+encodeURIComponent(selected.clientId),{method:"DELETE"});selected=null;await loadList();box.replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));status("Seluruh data klien berhasil dihapus.");}catch(error){remove.disabled=false;remove.textContent="Hapus Klien";status(error.message);}});actions.append(next,remove);box.append(actions);
