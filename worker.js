@@ -37,15 +37,16 @@ export default {
     if (env.ASSETS) {
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
-      // Avoid stale application HTML and executable assets after a deployment.
-      const assetContentType = (headers.get("Content-Type") || "").toLowerCase();
-      if (url.pathname === "/" || assetContentType.includes("text/html") || /\.(?:js|css|webmanifest)$/i.test(url.pathname)) {
-        headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
-        headers.set("Pragma", "no-cache");
-      }
+      // Clinical questionnaires and app assets must never be stored by browser/shared caches.
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private, max-age=0");
+      headers.set("Pragma", "no-cache");
+      headers.set("Expires", "0");
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set("X-Frame-Options", "DENY");
+      headers.set("X-Permitted-Cross-Domain-Policies", "none");
+      headers.set("X-DNS-Prefetch-Control", "off");
+      headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
       headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
       headers.set("Cross-Origin-Resource-Policy", "same-origin");
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
@@ -228,11 +229,15 @@ async function sendWebPush(subscription, payload, env) {
 function securityHeaders() {
   return {
     "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
+    "Cache-Control": "no-store, no-cache, must-revalidate, private, max-age=0",
+    "Expires": "0",
     "Pragma": "no-cache",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "X-Permitted-Cross-Domain-Policies": "none",
+    "X-DNS-Prefetch-Control": "off",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()"
   };
 }
