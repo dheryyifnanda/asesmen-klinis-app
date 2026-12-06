@@ -318,30 +318,13 @@ async function authorizeClientRequest(request, clientId, env) {
   } catch (_) { return null; }
 }
 
-async function loginRateKey(request, username) {
+async function loginRateOperation(request, env, type) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  return "login-attempt:" + await sha256Hex(ip);
-}
-
-async function isLoginRateLimited(request, username, env) {
-  const key = await loginRateKey(request, username);
-  const raw = await env.ASESMEN_KV.get(key);
-  let entry = null;
-  try { entry = raw ? JSON.parse(raw) : null; } catch (_) {}
-  if (!entry || !Number.isFinite(entry.startedAt) || Date.now() - entry.startedAt >= 900000) return false;
-  return Number(entry.attempts) >= 8;
-}
-
-async function recordLoginFailure(request, username, env) {
-  const key = await loginRateKey(request, username);
-  const raw = await env.ASESMEN_KV.get(key);
-  let entry = null;
-  try { entry = raw ? JSON.parse(raw) : null; } catch (_) {}
-  if (!entry || !Number.isFinite(entry.startedAt) || Date.now() - entry.startedAt >= 900000) {
-    entry = { startedAt: Date.now(), attempts: 0 };
-  }
-  entry.attempts += 1;
-  await env.ASESMEN_KV.put(key, JSON.stringify(entry), { expirationTtl: 900 });
+  const ipHash = await sha256Hex(ip);
+  const operation = type === "login_rate_reset"
+    ? { type }
+    : { type, now: Date.now(), maxAttempts: 8, windowMs: 900000 };
+  return callClientAccessLock("login-rate-" + ipHash, env, operation);
 }
 
 async function handleLogin(request, env) {
@@ -353,15 +336,25 @@ async function handleLogin(request, env) {
   if (!env.COUNSELOR_USERNAME || !env.COUNSELOR_PASSWORD || !env.TOKEN_SECRET) {
     return jsonResponse({ ok: false, message: "Autentikasi belum dikonfigurasi." }, 503);
   }
-  if (await isLoginRateLimited(request, username, env)) {
+  let loginAttempt;
+  try {
+    loginAttempt = await loginRateOperation(request, env, "login_rate_attempt");
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Pembatasan keamanan login sedang tidak tersedia. Coba kembali beberapa saat lagi." }, 503);
+  }
+  if (!loginAttempt || !loginAttempt.ok) {
     return jsonResponse({ ok: false, message: "Terlalu banyak percobaan login. Coba lagi setelah 15 menit." }, 429);
   }
   const expectedUser = String(env.COUNSELOR_USERNAME).trim();
-  if (username.toLowerCase() !== expectedUser.toLowerCase() || password !== String(env.COUNSELOR_PASSWORD)) {
-    await recordLoginFailure(request, username, env);
+  if (!safeEqual(username.toLowerCase(), expectedUser.toLowerCase()) ||
+      !safeEqual(password, String(env.COUNSELOR_PASSWORD))) {
     return jsonResponse({ ok: false, message: "User atau password konselor tidak valid." }, 401);
   }
-  await env.ASESMEN_KV.delete(await loginRateKey(request, username));
+  try {
+    await loginRateOperation(request, env, "login_rate_reset");
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Login valid, tetapi status pembatasan keamanan belum dapat direset. Coba kembali." }, 503);
+  }
   const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 43200000 }, env.TOKEN_SECRET);
   return jsonResponse({ ok: true, token, user: expectedUser });
 }
@@ -1596,6 +1589,24 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "login_rate_attempt") {
+        if (!Number.isFinite(body.now) || body.maxAttempts !== 8 || body.windowMs !== 900000) return { ok: false, reason: "invalid" };
+        let entry = await txn.get("login-rate");
+        if (!entry || !Number.isFinite(entry.startedAt) || !Number.isInteger(entry.attempts) ||
+            body.now < entry.startedAt || body.now - entry.startedAt >= body.windowMs) {
+          entry = { startedAt: body.now, attempts: 0 };
+        }
+        if (entry.attempts >= body.maxAttempts) {
+          return { ok: false, reason: "limited", retryAfterSeconds: Math.max(1, Math.ceil((entry.startedAt + body.windowMs - body.now) / 1000)) };
+        }
+        entry.attempts += 1;
+        await txn.put("login-rate", entry);
+        return { ok: true, remaining: body.maxAttempts - entry.attempts };
+      }
+      if (body.type === "login_rate_reset") {
+        await txn.delete("login-rate");
+        return { ok: true, reset: true };
+      }
       if (body.type === "ai_rate_limit") {
         if (!Number.isFinite(body.now) || !Number.isInteger(body.maxAttempts) || body.maxAttempts < 1 || body.maxAttempts > 20 ||
             !Number.isFinite(body.windowMs) || body.windowMs < 60000 || body.windowMs > 3600000) return { ok: false, reason: "invalid" };
