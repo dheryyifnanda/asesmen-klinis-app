@@ -21,7 +21,7 @@ Status: RealtimeKit App dan preset Production sudah dibuat; Secret API Token sud
 7. Konselor membuka halaman admin telekonseling untuk klien terpilih, membuat undangan, lalu menekan Mulai sebagai konselor. Keduanya bergabung ke meeting ID yang sama melalui RealtimeKit SDK.
 8. Konselor dapat mencabut undangan. Pencabutan mengubah status meeting RealtimeKit menjadi INACTIVE dan menghapus data kode akses dari Durable Object.
 
-## Rancangan endpoint Worker
+## Endpoint Worker yang tersedia
 
 Semua endpoint konselor mewajibkan `authenticateCounselor()`.
 
