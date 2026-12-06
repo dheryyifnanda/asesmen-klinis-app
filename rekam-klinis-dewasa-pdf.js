@@ -1,3 +1,6 @@
+// LEGACY / INACTIVE: this alternative PDF implementation is not loaded by index.html.
+// It requires /assets/rekam-psikologis-klinis-dewasa-template.pdf, which is not present.
+// The active A4 export currently uses the print-based implementation in rekam-klinis-dewasa.js.
 (() => {
   "use strict";
   const TEMPLATE_URL = "/assets/rekam-psikologis-klinis-dewasa-template.pdf";
