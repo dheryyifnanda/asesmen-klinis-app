@@ -55,6 +55,29 @@ GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset l
 
 Pemrosesan AI eksternal ke Google Gemini bersifat opsional dan kini mensyaratkan persetujuan khusus klien yang terpisah dari persetujuan asesmen/layanan. Status persetujuan dicatat di Dokumentasi Klinis; tanpa status setuju, Worker menolak pengiriman data ke Gemini.
 
+## Aplikasi Android WebView dengan Perlindungan Screenshot
+
+Direktori `android/` berisi aplikasi Android native yang membuka portal resmi `https://asesmenklinis.my.id` melalui WebView terkunci pada domain aplikasi.
+
+Perlindungan yang diterapkan:
+- `WindowManager.LayoutParams.FLAG_SECURE` dipasang saat Activity dibuat dan dipasang ulang saat aplikasi kembali aktif. Android akan memblokir screenshot, perekaman layar, dan tampilan konten pada layar eksternal yang tidak aman selama aplikasi berjalan pada perangkat yang mematuhi kebijakan Android.
+- Backup cloud dan transfer perangkat dinonaktifkan; tidak ada izin penyimpanan umum.
+- Hanya HTTPS dan domain aplikasi (termasuk `www`) yang dibuka di WebView. Tautan HTTPS ke domain lain dibuka di browser eksternal; HTTP dan skema lain diblokir.
+- Kesalahan sertifikat TLS selalu dibatalkan. Mixed content, akses file lokal, jendela pop-up, dan cookie pihak ketiga dinonaktifkan.
+- Pemilih foto sistem tetap tersedia untuk unggah foto profil. Unduhan file sengaja dinonaktifkan agar dokumen klinis tidak otomatis masuk folder Downloads atau aplikasi berbagi.
+
+### Build APK
+GitHub Actions membangun APK debug pada setiap perubahan di direktori `android/` dan menyediakan artifact selama 14 hari. Jalankan juga secara manual melalui **Actions -> Build Secure Android WebView APK -> Run workflow**.
+
+Untuk build lokal, gunakan Android Studio dengan JDK 17, Android SDK Platform 35, dan Gradle 8.9:
+```bash
+cd android
+gradle --no-daemon assembleDebug
+```
+APK debug akan berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+**Catatan batas perlindungan:** `FLAG_SECURE` merupakan kontrol native Android yang jauh lebih kuat daripada JavaScript di browser, tetapi bukan jaminan mutlak pada perangkat yang di-root, sistem operasi yang dimodifikasi, kamera eksternal, atau perangkat yang tidak mematuhi kebijakan Android. Jangan gunakan aplikasi ini pada perangkat yang tidak dikelola/tepercaya untuk sesi klinis berisiko tinggi. Build saat ini adalah APK debug; distribusi resmi memerlukan signing key release yang disimpan sebagai secret GitHub dan proses rilis terkontrol.
+
 ## Telekonseling
 
 Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
