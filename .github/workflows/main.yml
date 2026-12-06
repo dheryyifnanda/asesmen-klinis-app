@@ -120,6 +120,12 @@ jobs:
           ];
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
           if (missingClinicalIds.length) throw new Error("Clinical documentation UI elements are missing: " + missingClinicalIds.join(", "));
+          const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
+          if (!dashboardUi.includes('selected==="adult-record"') ||
+              !dashboardUi.includes("window.openAdultClinicalRecord()") ||
+              !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
+            throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
+          }
           if (!app.includes("loadClinicalDocumentation") || !app.includes("saveClinicalDocumentation") ||
               !app.includes("state.clinicalDocumentation") || !app.includes("clinicalRows")) {
             throw new Error("Clinical documentation persistence or printable report integration is incomplete.");
