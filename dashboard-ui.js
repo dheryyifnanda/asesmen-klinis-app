@@ -76,6 +76,61 @@
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
 
+    // Two dedicated work areas inside the independent affirmative module.
+    if (affirmativeTools && !affirmativeTools.querySelector("#affirmative-work-tabs")) {
+      const affirmativeAssessment = document.createElement("section");
+      affirmativeAssessment.id = "affirmative-assessment-panel";
+      affirmativeAssessment.className = "glass-panel rounded-2xl p-5 space-y-4 hidden";
+      affirmativeAssessment.innerHTML = '<div><h3 class="text-base font-bold text-slate-900">Hasil Asesmen — LGBTQ+ dan HIV Awareness</h3><p class="text-xs text-slate-600 mt-1">Skor dihitung otomatis sebagai ringkasan deskriptif. Bukan instrumen psikometrik tervalidasi, diagnosis, atau cut-off klinis.</p></div><div id="affirmative-score-summary" class="space-y-3"></div><div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">Analisis AI hanya boleh dilakukan setelah izin eksplisit klien untuk pemrosesan data sensitif oleh penyedia AI dikonfirmasi. APA/PDKJI menjadi kerangka praktik dan tata kelola, bukan rumus skoring universal.</div><label class="flex items-start gap-2 text-xs text-slate-700"><input id="affirmative-ai-consent" type="checkbox" class="mt-0.5"><span>Konselor telah memastikan persetujuan eksplisit klien untuk pemrosesan data LGBTQ+/HIV/IMS oleh layanan AI yang dikonfigurasi.</span></label><button id="btn-affirmative-ai-analysis" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Analisis AI & Rekomendasi</button><p id="affirmative-ai-status" class="text-xs text-slate-600" role="status"></p><div id="affirmative-ai-result" class="hidden rounded-xl border border-slate-200 bg-white p-4 text-xs whitespace-pre-wrap"></div><div class="flex flex-wrap gap-2 pt-2"><button id="btn-affirmative-to-record" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Lanjut ke Rekam Klinis</button><button id="btn-affirmative-delete-client" type="button" class="rounded-xl border border-red-300 bg-white px-4 py-2.5 text-xs font-semibold text-red-700">Hapus Klien</button></div>';
+      const tabs = document.createElement("div");
+      tabs.id = "affirmative-work-tabs";
+      tabs.className = "flex gap-2 border-b border-slate-200 pb-3 mb-3";
+      tabs.innerHTML = '<button type="button" data-affirmative-tab="questionnaire" class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Sesi Kuisioner</button><button type="button" data-affirmative-tab="results" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Hasil Asesmen</button>';
+      affirmativeTools.prepend(tabs);
+      affirmativeTools.appendChild(affirmativeAssessment);
+      tabs.addEventListener("click", event => {
+        const button=event.target.closest("[data-affirmative-tab]"); if(!button)return;
+        const results=button.dataset.affirmativeTab==="results";
+        affirmativeTools.querySelector("#lgbtq-affirmative-summary")?.classList.toggle("hidden",results);
+        affirmativeAssessment.classList.toggle("hidden",!results);
+        tabs.querySelectorAll("button").forEach(b=>{b.className=b===button?"rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white":"rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold";});
+        if(results)renderAffirmativeAssessment();
+      });
+    }
+    function renderAffirmativeAssessment(){
+      const host=document.getElementById("affirmative-score-summary");
+      if(!host||!window.LgbtqAffirmativeModule)return;
+      const data=state.lgbtqAffirmative||{};
+      const scored=window.LgbtqAffirmativeModule.scoreAffirmativeQuestionnaire(data);
+      host.replaceChildren();
+      [["Stres minoritas/stigma identitas",scored.identityStigma],["Beban stigma/dukungan HIV-IMS",scored.healthStigma]].forEach(([label,score])=>{
+        const card=document.createElement("div");card.className="rounded-xl border border-slate-200 bg-white p-3";
+        const title=document.createElement("p");title.className="font-semibold text-sm";title.textContent=label;card.appendChild(title);
+        const value=document.createElement("p");value.className="mt-1 text-sm";value.textContent=score.score+" / "+score.max+" • "+score.answered+" butir terjawab";card.appendChild(value);
+        const note=document.createElement("p");note.className="mt-1 text-[11px] text-slate-500";note.textContent="Jumlah deskriptif; bukan skor standar APA/PDKJI dan tidak memiliki ambang klinis.";card.appendChild(note);host.appendChild(card);
+      });
+      const notes=document.createElement("p");notes.className="text-xs text-slate-600";notes.textContent="Status terapi: "+String(data.treatmentAdherenceStatus||"belum diisi")+" • Status HIV/IMS merupakan laporan diri, bukan verifikasi medis.";host.appendChild(notes);
+    }
+    document.getElementById("btn-affirmative-ai-analysis")?.addEventListener("click",async()=>{
+      const status=document.getElementById("affirmative-ai-status"),result=document.getElementById("affirmative-ai-result"),consent=document.getElementById("affirmative-ai-consent");
+      if(!consent?.checked){status.textContent="Konfirmasi izin eksplisit klien diperlukan sebelum data sensitif dikirim ke AI.";return;}
+      if(!state.counselorToken||!state.clientId){status.textContent="Pilih klien terlebih dahulu.";return;}
+      status.textContent="Mengirim ringkasan yang relevan ke layanan AI…";
+      try{
+        const payload=state.lgbtqAffirmative||{};
+        const summary=window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(payload);
+        const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-HIV-AWARENESS",title:"Konseling afirmatif dan dukungan psikososial",items:[{question:"Ringkasan data yang disetujui untuk analisis",response:summary}]}]})});
+        const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"Analisis AI tidak tersedia.");
+        result.textContent=typeof data.draft==="string"?data.draft:JSON.stringify(data.draft||{},null,2);result.classList.remove("hidden");status.textContent="Draf AI tersimpan. Wajib ditinjau konselor; bukan diagnosis.";
+      }catch(error){status.textContent=error.message||"Analisis AI gagal.";}
+    });
+    document.getElementById("btn-affirmative-to-record")?.addEventListener("click",()=>{
+      const tab=nav.querySelector('[data-section="adult-record"]');if(tab)tab.click();
+    });
+    document.getElementById("btn-affirmative-delete-client")?.addEventListener("click",async()=>{
+      if(!state.clientId||!window.confirm("Hapus permanen seluruh data klien ini? Tindakan tidak dapat dibatalkan."))return;
+      try{const response=await fetch("/api/client?clientId="+encodeURIComponent(state.clientId),{method:"DELETE",headers:{Authorization:"Bearer "+state.counselorToken}});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"Gagal menghapus klien.");document.getElementById("affirmative-ai-status").textContent="Data klien berhasil dihapus.";document.getElementById("affirmative-score-summary").replaceChildren();await loadSubmittedClients();}catch(error){document.getElementById("affirmative-ai-status").textContent=error.message;}
+    });
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
     nav.setAttribute("aria-label","Bagian dashboard konselor");
