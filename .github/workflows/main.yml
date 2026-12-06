@@ -346,7 +346,7 @@ jobs:
           if (teleHtml.includes("@cloudflare/realtimekit@latest") ||
               teleHtml.includes("@cloudflare/realtimekit-ui@latest") ||
               !teleHtml.includes("@cloudflare/realtimekit@2.2.0") ||
-              !teleHtml.includes("@cloudflare/realtimekit-ui@2.1.0")) {
+              !teleHtml.includes("@cloudflare/realtimekit-ui@2.2.0")) {
             throw new Error("RealtimeKit CDN dependencies must use pinned, reviewed versions instead of floating latest tags.");
           }
           for (let index = 0; index < teleInlineScripts.length; index += 1) {
