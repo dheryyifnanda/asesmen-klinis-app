@@ -165,9 +165,11 @@ jobs:
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
-          if (!worker.includes('consentDocumentation.aiProcessingConsent !== "setuju"') ||
-              !worker.includes('consentDocumentation.consentStatus !== "setuju"') ||
-              !worker.includes("!String(consentDocumentation.aiConsentNotes || \"\").trim()") ||
+          if (!worker.includes('consentDocumentation.aiCloudflareConsent === "setuju"') ||
+              !worker.includes("aiCloudflareConsentNotes") ||
+              !worker.includes('consentDocumentation.aiProcessingConsent === "setuju"') ||
+              !worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
+              !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
               !worker.includes("ai_processing_blocked_without_consent") ||
@@ -185,9 +187,11 @@ jobs:
               !worker.includes('source: "server_calculated"') ||
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
               !html.includes('id="clinical-ai-consent-status"') ||
+              !html.includes('id="clinical-ai-cloudflare-consent-status"') ||
               !html.includes('jawaban kuesioner dari sesi yang dianalisis') ||
-              !app.includes('aiProcessingConsent: "clinical-ai-consent-status"')) {
-            throw new Error("External AI consent, atomic rate limiting, server-sourced PHQ-9 safety, or server-sourced clinical notes are missing.");
+              !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
+              !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"')) {
+            throw new Error("Cloudflare AI consent, Gemini fallback consent, rate limiting, or server-sourced clinical data safeguards are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
@@ -214,8 +218,10 @@ jobs:
               !worker.includes("env.GEMINI_API_KEY") ||
               !worker.includes('const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash"') ||
               !worker.includes('":generateContent"') ||
-              worker.includes("env.AI.run(")) {
-            throw new Error("Gemini API integration is missing, misconfigured, or still falling back to Workers AI.");
+              !worker.includes('const CLOUDFLARE_CLINICAL_MODEL = "@cf/google/gemma-4-26b-a4b-it"') ||
+              !worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
+              !worker.includes("Gemini hanya dapat menjadi cadangan")) {
+            throw new Error("Cloudflare Workers AI primary provider or separately consented Gemini fallback is missing.");
           }
           if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
               !worker.includes('thinkingConfig: { thinkingLevel:') ||
