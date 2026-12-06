@@ -1827,38 +1827,84 @@ async function allowSessionFromClinician(targetKey) {
 
 function initClientPrivacyDeterrents() {
   var shield = el("client-privacy-shield");
+  var idleTimer = null;
+  var idleMasked = false;
+  var IDLE_LIMIT_MS = 90000;
+  function isClientSensitiveView() {
+    return document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active");
+  }
+  function isCounselorSensitiveView() {
+    var clinician = el("view-clinician");
+    return Boolean(clinician && !clinician.classList.contains("hidden"));
+  }
+  function isSensitiveView() { return isClientSensitiveView() || isCounselorSensitiveView(); }
+  function mask(message) {
+    if (!shield || !isSensitiveView()) return;
+    shield.querySelector("p").textContent = message || "Layar disamarkan untuk menjaga kerahasiaan data. Sentuh untuk melanjutkan.";
+    shield.classList.add("is-visible");
+  }
+  function unmask() {
+    if (shield && document.visibilityState !== "hidden" && document.hasFocus() && !idleMasked) shield.classList.remove("is-visible");
+  }
+  function resetIdleTimer() {
+    if (!isSensitiveView()) { document.body.classList.remove("privacy-watermark-active"); return; }
+    document.body.classList.add("privacy-watermark-active");
+    clearTimeout(idleTimer);
+    if (idleMasked) return;
+    idleTimer = setTimeout(function () {
+      idleMasked = true;
+      mask("Layar dikunci otomatis setelah tidak aktif. Sentuh di sini untuk melanjutkan.");
+    }, IDLE_LIMIT_MS);
+  }
   function updateShield() {
-    if (!shield) return;
-    var shouldMask = (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) && document.visibilityState === "hidden";
-    shield.classList.toggle("is-visible", shouldMask);
+    if (!isSensitiveView()) {
+      document.body.classList.remove("privacy-watermark-active");
+      if (shield) shield.classList.remove("is-visible");
+      return;
+    }
+    document.body.classList.add("privacy-watermark-active");
+    if (document.visibilityState === "hidden") mask("Tampilan disamarkan saat aplikasi berada di latar belakang.");
+    else if (document.hasFocus() && !idleMasked) unmask();
   }
   document.addEventListener("visibilitychange", updateShield);
-  document.addEventListener("contextmenu", function (event) {
-    if (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) event.preventDefault();
+  window.addEventListener("blur", function () { if (isSensitiveView()) mask("Tampilan disamarkan ketika jendela aplikasi kehilangan fokus."); });
+  window.addEventListener("focus", updateShield);
+  window.addEventListener("pagehide", function () { if (isSensitiveView()) mask("Tampilan disamarkan untuk melindungi data."); });
+  window.addEventListener("pageshow", updateShield);
+  ["pointerdown", "keydown", "input", "touchstart", "scroll"].forEach(function (name) {
+    document.addEventListener(name, function () { if (!(idleMasked && isSensitiveView())) resetIdleTimer(); }, { passive: true });
   });
+  if (shield) shield.addEventListener("click", function () {
+    if (!idleMasked) return;
+    idleMasked = false;
+    shield.classList.remove("is-visible");
+    resetIdleTimer();
+  });
+  document.addEventListener("contextmenu", function (event) { if (isSensitiveView()) event.preventDefault(); });
   document.addEventListener("copy", function (event) {
-    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+    if (isClientSensitiveView() || (isCounselorSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]"))) event.preventDefault();
   });
   document.addEventListener("cut", function (event) {
-    if (document.body.classList.contains("client-quiz-active")) event.preventDefault();
+    if (isSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]")) event.preventDefault();
   });
   document.addEventListener("selectstart", function (event) {
-    if ((document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) &&
-        !event.target.closest("input, textarea")) event.preventDefault();
+    if (isSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]")) event.preventDefault();
   });
   document.addEventListener("keydown", function (event) {
-    if (!document.body.classList.contains("client-quiz-active") && !document.body.classList.contains("client-affirmative-active")) return;
+    if (!isSensitiveView()) return;
     var key = String(event.key || "").toLowerCase();
-    if ((event.ctrlKey || event.metaKey) && ["p", "s", "u", "c", "x"].indexOf(key) !== -1) {
-      event.preventDefault();
-    }
+    var editable = event.target && event.target.closest("input, textarea, [contenteditable=true]");
+    if ((event.ctrlKey || event.metaKey) && ["p", "s", "u"].indexOf(key) !== -1) event.preventDefault();
+    if ((event.ctrlKey || event.metaKey) && ["c", "x"].indexOf(key) !== -1 && (isClientSensitiveView() || !editable)) event.preventDefault();
   });
   window.addEventListener("beforeprint", function (event) {
-    if (document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active")) {
+    if (isClientSensitiveView()) {
       event.preventDefault();
+      mask("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
       window.alert("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
     }
   });
+  resetIdleTimer();
 }
 
 const CLINICAL_FIELD_MAP = {
