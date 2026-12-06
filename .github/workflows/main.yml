@@ -79,6 +79,8 @@ jobs:
               !dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('scoreResearch') ||
               !awarenessHub.includes('favorable') ||
+              !awarenessHub.includes('btn-affirmative-to-record') ||
+              !awarenessHub.includes('btn-affirmative-delete-client') ||
               !worker.includes('save_lgbtq_hiv_awareness_hub') ||
               !worker.includes('requestedSessionKey === "affirmative"') ||
               !worker.includes('identityStigmaScores') ||
