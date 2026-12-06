@@ -1086,7 +1086,7 @@ async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
     const internalRequest = new Request("https://internal.local/api/ai-clinical-assistant", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ action: "generate", clientId, sessionKey })
+      body: JSON.stringify({ action: "ensure", clientId, sessionKey })
     });
     const response = await handleAiClinicalAssistant(internalRequest, env);
     if (!response.ok) {
@@ -1696,6 +1696,33 @@ async function handleAiClinicalAssistant(request, env) {
   const requestedSessionKey = String(body.sessionKey || "sesi1");
   if (!["sesi1","sesi2","sesi3","sesi4","affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
+  if (body.action === "ensure") {
+    let existingRaw = await env.ASESMEN_KV.get(storageKey);
+    if (!existingRaw) {
+      const legacyRaw = await env.ASESMEN_KV.get("ai-clinical-draft:" + clientId);
+      if (legacyRaw) {
+        try {
+          const legacy = JSON.parse(legacyRaw);
+          if (!legacy.sessionKey || legacy.sessionKey === requestedSessionKey) existingRaw = legacyRaw;
+        } catch (_) {}
+      }
+    }
+    if (existingRaw) {
+      try { return jsonResponse({ ok: true, draft: JSON.parse(existingRaw), alreadyGenerated: true }); }
+      catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+    }
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
+    let clientRecord;
+    try { clientRecord = JSON.parse(clientRaw); } catch (_) { return jsonResponse({ ok: false, message: "Data asesmen klien tidak dapat dibaca." }, 500); }
+    if (!Array.isArray(clientRecord.completedSessions) || !clientRecord.completedSessions.includes(requestedSessionKey) ||
+        !clientRecord.submissions || !clientRecord.submissions[requestedSessionKey] ||
+        !clientRecord.submissions[requestedSessionKey].answers) {
+      return jsonResponse({ ok: false, message: "Analisis otomatis menunggu pengiriman kuesioner sesi yang lengkap." }, 409);
+    }
+    // No stored draft exists and the server confirms completion; continue through
+    // the ordinary consent gate and server-trusted generation path below.
+  }
   if (body.action === "load") {
     let rawDraft = await env.ASESMEN_KV.get(storageKey);
     if (!rawDraft) {
