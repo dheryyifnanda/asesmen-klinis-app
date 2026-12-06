@@ -1590,7 +1590,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan"
+    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan AI eksternal", aiConsentNotes: "Catatan persetujuan AI"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
@@ -1702,7 +1702,9 @@ const CLINICAL_FIELD_MAP = {
   consentStatus: "clinical-consent-status", clientAge: "clinical-client-age",
   guardianName: "clinical-guardian-name", guardianRelationship: "clinical-guardian-relationship",
   guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
-  consentNotes: "clinical-consent-notes"
+  consentNotes: "clinical-consent-notes",
+  aiProcessingConsent: "clinical-ai-consent-status",
+  aiConsentNotes: "clinical-ai-consent-notes"
 };
 
 function setClinicalDocumentationStatus(message, isError) {
@@ -1716,7 +1718,7 @@ function setClinicalDocumentationStatus(message, isError) {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
-  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent"].includes(field) ? "belum" : ""; });
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : ""; });
   state.clinicalDocumentation = {};
   try {
     var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
@@ -1728,7 +1730,7 @@ async function loadClinicalDocumentation() {
     state.clinicalDocumentation = doc;
     Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
       var node = el(CLINICAL_FIELD_MAP[field]);
-      if (node) node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent"].includes(field) ? "belum" : "") : String(doc[field]);
+      if (node) node.value = doc[field] == null ? (["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : "") : String(doc[field]);
     });
     setClinicalDocumentationStatus(doc.updatedAt
       ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + state.clientId
