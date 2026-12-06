@@ -126,6 +126,12 @@ jobs:
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
+          const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
+          if (!ids.has("btn-generate-adult-record-ai") ||
+              !recordScript.includes('$("btn-generate-adult-record-ai")?.addEventListener') ||
+              !recordScript.includes("generateAutomaticDraft()")) {
+            throw new Error("Clinical record AI draft action must be visible and wired to the Worker endpoint.");
+          }
           if (!app.includes("loadClinicalDocumentation") || !app.includes("saveClinicalDocumentation") ||
               !app.includes("state.clinicalDocumentation") || !app.includes("clinicalRows")) {
             throw new Error("Clinical documentation persistence or printable report integration is incomplete.");
