@@ -785,7 +785,7 @@ async function saveCounselorProfile() {
 
 function showView(viewName) {
   document.body.classList.toggle("client-quiz-active", viewName === "quiz");
-  ["portal", "consent", "quiz", "done", "clinician"].forEach(function (v) {
+  ["portal", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
     if (node) {
       node.classList.toggle("hidden", v !== viewName);
@@ -798,6 +798,7 @@ function showView(viewName) {
   var subtitles = {
     portal: "Portal Klien (" + state.clientId + ") - Sesi 1 Terbuka, Sesi 2 & 3 Terkunci",
     consent: "Mode Klien - " + (cfg ? cfg.label : "Sesi"),
+    lgbtq: "Mode Klien - Kuesioner Khusus LGBTQ+ & HIV/IMS",
     quiz: "Mode Klien - Pengisian " + (cfg ? cfg.label : "Sesi"),
     done: "Mode Klien - Sesi Selesai",
     clinician: "Dashboard Konselor - Kontrol Sesi, Link Klien & Cetak PDF"
@@ -2011,6 +2012,8 @@ function initLgbtqClientModule() {
 function initApp() {
   initClientPrivacyDeterrents();
   initLgbtqClientModule();
+  if (el("btn-open-lgbtq-questionnaire")) el("btn-open-lgbtq-questionnaire").addEventListener("click", function () { showView("lgbtq"); });
+  if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("consent"); });
   initConsentSignaturePad();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
