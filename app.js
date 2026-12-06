@@ -822,6 +822,7 @@ function showView(viewName) {
     clinician: "Dashboard Konselor - Kontrol Sesi, Link Klien & Cetak PDF"
   };
   el("mode-subtitle").textContent = subtitles[viewName] || "";
+  document.dispatchEvent(new Event("app:viewchange"));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1859,6 +1860,8 @@ function initClientPrivacyDeterrents() {
   function updateShield() {
     if (!isSensitiveView()) {
       document.body.classList.remove("privacy-watermark-active");
+      idleMasked = false;
+      clearTimeout(idleTimer);
       if (shield) shield.classList.remove("is-visible");
       return;
     }
@@ -1867,6 +1870,7 @@ function initClientPrivacyDeterrents() {
     else if (document.hasFocus() && !idleMasked) unmask();
   }
   document.addEventListener("visibilitychange", updateShield);
+  document.addEventListener("app:viewchange", updateShield);
   window.addEventListener("blur", function () { if (isSensitiveView()) mask("Tampilan disamarkan ketika jendela aplikasi kehilangan fokus."); });
   window.addEventListener("focus", updateShield);
   window.addEventListener("pagehide", function () { if (isSensitiveView()) mask("Tampilan disamarkan untuk melindungi data."); });
