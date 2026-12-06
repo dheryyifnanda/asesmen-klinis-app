@@ -1576,18 +1576,22 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
     systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
     contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
     generationConfig: {
+      ...(config.responseSchema ? { responseSchema: config.responseSchema } : {}),
       thinkingConfig: { thinkingLevel: ["LOW","MEDIUM","HIGH"].includes(config.thinkingLevel) ? config.thinkingLevel : "LOW" },
       maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192,
       responseMimeType: config.responseMimeType || "text/plain"
     }
   });
   let response = null;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000)));
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
-        body: requestBody
+        body: requestBody,
+        signal: controller.signal
       });
     } catch (_) {
       if (attempt === 2) {
@@ -1612,6 +1616,7 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
     error.code = "GEMINI_UNAVAILABLE";
     throw error;
   }
+  clearTimeout(timeoutId);
   const result = await response.json();
   const candidate = result && Array.isArray(result.candidates) ? result.candidates[0] : null;
   const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
@@ -1782,6 +1787,24 @@ async function handleAiClinicalAssistant(request, env) {
     if (!rawDraft) return jsonResponse({ ok: true, draft: null });
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+  }
+  if (body.action === "save-section") {
+    const sectionKey = String(body.sectionKey || "");
+    const allowedSections = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+    if (!allowedSections.includes(sectionKey) || typeof body.content !== "string" || body.content.length > 20000) {
+      return jsonResponse({ok:false,message:"Bagian revisi tidak valid atau melebihi batas."},400);
+    }
+    const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!rawClient) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
+    let record; try { record=JSON.parse(rawClient); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
+    if (!Array.isArray(record.completedSessions) || !record.completedSessions.includes(requestedSessionKey)) {
+      return jsonResponse({ok:false,message:"Revisi hanya dapat disimpan untuk sesi yang sudah selesai."},409);
+    }
+    let draft={}; try { draft=JSON.parse(await env.ASESMEN_KV.get(storageKey)||"{}"); } catch (_) {}
+    draft={...draft,clientId,sessionKey:requestedSessionKey,sections:{...(draft.sections||{}),[sectionKey]:body.content},updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),status:"draft",reviewRequired:true};
+    await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
+    await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
+    return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
   const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
   let consentDocumentation = {};
@@ -2013,7 +2036,31 @@ async function handleAiClinicalAssistant(request, env) {
   ];
   let output = "";
   let provider = "";
-  try { const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW"}); output=aiResult.output; provider=aiResult.provider; }
+  const clinicalSchema = {
+    type:"OBJECT",
+    properties:{
+      scoringResult:{type:"STRING"},
+      normAndCutoffInterpretation:{type:"STRING"},
+      protocolValidityEvaluation:{type:"STRING"},
+      crossValidationTriangulation:{type:"STRING"},
+      caseConceptualization:{type:"STRING"},
+      clinicalIssuesAndFollowUp:{type:"STRING"}
+    },
+    required:["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"]
+  };
+  let structuredSections = null;
+  try {
+    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000});
+    output=aiResult.output; provider=aiResult.provider;
+    const parsedOutput=JSON.parse(output);
+    const keys=clinicalSchema.required;
+    if(!parsedOutput || keys.some(key=>typeof parsedOutput[key]!=="string" || !parsedOutput[key].trim())) throw new Error("Struktur keluaran AI tidak lengkap.");
+    structuredSections=Object.fromEntries(keys.map(key=>[key,parsedOutput[key].trim().slice(0,20000)]));
+  } catch(primaryError) {
+    console.error("Clinical AI structured draft failed",String(primaryError&&primaryError.code||primaryError&&primaryError.message||"AI_ERROR"));
+    const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502;
+    return jsonResponse({ok:false,message:"Gemini tidak menghasilkan enam bagian JSON yang valid. Analisis tidak disimpan; silakan coba Analisis Ulang."},status);
+  }
   catch(primaryError){ console.error("Clinical AI draft failed",String(primaryError&&primaryError.code||"AI_ERROR")); const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502; return jsonResponse({ok:false,message:primaryError.message||"Layanan AI belum tersedia. Periksa binding Workers AI dan konfigurasi provider."},status); }
   if (!output.trim()) return jsonResponse({ ok: false, message: "Model AI tidak mengembalikan draf yang dapat dibaca." }, 502);
   const draft = {
@@ -2021,6 +2068,7 @@ async function handleAiClinicalAssistant(request, env) {
     clientId,
     sessionKey,
     content: output.slice(0, 60000),
+    sections: structuredSections,
     provider,
     status: "draft",
     createdAt: new Date().toISOString(),
