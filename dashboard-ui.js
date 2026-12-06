@@ -32,6 +32,17 @@
     style.id = "dashboard-section-layout-style";
     style.textContent = `
       #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
+      #dashboard-overview-dashboard { display:grid; gap:1rem; margin-bottom:1.25rem; }
+      #dashboard-overview-dashboard .overview-stat { min-width:0; border:1px solid #e2eaf0; border-radius:1rem; background:linear-gradient(145deg,#fff,rgba(238,244,255,.72)); padding:1rem; box-shadow:0 6px 18px rgba(30,50,90,.045); }
+      #dashboard-overview-dashboard .overview-stat strong { display:block; margin-top:.45rem; font-size:1.7rem; line-height:1.1; color:#172b4d; font-variant-numeric:tabular-nums; }
+      #dashboard-overview-dashboard .overview-panel { min-width:0; border:1px solid #e2eaf0; border-radius:1.1rem; background:rgba(255,255,255,.92); padding:1rem; box-shadow:0 7px 22px rgba(30,50,90,.045); }
+      #dashboard-overview-dashboard .overview-action { display:inline-flex; align-items:center; justify-content:center; min-height:2.6rem; border:1px solid #d8e3ef; border-radius:.75rem; padding:.55rem .85rem; background:#fff; color:#334155; font-size:.75rem; font-weight:700; }
+      #dashboard-overview-dashboard .overview-action:hover { border-color:#8f14b8; background:#faf5ff; }
+      #dashboard-overview-dashboard .overview-bar { min-width:0; border-radius:.45rem .45rem 0 0; background:linear-gradient(180deg,#6495ed,#8f14b8); }
+      #dashboard-overview-dashboard .overview-client-row { display:flex; width:100%; align-items:center; justify-content:space-between; gap:.75rem; border:1px solid #e5ebf1; border-radius:.8rem; padding:.75rem; text-align:left; background:#fff; }
+      #dashboard-overview-dashboard .overview-client-row:hover { border-color:#9b8bd7; background:#faf9ff; }
+      @media(max-width:640px) { #dashboard-overview-dashboard .overview-stat { padding:.85rem; } #dashboard-overview-dashboard .overview-stat strong { font-size:1.45rem; } }
+
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
       #counselor-bottom-nav.dashboard-section-nav { display:none !important; position:fixed !important; left:50% !important; right:auto !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:4px !important; width:min(560px,calc(100vw - 24px)) !important; min-height:68px !important; margin:0 !important; padding:8px 10px !important; background:rgba(255,255,255,.94) !important; border:1px solid rgba(100,149,237,.42) !important; border-radius:22px !important; box-shadow:0 12px 32px rgba(30,50,90,.2) !important; -webkit-backdrop-filter:blur(18px) saturate(150%) !important; backdrop-filter:blur(18px) saturate(150%) !important; }
       body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { display:grid !important; }
@@ -191,6 +202,111 @@
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     content.querySelector("#dashboard-section-documentation").appendChild(resultsPanel);
 
+    // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
+    const overviewDashboard=document.createElement("section");
+    overviewDashboard.id="dashboard-overview-dashboard";
+    overviewDashboard.setAttribute("aria-label","Ringkasan praktik konseling");
+    overviewDashboard.innerHTML=
+      '<section class="rounded-2xl overflow-hidden p-5 sm:p-6 text-white" style="background:linear-gradient(120deg,#315da8 0%,#6495ed 52%,#8f14b8 100%)">' +
+        '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-widest text-white/80">Professional Clinical Dashboard</p><h2 class="mt-1 text-xl sm:text-2xl font-bold">Ringkasan Praktik Konseling</h2><p class="mt-1 text-xs sm:text-sm text-white/85">Pusat kendali aktivitas, asesmen, dan tindak lanjut klinis.</p></div><button id="btn-refresh-overview" type="button" class="rounded-xl border border-white/50 bg-white/15 px-3 py-2 text-xs font-bold text-white">↻ Perbarui data</button></div>' +
+        '<p id="overview-last-updated" class="mt-4 text-[11px] text-white/75" role="status">Menunggu data dashboard…</p>' +
+      '</section>' +
+      '<section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3" aria-label="Statistik utama">' +
+        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Klien dengan asesmen</span><strong id="overview-total-clients">—</strong><span class="text-[11px] text-slate-500">Data klien tersimpan</span></article>' +
+        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi terkirim</span><strong id="overview-total-sessions">—</strong><span class="text-[11px] text-slate-500">Seluruh sesi tersimpan</span></article>' +
+        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi selesai</span><strong id="overview-completed-sessions">—</strong><span class="text-[11px] text-slate-500">Status selesai dari server</span></article>' +
+        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi perlu dilengkapi</span><strong id="overview-pending-sessions">—</strong><span class="text-[11px] text-slate-500">Draft / belum lengkap</span></article>' +
+      '</section>' +
+      '<section class="grid grid-cols-1 lg:grid-cols-5 gap-3">' +
+        '<article class="overview-panel lg:col-span-3 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Prioritas tindak lanjut</h3><p class="text-xs text-slate-500">Klien dengan sesi tersimpan yang belum berstatus selesai.</p></div><span id="overview-priority-count" class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">—</span></div><div id="overview-priority-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
+        '<article class="overview-panel lg:col-span-2 space-y-3"><h3 class="text-sm font-bold text-slate-900">Akses cepat</h3><p class="text-xs text-slate-500">Buka area kerja tanpa mencari melalui navigasi.</p><div class="flex flex-wrap gap-2"><button type="button" class="overview-action" data-overview-section="psych-tests">Alat Test Psikologi</button><button type="button" class="overview-action" data-overview-section="affirmative">LGBTQ+ & HIV Awareness</button><button type="button" class="overview-action" data-overview-section="documentation">Hasil Asesmen</button><button type="button" class="overview-action" data-overview-section="adult-record">Rekam Klinis</button></div><div class="rounded-xl bg-blue-50/70 p-3"><p class="text-xs font-bold text-slate-800">Agenda konseling</p><p class="mt-1 text-xs text-slate-600">Modul kalender/jadwal janji temu belum tersedia. Daftar prioritas di samping menggunakan status sesi aktual, bukan jadwal yang diasumsikan.</p></div><div class="rounded-xl bg-violet-50/70 p-3"><p class="text-xs font-bold text-slate-800">Kuesioner LGBTQ+ dan HIV Awareness</p><p class="mt-1 text-xs text-slate-600"><strong id="overview-awareness-count">—</strong> klien memiliki data dengan persetujuan pada modul Awareness.</p></div></article>' +
+      '</section>' +
+      '<section class="grid grid-cols-1 lg:grid-cols-2 gap-3">' +
+        '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Aktivitas terbaru</h3><p class="text-xs text-slate-500">Klien diurutkan berdasarkan waktu pengiriman asesmen terakhir.</p></div><label class="block"><span class="sr-only">Cari klien</span><input id="overview-client-search" type="search" placeholder="Cari nama atau ID klien…" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></label><div id="overview-recent-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
+        '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Tren aktivitas</h3><p class="text-xs text-slate-500">Jumlah klien berdasarkan bulan pengiriman asesmen terakhir.</p></div><div id="overview-activity-chart" class="flex h-36 items-end gap-2 border-b border-slate-200 pb-1"><p class="text-xs text-slate-500">Data belum dimuat.</p></div><p class="text-[11px] text-slate-500">Grafik ini menunjukkan aktivitas pengiriman terakhir per klien, bukan jumlah seluruh sesi bulanan.</p></article>' +
+      '</section>';
+    content.querySelector("#dashboard-section-overview").prepend(overviewDashboard);
+
+    let overviewClientsCache=[];
+    function formatOverviewDate(value) {
+      if(!value)return "Waktu belum tersedia";
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?"Waktu belum tersedia":date.toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});
+    }
+    function renderOverviewDashboard(clients) {
+      overviewClientsCache=Array.isArray(clients)?clients.slice():[];
+      const totalSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.sessionCount||((item.sessions||[]).length)||0),0);
+      const completedSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.completedSessionCount||((item.completedSessions||[]).length)||0),0);
+      const pendingSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length)),0);
+      const awarenessCount=overviewClientsCache.filter(item=>item.hasAwarenessHub===true).length;
+      const setText=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=String(value);};
+      setText("overview-total-clients",overviewClientsCache.length);
+      setText("overview-total-sessions",totalSessions);
+      setText("overview-completed-sessions",completedSessions);
+      setText("overview-pending-sessions",pendingSessions);
+      setText("overview-awareness-count",awarenessCount);
+      const updated=document.getElementById("overview-last-updated");
+      if(updated)updated.textContent="Data diperbarui "+new Date().toLocaleString("id-ID")+" • Sumber: daftar klien tersimpan";
+      const priority=overviewClientsCache.filter(item=>Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length))>0);
+      setText("overview-priority-count",priority.length+" klien");
+      const priorityHost=document.getElementById("overview-priority-list");
+      if(priorityHost){
+        priorityHost.replaceChildren();
+        if(!priority.length){const empty=document.createElement("p");empty.className="text-xs text-emerald-700";empty.textContent="Tidak ada sesi draft/belum lengkap pada data yang dimuat.";priorityHost.appendChild(empty);}
+        priority.slice(0,5).forEach(item=>{
+          const row=document.createElement("button");row.type="button";row.className="overview-client-row";row.dataset.overviewClient=item.clientId;
+          const left=document.createElement("span");left.className="min-w-0";
+          const name=document.createElement("span");name.className="block truncate text-xs font-bold text-slate-800";name.textContent=item.clientName||"Klien";
+          const meta=document.createElement("span");meta.className="mt-1 block text-[11px] text-slate-500";meta.textContent=(item.clientId||"")+" • "+(item.pendingSessionCount||0)+" sesi belum lengkap";
+          left.append(name,meta);
+          const badge=document.createElement("span");badge.className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800";badge.textContent="Tinjau";
+          row.append(left,badge);priorityHost.appendChild(row);
+        });
+      }
+      const search=document.getElementById("overview-client-search");
+      const query=String(search&&search.value||"").trim().toLowerCase();
+      const recentHost=document.getElementById("overview-recent-list");
+      if(recentHost){
+        recentHost.replaceChildren();
+        const filtered=overviewClientsCache.filter(item=>(String(item.clientName||"")+" "+String(item.clientId||"")).toLowerCase().includes(query)).slice(0,6);
+        if(!filtered.length){const empty=document.createElement("p");empty.className="text-xs text-slate-500";empty.textContent=query?"Tidak ada klien yang cocok.":"Belum ada aktivitas asesmen.";recentHost.appendChild(empty);}
+        filtered.forEach(item=>{
+          const row=document.createElement("button");row.type="button";row.className="overview-client-row";row.dataset.overviewClient=item.clientId;
+          const left=document.createElement("span");left.className="min-w-0";
+          const name=document.createElement("span");name.className="block truncate text-xs font-bold text-slate-800";name.textContent=item.clientName||"Klien";
+          const meta=document.createElement("span");meta.className="mt-1 block text-[11px] text-slate-500";meta.textContent=(item.clientId||"")+" • "+(item.sessions||[]).length+" sesi • "+formatOverviewDate(item.latestSubmissionAt);
+          left.append(name,meta);
+          const status=document.createElement("span");status.className="shrink-0 text-[10px] font-semibold text-slate-500";status.textContent=(item.completedSessions||[]).length+" selesai";
+          row.append(left,status);recentHost.appendChild(row);
+        });
+      }
+      const chart=document.getElementById("overview-activity-chart");
+      if(chart){
+        chart.replaceChildren();
+        const now=new Date();
+        const months=[];
+        for(let offset=5;offset>=0;offset--){const date=new Date(now.getFullYear(),now.getMonth()-offset,1);months.push({year:date.getFullYear(),month:date.getMonth(),label:date.toLocaleDateString("id-ID",{month:"short"}) ,count:0});}
+        overviewClientsCache.forEach(item=>{const date=new Date(item.latestSubmissionAt||"");if(Number.isNaN(date.getTime()))return;const month=months.find(m=>m.year===date.getFullYear()&&m.month===date.getMonth());if(month)month.count++;});
+        const max=Math.max(1,...months.map(m=>m.count));
+        months.forEach(month=>{
+          const col=document.createElement("div");col.className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1";
+          const value=document.createElement("span");value.className="text-[10px] font-semibold text-slate-600";value.textContent=month.count;
+          const bar=document.createElement("div");bar.className="overview-bar w-full";bar.style.height=Math.max(4,Math.round(month.count/max*82))+"%";bar.title=month.count+" klien";
+          const label=document.createElement("span");label.className="text-[10px] text-slate-500";label.textContent=month.label;
+          col.append(value,bar,label);chart.appendChild(col);
+        });
+      }
+    }
+    overviewDashboard.addEventListener("click",event=>{
+      const shortcut=event.target.closest("[data-overview-section]");
+      if(shortcut){const target=nav.querySelector('[data-section="'+shortcut.dataset.overviewSection+'"]');if(target)target.click();return;}
+      const clientButton=event.target.closest("[data-overview-client]");
+      if(clientButton){const client=overviewClientsCache.find(item=>item.clientId===clientButton.dataset.overviewClient);if(client){const tab=nav.querySelector('[data-section="documentation"]');if(tab)tab.click();showClientResult(client);} }
+    });
+    overviewDashboard.querySelector("#overview-client-search")?.addEventListener("input",()=>renderOverviewDashboard(overviewClientsCache));
+    overviewDashboard.querySelector("#btn-refresh-overview")?.addEventListener("click",()=>loadSubmittedClients());
+
+
     nav.id = "counselor-bottom-nav";
     nav.classList.add("no-print");
     main.replaceChildren(content);
@@ -222,8 +338,9 @@
         const data=await response.json();
         if(!response.ok||!data.ok)throw new Error(data.message||"Gagal memuat daftar klien.");
         host.replaceChildren();
-        if(!Array.isArray(data.clients)||!data.clients.length){status.textContent="Belum ada klien yang mengirim jawaban kuesioner.";return;}
+        if(!Array.isArray(data.clients)||!data.clients.length){status.textContent="Belum ada klien yang mengirim jawaban kuesioner.";renderOverviewDashboard([]);return;}
         status.textContent=data.clients.length+" klien telah mengirim jawaban.";
+        renderOverviewDashboard(data.clients);
         data.clients.forEach(client=>{
           const button=document.createElement("button");button.type="button";
           button.className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
@@ -232,7 +349,7 @@
           meta.textContent=(client.clientId||"")+" • "+(client.sessions||[]).map(x=>x.toUpperCase()).join(", ")+" • Terakhir: "+String(client.latestSession||"").toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));host.appendChild(button);
         });
-      } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";}
+      } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";renderOverviewDashboard([]);}
     }
 
     async function showClientResult(client) {
@@ -414,7 +531,7 @@
       const selected=button.dataset.section;
       nav.querySelectorAll("[data-section]").forEach(tab=>tab.setAttribute("aria-selected",tab===button?"true":"false"));
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
-      if(selected==="documentation")loadSubmittedClients();
+      if(selected==="documentation" || selected==="overview")loadSubmittedClients();
       if(selected==="adult-record") {
         adultRecord.classList.remove("hidden");
         adultRecord.scrollIntoView({block:"nearest",behavior:"smooth"});
