@@ -270,7 +270,7 @@
     documentation.classList.add("hidden");
     const resultsPanel=document.createElement("section");
     resultsPanel.id="clients-results-panel";
-    resultsPanel.className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4";
+    resultsPanel.className="hidden"; // legacy client-picker/results panel is replaced by the Clinical Workspace below
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     content.querySelector("#dashboard-section-documentation").appendChild(resultsPanel);
 
@@ -373,7 +373,7 @@
       const shortcut=event.target.closest("[data-overview-section]");
       if(shortcut){const target=nav.querySelector('[data-section="'+shortcut.dataset.overviewSection+'"]');if(target)target.click();return;}
       const clientButton=event.target.closest("[data-overview-client]");
-      if(clientButton){const client=overviewClientsCache.find(item=>item.clientId===clientButton.dataset.overviewClient);if(client){const tab=nav.querySelector('[data-section="documentation"]');if(tab)tab.click();showClientResult(client);} }
+      if(clientButton){const client=overviewClientsCache.find(item=>item.clientId===clientButton.dataset.overviewClient);if(client){const tab=nav.querySelector('[data-section="documentation"]');if(tab)tab.click();window.dispatchEvent(new CustomEvent("clinical:open-client",{detail:{clientId:client.clientId}}));} }
     });
     overviewDashboard.querySelector("#overview-client-search")?.addEventListener("input",()=>renderOverviewDashboard(overviewClientsCache));
     overviewDashboard.querySelector("#btn-refresh-overview")?.addEventListener("click",()=>loadSubmittedClients());
