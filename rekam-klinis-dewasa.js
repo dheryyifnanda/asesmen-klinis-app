@@ -191,7 +191,6 @@
     renderForm();
     window.openAdultClinicalRecord = load;
     fields.forEach(f=>{ const node=$("record-"+f[0]); node?.addEventListener("input",()=>{ counselorReviewed=false; }); });
-    $("btn-open-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.remove("hidden");load();});
     $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");});
     $("btn-save-adult-record")?.addEventListener("click",save);
     $("btn-generate-adult-record")?.addEventListener("click",printable);
