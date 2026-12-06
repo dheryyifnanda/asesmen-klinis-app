@@ -7,3 +7,5 @@ worker.js
 wrangler.toml
 README.md
 *.map
+docs/
+*.md
