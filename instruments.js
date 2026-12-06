@@ -1,4 +1,4 @@
-// instruments.js - Bank Soal & Norma Psikometri Klinis Lengkap (3 Sesi)
+// instruments.js - Bank instrumen Sesi 1-3 dan check-in eksploratif Sesi 4 (bukan instrumen tervalidasi)
 const INSTRUMENTS = {
   "DERS-16": {
     id: "DERS-16",
