@@ -1413,16 +1413,20 @@ async function handleListTelecounselingInvitations(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  const listed = await env.ASESMEN_KV.list({ prefix: "telecounseling:invitation:", limit: 100 });
   const invitations = [];
-  for (const key of listed.keys || []) {
-    const raw = await env.ASESMEN_KV.get(key.name);
-    if (!raw) continue;
-    try {
-      const item = JSON.parse(raw);
-      if (item.clientId === clientId) invitations.push({ id: item.id, startsAt: item.startsAt, endsAt: item.endsAt, status: item.status });
-    } catch (_) {}
-  }
+  let cursor;
+  do {
+    const listed = await env.ASESMEN_KV.list({ prefix: "telecounseling:invitation:", limit: 1000, cursor });
+    for (const key of listed.keys || []) {
+      const raw = await env.ASESMEN_KV.get(key.name);
+      if (!raw) continue;
+      try {
+        const item = JSON.parse(raw);
+        if (item.clientId === clientId) invitations.push({ id: item.id, startsAt: item.startsAt, endsAt: item.endsAt, status: item.status });
+      } catch (_) {}
+    }
+    cursor = listed.list_complete ? undefined : listed.cursor;
+  } while (cursor);
   invitations.sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt));
   return jsonResponse({ ok: true, invitations });
 }
