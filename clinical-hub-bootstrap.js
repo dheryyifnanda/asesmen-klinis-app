@@ -56,10 +56,27 @@
   function storeEncrypted(clientId, payload, kind) {
     return getKey(encryptionKeyId(clientId, kind)).then(function (key) {
       var iv = global.crypto.getRandomValues(new Uint8Array(12));
+      var revision = bytesToB64(iv);
       return global.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(payload))).then(function (cipher) {
-        localStorage.setItem(queueKey(clientId, kind), JSON.stringify({ v: 2, iv: bytesToB64(iv), data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
+        localStorage.setItem(queueKey(clientId, kind), JSON.stringify({ v: 2, iv: revision, data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
+        return revision;
       });
     });
+  }
+  function clearQueueIfCurrent(clientId, kind, revision) {
+    if (!revision) return;
+    try {
+      var raw = localStorage.getItem(queueKey(clientId, kind));
+      var current = raw ? JSON.parse(raw) : null;
+      if (current && current.iv === revision) clearQueue(clientId, kind);
+    } catch (_) {}
+  }
+  function currentQueueRevision(clientId, kind) {
+    try {
+      var raw = localStorage.getItem(queueKey(clientId, kind));
+      var current = raw ? JSON.parse(raw) : null;
+      return current && current.iv || null;
+    } catch (_) { return null; }
   }
   function readEncrypted(clientId, kind) {
     var raw = localStorage.getItem(queueKey(clientId, kind));
@@ -135,11 +152,12 @@
     if (!target || !target.clientId || !global.navigator.onLine) return;
     if (clientInFlight) { clientFlushRequested = true; return; }
     clientInFlight = true;
+    var queuedRevision = currentQueueRevision(target.clientId, "client");
     readEncrypted(target.clientId, "client").then(function (queued) {
       if (!queued) return false;
       target = Object.assign({}, target, queued);
       return syncClientSubmission(target).then(function (ok) {
-        if (ok) clearQueue(target.clientId, "client");
+        if (ok) clearQueueIfCurrent(target.clientId, "client", queuedRevision);
         return ok;
       });
     }).catch(function () {}).finally(function () {
@@ -150,13 +168,13 @@
   function queueClientSubmission(context) {
     if (!context || !context.clientId || !context.shareToken || !context.deviceId || !context.submission) return;
     var target = Object.assign({}, context);
-    storageChain = storageChain.catch(function () { return undefined; }).then(function () {
+    var revisionPromise = storageChain = storageChain.catch(function () { return undefined; }).then(function () {
       return storeEncrypted(target.clientId, {
         clientName: target.clientName || "", sessionKey: target.sessionKey,
         submission: target.submission, timingByInstrument: target.timingByInstrument || {}
       }, "client");
     });
-    storageChain.then(function () {
+    revisionPromise.then(function () {
       clearTimeout(clientTimer);
       clientContext = target;
       clientTimer = setTimeout(function () { flushClientQueue(target); }, 600);
@@ -205,12 +223,13 @@
     if (!active || !active.clientId || !global.navigator.onLine || inFlight) return;
     var target = { clientId: active.clientId, token: active.token };
     inFlight = true;
+    var queuedRevision = currentQueueRevision(target.clientId);
     readEncrypted(target.clientId).then(function (queued) {
       if (!queued) return false;
       if (active && active.clientId === target.clientId) badge("Menyinkronkan draf terenkripsi…", "info");
       return sync(queued, target).then(function (ok) {
         if (ok) {
-          clearQueue(target.clientId);
+          clearQueueIfCurrent(target.clientId, undefined, queuedRevision);
           if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
         }
         return ok;
@@ -224,15 +243,15 @@
     var target = { clientId: active.clientId, token: active.token };
     var payload = snapshot();
     latestPayload = payload;
-    storageChain = storageChain.catch(function () { return undefined; }).then(function () { return storeEncrypted(target.clientId, payload); });
-    storageChain.then(function () {
+    var revisionPromise = storageChain = storageChain.catch(function () { return undefined; }).then(function () { return storeEncrypted(target.clientId, payload); });
+    revisionPromise.then(function (revision) {
       if (active && active.clientId === target.clientId) badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
       clearTimeout(timer);
       timer = setTimeout(function () {
         if (!global.navigator.onLine) return;
         sync(payload, target).then(function (ok) {
           if (ok) {
-            clearQueue(target.clientId);
+            clearQueueIfCurrent(target.clientId, undefined, revision);
             if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
           }
         }).catch(function () {
