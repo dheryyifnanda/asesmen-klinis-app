@@ -44,16 +44,48 @@
       @media(max-width:640px) { #dashboard-overview-dashboard .overview-stat { padding:.85rem; } #dashboard-overview-dashboard .overview-stat strong { font-size:1.45rem; } }
 
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
-      #counselor-bottom-nav.dashboard-section-nav { display:none !important; position:fixed !important; left:50% !important; right:auto !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:4px !important; width:min(560px,calc(100vw - 24px)) !important; min-height:68px !important; margin:0 !important; padding:8px 10px !important; background:rgba(255,255,255,.94) !important; border:1px solid rgba(100,149,237,.42) !important; border-radius:22px !important; box-shadow:0 12px 32px rgba(30,50,90,.2) !important; -webkit-backdrop-filter:blur(18px) saturate(150%) !important; backdrop-filter:blur(18px) saturate(150%) !important; }
+      #counselor-bottom-nav.dashboard-section-nav {
+        display:none !important; position:fixed !important; left:50% !important; right:auto !important; top:auto !important;
+        bottom:calc(10px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important;
+        grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:3px !important;
+        width:min(480px,calc(100vw - 28px)) !important; min-height:56px !important; margin:0 !important; padding:5px 7px !important;
+        background:rgba(255,255,255,.88) !important; border:1px solid rgba(139,116,220,.24) !important; border-radius:20px !important;
+        box-shadow:0 9px 26px rgba(54,48,105,.16),inset 0 1px 0 rgba(255,255,255,.9) !important;
+        -webkit-backdrop-filter:blur(20px) saturate(155%) !important; backdrop-filter:blur(20px) saturate(155%) !important;
+      }
       body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { display:grid !important; }
-      #counselor-bottom-nav .dashboard-section-tab { position:relative !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; width:100% !important; min-width:0 !important; height:50px !important; min-height:50px !important; padding:0 !important; overflow:visible !important; border:1px solid transparent !important; border-radius:15px !important; background:transparent !important; color:#42566b !important; font-size:1.35rem !important; line-height:1 !important; font-weight:700 !important; }
-      #counselor-bottom-nav .dashboard-section-tab > span:first-child { display:grid !important; flex:none !important; width:100% !important; height:100% !important; place-items:center !important; color:inherit !important; font-size:1.35rem !important; }
-      #counselor-bottom-nav .dashboard-section-tab > span:last-child { display:none !important; position:absolute !important; left:50% !important; bottom:calc(100% + 10px) !important; transform:translateX(-50%) !important; width:max-content !important; max-width:min(78vw,260px) !important; padding:8px 12px !important; border:1px solid rgba(100,149,237,.38) !important; border-radius:11px !important; background:rgba(255,255,255,.97) !important; color:#27364b !important; box-shadow:0 8px 22px rgba(24,39,75,.16) !important; font-size:12px !important; font-weight:750 !important; line-height:1.2 !important; text-align:center !important; white-space:nowrap !important; pointer-events:none !important; }
-      #counselor-bottom-nav .dashboard-section-tab:hover { background:rgba(100,149,237,.1) !important; }
-      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] { background:linear-gradient(135deg,#6495ed,#8f14b8) !important; color:#fff !important; box-shadow:0 5px 14px rgba(143,20,184,.24) !important; }
+      #counselor-bottom-nav .dashboard-section-tab {
+        position:relative !important; display:flex !important; flex-direction:column !important; align-items:center !important; justify-content:center !important;
+        width:100% !important; min-width:0 !important; height:44px !important; min-height:44px !important; padding:2px 0 !important;
+        overflow:visible !important; border:1px solid transparent !important; border-radius:14px !important; background:transparent !important;
+        color:#64748b !important; font-size:1.1rem !important; line-height:1 !important; font-weight:700 !important;
+        -webkit-tap-highlight-color:transparent; touch-action:manipulation; transition:color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab > span:first-child {
+        display:grid !important; flex:none !important; width:28px !important; height:27px !important; place-items:center !important;
+        color:inherit !important; font-size:1.15rem !important; line-height:1 !important; transform-origin:center;
+      }
+      #counselor-bottom-nav .dashboard-section-tab > span:last-child {
+        display:block !important; position:static !important; width:100% !important; max-width:100% !important; padding:2px 1px 0 !important;
+        border:0 !important; border-radius:0 !important; background:transparent !important; color:inherit !important; box-shadow:none !important;
+        font-size:9px !important; font-weight:700 !important; line-height:1.1 !important; text-align:center !important;
+        white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; pointer-events:none !important;
+      }
+      #counselor-bottom-nav .dashboard-section-tab:hover { background:rgba(139,116,220,.08) !important; }
+      #counselor-bottom-nav .dashboard-section-tab:active { transform:scale(.94) !important; }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
+        color:#fff !important; background:linear-gradient(140deg,#719cf0 0%,#9b62d5 100%) !important;
+        border-color:rgba(255,255,255,.45) !important; box-shadow:0 5px 13px rgba(126,86,202,.24) !important;
+      }
       #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#fff !important; }
-      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:last-child { display:block !important; }
-      .dashboard-section-tab:focus-visible { outline:3px solid rgba(15,159,154,.32); outline-offset:2px; }
+      #counselor-bottom-nav .dashboard-section-tab.is-pop > span:first-child { animation:dashboardNavPop .42s cubic-bezier(.2,.85,.25,1.35); }
+      #counselor-bottom-nav .dashboard-section-tab:focus-visible { outline:3px solid rgba(143,20,184,.28); outline-offset:2px; }
+      @keyframes dashboardNavPop {
+        0% { transform:scale(.72) translateY(2px); }
+        48% { transform:scale(1.28) translateY(-3px); }
+        72% { transform:scale(.92) translateY(0); }
+        100% { transform:scale(1) translateY(0); }
+      }
       .dashboard-section-content { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
       .dashboard-section-panel { display:none; min-width:0; }
       .dashboard-section-panel.is-active { display:block; animation:dashboardFadeIn .2s ease-out; }
@@ -76,10 +108,10 @@
       @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
       @media(max-width:640px) {
         #clinician-report-panel { gap:1rem; padding-inline:0; }
-        #counselor-bottom-nav.dashboard-section-nav { width:calc(100vw - 20px) !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important; min-height:62px !important; padding:6px 8px !important; gap:2px !important; }
-        #counselor-bottom-nav .dashboard-section-tab { height:48px !important; min-height:48px !important; font-size:1.25rem !important; }
-        #counselor-bottom-nav .dashboard-section-tab > span:first-child { font-size:1.25rem !important; }
-        #counselor-bottom-nav .dashboard-section-tab > span:last-child { font-size:12px !important; }
+        #counselor-bottom-nav.dashboard-section-nav { width:calc(100vw - 24px) !important; bottom:calc(7px + env(safe-area-inset-bottom)) !important; min-height:54px !important; padding:4px 5px !important; gap:2px !important; }
+        #counselor-bottom-nav .dashboard-section-tab { height:43px !important; min-height:43px !important; }
+        #counselor-bottom-nav .dashboard-section-tab > span:first-child { width:26px !important; height:25px !important; font-size:1.08rem !important; }
+        #counselor-bottom-nav .dashboard-section-tab > span:last-child { font-size:8px !important; }
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
       }
@@ -531,7 +563,18 @@
     nav.addEventListener("click",event=>{
       const button=event.target.closest("[data-section]");if(!button)return;
       const selected=button.dataset.section;
-      nav.querySelectorAll("[data-section]").forEach(tab=>tab.setAttribute("aria-selected",tab===button?"true":"false"));
+      nav.querySelectorAll("[data-section]").forEach(tab=>{
+        tab.setAttribute("aria-selected",tab===button?"true":"false");
+        tab.classList.remove("is-pop");
+      });
+      // Replay the pop animation on every activation, including the current tab.
+      void button.offsetWidth;
+      button.classList.add("is-pop");
+      button.addEventListener("animationend",function clearPop(event){
+        if(event.animationName!=="dashboardNavPop")return;
+        button.classList.remove("is-pop");
+        button.removeEventListener("animationend",clearPop);
+      });
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
       if(selected==="documentation" || selected==="overview")loadSubmittedClients();
       if(selected==="adult-record") {
