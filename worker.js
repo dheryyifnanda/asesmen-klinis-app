@@ -1338,7 +1338,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   let cloudflareError = null;
   if (cloudflareAllowed && env.AI && typeof env.AI.run === "function") {
     try {
-      const result = await env.AI.run(CLOUDFLARE_CLINICAL_MODEL, { messages: [{role:"system",content:String(systemInstruction||"")},{role:"user",content:String(userContent||"")}], max_tokens: Number.isFinite(config.maxOutputTokens)?config.maxOutputTokens:4000, temperature:0.2 });
+      const result = await env.AI.run(CLOUDFLARE_CLINICAL_MODEL, { messages: [{role:"system",content:String(systemInstruction||"")},{role:"user",content:String(userContent||"")}], max_tokens: Number.isFinite(config.maxOutputTokens)?config.maxOutputTokens:4000, temperature:0.2, ...(config.responseMimeType === "application/json" ? {response_format:{type:"json_object"}} : {}) });
       const output = typeof result === "string" ? result : (result && typeof result.response === "string" ? result.response : (result && Array.isArray(result.choices) && result.choices[0] && result.choices[0].message && typeof result.choices[0].message.content === "string" ? result.choices[0].message.content : ""));
       if (!output.trim()) throw new Error("Workers AI tidak menghasilkan teks yang dapat digunakan.");
       return {output:output.trim(),provider:"Cloudflare Workers AI ("+CLOUDFLARE_CLINICAL_MODEL+")"};
