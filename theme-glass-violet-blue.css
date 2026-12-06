@@ -214,3 +214,5 @@ body.client-affirmative-active, body.client-affirmative-active #view-consent, bo
 body.client-affirmative-active input, body.client-affirmative-active textarea, body.client-affirmative-active canvas { -webkit-user-select:text !important; user-select:text !important; }
 body.client-affirmative-active #view-consent, body.client-affirmative-active #view-lgbtq { -webkit-touch-callout:none; }
 @media print { body.client-affirmative-active #view-consent, body.client-affirmative-active #view-lgbtq { display:none !important; } }
+
+body.client-affirmative-active #lgbtq-privacy-watermark { display:block !important; opacity:.13; pointer-events:none; }
