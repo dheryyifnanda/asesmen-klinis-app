@@ -86,12 +86,15 @@
       tabs.id = "affirmative-work-tabs";
       tabs.className = "flex gap-2 border-b border-slate-200 pb-3 mb-3";
       tabs.innerHTML = '<button type="button" data-affirmative-tab="questionnaire" class="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">Sesi Kuisioner</button><button type="button" data-affirmative-tab="results" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Hasil Asesmen</button>';
+      const affirmativeSummary=document.getElementById("clinician-lgbtq-summary-box");
+      if(affirmativeSummary)affirmativeAssessment.insertBefore(affirmativeSummary,affirmativeAssessment.children[1]||null);
       affirmativeTools.prepend(tabs);
       affirmativeTools.appendChild(affirmativeAssessment);
       tabs.addEventListener("click", event => {
         const button=event.target.closest("[data-affirmative-tab]"); if(!button)return;
         const results=button.dataset.affirmativeTab==="results";
-        affirmativeTools.querySelector("#lgbtq-affirmative-summary")?.classList.toggle("hidden",results);
+        affirmativeTools.querySelector("#lgbtq-affirmative-mount")?.classList.toggle("hidden",results);
+        affirmativeTools.querySelector("#clinician-lgbtq-summary-box")?.classList.toggle("hidden",!results);
         affirmativeAssessment.classList.toggle("hidden",!results);
         tabs.querySelectorAll("button").forEach(b=>{b.className=b===button?"rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white":"rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold";});
         if(results)renderAffirmativeAssessment();
