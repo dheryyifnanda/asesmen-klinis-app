@@ -172,7 +172,8 @@ const state = {
   lastComputed: null,
   noteManuallyEdited: false,
   loadedSubmission: false,
-  clinicalDocumentation: {}
+  clinicalDocumentation: {},
+  lgbtqAffirmative: window.LgbtqAffirmativeModule ? Object.assign({}, window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA) : { enabled: false, consentConfirmed: false }
 };
 
 var clientDraftSaveTimer = null;
@@ -226,6 +227,9 @@ function applyServerRecordToState(record) {
   state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
   state.consentLog = record.consentLog || state.consentLog;
   state.soapNote = record.soapNote && typeof record.soapNote === "object" ? record.soapNote : state.soapNote;
+  if (window.LgbtqAffirmativeModule) {
+    state.lgbtqAffirmative = window.LgbtqAffirmativeModule.applyLgbtqDataToUI(record.lgbtqAffirmative || window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA);
+  }
   if (record.clinicalReview && window.ClinicalApaExtension) {
     state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
   }
@@ -402,7 +406,8 @@ async function pushClientProgressToServer(payload) {
         clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload,
         timingByInstrument: state.timingByInstrument,
         consentLog: payload.consentLog || state.consentLog,
-        soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined)
+        soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined),
+        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : (state.lgbtqAffirmative && state.lgbtqAffirmative.enabled ? state.lgbtqAffirmative : undefined)
       })
     });
     var data = await res.json().catch(function () { return null; });
@@ -1446,6 +1451,11 @@ function generateAPAClinicalNote(scores, alerts, recs) {
     lines.push("");
   }
 
+  if (window.LgbtqAffirmativeModule && state.lgbtqAffirmative && state.lgbtqAffirmative.enabled) {
+    var affirmativeSummary = window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(state.lgbtqAffirmative);
+    if (affirmativeSummary) { lines.push(affirmativeSummary); lines.push(""); }
+  }
+
   lines.push("3. EVALUASI RISIKO & KESELAMATAN (SAFETY SCREENING)");
   if (alerts.length > 0) {
     alerts.forEach(function (a) {
@@ -1519,6 +1529,21 @@ function renderClinicianReport() {
     "ID: " + state.clientId + " - Klien: " + clientLabel + identitySummary + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
   el("report-client-title").textContent = clientLabel;
   el("report-meta").textContent = "ID Klien: " + state.clientId + " - Sesi: " + sessLabel + " - Waktu: " + state.lastComputed.timestamp;
+  var affirmativeBox = el("clinician-lgbtq-summary-box");
+  if (affirmativeBox && window.LgbtqAffirmativeModule) {
+    affirmativeBox.innerHTML = window.LgbtqAffirmativeModule.renderClinicianLgbtqSummaryHtml(state.lgbtqAffirmative);
+    var saveAffirmativeNotes = el("btn-save-clinician-lgbtq-notes");
+    if (saveAffirmativeNotes && !saveAffirmativeNotes.dataset.bound) {
+      saveAffirmativeNotes.dataset.bound = "1";
+      saveAffirmativeNotes.addEventListener("click", async function () {
+        var next = Object.assign({}, state.lgbtqAffirmative || {}, { clinicianAffirmativeNotes: el("clinician-lgbtq-notes") ? el("clinician-lgbtq-notes").value.trim() : "" });
+        var status = el("clinician-lgbtq-save-status");
+        var saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: next });
+        if (saved) { state.lgbtqAffirmative = next; if (status) status.textContent = "Catatan konselor tersimpan."; }
+        else if (status) status.textContent = "Gagal menyimpan. Periksa koneksi dan akses konselor.";
+      });
+    }
+  }
 
   var alertBox = el("clinical-alerts");
   alertBox.innerHTML = "";
@@ -1959,8 +1984,24 @@ function resetConsentSignature() {
   if (status) status.textContent = "Belum ada tanda tangan.";
 }
 
+function initLgbtqClientModule() {
+  var mount = el("lgbtq-affirmative-mount");
+  if (!mount || !window.LgbtqAffirmativeModule) return;
+  mount.innerHTML = window.LgbtqAffirmativeModule.renderClientAffirmativePanelHtml();
+  window.LgbtqAffirmativeModule.bindLgbtqModuleEvents({
+    onSave: async function (data) {
+      state.lgbtqAffirmative = data;
+      var saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: data });
+      if (!saved) throw new Error("Data belum tersimpan di server.");
+      state.lgbtqAffirmative = Object.assign({}, data, saved.lgbtqAffirmative || {});
+      return saved;
+    }
+  });
+}
+
 function initApp() {
   initClientPrivacyDeterrents();
+  initLgbtqClientModule();
   initConsentSignaturePad();
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
