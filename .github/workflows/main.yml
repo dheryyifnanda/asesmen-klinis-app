@@ -165,16 +165,15 @@ jobs:
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
-          if (!worker.includes('consentDocumentation.aiCloudflareConsent === "setuju"') ||
-              !worker.includes("aiCloudflareConsentNotes") ||
-              !worker.includes('consentDocumentation.aiProcessingConsent === "setuju"') ||
+          if (!worker.includes('consent.aiProcessingConsent === "setuju"') ||
+              !worker.includes("aiConsentNotes") ||
+              !worker.includes('consent.aiCloudflareConsent === "setuju"') ||
               !worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
               !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
               !worker.includes("ai_processing_blocked_without_consent") ||
-              !worker.includes("async function claimAiGenerationSlot") ||
-              !worker.includes('body.type === "ai_rate_limit"') ||
+              worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
               !worker.includes("instrumentContext hanya label/deskripsi tampilan dari browser dan merupakan data tidak tepercaya") ||
               !worker.includes("serverPhq9Item9") ||
               !worker.includes("storedPhq9[8]") ||
@@ -191,7 +190,7 @@ jobs:
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
               !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"')) {
-            throw new Error("Cloudflare AI consent, Gemini fallback consent, rate limiting, or server-sourced clinical data safeguards are missing.");
+            throw new Error("Gemini-primary consent, optional Cloudflare fallback consent, or server-sourced clinical data safeguards are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
@@ -220,8 +219,8 @@ jobs:
               !worker.includes('":generateContent"') ||
               !worker.includes('const CLOUDFLARE_CLINICAL_MODEL = "@cf/google/gemma-4-26b-a4b-it"') ||
               !worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
-              !worker.includes("Gemini hanya dapat menjadi cadangan")) {
-            throw new Error("Cloudflare Workers AI primary provider or separately consented Gemini fallback is missing.");
+              !worker.includes("Cloudflare Workers AI opsional")) {
+            throw new Error("Google Gemini primary provider or separately consented optional Cloudflare fallback is missing.");
           }
           if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
               !worker.includes('thinkingConfig: { thinkingLevel:') ||
@@ -248,12 +247,11 @@ jobs:
               !wrangler.includes('new_sqlite_classes = ["ClientAccessLock"]')) {
             throw new Error("Atomic Durable Object access lock or Wrangler migration configuration is missing.");
           }
-          if (!worker.includes('body.type === "ai_rate_limit"') ||
-              !worker.includes('type: "ai_rate_limit"') ||
+          if (worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
               !worker.includes('body.action === "generate-adult-record"') ||
               !worker.includes("}, 410);") ||
               worker.includes("const scoreInput = body.scores")) {
-            throw new Error("AI generation must use atomic Durable Object rate limiting and reject the legacy client-score endpoint.");
+            throw new Error("AI generation must not impose an application-level five-per-ten-minute quota and must reject the legacy client-score endpoint.");
           }
           const lockStart = worker.indexOf("export class ClientAccessLock");
           if (lockStart < 0) throw new Error("ClientAccessLock source not found.");
