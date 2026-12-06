@@ -130,7 +130,7 @@ async function startMeeting(authToken, heading) {
     }))
     .then((noiseCanceller) => {
       audioQuality.textContent = noiseCanceller.enabled
-        ? "Audio HD aktif · Peredam kebisingan AI aktif."
+        ? "Audio Opus aktif · Peredam kebisingan AI aktif."
         : "Audio aktif · Peredam kebisingan akan aktif saat mikrofon dinyalakan.";
     })
     .catch((error) => {
