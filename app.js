@@ -1862,10 +1862,12 @@ function initClientPrivacyDeterrents() {
       document.body.classList.remove("privacy-watermark-active");
       idleMasked = false;
       clearTimeout(idleTimer);
+      idleTimer = null;
       if (shield) shield.classList.remove("is-visible");
       return;
     }
     document.body.classList.add("privacy-watermark-active");
+    if (!idleMasked && !idleTimer) resetIdleTimer();
     if (document.visibilityState === "hidden") mask("Tampilan disamarkan saat aplikasi berada di latar belakang.");
     else if (document.hasFocus() && !idleMasked) unmask();
   }
