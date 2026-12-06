@@ -195,6 +195,52 @@ jobs:
               !wrangler.includes('new_sqlite_classes = ["ClientAccessLock"]')) {
             throw new Error("Atomic Durable Object access lock or Wrangler migration configuration is missing.");
           }
+          if (!worker.includes('body.type === "ai_rate_limit"') ||
+              !worker.includes('type: "ai_rate_limit"') ||
+              !worker.includes('body.action === "generate-adult-record"') ||
+              !worker.includes("}, 410);") ||
+              worker.includes("const scoreInput = body.scores")) {
+            throw new Error("AI generation must use atomic Durable Object rate limiting and reject the legacy client-score endpoint.");
+          }
+          const lockStart = worker.indexOf("export class ClientAccessLock");
+          if (lockStart < 0) throw new Error("ClientAccessLock source not found.");
+          const lockSource = worker.slice(lockStart)
+            .replace("export class ClientAccessLock", "class ClientAccessLock") +
+            "\nglobalThis.ClientAccessLock = ClientAccessLock;";
+          const lockSandbox = { Response };
+          runInNewContext(lockSource, lockSandbox);
+          const lockStore = new Map();
+          const txContext = {
+            get: async (key) => lockStore.get(key),
+            put: async (key, value) => { lockStore.set(key, structuredClone(value)); },
+            delete: async (key) => { lockStore.delete(key); }
+          };
+          let transactionQueue = Promise.resolve();
+          const lock = new lockSandbox.ClientAccessLock({
+            storage: {
+              transaction: (callback) => {
+                const task = transactionQueue.then(() => callback(txContext));
+                transactionQueue = task.catch(() => undefined);
+                return task;
+              }
+            }
+          }, {});
+          const rateAttempt = async (now) => {
+            const request = new Request("https://client-access-lock/rate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type: "ai_rate_limit", now, maxAttempts: 5, windowMs: 600000 })
+            });
+            const response = await lock.fetch(request);
+            return response.json();
+          };
+          const parallelRateAttempts = await Promise.all(Array.from({ length: 8 }, () => rateAttempt(1000000)));
+          if (parallelRateAttempts.filter(result => result.ok).length !== 5 ||
+              parallelRateAttempts.filter(result => result.reason === "limited").length !== 3) {
+            throw new Error("Concurrent AI rate-limit claims must allow exactly five requests per ten-minute window.");
+          }
+          const nextWindow = await rateAttempt(1600000);
+          if (!nextWindow.ok) throw new Error("AI rate limit must reset after the ten-minute window.");
           if (!worker.includes("function validateSessionSubmission") ||
               !worker.includes("if (completed)") ||
               !worker.includes("expireTelecounselingInvitations") ||
