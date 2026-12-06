@@ -240,6 +240,12 @@ jobs:
           if (!teleInlineScripts.length || !teleInlineScripts.some((m) => m[1].includes("RealtimeKitClient.init"))) {
             throw new Error("Telecounseling client page or RealtimeKit initialization is missing.");
           }
+          if (teleHtml.includes("@cloudflare/realtimekit@latest") ||
+              teleHtml.includes("@cloudflare/realtimekit-ui@latest") ||
+              !teleHtml.includes("@cloudflare/realtimekit@2.2.0") ||
+              !teleHtml.includes("@cloudflare/realtimekit-ui@2.1.0")) {
+            throw new Error("RealtimeKit CDN dependencies must use pinned, reviewed versions instead of floating latest tags.");
+          }
           for (let index = 0; index < teleInlineScripts.length; index += 1) {
             const scriptPath = "/tmp/telecounseling-inline-" + index + ".mjs";
             writeFileSync(scriptPath, teleInlineScripts[index][1], "utf8");
