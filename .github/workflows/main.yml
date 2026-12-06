@@ -150,6 +150,18 @@ jobs:
               worker.includes("env.AI.run(")) {
             throw new Error("Gemini API integration is missing, misconfigured, or still falling back to Workers AI.");
           }
+          if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
+              !worker.includes('thinkingConfig: { thinkingLevel:') ||
+              !worker.includes('thinkingLevel: "LOW"')) {
+            throw new Error("Gemini 3.8 generation must use supported thinkingConfig without the deprecated temperature parameter.");
+          }
+          const migrationStart = worker.indexOf("const legacyMigrationKey");
+          const migrationEnd = worker.indexOf("const clients = []", migrationStart);
+          const legacyMigration = worker.slice(migrationStart, migrationEnd);
+          if (!legacyMigration.includes("Never replace an existing record with malformed or incomplete legacy data") ||
+              !legacyMigration.includes("validation.ok||!current")) {
+            throw new Error("Legacy migration must preserve an existing valid clinical session from malformed legacy overwrite.");
+          }
           const wrangler = readFileSync("wrangler.toml", "utf8");
           if (!app.includes("/api/client-access/claim") ||
               !app.includes("X-Client-Device-ID") ||
