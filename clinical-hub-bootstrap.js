@@ -5,7 +5,7 @@
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
-  var timer = null, active = null, latestPayload = null, inFlight = false;
+  var timer = null, active = null, latestPayload = null, inFlight = false, storageChain = Promise.resolve();
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -111,14 +111,15 @@
       });
     }).catch(function () {
       if (active && active.clientId === target.clientId) badge("Menunggu sinyal — draf terenkripsi lokal", "warn");
-    }).finally(function () { inFlight = false; });
+    }).finally(function () { inFlight = false; if (active && active.clientId !== target.clientId) flush(); });
   }
   function schedule() {
     if (!active || !active.clientId) return;
     var target = { clientId: active.clientId, token: active.token };
     var payload = snapshot();
     latestPayload = payload;
-    storeEncrypted(target.clientId, payload).then(function () {
+    storageChain = storageChain.then(function () { return storeEncrypted(target.clientId, payload); });
+    storageChain.then(function () {
       if (active && active.clientId === target.clientId) badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
       clearTimeout(timer);
       timer = setTimeout(function () {
@@ -147,7 +148,6 @@
       var node = el(id); if (!node || node.dataset.clinicalAutosaveBound === "true") return;
       node.dataset.clinicalAutosaveBound = "true";
       node.addEventListener(node.type === "checkbox" ? "change" : "input", schedule, { passive: true });
-      node.addEventListener("change", schedule, { passive: true });
     });
   }
   function esc(value) {
