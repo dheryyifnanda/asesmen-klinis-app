@@ -971,6 +971,7 @@ async function handleSaveClientProgress(request, env, ctx) {
       const allowedDiscuss = Object.keys(textLimits);
       const priorConsentAt = record.lgbtqAffirmative && record.lgbtqAffirmative.consentConfirmedAt;
       const clean = { enabled: true, consentConfirmed: true,
+        identityConsent: incoming.identityConsent !== false, healthConsent: incoming.healthConsent !== false,
         consentConfirmedAt: typeof priorConsentAt === "string" ? priorConsentAt : new Date().toISOString(),
         consentVersion: "lgbtq-affirmative-layered-2026-12-v2" };
       for (const [field, limit] of Object.entries(textLimits)) {
@@ -1016,6 +1017,15 @@ async function handleSaveClientProgress(request, env, ctx) {
           return jsonResponse({ ok: false, message: "Pilihan lewati/bahas saat sesi tidak valid." }, 400);
         }
         clean[field] = [...new Set(values)];
+      }
+      if (!clean.identityConsent) {
+        for (const field of ["attractionOnset","firstIntimacyContext","comfortFactors","identityStigmaExperiences","identityCopingStrategies"]) clean[field] = "";
+        clean.identityStigmaScores = [null,null,null,null]; clean.identityStigmaDiscussLater = [];
+      }
+      if (!clean.healthConsent) {
+        for (const field of ["hivStiEmotionalResponse","treatmentBarriersAndSupport","healthStigmaExperiences","healthCopingStrategies"]) clean[field] = "";
+        clean.hivStiExposureStatus = "belum_diisi"; clean.treatmentAdherenceStatus = "tidak_relevan";
+        clean.healthStigmaScores = [null,null,null]; clean.healthStigmaDiscussLater = [];
       }
       // Clinician-authored notes can only be changed through counselor authentication.
       const storedNotes = record.lgbtqAffirmative && record.lgbtqAffirmative.clinicianAffirmativeNotes;
