@@ -21,7 +21,7 @@ const SESSION_CONFIG = {
     instruments: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21"]
   },
   sesi4: {
-    key: "sesi4", label: "Sesi 4", title: "Psikopatologi Luas & Gangguan Kepribadian Klinis",
+    key: "sesi4", label: "Sesi 4", title: "Check-in Kondisi Psikologis Terkini (Eksploratif)",
     subtitle: "Check-in psikologis eksploratif (25 butir)",
     instruments: ["KONDISI-TERKINI-25"]
   }
