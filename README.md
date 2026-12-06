@@ -53,6 +53,8 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API termasuk telekonseling, validasi sisi server untuk penyelesaian sesi, jadwal penutupan ruang telekonseling, serta inline module pada halaman undangan pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
+Pemrosesan AI eksternal ke Google Gemini bersifat opsional dan kini mensyaratkan persetujuan khusus klien yang terpisah dari persetujuan asesmen/layanan. Status persetujuan dicatat di Dokumentasi Klinis; tanpa status setuju, Worker menolak pengiriman data ke Gemini.
+
 ## Telekonseling
 
 Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
