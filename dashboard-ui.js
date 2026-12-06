@@ -230,12 +230,6 @@
           if(recordTitle)recordTitle.textContent="Rekam Klinis — "+targetSession.toUpperCase()+" • "+(client.clientName||"Klien");
           const recordTab=nav.querySelector('[data-section="adult-record"]');
           if(recordTab)recordTab.click();
-          const recordStatus=document.getElementById("record-status");
-          if(typeof window.openAdultClinicalRecord==="function"){
-            window.requestAnimationFrame(()=>window.openAdultClinicalRecord());
-          } else if(recordStatus) {
-            recordStatus.textContent="Modul rekam klinis belum siap. Muat ulang halaman dan coba kembali.";
-          }
         });
         detail.appendChild(next);
 
@@ -277,7 +271,15 @@
       nav.querySelectorAll("[data-section]").forEach(tab=>tab.setAttribute("aria-selected",tab===button?"true":"false"));
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
       if(selected==="documentation")loadSubmittedClients();
-      if(selected==="adult-record")adultRecord.scrollIntoView({block:"nearest",behavior:"smooth"});
+      if(selected==="adult-record") {
+        adultRecord.scrollIntoView({block:"nearest",behavior:"smooth"});
+        const recordStatus=document.getElementById("record-status");
+        if(typeof window.openAdultClinicalRecord==="function") {
+          window.requestAnimationFrame(()=>window.openAdultClinicalRecord());
+        } else if(recordStatus) {
+          recordStatus.textContent="Modul rekam klinis belum siap. Muat ulang halaman dan coba kembali.";
+        }
+      }
     });
     document.getElementById("btn-refresh-client-results")?.addEventListener("click",loadSubmittedClients);
     window.refreshSubmittedClients=loadSubmittedClients;
