@@ -180,6 +180,15 @@ jobs:
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
+          if (!dashboardUi.includes("dashboard-overview-dashboard") ||
+              !dashboardUi.includes("renderOverviewDashboard") ||
+              !dashboardUi.includes("overview-priority-list") ||
+              !dashboardUi.includes("overview-activity-chart") ||
+              !dashboardUi.includes("overviewInitialLoadStarted") ||
+              !worker.includes("pendingSessionCount:") ||
+              !worker.includes("hasAwarenessHub:")) {
+            throw new Error("Professional Clinical Dashboard metrics, activity, or server aggregates are missing.");
+          }
           if (!dashboardUi.includes('selected==="adult-record"') ||
               !dashboardUi.includes("window.openAdultClinicalRecord()") ||
               !dashboardUi.includes('adultRecord.classList.remove("hidden")') ||
