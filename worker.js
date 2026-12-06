@@ -1151,7 +1151,8 @@ async function handleSaveClientProgress(request, env, ctx) {
 const CLINICAL_DOCUMENTATION_FIELDS = {
   referral: 3000, background: 5000, interview: 8000, observation: 8000,
   informants: 5000, functioning: 5000, riskAssessment: 6000, safetyPlan: 6000,
-  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000, aiConsentNotes: 3000,
+  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000,
+  aiCloudflareConsentNotes: 3000, aiConsentNotes: 3000,
   riskSuicidalIdeation: 5, riskIntentPlan: 5, riskProtectiveFactor: 5,
   clinicianSafetyPlan: 6000, refSpkjSomatic: 5, refSpkjPsychoticDissoc: 5,
   refSpkjPharmacotherapy: 5, clinicianSpkjNotes: 5000,
@@ -1208,16 +1209,17 @@ async function handleSaveClinicalDocumentation(request, env) {
   const riskStatus = allowedRisk.includes(input.riskStatus) ? input.riskStatus : "belum";
   const documentation = { clientId, riskStatus, updatedAt: new Date().toISOString() };
   const consentStatus = ["belum", "setuju", "menolak", "ditunda"].includes(input.consentStatus) ? input.consentStatus : "belum";
+  const aiCloudflareConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiCloudflareConsent) ? input.aiCloudflareConsent : "belum";
   const aiProcessingConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiProcessingConsent) ? input.aiProcessingConsent : "belum";
   const guardianConsent = ["belum", "setuju", "menolak", "tidak-berlaku"].includes(input.guardianConsent) ? input.guardianConsent : "belum";
   const childAssent = ["belum", "setuju", "menolak", "belum-mampu-menilai", "tidak-berlaku"].includes(input.childAssent) ? input.childAssent : "belum";
   const clientAge = input.clientAge === "" || input.clientAge == null ? null : Number(input.clientAge);
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
   const aiConsentNotes = input.aiConsentNotes == null ? "" : String(input.aiConsentNotes).trim();
-  if (aiProcessingConsent === "setuju" && (consentStatus !== "setuju" || !aiConsentNotes)) {
-    return jsonResponse({ ok: false, message: "Sebelum mengizinkan AI eksternal, persetujuan layanan harus berstatus Setuju dan catatan tanggal/metode persetujuan AI wajib dilengkapi." }, 400);
-  }
-  documentation.consentStatus = consentStatus; documentation.aiProcessingConsent = aiProcessingConsent; documentation.clientAge = clientAge;
+  const aiCloudflareConsentNotes = input.aiCloudflareConsentNotes == null ? "" : String(input.aiCloudflareConsentNotes).trim();
+  if (aiCloudflareConsent === "setuju" && (consentStatus !== "setuju" || !aiCloudflareConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan AI Cloudflare wajib dilengkapi." }, 400);
+  if (aiProcessingConsent === "setuju" && (consentStatus !== "setuju" || !aiConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan Gemini wajib dilengkapi." }, 400);
+  documentation.consentStatus = consentStatus; documentation.aiCloudflareConsent = aiCloudflareConsent; documentation.aiCloudflareConsentNotes = aiCloudflareConsentNotes; documentation.aiProcessingConsent = aiProcessingConsent; documentation.clientAge = clientAge;
   documentation.guardianConsent = guardianConsent; documentation.childAssent = childAssent;
   for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
     const value = input[field] == null ? "" : String(input[field]);
@@ -1328,6 +1330,26 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
   }
   return output;
 }
+const CLOUDFLARE_CLINICAL_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
+  const cloudflareAllowed = consent && consent.consentStatus === "setuju" && consent.aiCloudflareConsent === "setuju" && String(consent.aiCloudflareConsentNotes || "").trim();
+  const geminiAllowed = consent && consent.consentStatus === "setuju" && consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
+  const config = options && typeof options === "object" ? options : {};
+  let cloudflareError = null;
+  if (cloudflareAllowed && env.AI && typeof env.AI.run === "function") {
+    try {
+      const result = await env.AI.run(CLOUDFLARE_CLINICAL_MODEL, { messages: [{role:"system",content:String(systemInstruction||"")},{role:"user",content:String(userContent||"")}], max_tokens: Number.isFinite(config.maxOutputTokens)?config.maxOutputTokens:4000, temperature:0.2 });
+      const output = typeof result === "string" ? result : (result && typeof result.response === "string" ? result.response : (result && Array.isArray(result.choices) && result.choices[0] && result.choices[0].message && typeof result.choices[0].message.content === "string" ? result.choices[0].message.content : ""));
+      if (!output.trim()) throw new Error("Workers AI tidak menghasilkan teks yang dapat digunakan.");
+      return {output:output.trim(),provider:"Cloudflare Workers AI ("+CLOUDFLARE_CLINICAL_MODEL+")"};
+    } catch(error) { cloudflareError=error; console.error("Cloudflare Workers AI clinical inference failed",String(error&&error.message||"WORKERS_AI_ERROR").slice(0,180)); }
+  }
+  if (geminiAllowed) return {output:await callGeminiClinicalModel(env,systemInstruction,userContent,config),provider:"Google Gemini API ("+GEMINI_CLINICAL_MODEL+")"};
+  if (cloudflareError) { const error=new Error("Cloudflare Workers AI belum tersedia. Gemini hanya dapat menjadi cadangan jika persetujuan khusus Gemini sudah dicatat."); error.code="WORKERS_AI_UNAVAILABLE"; throw error; }
+  if (cloudflareAllowed && (!env.AI || typeof env.AI.run!=="function")) { const error=new Error("Binding Workers AI belum tersedia pada Worker."); error.code="WORKERS_AI_BINDING_MISSING"; throw error; }
+  const error=new Error("Persetujuan khusus klien untuk pemrosesan AI Cloudflare belum tercatat. Catat persetujuan pada Dokumentasi Klinis terlebih dahulu."); error.code="AI_CLIENT_CONSENT_REQUIRED"; throw error;
+}
+
 async function claimAiGenerationSlot(actor, env) {
   const actorHash = await sha256Hex(String(actor && actor.user || "counselor"));
   const result = await callClientAccessLock("ai-rate-" + actorHash, env, {
@@ -1368,12 +1390,11 @@ async function handleAiClinicalAssistant(request, env) {
   const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
   let consentDocumentation = {};
   try { consentDocumentation = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
-  if (!consentDocumentation || consentDocumentation.consentStatus !== "setuju" || consentDocumentation.aiProcessingConsent !== "setuju" || !String(consentDocumentation.aiConsentNotes || "").trim()) {
-    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_consent", ["aiProcessingConsent"]);
-    return jsonResponse({ ok: false, message: "Pemrosesan AI eksternal belum diizinkan. Catat persetujuan khusus klien untuk pengiriman data minimum ke Google Gemini pada bagian Dokumentasi Klinis terlebih dahulu. AI bersifat opsional dan penolakan tidak menghalangi layanan." }, 409);
-  }
-  if (!env.GEMINI_API_KEY) {
-    return jsonResponse({ ok: false, message: "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY pada Cloudflare Worker." }, 503);
+  const cloudflareAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" && consentDocumentation.aiCloudflareConsent === "setuju" && String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
+  const geminiAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" && consentDocumentation.aiProcessingConsent === "setuju" && String(consentDocumentation.aiConsentNotes || "").trim();
+  if (!cloudflareAiAllowed && !geminiAiAllowed) {
+    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_consent", ["aiCloudflareConsent","aiProcessingConsent"]);
+    return jsonResponse({ ok:false, message:"Pemrosesan AI belum diizinkan untuk klien ini. Catat persetujuan khusus klien untuk AI Cloudflare pada Dokumentasi Klinis. Gemini hanya digunakan jika persetujuan Gemini terpisah juga diberikan. Penolakan AI tidak menghalangi layanan." },409);
   }
   if (body.action === "generate-session-record") {
     const sessionKey = String(body.sessionKey || "");
@@ -1422,14 +1443,14 @@ async function handleAiClinicalAssistant(request, env) {
       bullyingContextAnswers: serverBullyingContext,
       existingData:existing.data||{}
     };
-    let generated;
-    try { generated=await callGeminiClinicalModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),{maxOutputTokens:3200,thinkingLevel:"LOW",responseMimeType:"application/json"}); }
-    catch(error){ console.error("Gemini session record failed",String(error&&error.code||"GEMINI_ERROR")); return jsonResponse({ok:false,message:"AI belum dapat membuat draf. Periksa konfigurasi API dan kuota; rekam klinis tidak diubah."},502); }
+    let generated, generatedProvider;
+    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:3200,thinkingLevel:"LOW",responseMimeType:"application/json"}); generated=aiResult.output; generatedProvider=aiResult.provider; }
+    catch(error){ console.error("Clinical session AI failed",String(error&&error.code||"AI_ERROR")); return jsonResponse({ok:false,message:error.message||"AI belum dapat membuat draf. Rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
     const data=Object.assign({},existing.data||{});
     for(const [key,value] of Object.entries(parsed.data||{})) if(allowed.has(key)&&typeof value==="string"&&!String(data[key]||"").trim()) data[key]=value.slice(0,6000);
-    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf AI berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
+    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiProvider:generatedProvider,aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf AI berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
     await env.ASESMEN_KV.put(sessionStorageKey,JSON.stringify(record));
     await appendClinicalAudit(env,clientId,actor,"generate_session_record_ai_draft",[sessionKey]);
     return jsonResponse({ok:true,record,alreadyGenerated:false});
@@ -1535,14 +1556,9 @@ async function handleAiClinicalAssistant(request, env) {
     { role: "user", content: "Buat draf analisis dari data minimal-identitas berikut. Jangan mengulang data sensitif yang tidak diperlukan.\n" + JSON.stringify(payload) }
   ];
   let output = "";
-  const provider = "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")";
-  try {
-    output = await callGeminiClinicalModel(env, systemPrompt, JSON.stringify(payload), { maxOutputTokens: 4000, thinkingLevel: "LOW" });
-  } catch (primaryError) {
-    console.error("Gemini clinical draft failed", String(primaryError && primaryError.code || "GEMINI_ERROR"));
-    const status = primaryError && primaryError.code === "GEMINI_KEY_MISSING" ? 503 : 502;
-    return jsonResponse({ ok: false, message: status === 503 ? "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY." : "Gemini API sedang tidak tersedia atau permintaan ditolak. Periksa API key, izin API, dan kuota Google AI Studio." }, status);
-  }
+  let provider = "";
+  try { const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:4000,thinkingLevel:"LOW"}); output=aiResult.output; provider=aiResult.provider; }
+  catch(primaryError){ console.error("Clinical AI draft failed",String(primaryError&&primaryError.code||"AI_ERROR")); const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502; return jsonResponse({ok:false,message:primaryError.message||"Layanan AI belum tersedia. Periksa binding Workers AI dan konfigurasi provider."},status); }
   if (!output.trim()) return jsonResponse({ ok: false, message: "Model AI tidak mengembalikan draf yang dapat dibaca." }, 502);
   const draft = {
     id: crypto.randomUUID(),
