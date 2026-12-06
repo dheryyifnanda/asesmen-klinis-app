@@ -230,6 +230,7 @@ function applyServerRecordToState(record) {
   state.soapNote = record.soapNote && typeof record.soapNote === "object" ? record.soapNote : state.soapNote;
   if (window.LgbtqAffirmativeModule) {
     state.lgbtqAffirmative = window.LgbtqAffirmativeModule.applyLgbtqDataToUI(record.lgbtqAffirmative || window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA);
+    window.LgbtqAffirmativeModule.setClientConsentRecord(state.lgbtqAffirmative.clientConsent || null);
   }
   if (record.clinicalReview && window.ClinicalApaExtension) {
     state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
