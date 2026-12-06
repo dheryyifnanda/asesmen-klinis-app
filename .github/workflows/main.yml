@@ -1,4 +1,5 @@
 name: Repository validation
+# Re-run validation and deployment after the Gemini-primary consent UI mapping update.
 
 on:
   push:
