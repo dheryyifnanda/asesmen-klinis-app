@@ -325,11 +325,21 @@
         printHtml("Catatan Kemajuan SOAP", soapHtml); return;
       }
       if (choice !== "1") return;
-      var report = el("dashboard-summary-view");
-      var reportText = report ? esc(report.innerText || report.textContent || "").replace(/\n/g, "<br>") : "Laporan belum tersedia.";
+      function textSection(id, fallback) {
+        var node = el(id);
+        var value = node ? (node.innerText || node.textContent || "").trim() : "";
+        return value ? esc(value).replace(/\n/g, "<br>") : esc(fallback || "Belum tersedia.");
+      }
+      var reportText = textSection("dashboard-summary-view", "Draf analisis klinis belum tersedia.");
+      var alertsText = textSection("clinical-alerts", "Tidak ada alert otomatis yang ditampilkan; lakukan evaluasi klinis langsung.");
+      var validityText = textSection("response-validity-box", "Evaluasi validitas respons belum tersedia.");
+      var trendsText = textSection("longitudinal-trend-box", "Tren lintas sesi belum tersedia.");
       var reviewHtml = '<h2>Safety Plan &amp; Evaluasi Risiko</h2><pre>' + esc(JSON.stringify(review, null, 2)) +
         '</pre><h2>Case Conceptualization</h2><pre>' + esc([review.predisposing, review.precipitating, review.maintaining, review.protectiveCrossVal].filter(Boolean).join("\n")) +
-        '</pre><h2>Laporan Asesmen, Validitas Respons &amp; Tren</h2><div>' + reportText + '</div>';
+        '</pre><h2>Alert Klinis &amp; Indikator Rujukan</h2><div>' + alertsText +
+        '</div><h2>Validitas Respons</h2><div>' + validityText +
+        '</div><h2>Tren Lintas Sesi</h2><div>' + trendsText +
+        '</div><h2>Ringkasan Asesmen &amp; Analisis</h2><div>' + reportText + '</div>';
       printHtml("Laporan Asesmen APA Lengkap", '<h1>Laporan Asesmen Klinis</h1>' + reviewHtml);
     });
     actions.appendChild(button);
