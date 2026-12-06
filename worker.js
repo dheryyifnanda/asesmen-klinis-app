@@ -505,8 +505,11 @@ async function handleListSubmittedClients(request, env) {
           if(!record.submissions||typeof record.submissions!=="object"||Array.isArray(record.submissions))record.submissions={};
           const savedAt=legacy.savedAt||item.metadata?.savedAt||new Date().toISOString();
           const current=record.submissions[sessionKey];
-          if(!current||String(savedAt)>String(current.savedAt||"")){
-            const validation=validateSessionSubmission(sessionKey,submission,true);
+          const validation=validateSessionSubmission(sessionKey,submission,true);
+          // Never replace an existing record with malformed or incomplete legacy data.
+          // If no current record exists, keep the legacy payload as an incomplete
+          // draft so a counselor can review it without unlocking the next session.
+          if((validation.ok||!current)&&(!current||String(savedAt)>String(current.savedAt||""))){
             const isComplete=validation.ok;
             record.submissions[sessionKey]={meta:submission.meta||{},answers:submission.answers,bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers)?submission.bullyingContextAnswers:[],savedAt,completed:isComplete};
             if(!Array.isArray(record.completedSessions))record.completedSessions=[];
@@ -974,8 +977,8 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
     systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
     contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
     generationConfig: {
-      temperature: Number.isFinite(config.temperature) ? config.temperature : 0.2,
-      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 2200,
+      thinkingConfig: { thinkingLevel: ["LOW","MEDIUM","HIGH"].includes(config.thinkingLevel) ? config.thinkingLevel : "LOW" },
+      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 3200,
       responseMimeType: config.responseMimeType || "text/plain"
     }
   });
@@ -1076,7 +1079,7 @@ async function handleAiClinicalAssistant(request, env) {
       existingData:existing.data||{}
     };
     let generated;
-    try { generated=await callGeminiClinicalModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),{maxOutputTokens:1400,temperature:0.1,responseMimeType:"application/json"}); }
+    try { generated=await callGeminiClinicalModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),{maxOutputTokens:3200,thinkingLevel:"LOW",responseMimeType:"application/json"}); }
     catch(error){ console.error("Gemini session record failed",String(error&&error.code||"GEMINI_ERROR")); return jsonResponse({ok:false,message:"AI belum dapat membuat draf. Periksa konfigurasi API dan kuota; rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
@@ -1125,7 +1128,7 @@ async function handleAiClinicalAssistant(request, env) {
     ];
     let generated;
     try {
-      generated = await callGeminiClinicalModel(env, adultPrompt[0].content, adultPrompt[1].content, { maxOutputTokens: 1800, temperature: 0.1, responseMimeType: "application/json" });
+      generated = await callGeminiClinicalModel(env, adultPrompt[0].content, adultPrompt[1].content, { maxOutputTokens: 3600, thinkingLevel: "LOW", responseMimeType: "application/json" });
       generated = generated.replace(/^`{3}(?:json)?\s*/i, "").replace(/\s*`{3}$/i, "").trim();
     } catch (error) {
       console.error("Gemini adult record draft failed", String(error && error.code || "GEMINI_ERROR"));
@@ -1233,7 +1236,7 @@ async function handleAiClinicalAssistant(request, env) {
   let output = "";
   const provider = "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")";
   try {
-    output = await callGeminiClinicalModel(env, systemPrompt, JSON.stringify(payload), { maxOutputTokens: 2200, temperature: 0.2 });
+    output = await callGeminiClinicalModel(env, systemPrompt, JSON.stringify(payload), { maxOutputTokens: 4000, thinkingLevel: "LOW" });
   } catch (primaryError) {
     console.error("Gemini clinical draft failed", String(primaryError && primaryError.code || "GEMINI_ERROR"));
     const status = primaryError && primaryError.code === "GEMINI_KEY_MISSING" ? 503 : 502;
