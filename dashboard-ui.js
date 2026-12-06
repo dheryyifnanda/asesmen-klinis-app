@@ -123,7 +123,7 @@
     const clinicianView=document.getElementById("view-clinician");
     const authBox=document.getElementById("clinician-auth-box");
     const syncNavVisibility=()=>{
-      const authenticated=Boolean(window.state && state.counselorToken && state.clinicianUnlocked);
+      const authenticated=Boolean(typeof state!=="undefined" && state.counselorToken && state.clinicianUnlocked);
       const dashboardVisible=Boolean(clinicianView && !clinicianView.classList.contains("hidden") &&
         panel && !panel.classList.contains("hidden") && authBox && authBox.classList.contains("hidden"));
       document.body.classList.toggle("counselor-dashboard-active",authenticated && dashboardVisible);
