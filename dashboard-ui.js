@@ -33,16 +33,16 @@
     style.textContent = `
       #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
-      .dashboard-section-nav { position:sticky; top:max(.5rem,env(safe-area-inset-top)); z-index:80; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.35rem; width:100%; margin:0 auto 1.1rem; padding:.45rem; background:rgba(255,255,255,.84); border:1px solid rgba(100,149,237,.34); border-radius:1.25rem; box-shadow:0 10px 28px rgba(39,79,158,.12); -webkit-backdrop-filter:blur(18px) saturate(145%); backdrop-filter:blur(18px) saturate(145%); }
-      .dashboard-section-tab { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:.45rem; min-width:0; min-height:3.05rem; padding:.45rem .35rem; border:1px solid transparent; border-radius:.9rem; color:#526579; font-size:.78rem; line-height:1.15; font-weight:750; transition:background .18s ease,color .18s ease; }
-      .dashboard-section-tab > span:first-child { display:grid; flex:0 0 1.5rem; width:1.5rem; height:1.5rem; place-items:center; color:#35516b; font-size:1.2rem; }
-      .dashboard-section-tab > span:last-child { display:none; white-space:normal; text-align:left; }
-      .dashboard-section-tab:hover { background:rgba(100,149,237,.10); color:#142b4a; }
-      .dashboard-section-tab[aria-selected="true"] { background:linear-gradient(135deg,#6495ed,#8f14b8); color:#fff; box-shadow:0 4px 12px rgba(143,20,184,.2); }
-      .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#fff; }
-      .dashboard-section-tab[aria-selected="true"] > span:last-child { display:block; }
+      #counselor-bottom-nav.dashboard-section-nav { position:fixed !important; left:50% !important; right:auto !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important; display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:4px !important; width:min(560px,calc(100vw - 24px)) !important; min-height:68px !important; margin:0 !important; padding:8px 10px !important; background:rgba(255,255,255,.94) !important; border:1px solid rgba(100,149,237,.42) !important; border-radius:22px !important; box-shadow:0 12px 32px rgba(30,50,90,.2) !important; -webkit-backdrop-filter:blur(18px) saturate(150%) !important; backdrop-filter:blur(18px) saturate(150%) !important; }
+      #counselor-bottom-nav .dashboard-section-tab { position:relative !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; width:100% !important; min-width:0 !important; height:50px !important; min-height:50px !important; padding:0 !important; overflow:visible !important; border:1px solid transparent !important; border-radius:15px !important; background:transparent !important; color:#42566b !important; font-size:1.35rem !important; line-height:1 !important; font-weight:700 !important; }
+      #counselor-bottom-nav .dashboard-section-tab > span:first-child { display:grid !important; flex:none !important; width:100% !important; height:100% !important; place-items:center !important; color:inherit !important; font-size:1.35rem !important; }
+      #counselor-bottom-nav .dashboard-section-tab > span:last-child { display:none !important; position:absolute !important; left:50% !important; bottom:calc(100% + 10px) !important; transform:translateX(-50%) !important; width:max-content !important; max-width:min(78vw,260px) !important; padding:8px 12px !important; border:1px solid rgba(100,149,237,.38) !important; border-radius:11px !important; background:rgba(255,255,255,.97) !important; color:#27364b !important; box-shadow:0 8px 22px rgba(24,39,75,.16) !important; font-size:12px !important; font-weight:750 !important; line-height:1.2 !important; text-align:center !important; white-space:nowrap !important; pointer-events:none !important; }
+      #counselor-bottom-nav .dashboard-section-tab:hover { background:rgba(100,149,237,.1) !important; }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] { background:linear-gradient(135deg,#6495ed,#8f14b8) !important; color:#fff !important; box-shadow:0 5px 14px rgba(143,20,184,.24) !important; }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#fff !important; }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:last-child { display:block !important; }
       .dashboard-section-tab:focus-visible { outline:3px solid rgba(15,159,154,.32); outline-offset:2px; }
-      .dashboard-section-content { padding-bottom:1.5rem; }
+      .dashboard-section-content { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
       .dashboard-section-panel { display:none; min-width:0; }
       .dashboard-section-panel.is-active { display:block; animation:dashboardFadeIn .2s ease-out; }
       .dashboard-section-panel > * + * { margin-top:1rem; }
@@ -64,10 +64,10 @@
       @keyframes dashboardFadeIn { from {opacity:.5;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
       @media(max-width:640px) {
         #clinician-report-panel { gap:1rem; padding-inline:0; }
-        .dashboard-section-nav { position:sticky; top:max(.35rem,env(safe-area-inset-top)); grid-template-columns:repeat(5,minmax(0,1fr)); gap:.12rem; padding:.3rem; }
-        .dashboard-section-tab { min-height:2.9rem; padding:.3rem .08rem; font-size:.68rem; gap:.2rem; }
-        .dashboard-section-tab > span:first-child { flex-basis:1.3rem; width:1.3rem; font-size:1.08rem; }
-        .dashboard-section-tab[aria-selected="true"] > span:last-child { font-size:.66rem; }
+        #counselor-bottom-nav.dashboard-section-nav { width:calc(100vw - 20px) !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important; min-height:62px !important; padding:6px 8px !important; gap:2px !important; }
+        #counselor-bottom-nav .dashboard-section-tab { height:48px !important; min-height:48px !important; font-size:1.25rem !important; }
+        #counselor-bottom-nav .dashboard-section-tab > span:first-child { font-size:1.25rem !important; }
+        #counselor-bottom-nav .dashboard-section-tab > span:last-child { font-size:12px !important; }
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
       }
@@ -118,7 +118,7 @@
     nav.id = "counselor-bottom-nav";
     nav.classList.add("no-print");
     main.replaceChildren(content);
-    panel.insertBefore(nav, main);
+    document.body.appendChild(nav);
     panel.dataset.sectioned="true";
 
     async function loadSubmittedClients() {
