@@ -1,59 +1,56 @@
-# Rancangan Integrasi Sesi 3 dan Sesi 4
+# Status Sesi 3, Sesi 4, dan Rencana MMPI-2-RF
 
-Status: rancangan teknis; belum mengaktifkan administrasi MMPI-2-RF.
+Dokumen ini membedakan fitur yang benar-benar aktif dari rencana integrasi alat berlisensi. Jangan menafsirkan bagian rancangan sebagai fitur yang sudah tersedia.
 
-## Keputusan produk
-- Sesi 1 tetap: DERS-16, LEC-5, PCL-5.
-- Sesi 2 tetap: ACEs, Pola Asuh, Bullying, ECR-12.
-- Sesi 3 menjadi area administrasi MMPI-2-RF melalui materi dan sistem resmi yang berizin. Sebelum hak penggunaan digital, versi Bahasa Indonesia yang sah, dan spesifikasi vendor terverifikasi, tampilkan status Belum tersedia — menunggu materi dan izin resmi. Jangan tampilkan butir contoh, tiruan, item hasil AI, kunci, norma, skor, atau interpretasi buatan.
-- Sesi 4 menjadi Kondisi Terkini, check-in deskriptif yang dapat diulang pada tanggal berbeda. Instrumen ini bukan alat diagnosis dan tidak menghasilkan skor psikometrik atau kategori klinis.
+## Implementasi aplikasi saat ini
 
-## Batas MMPI-2-RF
-MMPI-2-RF merupakan instrumen 338 butir berhak cipta. Semua skala MMPI-2-RF juga dilindungi hak cipta. Penerbit mensyaratkan kualifikasi Level C untuk pembelian materi MMPI. Penerbit juga menyatakan bahwa interpretive report bukan laporan psikologis mandiri dan harus ditafsirkan oleh profesional yang berkualifikasi dalam konteks data lain.
+- **Sesi 1:** DERS-16, LEC-5, dan PCL-5.
+- **Sesi 2:** ACEs, Pola Asuh, Bullying, dan ECR-12.
+- **Sesi 3:** WHO-5, PHQ-9, GAD-7, dan DASS-21.
+- **Sesi 4:** `KONDISI-TERKINI-25`, check-in eksploratif buatan aplikasi dengan 25 pernyataan, frekuensi 0–3, dan periode ingatan dua minggu terakhir.
 
-1. Jangan menyalin atau menyusun ulang 338 butir, kunci, skala, cut-off, norma, maupun narasi interpretasi ke repository.
-2. Jangan membangun algoritme skoring independen dari manual/kunci berhak cipta atau menggunakan AI untuk merekonstruksinya.
-3. Jika kelak tersedia lisensi digital, integrasikan hanya melalui API/SDK/vendor resmi atau alur unggah hasil resmi yang memang diizinkan kontrak.
-4. Simpan hanya metadata administrasi dan hasil resmi minimum yang diizinkan, bukan item mentah, kecuali kontrak secara eksplisit mengizinkan penyimpanan tersebut.
-5. Pastikan versi bahasa Indonesia merupakan terjemahan/adaptasi yang diterbitkan atau disetujui pemegang hak; antarmuka Bahasa Indonesia tidak membuat terjemahan item menjadi valid.
-6. Jangan menganggap norma AS sebagai norma populasi Indonesia. Catat populasi normatif, bahasa, versi, dan batas interpretasi pada laporan.
+### Batas interpretasi Sesi 4
 
-## Desain alur Sesi 3
-Status administrasi: not_available, ready, in_progress, submitted, reviewed.
-Metadata minimum: clientId, sessionKey=sesi3, instrumentCode=MMPI-2-RF, instrumentVersion, languageVersion, publisher/provider, authorizationReference, administrationChannel, administeredAt, administeredBy, completionStatus, officialReportReference, reviewedAt, reviewedBy, reviewNotes.
-Jangan simpan item/response mentah atau skor turunan sebelum hak penyimpanan, spesifikasi resmi, dan mekanisme keamanan vendor diverifikasi. Sesi 3 tidak boleh dianggap selesai hanya karena tombol ditekan; status selesai harus berasal dari konfirmasi sistem resmi dan ditinjau sesuai prosedur profesional.
+`KONDISI-TERKINI-25` bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak memiliki norma populasi. Implementasi menghitung lima ringkasan domain eksploratif (NA, DE, AN, DI, PS) dan menandai domain dengan ambang internal 10/15 untuk membantu klarifikasi. Ambang dan pengelompokan tersebut belum divalidasi secara psikometrik atau normatif; tidak boleh digunakan untuk menetapkan diagnosis, tingkat keparahan, atau label gangguan. Hasil harus ditampilkan sebagai area untuk klarifikasi, bukan skor klinis baku.
 
-## Desain Sesi 4 — Kondisi Terkini
-Check-in berulang dengan rentang waktu eksplisit (misalnya sejak 7 hari terakhir). Pertanyaan bersifat terbuka/deskriptif dan tidak meniru butir MMPI atau instrumen berlisensi.
-Domain yang dapat ditanyakan:
-1. Keluhan atau perubahan yang paling terasa saat ini.
-2. Waktu mulai, pola/frekuensi, dan perubahan sejak pertemuan sebelumnya.
-3. Dampak pada tidur, makan, energi, konsentrasi, aktivitas, pekerjaan/sekolah, dan relasi.
-4. Stresor atau kejadian penting terbaru.
-5. Strategi yang sudah dicoba dan respons yang dirasakan.
-6. Dukungan yang tersedia dan kebutuhan bantuan saat ini.
-7. Pertanyaan keselamatan langsung yang ditangani dengan protokol layanan, bukan disimpulkan otomatis oleh AI.
-Format jawaban: teks singkat, pilihan deskriptif yang tidak diberi bobot skor, dan catatan konselor. Hindari total skor, cut-off, label gangguan, dan klaim validitas psikometrik. Jika nantinya ingin memakai instrumen baku, pilih alat yang memiliki izin, adaptasi Bahasa Indonesia, bukti validitas untuk populasi sasaran, serta pedoman skoring yang sah.
-Setiap check-in menjadi catatan terpisah dengan entryId, clientId, sessionKey=sesi4, recordedAt, timeWindow, responses, counselorReview, reviewedAt, dan reviewedBy. Jangan menimpa check-in terdahulu.
+Data sesi saat ini disimpan sebagai satu snapshot terbaru pada `submissions.sesi4` untuk tiap klien. Fitur check-in berulang dengan banyak entri bertanggal yang tidak saling menimpa **belum diimplementasikan**.
 
-## Pemisahan data dan keamanan
-- Pisahkan sesi3 dan sesi4 dari submission asesmen lama; jangan campur dengan answers instrumen yang saat ini dihitung oleh computeScores().
-- Gunakan endpoint terautentikasi konselor untuk membaca/meninjau metadata MMPI resmi dan catatan Sesi 4. Akses klien hanya ke formulir check-in yang sedang diizinkan.
-- Terapkan validasi skema sisi server, batas panjang input, autentikasi/otorisasi per clientId, audit akses/perubahan, dan enkripsi saat transit serta penyimpanan sesuai kemampuan platform.
-- Persetujuan harus menyebut tujuan, data yang disimpan, pihak/vendor pemroses, kemungkinan transfer lintas negara, masa retensi, dan pilihan untuk tidak mengikuti pemrosesan AI.
-- Jangan kirim data Sesi 3 atau Sesi 4 ke Gemini secara default. AI tidak boleh menilai validitas MMPI, menghitung skala, menyimpulkan diagnosis/risiko, atau mengisi data yang tidak diberikan.
-- Ringkasan AI untuk Sesi 4, jika kelak diaktifkan, harus opsional, menggunakan data minimum, diberi label draf, memisahkan laporan klien dari observasi konselor, dan memerlukan persetujuan serta tinjauan manusia.
+## Status MMPI-2-RF
 
-## Rencana implementasi bertahap
-1. Tahap A: ubah katalog sesi dan UI menjadi Sesi 3 — MMPI-2-RF (belum tersedia) dan Sesi 4 — Kondisi Terkini; jangan membuka item MMPI. Tambahkan model catatan Sesi 4 terpisah.
-2. Tahap B: implementasikan API, validasi, audit, dan UI check-in Sesi 4; lakukan pengujian akses lintas klien, retensi, dan ekspor.
-3. Tahap C: verifikasi dokumen lisensi, izin administrasi digital, adaptasi Bahasa Indonesia, kualifikasi pengguna, kontrak vendor, dan spesifikasi API sebelum mengaktifkan Sesi 3.
-4. Tahap D: validasi klinis dan keamanan end-to-end dengan data sintetis saja; uji tidak ada kebocoran antarklien, tidak ada skoring lokal MMPI, dan semua laporan resmi memiliki jejak sumber serta tinjauan profesional.
+MMPI-2-RF tidak aktif dalam aplikasi dan tidak ada butir atau algoritme skoring MMPI-2-RF di repository. Sesi 3 saat ini tetap menggunakan WHO-5, PHQ-9, GAD-7, dan DASS-21. Rencana mengganti/menambah administrasi MMPI-2-RF hanya boleh dipertimbangkan setelah hak penggunaan digital, kualifikasi pengguna, versi Bahasa Indonesia yang sah, spesifikasi vendor, serta ketentuan penyimpanan dan pemrosesan data diverifikasi.
 
-## Kriteria penerimaan
-- Sesi 3 tidak menyediakan butir atau skoring MMPI ketika izin belum diverifikasi.
-- Sesi 4 dapat diisi lebih dari sekali dan setiap entri tetap terpisah.
-- Hasil Sesi 4 diberi label deskriptif/non-diagnostik.
-- Sesi 3/4 tidak mengubah hasil Sesi 1/2 atau skor instrumen yang sudah ada.
-- Semua akses dan perubahan catatan klinis diaudit.
-- Tidak ada data klien nyata yang digunakan untuk pengujian.
+MMPI-2-RF merupakan instrumen berhak cipta. Jangan menyalin atau menyusun ulang butir, kunci, skala, cut-off, norma, atau narasi interpretasi ke repository. Jangan membangun skoring independen dari manual/kunci berhak cipta atau menggunakan AI untuk merekonstruksinya. Jika lisensi digital tersedia, integrasikan hanya melalui API/SDK resmi atau alur hasil resmi yang diizinkan kontrak. Jangan menganggap norma AS sebagai norma populasi Indonesia.
+
+## Persyaratan sebelum integrasi MMPI-2-RF
+
+1. Verifikasi kontrak/lisensi administrasi digital dan hak menyimpan data serta laporan.
+2. Verifikasi kualifikasi pengguna yang diwajibkan penerbit.
+3. Verifikasi versi adaptasi Bahasa Indonesia yang diterbitkan/disetujui pemegang hak.
+4. Gunakan hanya API/SDK vendor resmi atau alur impor laporan resmi yang diizinkan.
+5. Simpan metadata administrasi dan hasil resmi minimum yang diizinkan; jangan menyimpan item mentah kecuali kontrak mengizinkan.
+6. Catat versi, bahasa, populasi normatif, penerbit/vendor, tanggal administrasi, pemeriksa, dan tinjauan profesional.
+7. Sesi tidak boleh ditandai selesai hanya karena tombol ditekan; status selesai harus didukung konfirmasi sistem resmi dan tinjauan sesuai prosedur.
+
+## Persetujuan pemrosesan AI eksternal
+
+Aplikasi menggunakan Google Gemini untuk menyusun draf dokumentasi klinis. Pemrosesan ini bersifat opsional dan bukan syarat layanan. Persetujuan layanan asesmen/terapi umum tidak otomatis menjadi persetujuan pemrosesan oleh penyedia AI eksternal.
+
+Worker kini mensyaratkan field dokumentasi `aiProcessingConsent = "setuju"` sebelum menjalankan tindakan yang mengirim data ke Gemini. Bila status belum, menolak, atau ditunda, Worker mengembalikan HTTP 409 dan mencatat percobaan pemrosesan yang diblokir. Memuat draf yang sudah tersimpan tidak mengirim data baru ke Gemini dan tetap dapat dilakukan konselor.
+
+Sebelum memilih Setuju, konselor perlu menjelaskan tujuan, data minimum yang diproses, Google sebagai penyedia layanan, kemungkinan pemrosesan lintas wilayah sesuai layanan, retensi/ketentuan provider, keterbatasan AI, hak menolak, serta kewajiban tinjauan konselor. Catat tanggal, metode, dan referensi dokumen persetujuan pada kolom catatan. Jangan masukkan data yang tidak diperlukan. Draf AI tidak boleh diperlakukan sebagai diagnosis, penilaian risiko, atau keputusan klinis final.
+
+Sesi 4 hanya boleh dikirim ke Gemini melalui tindakan konselor yang eksplisit setelah persetujuan AI terpisah tersebut tercatat; tidak ada pemrosesan AI otomatis saat klien mengirim jawaban.
+
+## Rencana pengembangan masa depan
+
+1. **MMPI-2-RF:** tetap nonaktif sampai seluruh persyaratan lisensi, versi bahasa, otorisasi, API resmi, dan privasi disetujui.
+2. **Check-in berulang Sesi 4:** bila dibutuhkan, buat model entry terpisah dengan `entryId`, `clientId`, `recordedAt`, `timeWindow`, jawaban, status tinjauan konselor, dan audit. Jangan menimpa entri sebelumnya.
+3. **Validasi:** gunakan data sintetis saja untuk pengujian; uji otorisasi lintas klien, retensi, ekspor, pencabutan akses, dan jejak audit.
+
+## Prinsip keamanan dan klinis
+
+- Pisahkan fakta, inferensi sementara, dan informasi yang belum diketahui.
+- Jangan membuat diagnosis atau skor yang tidak didukung instrumen dan pedoman resmi.
+- PHQ-9 item 9 positif memerlukan tindak lanjut keselamatan langsung oleh profesional; skor saja tidak menentukan tingkat risiko.
+- Persetujuan untuk layanan, telekonseling, dan pemrosesan AI eksternal adalah konteks berbeda dan harus didokumentasikan terpisah.
+- Semua draf AI harus diberi label draf, diperiksa, disunting, dan disetujui oleh konselor yang bertanggung jawab.
