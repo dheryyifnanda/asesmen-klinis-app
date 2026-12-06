@@ -97,15 +97,15 @@
       }).filter(Boolean);
     }
     const AI_ASSESSMENT_SECTIONS=[
-      {title:"Hasil Skoring",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:1[.)]\\s*)?(?:\\*\\*)?HASIL\\s+SKORING(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
-      {title:"Interpretasi Skor terhadap Norma & Batasan Klinis",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:2[.)]\\s*)?(?:\\*\\*)?INTERPRETASI\\s+SKOR\\s+TERHADAP\\s+NORMA\\s*(?:&|DAN)\\s*BATASAN\\s+KLINIS(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
-      {title:"Evaluasi Validitas Protokol & Kualitas Respons",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:3[.)]\\s*)?(?:\\*\\*)?EVALUASI\\s+VALIDITAS\\s+PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS\\s+RESPONS(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
-      {title:"Validitas Silang (Triangulasi Data)",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:4[.)]\\s*)?(?:\\*\\*)?VALIDITAS\\s+SILANG\\s*\\(TRIANGULASI\\s+DATA\\)(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
-      {title:"Formulasi Kasus (Case Conceptualization)",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:5[.)]\\s*)?(?:\\*\\*)?FORMULASI\\s+KASUS\\s*\\(CASE\\s+CONCEPTUALIZATION\\)(?:\\*\\*)?\\s*[:：—-]?\\s*/i},
-      {title:"Rumusan Masalah Klinis & Rencana Tindak Lanjut",pattern:/(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?\\s*(?:6[.)]\\s*)?(?:\\*\\*)?RUMUSAN\\s+MASALAH\\s+KLINIS\\s*(?:&|DAN)\\s*RENCANA\\s+TINDAK\\s+LANJUT(?:\\*\\*)?\\s*[:：—-]?\\s*/i}
+      {title:"Hasil Skoring",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:1[.)]\s*)?(?:\*\*)?HASIL\s+SKORING(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Interpretasi Skor terhadap Norma & Batasan Klinis",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:2[.)]\s*)?(?:\*\*)?INTERPRETASI\s+SKOR\s+TERHADAP\s+NORMA\s*(?:&|DAN)\s*BATASAN\s+KLINIS(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Evaluasi Validitas Protokol & Kualitas Respons",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:3[.)]\s*)?(?:\*\*)?EVALUASI\s+VALIDITAS\s+PROTOKOL\s*(?:&|DAN)\s*KUALITAS\s+RESPONS(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Validitas Silang (Triangulasi Data)",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:4[.)]\s*)?(?:\*\*)?VALIDITAS\s+SILANG\s*\(TRIANGULASI\s+DATA\)(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Formulasi Kasus (Case Conceptualization)",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:5[.)]\s*)?(?:\*\*)?FORMULASI\s+KASUS\s*\(CASE\s+CONCEPTUALIZATION\)(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Rumusan Masalah Klinis & Rencana Tindak Lanjut",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:6[.)]\s*)?(?:\*\*)?RUMUSAN\s+MASALAH\s+KLINIS\s*(?:&|DAN)\s*RENCANA\s+TINDAK\s+LANJUT(?:\*\*)?\s*[:：—-]?\s*/i}
     ];
     function splitAiAssessment(content){
-      const text=String(content||"").replace(/\\r/g,"");
+      const text=String(content||"").replace(/\r/g,"");
       const hits=[];
       AI_ASSESSMENT_SECTIONS.forEach((section,index)=>{
         const match=section.pattern.exec(text);
