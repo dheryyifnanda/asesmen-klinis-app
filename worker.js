@@ -1420,7 +1420,7 @@ async function handleAiClinicalAssistant(request, env) {
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3","sesi4"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  if (!["sesi1","sesi2","sesi3","sesi4","affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
   if (body.action === "load") {
     let rawDraft = await env.ASESMEN_KV.get(storageKey);
@@ -1445,6 +1445,43 @@ async function handleAiClinicalAssistant(request, env) {
   if (!cloudflareAiAllowed && !geminiAiAllowed) {
     await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_consent", ["aiCloudflareConsent","aiProcessingConsent"]);
     return jsonResponse({ ok:false, message:"Pemrosesan Gemini AI belum diizinkan untuk klien ini. Catat persetujuan khusus Google Gemini pada Dokumentasi Klinis. Cloudflare Workers AI hanya digunakan sebagai opsi cadangan jika klien juga menyetujuinya secara terpisah. Penolakan AI tidak menghalangi layanan." },409);
+  }
+  if (requestedSessionKey === "affirmative" && body.action === "generate") {
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!clientRaw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
+    let clientRecord; try { clientRecord=JSON.parse(clientRaw); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
+    const affirmative = clientRecord.lgbtqAffirmative || {};
+    if (!affirmative.enabled || !affirmative.clientConsent || affirmative.clientConsent.accepted !== true) {
+      return jsonResponse({ok:false,message:"Persetujuan khusus kuisioner LGBTQ+/HIV belum tercatat."},409);
+    }
+    const safe = {
+      identityStigmaScores:Array.isArray(affirmative.identityStigmaScores)?affirmative.identityStigmaScores.slice(0,4):[],
+      healthStigmaScores:Array.isArray(affirmative.healthStigmaScores)?affirmative.healthStigmaScores.slice(0,3):[],
+      attractionOnset:String(affirmative.attractionOnset||"").slice(0,1500),
+      firstIntimacyContext:String(affirmative.firstIntimacyContext||"").slice(0,1500),
+      comfortFactors:String(affirmative.comfortFactors||"").slice(0,1500),
+      identityStigmaExperiences:String(affirmative.identityStigmaExperiences||"").slice(0,1500),
+      identityCopingStrategies:String(affirmative.identityCopingStrategies||"").slice(0,1500),
+      hivStiExposureStatus:String(affirmative.hivStiExposureStatus||"belum_diisi"),
+      hivStiEmotionalResponse:String(affirmative.hivStiEmotionalResponse||"").slice(0,1500),
+      treatmentAdherenceStatus:String(affirmative.treatmentAdherenceStatus||"tidak_relevan"),
+      treatmentBarriersAndSupport:String(affirmative.treatmentBarriersAndSupport||"").slice(0,1500),
+      healthStigmaExperiences:String(affirmative.healthStigmaExperiences||"").slice(0,1500),
+      healthCopingStrategies:String(affirmative.healthCopingStrategies||"").slice(0,1500)
+    };
+    const prompt = {
+      instruction:"Buat draf analisis psikososial afirmatif dalam Bahasa Indonesia. Orientasi seksual dan identitas gender bukan gangguan jiwa dan tidak boleh diperlakukan sebagai gejala atau diagnosis. APA/WPA/PDSKJI adalah kerangka praktik etis/klinis, bukan rumus skoring universal. Skor item di bawah hanya jumlah deskriptif dari butir eksploratif yang belum tervalidasi; jangan memberi cut-off, kategori keparahan, diagnosis, atau estimasi risiko. Bedakan laporan diri dari fakta medis terverifikasi. Susun: ringkasan temuan, faktor stresor dan dukungan, pertanyaan eksplorasi untuk sesi, pilihan intervensi afirmatif berbasis preferensi klien, indikasi koordinasi/rujukan medis HIV/IMS hanya bila relevan dan disetujui klien, serta keterbatasan data. Jangan menyimpulkan status HIV atau memberi instruksi medis. Semua rekomendasi adalah opsi untuk ditinjau konselor.",
+      data:safe
+    };
+    try {
+      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW"});
+      const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||""};
+      await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
+      await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
+      return jsonResponse({ok:true,draft});
+    } catch(error) {
+      return jsonResponse({ok:false,message:"Analisis AI gagal diproses. Periksa konfigurasi penyedia AI dan persetujuan pemrosesan."},502);
+    }
   }
   if (body.action === "generate-session-record") {
     const sessionKey = String(body.sessionKey || "");
