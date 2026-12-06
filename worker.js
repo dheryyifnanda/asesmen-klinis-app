@@ -1593,7 +1593,13 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
         body: requestBody,
         signal: controller.signal
       });
-    } catch (_) {
+    } catch (networkError) {
+      if (networkError && networkError.name === "AbortError") {
+        clearTimeout(timeoutId);
+        const error = new Error("Waktu pemrosesan Gemini AI habis.");
+        error.code = "GEMINI_TIMEOUT";
+        throw error;
+      }
       if (attempt === 2) {
         clearTimeout(timeoutId);
         const error = new Error("Koneksi ke Gemini API gagal.");
