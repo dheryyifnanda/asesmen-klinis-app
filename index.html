@@ -397,10 +397,28 @@
     }
     body.wallpaper-active #view-portal > .glass-panel,
     body.wallpaper-active #clinician-auth-box {
-      background: rgba(255, 255, 255, 0.74);
+      background: rgba(255, 255, 255, 0.72);
       -webkit-backdrop-filter: blur(10px) saturate(120%);
       backdrop-filter: blur(10px) saturate(120%);
       border-color: rgba(255, 255, 255, 0.92);
+    }
+    body.auth-login-active #clinician-auth-box {
+      width: min(100%, 22rem);
+      padding: clamp(1.1rem, 5vw, 1.5rem);
+      border-radius: 1.5rem;
+      box-shadow: 0 18px 42px rgba(20, 43, 74, .16), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    .login-copyright {
+      color: #172033;
+      font-size: .66rem;
+      line-height: 1.55;
+      font-weight: 500;
+      letter-spacing: .01em;
+    }
+    @media (max-width: 420px) {
+      body.auth-login-active main { padding: .75rem .85rem !important; }
+      body.auth-login-active #clinician-auth-box { max-width: 21rem; }
+      .login-copyright { font-size: .62rem; }
     }
 
 
@@ -866,6 +884,10 @@
             Masuk
           </button>
         </div>
+        <footer class="login-copyright mt-5 border-t border-white/60 pt-3 text-center" aria-label="Informasi hak cipta">
+          <p>©2026 Ikatan Konselor Indonesia</p>
+          <p>Hak Cipta Dilindungi Oleh Undang-Undang</p>
+        </footer>
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
