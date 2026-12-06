@@ -56,6 +56,14 @@ jobs:
           const awarenessHub = readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
           const dash = readFileSync("dashboard-ui.js", "utf8");
 
+          if (!html.includes('id="initial-view-guard"') ||
+              !html.includes('html:not(.app-view-ready) #view-portal') ||
+              !html.includes('html:not(.app-view-ready):not(.client-entry) #view-clinician') ||
+              !html.includes('params.get("client") || params.get("clientId")') ||
+              !app.includes('document.documentElement.classList.add("app-view-ready")') ||
+              !app.includes('hasExplicitClientLink')) {
+            throw new Error("Initial route guard must show counselor login by default while preserving explicit client links.");
+          }
           if (!html.includes('id="view-lgbtq"') ||
               !html.includes('id="lgbtq-affirmative-mount"') ||
               !html.includes('id="clinician-lgbtq-tools"') ||
