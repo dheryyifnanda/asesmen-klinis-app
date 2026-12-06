@@ -106,6 +106,34 @@
         mountAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
       });
       hubHost.addEventListener("click", async (event) => {
+        const toRecord = event.target.closest("#btn-affirmative-to-record");
+        if (toRecord) {
+          const tab = nav.querySelector('[data-section="adult-record"]');
+          if (tab) tab.click();
+          const heading = document.querySelector("#adult-record-panel h3");
+          if (heading) heading.textContent = "Rekam Klinis — " + (state.meta.clientName || "Klien");
+          return;
+        }
+        const deleteClient = event.target.closest("#btn-affirmative-delete-client");
+        if (deleteClient) {
+          if (!state.clientId || !window.confirm("Hapus permanen seluruh data klien dan dokumen terkait? Tindakan ini tidak dapat dibatalkan.")) return;
+          deleteClient.disabled = true;
+          try {
+            const response = await fetch("/api/client?clientId=" + encodeURIComponent(state.clientId), { method:"DELETE", headers:{Authorization:"Bearer "+state.counselorToken} });
+            const payload = await response.json();
+            if (!response.ok || !payload.ok) throw new Error(payload.message || "Data klien gagal dihapus.");
+            state.clientId=""; state.serverRecord=null; state.lgbtqHivAwareness=window.LgbtqHivAwarenessHub.getDefaultHubState();
+            state.meta.clientName=""; state.meta.normalizedClientName="";
+            if (window.refreshLgbtqHivAwarenessHub) window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
+            if (typeof renderClinicianReport === "function") renderClinicianReport();
+            await loadSubmittedClients();
+            const status=document.getElementById("clients-results-status"); if(status)status.textContent="Data klien berhasil dihapus.";
+          } catch(error) {
+            window.alert(error.message || "Gagal menghapus klien.");
+            deleteClient.disabled=false;
+          }
+          return;
+        }
         const button = event.target.closest("#btn-affirmative-ai-analysis");
         if (!button) return;
         const status = hubHost.querySelector("#affirmative-ai-status");
