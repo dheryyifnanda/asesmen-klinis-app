@@ -1506,10 +1506,6 @@ async function requestAiClinicalDraft(loadOnly) {
         action: loadOnly ? "load" : "generate",
         clientId: state.clientId,
         sessionKey: state.meta.activeSessionKey,
-        scores: state.lastComputed ? state.lastComputed.scores : computeScores(),
-        alerts: state.lastComputed ? state.lastComputed.alerts : [],
-        recommendations: state.lastComputed ? state.lastComputed.recs : [],
-        clinicalDocumentation: state.clinicalDocumentation || {},
         instrumentContext: (function () {
           var sessionKey=state.meta.activeSessionKey||"sesi1";
           var submission=state.serverRecord&&state.serverRecord.submissions&&state.serverRecord.submissions[sessionKey];
