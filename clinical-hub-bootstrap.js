@@ -280,10 +280,12 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function footer() {
-    var stamp = new Date().toLocaleString("id-ID");
+    var revision = active && active.updatedAt ? new Date(active.updatedAt) : null;
+    var stamp = revision && !isNaN(revision.getTime()) ? revision.toLocaleString("id-ID") : "Belum tercatat";
+    var exportedAt = new Date().toLocaleString("id-ID");
     var anonymized = active && active.anonymizedAt ? "Ya (" + new Date(active.anonymizedAt).toLocaleDateString("id-ID") + ")" : "Tidak / belum tercatat";
-    return '<footer style="margin-top:22px;padding-top:8px;border-top:1px solid #94A3B8;font:9pt Arial;color:#475569">Pembaruan/ekspor: ' +
-      esc(stamp) + ' • Pemeriksa: ' + esc(active && active.examiner || "Konselor") +
+    return '<footer style="margin-top:22px;padding-top:8px;border-top:1px solid #94A3B8;font:9pt Arial;color:#475569">Pembaruan terakhir: ' +
+      esc(stamp) + ' • Diekspor: ' + esc(exportedAt) + ' • Pemeriksa: ' + esc(active && active.examiner || "Konselor") +
       ' • Status anonimisasi: ' + esc(anonymized) + '</footer>';
   }
   function printHtml(title, body) {
