@@ -870,11 +870,12 @@ async function handleSaveClientProgress(request, env, ctx) {
     for (const [instrumentId, timing] of timingEntries) {
       if (!/^[A-Z0-9-]{1,40}$/.test(instrumentId) || !timing || typeof timing !== "object" || Array.isArray(timing)) continue;
       const startedAt = Number(timing.startedAt);
-      const finishedAt = Number(timing.finishedAt);
-      if (!Number.isFinite(startedAt) || !Number.isFinite(finishedAt) ||
-          startedAt <= 0 || finishedAt <= startedAt ||
-          finishedAt > Date.now() + 5 * 60 * 1000 ||
-          finishedAt - startedAt > 24 * 60 * 60 * 1000) continue;
+      const finishedAt = timing.finishedAt == null ? null : Number(timing.finishedAt);
+      const now = Date.now();
+      if (!Number.isFinite(startedAt) || startedAt <= 0 ||
+          startedAt > now + 5 * 60 * 1000 || now - startedAt > 24 * 60 * 60 * 1000) continue;
+      if (finishedAt !== null && (!Number.isFinite(finishedAt) || finishedAt <= startedAt ||
+          finishedAt > now + 5 * 60 * 1000 || finishedAt - startedAt > 24 * 60 * 60 * 1000)) continue;
       cleanTiming[instrumentId] = { startedAt, finishedAt };
     }
     record.timingByInstrument = cleanTiming;
