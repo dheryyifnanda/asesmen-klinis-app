@@ -23,6 +23,12 @@
   #clinical-workspace .cw-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #dbe4f1}
   #clinical-workspace .cw-danger{border:1px solid #fecaca;background:#fff;color:#b91c1c}
   #clinical-workspace .cw-assessment{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#334155}
+  #clinical-workspace .cw-ai-editor{width:100%;min-height:150px;resize:vertical;white-space:pre-wrap;overflow:hidden;line-height:1.65;background:rgba(255,255,255,.94);border:1px solid rgba(139,92,246,.22);border-radius:13px;padding:12px;font-size:13px;color:#243247}
+  #clinical-workspace .cw-ai-editor:focus{outline:2px solid rgba(139,92,246,.32);border-color:#8B5CF6}
+  #clinical-workspace .cw-ai-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+  #clinical-workspace .cw-ai-section{margin:9px 0;border-color:rgba(143,20,184,.18)}
+  #clinical-workspace .cw-ai-save{background:#6495ED;color:white}
+  #clinical-workspace .cw-ai-status{font-size:11px;color:#64748b;min-height:16px}
   #clinical-workspace input[readonly]{background:#f1f5f9;color:#334155}
   @media(max-width:520px){#clinical-workspace .cw-grid{grid-template-columns:1fr}.cw-action-row{grid-template-columns:1fr}}
   `;
@@ -148,14 +154,43 @@
         });
         if(!scoreCount)scoreWrap.append(el("p",{class:"cw-muted",text:"Belum ada skor lengkap yang dapat dihitung untuk sesi ini."}));
         d.append(scoreWrap);
-        if(assessment&&assessment.content){
-          d.append(el("p",{class:"cw-muted",text:"DRAF ANALISIS AI • "+(assessment.provider||"AI")+" • "+(assessment.createdAt?new Date(assessment.createdAt).toLocaleString("id-ID"):"")+". Wajib ditinjau, dikoreksi, dan disahkan konselor."}));
+        if(v.completed){
+          const aiHead=el("div",{class:"cw-ai-head"});
+          const aiMeta=el("div",{});
+          aiMeta.append(el("strong",{text:"Analisis Klinis • APA & PDKJI"}),el("p",{class:"cw-muted",text:assessment?"DRAF AI • "+(assessment.provider||"Gemini AI")+" • Wajib ditinjau dan disahkan konselor.":(r.aiAssessmentErrors||{})[sessionKey]||"Analisis otomatis menunggu persetujuan Gemini yang tercatat."}));
+          const regenerate=el("button",{type:"button",class:"cw-primary",text:"Analisis Ulang"});
+          regenerate.addEventListener("click",async()=>{
+            regenerate.disabled=true;regenerate.textContent="Menganalisis...";
+            try{
+              const result=await request("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",clientId:r.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})});
+              r.aiAssessments=r.aiAssessments||{};r.aiAssessments[sessionKey]=result.draft;renderDetail();
+            }catch(error){aiMeta.append(el("p",{class:"cw-muted",text:"Analisis ulang gagal: "+error.message}));regenerate.disabled=false;regenerate.textContent="Analisis Ulang";}
+          });
+          aiHead.append(aiMeta,regenerate);d.append(aiHead);
           const sectionWrap=el("div",{class:"cw-ai-sections"});
-          splitAiAssessment(assessment.content).forEach((content,index)=>{
+          const sectionKeys=["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+          const legacy=assessment&&!assessment.sections?splitAiAssessment(assessment.content||""):null;
+          AI_ASSESSMENT_SECTIONS.forEach((section,index)=>{
+            const key=sectionKeys[index];
             const card=el("section",{class:"cw-card cw-ai-section"});
-            card.append(el("h4",{text:(index+1)+". "+AI_ASSESSMENT_SECTIONS[index].title}));
-            card.append(el("p",{class:"cw-ai-section-content",text:content||"Belum ada informasi yang dapat disimpulkan pada bagian ini dari data yang tersedia. Konselor perlu melengkapi sumber data terkait."}));
-            sectionWrap.append(card);
+            card.append(el("h4",{text:(index+1)+". "+section.title}));
+            const editor=el("textarea",{class:"cw-ai-editor","aria-label":section.title});
+            editor.rows=6;
+            editor.value=assessment&&assessment.sections&&typeof assessment.sections[key]==="string"?assessment.sections[key]:(legacy?legacy[index]:"");
+            editor.addEventListener("input",()=>{editor.style.height="auto";editor.style.height=Math.max(150,editor.scrollHeight)+"px";});
+            const controls=el("div",{class:"cw-ai-head"});
+            const saveStatus=el("span",{class:"cw-ai-status",text:assessment&&assessment.updatedAt?"Revisi terakhir: "+new Date(assessment.updatedAt).toLocaleString("id-ID"):"Draf dapat direvisi oleh konselor."});
+            const save=el("button",{type:"button",class:"cw-ai-save",text:"Simpan Revisi"});
+            save.addEventListener("click",async()=>{
+              save.disabled=true;save.textContent="Menyimpan...";
+              try{
+                const result=await request("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"save-section",clientId:r.clientId,sessionKey,sectionKey:key,content:editor.value})});
+                r.aiAssessments=r.aiAssessments||{};r.aiAssessments[sessionKey]=result.draft;
+                saveStatus.textContent="Tersimpan di server • "+new Date(result.savedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+              }catch(error){saveStatus.textContent="Gagal menyimpan: "+error.message;}
+              finally{save.disabled=false;save.textContent="Simpan Revisi";}
+            });
+            controls.append(saveStatus,save);card.append(editor,controls);sectionWrap.append(card);
           });
           d.append(sectionWrap);
         }else{
