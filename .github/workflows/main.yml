@@ -58,7 +58,7 @@ jobs:
               !app.includes('showView("lgbtq")') ||
               !app.includes('showView("consent")') ||
               !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
-              !html.includes('Ruang opsional ini ditampilkan pada halaman persetujuan klien') ||
+              !html.includes('Modul tersendiri pada menu dashboard konselor') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
@@ -150,6 +150,14 @@ jobs:
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
           if (missingClinicalIds.length) throw new Error("Clinical documentation UI elements are missing: " + missingClinicalIds.join(", "));
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
+          const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
+          if (!dashboardUi.includes('id:"affirmative",label:"LGBTQ+ & HIV/IMS"') ||
+              !dashboardUi.includes("nodes:[affirmativeBox]") ||
+              !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
+              !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
+              !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
+            throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
+          }
           if (!dashboardUi.includes('selected==="adult-record"') ||
               !dashboardUi.includes("window.openAdultClinicalRecord()") ||
               !dashboardUi.includes('adultRecord.classList.remove("hidden")') ||
