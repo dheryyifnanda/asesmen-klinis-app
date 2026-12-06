@@ -154,6 +154,8 @@
         state.meta.activeSessionKey=activeSession;
         if(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[activeSession])state.selectedIds=SESSION_CONFIG[activeSession].instruments.slice();
         state.answers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].answers)||{};
+        if(window.ClinicalApaExtension) window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview||{});
+
         state.bullyingContextAnswers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].bullyingContextAnswers)||[];
         if(typeof renderClinicianReport==="function")renderClinicianReport();
         const longitudinalScores={};
