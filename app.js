@@ -174,7 +174,8 @@ const state = {
   noteManuallyEdited: false,
   loadedSubmission: false,
   clinicalDocumentation: {},
-  lgbtqAffirmative: window.LgbtqAffirmativeModule ? Object.assign({}, window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA) : { enabled: false, consentConfirmed: false }
+  lgbtqAffirmative: window.LgbtqAffirmativeModule ? Object.assign({}, window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA) : { enabled: false, consentConfirmed: false },
+  lgbtqHivAwareness: window.LgbtqHivAwarenessHub ? window.LgbtqHivAwarenessHub.getDefaultHubState() : null
 };
 
 var clientDraftSaveTimer = null;
@@ -225,6 +226,7 @@ function applyServerRecordToState(record) {
   if (!record) return;
   state.loadedSubmission = false;
   state.serverRecord = record;
+  if (window.LgbtqHivAwarenessHub) state.lgbtqHivAwareness = record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState();
   state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
   state.consentLog = record.consentLog || state.consentLog;
   state.soapNote = record.soapNote && typeof record.soapNote === "object" ? record.soapNote : state.soapNote;
@@ -409,7 +411,8 @@ async function pushClientProgressToServer(payload) {
         timingByInstrument: state.timingByInstrument,
         consentLog: payload.consentLog || state.consentLog,
         soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined),
-        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : (state.lgbtqAffirmative && state.lgbtqAffirmative.enabled ? state.lgbtqAffirmative : undefined)
+        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : (state.lgbtqAffirmative && state.lgbtqAffirmative.enabled ? state.lgbtqAffirmative : undefined),
+        lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
       })
     });
     var data = await res.json().catch(function () { return null; });
