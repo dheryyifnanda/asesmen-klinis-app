@@ -1451,7 +1451,7 @@ function generateAPAClinicalNote(scores, alerts, recs) {
     lines.push("");
   }
 
-  if (window.LgbtqAffirmativeModule && state.lgbtqAffirmative && state.lgbtqAffirmative.enabled) {
+  if (window.LgbtqAffirmativeModule && state.lgbtqAffirmative && state.lgbtqAffirmative.enabled && state.lgbtqAffirmative.consentConfirmed) {
     var affirmativeSummary = window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(state.lgbtqAffirmative);
     if (affirmativeSummary) { lines.push(affirmativeSummary); lines.push(""); }
   }
