@@ -231,7 +231,7 @@
           window.dispatchEvent(new CustomEvent("clinical:client-selected", { detail: {
             clientId: client.clientId, token: state.counselorToken, sessionKey: activeSession,
             clientName: client.clientName || "", ageGender: state.meta.ageGender || "",
-            examiner: state.meta.examiner || "Konselor", anonymizedAt: record.anonymizedAt || "",
+            examiner: state.meta.examiner || "Konselor", anonymizedAt: record.anonymizedAt || "", updatedAt: record.clinicalPacketUpdatedAt || (record.soapNote && record.soapNote.updatedAt) || "",
             clinicalReview: record.clinicalReview || {}, soapNote: record.soapNote || {},
             scores: longitudinalScores[activeSession] || {}, validity: validity || {}
           }}));
