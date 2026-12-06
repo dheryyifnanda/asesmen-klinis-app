@@ -52,7 +52,12 @@ jobs:
           const serviceWorker = readFileSync("sw.js", "utf8");
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
 
-          if (!html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
+          if (!html.includes('id="view-lgbtq"') ||
+              !html.includes('id="btn-open-lgbtq-questionnaire"') ||
+              !html.includes('id="lgbtq-affirmative-mount"') ||
+              !app.includes('showView("lgbtq")') ||
+              !app.includes('showView("consent")') ||
+              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-cachefix') ||
               !html.includes('Ruang opsional ini ditampilkan pada halaman persetujuan klien') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
