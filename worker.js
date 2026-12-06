@@ -865,6 +865,12 @@ async function handleSaveClientProgress(request, env, ctx) {
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  if (accessRole !== "counselor" && record.linkExpiresAt) {
+    const expiryMs = Date.parse(record.linkExpiresAt);
+    if (Number.isFinite(expiryMs) && Date.now() > expiryMs) {
+      return jsonResponse({ ok: false, expired: true, message: "Tautan asesmen telah kedaluwarsa. Hubungi konselor untuk tautan baru." }, 410);
+    }
+  }
   if (record.allowedSession !== sessionKey) {
     return jsonResponse({ ok: false, message: "Sesi ini tidak sedang diizinkan oleh konselor." }, 403);
   }
