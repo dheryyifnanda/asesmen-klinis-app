@@ -31,6 +31,12 @@ export default {
     if (env.ASSETS) {
       const response = await env.ASSETS.fetch(request);
       const headers = new Headers(response.headers);
+      // Avoid stale application HTML and executable assets after a deployment.
+      const assetContentType = (headers.get("Content-Type") || "").toLowerCase();
+      if (url.pathname === "/" || assetContentType.includes("text/html") || /\.(?:js|css|webmanifest)$/i.test(url.pathname)) {
+        headers.set("Cache-Control", "no-store, max-age=0, must-revalidate");
+        headers.set("Pragma", "no-cache");
+      }
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set("X-Frame-Options", "DENY");
@@ -971,7 +977,7 @@ async function handleSaveClientProgress(request, env, ctx) {
       const allowedDiscuss = Object.keys(textLimits);
       const priorConsentAt = record.lgbtqAffirmative && record.lgbtqAffirmative.consentConfirmedAt;
       const clean = { enabled: true, consentConfirmed: true,
-        identityConsent: incoming.identityConsent !== false, healthConsent: incoming.healthConsent !== false,
+        identityConsent: incoming.identityConsent === true, healthConsent: incoming.healthConsent === true,
         consentConfirmedAt: typeof priorConsentAt === "string" ? priorConsentAt : new Date().toISOString(),
         consentVersion: "lgbtq-affirmative-layered-2026-12-v2" };
       for (const [field, limit] of Object.entries(textLimits)) {
