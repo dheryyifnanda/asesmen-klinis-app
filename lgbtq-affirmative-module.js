@@ -32,7 +32,7 @@
     return '<section id="lgbtq-affirmative-section" class="glass-panel rounded-2xl p-5 space-y-4 border border-indigo-100">'+
       '<div class="flex items-start justify-between gap-3"><div><span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Ruang khusus • Opsional • Rahasia</span>'+
       '<h3 class="text-base font-bold text-slate-900">Konseling Afirmatif LGBTQ+ &amp; Dukungan Kesehatan Seksual</h3>'+
-      '<p class="mt-1 text-xs text-slate-600">Anda bebas mengisi sebagian, melewati pertanyaan, atau memilih membahasnya langsung. Tidak ada jawaban yang diwajibkan.</p></div>'+
+      '<p class="mt-1 text-xs text-slate-600">Anda bebas mengisi sebagian, melewati pertanyaan, atau memilih membahasnya langsung. Tidak ada jawaban yang diwajibkan. Untuk menarik persetujuan dan menghapus isian tersimpan, nonaktifkan ruang ini lalu simpan.</p></div>'+
       '<label class="inline-flex shrink-0 items-center gap-2 text-xs font-semibold"><input id="lgbtq-module-toggle" type="checkbox" class="w-4 h-4"> Aktifkan</label></div>'+
       '<div id="lgbtq-module-body" class="hidden space-y-4"><div class="rounded-xl bg-indigo-50 p-3 text-xs text-slate-700">'+
       '<label class="flex items-start gap-2"><input id="lgbtq-consent-check" type="checkbox" class="mt-0.5 w-4 h-4"><span>Saya menyetujui secara terpisah bahwa informasi opsional ini digunakan untuk mendukung konseling dan dapat ditinjau konselor yang berwenang. Saya dapat tidak mengisi atau meminta pembahasan langsung.</span></label></div>'+
