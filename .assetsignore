@@ -10,3 +10,5 @@ README.md
 docs/
 *.md
 .assetsignore
+package.json
+package-lock.json
