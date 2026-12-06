@@ -86,10 +86,58 @@ const showStatus = (node,message,type="") => { node.textContent=message;node.cla
 const formatDate = value => new Intl.DateTimeFormat("id-ID",{dateStyle:"full",timeStyle:"short"}).format(new Date(value));
 async function startMeeting(authToken, heading) {
   if (!window.RealtimeKitClient) throw new Error("Komponen video belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
-  const meeting = await window.RealtimeKitClient.init({authToken,defaults:{audio:true,video:true}});
+  const meeting = await window.RealtimeKitClient.init({
+    authToken,
+    defaults: {
+      audio: true,
+      video: true,
+      autoSwitchAudioDevice: true,
+      mediaConfiguration: {
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          enableHighBitrate: true
+        },
+        video: {
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 24 }
+        }
+      }
+    },
+    onError: (error) => console.warn("RealtimeKit media error:", error)
+  });
   document.getElementById("meetingHeading").textContent=heading;
   meetingPanel.classList.remove("hidden");
-  document.getElementById("meetingComponent").meeting=meeting;
+  const meetingComponent = document.getElementById("meetingComponent");
+  meetingComponent.meeting=meeting;
+
+  // Start client-side AI noise cancellation after the UI is attached.
+  // Joining the meeting is not blocked while the filter package loads.
+  const audioQuality = document.createElement("p");
+  audioQuality.className = "muted";
+  audioQuality.setAttribute("role", "status");
+  audioQuality.textContent = "Audio: echo cancellation, noise suppression, and automatic gain control are active where supported. Loading enhanced noise cancellation…";
+  meetingPanel.querySelector(".card").append(audioQuality);
+  void import("https://cdn.jsdelivr.net/npm/@cloudflare/realtimekit-noise-cancellation@0.1.0/dist/index.js")
+    .then(({ RealtimeKitNoiseCancellation }) => RealtimeKitNoiseCancellation.init({
+      meeting,
+      onError: (error) => {
+        console.warn("RealtimeKit noise cancellation:", error);
+        audioQuality.textContent = "Audio tetap menggunakan pemrosesan mikrofon bawaan perangkat.";
+      }
+    }))
+    .then((noiseCanceller) => {
+      audioQuality.textContent = noiseCanceller.enabled
+        ? "Audio HD aktif · Peredam kebisingan AI aktif."
+        : "Audio aktif · Peredam kebisingan akan aktif saat mikrofon dinyalakan.";
+    })
+    .catch((error) => {
+      console.warn("Enhanced noise cancellation unavailable:", error);
+      audioQuality.textContent = "Audio aktif dengan peredam kebisingan dan pembatalan gema bawaan perangkat.";
+    });
+
   meetingPanel.scrollIntoView({behavior:"smooth"});
 }
 if (adminMode) {
