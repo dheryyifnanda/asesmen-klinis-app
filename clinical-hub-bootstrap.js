@@ -78,13 +78,14 @@
     });
     return { clinicalReview: review, soapNote: soap, updatedAt: new Date().toISOString() };
   }
-  function sync(payload) {
-    if (!active || !active.clientId || !active.token) return Promise.resolve(false);
+  function sync(payload, context) {
+    var target = context || active;
+    if (!target || !target.clientId || !target.token) return Promise.resolve(false);
     return fetch("/api/client-retention", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + active.token },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + target.token },
       body: JSON.stringify({
-        clientId: active.clientId, action: "save_clinical_packet",
+        clientId: target.clientId, action: "save_clinical_packet",
         clinicalReview: payload.clinicalReview, soapNote: payload.soapNote
       })
     }).then(function (response) {
@@ -96,33 +97,44 @@
   }
   function flush() {
     if (!active || !active.clientId || !global.navigator.onLine || inFlight) return;
+    var target = { clientId: active.clientId, token: active.token };
     inFlight = true;
-    readEncrypted(active.clientId).then(function (queued) {
+    readEncrypted(target.clientId).then(function (queued) {
       if (!queued) return false;
-      badge("Menyinkronkan draf terenkripsi…", "info");
-      return sync(queued).then(function (ok) {
+      if (active && active.clientId === target.clientId) badge("Menyinkronkan draf terenkripsi…", "info");
+      return sync(queued, target).then(function (ok) {
         if (ok) {
-          clearQueue(active.clientId);
-          badge("Tersimpan di Cloud", "ok");
+          clearQueue(target.clientId);
+          if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
         }
         return ok;
       });
-    }).catch(function () { badge("Menunggu sinyal — draf terenkripsi lokal", "warn"); })
-      .finally(function () { inFlight = false; });
+    }).catch(function () {
+      if (active && active.clientId === target.clientId) badge("Menunggu sinyal — draf terenkripsi lokal", "warn");
+    }).finally(function () { inFlight = false; });
   }
   function schedule() {
     if (!active || !active.clientId) return;
-    latestPayload = snapshot();
-    storeEncrypted(active.clientId, latestPayload).then(function () {
-      badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
+    var target = { clientId: active.clientId, token: active.token };
+    var payload = snapshot();
+    latestPayload = payload;
+    storeEncrypted(target.clientId, payload).then(function () {
+      if (active && active.clientId === target.clientId) badge("Tersimpan Lokal — menunggu sinkronisasi", "warn");
       clearTimeout(timer);
       timer = setTimeout(function () {
         if (!global.navigator.onLine) return;
-        sync(latestPayload).then(function (ok) {
-          if (ok) { clearQueue(active.clientId); badge("Tersimpan di Cloud", "ok"); }
-        }).catch(function () { badge("Menunggu sinyal — draf terenkripsi lokal", "warn"); });
+        sync(payload, target).then(function (ok) {
+          if (ok) {
+            clearQueue(target.clientId);
+            if (active && active.clientId === target.clientId) badge("Tersimpan di Cloud", "ok");
+          }
+        }).catch(function () {
+          if (active && active.clientId === target.clientId) badge("Menunggu sinyal — draf terenkripsi lokal", "warn");
+        });
       }, 600);
-    }).catch(function () { badge("Penyimpanan lokal aman tidak tersedia", "warn"); });
+    }).catch(function () {
+      if (active && active.clientId === target.clientId) badge("Penyimpanan lokal aman tidak tersedia", "warn");
+    });
   }
   function bindFields() {
     var ids = [
