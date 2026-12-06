@@ -1,12 +1,12 @@
-# Asesmen Klinis & Dukungan Intervensi (3 Sesi Bertahap)
+# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)
 
-Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Putih & *Cornflower Blue* `#6495ED`, serta dashboard konselor bertema Navy & Teal untuk administrasi kuesioner psikologis bertahap dalam 3 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
+Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Putih & *Cornflower Blue* `#6495ED`, serta dashboard konselor bertema Navy & Teal untuk administrasi kuesioner psikologis bertahap dalam 4 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 3 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien 4 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
 - `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), autentikasi User/Password, generator dan penyalinan/pengiriman *share link* klien bertoken (`?client=...&session=...#access=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
-- `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk seluruh instrumen Sesi 1, Sesi 2, dan Sesi 3.
+- `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk instrumen Sesi 1–3 serta check-in eksploratif Sesi 4.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
 ## Pembagian 3 Sesi Kuesioner
@@ -25,6 +25,9 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
    - `GAD-7` (*Generalized Anxiety Disorder-7*)
    - `DASS-21` (*Depression Anxiety Stress Scales-21*)
 
+4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
+   - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
+
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
 2. Pada pengaturan Worker, tambahkan binding KV dengan nama variabel `ASESMEN_KV` yang mengarah ke namespace tersebut.
@@ -34,7 +37,7 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 1. **Portal Klien & Link Klien**: Klien dapat membuka aplikasi langsung atau melalui tautan khusus bertoken (`?client=CLI-...&session=sesi1#access=...`). Secara bawaan hanya **Sesi 1** yang terbuka; setelah **Nama Lengkap** dikunci pada sesi aktif, sesi lain terkunci.
 2. **Dashboard Konselor**: Masuk menggunakan **User** dan **Password** yang diverifikasi ke `/api/login` untuk:
    - Membuat/mengatur ID Klien, menyalin tautan klien, atau mengirim tautan via WhatsApp.
-   - Mengizinkan klien lanjut ke **Sesi 1**, **Sesi 2**, atau **Sesi 3** melalui `/api/allow-session`.
+   - Mengizinkan klien lanjut ke **Sesi 1–4** melalui `/api/allow-session`; sesi lanjutan hanya terbuka setelah sesi sebelumnya selesai dan tersimpan.
    - Meninjau rekap skor, peringatan risiko klinis, mengedit draf **Catatan Observasi Klinis (Format APA)**, dan mencetak/menyimpan PDF.
 
 
@@ -47,9 +50,9 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 
 
 ## Validasi Otomatis
-GitHub Actions menjalankan pemeriksaan sintaks JavaScript, kecocokan ID DOM, rute API, serta keberadaan aset frontend pada setiap push ke `main` dan setiap pull request.
+GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API termasuk telekonseling, validasi sisi server untuk penyelesaian sesi, jadwal penutupan ruang telekonseling, serta inline module pada halaman undangan pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
 ## Telekonseling
 
-Rancangan integrasi Cloudflare RealtimeKit, alur undangan klien tanpa akun permanen dengan kode akses sekali pakai, rancangan endpoint Worker, keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md). Status integrasi dan prasyarat konfigurasi dijelaskan di dokumen tersebut.
+Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
