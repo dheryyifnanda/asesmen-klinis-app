@@ -535,7 +535,7 @@ const INSTRUMENTS = {
         level:highDomains.length?"Area untuk klarifikasi: "+highDomains.join(", ")+(clusterNotes.length?" | "+clusterNotes.join("; "):""):"Tidak ada area melewati ambang eksploratif; tinjau jawaban per butir.",
         severity:"descriptive",interpretationNote:"Ambang 10/15 dan pengelompokan ini belum divalidasi secara psikometrik atau normatif. Tidak digunakan untuk diagnosis, tingkat keparahan, atau label gangguan."};
     }
-  },,
+  },
   "WHODAS-2-12": {
     id: "WHODAS-2-12",
     shortName: "WHODAS 2.0 (12-Item)",
@@ -595,4 +595,5 @@ const INSTRUMENTS = {
         interpretationNote: "Skala 0–4, persentase, dan ambang interpretasi ini merupakan adaptasi operasional aplikasi; bukan algoritme skoring atau cut-off resmi WHO WHODAS 2.0. Gunakan sebagai petunjuk deskriptif dan validasi melalui wawancara klinis, konteks budaya, serta evaluasi fungsi."
       };
     }
-  },};
+  }
+};
