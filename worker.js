@@ -1068,6 +1068,58 @@ async function handleSaveClientProgress(request, env, ctx) {
       await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "save_lgbtq_affirmative", ["lgbtqAffirmative"]);
     }
   }
+  // Integrated LGBTQ+/HIV Awareness hub: strict field allow-list and consent-gated storage.
+  if (body.lgbtqHivAwareness !== undefined) {
+    const incomingHub = body.lgbtqHivAwareness;
+    if (!incomingHub || typeof incomingHub !== "object" || Array.isArray(incomingHub) ||
+        JSON.stringify(incomingHub).length > 90000) {
+      return jsonResponse({ ok: false, message: "Format data LGBTQ+ dan HIV Awareness tidak valid atau terlalu besar." }, 400);
+    }
+    const priorHub = record.lgbtqHivAwareness && typeof record.lgbtqHivAwareness === "object" ? record.lgbtqHivAwareness : {};
+    const a = incomingHub.affirmative && typeof incomingHub.affirmative === "object" ? incomingHub.affirmative : {};
+    const r = incomingHub.research && typeof incomingHub.research === "object" ? incomingHub.research : {};
+    const cleanText = (value, max) => {
+      if (value == null) return "";
+      if (typeof value !== "string" || value.length > max) throw new Error("Kolom eksplorasi melebihi batas atau tidak valid.");
+      return value.trim();
+    };
+    try {
+      const cleanAff = { consent: a.consent === true };
+      const affFields = {
+        attractionOnset: 3000, firstIntimacy: 3000, comfortFactors: 3000,
+        identityStigma: 3000, identityCoping: 3000, hivStiFeelings: 3000,
+        healthStigma: 3000, healthCoping: 3000
+      };
+      for (const [field, max] of Object.entries(affFields)) cleanAff[field] = cleanText(a[field], max);
+      cleanAff.hivStiStatus = cleanText(a.hivStiStatus, 100);
+      cleanAff.adherenceStatus = cleanText(a.adherenceStatus, 100);
+      cleanAff.updatedAt = new Date().toISOString();
+      if (!cleanAff.consent) {
+        for (const field of Object.keys(affFields)) cleanAff[field] = "";
+        cleanAff.hivStiStatus = ""; cleanAff.adherenceStatus = "";
+      }
+      const consent = r.consent === "ya" ? "ya" : r.consent === "tidak" ? "tidak" : "";
+      const demo = r.demographics && typeof r.demographics === "object" ? r.demographics : {};
+      const cleanDemo = {};
+      for (const field of ["age","gender","education","occupation","domicile","priorEducation"]) {
+        cleanDemo[field] = consent === "ya" ? cleanText(demo[field], 100) : "";
+      }
+      const answers = Array.isArray(r.answers) ? r.answers : [];
+      if (answers.length > 30 || answers.some(v => v !== null && (!Number.isInteger(v) || v < 1 || v > 4))) {
+        return jsonResponse({ ok: false, message: "Jawaban skala Likert harus berupa nilai 1–4 atau kosong." }, 400);
+      }
+      const cleanAnswers = consent === "ya" ? Array.from({ length: 30 }, (_, i) => answers[i] == null ? null : answers[i]) : Array(30).fill(null);
+      const completed = consent === "ya" && cleanAnswers.every(v => Number.isInteger(v) && v >= 1 && v <= 4);
+      const cleanResearch = { consent, demographics: cleanDemo, answers: cleanAnswers,
+        completed, educationViewed: r.educationViewed === true && completed,
+        updatedAt: new Date().toISOString() };
+      record.lgbtqHivAwareness = { activeTab: ["affirmative","research","results"].includes(incomingHub.activeTab) ? incomingHub.activeTab : "affirmative",
+        affirmative: cleanAff, research: cleanResearch, updatedAt: new Date().toISOString() };
+      await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "save_lgbtq_hiv_awareness_hub", ["lgbtqHivAwareness"]);
+    } catch (error) {
+      return jsonResponse({ ok: false, message: error.message || "Data LGBTQ+ dan HIV Awareness tidak valid." }, 400);
+    }
+  }
   if (accessRole === "counselor" && body.soapNote && typeof body.soapNote === "object" && !Array.isArray(body.soapNote)) {
     const cleanSoap = {};
     for (const field of ["subjective","objective","assessment","plan"]) {
