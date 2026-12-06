@@ -235,6 +235,26 @@ jobs:
               throw new Error("Missing instrument accepted for " + session + ".");
             }
           }
+          const instrumentSandbox = {};
+          runInNewContext(readFileSync("instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
+          for (const [session, instruments] of Object.entries(sessionSchemas)) {
+            for (const [id, schema] of Object.entries(instruments)) {
+              const instrument = instrumentSandbox.instrumentCatalog[id];
+              if (!instrument || !Array.isArray(instrument.items) || instrument.items.length !== schema[0]) {
+                throw new Error("Frontend item count differs from server validation for " + id + ".");
+              }
+              const values = Array.isArray(instrument.scale) ? instrument.scale.map(item => item.value) : [];
+              const expectedMin = schema[1];
+              const expectedMax = schema[2];
+              if (!values.length || Math.min(...values) !== expectedMin || Math.max(...values) !== expectedMax) {
+                throw new Error("Frontend response scale differs from server validation for " + id + ".");
+              }
+            }
+          }
+          if (!app.includes('scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1') ||
+              !app.includes("Respons item ini tidak menetapkan tingkat risiko dengan sendirinya")) {
+            throw new Error("PHQ-9 item 9 must produce direct safety follow-up without automatic risk classification.");
+          }
           const teleHtml = readFileSync("telekonseling.html", "utf8");
           const teleInlineScripts = [...teleHtml.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
           if (!teleInlineScripts.length || !teleInlineScripts.some((m) => m[1].includes("RealtimeKitClient.init"))) {
