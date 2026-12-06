@@ -861,7 +861,7 @@ async function handleSaveClientProgress(request, env, ctx) {
 const CLINICAL_DOCUMENTATION_FIELDS = {
   referral: 3000, background: 5000, interview: 8000, observation: 8000,
   informants: 5000, functioning: 5000, riskAssessment: 6000, safetyPlan: 6000,
-  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000
+  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000, aiConsentNotes: 3000
 };
 
 
@@ -914,11 +914,12 @@ async function handleSaveClinicalDocumentation(request, env) {
   const riskStatus = allowedRisk.includes(input.riskStatus) ? input.riskStatus : "belum";
   const documentation = { clientId, riskStatus, updatedAt: new Date().toISOString() };
   const consentStatus = ["belum", "setuju", "menolak", "ditunda"].includes(input.consentStatus) ? input.consentStatus : "belum";
+  const aiProcessingConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiProcessingConsent) ? input.aiProcessingConsent : "belum";
   const guardianConsent = ["belum", "setuju", "menolak", "tidak-berlaku"].includes(input.guardianConsent) ? input.guardianConsent : "belum";
   const childAssent = ["belum", "setuju", "menolak", "belum-mampu-menilai", "tidak-berlaku"].includes(input.childAssent) ? input.childAssent : "belum";
   const clientAge = input.clientAge === "" || input.clientAge == null ? null : Number(input.clientAge);
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
-  documentation.consentStatus = consentStatus; documentation.clientAge = clientAge;
+  documentation.consentStatus = consentStatus; documentation.aiProcessingConsent = aiProcessingConsent; documentation.clientAge = clientAge;
   documentation.guardianConsent = guardianConsent; documentation.childAssent = childAssent;
   for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
     const value = input[field] == null ? "" : String(input[field]);
@@ -1054,6 +1055,13 @@ async function handleAiClinicalAssistant(request, env) {
     if (!rawDraft) return jsonResponse({ ok: true, draft: null });
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+  }
+  const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+  let consentDocumentation = {};
+  try { consentDocumentation = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
+  if (!consentDocumentation || consentDocumentation.aiProcessingConsent !== "setuju") {
+    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_consent", ["aiProcessingConsent"]);
+    return jsonResponse({ ok: false, message: "Pemrosesan AI eksternal belum diizinkan. Catat persetujuan khusus klien untuk pengiriman data minimum ke Google Gemini pada bagian Dokumentasi Klinis terlebih dahulu. AI bersifat opsional dan penolakan tidak menghalangi layanan." }, 409);
   }
   if (!env.GEMINI_API_KEY) {
     return jsonResponse({ ok: false, message: "Gemini API belum dikonfigurasi. Tambahkan secret GEMINI_API_KEY pada Cloudflare Worker." }, 503);
