@@ -808,6 +808,35 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.clientName = clientName;
     record.lockedByName = true;
   }
+  // Clinical review contains clinician-only safety/formulation notes. Never accept
+  // it from a client share-link request; validate type, keys, and field lengths.
+  if (accessRole === "counselor" && body.clinicalReview && typeof body.clinicalReview === "object" &&
+      !Array.isArray(body.clinicalReview)) {
+    const review = body.clinicalReview;
+    const textFields = {
+      safetyPlan: 6000, spkjNotes: 5000, predisposing: 6000,
+      precipitating: 6000, maintaining: 6000, protectiveCrossVal: 6000
+    };
+    const cleanReview = {
+      suicidalIdeation: review.suicidalIdeation === true,
+      intentPlan: review.intentPlan === true,
+      protectiveFactor: review.protectiveFactor === true,
+      refSomatic: review.refSomatic === true,
+      refPsychoticDissoc: review.refPsychoticDissoc === true,
+      refPharmacotherapy: review.refPharmacotherapy === true
+    };
+    for (const [field, maxLength] of Object.entries(textFields)) {
+      if (review[field] !== undefined) {
+        if (typeof review[field] !== "string" || review[field].length > maxLength) {
+          return jsonResponse({ ok: false, message: "Format catatan klinis tidak valid atau terlalu panjang." }, 400);
+        }
+        cleanReview[field] = review[field];
+      } else {
+        cleanReview[field] = "";
+      }
+    }
+    record.clinicalReview = cleanReview;
+  }
   const isNewCompletion = completed && !(Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey));
   if (completed) {
     if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
