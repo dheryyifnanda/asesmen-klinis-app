@@ -32,6 +32,9 @@ export default {
       const headers = new Headers(response.headers);
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("X-Frame-Options", "DENY");
+      headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+      headers.set("Cross-Origin-Resource-Policy", "same-origin");
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
     return new Response("Not Found", { status: 404, headers: securityHeaders() });
@@ -215,7 +218,9 @@ function securityHeaders() {
     "Cache-Control": "no-store",
     "Pragma": "no-cache",
     "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff"
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()"
   };
 }
 
