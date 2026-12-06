@@ -7,7 +7,7 @@
   var CLIENT_QUEUE_PREFIX = "asesmen_client_queue_v2_";
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
-  var latestPayload = null, inFlight = false, clientInFlight = false, storageChain = Promise.resolve();
+  var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -131,7 +131,8 @@
   }
   function flushClientQueue(context) {
     var target = context || clientContext;
-    if (!target || !target.clientId || !global.navigator.onLine || clientInFlight) return;
+    if (!target || !target.clientId || !global.navigator.onLine) return;
+    if (clientInFlight) { clientFlushRequested = true; return; }
     clientInFlight = true;
     readEncrypted(target.clientId, "client").then(function (queued) {
       if (!queued) return false;
@@ -140,7 +141,10 @@
         if (ok) clearQueue(target.clientId, "client");
         return ok;
       });
-    }).catch(function () {}).finally(function () { clientInFlight = false; });
+    }).catch(function () {}).finally(function () {
+      clientInFlight = false;
+      if (clientFlushRequested) { clientFlushRequested = false; flushClientQueue(); }
+    });
   }
   function queueClientSubmission(context) {
     if (!context || !context.clientId || !context.shareToken || !context.deviceId || !context.submission) return;
