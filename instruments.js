@@ -535,5 +535,64 @@ const INSTRUMENTS = {
         level:highDomains.length?"Area untuk klarifikasi: "+highDomains.join(", ")+(clusterNotes.length?" | "+clusterNotes.join("; "):""):"Tidak ada area melewati ambang eksploratif; tinjau jawaban per butir.",
         severity:"descriptive",interpretationNote:"Ambang 10/15 dan pengelompokan ini belum divalidasi secara psikometrik atau normatif. Tidak digunakan untuk diagnosis, tingkat keparahan, atau label gangguan."};
     }
-  },
-};
+  },,
+  "WHODAS-2-12": {
+    id: "WHODAS-2-12",
+    shortName: "WHODAS 2.0 (12-Item)",
+    title: "Penilaian Disabilitas & Fungsi Sehari-Hari (WHODAS 2.0 - 12 Butir)",
+    clientInstruction: "Dalam 30 hari terakhir, seberapa besar kesulitan yang Anda alami karena kondisi kesehatan/emosi Anda pada hal-hal berikut?",
+    scale: [
+      { value: 0, label: "Tidak ada kesulitan" },
+      { value: 1, label: "Kesulitan ringan" },
+      { value: 2, label: "Kesulitan sedang" },
+      { value: 3, label: "Kesulitan berat" },
+      { value: 4, label: "Kesulitan sangat berat / tidak dapat dilakukan" }
+    ],
+    items: [
+      "Berdiri dalam waktu lama, misalnya 30 menit?",
+      "Mengurus rumah tangga (membersihkan rumah, merapikan, atau perawatan rutin)?",
+      "Mempelajari keterampilan baru, misalnya belajar cara mengerjakan tugas atau aktivitas baru?",
+      "Seberapa besar masalah yang Anda hadapi karena hambatan atau tekanan di sekitar Anda?",
+      "Berpindah/berjalan keluar dari rumah?",
+      "Merasa terganggu secara emosional oleh masalah kesehatan atau kondisi psikologis Anda?",
+      "Berkonsentrasi melakukan sesuatu selama 10 menit?",
+      "Berjalan sejauh sekitar 1 kilometer (atau jarak yang setara)?",
+      "Mencuci/membersihkan seluruh tubuh Anda?",
+      "Berpakaian?",
+      "Berinteraksi dengan orang yang belum Anda kenal?",
+      "Menjaga pertemanan atau relasi sosial?"
+    ],
+    score: function (answers) {
+      var valid = Array.isArray(answers) && answers.length === 12 &&
+        answers.every(function (v) { return Number.isInteger(v) && v >= 0 && v <= 4; });
+      if (!valid) {
+        return {
+          raw: null, total: null, display: "Skor belum tersedia: lengkapi 12 butir dengan nilai 0–4.",
+          level: "Belum dapat diinterpretasikan", severity: "incomplete",
+          interpretationNote: "Perlu 12 jawaban valid."
+        };
+      }
+      var raw = answers.reduce(function (a, b) { return a + b; }, 0);
+      var pct = Number(((raw / 48) * 100).toFixed(1));
+      var level = "Hendaya Minimal / Tidak Signifikan";
+      var severity = "normal";
+      if (pct >= 50) {
+        level = "Hendaya Fungsi Berat (Perlu Perhatian Intensif & Rujukan Pendukung)";
+        severity = "severe";
+      } else if (pct >= 25) {
+        level = "Hendaya Fungsi Sedang (Memengaruhi Aktivitas/Peran Harian)";
+        severity = "moderate";
+      } else if (pct >= 10) {
+        level = "Hendaya Fungsi Ringan";
+        severity = "mild";
+      }
+      return {
+        raw: raw,
+        total: pct,
+        display: "Skor " + raw + " / 48 (" + pct + "%)",
+        level: level,
+        severity: severity,
+        interpretationNote: "Skala 0–4, persentase, dan ambang interpretasi ini merupakan adaptasi operasional aplikasi; bukan algoritme skoring atau cut-off resmi WHO WHODAS 2.0. Gunakan sebagai petunjuk deskriptif dan validasi melalui wawancara klinis, konteks budaya, serta evaluasi fungsi."
+      };
+    }
+  },};
