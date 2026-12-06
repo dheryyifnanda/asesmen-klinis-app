@@ -1658,7 +1658,50 @@ function renderAiClinicalDraft(draft) {
   if (!box) return;
   if (!draft || !draft.content) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  el("ai-clinical-text").textContent = draft.content;
+  var sectionHost = el("ai-clinical-sections");
+  if (sectionHost) {
+    var sectionTitles = [
+      "Hasil Skoring",
+      "Interpretasi Skor terhadap Norma & Batasan Klinis",
+      "Evaluasi Validitas Protokol & Kualitas Respons",
+      "Validitas Silang (Triangulasi Data)",
+      "Formulasi Kasus (Case Conceptualization)",
+      "Rumusan Masalah Klinis & Rencana Tindak Lanjut"
+    ];
+    var normalized = String(draft.content || "").replace(/\\r/g, "");
+    var aliases = [
+      "HASIL SKORING",
+      "INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS",
+      "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
+      "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
+      "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
+      "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
+    ];
+    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var matches = [], match;
+    while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
+    var contents = sectionTitles.map(function(_, index) {
+      var current = matches[index];
+      if (!current) return "";
+      var next = matches[index + 1];
+      return normalized.slice(current.end, next ? next.index : normalized.length).trim();
+    });
+    if (!matches.length) contents[0] = normalized.trim();
+    sectionHost.innerHTML = "";
+    sectionTitles.forEach(function(title, index) {
+      var card = document.createElement("section");
+      card.className = "rounded-2xl border border-slate-200 bg-white p-4 space-y-2";
+      var heading = document.createElement("h4");
+      heading.className = "text-sm font-bold text-slate-900";
+      heading.textContent = (index + 1) + ". " + title;
+      var body = document.createElement("p");
+      body.className = "whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700";
+      body.textContent = contents[index] || "Belum tersedia pada draf ini. Bagian ini akan dilengkapi setelah data yang relevan tersedia dan dianalisis.";
+      card.appendChild(heading);
+      card.appendChild(body);
+      sectionHost.appendChild(card);
+    });
+  }
   el("ai-provider-label").textContent = "Model: " + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
   el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";
 }
