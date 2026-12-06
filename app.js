@@ -16,9 +16,9 @@ const SESSION_CONFIG = {
   sesi3: {
     key: "sesi3",
     label: "Sesi 3",
-    title: "Kondisi Emosional & Kesejahteraan",
-    subtitle: "WHO-5, PHQ-9, GAD-7 & DASS-21",
-    instruments: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21"]
+    title: "Kondisi Terkini & Fungsi Harian",
+    subtitle: "WHO-5, PHQ-9, GAD-7, DASS-21 & WHODAS 2.0",
+    instruments: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"]
   },
   sesi4: {
     key: "sesi4", label: "Sesi 4", title: "Check-in Kondisi Psikologis Terkini (Eksploratif)",
@@ -213,6 +213,10 @@ function applyServerRecordToState(record) {
   if (!record) return;
   state.loadedSubmission = false;
   state.serverRecord = record;
+  if (record.clinicalReview && window.ClinicalApaExtension) {
+    state.clinicalReview = record.clinicalReview;
+    window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
+  }
   state.clientId = record.clientId || state.clientId;
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
     var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
@@ -360,7 +364,10 @@ async function pushClientProgressToServer(payload) {
         clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
         sessionKey: payload.sessionKey || state.meta.activeSessionKey,
         completed: Boolean(payload.completed),
-        submission: payload.submission || null
+        submission: payload.submission || null,
+        clinicalReview: window.ClinicalApaExtension
+          ? window.ClinicalApaExtension.readReviewFromUI()
+          : state.clinicalReview
       })
     });
     var data = await res.json().catch(function () { return null; });
@@ -1218,6 +1225,17 @@ function generateInterventions(scores) {
       type: "warning",
       title: "TINJAUAN LANJUT PCL-5",
       detail: "Skor mencapai cut-off skrining yang sering digunakan. Lakukan wawancara dan evaluasi diagnostik yang sesuai; skor PCL-5 sendiri tidak menetapkan diagnosis PTSD."
+    });
+  }
+
+  if (scores["WHODAS-2-12"] && Number.isFinite(scores["WHODAS-2-12"].total) && scores["WHODAS-2-12"].total >= 25) {
+    recs.push({
+      phase: "Pemulihan Fungsi Sehari-Hari & Partisipasi Peran (WHODAS 2.0)",
+      focus: "Mengurangi dampak keluhan terhadap aktivitas harian, pekerjaan/studi, dan relasi sosial.",
+      actions: [
+        "Identifikasi area aktivitas harian yang paling terhambat dan pecah menjadi target mikro yang realistis.",
+        "Evaluasi kebutuhan dukungan lingkungan/keluarga serta pertimbangkan rujukan medis bila hendaya sangat berat."
+      ]
     });
   }
 
