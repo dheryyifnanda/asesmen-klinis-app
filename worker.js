@@ -558,18 +558,38 @@ async function handleClinicalClientDetail(request, env, clientId) {
     if (!Array.isArray(sessions)) sessions = [];
   } catch (_) { return jsonResponse({ ok: false, message: "Data rekam klien tidak dapat dibaca." }, 500); }
   const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+  const sessionOneMeta = submissions.sesi1 && submissions.sesi1.meta && typeof submissions.sesi1.meta === "object" ? submissions.sesi1.meta : {};
+  const submittedIdentity = sessionOneMeta.identity && typeof sessionOneMeta.identity === "object" ? sessionOneMeta.identity : {};
+  const identityFromQuestionnaire = {
+    fullName: record.clientName || sessionOneMeta.clientName || "Klien",
+    birthDate: typeof submittedIdentity.birthDate === "string" ? submittedIdentity.birthDate : "",
+    age: typeof submittedIdentity.age === "string" || typeof submittedIdentity.age === "number" ? String(submittedIdentity.age) : "",
+    gender: typeof submittedIdentity.gender === "string" ? submittedIdentity.gender : "",
+    address: typeof submittedIdentity.address === "string" ? submittedIdentity.address : "",
+    education: typeof submittedIdentity.education === "string" ? submittedIdentity.education : "",
+    occupation: typeof submittedIdentity.occupation === "string" ? submittedIdentity.occupation : ""
+  };
+  const identity = Object.assign({}, identityFromQuestionnaire, profile.identity || {});
+  const aiAssessments = {};
+  for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4"]) {
+    try {
+      const rawAssessment = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
+      if (rawAssessment) aiAssessments[sessionKey] = JSON.parse(rawAssessment);
+    } catch (_) {}
+  }
   return jsonResponse({
     ok: true,
     record: {
-      clientId, identity: Object.assign({}, profile.identity || {}, {
-        fullName: profile.identity?.fullName || record.clientName || "Klien",
+      clientId, identity: Object.assign({}, identity, {
+        fullName: identity.fullName || record.clientName || "Klien",
         initials: profile.identity?.initials || String(record.clientName || "K").split(/\s+/).map(v => v[0]).join("").slice(0,2).toUpperCase(),
         informedConsent: profile.identity?.informedConsent || { signed: Boolean(record.consentLog?.signedAt), signedAt: record.consentLog?.signedAt || "" }
       }),
       examinerPhoto: { uploadedByCounselorOnly: true, dataUrl: photo || "", updatedAt: profile.photoUpdatedAt || "" },
       currentSession: Math.max(1, sessions.reduce((n,s) => Math.max(n, Number(s.sessionNumber)||0), 0)),
       sessions,
-      questionnaires: submissions
+      questionnaires: submissions,
+      aiAssessments
     }
   });
 }
