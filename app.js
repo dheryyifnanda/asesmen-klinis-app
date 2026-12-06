@@ -988,6 +988,7 @@ function scheduleClientDraftSave() {
 
 function buildQuestionQueue() {
   var queue = [];
+  state.timingByInstrument = {};
   state.answers = {};
   state.bullyingContextAnswers = ["", "", "", ""];
 
