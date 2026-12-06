@@ -992,6 +992,9 @@ async function handleSelectSession(sessionKey) {
     state.selectedIds = [];
     el("consent-session-badge").textContent = "Kuesioner Khusus LGBTQ+ dan HIV Awareness";
     el("consent-client-name").textContent = rawName;
+    var affirmativeConsentLabel = el("consent-checkbox").closest("label");
+    var affirmativeConsentText = affirmativeConsentLabel && affirmativeConsentLabel.querySelector("span");
+    if (affirmativeConsentText && affirmativeConsentText.lastChild) affirmativeConsentText.lastChild.textContent = ") telah membaca informasi ini, memahami tujuan dan penggunaan hasil, serta secara sukarela bersedia mengisi kuisioner khusus LGBTQ+ dan HIV Awareness.";
     el("consent-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
     resetConsentSignature();
@@ -2199,14 +2202,16 @@ function initApp() {
     }
     el("consent-error").classList.add("hidden");
     state.meta.consent = {
-      accepted: true, version: "consent-2026-12-05-v1",
+      accepted: true, version: state.affirmativeClientFlow ? "lgbtq-hiv-awareness-consent-2026-12-v1" : "consent-2026-12-05-v1",
       acceptedAt: new Date().toISOString(), clientName: state.meta.clientName,
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
     };
-    state.consentLog = window.ClinicalGovernanceSuite
-      ? window.ClinicalGovernanceSuite.buildConsentRecord(state.meta.clientName, true)
-      : { accepted: true, version: "consent-2026-12-05-v1", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName };
+    state.consentLog = state.affirmativeClientFlow
+      ? { accepted: true, version: "lgbtq-hiv-awareness-consent-2026-12-v1", acceptedAt: state.meta.consent.acceptedAt, clientNameAtConsent: state.meta.clientName }
+      : (window.ClinicalGovernanceSuite
+        ? window.ClinicalGovernanceSuite.buildConsentRecord(state.meta.clientName, true)
+        : { accepted: true, version: "consent-2026-12-05-v1", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName });
     var consentSaved = await pushClientProgressToServer({
       clientName: state.meta.clientName, sessionKey: state.meta.activeSessionKey,
       completed: false, consentLog: state.consentLog
