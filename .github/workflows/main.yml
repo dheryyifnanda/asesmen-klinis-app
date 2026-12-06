@@ -225,7 +225,7 @@ jobs:
           }
           if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
               !worker.includes('thinkingConfig: { thinkingLevel:') ||
-              !worker.includes('thinkingLevel: "LOW"')) {
+              !worker.includes('thinkingLevel:"LOW"') && !worker.includes('thinkingLevel: "LOW"')) {
             throw new Error("Gemini 3.8 generation must use supported thinkingConfig without the deprecated temperature parameter.");
           }
           const migrationStart = worker.indexOf("const legacyMigrationKey");
