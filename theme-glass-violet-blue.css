@@ -179,3 +179,32 @@ textarea.theme-input, select.theme-input {
   }
   .dashboard-hero { background:#fff !important; color:#000 !important; box-shadow:none !important; }
 }
+
+/* Explicitly replace legacy green dashboard canvas while preserving uploaded wallpaper. */
+body.counselor-dashboard-active {
+  background-color:#fff !important;
+  background-image:
+    radial-gradient(circle at 8% 12%,rgba(100,149,237,.22),transparent 36%),
+    radial-gradient(circle at 92% 16%,rgba(143,20,184,.18),transparent 38%),
+    radial-gradient(circle at 78% 88%,rgba(100,149,237,.16),transparent 42%),
+    radial-gradient(circle at 18% 86%,rgba(143,20,184,.12),transparent 40%) !important;
+  background-attachment:fixed !important;
+}
+body:not(.wallpaper-active):not(.counselor-dashboard-active) {
+  background-color:#fff !important;
+  background-image:
+    radial-gradient(circle at 8% 12%,rgba(100,149,237,.22),transparent 36%),
+    radial-gradient(circle at 92% 16%,rgba(143,20,184,.18),transparent 38%),
+    radial-gradient(circle at 78% 88%,rgba(100,149,237,.16),transparent 42%),
+    radial-gradient(circle at 18% 86%,rgba(143,20,184,.12),transparent 40%) !important;
+}
+#lgbtq-affirmative-section [class*="text-indigo-"] { color:var(--color-violet) !important; }
+#lgbtq-affirmative-section [class*="border-indigo-"] { border-color:var(--border-violet) !important; }
+#lgbtq-affirmative-section [class*="bg-indigo-50"] { background:var(--bg-surface-soft-violet) !important; }
+#lgbtq-affirmative-section [class*="bg-indigo-600"] { background:var(--color-violet) !important;color:#fff !important; }
+#counselor-bottom-nav button[aria-current="page"] { color:#fff !important; }
+@media print {
+  body.counselor-dashboard-active,body:not(.wallpaper-active) {
+    background:#fff !important;background-image:none !important;
+  }
+}
