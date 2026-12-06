@@ -242,12 +242,45 @@ function jsonResponse(data, status = 200) {
 }
 
 async function readJson(request, maxBytes = 262144) {
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > maxBytes) return { error: "Ukuran permintaan terlalu besar." };
-  const text = await request.text();
-  if (text.length > maxBytes) return { error: "Ukuran permintaan terlalu besar." };
-  try { return { body: text ? JSON.parse(text) : {} }; }
-  catch (_) { return { error: "Format JSON tidak valid." }; }
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength !== null) {
+    const contentLength = Number(declaredLength);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      return { error: "Ukuran permintaan terlalu besar." };
+    }
+  }
+  if (!request.body) return { body: {} };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { error: "Ukuran permintaan terlalu besar." };
+      }
+      chunks.push(part.value);
+    }
+  } catch (_) {
+    return { error: "Permintaan tidak dapat dibaca." };
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { body: text ? JSON.parse(text) : {} };
+  } catch (_) {
+    return { error: "Format JSON tidak valid." };
+  }
 }
 
 async function sha256Hex(value) {
