@@ -1638,11 +1638,13 @@ function renderClinicianReport() {
       "</ul>";
     recBox.appendChild(item);
   });
+  ensureAutomaticAiDraft();
 
 }
 
 
 var aiClinicalDraft = null;
+var aiAutoDraftInFlightKey = "";
 function setAiClinicalStatus(message, isError) {
   var node = el("ai-clinical-status");
   if (!node) return;
@@ -1663,8 +1665,7 @@ function renderAiClinicalDraft(draft) {
 async function requestAiClinicalDraft(loadOnly) {
   if (!state.counselorToken) { setAiClinicalStatus("Login konselor diperlukan.", true); return; }
   if (!state.lastComputed) renderClinicianReport();
-  var button = el(loadOnly ? "btn-refresh-ai-draft" : "btn-generate-ai-draft");
-  if (button) button.disabled = true;
+
   setAiClinicalStatus(loadOnly ? "Memuat draf tersimpan..." : "Menyusun draf analisis. Proses dapat memerlukan waktu...", false);
   try {
     var response = await fetch("/api/ai-clinical-assistant", {
@@ -1701,10 +1702,27 @@ async function requestAiClinicalDraft(loadOnly) {
       renderAiClinicalDraft(null);
       setAiClinicalStatus("Belum ada draf tersimpan untuk klien ini.", false);
     }
+    return data.draft || null;
   } catch (error) {
     setAiClinicalStatus(error.message || "Gagal memproses permintaan AI.", true);
+    return null;
+  }
+}
+
+async function ensureAutomaticAiDraft() {
+  if (!state.counselorToken || !state.clientId) return;
+  var sessionKey = state.meta.activeSessionKey || "";
+  var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
+    ? state.serverRecord.completedSessions : [];
+  if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
+  var runKey = state.clientId + ":" + sessionKey;
+  if (aiAutoDraftInFlightKey === runKey) return;
+  aiAutoDraftInFlightKey = runKey;
+  try {
+    var savedDraft = await requestAiClinicalDraft(true);
+    if (!savedDraft) await requestAiClinicalDraft(false);
   } finally {
-    if (button) button.disabled = false;
+    aiAutoDraftInFlightKey = "";
   }
 }
 
