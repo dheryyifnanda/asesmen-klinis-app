@@ -1684,6 +1684,9 @@ function createCounselorSummaryText() {
   (snapshot.alerts || []).forEach(function (item) {
     lines.push("Perhatian: " + item.title + " - " + item.detail);
   });
+  if (window.LgbtqAffirmativeModule && state.lgbtqAffirmative && state.lgbtqAffirmative.enabled) {
+    lines.push(window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(state.lgbtqAffirmative));
+  }
   return lines.join("\n");
 }
 
@@ -1727,6 +1730,11 @@ function buildPrintableDocument() {
   var riskStatusLabel = ({ belum: "Belum diperiksa / belum diketahui", "tidak-teridentifikasi": "Tidak teridentifikasi pada pemeriksaan saat ini", "perlu-pendalaman": "Perlu pendalaman lebih lanjut", "ada-kekhawatiran": "Ada kekhawatiran keselamatan", "rujukan-darurat": "Perlu tindakan segera / rujukan darurat" })[clinicalDoc.riskStatus] || "Belum diperiksa / belum diketahui";
   var consentRow = m.consent && m.consent.accepted ? "<p><strong>Persetujuan digital:</strong> Disetujui pada " + escapeHtml(new Date(m.consent.acceptedAt).toLocaleString("id-ID")) + " (versi " + escapeHtml(m.consent.version) + ").</p>" : "<p><strong>Persetujuan digital:</strong> Tidak tercatat pada data sesi ini.</p>";
 
+  var affirmativeClinicalText = window.LgbtqAffirmativeModule && state.lgbtqAffirmative && state.lgbtqAffirmative.enabled
+    ? window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(state.lgbtqAffirmative) : "";
+  var affirmativeClinicalHtml = affirmativeClinicalText
+    ? '<div style="margin-top:10px;border:1px solid #A5B4FC;padding:8px;"><strong>Konteks Konseling Afirmatif (rahasia; laporan diri)</strong><p style="white-space:pre-wrap;">' + escapeHtml(affirmativeClinicalText) + '</p><p><em>Gunakan secara kontekstual untuk Case Conceptualization, SOAP, dan pertimbangan Safety Plan setelah verifikasi langsung. Informasi ini tidak otomatis menetapkan diagnosis atau risiko.</em></p></div>' : "";
+
   var aiDraftHtml = aiClinicalDraft && aiClinicalDraft.content
     ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>DRAF ANALISIS AI — BELUM DISETUJUI KONSELOR</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Model: ' + escapeHtml(aiClinicalDraft.provider || "AI") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
     : "";
@@ -1737,6 +1745,7 @@ function buildPrintableDocument() {
     "<p><strong>Konselor:</strong> " + escapeHtml(state.counselorProfile.name || m.examiner || "-") + "</p>" +
     '<table class="clinical-table"><thead><tr><th>Instrumen</th><th>Aspek</th><th>Skor</th><th>Interpretasi</th></tr></thead><tbody>' + scoreRows + "</tbody></table>" +
     extHtml +
+    affirmativeClinicalHtml +
     (alertRows ? '<div style="margin-top:10px;border:1px solid #DC2626;padding:8px;"><strong>Indikator Perhatian Klinis:</strong>' + alertRows + "</div>" : "") +
     '<div style="margin-top:10px;border:1px solid #6495ED;padding:8px;"><strong>Rekomendasi Intervensi:</strong>' + recommendationRows + "</div>" +
     aiDraftHtml +
