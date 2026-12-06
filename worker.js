@@ -925,7 +925,7 @@ async function handleSaveClientProgress(request, env, ctx) {
       return jsonResponse({ ok: false, expired: true, message: "Tautan asesmen telah kedaluwarsa. Hubungi konselor untuk tautan baru." }, 410);
     }
   }
-  if (record.allowedSession !== sessionKey) {
+  if (accessRole !== "counselor" && record.allowedSession !== sessionKey) {
     return jsonResponse({ ok: false, message: "Sesi ini tidak sedang diizinkan oleh konselor." }, 403);
   }
   if (clientName) {
