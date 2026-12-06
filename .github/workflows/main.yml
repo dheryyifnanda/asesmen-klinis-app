@@ -52,6 +52,7 @@ jobs:
           const worker = readFileSync("worker.js", "utf8");
           const serviceWorker = readFileSync("sw.js", "utf8");
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
+          const dash = readFileSync("dashboard-ui.js", "utf8");
 
           if (!html.includes('id="view-lgbtq"') ||
               !html.includes('id="lgbtq-affirmative-mount"') ||
@@ -65,11 +66,15 @@ jobs:
               !app.includes('signatureDataUrl: state.meta.consent.signatureDataUrl') ||
               !worker.includes('clientConsent.signatureDataUrl') ||
               !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
-              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-consent-v1') ||
+              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-affirmative-v2') ||
               !html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
+              affirmative.includes('type="checkbox"') ||
+              !dash.includes('affirmative-work-tabs') ||
+              !dash.includes('btn-affirmative-ai-analysis') ||
+              !worker.includes('requestedSessionKey === "affirmative"') ||
               !worker.includes('identityStigmaScores') ||
               !worker.includes('healthStigmaScores') ||
               !worker.includes('incoming.identityConsent === true') ||
