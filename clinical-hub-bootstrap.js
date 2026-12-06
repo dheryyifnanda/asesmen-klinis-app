@@ -78,12 +78,12 @@
     return { clinicalReview: review, soapNote: soap, updatedAt: new Date().toISOString() };
   }
   function sync(payload) {
-    if (!active || !active.clientId || !active.token || !active.sessionKey) return Promise.resolve(false);
-    return fetch("/api/client-session", {
+    if (!active || !active.clientId || !active.token) return Promise.resolve(false);
+    return fetch("/api/client-retention", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + active.token },
       body: JSON.stringify({
-        clientId: active.clientId, sessionKey: active.sessionKey, completed: false, submission: null,
+        clientId: active.clientId, action: "save_clinical_packet",
         clinicalReview: payload.clinicalReview, soapNote: payload.soapNote
       })
     }).then(function (response) {
