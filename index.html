@@ -4,6 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#142B4A" />
+  <style id="initial-view-guard">
+    /* Prevent the client questionnaire/identity form flashing before app.js selects a route. */
+    html:not(.app-view-ready) #view-portal,
+    html:not(.app-view-ready) #view-consent,
+    html:not(.app-view-ready) #view-lgbtq,
+    html:not(.app-view-ready) #view-quiz,
+    html:not(.app-view-ready) #view-done,
+    html:not(.app-view-ready) #view-clinician { display:none !important; }
+    html:not(.app-view-ready):not(.client-entry) #view-clinician { display:block !important; }
+    html:not(.app-view-ready).client-entry #view-portal { display:block !important; }
+    html:not(.app-view-ready):not(.client-entry) #app-topbar { display:none !important; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var hasClientLink = Boolean((params.get("client") || params.get("clientId") || "").trim());
+        if (hasClientLink) document.documentElement.classList.add("client-entry");
+      } catch (_) {}
+    })();
+  </script>
   <link rel="icon" type="image/png" href="/assets/logo-asesmen-klinis.png" />
   <link rel="apple-touch-icon" href="/assets/logo-asesmen-klinis.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
