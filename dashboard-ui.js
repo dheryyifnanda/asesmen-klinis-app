@@ -33,7 +33,8 @@
     style.textContent = `
       #clinician-report-panel { gap:1.35rem; padding-bottom:2rem; max-width:72rem; margin-inline:auto; }
       #clinician-main-content { display:flex; flex-direction:column; gap:1rem; }
-      #counselor-bottom-nav.dashboard-section-nav { position:fixed !important; left:50% !important; right:auto !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important; display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:4px !important; width:min(560px,calc(100vw - 24px)) !important; min-height:68px !important; margin:0 !important; padding:8px 10px !important; background:rgba(255,255,255,.94) !important; border:1px solid rgba(100,149,237,.42) !important; border-radius:22px !important; box-shadow:0 12px 32px rgba(30,50,90,.2) !important; -webkit-backdrop-filter:blur(18px) saturate(150%) !important; backdrop-filter:blur(18px) saturate(150%) !important; }
+      #counselor-bottom-nav.dashboard-section-nav { position:fixed !important; left:50% !important; right:auto !important; top:auto !important; bottom:calc(12px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:4px !important; width:min(560px,calc(100vw - 24px)) !important; min-height:68px !important; margin:0 !important; padding:8px 10px !important; background:rgba(255,255,255,.94) !important; border:1px solid rgba(100,149,237,.42) !important; border-radius:22px !important; box-shadow:0 12px 32px rgba(30,50,90,.2) !important; -webkit-backdrop-filter:blur(18px) saturate(150%) !important; backdrop-filter:blur(18px) saturate(150%) !important; }
+      body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { display:grid !important; }
       #counselor-bottom-nav .dashboard-section-tab { position:relative !important; display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:center !important; width:100% !important; min-width:0 !important; height:50px !important; min-height:50px !important; padding:0 !important; overflow:visible !important; border:1px solid transparent !important; border-radius:15px !important; background:transparent !important; color:#42566b !important; font-size:1.35rem !important; line-height:1 !important; font-weight:700 !important; }
       #counselor-bottom-nav .dashboard-section-tab > span:first-child { display:grid !important; flex:none !important; width:100% !important; height:100% !important; place-items:center !important; color:inherit !important; font-size:1.35rem !important; }
       #counselor-bottom-nav .dashboard-section-tab > span:last-child { display:none !important; position:absolute !important; left:50% !important; bottom:calc(100% + 10px) !important; transform:translateX(-50%) !important; width:max-content !important; max-width:min(78vw,260px) !important; padding:8px 12px !important; border:1px solid rgba(100,149,237,.38) !important; border-radius:11px !important; background:rgba(255,255,255,.97) !important; color:#27364b !important; box-shadow:0 8px 22px rgba(24,39,75,.16) !important; font-size:12px !important; font-weight:750 !important; line-height:1.2 !important; text-align:center !important; white-space:nowrap !important; pointer-events:none !important; }
@@ -119,6 +120,20 @@
     nav.classList.add("no-print");
     main.replaceChildren(content);
     document.body.appendChild(nav);
+    const clinicianView=document.getElementById("view-clinician");
+    const authBox=document.getElementById("clinician-auth-box");
+    const syncNavVisibility=()=>{
+      const authenticated=Boolean(window.state && state.counselorToken && state.clinicianUnlocked);
+      const dashboardVisible=Boolean(clinicianView && !clinicianView.classList.contains("hidden") &&
+        panel && !panel.classList.contains("hidden") && authBox && authBox.classList.contains("hidden"));
+      document.body.classList.toggle("counselor-dashboard-active",authenticated && dashboardVisible);
+    };
+    syncNavVisibility();
+    const navVisibilityObserver=new MutationObserver(syncNavVisibility);
+    if(panel)navVisibilityObserver.observe(panel,{attributes:true,attributeFilter:["class"]});
+    if(authBox)navVisibilityObserver.observe(authBox,{attributes:true,attributeFilter:["class"]});
+    if(clinicianView)navVisibilityObserver.observe(clinicianView,{attributes:true,attributeFilter:["class"]});
+    window.refreshCounselorNavVisibility=syncNavVisibility;
     panel.dataset.sectioned="true";
 
     async function loadSubmittedClients() {
