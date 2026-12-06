@@ -151,7 +151,8 @@ jobs:
           if (missingClinicalIds.length) throw new Error("Clinical documentation UI elements are missing: " + missingClinicalIds.join(", "));
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
-          if (!dashboardUi.includes('id:"affirmative",label:"LGBTQ+ & HIV/IMS"') ||
+          if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
+              !dashboardUi.includes('id:"affirmative",label:"LGBTQ+ & HIV/IMS"') ||
               !dashboardUi.includes("nodes:[affirmativeBox]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
