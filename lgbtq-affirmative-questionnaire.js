@@ -52,7 +52,7 @@
   }
   function readScores(prefix,count){var a=[];for(var i=0;i<count;i++){var n=document.querySelector('input[name="'+prefix+'-'+i+'"]:checked');a.push(n?Number(n.value):null);}return a;}
   function readLgbtqDataFromUI(){
-    var d=defaults();d.enabled=true;d.consentConfirmed=!!(d.clientConsent&&d.clientConsent.accepted===true);d.identityConsent=true;d.healthConsent=true;
+    var d=defaults();d.clientConsent=clientConsentRecord||d.clientConsent;d.enabled=true;d.consentConfirmed=!!(d.clientConsent&&d.clientConsent.accepted===true);d.identityConsent=true;d.healthConsent=true;
     TEXT_FIELDS.forEach(function(f){var n=el("lgbtq-"+f[0]);if(n)d[f[0]]=n.value.trim();});
     d.identityStigmaScores=readScores("lgbtq-id-stigma",IDENTITY_ITEMS.length);d.healthStigmaScores=readScores("lgbtq-health-stigma",HEALTH_ITEMS.length);
     ["hivStiExposureStatus","treatmentAdherenceStatus"].forEach(function(k){var n=el("lgbtq-"+k);if(n)d[k]=n.value;});
@@ -63,11 +63,10 @@
   }
   function applyScores(prefix,values){(values||[]).forEach(function(v,i){if(v===null||v===undefined)return;var n=document.querySelector('input[name="'+prefix+'-'+i+'"][value="'+v+'"]');if(n)n.checked=true;});}
   function applyLgbtqDataToUI(raw){
-    var d=defaults(raw);if(el("lgbtq-module-toggle"))el("lgbtq-module-toggle").checked=!!d.enabled;if(el("lgbtq-module-body"))el("lgbtq-module-body").classList.toggle("hidden",!d.enabled);if(el("lgbtq-consent-check"))el("lgbtq-consent-check").checked=!!d.consentConfirmed;if(el("lgbtq-consent-identity"))el("lgbtq-consent-identity").checked=!!d.identityConsent;if(el("lgbtq-consent-health"))el("lgbtq-consent-health").checked=!!d.healthConsent;
+    var d=defaults(raw);d.enabled=true;
     TEXT_FIELDS.forEach(function(f){var n=el("lgbtq-"+f[0]);if(n)n.value=d[f[0]]||"";});["hivStiExposureStatus","treatmentAdherenceStatus"].forEach(function(k){var n=el("lgbtq-"+k);if(n)n.value=d[k]||DEFAULT[k];});
     applyScores("lgbtq-id-stigma",d.identityStigmaScores);applyScores("lgbtq-health-stigma",d.healthStigmaScores);
-    document.querySelectorAll("[data-lgbtq-discuss]").forEach(function(n){n.checked=d.discussLater.indexOf(n.getAttribute("data-lgbtq-discuss"))!==-1;});
-    document.querySelectorAll("[data-lgbtq-item-discuss]").forEach(function(n){var a=n.getAttribute("data-lgbtq-item-discuss")==="lgbtq-id-stigma"?d.identityStigmaDiscussLater:d.healthStigmaDiscussLater;n.checked=a.indexOf(Number(n.getAttribute("data-index")))!==-1;});
+
     if(el("clinician-lgbtq-notes"))el("clinician-lgbtq-notes").value=d.clinicianAffirmativeNotes||"";return d;
   }
   function scoreAffirmativeQuestionnaire(raw){
