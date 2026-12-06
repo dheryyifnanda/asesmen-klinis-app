@@ -67,17 +67,17 @@
       }
       #counselor-bottom-nav .dashboard-section-tab > span:last-child {
         display:block !important; position:static !important; width:100% !important; max-width:100% !important; padding:2px 1px 0 !important;
-        border:0 !important; border-radius:0 !important; background:transparent !important; color:inherit !important; box-shadow:none !important;
+        border:0 !important; border-radius:0 !important; background:transparent !important; color:#000 !important; box-shadow:none !important;
         font-size:9px !important; font-weight:700 !important; line-height:1.1 !important; text-align:center !important;
         white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; pointer-events:none !important;
       }
       #counselor-bottom-nav .dashboard-section-tab:hover { background:rgba(139,116,220,.08) !important; }
       #counselor-bottom-nav .dashboard-section-tab:active { transform:scale(.94) !important; }
       #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
-        color:#fff !important; background:linear-gradient(140deg,#719cf0 0%,#9b62d5 100%) !important;
+        color:#000 !important; background:linear-gradient(140deg,#e7efff 0%,#f2e5ff 100%) !important;
         border-color:rgba(255,255,255,.45) !important; box-shadow:0 5px 13px rgba(126,86,202,.24) !important;
       }
-      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#fff !important; }
+      #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] > span:first-child { color:#000 !important; }
       #counselor-bottom-nav .dashboard-section-tab.is-pop > span:first-child { animation:dashboardNavPop .42s cubic-bezier(.2,.85,.25,1.35); }
       #counselor-bottom-nav .dashboard-section-tab:focus-visible { outline:3px solid rgba(143,20,184,.28); outline-offset:2px; }
       @keyframes dashboardNavPop {
@@ -239,9 +239,9 @@
     overviewDashboard.id="dashboard-overview-dashboard";
     overviewDashboard.setAttribute("aria-label","Ringkasan praktik konseling");
     overviewDashboard.innerHTML=
-      '<section class="rounded-2xl overflow-hidden p-5 sm:p-6 text-white" style="background:linear-gradient(120deg,#315da8 0%,#6495ed 52%,#8f14b8 100%)">' +
-        '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-widest text-white/80">Professional Clinical Dashboard</p><h2 class="mt-1 text-xl sm:text-2xl font-bold">Ringkasan Praktik Konseling</h2><p class="mt-1 text-xs sm:text-sm text-white/85">Pusat kendali aktivitas, asesmen, dan tindak lanjut klinis.</p></div><button id="btn-refresh-overview" type="button" class="rounded-xl border border-white/50 bg-white/15 px-3 py-2 text-xs font-bold text-white">↻ Perbarui data</button></div>' +
-        '<p id="overview-last-updated" class="mt-4 text-[11px] text-white/75" role="status">Menunggu data dashboard…</p>' +
+      '<section class="rounded-2xl overflow-hidden p-5 sm:p-6 text-slate-950" style="background:linear-gradient(120deg,#f5f8ff 0%,#e8efff 52%,#f5eaff 100%);border:1px solid rgba(100,149,237,.22)">' +
+        '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-widest text-black">Professional Clinical Dashboard</p><h2 class="mt-1 text-xl sm:text-2xl font-bold text-black">Ringkasan Praktik Konseling</h2><p class="mt-1 text-xs sm:text-sm text-black">Pusat kendali aktivitas, asesmen, dan tindak lanjut klinis.</p></div><button id="btn-refresh-overview" type="button" class="rounded-xl border border-slate-400/60 bg-white/80 px-3 py-2 text-xs font-bold text-black shadow-sm">↻ Perbarui data</button></div>' +
+        '<p id="overview-last-updated" class="mt-4 text-[11px] text-black" role="status">Menunggu data dashboard…</p>' +
       '</section>' +
       '<section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3" aria-label="Statistik utama">' +
         '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Klien dengan asesmen</span><strong id="overview-total-clients">—</strong><span class="text-[11px] text-slate-500">Data klien tersimpan</span></article>' +
