@@ -37,6 +37,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync, existsSync, writeFileSync, rmSync } from "node:fs";
           import { spawnSync } from "node:child_process";
+          import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
           const app = readFileSync("app.js", "utf8");
@@ -150,6 +151,40 @@ jobs:
               !worker.includes("expireTelecounselingInvitations") ||
               !wrangler.includes('crons = ["*/5 * * * *"]')) {
             throw new Error("Server-side completion validation or scheduled telecounseling expiry cleanup is missing.");
+          }
+          const validatorStart = worker.indexOf("function validateSessionSubmission");
+          const validatorEnd = worker.indexOf("async function handleSaveClientProgress", validatorStart);
+          if (validatorStart < 0 || validatorEnd <= validatorStart) throw new Error("Session validator source not found.");
+          const validatorSandbox = {};
+          runInNewContext(worker.slice(validatorStart, validatorEnd) + "\nglobalThis.validateSessionSubmission = validateSessionSubmission;", validatorSandbox);
+          const sessionSchemas = {
+            sesi1: { "DERS-16": [16, 1, 5], "LEC-5": [17, 0, 5], "PCL-5": [20, 0, 4] },
+            sesi2: { "ACES": [10, 0, 1], "POLA-ASUH": [10, 0, 3, "dual"], "BULLYING": [5, 0, 3], "ECR-12": [12, 1, 7] },
+            sesi3: { "WHO-5": [5, 0, 5], "PHQ-9": [9, 0, 3], "GAD-7": [7, 0, 3], "DASS-21": [21, 0, 3] },
+            sesi4: { "KONDISI-TERKINI-25": [25, 0, 3] }
+          };
+          for (const [session, instruments] of Object.entries(sessionSchemas)) {
+            const answers = {};
+            for (const [id, schema] of Object.entries(instruments)) {
+              answers[id] = schema[3] === "dual"
+                ? Array.from({ length: schema[0] }, () => ({ ibu: schema[1], ayah: schema[1] }))
+                : Array(schema[0]).fill(schema[1]);
+            }
+            const submission = { answers, bullyingContextAnswers: ["", "", "", ""] };
+            const valid = validatorSandbox.validateSessionSubmission(session, submission, true);
+            if (!valid.ok) throw new Error("Valid full submission rejected for " + session + ": " + valid.message);
+            const invalid = structuredClone(submission);
+            const firstInstrument = Object.keys(instruments)[0];
+            if (instruments[firstInstrument][3] === "dual") invalid.answers[firstInstrument][0].ibu = 99;
+            else invalid.answers[firstInstrument][0] = 99;
+            if (validatorSandbox.validateSessionSubmission(session, invalid, true).ok) {
+              throw new Error("Out-of-range answer accepted for " + session + ".");
+            }
+            const incomplete = structuredClone(submission);
+            delete incomplete.answers[Object.keys(instruments).at(-1)];
+            if (validatorSandbox.validateSessionSubmission(session, incomplete, true).ok) {
+              throw new Error("Missing instrument accepted for " + session + ".");
+            }
           }
           const teleHtml = readFileSync("telekonseling.html", "utf8");
           const teleInlineScripts = [...teleHtml.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
