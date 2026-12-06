@@ -35,7 +35,7 @@ MMPI-2-RF merupakan instrumen berhak cipta. Jangan menyalin atau menyusun ulang 
 
 Aplikasi menggunakan Google Gemini untuk menyusun draf dokumentasi klinis. Pemrosesan ini bersifat opsional dan bukan syarat layanan. Persetujuan layanan asesmen/terapi umum tidak otomatis menjadi persetujuan pemrosesan oleh penyedia AI eksternal.
 
-Worker kini mensyaratkan field dokumentasi `aiProcessingConsent = "setuju"` sebelum menjalankan tindakan yang mengirim data ke Gemini. Bila status belum, menolak, atau ditunda, Worker mengembalikan HTTP 409 dan mencatat percobaan pemrosesan yang diblokir. Memuat draf yang sudah tersimpan tidak mengirim data baru ke Gemini dan tetap dapat dilakukan konselor.
+Worker kini mensyaratkan persetujuan layanan `consentStatus = "setuju"`, persetujuan AI `aiProcessingConsent = "setuju"`, dan catatan tanggal/metode persetujuan AI yang tidak kosong sebelum menjalankan tindakan yang mengirim data ke Gemini. Bila salah satu syarat belum terpenuhi, Worker mengembalikan HTTP 409 dan mencatat percobaan pemrosesan yang diblokir. Memuat draf yang sudah tersimpan tidak mengirim data baru ke Gemini dan tetap dapat dilakukan konselor.
 
 Sebelum memilih Setuju, konselor perlu menjelaskan tujuan, data minimum yang diproses, Google sebagai penyedia layanan, kemungkinan pemrosesan lintas wilayah sesuai layanan, retensi/ketentuan provider, keterbatasan AI, hak menolak, serta kewajiban tinjauan konselor. Catat tanggal, metode, dan referensi dokumen persetujuan pada kolom catatan. Jangan masukkan data yang tidak diperlukan. Draf AI tidak boleh diperlakukan sebagai diagnosis, penilaian risiko, atau keputusan klinis final.
 
