@@ -105,6 +105,23 @@
         const record = state.serverRecord || {};
         mountAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
       });
+      hubHost.addEventListener("click", async (event) => {
+        const button = event.target.closest("#btn-affirmative-ai-analysis");
+        if (!button) return;
+        const status = hubHost.querySelector("#affirmative-ai-status");
+        const result = hubHost.querySelector("#affirmative-ai-result");
+        const consent = hubHost.querySelector("#affirmative-ai-consent");
+        if (!consent || !consent.checked) { if(status)status.textContent="Konfirmasi persetujuan AI klien wajib dilakukan."; return; }
+        if (!state.counselorToken || !state.clientId) { if(status)status.textContent="Pilih klien terlebih dahulu."; return; }
+        button.disabled=true; if(status)status.textContent="Menyusun draf analisis…";
+        try {
+          const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-HIV-AWARENESS-HUB",title:"Ringkasan eksplorasi dan penelitian HIV/IMS/sikap sosial",items:[{question:"Data hub yang telah disetujui untuk ditinjau",response:JSON.stringify(state.lgbtqHivAwareness||{})}]}]})});
+          const payload=await response.json(); if(!response.ok||!payload.ok)throw new Error(payload.message||"Analisis AI tidak tersedia.");
+          if(result){result.textContent=typeof payload.draft==="string"?payload.draft:(payload.draft&&payload.draft.content)||JSON.stringify(payload.draft||{},null,2);result.classList.remove("hidden");}
+          if(status)status.textContent="Draf AI tersimpan. Tinjau fakta, konteks, dan batasan sebelum digunakan.";
+        } catch(error) { if(status)status.textContent=error.message||"Analisis AI gagal."; }
+        finally { button.disabled=false; }
+      });
     }
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
