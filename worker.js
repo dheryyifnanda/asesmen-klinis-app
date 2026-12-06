@@ -558,6 +558,13 @@ async function handleListSubmittedClients(request, env) {
           sessions,
           latestSession: (completedSessions.filter(key => sessions.includes(key)).slice(-1)[0] || sessions[sessions.length-1]),
           latestSubmissionAt: sessions.map(key => submissions[key].savedAt || "").sort().pop() || "",
+          sessionCount: sessions.length,
+          completedSessionCount: completedSessions.filter(key => sessions.includes(key)).length,
+          pendingSessionCount: sessions.filter(key => !completedSessions.includes(key)).length,
+          hasAwarenessHub: Boolean(record.lgbtqHivAwareness && (
+            (record.lgbtqHivAwareness.affirmative && record.lgbtqHivAwareness.affirmative.consent === true) ||
+            (record.lgbtqHivAwareness.research && record.lgbtqHivAwareness.research.consent === "ya")
+          )),
           updatedAt: record.updatedAt || ""
         });
       } catch (_) {}
