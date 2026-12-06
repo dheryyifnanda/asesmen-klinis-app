@@ -4,8 +4,10 @@
 (function (global) {
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
+  var CLIENT_QUEUE_PREFIX = "asesmen_client_queue_v2_";
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
-  var timer = null, active = null, latestPayload = null, inFlight = false, storageChain = Promise.resolve();
+  var timer = null, clientTimer = null, active = null, clientContext = null;
+  var latestPayload = null, inFlight = false, clientInFlight = false, storageChain = Promise.resolve();
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -49,42 +51,106 @@
       };
     });
   }
-  function storeEncrypted(clientId, payload) {
-    return getKey(clientId).then(function (key) {
+  function queueKey(clientId, kind) { return (kind === "client" ? CLIENT_QUEUE_PREFIX : QUEUE_PREFIX) + clientId; }
+  function encryptionKeyId(clientId, kind) { return (kind === "client" ? "client:" : "clinical:") + clientId; }
+  function storeEncrypted(clientId, payload, kind) {
+    return getKey(encryptionKeyId(clientId, kind)).then(function (key) {
       var iv = global.crypto.getRandomValues(new Uint8Array(12));
       return global.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(payload))).then(function (cipher) {
-        localStorage.setItem(QUEUE_PREFIX + clientId, JSON.stringify({ v: 2, iv: bytesToB64(iv), data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
+        localStorage.setItem(queueKey(clientId, kind), JSON.stringify({ v: 2, iv: bytesToB64(iv), data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
       });
     });
   }
-  function readEncrypted(clientId) {
-    var raw = localStorage.getItem(QUEUE_PREFIX + clientId);
+  function readEncrypted(clientId, kind) {
+    var raw = localStorage.getItem(queueKey(clientId, kind));
     if (!raw) return Promise.resolve(null);
     var packet = JSON.parse(raw);
     if (!packet || packet.v !== 2 || !packet.iv || !packet.data) throw new Error("Format antrean lokal tidak dikenal.");
-    return getKey(clientId).then(function (key) {
+    return getKey(encryptionKeyId(clientId, kind)).then(function (key) {
       return global.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(packet.iv) }, key, b64ToBytes(packet.data));
     }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
   }
-  function clearQueue(clientId) {
-    try { localStorage.removeItem(QUEUE_PREFIX + clientId); } catch (_) {}
+  function clearQueue(clientId, kind) {
+    try { localStorage.removeItem(queueKey(clientId, kind)); } catch (_) {}
   }
   function clearDeviceDraft(clientId) {
     if (!clientId) return;
-    clearQueue(clientId);
+    clearQueue(clientId); clearQueue(clientId, "client");
     try {
       var request = global.indexedDB.open("asesmen-clinical-secure", 1);
       request.onsuccess = function () {
         var db = request.result;
         if (db.objectStoreNames.contains("keys")) {
           var tx = db.transaction("keys", "readwrite");
-          tx.objectStore("keys").delete(clientId);
+          tx.objectStore("keys").delete(encryptionKeyId(clientId));
+          tx.objectStore("keys").delete(encryptionKeyId(clientId, "client"));
           tx.oncomplete = function () { db.close(); };
         } else db.close();
       };
     } catch (_) {}
     if (active && active.clientId === clientId) active = null;
     badge("Draf lokal klien telah dibersihkan", "info");
+  }
+  function syncClientSubmission(context) {
+    var target = context || clientContext;
+    if (!target || !target.clientId || !target.shareToken || !target.deviceId || !target.sessionKey || !target.submission)
+      return Promise.resolve(false);
+    return fetch("/api/client-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Client-Share-Token": target.shareToken,
+        "X-Client-Device-ID": target.deviceId
+      },
+      body: JSON.stringify({
+        clientId: target.clientId, clientName: target.clientName || "",
+        sessionKey: target.sessionKey, completed: false, submission: target.submission,
+        timingByInstrument: target.timingByInstrument || {}
+      })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok || !data.ok) throw new Error(data.message || "Draf jawaban belum diterima server.");
+        return true;
+      });
+    });
+  }
+  function flushClientQueue(context) {
+    var target = context || clientContext;
+    if (!target || !target.clientId || !global.navigator.onLine || clientInFlight) return;
+    clientInFlight = true;
+    readEncrypted(target.clientId, "client").then(function (queued) {
+      if (!queued) return false;
+      target = Object.assign({}, target, queued);
+      return syncClientSubmission(target).then(function (ok) {
+        if (ok) clearQueue(target.clientId, "client");
+        return ok;
+      });
+    }).catch(function () {}).finally(function () { clientInFlight = false; });
+  }
+  function queueClientSubmission(context) {
+    if (!context || !context.clientId || !context.shareToken || !context.deviceId || !context.submission) return;
+    var target = Object.assign({}, context);
+    storageChain = storageChain.catch(function () { return undefined; }).then(function () {
+      return storeEncrypted(target.clientId, {
+        clientName: target.clientName || "", sessionKey: target.sessionKey,
+        submission: target.submission, timingByInstrument: target.timingByInstrument || {}
+      }, "client");
+    });
+    storageChain.then(function () {
+      clearTimeout(clientTimer);
+      clientContext = target;
+      clientTimer = setTimeout(function () { flushClientQueue(target); }, 600);
+    }).catch(function () {});
+  }
+  function activateClient(context) {
+    if (!context || !context.clientId || !context.shareToken || !context.deviceId) return;
+    clientContext = context;
+    readEncrypted(context.clientId, "client").then(function (queued) {
+      if (!queued) return;
+      if (typeof context.onRecover === "function") context.onRecover(queued.submission);
+      clientContext = Object.assign({}, context, queued);
+      flushClientQueue(clientContext);
+    }).catch(function () {});
   }
   function snapshot() {
     var api = global.ClinicalApaExtension;
@@ -241,12 +307,13 @@
       }
     }).catch(function () { badge("Antrean lokal tidak dapat dibuka pada sesi ini", "warn"); });
   }
-  global.addEventListener("online", flush);
+  global.addEventListener("online", function () { flush(); flushClientQueue(); });
   global.addEventListener("offline", function () { if (active) badge("Offline — draf terenkripsi tersimpan lokal", "warn"); });
   global.addEventListener("clinical:client-selected", function (event) { activate(event.detail || {}); });
   global.addEventListener("clinical:client-deleted", function (event) { clearDeviceDraft(event.detail && event.detail.clientId); });
   global.ClinicalHubBootstrap = {
-    activate: activate, scheduleSave: schedule, flushSyncQueue: flush,
+    activate: activate, activateClient: activateClient, queueClientSubmission: queueClientSubmission,
+    scheduleSave: schedule, flushSyncQueue: flush, flushClientQueue: flushClientQueue,
     setSyncBadge: badge, printHtml: printHtml
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindFields, { once: true });
