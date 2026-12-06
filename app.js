@@ -349,13 +349,14 @@ async function syncClientSessionFromServer() {
           clientId: state.clientId, shareToken: state.clientShareToken,
           deviceId: state.clientDeviceId, clientName: state.meta.clientName,
           sessionKey: state.meta.activeSessionKey,
-          onRecover: function (submission) {
+          onRecover: function (submission, timingByInstrument) {
             if (!submission || typeof submission !== "object") return;
             if (submission.meta && submission.meta.clientName) state.meta.clientName = submission.meta.clientName;
             buildQuestionQueue();
             state.answers = submission.answers && typeof submission.answers === "object" ? submission.answers : {};
             state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
               ? submission.bullyingContextAnswers : ["", "", "", ""];
+            state.timingByInstrument = timingByInstrument && typeof timingByInstrument === "object" ? timingByInstrument : {};
             state.currentIndex = 0;
             renderCurrentQuestion();
           }
