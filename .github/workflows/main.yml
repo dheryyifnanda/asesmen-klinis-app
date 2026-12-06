@@ -181,7 +181,7 @@ jobs:
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !(/id:"affirmative",label:"LGBTQ+ dan HIV (?:Awareness|Aids)"/.test(dashboardUi)) ||
+              !(/id:"affirmative",label:"LGBTQ\+ dan HIV (?:Awareness|Aids)"/.test(dashboardUi)) ||
               !dashboardUi.includes("nodes:[affirmativeTools]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
