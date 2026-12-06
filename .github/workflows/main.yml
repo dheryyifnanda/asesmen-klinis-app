@@ -35,7 +35,8 @@ jobs:
       - name: Check DOM references, API routes, and local assets
         run: |
           node --input-type=module <<'NODE'
-          import { readFileSync, existsSync } from "node:fs";
+          import { readFileSync, existsSync, writeFileSync, rmSync } from "node:fs";
+          import { spawnSync } from "node:child_process";
 
           const html = readFileSync("index.html", "utf8");
           const app = readFileSync("app.js", "utf8");
@@ -151,9 +152,16 @@ jobs:
             throw new Error("Server-side completion validation or scheduled telecounseling expiry cleanup is missing.");
           }
           const teleHtml = readFileSync("telekonseling.html", "utf8");
-          const teleInlineScripts = [...teleHtml.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+          const teleInlineScripts = [...teleHtml.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
           if (!teleInlineScripts.length || !teleInlineScripts.some((m) => m[1].includes("RealtimeKitClient.init"))) {
             throw new Error("Telecounseling client page or RealtimeKit initialization is missing.");
+          }
+          for (let index = 0; index < teleInlineScripts.length; index += 1) {
+            const scriptPath = "/tmp/telecounseling-inline-" + index + ".mjs";
+            writeFileSync(scriptPath, teleInlineScripts[index][1], "utf8");
+            const syntax = spawnSync("node", ["--check", scriptPath], { encoding: "utf8" });
+            rmSync(scriptPath, { force: true });
+            if (syntax.status !== 0) throw new Error("Telecounseling inline module has a syntax error: " + syntax.stderr);
           }
           const assetsIgnore = readFileSync(".assetsignore", "utf8");
           if (!assetsIgnore.includes("docs/") || !assetsIgnore.includes("*.md")) {
