@@ -80,8 +80,8 @@
         selected.aiAssessmentErrors={};
         for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
           if(!submission||submission.completed!==true)continue;
+          const requestKey=selected.clientId+":"+sessionKey;
           try{
-            const requestKey=selected.clientId+":"+sessionKey;
             let pending=inFlightRequests.get(requestKey);
             if(!pending){
               pending=request("/api/ai-clinical-assistant",{
@@ -90,12 +90,13 @@
                 body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
               });
               inFlightRequests.set(requestKey,pending);
+              pending.finally(()=>{if(inFlightRequests.get(requestKey)===pending)inFlightRequests.delete(requestKey);});
             }
             const result=await pending;
-            if(result.draft)selected.aiAssessments[sessionKey]=result.draft;
+            if(result.draft && selected && selected.clientId===d.record.clientId)selected.aiAssessments[sessionKey]=result.draft;
           }catch(error){
-            selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
-          } finally { inFlightRequests.delete(selected.clientId+":"+sessionKey); }
+            if(selected && selected.clientId===d.record.clientId)selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
+          }
         }
         renderDetail();
         status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
