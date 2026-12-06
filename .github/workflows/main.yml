@@ -188,7 +188,7 @@ jobs:
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
               !html.includes('id="clinical-ai-consent-status"') ||
               !html.includes('id="clinical-ai-cloudflare-consent-status"') ||
-              !html.includes('jawaban kuesioner dari sesi yang dianalisis') ||
+              !html.includes('data asesmen minimum dari sesi terpilih') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
               !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"')) {
             throw new Error("Cloudflare AI consent, Gemini fallback consent, rate limiting, or server-sourced clinical data safeguards are missing.");
