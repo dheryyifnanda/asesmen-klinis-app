@@ -959,12 +959,20 @@
               <div class="sm:col-span-2"><label for="clinical-consent-notes" class="mb-1 block text-xs font-semibold text-slate-700">Catatan proses persetujuan</label><textarea id="clinical-consent-notes" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Tanggal, cara pemberian informasi, pertanyaan yang dijawab, dan pertimbangan kapasitas..."></textarea></div>
             </div>
           </div>
+          <div class="rounded-xl border border-teal-200 bg-teal-50/60 p-4 space-y-3">
+            <h4 class="text-sm font-bold text-slate-900">Persetujuan AI Cloudflare (provider utama)</h4>
+            <p class="text-xs leading-relaxed text-slate-700">AI utama menggunakan Cloudflare Workers AI melalui binding akun aplikasi. Jika klien setuju, data asesmen minimum dari sesi terpilih dan catatan klinis relevan diproses untuk membuat draf interpretasi, formulasi, intervensi, dan dokumentasi. Catat hanya setelah klien memahami tujuan, jenis data, pemroses, dan hak penolakan/penarikan persetujuan. Hasil selalu draf untuk ditinjau konselor. Penolakan tidak menghalangi layanan.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label for="clinical-ai-cloudflare-consent-status" class="mb-1 block text-xs font-semibold text-slate-700">Persetujuan pemrosesan AI Cloudflare</label><select id="clinical-ai-cloudflare-consent-status" class="glass-input w-full rounded-xl p-2.5 text-sm"><option value="belum">Belum didokumentasikan</option><option value="setuju">Setuju secara eksplisit</option><option value="menolak">Menolak</option><option value="ditunda">Ditunda / perlu klarifikasi</option></select></div>
+              <div><label for="clinical-ai-cloudflare-consent-notes" class="mb-1 block text-xs font-semibold text-slate-700">Catatan persetujuan AI Cloudflare</label><textarea id="clinical-ai-cloudflare-consent-notes" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Tanggal, metode, penjelasan pemrosesan, dan referensi persetujuan..."></textarea></div>
+            </div>
+          </div>
           <div class="rounded-xl border border-slate-200 bg-white/70 p-4 space-y-3">
-            <h4 class="text-sm font-bold text-slate-900">Persetujuan pemrosesan AI eksternal (opsional)</h4>
-            <p class="text-xs leading-relaxed text-slate-600">Persetujuan ini terpisah dari persetujuan asesmen/layanan. Bila klien setuju, jawaban kuesioner dari sesi yang dianalisis, ringkasan skor instrumen dari sesi yang telah selesai, serta catatan klinis relevan yang tersimpan dapat dikirim melalui API Google Gemini untuk menyusun draf dokumentasi. Draf wajib ditinjau konselor. Pemrosesan AI tidak wajib dan penolakan tidak menghalangi layanan. Catat status hanya setelah penjelasan dan persetujuan klien benar-benar diperoleh; jangan memasukkan data yang tidak diperlukan.</p>
+            <h4 class="text-sm font-bold text-slate-900">Persetujuan AI eksternal Google Gemini (cadangan opsional)</h4>
+            <p class="text-xs leading-relaxed text-slate-600">Gemini hanya menjadi cadangan jika AI Cloudflare tidak tersedia dan klien memberikan persetujuan terpisah untuk pengiriman data minimum ke Google. Penolakan Gemini tidak menonaktifkan AI Cloudflare jika klien menyetujuinya.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label for="clinical-ai-consent-status" class="mb-1 block text-xs font-semibold text-slate-700">Persetujuan pengiriman data ke Google Gemini</label><select id="clinical-ai-consent-status" class="glass-input w-full rounded-xl p-2.5 text-sm"><option value="belum">Belum didokumentasikan</option><option value="setuju">Setuju secara eksplisit</option><option value="menolak">Menolak</option><option value="ditunda">Ditunda / perlu klarifikasi</option></select></div>
-              <div><label for="clinical-ai-consent-notes" class="mb-1 block text-xs font-semibold text-slate-700">Catatan persetujuan AI</label><textarea id="clinical-ai-consent-notes" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Tanggal, metode persetujuan, informasi pemrosesan yang dijelaskan, dan referensi dokumen persetujuan..."></textarea></div>
+              <div><label for="clinical-ai-consent-notes" class="mb-1 block text-xs font-semibold text-slate-700">Catatan persetujuan Gemini</label><textarea id="clinical-ai-consent-notes" rows="2" maxlength="3000" class="glass-input w-full rounded-xl p-3 text-sm" placeholder="Tanggal, metode persetujuan, informasi pemrosesan, dan referensi dokumen..."></textarea></div>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
