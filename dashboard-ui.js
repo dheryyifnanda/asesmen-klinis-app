@@ -253,7 +253,7 @@
           const anon=document.getElementById("btn-anonymize-client");
           if(anon)anon.onclick=async()=>{if(!window.confirm("Anonimkan nama pada metadata klien dan metadata sesi? Teks bebas pada catatan tidak otomatis disamarkan."))return;try{await action("anonymize");if(status)status.textContent="Nama terstruktur dianonimkan. Periksa teks bebas/dokumen terkait secara manual.";await loadSubmittedClients();}catch(e){if(status)status.textContent=e.message;}};
           const remove=document.getElementById("btn-retention-delete");
-          if(remove)remove.onclick=async()=>{if(!window.confirm("Hapus permanen data klien, sesi, dokumentasi, dan draf terkait dari KV? Tindakan ini tidak dapat dibatalkan."))return;try{await action("delete");detail.replaceChildren();await loadSubmittedClients();}catch(e){if(status)status.textContent=e.message;}};
+          if(remove)remove.onclick=async()=>{if(!window.confirm("Hapus permanen data klien, sesi, dokumentasi, dan draf terkait dari KV? Tindakan ini tidak dapat dibatalkan."))return;try{await action("delete");window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:client.clientId}}));detail.replaceChildren();await loadSubmittedClients();}catch(e){if(status)status.textContent=e.message;}};
         }
         const targetSession=activeSession;
         const completed=Array.isArray(client.completedSessions)&&client.completedSessions.includes(targetSession);
