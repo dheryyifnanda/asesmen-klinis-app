@@ -344,6 +344,23 @@ async function syncClientSessionFromServer() {
     if (data && data.ok && data.record) {
       state.clientAccessReady = true;
       applyServerRecordToState(data.record);
+      if (window.ClinicalHubBootstrap && typeof window.ClinicalHubBootstrap.activateClient === "function") {
+        window.ClinicalHubBootstrap.activateClient({
+          clientId: state.clientId, shareToken: state.clientShareToken,
+          deviceId: state.clientDeviceId, clientName: state.meta.clientName,
+          sessionKey: state.meta.activeSessionKey,
+          onRecover: function (submission) {
+            if (!submission || typeof submission !== "object") return;
+            if (submission.meta && submission.meta.clientName) state.meta.clientName = submission.meta.clientName;
+            buildQuestionQueue();
+            state.answers = submission.answers && typeof submission.answers === "object" ? submission.answers : {};
+            state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
+              ? submission.bullyingContextAnswers : ["", "", "", ""];
+            state.currentIndex = 0;
+            renderCurrentQuestion();
+          }
+        });
+      }
       renderSessionCards();
       if (state.clinicianUnlocked) {
         renderClinicianReport();
@@ -979,6 +996,15 @@ function scheduleClientDraftSave() {
   if (!state.clientAccessReady || !state.clientShareToken || !state.meta.clientName) return;
   if (clientDraftSaveTimer) window.clearTimeout(clientDraftSaveTimer);
   var snapshot = JSON.parse(JSON.stringify(currentClientSubmission()));
+  if (window.ClinicalHubBootstrap && typeof window.ClinicalHubBootstrap.queueClientSubmission === "function") {
+    window.ClinicalHubBootstrap.queueClientSubmission({
+      clientId: state.clientId, clientName: state.meta.clientName,
+      sessionKey: state.meta.activeSessionKey, shareToken: state.clientShareToken,
+      deviceId: state.clientDeviceId, submission: snapshot,
+      timingByInstrument: state.timingByInstrument || {}
+    });
+    return;
+  }
   clientDraftSaveTimer = window.setTimeout(function () {
     clientDraftSaveTimer = null;
     clientDraftSaveChain = clientDraftSaveChain.then(function () {
