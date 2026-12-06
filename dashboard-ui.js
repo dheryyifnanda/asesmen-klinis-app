@@ -19,6 +19,7 @@
     const reportHeader = document.getElementById("report-client-title")?.closest(".glass-panel");
     const alerts = document.getElementById("clinical-alerts");
     const validity = document.getElementById("response-validity-box");
+    const governancePanel = document.getElementById("clinical-governance-panel");
     const scores = document.getElementById("score-cards-grid")?.parentElement;
     const recommendations = document.getElementById("intervention-recommendations")?.closest(".glass-panel");
     if (!aiPanel || !reportHeader || !alerts || !scores || !recommendations) {
@@ -76,7 +77,7 @@
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
-      {id:"overview",label:"Ringkasan",icon:"▦",nodes:[aiPanel,reportHeader,alerts,validity,scores,recommendations]},
+      {id:"overview",label:"Ringkasan",icon:"▦",nodes:[aiPanel,reportHeader,alerts,validity,governancePanel,scores,recommendations]},
       {id:"clients",label:"Klien & Sesi",icon:"♙",nodes:[sessionTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:"▤",nodes:[]},
       {id:"adult-record",label:"Rekam Klinis",icon:"＋",nodes:[adultRecord]}
