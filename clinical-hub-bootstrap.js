@@ -1,5 +1,6 @@
 // clinical-hub-bootstrap.js
 // Clinical autosave orchestration, encrypted offline retry queue, and selective packet printing.
+// Build revision: 2026-12-06-whodas-clinical-packet
 (function (global) {
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
