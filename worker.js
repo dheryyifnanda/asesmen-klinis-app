@@ -2064,7 +2064,7 @@ async function handleAiClinicalAssistant(request, env) {
     const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502;
     return jsonResponse({ok:false,message:"Gemini tidak menghasilkan enam bagian JSON yang valid. Analisis tidak disimpan; silakan coba Analisis Ulang."},status);
   }
-  catch(primaryError){ console.error("Clinical AI draft failed",String(primaryError&&primaryError.code||"AI_ERROR")); const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502; return jsonResponse({ok:false,message:primaryError.message||"Layanan AI belum tersedia. Periksa binding Workers AI dan konfigurasi provider."},status); }
+
   if (!output.trim()) return jsonResponse({ ok: false, message: "Model AI tidak mengembalikan draf yang dapat dibaca." }, 502);
   const draft = {
     id: crypto.randomUUID(),
