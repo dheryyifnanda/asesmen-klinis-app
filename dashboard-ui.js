@@ -10,7 +10,7 @@
     const documentation = document.getElementById("clinician-documentation");
     const summary = document.getElementById("dashboard-summary-view");
     const adultRecord = document.getElementById("adult-record-panel");
-    const affirmativeBox = document.getElementById("clinician-lgbtq-summary-box");
+    const affirmativeTools = document.getElementById("clinician-lgbtq-tools");
     if (!sessionTools || !documentation || !summary || !adultRecord) {
       console.error("Dashboard layout: required sections are missing.");
       return;
@@ -84,7 +84,7 @@
     const sections = [
       {id:"overview",label:"Ringkasan",icon:"▦",nodes:[aiPanel,reportHeader,alerts,validity,governancePanel,scores,recommendations]},
       {id:"psych-tests",label:"Alat Test Psikologi",icon:"♙",nodes:[sessionTools]},
-      {id:"affirmative",label:"LGBTQ+ dan HIV Awareness",icon:"♡",nodes:[affirmativeBox]},
+      {id:"affirmative",label:"LGBTQ+ dan HIV Awareness",icon:"♡",nodes:[affirmativeTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:"▤",nodes:[]},
       {id:"adult-record",label:"Rekam Klinis",icon:"＋",nodes:[adultRecord]}
     ];
