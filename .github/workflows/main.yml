@@ -73,6 +73,11 @@ jobs:
           if (!html.includes("/assets/wallpaper-login.jpg") || !app.includes("updateWallpaperBackground")) {
             throw new Error("Login wallpaper reference or activation logic is missing.");
           }
+          if (!worker.includes('"X-Frame-Options": "DENY"') ||
+              !worker.includes('"Permissions-Policy": "camera=(self), microphone=(self), geolocation=()') ||
+              !worker.includes('headers.set("Cross-Origin-Resource-Policy", "same-origin")')) {
+            throw new Error("API and static asset security headers must protect framing and camera/microphone access.");
+          }
 
           const counselorHeaderIds = [
             "counselor-top-actions",
