@@ -9,7 +9,7 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 - `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk instrumen Sesi 1–3 serta check-in eksploratif Sesi 4.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Pembagian 3 Sesi Kuesioner
+## Pembagian 4 Sesi Kuesioner
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
