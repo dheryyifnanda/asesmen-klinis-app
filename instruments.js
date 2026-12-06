@@ -596,4 +596,20 @@ const INSTRUMENTS = {
       };
     }
   }
+}
+
+// Modul eksploratif opsional — terpisah dari INSTRUMENTS dan tidak dihitung sebagai tes psikometrik.
+// Tidak memiliki norma, cut-off, atau klaim validitas psikometrik.
+const OPTIONAL_CLINICAL_MODULES = {
+  "LGBTQ-AFFIRMATIVE-HIV-STI": {
+    id: "LGBTQ-AFFIRMATIVE-HIV-STI",
+    title: "Konseling Afirmatif LGBTQ+ & Dukungan Psikososial HIV/IMS",
+    type: "structured-clinical-interview",
+    optional: true,
+    requiresSeparateConsent: true,
+    scoreType: "descriptive-item-sums-only",
+    diagnosticUse: false,
+    notes: "Eksplorasi perkembangan identitas/relasi dan stres minoritas secara terpisah. Bukan instrumen diagnosis atau skala tervalidasi."
+  }
 };
+;
