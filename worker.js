@@ -995,6 +995,28 @@ async function handleSaveClientProgress(request, env, ctx) {
         return jsonResponse({ ok: false, message: "Pilihan pembahasan saat sesi tidak valid." }, 400);
       }
       clean.discussLater = Array.isArray(incoming.discussLater) ? [...new Set(incoming.discussLater)] : [];
+      // Likert answers are optional item-level descriptive responses, never diagnostic scores.
+      const scoreArrays = {
+        identityStigmaScores: 4,
+        healthStigmaScores: 3
+      };
+      for (const [field, count] of Object.entries(scoreArrays)) {
+        const values = incoming[field] === undefined ? Array(count).fill(null) : incoming[field];
+        if (!Array.isArray(values) || values.length !== count ||
+            values.some(value => value !== null && (!Number.isInteger(value) || value < 0 || value > 3))) {
+          return jsonResponse({ ok: false, message: "Skor item konseling afirmatif tidak valid." }, 400);
+        }
+        clean[field] = values.slice();
+      }
+      const discussArrays = { identityStigmaDiscussLater: 4, healthStigmaDiscussLater: 3 };
+      for (const [field, count] of Object.entries(discussArrays)) {
+        const values = incoming[field] === undefined ? [] : incoming[field];
+        if (!Array.isArray(values) || values.length > count ||
+            values.some(value => !Number.isInteger(value) || value < 0 || value >= count)) {
+          return jsonResponse({ ok: false, message: "Pilihan lewati/bahas saat sesi tidak valid." }, 400);
+        }
+        clean[field] = [...new Set(values)];
+      }
       // Clinician-authored notes can only be changed through counselor authentication.
       const storedNotes = record.lgbtqAffirmative && record.lgbtqAffirmative.clinicianAffirmativeNotes;
       const priorNotes = typeof storedNotes === "string" ? storedNotes.slice(0, 3000) : "";
