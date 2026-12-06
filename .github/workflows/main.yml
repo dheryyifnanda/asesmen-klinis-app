@@ -181,12 +181,25 @@ jobs:
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !dashboardUi.includes('id:"affirmative",label:"LGBTQ+ dan HIV Awareness"') ||
+              !(/id:"affirmative",label:"LGBTQ+ dan HIV (?:Awareness|Aids)"/.test(dashboardUi)) ||
               !dashboardUi.includes("nodes:[affirmativeTools]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
+          }
+          const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
+              !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
+              !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
+              !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
+              !dashboardUi.includes('id:"adult-record",label:"Rekam Klinis"') ||
+              !dashboardUi.includes("dashboard-nav-label-popup") ||
+              !dashboardUi.includes("rgba(255,255,255,.72)") ||
+              !dashboardUi.includes("#6495ED") ||
+              !dashboardUi.includes("#8B5CF6") ||
+              !dashboardUi.includes("#8f14b8")) {
+            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
