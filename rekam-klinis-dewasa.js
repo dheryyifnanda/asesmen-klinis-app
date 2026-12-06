@@ -192,6 +192,25 @@
     window.openAdultClinicalRecord = load;
     fields.forEach(f=>{ const node=$("record-"+f[0]); node?.addEventListener("input",()=>{ counselorReviewed=false; }); });
     $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");});
+    $("btn-generate-adult-record-ai")?.addEventListener("click", async () => {
+      const button = $("btn-generate-adult-record-ai");
+      if (!state.counselorToken || !state.clientId) {
+        status("Login konselor dan pilih klien yang sudah menyelesaikan sesi terlebih dahulu.", true);
+        return;
+      }
+      button.disabled = true;
+      const previousText = button.textContent;
+      button.textContent = "Menyusun draf AI...";
+      try {
+        const record = await generateAutomaticDraft();
+        if (record) counselorReviewed = record.aiDraftStatus === "reviewed";
+      } catch (error) {
+        status(error && error.message || "Draf AI belum dapat dibuat. Periksa koneksi dan konfigurasi AI.", true);
+      } finally {
+        button.disabled = false;
+        button.textContent = previousText;
+      }
+    });
     $("btn-save-adult-record")?.addEventListener("click",save);
     $("btn-generate-adult-record")?.addEventListener("click",printable);
     document.addEventListener("click",e=>{if(e.target&&e.target.id==="btn-new-client-id")setTimeout(()=>{if(!$("adult-record-panel").classList.contains("hidden"))load();},300);});
