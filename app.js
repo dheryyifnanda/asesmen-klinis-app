@@ -1720,7 +1720,7 @@ function setClinicalDocumentationStatus(message, isError) {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
-  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : ""; });
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) { if (node.type === "checkbox") node.checked = false; else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent"].includes(field) ? "belum" : ""; } });
   state.clinicalDocumentation = {};
   try {
     var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
