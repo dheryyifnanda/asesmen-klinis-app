@@ -2449,8 +2449,6 @@ function initApp() {
   });
 
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
-  el("btn-generate-ai-draft").addEventListener("click", function () { requestAiClinicalDraft(false); });
-  el("btn-refresh-ai-draft").addEventListener("click", function () { requestAiClinicalDraft(true); });
 
   el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
