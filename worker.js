@@ -919,6 +919,10 @@ async function handleSaveClinicalDocumentation(request, env) {
   const childAssent = ["belum", "setuju", "menolak", "belum-mampu-menilai", "tidak-berlaku"].includes(input.childAssent) ? input.childAssent : "belum";
   const clientAge = input.clientAge === "" || input.clientAge == null ? null : Number(input.clientAge);
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
+  const aiConsentNotes = input.aiConsentNotes == null ? "" : String(input.aiConsentNotes).trim();
+  if (aiProcessingConsent === "setuju" && (consentStatus !== "setuju" || !aiConsentNotes)) {
+    return jsonResponse({ ok: false, message: "Sebelum mengizinkan AI eksternal, persetujuan layanan harus berstatus Setuju dan catatan tanggal/metode persetujuan AI wajib dilengkapi." }, 400);
+  }
   documentation.consentStatus = consentStatus; documentation.aiProcessingConsent = aiProcessingConsent; documentation.clientAge = clientAge;
   documentation.guardianConsent = guardianConsent; documentation.childAssent = childAssent;
   for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
@@ -1059,7 +1063,7 @@ async function handleAiClinicalAssistant(request, env) {
   const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
   let consentDocumentation = {};
   try { consentDocumentation = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
-  if (!consentDocumentation || consentDocumentation.aiProcessingConsent !== "setuju") {
+  if (!consentDocumentation || consentDocumentation.consentStatus !== "setuju" || consentDocumentation.aiProcessingConsent !== "setuju" || !String(consentDocumentation.aiConsentNotes || "").trim()) {
     await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_consent", ["aiProcessingConsent"]);
     return jsonResponse({ ok: false, message: "Pemrosesan AI eksternal belum diizinkan. Catat persetujuan khusus klien untuk pengiriman data minimum ke Google Gemini pada bagian Dokumentasi Klinis terlebih dahulu. AI bersifat opsional dan penolakan tidak menghalangi layanan." }, 409);
   }
@@ -1283,9 +1287,16 @@ async function handleGetAdultClinicalRecord(request, url, env) {
   const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
   if (!raw && sessionKey === "sesi1") {
     const legacy = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
-    if (legacy) return jsonResponse({ ok:true, record: JSON.parse(legacy) });
+    if (legacy) {
+      await appendClinicalAudit(env, clientId, actor, "view_adult_clinical_record", ["adult_clinical_record", sessionKey, "legacy"]);
+      return jsonResponse({ ok:true, record: JSON.parse(legacy) });
+    }
   }
-  if (!raw) return jsonResponse({ ok: true, record: { clientId, sessionKey, data: {}, updatedAt: null } });
+  if (!raw) {
+    await appendClinicalAudit(env, clientId, actor, "view_adult_clinical_record", ["adult_clinical_record", sessionKey]);
+    return jsonResponse({ ok: true, record: { clientId, sessionKey, data: {}, updatedAt: null } });
+  }
+  await appendClinicalAudit(env, clientId, actor, "view_adult_clinical_record", ["adult_clinical_record", sessionKey]);
   try { return jsonResponse({ ok: true, record: JSON.parse(raw) }); }
   catch (_) { return jsonResponse({ ok: false, message: "Rekam klinis tidak dapat dibaca." }, 500); }
 }
@@ -1311,6 +1322,7 @@ async function handleSaveAdultClinicalRecord(request, env) {
   if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
+  await appendClinicalAudit(env, clientId, actor, "update_adult_clinical_record", ["adult_clinical_record", sessionKey, ...Object.keys(data).slice(0, 25)]);
   return jsonResponse({ ok: true, record });
 }
 
