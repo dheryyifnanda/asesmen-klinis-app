@@ -249,6 +249,35 @@ jobs:
           }
           const nextWindow = await rateAttempt(1600000);
           if (!nextWindow.ok) throw new Error("AI rate limit must reset after the ten-minute window.");
+          if (!worker.includes("async function loginRateOperation") ||
+              !worker.includes('body.type === "login_rate_attempt"') ||
+              !worker.includes('body.type === "login_rate_reset"') ||
+              worker.includes("async function isLoginRateLimited") ||
+              worker.includes("async function recordLoginFailure") ||
+              !worker.includes("safeEqual(password, String(env.COUNSELOR_PASSWORD))")) {
+            throw new Error("Counselor login must use atomic IP-based rate limiting and constant-time credential comparison.");
+          }
+          const loginAttempt = async (now) => {
+            const request = new Request("https://client-access-lock/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type: "login_rate_attempt", now, maxAttempts: 8, windowMs: 900000 })
+            });
+            const response = await lock.fetch(request);
+            return response.json();
+          };
+          const parallelLoginAttempts = await Promise.all(Array.from({ length: 12 }, () => loginAttempt(2000000)));
+          if (parallelLoginAttempts.filter(result => result.ok).length !== 8 ||
+              parallelLoginAttempts.filter(result => result.reason === "limited").length !== 4) {
+            throw new Error("Concurrent login requests must allow at most eight attempts per fifteen-minute window.");
+          }
+          const resetResponse = await lock.fetch(new Request("https://client-access-lock/login-reset", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "login_rate_reset" })
+          }));
+          if (!(await resetResponse.json()).reset || !(await loginAttempt(2000001)).ok) {
+            throw new Error("Successful counselor login must reset the atomic login rate limit.");
+          }
           if (!worker.includes("function validateSessionSubmission") ||
               !worker.includes("if (completed)") ||
               !worker.includes("expireTelecounselingInvitations") ||
