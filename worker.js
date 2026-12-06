@@ -854,7 +854,11 @@ async function handleSaveClientProgress(request, env, ctx) {
 const CLINICAL_DOCUMENTATION_FIELDS = {
   referral: 3000, background: 5000, interview: 8000, observation: 8000,
   informants: 5000, functioning: 5000, riskAssessment: 6000, safetyPlan: 6000,
-  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000, aiConsentNotes: 3000
+  referralPlan: 5000, protectiveFactors: 4000, formulation: 6000, limitations: 4000, aiConsentNotes: 3000,
+  riskSuicidalIdeation: 5, riskIntentPlan: 5, riskProtectiveFactor: 5,
+  clinicianSafetyPlan: 6000, refSpkjSomatic: 5, refSpkjPsychoticDissoc: 5,
+  refSpkjPharmacotherapy: 5, clinicianSpkjNotes: 5000,
+  ccPredisposing: 6000, ccPrecipitating: 6000, ccMaintaining: 6000, ccProtective: 6000
 };
 
 
