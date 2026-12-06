@@ -26,15 +26,26 @@
     return out;
   }
   function getKey(clientId) {
-    if (!global.crypto || !global.crypto.subtle) return Promise.reject(new Error("Enkripsi lokal tidak tersedia."));
-    var keyName = KEY_PREFIX + clientId, stored = "";
-    try { stored = sessionStorage.getItem(keyName) || ""; } catch (_) {}
-    if (stored) return global.crypto.subtle.importKey("raw", b64ToBytes(stored), "AES-GCM", false, ["encrypt", "decrypt"]);
-    return global.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]).then(function (key) {
-      return global.crypto.subtle.exportKey("raw", key).then(function (raw) {
-        try { sessionStorage.setItem(keyName, bytesToB64(raw)); } catch (_) { throw new Error("Penyimpanan kunci sesi tidak tersedia."); }
-        return global.crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-      });
+    if (!global.crypto || !global.crypto.subtle || !global.indexedDB) return Promise.reject(new Error("Penyimpanan terenkripsi tidak tersedia."));
+    return new Promise(function (resolve, reject) {
+      var request = global.indexedDB.open("asesmen-clinical-secure", 1);
+      request.onupgradeneeded = function () {
+        if (!request.result.objectStoreNames.contains("keys")) request.result.createObjectStore("keys");
+      };
+      request.onerror = function () { reject(request.error || new Error("Gagal membuka penyimpanan kunci.")); };
+      request.onsuccess = function () {
+        var db = request.result, tx = db.transaction("keys", "readwrite"), store = tx.objectStore("keys");
+        var get = store.get(clientId);
+        get.onsuccess = function () {
+          if (get.result) { resolve(get.result); db.close(); return; }
+          global.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]).then(function (key) {
+            var put = db.transaction("keys", "readwrite").objectStore("keys").put(key, clientId);
+            put.onsuccess = function () { resolve(key); db.close(); };
+            put.onerror = function () { reject(put.error || new Error("Gagal menyimpan kunci enkripsi.")); db.close(); };
+          }).catch(function (error) { reject(error); db.close(); });
+        };
+        get.onerror = function () { reject(get.error || new Error("Gagal membaca kunci enkripsi.")); db.close(); };
+      };
     });
   }
   function storeEncrypted(clientId, payload) {
