@@ -1063,12 +1063,60 @@ function schemaHasDual(schema) {
   return schema && schema.type === "dual";
 }
 
+async function readClientGeminiConsent(env, clientId, sessionKey) {
+  const [documentationRaw, clientRaw] = await Promise.all([
+    env.ASESMEN_KV.get("clinical-documentation:" + clientId),
+    env.ASESMEN_KV.get("client:" + clientId)
+  ]);
+  let documentation = {};
+  let clientRecord = {};
+  try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
+  try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
+
+  const consentSession = sessionKey === "affirmative"
+    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
+    : sessionKey;
+  const entry = clientRecord.aiConsentsBySession &&
+    clientRecord.aiConsentsBySession[consentSession];
+
+  // A client's explicit opt-out for the active session takes precedence over
+  // older counselor-level records and never blocks the non-AI service.
+  if (entry && entry.accepted === false) {
+    return { ...documentation, consentStatus: "menolak", aiProcessingConsent: "menolak", aiConsentNotes: "" };
+  }
+
+  const counselorConsent = documentation.consentStatus === "setuju" &&
+    documentation.aiProcessingConsent === "setuju" &&
+    typeof documentation.aiConsentNotes === "string" &&
+    documentation.aiConsentNotes.trim().length > 0;
+  if (counselorConsent) return documentation;
+
+  if (!entry || typeof entry !== "object" || entry.accepted !== true) return documentation;
+  const clientName = String(clientRecord.clientName || "").trim().toLowerCase();
+  const consentName = String(entry.clientNameAtConsent || "").trim().toLowerCase();
+  const validDigitalConsent = entry.version === GEMINI_CLIENT_AI_CONSENT_VERSION &&
+    entry.provider === "google-gemini" &&
+    typeof entry.signatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.signatureHash) &&
+    Number.isFinite(Date.parse(entry.acceptedAt || "")) &&
+    clientName.length > 0 && clientName === consentName;
+  if (!validDigitalConsent) return documentation;
+
+  return {
+    ...documentation,
+    consentStatus: "setuju",
+    aiProcessingConsent: "setuju",
+    aiConsentNotes: "Persetujuan khusus Google Gemini diberikan secara digital oleh klien untuk " +
+      consentSession.toUpperCase() + " pada " + entry.acceptedAt + " (" + entry.version + ").",
+    aiConsentSource: "client_digital_consent",
+    aiConsentAcceptedAt: entry.acceptedAt
+  };
+}
+
 async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
   try {
-    const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
-    let consent = {};
-    try { consent = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
-    const geminiAllowed = consent.consentStatus === "setuju" && consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
+    const consent = await readClientGeminiConsent(env, clientId, sessionKey);
+    const geminiAllowed = consent.consentStatus === "setuju" &&
+      consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
     if (!geminiAllowed) {
       await appendClinicalAudit(env, clientId, { user: "system-ai" }, "ai_processing_blocked_without_gemini_consent", ["aiProcessingConsent", sessionKey]);
       return;
@@ -1159,15 +1207,61 @@ async function handleSaveClientProgress(request, env, ctx) {
         (consent.clientNameAtConsent != null && (typeof consent.clientNameAtConsent !== "string" || consent.clientNameAtConsent.length > 160))) {
       return jsonResponse({ ok: false, message: "Catatan informed consent tidak valid." }, 400);
     }
-    record.consentLog = { accepted: true, version: consent.version,
-      clientNameAtConsent: String(consent.clientNameAtConsent || clientName || "").slice(0,160),
-      acceptedAt: new Date().toISOString(), sessionKey };
+    const aiConsentSelected = consent.aiProcessingConsent === true;
+    if (consent.aiProcessingConsent !== undefined && typeof consent.aiProcessingConsent !== "boolean") {
+      return jsonResponse({ ok: false, message: "Pilihan persetujuan Google Gemini tidak valid." }, 400);
+    }
+    let aiConsentSignatureHash = "";
+    if (aiConsentSelected) {
+      const signature = consent.signatureDataUrl;
+      const consentName = String(consent.clientNameAtConsent || clientName || record.clientName || "").trim().toLowerCase();
+      const storedName = String(record.clientName || clientName || "").trim().toLowerCase();
+      if (consent.aiConsentVersion !== GEMINI_CLIENT_AI_CONSENT_VERSION ||
+          consent.aiConsentProvider !== "google-gemini" ||
+          typeof signature !== "string" ||
+          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signature) ||
+          signature.length > 180000 ||
+          !storedName || consentName !== storedName) {
+        return jsonResponse({ ok: false, message: "Persetujuan khusus Google Gemini memerlukan pilihan eksplisit, tanda tangan, dan identitas sesi yang valid." }, 400);
+      }
+      aiConsentSignatureHash = await sha256Hex(signature);
+    }
+    const consentAcceptedAt = new Date().toISOString();
+    const clientNameAtConsent = String(consent.clientNameAtConsent || clientName || "").slice(0,160);
+    record.consentLog = {
+      accepted: true, version: consent.version,
+      clientNameAtConsent, acceptedAt: consentAcceptedAt, sessionKey,
+      aiProcessingConsent: aiConsentSelected,
+      aiConsentVersion: aiConsentSelected ? GEMINI_CLIENT_AI_CONSENT_VERSION : null,
+      aiConsentProvider: aiConsentSelected ? "google-gemini" : null,
+      aiConsentAcceptedAt: aiConsentSelected ? consentAcceptedAt : null,
+      aiConsentSignatureHash: aiConsentSelected ? aiConsentSignatureHash : null
+    };
+    if (!record.aiConsentsBySession || typeof record.aiConsentsBySession !== "object" || Array.isArray(record.aiConsentsBySession)) {
+      record.aiConsentsBySession = {};
+    }
+    record.aiConsentsBySession[sessionKey] = {
+      accepted: aiConsentSelected,
+      version: aiConsentSelected ? GEMINI_CLIENT_AI_CONSENT_VERSION : null,
+      provider: aiConsentSelected ? "google-gemini" : null,
+      acceptedAt: aiConsentSelected ? consentAcceptedAt : null,
+      signatureHash: aiConsentSelected ? aiConsentSignatureHash : null,
+      clientNameAtConsent
+    };
     const consentKey = "consent-audit:" + clientId;
     let consentHistory = [];
     try { consentHistory = JSON.parse(await env.ASESMEN_KV.get(consentKey) || "[]"); } catch (_) {}
     if (!Array.isArray(consentHistory)) consentHistory = [];
-    consentHistory.unshift({ acceptedAt: record.consentLog.acceptedAt, version: record.consentLog.version, sessionKey });
+    consentHistory.unshift({
+      acceptedAt: consentAcceptedAt, version: record.consentLog.version, sessionKey,
+      aiProcessingConsent: aiConsentSelected,
+      aiConsentVersion: record.consentLog.aiConsentVersion,
+      aiConsentProvider: record.consentLog.aiConsentProvider
+    });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
+    await appendClinicalAudit(env, clientId, { user: "klien" },
+      aiConsentSelected ? "client_gemini_ai_consent_accepted" : "client_gemini_ai_consent_not_granted",
+      ["aiProcessingConsent"]);
   }
   // Affirmative counseling data is optional and accepted only with its own explicit consent.
   // Store a strict allow-list; never write sensitive free text to audit logs.
@@ -1562,6 +1656,7 @@ async function handleAllowSession(request, env) {
 
 
 const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash";
+const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 
 async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
   const apiKey = env.GEMINI_API_KEY;
@@ -1798,9 +1893,7 @@ async function handleAiClinicalAssistant(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
-  const consentRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
-  let consentDocumentation = {};
-  try { consentDocumentation = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
+  const consentDocumentation = await readClientGeminiConsent(env, clientId, requestedSessionKey);
   const geminiAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
     consentDocumentation.aiProcessingConsent === "setuju" && String(consentDocumentation.aiConsentNotes || "").trim();
   if (!geminiAiAllowed) {
