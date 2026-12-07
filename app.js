@@ -2310,6 +2310,32 @@ function initApp() {
     });
   }
 
+  async function republishQuestionnaireLinks(preferredModule) {
+    var statusId = preferredModule === "affirmative" ? "lgbtq-link-status" : "research-link-status";
+    var status = el(statusId);
+    try {
+      if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
+      await reissueClientShareToken();
+      var base = getClientShareUrl();
+      var affirmativeUrl = new URL(base); affirmativeUrl.searchParams.set("module", "affirmative");
+      var researchUrl = new URL(base); researchUrl.searchParams.set("module", "research");
+      var affirmativeValue = affirmativeUrl.toString(), researchValue = researchUrl.toString();
+      if (el("lgbtq-client-link-input")) el("lgbtq-client-link-input").value = affirmativeValue;
+      if (el("research-client-link-input")) el("research-client-link-input").value = researchValue;
+      renderQuestionnaireQr("lgbtq-client-qr", affirmativeValue);
+      renderQuestionnaireQr("research-client-qr", researchValue);
+      var selected = preferredModule === "affirmative" ? affirmativeValue : researchValue;
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(selected);
+      if (status) status.textContent = "Link baru berhasil diterbitkan. QR Code kedua kuisioner telah diperbarui; link lama tidak berlaku.";
+      var otherStatus = el(preferredModule === "affirmative" ? "research-link-status" : "lgbtq-link-status");
+      if (otherStatus) otherStatus.textContent = "Link diperbarui mengikuti penerbitan ulang token klien.";
+    } catch (error) {
+      if (status) status.textContent = error.message || "Gagal menerbitkan ulang link.";
+    }
+  }
+  if (el("btn-reissue-lgbtq-client-link")) el("btn-reissue-lgbtq-client-link").addEventListener("click", function() { republishQuestionnaireLinks("affirmative"); });
+  if (el("btn-reissue-research-client-link")) el("btn-reissue-research-client-link").addEventListener("click", function() { republishQuestionnaireLinks("research"); });
+
   if (el("btn-copy-client-link")) {
     el("btn-copy-client-link").addEventListener("click", async function () {
       try {
