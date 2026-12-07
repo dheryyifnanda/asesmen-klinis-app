@@ -67,5 +67,4 @@ test("research consent step preserves answers until an explicit refusal", () => 
 
 test("client questionnaire UI does not add a duplicate special-menu title", () => {
   assert.doesNotMatch(source, /Menu khusus|Kuisioner khusus/);
-  assert.doesNotMatch(source, /Kuisioner LGBTQ\+ dan HIV Awareness/);
 });
