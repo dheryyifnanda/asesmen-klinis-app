@@ -1702,7 +1702,7 @@ function renderAiClinicalDraft(draft) {
       sectionHost.appendChild(card);
     });
   }
-  el("ai-provider-label").textContent = "Model: " + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
+  el("ai-provider-label").textContent = (draft.model === "none" ? "Metode: " : "Model: ") + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
   el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";
 }
 async function requestAiClinicalDraft(loadOnly) {
