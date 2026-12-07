@@ -1,5 +1,5 @@
 name: Repository validation
-# Re-run validation and deployment after the Gemini-primary consent UI mapping update.
+# Validate the client-facing, session-scoped Gemini AI consent flow.
 
 on:
   push:
@@ -238,9 +238,12 @@ jobs:
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
               !html.includes('id="clinical-ai-consent-status"') ||
               html.includes('id="clinical-ai-cloudflare-consent-status"') ||
+              !html.includes('id="gemini-ai-consent-checkbox"') ||
+              !html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
+              !app.includes('aiProcessingConsent: geminiAiConsentSelected') ||
               app.includes("aiCloudflareConsent:")) {
             throw new Error("Gemini-only consent and server-sourced clinical data safeguards are missing.");
           }
@@ -264,6 +267,13 @@ jobs:
           }
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
+          }
+          if (!worker.includes("async function readClientGeminiConsent") ||
+              !worker.includes("aiConsentsBySession") ||
+              !worker.includes("aiConsentSignatureHash") ||
+              !worker.includes("client_gemini_ai_consent_accepted") ||
+              !worker.includes("GEMINI_CLIENT_AI_CONSENT_VERSION")) {
+            throw new Error("Client-facing Gemini consent must be versioned, signed, persisted per session, and enforced by the Worker.");
           }
           if (!worker.includes("async function callGeminiClinicalModel") ||
               !worker.includes("env.GEMINI_API_KEY") ||
