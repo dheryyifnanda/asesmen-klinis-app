@@ -95,3 +95,9 @@ Counselors may also record an explicit, verified Gemini consent in the client's 
 ### Secrets and quota
 
 Keep `GEMINI_API_KEY` in Cloudflare Worker Secrets; never put it in frontend assets or `wrangler.toml`. Gemini API usage remains subject to the Google project's model-specific request, token, and billing quotas. The application does not bypass those limits.
+
+## Pembatasan Gemini untuk fitur klinis
+
+Fitur AI klinis yang mengirim data asesmen, wawancara, formulasi, rekomendasi intervensi, atau catatan klien ke Gemini Developer API dinonaktifkan di sisi Worker. Ketentuan Gemini API melarang penggunaan layanan dalam praktik klinis atau untuk memberikan saran medis. Persetujuan klien tidak mengesampingkan pembatasan penyedia. Worker menolak endpoint AI klinis sebelum membuat prompt atau melakukan panggilan jaringan; alur kuesioner dan penyimpanan rekam klinis non-AI tetap berjalan. Jangan mengaktifkan kembali fitur tersebut kecuali Google memberikan persetujuan/ketentuan tertulis yang secara eksplisit mencakup use case ini dan implementasi telah ditinjau secara hukum serta keamanan.
+
+Gemini API dapat dipertimbangkan untuk tugas non-klinis yang terpisah tanpa data kesehatan atau identitas klien, setelah penilaian privasi dan kepatuhan. Batas kuota tidak dapat dihindari dengan berpindah model atau akun.
