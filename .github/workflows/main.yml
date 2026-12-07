@@ -249,7 +249,12 @@ jobs:
               html.includes('id="gemini-ai-consent-checkbox"') ||
               html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
-              !worker.includes("gemini_clinical_processing_disabled_by_provider_terms") ||
+              !worker.includes("async function generateAutomaticDeterministicClinicalDraft") ||
+              !worker.includes("buildDeterministicClinicalDraftFromStoredRecord") ||
+              !worker.includes("server_recomputed_from_stored_answers") ||
+              !worker.includes('if (body.action === "save-deterministic-draft")') ||
+              !worker.includes("ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey))") ||
+              app.includes("sections: draft.sections") ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
