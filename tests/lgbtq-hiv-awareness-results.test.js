@@ -51,6 +51,12 @@ test("results UI has the three requested client-facing sections", () => {
   assert.match(results, /scoreResearch/);
 });
 
+test("the LGBTQ+ questionnaire menu opens the real scored questionnaire and saves it to the client record", () => {
+  assert.match(source, /renderClientAffirmativePanelHtml/);
+  assert.match(source, /cfg\.onAffirmativeSave/);
+  assert.match(source, /scoreAffirmativeQuestionnaire/);
+});
+
 test("menu is a card selector and does not render questionnaire previews", () => {
   const menu = source.slice(source.indexOf("function menuHtml(){"), source.indexOf("function shell(){"));
   assert.match(menu, /data-open-tab="affirmative"/);
