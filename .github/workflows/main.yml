@@ -49,6 +49,9 @@ jobs:
           node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
 
+      - name: Run deterministic clinical and LGBTQ/HIV result regression tests
+        run: node --test tests/*.test.js
+
       - name: Check DOM references, API routes, and local assets
         run: |
           node --input-type=module <<'NODE'
@@ -94,6 +97,10 @@ jobs:
               !dash.includes('lgbtq-hiv-awareness-menu-container') ||
               !dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('scoreResearch') ||
+              !awarenessHub.includes('buildCounselorNote') ||
+              !awarenessHub.includes('clientId=String(cfg.clientId||"").trim()') ||
+              !dash.includes('{ clientId: state.clientId }') ||
+              !dash.includes('textContent="ID Klien: "+String(client.clientId||"—")') ||
               !awarenessHub.includes('favorable') ||
               !awarenessHub.includes('btn-affirmative-to-record') ||
               !awarenessHub.includes('btn-affirmative-delete-client') ||
