@@ -245,7 +245,7 @@ jobs:
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
-              !app.includes('aiProcessingConsent: geminiAiConsentSelected') ||
+              !app.includes('aiProcessingConsent: false') ||
               app.includes("aiCloudflareConsent:")) {
             throw new Error("Gemini-only consent and server-sourced clinical data safeguards are missing.");
           }
