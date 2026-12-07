@@ -15,9 +15,9 @@
   ];
 
   var EXPLORATORY_ONLY = {
-    "ACES": true, "DERS-16": true, "POLA-ASUH": true, "BULLYING": true,
-    "ECR-12": true, "KONDISI-TERKINI-25": true
+    "ACES": true, "POLA-ASUH": true, "BULLYING": true, "KONDISI-TERKINI-25": true
   };
+  var DIMENSIONAL_NO_CUTOFF = { "DERS-16": true, "ECR-12": true };
 
   function text(value) {
     return value === null || value === undefined || value === "" ? "Belum tersedia." : String(value);
@@ -107,7 +107,8 @@
       var instrument = instruments[id] || {};
       interpretationLines.push("- " + (instrument.shortName || id) + ": " +
         (score.level ? score.level : "Skor deskriptif tersedia") +
-        (EXPLORATORY_ONLY[id] ? ". Instrumen/komponen ini diperlakukan eksploratif; jangan gunakan label tingkat keparahan atau cutoff lokal sebagai norma klinis." :
+        (EXPLORATORY_ONLY[id] ? ". Komponen ini diperlakukan deskriptif/eksploratif; jangan gunakan cutoff lokal sebagai norma klinis." :
+          DIMENSIONAL_NO_CUTOFF[id] ? ". Gunakan profil dimensi secara deskriptif; jangan menetapkan cutoff klinis atau diagnosis tanpa manual dan validasi populasi yang sesuai." :
           ". Makna skor harus dicocokkan dengan manual, versi, bahasa, populasi normatif, dan aturan cutoff instrumen yang berlaku."));
     });
     if (!interpretationLines.length) interpretationLines.push("Interpretasi belum dapat dibuat karena belum ada skor lengkap.");
