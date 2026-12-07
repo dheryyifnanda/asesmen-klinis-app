@@ -1871,7 +1871,8 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     "Perbedaan skor adalah bahan klarifikasi, bukan bukti manipulasi atau ketidakjujuran.";
 
   const review = clinicalPacket && clinicalPacket.clinicalReview && typeof clinicalPacket.clinicalReview === "object"
-    ? clinicalPacket.clinicalReview : {};
+    ? clinicalPacket.clinicalReview
+    : record.clinicalReview && typeof record.clinicalReview === "object" ? record.clinicalReview : {};
   const note = value => typeof value === "string" && value.trim() ? value.trim() : "Belum tersedia; perlu dilengkapi konselor.";
   sections.caseConceptualization = [
     "Predisposisi: " + note(review.predisposing),
