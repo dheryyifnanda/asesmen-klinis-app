@@ -109,3 +109,10 @@ Mode yang diminta adalah **automatic**, dengan Gemini sebagai kandidat utama dan
 Saat ini Worker mengembalikan `CLINICAL_AI_PROVIDERS_NOT_APPROVED` sebelum membaca payload klinis atau membuat prompt. Tidak ada panggilan jaringan ke Gemini, OpenAI, atau Claude. Fallback tidak boleh mengirim data ke provider yang belum lolos approval gate. Jangan menganggap opsi HIPAA/ZDR sebagai bukti kepatuhan otomatis di Indonesia; verifikasi kontrak, cakupan endpoint, lokasi pemrosesan, retensi, dan hukum yang berlaku secara terpisah.
 
 Skoring instrumen tetap deterministik dan tervalidasi, tidak dialihkan ke model generatif. AI hanya dapat menyusun draf setelah persetujuan dan validasi yang diperlukan; konselor tetap melakukan review manusia.
+
+## Status Integrasi AI (7 Desember 2026)
+
+- Endpoint AI menyediakan pemeriksaan status provider dan tetap mengizinkan pemuatan serta penyuntingan draf yang sudah tersimpan.
+- Pembuatan draf AI klinis baru tetap dinonaktifkan sampai jalur inferensi Cloudflare Workers AI diimplementasikan dan diverifikasi, serta peninjauan privasi, kontrak, retensi, validasi model, dan persetujuan khusus klien selesai.
+- OpenAI, Anthropic, Gemini Developer API, Groq, OpenRouter, Mistral, Hugging Face, dan NVIDIA tidak menerima data klinis dari aplikasi selama status ini.
+- Secret API provider yang belum diintegrasikan tidak digunakan oleh Worker. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
