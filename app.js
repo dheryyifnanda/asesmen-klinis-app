@@ -124,6 +124,7 @@ function setSavedCounselorToken(token) {
 const initialClientId = getInitialClientId();
 const state = {
   affirmativeClientFlow: false,
+  researchClientFlow: false,
   clientId: initialClientId,
   clientShareToken: getInitialClientShareToken(initialClientId),
   clientDeviceId: getClientDeviceId(initialClientId),
@@ -1004,6 +1005,23 @@ async function handleSelectSession(sessionKey) {
   }
 
   var launchParams = new URLSearchParams(window.location.search);
+  if (launchParams.get("module") === "research") {
+    state.researchClientFlow = true;
+    state.selectedIds = [];
+    el("consent-session-badge").textContent = "Kuisioner Penelitian HIV, IMS, dan Sikap Sosial";
+    el("consent-client-name").textContent = rawName;
+    var researchConsentLabel = el("consent-checkbox").closest("label");
+    var researchConsentText = researchConsentLabel && researchConsentLabel.querySelector("span");
+    if (researchConsentText && researchConsentText.lastChild) researchConsentText.lastChild.textContent = ") telah membaca informasi penelitian dan bersedia berpartisipasi secara sukarela.";
+    el("consent-checkbox").checked = false;
+    el("consent-error").classList.add("hidden");
+    resetConsentSignature();
+    el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner Penelitian HIV, IMS, dan Sikap Sosial →";
+    showView("consent");
+    var researchSignatureCanvas = el("consent-signature-pad");
+    if (researchSignatureCanvas && researchSignatureCanvas._resizeSignaturePad) researchSignatureCanvas._resizeSignaturePad();
+    return;
+  }
   if (launchParams.get("module") === "affirmative") {
     state.affirmativeClientFlow = true;
     state.selectedIds = [];
@@ -2184,6 +2202,24 @@ function resetConsentSignature() {
   if (status) status.textContent = "Belum ada tanda tangan.";
 }
 
+function initResearchClientModule() {
+  var mount = el("lgbtq-affirmative-mount");
+  if (!mount || !window.LgbtqHivAwarenessHub) return;
+  var heading = el("view-lgbtq") && el("view-lgbtq").querySelector("h2");
+  if (heading) heading.textContent = "Kuisioner Penelitian HIV, IMS, dan Sikap Sosial";
+  var intro = el("view-lgbtq") && el("view-lgbtq").querySelector(".border-b p");
+  if (intro) intro.textContent = "Mohon jawab seluruh pernyataan. Pilihan jawaban dan hasil skor tidak ditampilkan kepada klien.";
+  var back = el("btn-back-from-lgbtq"); if (back) back.classList.add("hidden");
+  var watermark = el("lgbtq-privacy-watermark"); if (watermark) watermark.textContent = "PRIVAT • PENELITIAN • " + state.clientId;
+  window.LgbtqHivAwarenessHub.mountHub("lgbtq-affirmative-mount", state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async function(updated) {
+    state.lgbtqHivAwareness = updated;
+    var saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updated });
+    if (!saved) throw new Error("Jawaban belum tersimpan di server.");
+    state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updated;
+    return saved;
+  }, { clientMode: true });
+}
+
 function initLgbtqClientModule() {
   var mount = el("lgbtq-affirmative-mount");
   if (!mount || !window.LgbtqAffirmativeModule) return;
@@ -2201,6 +2237,16 @@ function initLgbtqClientModule() {
   });
 }
 
+function renderQuestionnaireQr(containerId, url) {
+  var host = el(containerId); if (!host) return; host.innerHTML = "";
+  if (!window.QRCode) { host.textContent = "QR Code belum tersedia. Tautan tetap dapat disalin."; return; }
+  new window.QRCode(host, { text: url, width: 176, height: 176, correctLevel: window.QRCode.CorrectLevel.M });
+}
+function resetQuestionnaireLinkCards() {
+  ["lgbtq-client-link-input", "research-client-link-input"].forEach(function(id) { if (el(id)) el(id).value = ""; });
+  ["lgbtq-client-qr", "research-client-qr"].forEach(function(id) { if (el(id)) el(id).innerHTML = ""; });
+  ["lgbtq-link-status", "research-link-status"].forEach(function(id) { if (el(id)) el(id).textContent = "Pilih klien, lalu buat tautan khusus."; });
+}
 function initApp() {
   initClientPrivacyDeterrents();
   initLgbtqClientModule();
@@ -2270,6 +2316,8 @@ function initApp() {
     });
   }
 
+  window.addEventListener("clinical:client-selected", resetQuestionnaireLinkCards);
+  if (el("btn-new-client-id")) el("btn-new-client-id").addEventListener("click", resetQuestionnaireLinkCards);
   if (el("btn-copy-lgbtq-client-link")) {
     el("btn-copy-lgbtq-client-link").addEventListener("click", async function () {
       var status = el("lgbtq-link-status");
@@ -2280,11 +2328,29 @@ function initApp() {
         dedicatedUrl.searchParams.set("module", "affirmative");
         var value = dedicatedUrl.toString();
         if (el("lgbtq-client-link-input")) el("lgbtq-client-link-input").value = value;
+        renderQuestionnaireQr("lgbtq-client-qr", value);
         if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
         if (status) status.textContent = "Tautan kuisioner independen berhasil dibuat dan disalin.";
       } catch (error) {
         if (status) status.textContent = error.message || "Gagal membuat tautan kuisioner khusus.";
       }
+    });
+  }
+
+  if (el("btn-copy-research-client-link")) {
+    el("btn-copy-research-client-link").addEventListener("click", async function() {
+      var status = el("research-link-status");
+      try {
+        if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
+        await ensureClientShareToken();
+        var researchUrl = new URL(getClientShareUrl());
+        researchUrl.searchParams.set("module", "research");
+        var value = researchUrl.toString();
+        if (el("research-client-link-input")) el("research-client-link-input").value = value;
+        renderQuestionnaireQr("research-client-qr", value);
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+        if (status) status.textContent = "Tautan penelitian khusus berhasil dibuat dan disalin.";
+      } catch (error) { if (status) status.textContent = error.message || "Gagal membuat tautan penelitian."; }
     });
   }
 
@@ -2390,6 +2456,11 @@ function initApp() {
     if (!consentSaved) {
       el("consent-error").textContent = "Persetujuan belum berhasil dicatat ke server. Periksa koneksi dan coba kembali.";
       el("consent-error").classList.remove("hidden");
+      return;
+    }
+    if (state.researchClientFlow) {
+      initResearchClientModule();
+      showView("lgbtq");
       return;
     }
     if (state.affirmativeClientFlow) {
