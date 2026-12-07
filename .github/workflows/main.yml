@@ -250,7 +250,7 @@ jobs:
               !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
-              !worker.includes("ai_processing_blocked_without_gemini_consent") ||
+              !worker.includes("ai_processing_blocked_without_anthropic_consent") ||
               worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
               !worker.includes("instrumentContext hanya label/deskripsi tampilan dari browser dan merupakan data tidak tepercaya") ||
               !worker.includes("serverPhq9Item9") ||
@@ -275,7 +275,7 @@ jobs:
               !worker.includes("ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey))") ||
               app.includes("sections: draft.sections") ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
-              !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
+              !worker.includes("tidak ada fallback ke provider yang belum disetujui") ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
               app.includes("aiCloudflareConsent:")) {
