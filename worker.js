@@ -1858,7 +1858,6 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     : "Belum ada skor yang dapat diinterpretasikan.";
   sections.normAndCutoffInterpretation += "\\nInterpretasi harus dicocokkan dengan manual, versi, adaptasi bahasa, populasi normatif, dan batas penggunaan instrumen. Skor skrining bukan diagnosis; modul tidak menciptakan norma atau cutoff baru.";
 
-  const currentAnswers = requestedSubmission.answers || {};
   const validityNotes = [
     "Pemeriksaan kelengkapan dilakukan ulang di server menggunakan skema sesi aplikasi.",
     "Data waktu pengisian per sesi belum tersimpan secara terpisah dan tidak digunakan untuk menyimpulkan validitas.",
