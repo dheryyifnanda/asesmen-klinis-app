@@ -1818,6 +1818,119 @@ function calculateServerClinicalScores(sessionKey, answers) {
   return out;
 }
 
+function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSessionKey, record, clinicalPacket) {
+  const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
+  const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+  const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+  const scoresBySession = {};
+  const scoreLines = [];
+  const interpretationLines = [];
+  const dataWarnings = [];
+
+  for (const sessionKey of allowedSessions) {
+    if (!completed.includes(sessionKey)) continue;
+    const submission = submissions[sessionKey];
+    const validation = validateSessionSubmission(sessionKey, submission, true);
+    if (!validation.ok) {
+      dataWarnings.push(sessionKey.toUpperCase() + ": jawaban tersimpan tidak lolos validasi ulang (" + validation.message + ").");
+      continue;
+    }
+    const scores = calculateServerClinicalScores(sessionKey, submission.answers);
+    scoresBySession[sessionKey] = scores;
+    scoreLines.push(sessionKey.toUpperCase() + " — " + Object.keys(scores).length + " hasil skoring server tersedia.");
+    for (const [instrumentId, score] of Object.entries(scores)) {
+      interpretationLines.push("- " + instrumentId + ": " + score.display + ". " + score.level + ". " + score.interpretationNote);
+    }
+    if (!Object.keys(scores).length) {
+      scoreLines.push("- Tidak ada hasil skoring yang tersedia untuk instrumen pada sesi ini.");
+    }
+  }
+
+  const requestedSubmission = submissions[requestedSessionKey];
+  const requestedValidation = validateSessionSubmission(requestedSessionKey, requestedSubmission, true);
+  if (!completed.includes(requestedSessionKey) || !requestedValidation.ok) {
+    return { ok: false, message: "Sesi yang diminta belum lengkap atau tidak lolos validasi ulang." };
+  }
+
+  const sections = {};
+  sections.scoringResult = scoreLines.length
+    ? scoreLines.join("\\n") + "\\n" + Object.entries(scoresBySession).map(([key, scores]) =>
+        key.toUpperCase() + "\\n" + Object.entries(scores).map(([id, score]) => "- " + id + ": " + score.display + " — " + score.level).join("\\n")
+      ).join("\\n")
+    : "Belum ada hasil skoring yang dapat dihitung dari sesi tersimpan.";
+  if (dataWarnings.length) sections.scoringResult += "\\nCatatan validasi: " + dataWarnings.join(" ");
+  sections.normAndCutoffInterpretation = interpretationLines.length
+    ? interpretationLines.join("\\n")
+    : "Belum ada skor yang dapat diinterpretasikan.";
+  sections.normAndCutoffInterpretation += "\\nInterpretasi harus dicocokkan dengan manual, versi, adaptasi bahasa, populasi normatif, dan batas penggunaan instrumen. Skor skrining bukan diagnosis; modul tidak menciptakan norma atau cutoff baru.";
+
+  const currentAnswers = requestedSubmission.answers || {};
+  const validityNotes = [
+    "Pemeriksaan kelengkapan dilakukan ulang di server menggunakan skema sesi aplikasi.",
+    "Data waktu pengisian per sesi belum tersimpan secara terpisah dan tidak digunakan untuk menyimpulkan validitas.",
+    "Tidak ada status valid/tidak valid yang ditetapkan otomatis. Pola respons perlu ditinjau bersama wawancara, observasi, dan konteks."
+  ];
+  sections.protocolValidityEvaluation = validityNotes.join("\\n");
+
+  sections.crossValidationTriangulation =
+    "Triangulasi lintas-instrumen belum dapat disimpulkan secara otomatis oleh aturan server saat ini. " +
+    "Bandingkan hasil dengan wawancara, observasi, riwayat, fungsi sehari-hari, konteks budaya, serta sumber informasi lain. " +
+    "Perbedaan skor adalah bahan klarifikasi, bukan bukti manipulasi atau ketidakjujuran.";
+
+  const review = clinicalPacket && clinicalPacket.clinicalReview && typeof clinicalPacket.clinicalReview === "object"
+    ? clinicalPacket.clinicalReview : {};
+  const note = value => typeof value === "string" && value.trim() ? value.trim() : "Belum tersedia; perlu dilengkapi konselor.";
+  sections.caseConceptualization = [
+    "Predisposisi: " + note(review.predisposing),
+    "Presipitasi: " + note(review.precipitating),
+    "Pemeliharaan: " + note(review.maintaining),
+    "Protektif: " + note(review.protectiveCrossVal),
+    "Sumber: catatan klinis konselor yang tersimpan; verifikasi tanggal dan relevansi sesi."
+  ].join("\\n");
+
+  const phq = currentAnswers["PHQ-9"];
+  const phqItem9Positive = Array.isArray(phq) && phq.length === 9 && Number.isInteger(phq[8]) && phq[8] > 0;
+  const directSafetyConcern = review.suicidalIdeation === true || review.intentPlan === true;
+  const followUp = [];
+  if (phqItem9Positive || directSafetyConcern) {
+    followUp.push("PERLU TINJAUAN KESELAMATAN SEGERA OLEH KONSELOR: terdapat respons positif pada PHQ-9 butir 9 dan/atau catatan kekhawatiran keselamatan. Lakukan asesmen langsung mengenai ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Temuan ini tidak menetapkan tingkat risiko.");
+  } else {
+    followUp.push("Tidak ada pemicu keselamatan otomatis yang teridentifikasi dari field terbatas yang diperiksa. Ketiadaan pemicu bukan bukti ketiadaan risiko; lakukan penilaian keselamatan langsung sesuai konteks.");
+  }
+  followUp.push("Rencana tindak lanjut ditentukan konselor setelah wawancara, observasi, penilaian kebutuhan, preferensi klien, dan pemeriksaan sumber daya/rujukan.");
+  followUp.push("Draf ini tidak memberikan diagnosis, keputusan terapi, atau keputusan rujukan otomatis.");
+  sections.clinicalIssuesAndFollowUp = followUp.join("\\n");
+
+  const titles = {
+    scoringResult: "HASIL SKORING",
+    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+    crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
+    caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+    clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+  };
+  const keys = Object.keys(titles);
+  const content = keys.map((key, index) => (index + 1) + ". " + titles[key] + "\\n" + sections[key]).join("\\n\\n");
+  const now = new Date().toISOString();
+  return {
+    ok: true,
+    draft: {
+      clientId,
+      sessionKey: requestedSessionKey,
+      sections,
+      content,
+      provider: "Deterministic Rules (Tanpa AI)",
+      model: "none",
+      status: "draft",
+      reviewRequired: true,
+      generatedFrom: "server-stored-completed-session-submissions",
+      sourceSessions: Object.keys(scoresBySession),
+      createdAt: now,
+      updatedAt: now
+    }
+  };
+}
+
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
@@ -1905,43 +2018,29 @@ async function handleAiClinicalAssistant(request, env) {
     catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
   }
   if (body.action === "save-deterministic-draft") {
-    const allowedSections = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
-    const sections = body.sections && typeof body.sections === "object" ? body.sections : {};
-    if (allowedSections.some(key => typeof sections[key] !== "string" || sections[key].length > 20000) ||
-        Object.keys(sections).some(key => !allowedSections.includes(key))) {
-      return jsonResponse({ok:false,message:"Enam bagian draf deterministik harus lengkap dan setiap bagian maksimal 20.000 karakter."},400);
-    }
     const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
     if (!rawClient) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
     let record;
-    try { record = JSON.parse(rawClient); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
-    if (!Array.isArray(record.completedSessions) || !record.completedSessions.includes(requestedSessionKey) ||
-        !record.submissions || !record.submissions[requestedSessionKey]) {
-      return jsonResponse({ok:false,message:"Draf hanya dapat dibuat dari sesi yang sudah selesai dan tersimpan."},409);
-    }
+    try { record = JSON.parse(rawClient); }
+    catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
     const existingRaw = await env.ASESMEN_KV.get(storageKey);
     if (existingRaw) {
       try { return jsonResponse({ok:true,draft:JSON.parse(existingRaw),alreadyExists:true}); }
       catch (_) { return jsonResponse({ok:false,message:"Draf tersimpan tidak dapat dibaca."},500); }
     }
-    const sectionTitles = {
-      scoringResult:"HASIL SKORING",
-      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
-      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
-      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
-      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
-      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
-    };
-    const content = allowedSections.map((key,index) => (index+1)+". "+sectionTitles[key]+"\n"+sections[key]).join("\n\n");
-    const draft = {
-      clientId, sessionKey:requestedSessionKey, sections, content,
-      provider:"Deterministic Rules (Tanpa AI)", model:"none",
-      generatedFrom:"completed-session-submissions", status:"draft",
-      reviewRequired:true, createdAt:new Date().toISOString(),
-      updatedAt:new Date().toISOString(), updatedBy:String(actor.user||"konselor").slice(0,120)
-    };
+    let clinicalPacket = null;
+    try { clinicalPacket = JSON.parse(await env.ASESMEN_KV.get("clinical-packet:" + clientId) || "null"); }
+    catch (_) {}
+    const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId,requestedSessionKey,record,clinicalPacket);
+    if (!generated.ok) return jsonResponse({ok:false,message:generated.message},409);
+    const draft = Object.assign({},generated.draft,{
+      updatedBy:String(actor.user||"konselor").slice(0,120)
+    });
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
-    await appendClinicalAudit(env,clientId,actor,"deterministic_clinical_draft_created",allowedSections);
+    await appendClinicalAudit(env,clientId,actor,"deterministic_clinical_draft_created",[
+      "server_recomputed_from_stored_answers",
+      ...Object.keys(draft.sections)
+    ]);
     return jsonResponse({ok:true,draft,alreadyExists:false});
   }
   if (body.action === "save-section") {
