@@ -1752,6 +1752,58 @@ async function requestAiClinicalDraft(loadOnly) {
   }
 }
 
+async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
+  if (!window.ClinicalDeterministicDraft || !state.counselorToken) {
+    setAiClinicalStatus("Mesin analisis lokal atau autentikasi konselor belum tersedia.", true);
+    return null;
+  }
+  var record = state.serverRecord || {};
+  var completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+  var submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+  var draft = window.ClinicalDeterministicDraft.generate({
+    clientId: state.clientId,
+    sessionKey: sessionKey,
+    completedSessions: completed,
+    submissions: submissions,
+    sessionConfig: SESSION_CONFIG,
+    instruments: INSTRUMENTS,
+    timingBySession: (function () {
+      var all = {};
+      all[sessionKey] = record.timingByInstrument || state.timingByInstrument || {};
+      return all;
+    })(),
+    clinicalReview: window.ClinicalApaExtension
+      ? window.ClinicalApaExtension.readReviewFromUI()
+      : state.clinicalReview
+  });
+  setAiClinicalStatus("Menyusun enam bagian analisis berbasis aturan lokal (tanpa AI eksternal)...", false);
+  try {
+    var response = await fetch("/api/ai-clinical-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      body: JSON.stringify({
+        action: "save-deterministic-draft",
+        clientId: state.clientId,
+        sessionKey: sessionKey,
+        sections: draft.sections
+      })
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok || !data.ok || !data.draft) {
+      throw new Error(data.message || "Draf lokal belum berhasil disimpan.");
+    }
+    renderAiClinicalDraft(data.draft);
+    setAiClinicalStatus(data.alreadyExists
+      ? "Draf tersimpan sebelumnya berhasil dimuat; tidak ditimpa."
+      : "Enam bagian analisis berbasis aturan berhasil disimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
+    return data.draft;
+  } catch (error) {
+    renderAiClinicalDraft(draft);
+    setAiClinicalStatus((error.message || "Penyimpanan draf gagal.") + " Pratinjau lokal ditampilkan, tetapi belum tersimpan di server.", true);
+    return null;
+  }
+}
+
 async function ensureAutomaticAiDraft() {
   if (!state.counselorToken || !state.clientId) return;
   var sessionKey = state.meta.activeSessionKey || "";
@@ -1764,19 +1816,9 @@ async function ensureAutomaticAiDraft() {
   try {
     var savedDraft = await requestAiClinicalDraft(true);
     if (savedDraft) return;
-    var statusResponse = await fetch("/api/ai-clinical-assistant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
-      body: JSON.stringify({ action: "status" })
-    });
-    var statusData = await statusResponse.json().catch(function () { return {}; });
-    if (!statusResponse.ok || !statusData.available) {
-      setAiClinicalStatus(statusData.message || "AI klinis belum aktif. Draf tersimpan tetap dapat dibaca; pembuatan AI baru menunggu persetujuan provider.", true);
-      return;
-    }
-    await requestAiClinicalDraft(false);
+    await generateAndSaveDeterministicClinicalDraft(sessionKey);
   } catch (error) {
-    setAiClinicalStatus(error.message || "Status layanan AI tidak dapat diperiksa.", true);
+    setAiClinicalStatus(error.message || "Analisis lokal tidak dapat dibuat.", true);
   } finally {
     aiAutoDraftInFlightKey = "";
   }
