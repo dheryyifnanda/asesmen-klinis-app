@@ -84,13 +84,13 @@ jobs:
               !app.includes('signatureDataUrl: state.meta.consent.signatureDataUrl') ||
               !worker.includes('clientConsent.signatureDataUrl') ||
               !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
-              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261206-affirmative-v2') ||
+              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261207-required-no-client-scores') ||
               !html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
               affirmative.includes('type="checkbox"') ||
-              !html.includes('lgbtq-hiv-awareness-hub.js?v=20261206-hub-v1') ||
+              !html.includes('lgbtq-hiv-awareness-hub.js?v=20261207-required-research-links') ||
               !dash.includes('lgbtq-hiv-awareness-menu-container') ||
               !dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('scoreResearch') ||
@@ -105,7 +105,19 @@ jobs:
               !worker.includes('incoming.healthConsent === true') ||
               worker.includes('incoming.identityConsent !== false') ||
               worker.includes('incoming.healthConsent !== false') ||
-              !worker.includes('headers.set("Cache-Control", "no-store, max-age=0, must-revalidate")')) {
+              !worker.includes('headers.set("Cache-Control", "no-store, max-age=0, must-revalidate")') ||
+              !app.includes('launchParams.get("module") === "research"') ||
+              !app.includes('researchUrl.searchParams.set("module", "research")') ||
+              !app.includes('renderQuestionnaireQr("research-client-qr", value)') ||
+              !html.includes('id="research-client-link-input"') ||
+              !html.includes('id="btn-copy-research-client-link"') ||
+              !html.includes('id="research-client-qr"') ||
+              !awarenessHub.includes('clientMode=cfg.clientMode===true') ||
+              !awarenessHub.includes('Seluruh 30 pernyataan wajib dijawab') ||
+              !awarenessHub.includes('+o[1]+') ||
+              awarenessHub.includes('+o[0]+') ||
+              !affirmative.includes('required class="accent-indigo-600"') ||
+              affirmative.includes("'+o.value+' —")) {
             throw new Error("Affirmative questionnaire, explicit section consent, or static-asset cache freshness validation is incomplete.");
           }
 
