@@ -1640,6 +1640,7 @@ async function handleSaveClinicalDocumentation(request, env) {
   const aiCloudflareConsentNotes = input.aiCloudflareConsentNotes == null ? "" : String(input.aiCloudflareConsentNotes).trim();
   const aiAnthropicConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiAnthropicConsent) ? input.aiAnthropicConsent : "belum";
   const aiAnthropicConsentNotes = input.aiAnthropicConsentNotes == null ? "" : String(input.aiAnthropicConsentNotes).trim();
+  if (aiAnthropicConsentNotes.length > 3000) return jsonResponse({ ok:false, message:"Catatan persetujuan Anthropic melebihi batas 3.000 karakter." },400);
   if (aiCloudflareConsent === "setuju" && (consentStatus !== "setuju" || !aiCloudflareConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan AI Cloudflare wajib dilengkapi." }, 400);
   if (aiProcessingConsent === "setuju" && (consentStatus !== "setuju" || !aiConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan Google Gemini wajib dilengkapi." }, 400);
   if (aiAnthropicConsent === "setuju" && (consentStatus !== "setuju" || !aiAnthropicConsentNotes || !/anthropic|claude|kecerdasan buatan|ai/i.test(aiAnthropicConsentNotes))) return jsonResponse({ ok:false, message:"Persetujuan Anthropic memerlukan persetujuan layanan dan catatan yang secara eksplisit menyebut penggunaan AI Anthropic/Claude." },400);
