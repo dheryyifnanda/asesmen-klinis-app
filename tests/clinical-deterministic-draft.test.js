@@ -11,12 +11,7 @@ function extractFunction(name) {
   assert.notEqual(end, -1, "Worker function end exists: " + name);
   return workerSource.slice(start, end + 2);
 }
-const sandbox = {
-  validateSessionSubmission: (_key, submission) => ({
-    ok: Boolean(submission && submission.answers && Object.keys(submission.answers).length),
-    message: "synthetic validation failure"
-  })
-};
+const sandbox = {};
 vm.runInNewContext(
   extractFunction("calculateServerClinicalScores") + "\n" +
   extractFunction("buildDeterministicClinicalDraftFromStoredRecord"),
