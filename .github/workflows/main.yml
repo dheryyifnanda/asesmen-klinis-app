@@ -302,21 +302,17 @@ jobs:
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
-          if (!worker.includes("async function readClientGeminiConsent") ||
-              !worker.includes("aiConsentsBySession") ||
-              !worker.includes("aiConsentSignatureHash") ||
-              !worker.includes("client_gemini_ai_consent_accepted") ||
-              !worker.includes("GEMINI_CLIENT_AI_CONSENT_VERSION")) {
-            throw new Error("Client-facing Gemini consent must be versioned, signed, persisted per session, and enforced by the Worker.");
-          }
-          if (!worker.includes("async function callGeminiClinicalModel") ||
-              !worker.includes("env.GEMINI_API_KEY") ||
-              !worker.includes('const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash"') ||
-              !worker.includes('":generateContent"') ||
-              !worker.includes("Seluruh fitur generatif aplikasi menggunakan Google Gemini API saja") ||
+          if (!worker.includes("async function readClientAnthropicConsent") ||
+              !worker.includes("async function callClinicalAiModel") ||
+              !worker.includes("callAnthropicClinicalModel") ||
+              !worker.includes("anthropicProviderStatus") ||
+              !worker.includes('consent.aiAnthropicConsent === "setuju"') ||
+              !worker.includes("AI_ANTHROPIC_CLINICAL_APPROVED") ||
+              !worker.includes("AI_ANTHROPIC_MODEL_VALIDATED") ||
+              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
               worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
               worker.includes("Optional Cloudflare Workers AI inference failed")) {
-            throw new Error("Google Gemini must be the sole clinical AI provider with no automatic Cloudflare fallback.");
+            throw new Error("Anthropic provider consent, owner approval, model validation, or no-fallback safeguards are missing.");
           }
           if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
               !worker.includes('thinkingConfig: { thinkingLevel:') ||
