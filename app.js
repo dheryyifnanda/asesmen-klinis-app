@@ -1190,13 +1190,13 @@ function renderCurrentQuestion() {
       block.innerHTML = '<div class="text-xs font-bold uppercase tracking-wider text-cornflower-deep">' + roleLabel + "</div>";
 
       var grid = document.createElement("div");
-      grid.className = "flex flex-col gap-2";
+      grid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2";
 
       item.scale.forEach(function (opt) {
         var selected = currentPair[role] === opt.value;
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition cursor-pointer " + (
+        b.className = "px-3 py-2.5 rounded-xl border text-xs font-medium text-center transition cursor-pointer " + (
           selected
             ? "bg-cornflower border-cornflower text-white font-bold shadow-sm"
             : "bg-white/80 border-white/80 hover:border-cornflower text-slate-700"
