@@ -118,3 +118,48 @@ test("carries a positive PHQ-9 item 9 forward when a later session is analyzed",
   assert.equal(generated.ok, true);
   assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
 });
+
+
+test("recomputed draft reflects changed stored answers instead of stale assessment results", () => {
+  const initialRecord = makeRecord({
+    "PHQ-9": [0,0,0,0,0,0,0,0,0],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  });
+  const initial = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-SYNC", "sesi3", initialRecord, null);
+  assert.equal(initial.ok, true);
+  assert.match(initial.draft.sections.scoringResult, /PHQ-9: 0 \/ 27/);
+  assert.match(initial.draft.sections.clinicalIssuesAndFollowUp, /Tidak ada pemicu keselamatan otomatis/);
+
+  const updatedRecord = makeRecord({
+    "PHQ-9": [0,0,0,0,0,0,0,0,1],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  });
+  const updated = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-SYNC", "sesi3", updatedRecord, null);
+  assert.equal(updated.ok, true);
+  assert.match(updated.draft.sections.scoringResult, /PHQ-9: 1 \/ 27/);
+  assert.match(updated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
+  assert.notEqual(updated.draft.sections.scoringResult, initial.draft.sections.scoringResult);
+});
+
+test("latest draft aggregates all completed assessment sessions", () => {
+  const record = makeRecord({
+    "PHQ-9": [0,0,0,0,0,0,0,0,0],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  });
+  record.completedSessions.push("sesi4");
+  record.submissions.sesi4 = { answers: { "KONDISI-TERKINI-25": Array(25).fill(1) }, savedAt: "2026-12-07T11:00:00.000Z", completed: true };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-ALL-SESSIONS", "sesi4", record, null);
+  assert.equal(generated.ok, true);
+  assert.deepEqual(Array.from(generated.draft.sourceSessions).sort(), ["sesi3", "sesi4"]);
+  assert.match(generated.draft.sections.scoringResult, /SESI3/);
+  assert.match(generated.draft.sections.scoringResult, /SESI4/);
+});
