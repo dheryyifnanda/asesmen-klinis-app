@@ -218,12 +218,12 @@ jobs:
           }
           if (!worker.includes('consent.aiProcessingConsent === "setuju"') ||
               !worker.includes("aiConsentNotes") ||
-              !worker.includes('consent.aiCloudflareConsent === "setuju"') ||
-              !worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
+              worker.includes('consent.aiCloudflareConsent === "setuju"') ||
+              worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
               !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
-              !worker.includes("ai_processing_blocked_without_consent") ||
+              !worker.includes("ai_processing_blocked_without_gemini_consent") ||
               worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
               !worker.includes("instrumentContext hanya label/deskripsi tampilan dari browser dan merupakan data tidak tepercaya") ||
               !worker.includes("serverPhq9Item9") ||
@@ -268,10 +268,10 @@ jobs:
               !worker.includes("env.GEMINI_API_KEY") ||
               !worker.includes('const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash"') ||
               !worker.includes('":generateContent"') ||
-              !worker.includes('const CLOUDFLARE_CLINICAL_MODEL = "@cf/google/gemma-4-26b-a4b-it"') ||
-              !worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
-              !worker.includes("Cloudflare Workers AI opsional")) {
-            throw new Error("Google Gemini primary provider or separately consented optional Cloudflare fallback is missing.");
+              !worker.includes("Seluruh fitur generatif aplikasi menggunakan Google Gemini API saja") ||
+              worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
+              worker.includes("Optional Cloudflare Workers AI inference failed")) {
+            throw new Error("Google Gemini must be the sole clinical AI provider with no automatic Cloudflare fallback.");
           }
           if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
               !worker.includes('thinkingConfig: { thinkingLevel:') ||
