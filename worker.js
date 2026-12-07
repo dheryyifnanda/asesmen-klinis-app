@@ -1932,7 +1932,7 @@ async function handleAiClinicalAssistant(request, env) {
       caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
       clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
     };
-    const content = allowedSections.map((key,index) => (index+1)+". "+sectionTitles[key]+"\\n"+sections[key]).join("\\n\\n");
+    const content = allowedSections.map((key,index) => (index+1)+". "+sectionTitles[key]+"\n"+sections[key]).join("\n\n");
     const draft = {
       clientId, sessionKey:requestedSessionKey, sections, content,
       provider:"Deterministic Rules (Tanpa AI)", model:"none",
