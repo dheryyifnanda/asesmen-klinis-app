@@ -49,7 +49,7 @@ test("special results UI contains only client ID, scoring, and counselor note se
 });
 
 test("research consent step preserves answers until an explicit refusal", () => {
-  assert.match(source, /if\(state\.research\.consent!=="tidak"\)/);
+  assert.match(source, /if\(state\.research\.consent==="tidak"\)/);
   assert.doesNotMatch(source, /if\(state\.research\.consent!=="ya"\)\{state\.research\.answers=Array\(30\)\.fill\(null\)/);
 });
 
