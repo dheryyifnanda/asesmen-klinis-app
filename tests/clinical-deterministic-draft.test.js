@@ -13,6 +13,8 @@ function extractFunction(name) {
 }
 const sandbox = {};
 vm.runInNewContext(
+  extractFunction("schemaHasDual") + "\n" +
+  extractFunction("validateSessionSubmission") + "\n" +
   extractFunction("calculateServerClinicalScores") + "\n" +
   extractFunction("buildDeterministicClinicalDraftFromStoredRecord"),
   sandbox
