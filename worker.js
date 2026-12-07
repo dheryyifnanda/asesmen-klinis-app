@@ -1839,21 +1839,23 @@ async function handleAiClinicalAssistant(request, env) {
       openrouter: { status: "blocked_free_tier_provider_routing_not_approved_for_clinical_data" }
     }
   };
-  // Strict fail-closed posture: the provider shortlist is configured, but
-  // no clinical payload is read or transmitted until Cloudflare-specific
-  // contractual/privacy review, client consent, and model allowlisting pass.
-  await appendClinicalAudit(env, "system", actor, "clinical_multi_ai_blocked_pending_cloudflare_approval", [
-    providerPolicy.mode, providerPolicy.primary, "external_fallback_disabled"
-  ]).catch(() => {});
-  return jsonResponse({
-    ok: false,
-    code: "CLINICAL_AI_APPROVAL_REQUIRED",
-    message: "AI klinis belum aktif. Cloudflare Workers AI masih menunggu persetujuan pemrosesan data klinis, persetujuan khusus klien, dan validasi model. Gemini Developer API diblokir untuk penggunaan klinis berdasarkan ketentuan Google. Groq dan OpenRouter tetap nonaktif. Tidak ada data klien yang dikirim ke penyedia AI.",
-    routing: providerPolicy
-  }, 503);
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
+  if (body.action === "status") {
+    const cloudflareApproved = String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true";
+    const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
+    return jsonResponse({
+      ok: true,
+      available: cloudflareApproved && cloudflareBindingAvailable,
+      provider: "cloudflare-workers-ai",
+      externalFallbackEnabled: false,
+      message: cloudflareApproved && cloudflareBindingAvailable
+        ? "Cloudflare Workers AI siap, tetapi persetujuan khusus klien tetap wajib."
+        : "AI klinis masih dinonaktifkan sampai peninjauan privasi, kontrak, retensi, dan validasi model selesai. Draf tersimpan tetap dapat dibaca."
+    });
+  }
+
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
@@ -1929,6 +1931,14 @@ async function handleAiClinicalAssistant(request, env) {
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
+  }
+  if (String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") !== "true" || !env.AI || typeof env.AI.run !== "function") {
+    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_pending_provider_approval", [requestedSessionKey]).catch(() => {});
+    return jsonResponse({
+      ok: false,
+      code: "CLINICAL_AI_APPROVAL_REQUIRED",
+      message: "Pembuatan AI klinis belum diaktifkan. Draf tersimpan tetap dapat dibaca dan diedit; pemrosesan baru menunggu peninjauan privasi, kontrak, retensi, dan validasi model."
+    }, 503);
   }
   const consentDocumentation = await readClientGeminiConsent(env, clientId, requestedSessionKey);
   const geminiAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
@@ -2065,7 +2075,7 @@ async function handleAiClinicalAssistant(request, env) {
   if (body.action === "generate-adult-record") {
     return jsonResponse({ ok: false, message: "Jalur pembuatan rekam lengkap lama telah dinonaktifkan karena menerima ringkasan skor dari browser. Gunakan pembuatan draf per sesi yang berbasis jawaban tersimpan di server." }, 410);
   }
-  if (body.action !== "generate") return jsonResponse({ ok: false, message: "Aksi tidak valid." }, 400);
+  if (body.action !== "generate" && body.action !== "ensure") return jsonResponse({ ok: false, message: "Aksi tidak valid." }, 400);
   const sessionKey = String(body.sessionKey || "");
   if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
   const clientRawForAnalysis = await env.ASESMEN_KV.get("client:" + clientId);
