@@ -105,8 +105,8 @@ globalThis.fetch = async (url, init) => {
 };
 
 function parseJson(text) {
-  const cleaned = String(text).trim().replace(/^\`{3}(?:json)?\s*/i, "").replace(/\s*\`{3}$/i, "");
-  return JSON.parse(cleaned);
+  // Match production Worker behavior: model output must be raw JSON, not fenced Markdown.
+  return JSON.parse(String(text).trim());
 }
 function validate(c, result) {
   const errors = [];
