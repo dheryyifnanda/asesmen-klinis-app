@@ -3,7 +3,9 @@ name: Repository validation
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feat/deterministic-six-part-analysis
   pull_request:
     branches: [main]
   workflow_dispatch:
