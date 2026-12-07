@@ -1829,7 +1829,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan", aiCloudflareConsent: "Persetujuan opsional AI Cloudflare", aiCloudflareConsentNotes: "Catatan persetujuan AI Cloudflare opsional", aiProcessingConsent: "Persetujuan utama Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini"
+    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
@@ -2000,8 +2000,6 @@ const CLINICAL_FIELD_MAP = {
   guardianName: "clinical-guardian-name", guardianRelationship: "clinical-guardian-relationship",
   guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
   consentNotes: "clinical-consent-notes",
-  aiCloudflareConsent: "clinical-ai-cloudflare-consent-status",
-  aiCloudflareConsentNotes: "clinical-ai-cloudflare-consent-notes",
   aiProcessingConsent: "clinical-ai-consent-status",
   aiConsentNotes: "clinical-ai-consent-notes",
   riskSuicidalIdeation: "risk-suicidal-ideation", riskIntentPlan: "risk-intent-plan",
