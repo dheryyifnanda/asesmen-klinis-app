@@ -1753,30 +1753,17 @@ async function requestAiClinicalDraft(loadOnly) {
 }
 
 async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
-  if (!window.ClinicalDeterministicDraft || !state.counselorToken) {
-    setAiClinicalStatus("Mesin analisis lokal atau autentikasi konselor belum tersedia.", true);
+  if (!state.counselorToken || !state.clientId) {
+    setAiClinicalStatus("Login konselor diperlukan.", true);
     return null;
   }
-  var record = state.serverRecord || {};
-  var completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-  var submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
-  var draft = window.ClinicalDeterministicDraft.generate({
-    clientId: state.clientId,
-    sessionKey: sessionKey,
-    completedSessions: completed,
-    submissions: submissions,
-    sessionConfig: SESSION_CONFIG,
-    instruments: INSTRUMENTS,
-    timingBySession: (function () {
-      var all = {};
-      all[sessionKey] = record.timingByInstrument || state.timingByInstrument || {};
-      return all;
-    })(),
-    clinicalReview: window.ClinicalApaExtension
-      ? window.ClinicalApaExtension.readReviewFromUI()
-      : state.clinicalReview
-  });
-  setAiClinicalStatus("Menyusun enam bagian analisis berbasis aturan lokal (tanpa AI eksternal)...", false);
+  var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
+    ? state.serverRecord.completedSessions : [];
+  if (!completed.includes(sessionKey)) {
+    setAiClinicalStatus("Sesi belum selesai dan tersimpan di server.", true);
+    return null;
+  }
+  setAiClinicalStatus("Server memverifikasi jawaban tersimpan dan menyusun enam bagian analisis tanpa AI eksternal...", false);
   try {
     var response = await fetch("/api/ai-clinical-assistant", {
       method: "POST",
@@ -1784,22 +1771,20 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
       body: JSON.stringify({
         action: "save-deterministic-draft",
         clientId: state.clientId,
-        sessionKey: sessionKey,
-        sections: draft.sections
+        sessionKey: sessionKey
       })
     });
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok || !data.ok || !data.draft) {
-      throw new Error(data.message || "Draf lokal belum berhasil disimpan.");
+      throw new Error(data.message || "Server belum dapat membuat draf deterministik.");
     }
     renderAiClinicalDraft(data.draft);
     setAiClinicalStatus(data.alreadyExists
       ? "Draf tersimpan sebelumnya berhasil dimuat; tidak ditimpa."
-      : "Enam bagian analisis berbasis aturan berhasil disimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
+      : "Enam bagian analisis dihitung di Worker dari jawaban tersimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
     return data.draft;
   } catch (error) {
-    renderAiClinicalDraft(draft);
-    setAiClinicalStatus((error.message || "Penyimpanan draf gagal.") + " Pratinjau lokal ditampilkan, tetapi belum tersimpan di server.", true);
+    setAiClinicalStatus(error.message || "Analisis deterministik tidak dapat dibuat.", true);
     return null;
   }
 }

@@ -22,7 +22,6 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
-          node --check clinical-deterministic-draft.js
           node --input-type=module --check < worker.js
       - name: Run synthetic-data tests
         run: node --test tests/clinical-deterministic-draft.test.js

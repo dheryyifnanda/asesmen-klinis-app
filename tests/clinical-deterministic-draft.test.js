@@ -3,81 +3,118 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const sandbox = { window: {} };
-vm.runInNewContext(fs.readFileSync("clinical-deterministic-draft.js", "utf8"), sandbox);
-const generator = sandbox.window.ClinicalDeterministicDraft;
+const workerSource = fs.readFileSync("worker.js", "utf8");
+function extractFunction(name) {
+  const start = workerSource.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "Worker function exists: " + name);
+  const end = workerSource.indexOf("\n}\n", start);
+  assert.notEqual(end, -1, "Worker function end exists: " + name);
+  return workerSource.slice(start, end + 2);
+}
+const sandbox = {};
+vm.runInNewContext(
+  extractFunction("schemaHasDual") + "\n" +
+  extractFunction("validateSessionSubmission") + "\n" +
+  extractFunction("calculateServerClinicalScores") + "\n" +
+  extractFunction("buildDeterministicClinicalDraftFromStoredRecord"),
+  sandbox
+);
 
-const sessionConfig = {
-  sesi1: { title: "Trauma & Regulasi", instruments: ["PHQ-9", "DERS-16"] },
-  sesi2: { title: "Perkembangan & Relasi", instruments: ["ACES"] }
-};
-const instruments = {
-  "PHQ-9": {
-    shortName: "PHQ-9", items: Array(9).fill("item"),
-    score: (answers) => ({
-      total: answers.reduce((sum, value) => sum + value, 0),
-      item9: answers[8],
-      display: answers.reduce((sum, value) => sum + value, 0) + " / 27",
-      level: "Deskriptif — periksa manual instrumen"
-    })
-  },
-  "DERS-16": {
-    shortName: "DERS-16", items: Array(16).fill("item"),
-    score: (answers) => ({ total: answers.reduce((sum, value) => sum + value, 0), display: "16 / 80", level: "Deskriptif" })
-  },
-  "ACES": {
-    shortName: "ACES", items: Array(10).fill("item"),
-    score: (answers) => ({ total: answers.reduce((sum, value) => sum + value, 0), display: "2 / 10", level: "Deskriptif" })
-  }
-};
-sandbox.window.ResponseValidityModule = {
-  assessValidity: () => ({ status: "Belum cukup data", flags: [] }),
-  checkCrossInstrumentConsistency: () => []
-};
-
-test("creates all six sections without invoking an AI provider", () => {
-  const draft = generator.generate({
-    clientId: "CLI-SYNTHETIC-001",
-    sessionKey: "sesi2",
-    completedSessions: ["sesi1", "sesi2"],
-    sessionConfig,
-    instruments,
+function makeRecord(answers) {
+  return {
+    completedSessions: ["sesi3"],
     submissions: {
-      sesi1: { answers: { "PHQ-9": [0,0,0,0,0,0,0,0,0], "DERS-16": Array(16).fill(1) } },
-      sesi2: { answers: { "ACES": [1,0,0,0,0,0,0,0,0,1] } }
+      sesi3: { answers, savedAt: "2026-12-07T10:00:00.000Z", completed: true }
     }
+  };
+}
+
+test("server scoring derives PHQ-9 results from stored synthetic answers", () => {
+  const scores = sandbox.calculateServerClinicalScores("sesi3", {
+    "PHQ-9": [1,1,1,0,0,0,0,0,1]
   });
-  assert.equal(Object.keys(draft.sections).length, 6);
-  assert.equal(draft.provider, "Deterministic Rules (Tanpa AI)");
-  assert.equal(draft.model, "none");
-  assert.equal(draft.reviewRequired, true);
-  assert.match(draft.sections.scoringResult, /SESI1/);
-  assert.match(draft.sections.scoringResult, /SESI2/);
-  assert.match(draft.sections.normAndCutoffInterpretation, /eksploratif/);
-  assert.match(draft.content, /FORMULASI KASUS/);
+  assert.match(scores["PHQ-9"].display, /4 \/ 27/);
+  assert.equal(scores["PHQ-9"].source, "server_calculated");
+  assert.match(scores["PHQ-9"].interpretationNote, /bukan diagnosis/);
 });
 
-test("flags positive PHQ-9 item 9 for human safety review, not automated risk classification", () => {
-  const draft = generator.generate({
-    clientId: "CLI-SYNTHETIC-002",
-    sessionKey: "sesi1",
-    completedSessions: ["sesi1"],
-    sessionConfig,
-    instruments,
-    submissions: { sesi1: { answers: { "PHQ-9": [0,0,0,0,0,0,0,0,1] } } }
-  });
-  assert.match(draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA OLEH KONSELOR/);
-  assert.match(draft.sections.clinicalIssuesAndFollowUp, /tidak menetapkan tingkat risiko/);
+test("server draft has six sections and derives safety flag from stored PHQ-9 item 9", () => {
+  const answers = {
+    "PHQ-9": [0,0,0,0,0,0,0,0,1],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  };
+  const record = makeRecord(answers);
+  record.clinicalReview = {
+    predisposing: "Catatan sintetis predisposisi",
+    precipitating: "Catatan sintetis presipitasi",
+    maintaining: "",
+    protectiveCrossVal: "Dukungan sosial sintetis",
+    suicidalIdeation: false,
+    intentPlan: false
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-001", "sesi3", record, null
+  );
+  assert.equal(generated.ok, true);
+  assert.equal(Object.keys(generated.draft.sections).length, 6);
+  assert.equal(generated.draft.provider, "Deterministic Rules (Tanpa AI)");
+  assert.equal(generated.draft.model, "none");
+  assert.equal(generated.draft.reviewRequired, true);
+  assert.match(generated.draft.sections.scoringResult, /PHQ-9/);
+  assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
+  assert.match(generated.draft.sections.caseConceptualization, /Catatan sintetis predisposisi/);
+  assert.match(generated.draft.sections.protocolValidityEvaluation, /tidak digunakan untuk menyimpulkan validitas/);
+  assert.match(generated.draft.sections.crossValidationTriangulation, /belum dapat disimpulkan/);
 });
 
-test("does not score incomplete questionnaires", () => {
-  const draft = generator.generate({
-    clientId: "CLI-SYNTHETIC-003",
-    sessionKey: "sesi1",
-    completedSessions: ["sesi1"],
-    sessionConfig,
-    instruments,
-    submissions: { sesi1: { answers: { "PHQ-9": [0,0,0] } } }
+test("server draft refuses a session whose stored submission is incomplete", () => {
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-002",
+    "sesi3",
+    makeRecord({ "PHQ-9": [0,0,0] }),
+    null
+  );
+  assert.equal(generated.ok, false);
+  assert.match(generated.message, /belum lengkap/);
+});
+
+test("server draft keeps PHQ-9 item 9 negative when stored answer is zero", () => {
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-003",
+    "sesi3",
+    makeRecord({
+      "PHQ-9": [0,0,0,0,0,0,0,0,0],
+      "WHO-5": [3,3,3,3,3],
+      "GAD-7": [0,0,0,0,0,0,0],
+      "DASS-21": Array(21).fill(0),
+      "WHODAS-2-12": Array(12).fill(0)
+    }),
+    null
+  );
+  assert.equal(generated.ok, true);
+  assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /Tidak ada pemicu keselamatan otomatis/);
+});
+
+test("carries a positive PHQ-9 item 9 forward when a later session is analyzed", () => {
+  const record = makeRecord({
+    "PHQ-9": [0,0,0,0,0,0,0,0,1],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
   });
-  assert.match(draft.sections.scoringResult, /Belum ada skor lengkap/);
+  record.completedSessions.push("sesi4");
+  record.submissions.sesi4 = {
+    answers: { "KONDISI-TERKINI-25": Array(25).fill(0) },
+    savedAt: "2026-12-07T11:00:00.000Z",
+    completed: true
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-004", "sesi4", record, null
+  );
+  assert.equal(generated.ok, true);
+  assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
 });
