@@ -306,7 +306,7 @@ jobs:
               !worker.includes("async function callClinicalAiModel") ||
               !worker.includes("callAnthropicClinicalModel") ||
               !worker.includes("anthropicProviderStatus") ||
-              !worker.includes('consent.aiAnthropicConsent === "setuju"') ||
+              (!worker.includes('consent.aiAnthropicConsent !== "setuju"') || !worker.includes('consentDocumentation.aiAnthropicConsent === "setuju"')) ||
               !worker.includes("AI_ANTHROPIC_CLINICAL_APPROVED") ||
               !worker.includes("AI_ANTHROPIC_MODEL_VALIDATED") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
