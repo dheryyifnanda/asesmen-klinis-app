@@ -39,13 +39,25 @@ test("incomplete answers produce no domain conclusion or priority ranking", () =
   assert.doesNotMatch(note, /Area dengan persentase skor relatif paling rendah/);
 });
 
-test("special results UI contains only client ID, scoring, and counselor note sections", () => {
+test("results UI has the three requested client-facing sections", () => {
   const results = source.slice(source.indexOf("function resultsHtml(){"), source.indexOf("function reportText(){"));
-  assert.match(results, /ID Klien/);
-  assert.match(results, /Hasil Skoring/);
-  assert.match(results, /Catatan untuk Konselor/);
-  assert.doesNotMatch(results, /affirmative-ai-consent|btn-affirmative-ai-analysis|Lembar edukasi|Ringkasan eksplorasi/);
-  assert.match(source, /clientId=String\(cfg\.clientId\|\|""\)\.trim\(\)/);
+  assert.match(results, /1\. Identitas Klien/);
+  assert.match(results, /2\. Jawaban dan Skoring Klien/);
+  assert.match(results, /3\. Hasil Akhir Sementara dan Observasi Lanjutan/);
+  assert.match(results, /affirmative-counselor-conclusion/);
+  assert.match(results, /dapat diedit konselor/);
+  assert.match(results, /getAffirmativeData/);
+  assert.match(results, /scoreAffirmativeQuestionnaire/);
+  assert.match(results, /scoreResearch/);
+});
+
+test("menu is a card selector and does not render questionnaire previews", () => {
+  const menu = source.slice(source.indexOf("function menuHtml(){"), source.indexOf("function shell(){"));
+  assert.match(menu, /data-open-tab="affirmative"/);
+  assert.match(menu, /data-open-tab="research"/);
+  assert.match(menu, /data-open-tab="results"/);
+  assert.doesNotMatch(menu, /Pertanyaan 1|Sangat Tidak Setuju|contoh kuisioner|contoh kuesioner/);
+  assert.match(source, /state\.activeTab==="menu"\?menuHtml\(\)/);
 });
 
 test("research consent step preserves answers until an explicit refusal", () => {
