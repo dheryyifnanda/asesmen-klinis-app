@@ -1674,13 +1674,18 @@ async function refreshAiProviderStatus() {
     });
     var data = await response.json().catch(function () { return {}; });
     if (!response.ok || !data.ok) throw new Error(data.message || "Status AI tidak dapat diperiksa.");
-    if (data.available) {
-      setAiClinicalStatus(data.message || "Provider AI tersedia; persetujuan khusus klien tetap wajib.", false);
-    } else {
-      setAiClinicalStatus(data.message || "AI generatif klinis belum aktif. Draf otomatis saat ini menggunakan aturan deterministik.", true);
+    var statusNode = el("ai-provider-readiness");
+    if (statusNode) {
+      statusNode.textContent = data.message || "Status provider AI berhasil diperiksa.";
+      statusNode.classList.toggle("text-red-700", !data.available);
+      statusNode.classList.toggle("text-emerald-700", Boolean(data.available));
     }
   } catch (error) {
-    setAiClinicalStatus(error.message || "Status layanan AI tidak dapat diperiksa.", true);
+    var statusNode = el("ai-provider-readiness");
+    if (statusNode) {
+      statusNode.textContent = error.message || "Status layanan AI tidak dapat diperiksa.";
+      statusNode.classList.add("text-red-700");
+    }
   }
 }
 
