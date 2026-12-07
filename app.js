@@ -1758,6 +1758,14 @@ async function ensureAutomaticAiDraft() {
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
   if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
+  var geminiConsent = el("clinical-ai-consent-status");
+  var generalConsent = el("clinical-consent-status");
+  var geminiNotes = el("clinical-ai-consent-notes");
+  if (!geminiConsent || geminiConsent.value !== "setuju" || !generalConsent || generalConsent.value !== "setuju" ||
+      !geminiNotes || !geminiNotes.value.trim()) {
+    setAiClinicalStatus("Draf otomatis menunggu persetujuan eksplisit klien untuk Google Gemini pada Dokumentasi Klinis.", true);
+    return;
+  }
   var runKey = state.clientId + ":" + sessionKey;
   if (aiAutoDraftInFlightKey === runKey) return;
   aiAutoDraftInFlightKey = runKey;
@@ -1821,7 +1829,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan", aiCloudflareConsent: "Persetujuan opsional AI Cloudflare", aiCloudflareConsentNotes: "Catatan persetujuan AI Cloudflare opsional", aiProcessingConsent: "Persetujuan utama Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini"
+    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
@@ -1992,8 +2000,6 @@ const CLINICAL_FIELD_MAP = {
   guardianName: "clinical-guardian-name", guardianRelationship: "clinical-guardian-relationship",
   guardianConsent: "clinical-guardian-consent", childAssent: "clinical-child-assent",
   consentNotes: "clinical-consent-notes",
-  aiCloudflareConsent: "clinical-ai-cloudflare-consent-status",
-  aiCloudflareConsentNotes: "clinical-ai-cloudflare-consent-notes",
   aiProcessingConsent: "clinical-ai-consent-status",
   aiConsentNotes: "clinical-ai-consent-notes",
   riskSuicidalIdeation: "risk-suicidal-ideation", riskIntentPlan: "risk-intent-plan",
