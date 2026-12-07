@@ -1113,17 +1113,10 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
 }
 
 async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
-  await appendClinicalAudit(env, clientId, { user: "system-ai" }, "gemini_clinical_processing_disabled_by_provider_terms", [sessionKey]);
-  return;
+  const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
+  if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
+  const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
   try {
-    const consent = await readClientGeminiConsent(env, clientId, sessionKey);
-    const geminiAllowed = consent.consentStatus === "setuju" &&
-      consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
-    if (!geminiAllowed) {
-      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "ai_processing_blocked_without_gemini_consent", ["aiProcessingConsent", sessionKey]);
-      return;
-    }
-    const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
     const existingRaw = await env.ASESMEN_KV.get(draftKey);
     if (existingRaw) {
       try {
@@ -1131,20 +1124,25 @@ async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
         if (existing && (existing.status === "draft" || existing.status === "reviewed")) return;
       } catch (_) {}
     }
-    const token = await createToken({ role: "counselor", user: "system-ai", exp: Date.now() + 5 * 60 * 1000 }, env.TOKEN_SECRET);
-    const internalRequest = new Request("https://internal.local/api/ai-clinical-assistant", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-      body: JSON.stringify({ action: "ensure", clientId, sessionKey })
-    });
-    const response = await handleAiClinicalAssistant(internalRequest, env);
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "automatic_ai_draft_failed", [sessionKey, String(response.status), String(result.message || "provider_error").slice(0, 120)]);
+    const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!rawClient) return;
+    const record = JSON.parse(rawClient);
+    if (!Array.isArray(record.completedSessions) || !record.completedSessions.includes(sessionKey)) return;
+    let clinicalPacket = null;
+    try { clinicalPacket = JSON.parse(await env.ASESMEN_KV.get("clinical-packet:" + clientId) || "null"); }
+    catch (_) {}
+    const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId,sessionKey,record,clinicalPacket);
+    if (!generated.ok) {
+      await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_skipped",[sessionKey,"stored_submission_validation_failed"]);
+      return;
     }
-  } catch (error) {
-    console.error("Automatic clinical AI generation failed", String(error && error.message || "unknown"));
-    await appendClinicalAudit(env, clientId, { user: "system-ai" }, "automatic_ai_draft_failed", [sessionKey]);
+    const draft = Object.assign({},generated.draft,{updatedBy:"system-rules"});
+    await env.ASESMEN_KV.put(draftKey,JSON.stringify(draft));
+    await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_created",[
+      sessionKey,"server_recomputed_from_stored_answers",...Object.keys(draft.sections)
+    ]);
+  } catch (_) {
+    await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_failed",[sessionKey]);
   }
 }
 
