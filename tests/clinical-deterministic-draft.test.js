@@ -98,3 +98,24 @@ test("server draft keeps PHQ-9 item 9 negative when stored answer is zero", () =
   assert.equal(generated.ok, true);
   assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /Tidak ada pemicu keselamatan otomatis/);
 });
+
+test("carries a positive PHQ-9 item 9 forward when a later session is analyzed", () => {
+  const record = makeRecord({
+    "PHQ-9": [0,0,0,0,0,0,0,0,1],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  });
+  record.completedSessions.push("sesi4");
+  record.submissions.sesi4 = {
+    answers: { "KONDISI-TERKINI-25": Array(25).fill(0) },
+    savedAt: "2026-12-07T11:00:00.000Z",
+    completed: true
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-004", "sesi4", record, null
+  );
+  assert.equal(generated.ok, true);
+  assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
+});
