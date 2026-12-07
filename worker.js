@@ -1149,7 +1149,7 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
     };
     const draft = Object.assign({}, generated.draft, {
       sections: mergedSections,
-      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\\n"+String(mergedSections[key]||"")).join("\\n\\n"),
+      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(mergedSections[key]||"")).join("\n\n"),
       counselorEditedSections: editedKeys,
       updatedBy: "system-rules"
     });
