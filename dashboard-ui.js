@@ -170,7 +170,7 @@
           const saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updatedHub });
           if (!saved) throw new Error("Data belum tersimpan ke ASESMEN_KV. Pastikan klien dan sesi yang sesuai telah dipilih.");
           state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        }, { clientId: state.clientId });
+        }, { clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}, getClientName: () => state.meta.clientName || "" });
       };
       window.refreshLgbtqHivAwarenessHub = mountAwarenessHub;
       mountAwarenessHub(state.lgbtqHivAwareness);
@@ -216,9 +216,9 @@
         if (!state.counselorToken || !state.clientId) { if(status)status.textContent="Pilih klien terlebih dahulu."; return; }
         button.disabled=true; if(status)status.textContent="Menyusun draf analisis…";
         try {
-          const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-HIV-AWARENESS-HUB",title:"Ringkasan eksplorasi dan penelitian HIV/IMS/sikap sosial",items:[{question:"Data hub yang telah disetujui untuk ditinjau",response:JSON.stringify(state.lgbtqHivAwareness||{})}]}]})});
+          const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-AFFIRMATIVE",title:"Kuisioner LGBTQ+ dan HIV Awareness",items:[{question:"Jawaban afirmatif dan skoring tersimpan",response:JSON.stringify(state.lgbtqAffirmative||{})}]},{id:"HIV-IMS-SOCIAL-RESEARCH",title:"Penelitian HIV, IMS, dan Sikap Sosial",items:[{question:"Demografi dan 30 jawaban penelitian beserta skoring",response:JSON.stringify(state.lgbtqHivAwareness||{})}]}]})});
           const payload=await response.json(); if(!response.ok||!payload.ok)throw new Error(payload.message||"Analisis AI tidak tersedia.");
-          if(result){result.textContent=typeof payload.draft==="string"?payload.draft:(payload.draft&&payload.draft.content)||JSON.stringify(payload.draft||{},null,2);result.classList.remove("hidden");}
+          if(result){const draftText=typeof payload.draft==="string"?payload.draft:(payload.draft&&payload.draft.content)||JSON.stringify(payload.draft||{},null,2);result.value=draftText;result.classList.remove("hidden");state.lgbtqHivAwareness=state.lgbtqHivAwareness||window.LgbtqHivAwarenessHub.getDefaultHubState();state.lgbtqHivAwareness.counselorConclusionDraft=draftText;const saved=await pushClientProgressToServer({completed:false,lgbtqHivAwareness:state.lgbtqHivAwareness});if(!saved)throw new Error(state.lastClientSaveError||"Draf AI dibuat tetapi gagal disimpan ke data klien.");}
           if(status)status.textContent="Draf AI tersimpan. Tinjau fakta, konteks, dan batasan sebelum digunakan.";
         } catch(error) { if(status)status.textContent=error.message||"Analisis AI gagal."; }
         finally { button.disabled=false; }
@@ -240,7 +240,7 @@
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
-      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[reportHeader,alerts,validity,governancePanel,scores,recommendations]},
+      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[reportHeader,alerts,validity,scores,recommendations]},
       {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 4.5V3.8A1.8 1.8 0 0 1 10.8 2h2.4A1.8 1.8 0 0 1 15 3.8v.7"/><path d="M12 8v8M7.5 9.5c0 2.1 1.9 3.7 4.5 3.7s4.5-1.6 4.5-3.7M9.5 18h5"/></svg>',nodes:[sessionTools]},
       {id:"affirmative",label:"LGBTQ+ dan HIV Aids",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.8 4 9.7A4.2 4.2 0 0 1 12 7.8a4.2 4.2 0 0 1 8 1.9c0 6.1-8 10.8-8 10.8Z"/><path d="M8.1 5.2 10 3.5l2 2 2-2 2 1.7"/><path d="m8.2 12.4 3.8 6.2 3.8-6.2"/></svg>',nodes:[affirmativeTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[]},
