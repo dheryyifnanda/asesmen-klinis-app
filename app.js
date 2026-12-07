@@ -1,3 +1,4 @@
+const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 const SESSION_CONFIG = {
   sesi1: {
     key: "sesi1",
