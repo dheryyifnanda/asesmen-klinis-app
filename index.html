@@ -106,33 +106,6 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     }
 
-    .quiz-watermark {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      display: grid;
-      place-items: center;
-      padding: 1.5rem;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-select: none;
-      color: rgba(20, 43, 74, 0.14);
-      font-size: clamp(1rem, 3vw, 2rem);
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-align: center;
-      transform: rotate(-25deg);
-    }
-    body.client-quiz-active #view-quiz {
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    body.client-quiz-active #view-quiz input,
-    body.client-quiz-active #view-quiz textarea {
-      -webkit-user-select: text;
-      user-select: text;
-    }
-
     @media print {
       @page {
         size: A4 portrait;
@@ -198,47 +171,6 @@
         font-weight: 700;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
-      }
-    }
-
-    /* Client questionnaire privacy deterrents (not screenshot-proof) */
-    body.client-quiz-active #view-quiz {
-      -webkit-user-select: none;
-      user-select: none;
-    }
-    body.client-quiz-active #view-quiz input,
-    body.client-quiz-active #view-quiz textarea {
-      -webkit-user-select: text;
-      user-select: text;
-    }
-    #client-privacy-shield {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      background: #142B4A;
-      color: #FFFFFF;
-      text-align: center;
-    }
-    #client-privacy-shield.is-visible { display: flex; cursor: pointer; }
-    /* Visible deterrent watermark; no client-identifying information is embedded. */
-    body.privacy-watermark-active::after {
-      content: "RAHASIA • DILARANG MEREKAM / MENYEBARKAN • DATA KLINIS";
-      position: fixed; inset: 0; z-index: 9998; pointer-events: none;
-      display: grid; place-items: center; overflow: hidden;
-      color: rgba(20, 43, 74, .12); font-size: clamp(15px, 2.2vw, 24px);
-      font-weight: 900; letter-spacing: .12em; text-align: center;
-      line-height: 5; transform: rotate(-24deg) scale(1.25);
-      background-image: repeating-linear-gradient(0deg, transparent 0 115px, rgba(20,43,74,.035) 116px 117px);
-    }
-    #client-privacy-shield { user-select: none; -webkit-user-select: none; }
-    @media print {
-      body.client-quiz-active #view-quiz,
-      body.client-quiz-active #client-privacy-shield {
-        display: none !important;
       }
     }
 
@@ -801,7 +733,6 @@
           </div>
           <button id="btn-back-from-lgbtq" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700">&larr; Kembali</button>
         </div>
-        <div id="lgbtq-privacy-watermark" aria-hidden="true" class="quiz-watermark">PRIVAT • KUESIONER KHUSUS</div>
         <div id="lgbtq-affirmative-mount" class="mt-5"></div>
       </div>
     </section>
@@ -822,8 +753,6 @@
         <h2 id="quiz-question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug mb-6"></h2>
 
         <div id="quiz-options" class="space-y-3"></div>
-        <div id="quiz-watermark" aria-hidden="true" class="quiz-watermark hidden"></div>
-
         <div class="mt-8 pt-4 border-t border-white/70 flex items-center justify-between gap-3">
           <button
             id="btn-prev-question"
@@ -1249,11 +1178,6 @@
 
   <!-- AREA KHUSUS CETAK PDF -->
   <div id="print-report-container" class="hidden"></div>
-
-  <div id="client-privacy-shield" role="status" aria-live="polite">
-    <p class="max-w-sm text-sm font-semibold leading-relaxed">Tampilan kuesioner disamarkan untuk menjaga privasi. Kembali ke halaman ini untuk melanjutkan.</p>
-  </div>
-
   <script src="theme-glass-violet-blue.js?v=20261206"></script>
   <script src="instruments.js?v=20261206-audit1"></script>
   <script src="apa-spkj-conceptualization.js"></script>
