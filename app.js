@@ -1758,6 +1758,14 @@ async function ensureAutomaticAiDraft() {
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
   if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
+  var geminiConsent = el("clinical-ai-consent-status");
+  var generalConsent = el("clinical-consent-status");
+  var geminiNotes = el("clinical-ai-consent-notes");
+  if (!geminiConsent || geminiConsent.value !== "setuju" || !generalConsent || generalConsent.value !== "setuju" ||
+      !geminiNotes || !geminiNotes.value.trim()) {
+    setAiClinicalStatus("Draf otomatis menunggu persetujuan eksplisit klien untuk Google Gemini pada Dokumentasi Klinis.", true);
+    return;
+  }
   var runKey = state.clientId + ":" + sessionKey;
   if (aiAutoDraftInFlightKey === runKey) return;
   aiAutoDraftInFlightKey = runKey;
