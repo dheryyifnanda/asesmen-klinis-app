@@ -27,11 +27,14 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Assert clinical Multi-AI approval gate
+      - name: Assert strict hybrid clinical Multi-AI approval gate
         run: |
-          grep -q 'CLINICAL_AI_PROVIDERS_NOT_APPROVED' worker.js
-          grep -q 'blocked_pending_contract_and_healthcare_approval' worker.js
-          grep -q 'AI_CLINICAL_ROUTING_MODE = "automatic"' wrangler.toml
+          grep -q 'CLINICAL_AI_APPROVAL_REQUIRED' worker.js
+          grep -q 'blocked_by_google_healthcare_use_restriction' worker.js
+          grep -q 'externalFallbackEnabled: false' worker.js
+          grep -q 'AI_CLINICAL_ROUTING_MODE = "hybrid"' wrangler.toml
+          grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
+          grep -q '\[ai\]' wrangler.toml
       - name: Check JavaScript syntax
         run: |
           node --check app.js
