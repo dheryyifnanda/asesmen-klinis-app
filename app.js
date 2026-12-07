@@ -1758,14 +1758,25 @@ async function ensureAutomaticAiDraft() {
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
   if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
-  setAiClinicalStatus("AI klinis melalui Gemini dinonaktifkan karena ketentuan Google melarang penggunaan Gemini Developer API untuk praktik klinis atau saran medis. Tidak ada data klien yang dikirim ke Gemini.", true);
-  return;
   var runKey = state.clientId + ":" + sessionKey;
   if (aiAutoDraftInFlightKey === runKey) return;
   aiAutoDraftInFlightKey = runKey;
   try {
     var savedDraft = await requestAiClinicalDraft(true);
-    if (!savedDraft) await requestAiClinicalDraft(false);
+    if (savedDraft) return;
+    var statusResponse = await fetch("/api/ai-clinical-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      body: JSON.stringify({ action: "status" })
+    });
+    var statusData = await statusResponse.json().catch(function () { return {}; });
+    if (!statusResponse.ok || !statusData.available) {
+      setAiClinicalStatus(statusData.message || "AI klinis belum aktif. Draf tersimpan tetap dapat dibaca; pembuatan AI baru menunggu persetujuan provider.", true);
+      return;
+    }
+    await requestAiClinicalDraft(false);
+  } catch (error) {
+    setAiClinicalStatus(error.message || "Status layanan AI tidak dapat diperiksa.", true);
   } finally {
     aiAutoDraftInFlightKey = "";
   }
