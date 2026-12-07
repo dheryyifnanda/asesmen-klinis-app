@@ -1069,9 +1069,8 @@ async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
     let consent = {};
     try { consent = consentRaw ? JSON.parse(consentRaw) : {}; } catch (_) {}
     const geminiAllowed = consent.consentStatus === "setuju" && consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
-    const cloudflareAllowed = consent.consentStatus === "setuju" && consent.aiCloudflareConsent === "setuju" && String(consent.aiCloudflareConsentNotes || "").trim();
-    if (!geminiAllowed && !cloudflareAllowed) {
-      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "ai_processing_blocked_without_consent", ["aiCloudflareConsent", "aiProcessingConsent", sessionKey]);
+    if (!geminiAllowed) {
+      await appendClinicalAudit(env, clientId, { user: "system-ai" }, "ai_processing_blocked_without_gemini_consent", ["aiProcessingConsent", sessionKey]);
       return;
     }
     const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
