@@ -46,18 +46,17 @@ test("server draft has six sections and derives safety flag from stored PHQ-9 it
     "DASS-21": Array(21).fill(0),
     "WHODAS-2-12": Array(12).fill(0)
   };
+  const record = makeRecord(answers);
+  record.clinicalReview = {
+    predisposing: "Catatan sintetis predisposisi",
+    precipitating: "Catatan sintetis presipitasi",
+    maintaining: "",
+    protectiveCrossVal: "Dukungan sosial sintetis",
+    suicidalIdeation: false,
+    intentPlan: false
+  };
   const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
-    "CLI-SYNTHETIC-001",
-    "sesi3",
-    makeRecord(answers),
-    { clinicalReview: {
-      predisposing: "Catatan sintetis predisposisi",
-      precipitating: "Catatan sintetis presipitasi",
-      maintaining: "",
-      protectiveCrossVal: "Dukungan sosial sintetis",
-      suicidalIdeation: false,
-      intentPlan: false
-    }}
+    "CLI-SYNTHETIC-001", "sesi3", record, null
   );
   assert.equal(generated.ok, true);
   assert.equal(Object.keys(generated.draft.sections).length, 6);
