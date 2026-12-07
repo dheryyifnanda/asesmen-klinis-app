@@ -1837,12 +1837,10 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     }
     const scores = calculateServerClinicalScores(sessionKey, submission.answers);
     scoresBySession[sessionKey] = scores;
-    scoreLines.push(sessionKey.toUpperCase() + " — " + Object.keys(scores).length + " hasil skoring server tersedia.");
+    scoreLines.push(sessionKey.toUpperCase() + " — " + (Object.keys(scores).length ? "hasil skoring" : "tidak ada hasil skoring yang tersedia"));
     for (const [instrumentId, score] of Object.entries(scores)) {
+      scoreLines.push("- " + instrumentId + ": " + score.display + " — " + score.level);
       interpretationLines.push("- " + instrumentId + ": " + score.display + ". " + score.level + ". " + score.interpretationNote);
-    }
-    if (!Object.keys(scores).length) {
-      scoreLines.push("- Tidak ada hasil skoring yang tersedia untuk instrumen pada sesi ini.");
     }
   }
 
@@ -1854,9 +1852,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
 
   const sections = {};
   sections.scoringResult = scoreLines.length
-    ? scoreLines.join("\\n") + "\\n" + Object.entries(scoresBySession).map(([key, scores]) =>
-        key.toUpperCase() + "\\n" + Object.entries(scores).map(([id, score]) => "- " + id + ": " + score.display + " — " + score.level).join("\\n")
-      ).join("\\n")
+    ? scoreLines.join("\\n")
     : "Belum ada hasil skoring yang dapat dihitung dari sesi tersimpan.";
   if (dataWarnings.length) sections.scoringResult += "\\nCatatan validasi: " + dataWarnings.join(" ");
   sections.normAndCutoffInterpretation = interpretationLines.length
