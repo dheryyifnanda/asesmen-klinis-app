@@ -1,3 +1,4 @@
+import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1112,6 +1113,24 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
   };
 }
 
+async function readClientAnthropicConsent(env, clientId, sessionKey) {
+  const [documentationRaw, clientRaw] = await Promise.all([
+    env.ASESMEN_KV.get("clinical-documentation:" + clientId),
+    env.ASESMEN_KV.get("client:" + clientId)
+  ]);
+  let documentation = {}, clientRecord = {};
+  try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
+  try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
+  const consentSession = sessionKey === "affirmative"
+    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
+    : sessionKey;
+  const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
+  if (entry && entry.accepted === false) {
+    return { ...documentation, consentStatus: "menolak", aiAnthropicConsent: "menolak", aiAnthropicConsentNotes: "" };
+  }
+  return documentation;
+}
+
 async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
   const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
   if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
@@ -1619,9 +1638,12 @@ async function handleSaveClinicalDocumentation(request, env) {
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
   const aiConsentNotes = input.aiConsentNotes == null ? "" : String(input.aiConsentNotes).trim();
   const aiCloudflareConsentNotes = input.aiCloudflareConsentNotes == null ? "" : String(input.aiCloudflareConsentNotes).trim();
+  const aiAnthropicConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiAnthropicConsent) ? input.aiAnthropicConsent : "belum";
+  const aiAnthropicConsentNotes = input.aiAnthropicConsentNotes == null ? "" : String(input.aiAnthropicConsentNotes).trim();
   if (aiCloudflareConsent === "setuju" && (consentStatus !== "setuju" || !aiCloudflareConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan AI Cloudflare wajib dilengkapi." }, 400);
   if (aiProcessingConsent === "setuju" && (consentStatus !== "setuju" || !aiConsentNotes)) return jsonResponse({ ok: false, message: "Persetujuan layanan dan catatan tanggal/metode persetujuan Google Gemini wajib dilengkapi." }, 400);
-  documentation.consentStatus = consentStatus; documentation.aiCloudflareConsent = aiCloudflareConsent; documentation.aiCloudflareConsentNotes = aiCloudflareConsentNotes; documentation.aiProcessingConsent = aiProcessingConsent; documentation.clientAge = clientAge;
+  if (aiAnthropicConsent === "setuju" && (consentStatus !== "setuju" || !aiAnthropicConsentNotes || !/anthropic|claude|kecerdasan buatan|ai/i.test(aiAnthropicConsentNotes))) return jsonResponse({ ok:false, message:"Persetujuan Anthropic memerlukan persetujuan layanan dan catatan yang secara eksplisit menyebut penggunaan AI Anthropic/Claude." },400);
+  documentation.consentStatus = consentStatus; documentation.aiCloudflareConsent = aiCloudflareConsent; documentation.aiCloudflareConsentNotes = aiCloudflareConsentNotes; documentation.aiProcessingConsent = aiProcessingConsent; documentation.aiAnthropicConsent = aiAnthropicConsent; documentation.aiAnthropicConsentNotes = aiAnthropicConsentNotes; documentation.clientAge = clientAge;
   documentation.guardianConsent = guardianConsent; documentation.childAssent = childAssent;
   for (const [field, maxLength] of Object.entries(CLINICAL_DOCUMENTATION_FIELDS)) {
     const value = input[field] == null ? "" : String(input[field]);
@@ -1753,27 +1775,31 @@ async function callGeminiClinicalModel(env, systemInstruction, userContent, opti
   return output;
 }
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
-  // Seluruh fitur generatif aplikasi menggunakan Google Gemini API saja.
-  // Persetujuan pemrosesan oleh klien tetap wajib dan tidak dapat digantikan izin pemilik aplikasi.
+  const config = options && typeof options === "object" ? options : {};
+  const primary = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
+  if (primary === "anthropic") {
+    if (!consent || consent.consentStatus !== "setuju" ||
+        consent.aiAnthropicConsent !== "setuju" ||
+        !String(consent.aiAnthropicConsentNotes || "").trim()) {
+      const error = new Error("Persetujuan eksplisit klien untuk pemrosesan oleh Anthropic belum tercatat. Tidak ada data yang dikirim.");
+      error.code = "AI_CLIENT_CONSENT_REQUIRED";
+      throw error;
+    }
+    const result = await callAnthropicClinicalModel(env, systemInstruction, userContent, config);
+    return { output: result.text, provider: "Anthropic Claude (" + result.model + ")", usage: result.usage };
+  }
   const geminiAllowed = consent && consent.consentStatus === "setuju" &&
     consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
   if (!geminiAllowed) {
-    const error = new Error("Persetujuan khusus klien untuk pemrosesan data melalui Google Gemini belum tercatat. Buka Dokumentasi Klinis, jelaskan tujuan dan pemrosesan data kepada klien, lalu catat persetujuan eksplisitnya. Layanan tetap dapat diberikan tanpa AI.");
+    const error = new Error("Persetujuan khusus klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
     throw error;
   }
-  const config = options && typeof options === "object" ? options : {};
-  try {
-    const output = await callGeminiClinicalModel(env, systemInstruction, userContent, {
-      ...config,
-      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192
-    });
-    return { output, provider: "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")" };
-  } catch (error) {
-    console.error("Gemini clinical inference failed", String(error && error.code || "GEMINI_ERROR"));
-    // Tidak ada fallback otomatis ke Cloudflare atau provider lain.
-    throw error;
-  }
+  const output = await callGeminiClinicalModel(env, systemInstruction, userContent, {
+    ...config,
+    maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192
+  });
+  return { output, provider: "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")" };
 }
 
 async function claimAiGenerationSlot(actor, env) {
@@ -1958,6 +1984,7 @@ async function handleAiClinicalAssistant(request, env) {
           ? "approval_flag_set_client_consent_and_model_review_still_required"
           : "blocked_pending_clinical_data_processing_approval"
       },
+      anthropic: { status: anthropicProviderStatus(env) },
       "google-gemini": { status: "blocked_by_google_healthcare_use_restriction" },
       groq: { status: "blocked_pending_zdr_contract_region_and_clinical_use_review" },
       openrouter: { status: "blocked_free_tier_provider_routing_not_approved_for_clinical_data" }
@@ -1971,19 +1998,22 @@ async function handleAiClinicalAssistant(request, env) {
     const geminiCredentialConfigured = typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim().length > 0;
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
     const cloudflareApproved = String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true";
+    const anthropicCredentialConfigured = typeof env.ANTHROPIC_API_KEY === "string" && env.ANTHROPIC_API_KEY.trim().length > 0;
+    const anthropicStatus = anthropicProviderStatus(env);
     const openAiIntegrationImplemented = false;
     const cloudflareInferenceImplemented = false;
     return jsonResponse({
       ok: true,
       available: false,
-      routing: { requestedPrimary: "openai", requestedFallback: ["cloudflare-workers-ai"], mode: "automatic", externalFallbackEnabled: false },
+      routing: { requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"), requestedFallback: [], mode: "manual-fail-closed", externalFallbackEnabled: false },
       providers: {
-        openai: { credentialConfigured: openAiCredentialConfigured, integrationImplemented: openAiIntegrationImplemented, available: false, reason: openAiIntegrationImplemented ? "Menunggu persetujuan pemrosesan per klien." : "API key terdeteksi atau belum terdeteksi, tetapi adapter OpenAI belum diimplementasikan." },
+        anthropic: { credentialConfigured: anthropicCredentialConfigured, integrationImplemented: true, approvalFlagSet: String(env.AI_ANTHROPIC_CLINICAL_APPROVED || "false") === "true", modelValidated: String(env.AI_ANTHROPIC_MODEL_VALIDATED || "false") === "true", status: anthropicStatus, available: anthropicStatus === "ready_client_consent_still_required" },
+        openai: { credentialConfigured: openAiCredentialConfigured, integrationImplemented: openAiIntegrationImplemented, available: false, reason: "Adapter OpenAI belum diimplementasikan." },
         gemini: { credentialConfigured: geminiCredentialConfigured, integrationImplemented: false, available: false, reason: "Diblokir untuk penggunaan klinis; tidak ada permintaan yang dikirim." },
         cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: cloudflareApproved, inferenceImplemented: cloudflareInferenceImplemented, available: false, reason: "Binding tersedia, tetapi adapter inferensi dan persetujuan pemrosesan belum aktif." }
       },
       externalFallbackEnabled: false,
-      message: "AI generatif klinis belum aktif. Analisis otomatis yang tersedia saat ini dihitung dengan aturan deterministik, bukan model AI. Tidak ada data klinis yang dikirim ke provider AI."
+      message: "Status AI klinis diperiksa dengan gerbang fail-closed. Fallback otomatis tetap nonaktif karena provider alternatif belum memiliki adapter dan persetujuan yang dapat diverifikasi."
     });
   }
 
@@ -2103,21 +2133,22 @@ async function handleAiClinicalAssistant(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
-  const cloudflareInferenceImplemented = false;
-  if (!cloudflareInferenceImplemented || String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") !== "true" || !env.AI || typeof env.AI.run !== "function") {
-    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_pending_provider_approval", [requestedSessionKey]).catch(() => {});
-    return jsonResponse({
-      ok: false,
-      code: "CLINICAL_AI_APPROVAL_REQUIRED",
-      message: "Pembuatan AI klinis belum diaktifkan. Draf tersimpan tetap dapat dibaca dan diedit; pemrosesan baru menunggu peninjauan privasi, kontrak, retensi, dan validasi model."
-    }, 503);
+  const selectedProvider = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
+  if (selectedProvider !== "anthropic") {
+    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_provider_adapter_unavailable", [requestedSessionKey, selectedProvider]).catch(() => {});
+    return jsonResponse({ ok:false, code:"CLINICAL_AI_PROVIDER_UNAVAILABLE", message:"Provider utama yang dipilih belum memiliki adapter aktif. Tidak ada data klinis yang dikirim dan tidak ada fallback ke provider yang belum disetujui." },503);
   }
-  const consentDocumentation = await readClientGeminiConsent(env, clientId, requestedSessionKey);
-  const geminiAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
-    consentDocumentation.aiProcessingConsent === "setuju" && String(consentDocumentation.aiConsentNotes || "").trim();
-  if (!geminiAiAllowed) {
-    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_gemini_consent", ["aiProcessingConsent"]);
-    return jsonResponse({ ok:false, message:"Persetujuan khusus klien untuk pemrosesan data melalui Google Gemini belum tercatat. Buka Dokumentasi Klinis, jelaskan tujuan dan pemrosesan data kepada klien, lalu catat persetujuan eksplisitnya. Layanan tetap dapat diberikan tanpa AI." },409);
+  const anthropicStatus = anthropicProviderStatus(env);
+  if (anthropicStatus !== "ready_client_consent_still_required") {
+    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_anthropic_gate", [requestedSessionKey, anthropicStatus]).catch(() => {});
+    return jsonResponse({ ok:false, code:"CLINICAL_AI_APPROVAL_REQUIRED", message:"Anthropic belum siap: persetujuan pemrosesan, validasi model, pemilihan provider, dan secret harus seluruhnya tersedia." },503);
+  }
+  const consentDocumentation = await readClientAnthropicConsent(env, clientId, requestedSessionKey);
+  const anthropicAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
+    consentDocumentation.aiAnthropicConsent === "setuju" && String(consentDocumentation.aiAnthropicConsentNotes || "").trim();
+  if (!anthropicAiAllowed) {
+    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_anthropic_consent", ["aiAnthropicConsent"]);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk penggunaan AI Anthropic belum tercatat. Jelaskan bahwa AI digunakan, data apa yang diproses, tujuan, dan hak menolak/menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
