@@ -1821,27 +1821,34 @@ function calculateServerClinicalScores(sessionKey, answers) {
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  const routingMode = String(env.AI_CLINICAL_ROUTING_MODE || "automatic");
+  const requestedMode = String(env.AI_CLINICAL_ROUTING_MODE || "hybrid").toLowerCase();
   const providerPolicy = {
-    mode: routingMode === "manual" ? "manual" : "automatic",
-    primary: "google-gemini",
-    fallback: ["openai", "anthropic-claude"],
+    mode: requestedMode === "hybrid" ? "hybrid" : "hybrid",
+    primary: "cloudflare-workers-ai",
+    fallback: [],
+    externalFallbackEnabled: false,
+    approvalRequired: String(env.AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED || "true") !== "false",
     providers: {
-      "google-gemini": { status: "blocked_pending_provider_authorization" },
-      openai: { status: "blocked_pending_contract_and_healthcare_approval" },
-      "anthropic-claude": { status: "blocked_pending_contract_and_healthcare_approval" }
+      "cloudflare-workers-ai": {
+        status: String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true"
+          ? "approval_flag_set_client_consent_and_model_review_still_required"
+          : "blocked_pending_clinical_data_processing_approval"
+      },
+      "google-gemini": { status: "blocked_by_google_healthcare_use_restriction" },
+      groq: { status: "blocked_pending_zdr_contract_region_and_clinical_use_review" },
+      openrouter: { status: "blocked_free_tier_provider_routing_not_approved_for_clinical_data" }
     }
   };
-  // Fail closed: no clinical payload is read, composed, or transmitted until
-  // each provider is explicitly approved for this exact clinical use case,
-  // region, data class, retention configuration, and contractual arrangement.
-  await appendClinicalAudit(env, "system", actor, "clinical_multi_ai_blocked_pending_provider_approval", [
-    providerPolicy.mode, "google-gemini", "openai", "anthropic-claude"
+  // Strict fail-closed posture: the provider shortlist is configured, but
+  // no clinical payload is read or transmitted until Cloudflare-specific
+  // contractual/privacy review, client consent, and model allowlisting pass.
+  await appendClinicalAudit(env, "system", actor, "clinical_multi_ai_blocked_pending_cloudflare_approval", [
+    providerPolicy.mode, providerPolicy.primary, "external_fallback_disabled"
   ]).catch(() => {});
   return jsonResponse({
     ok: false,
-    code: "CLINICAL_AI_PROVIDERS_NOT_APPROVED",
-    message: "AI klinis otomatis belum aktif. Gemini, OpenAI, dan Claude hanya dapat dipakai setelah persetujuan penyedia, kontrak pemrosesan data, retensi, dan penilaian privasi untuk penggunaan klinis ini diverifikasi. Tidak ada data klien yang dikirim ke penyedia AI.",
+    code: "CLINICAL_AI_APPROVAL_REQUIRED",
+    message: "AI klinis belum aktif. Cloudflare Workers AI masih menunggu persetujuan pemrosesan data klinis, persetujuan khusus klien, dan validasi model. Gemini Developer API diblokir untuk penggunaan klinis berdasarkan ketentuan Google. Groq dan OpenRouter tetap nonaktif. Tidak ada data klien yang dikirim ke penyedia AI.",
     routing: providerPolicy
   }, 503);
   const parsed = await readJson(request, 90000);
