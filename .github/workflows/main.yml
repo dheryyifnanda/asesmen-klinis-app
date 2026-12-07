@@ -263,7 +263,7 @@ jobs:
               worker.includes("body.recommendations") ||
               !worker.includes('source: "server_calculated"') ||
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
-              !html.includes('id="clinical-ai-consent-status"') ||
+              !html.includes('id="clinical-anthropic-consent"') ||
               html.includes('id="clinical-ai-cloudflare-consent-status"') ||
               html.includes('id="gemini-ai-consent-checkbox"') ||
               html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
@@ -279,7 +279,7 @@ jobs:
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
               app.includes("aiCloudflareConsent:")) {
-            throw new Error("Gemini-only consent and server-sourced clinical data safeguards are missing.");
+            throw new Error("Provider-specific consent and server-sourced clinical data safeguards are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
