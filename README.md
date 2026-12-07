@@ -110,12 +110,15 @@ Saat ini Worker mengembalikan `CLINICAL_AI_PROVIDERS_NOT_APPROVED` sebelum memba
 
 Skoring instrumen tetap deterministik dan tervalidasi, tidak dialihkan ke model generatif. AI hanya dapat menyusun draf setelah persetujuan dan validasi yang diperlukan; konselor tetap melakukan review manusia.
 
-## Status Integrasi AI (7 Desember 2026)
+## Status Analisis Klinis Tanpa AI (7 Desember 2026)
 
-- Endpoint AI menyediakan pemeriksaan status provider dan tetap mengizinkan pemuatan serta penyuntingan draf yang sudah tersimpan.
-- Pembuatan draf AI klinis baru tetap dinonaktifkan sampai jalur inferensi Cloudflare Workers AI diimplementasikan dan diverifikasi, serta peninjauan privasi, kontrak, retensi, validasi model, dan persetujuan khusus klien selesai.
-- OpenAI, Anthropic, Gemini Developer API, Groq, OpenRouter, Mistral, Hugging Face, dan NVIDIA tidak menerima data klinis dari aplikasi selama status ini.
-- Secret API provider yang belum diintegrasikan tidak digunakan oleh Worker. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
+- Setelah sesi kuesioner tersimpan dan ditandai selesai, Worker dapat menyusun draf enam bagian secara deterministik dari jawaban yang tersimpan di KV.
+- Worker memvalidasi ulang struktur/rentang jawaban dan menghitung ulang hasil yang didukung oleh `calculateServerClinicalScores`; browser hanya mengirim ID klien dan sesi, bukan isi analisis atau skor.
+- Draf mencakup hasil skoring, batasan interpretasi, evaluasi kualitas respons yang tersedia, keterbatasan triangulasi, formulasi dari catatan konselor tersimpan, dan tindak lanjut untuk ditinjau konselor.
+- Data waktu respons belum disimpan terpisah per sesi, sehingga tidak digunakan untuk menyimpulkan validitas. Triangulasi otomatis lintas instrumen juga belum diklaim tersedia.
+- Peringatan PHQ-9 butir 9 positif dibawa ke draf sesi berikutnya selama sesi PHQ-9 sebelumnya sudah selesai dan tervalidasi.
+- Semua provider AI eksternal dan Cloudflare Workers AI tetap nonaktif untuk pemrosesan klinis. Tidak ada panggilan inferensi atau pengiriman data ke OpenAI, Anthropic, Gemini, Groq, OpenRouter, Mistral, Hugging Face, atau NVIDIA.
+- Secret API provider tidak diubah dan tidak digunakan oleh fitur deterministik. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
 ## Fondasi Multi-AI Privat
 
 Rancangan bertahap untuk OpenAI (utama), Hugging Face self-hosted (pendamping), NVIDIA NIM self-hosted (pembanding), dan Cloudflare Workers AI (cadangan), termasuk audit gate persetujuan, jaringan privat, dan pengujian data sintetis tersedia di [docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md](./docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md). Dokumen ini tidak mengaktifkan inferensi klinis; seluruh provider tetap fail-closed sampai persetujuan dan verifikasi teknis selesai.
