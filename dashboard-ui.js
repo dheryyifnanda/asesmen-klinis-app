@@ -170,7 +170,7 @@
           const saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updatedHub });
           if (!saved) throw new Error("Data belum tersimpan ke ASESMEN_KV. Pastikan klien dan sesi yang sesuai telah dipilih.");
           state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        }, { clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}, getClientName: () => state.meta.clientName || "" });
+        }, { clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}, getClientName: () => state.meta.clientName || "", onAffirmativeSave: async (updated) => { state.lgbtqAffirmative = updated; const saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: updated }); if (!saved) throw new Error(state.lastClientSaveError || "Jawaban LGBTQ+ dan HIV Awareness belum tersimpan."); state.lgbtqAffirmative = saved.lgbtqAffirmative || updated; } });
       };
       window.refreshLgbtqHivAwarenessHub = mountAwarenessHub;
       mountAwarenessHub(state.lgbtqHivAwareness);
