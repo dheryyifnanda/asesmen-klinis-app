@@ -799,7 +799,25 @@ async function saveCounselorProfile() {
   }
 }
 
+// Client-link views only: block text selection/copy and request native FLAG_SECURE in Android WebView.
+(function installClientQuestionnairePrivacyGuards() {
+  if (window.__clientQuestionnairePrivacyGuardsInstalled) return;
+  window.__clientQuestionnairePrivacyGuardsInstalled = true;
+  ["contextmenu", "copy", "cut", "selectstart", "dragstart"].forEach(function (eventName) {
+    document.addEventListener(eventName, function (event) {
+      if (!document.body.classList.contains("client-questionnaire-protected")) return;
+      event.preventDefault();
+      if (eventName === "copy" || eventName === "cut") event.stopPropagation();
+    }, true);
+  });
+})();
+
 function showView(viewName) {
+  var isClientQuestionnaireView = ["portal", "consent", "lgbtq", "quiz", "done"].indexOf(viewName) !== -1;
+  document.body.classList.toggle("client-questionnaire-protected", isClientQuestionnaireView);
+  if (window.AndroidPrivacy && typeof window.AndroidPrivacy.setClientScreenProtection === "function") {
+    try { window.AndroidPrivacy.setClientScreenProtection(isClientQuestionnaireView); } catch (_) {}
+  }
   document.body.classList.toggle("client-quiz-active", viewName === "quiz");
   document.body.classList.toggle("client-affirmative-active", state.affirmativeClientFlow && (viewName === "consent" || viewName === "lgbtq"));
   ["portal", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
