@@ -1882,7 +1882,8 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     "Sumber: catatan klinis konselor yang tersimpan; verifikasi tanggal dan relevansi sesi."
   ].join("\\n");
 
-  const phq = currentAnswers["PHQ-9"];
+  const phqSubmission = scoresBySession.sesi3 ? submissions.sesi3 : null;
+  const phq = phqSubmission && phqSubmission.answers ? phqSubmission.answers["PHQ-9"] : null;
   const phqItem9Positive = Array.isArray(phq) && phq.length === 9 && Number.isInteger(phq[8]) && phq[8] > 0;
   const directSafetyConcern = review.suicidalIdeation === true || review.intentPlan === true;
   const followUp = [];
