@@ -171,7 +171,7 @@
           const saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updatedHub });
           if (!saved) throw new Error("Data belum tersimpan ke ASESMEN_KV. Pastikan klien dan sesi yang sesuai telah dipilih.");
           state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        });
+        }, { clientId: state.clientId });
       };
       window.refreshLgbtqHivAwarenessHub = mountAwarenessHub;
       mountAwarenessHub(state.lgbtqHivAwareness);
@@ -431,6 +431,7 @@
       detail.classList.remove("hidden");detail.replaceChildren();
       const heading=document.createElement("h4");heading.className="font-bold text-sm text-slate-900";
       heading.textContent="Hasil asesmen — "+(client.clientName||"Klien");detail.appendChild(heading);
+      const clientIdLine=document.createElement("p");clientIdLine.className="text-xs font-semibold text-slate-600";clientIdLine.textContent="ID Klien: "+String(client.clientId||"—");detail.appendChild(clientIdLine);
       try {
         const response=await fetch("/api/client-session?clientId="+encodeURIComponent(client.clientId),{headers:{Authorization:"Bearer "+state.counselorToken}});
         const payload=await response.json();
