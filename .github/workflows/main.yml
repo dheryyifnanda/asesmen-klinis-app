@@ -200,7 +200,7 @@ jobs:
             "clinical-limitations",
             "clinical-client-age", "clinical-consent-status", "clinical-guardian-name",
             "clinical-guardian-relationship", "clinical-guardian-consent", "clinical-child-assent",
-            "clinical-consent-notes", "clinical-ai-consent-status", "clinical-ai-consent-notes", "clinical-audit-list",
+            "clinical-consent-notes", "clinical-anthropic-consent", "clinical-anthropic-consent-notes", "clinical-audit-list",
             "btn-save-clinical-documentation"
           ];
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
