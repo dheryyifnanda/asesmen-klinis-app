@@ -2173,7 +2173,7 @@ function initResearchClientModule() {
   window.LgbtqHivAwarenessHub.mountHub("lgbtq-affirmative-mount", state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async function(updated) {
     state.lgbtqHivAwareness = updated;
     var saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updated });
-    if (!saved) throw new Error("Jawaban belum tersimpan di server.");
+    if (!saved) throw new Error(state.lastClientSaveError || "Jawaban belum tersimpan di server.");
     state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updated;
     return saved;
   }, { clientMode: true });
@@ -2187,7 +2187,7 @@ function initLgbtqClientModule() {
     onSave: async function (data) {
       state.lgbtqAffirmative = data;
       var saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: data });
-      if (!saved) throw new Error("Data belum tersimpan di server.");
+      if (!saved) throw new Error(state.lastClientSaveError || "Data belum tersimpan di server.");
       state.lgbtqAffirmative = Object.assign({}, data, saved.lgbtqAffirmative || {});
       return saved;
     }
