@@ -1013,6 +1013,7 @@ async function handleSelectSession(sessionKey) {
     var affirmativeConsentText = affirmativeConsentLabel && affirmativeConsentLabel.querySelector("span");
     if (affirmativeConsentText && affirmativeConsentText.lastChild) affirmativeConsentText.lastChild.textContent = ") telah membaca informasi ini, memahami tujuan dan penggunaan hasil, serta secara sukarela bersedia mengisi kuisioner khusus LGBTQ+ dan HIV Awareness.";
     el("consent-checkbox").checked = false;
+    if (el("gemini-ai-consent-checkbox")) el("gemini-ai-consent-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
     resetConsentSignature();
     el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner LGBTQ+ dan HIV Awareness →";
@@ -1026,6 +1027,7 @@ async function handleSelectSession(sessionKey) {
   el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
   el("consent-client-name").textContent = rawName;
   el("consent-checkbox").checked = false;
+  if (el("gemini-ai-consent-checkbox")) el("gemini-ai-consent-checkbox").checked = false;
   el("consent-error").classList.add("hidden");
   resetConsentSignature();
   showView("consent");
@@ -1758,12 +1760,18 @@ async function ensureAutomaticAiDraft() {
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
   if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
-  var geminiConsent = el("clinical-ai-consent-status");
-  var generalConsent = el("clinical-consent-status");
-  var geminiNotes = el("clinical-ai-consent-notes");
-  if (!geminiConsent || geminiConsent.value !== "setuju" || !generalConsent || generalConsent.value !== "setuju" ||
-      !geminiNotes || !geminiNotes.value.trim()) {
-    setAiClinicalStatus("Draf otomatis menunggu persetujuan eksplisit klien untuk Google Gemini pada Dokumentasi Klinis.", true);
+  var sessionGeminiConsent = state.serverRecord && state.serverRecord.aiConsentsBySession &&
+    state.serverRecord.aiConsentsBySession[sessionKey];
+  var documentedGeminiConsent = state.clinicalDocumentation &&
+    state.clinicalDocumentation.consentStatus === "setuju" &&
+    state.clinicalDocumentation.aiProcessingConsent === "setuju" &&
+    String(state.clinicalDocumentation.aiConsentNotes || "").trim();
+  if (!(sessionGeminiConsent && sessionGeminiConsent.accepted === true &&
+        sessionGeminiConsent.version === "gemini-client-ai-consent-2026-12-v1" &&
+        sessionGeminiConsent.provider === "google-gemini" &&
+        /^[a-f0-9]{64}$/.test(sessionGeminiConsent.signatureHash || "")) &&
+      !documentedGeminiConsent) {
+    setAiClinicalStatus("Draf otomatis menunggu persetujuan khusus Google Gemini dari klien pada halaman persetujuan sesi atau dokumentasi konselor.", true);
     return;
   }
   var runKey = state.clientId + ":" + sessionKey;
@@ -2342,11 +2350,18 @@ function initApp() {
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
     };
-    state.consentLog = state.affirmativeClientFlow
+    var baseConsentLog = state.affirmativeClientFlow
       ? { accepted: true, version: "lgbtq-hiv-awareness-consent-2026-12-v1", acceptedAt: state.meta.consent.acceptedAt, clientNameAtConsent: state.meta.clientName }
       : (window.ClinicalGovernanceSuite
         ? window.ClinicalGovernanceSuite.buildConsentRecord(state.meta.clientName, true)
-        : { accepted: true, version: "consent-2026-12-05-v1", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName });
+        : { accepted: true, version: "consent-2026-12-07-v2", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName });
+    var geminiAiConsentSelected = Boolean(el("gemini-ai-consent-checkbox") && el("gemini-ai-consent-checkbox").checked);
+    state.consentLog = Object.assign({}, baseConsentLog, {
+      aiProcessingConsent: geminiAiConsentSelected,
+      aiConsentVersion: GEMINI_CLIENT_AI_CONSENT_VERSION,
+      aiConsentProvider: "google-gemini",
+      signatureDataUrl: state.meta.consent.signatureDataUrl
+    });
     var consentSaved = await pushClientProgressToServer({
       clientName: state.meta.clientName, sessionKey: state.meta.activeSessionKey,
       completed: false, consentLog: state.consentLog
