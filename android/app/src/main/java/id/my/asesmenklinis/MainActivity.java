@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.SafeBrowsingResponse;
@@ -34,10 +33,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // Android OS blocks screenshots, screen recordings and insecure display mirroring.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-
         webView = new WebView(this);
         setContentView(webView);
         configureWebView();
@@ -163,8 +158,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Re-apply after activity transitions and when returning from the photo picker.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (webView != null) webView.onResume();
     }
 
