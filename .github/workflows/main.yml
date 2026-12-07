@@ -87,13 +87,13 @@ jobs:
               !app.includes('signatureDataUrl: state.meta.consent.signatureDataUrl') ||
               !worker.includes('clientConsent.signatureDataUrl') ||
               !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
-              !html.includes('lgbtq-affirmative-questionnaire.js?v=20261208-vertical-choice-ui') ||
+              !/['"]lgbtq-affirmative-questionnaire\.js\?v=[^'"]+['"]/.test(html) ||
               !html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
               affirmative.includes('type="checkbox"') ||
-              !html.includes('lgbtq-hiv-awareness-hub.js?v=20261208-client-research-ui') ||
+              !/['"]lgbtq-hiv-awareness-hub\.js\?v=[^'"]+['"]/.test(html) ||
               !dash.includes('lgbtq-hiv-awareness-menu-container') ||
               !dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('scoreResearch') ||
