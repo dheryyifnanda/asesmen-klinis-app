@@ -100,7 +100,7 @@ jobs:
               !awarenessHub.includes('buildCounselorNote') ||
               !awarenessHub.includes('esc(cfg.clientId||"Belum dipilih")') ||
               !dash.includes('{ clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}') ||
-    !dash.includes('onAffirmativeSave: async (updated)') ||
+              !dash.includes('onAffirmativeSave: async (updated)') ||
               !dash.includes('textContent="ID Klien: "+String(client.clientId||"—")') ||
               !awarenessHub.includes('favorable') ||
               !awarenessHub.includes('btn-affirmative-to-record') ||
