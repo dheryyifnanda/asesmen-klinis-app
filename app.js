@@ -1923,7 +1923,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini"
+    consentNotes: "Catatan proses persetujuan", aiProcessingConsent: "Persetujuan pemrosesan Google Gemini", aiConsentNotes: "Catatan persetujuan Google Gemini (nonaktif)"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
