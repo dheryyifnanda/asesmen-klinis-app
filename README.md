@@ -81,3 +81,17 @@ APK debug akan berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
 ## Telekonseling
 
 Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
+
+## Gemini AI clinical processing
+
+Google Gemini API is the only generative AI provider for clinical workflows. The Worker uses the `GEMINI_API_KEY` Cloudflare Secret and the `gemini-3.8-flash` GenerateContent model. Cloudflare Workers AI is not used as a fallback.
+
+### Client consent
+
+The client-facing session consent screen contains a separate, optional Google Gemini opt-in. It is unchecked by default and is separate from consent to complete the questionnaire. The client must check it and sign the consent screen before that session's Gemini processing is allowed. A client may decline and still complete the assessment. The signed choice is stored per session in the client record and audited without storing the raw signature image; only a SHA-256 signature hash is retained.
+
+Counselors may also record an explicit, verified Gemini consent in the client's Clinical Documentation. The Worker accepts either the signed client-side consent for the requested session or the counselor's documented Gemini consent. A refusal recorded for a session blocks Gemini for that session even when a prior counselor-level consent exists.
+
+### Secrets and quota
+
+Keep `GEMINI_API_KEY` in Cloudflare Worker Secrets; never put it in frontend assets or `wrangler.toml`. Gemini API usage remains subject to the Google project's model-specific request, token, and billing quotas. The application does not bypass those limits.
