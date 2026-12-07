@@ -1967,17 +1967,23 @@ async function handleAiClinicalAssistant(request, env) {
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   if (body.action === "status") {
-    const cloudflareInferenceImplemented = false;
-    const cloudflareApproved = String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true";
+    const openAiCredentialConfigured = typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim().length > 0;
+    const geminiCredentialConfigured = typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim().length > 0;
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
+    const cloudflareApproved = String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true";
+    const openAiIntegrationImplemented = false;
+    const cloudflareInferenceImplemented = false;
     return jsonResponse({
       ok: true,
-      available: cloudflareInferenceImplemented && cloudflareApproved && cloudflareBindingAvailable,
-      provider: "cloudflare-workers-ai",
+      available: false,
+      routing: { requestedPrimary: "openai", requestedFallback: ["cloudflare-workers-ai"], mode: "automatic", externalFallbackEnabled: false },
+      providers: {
+        openai: { credentialConfigured: openAiCredentialConfigured, integrationImplemented: openAiIntegrationImplemented, available: false, reason: openAiIntegrationImplemented ? "Menunggu persetujuan pemrosesan per klien." : "API key terdeteksi atau belum terdeteksi, tetapi adapter OpenAI belum diimplementasikan." },
+        gemini: { credentialConfigured: geminiCredentialConfigured, integrationImplemented: false, available: false, reason: "Diblokir untuk penggunaan klinis; tidak ada permintaan yang dikirim." },
+        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: cloudflareApproved, inferenceImplemented: cloudflareInferenceImplemented, available: false, reason: "Binding tersedia, tetapi adapter inferensi dan persetujuan pemrosesan belum aktif." }
+      },
       externalFallbackEnabled: false,
-      message: cloudflareApproved && cloudflareBindingAvailable
-        ? "Cloudflare Workers AI siap, tetapi persetujuan khusus klien tetap wajib."
-        : "AI klinis masih dinonaktifkan sampai peninjauan privasi, kontrak, retensi, dan validasi model selesai. Draf tersimpan tetap dapat dibaca."
+      message: "AI generatif klinis belum aktif. Analisis otomatis yang tersedia saat ini dihitung dengan aturan deterministik, bukan model AI. Tidak ada data klinis yang dikirim ke provider AI."
     });
   }
 

@@ -1124,8 +1124,9 @@
               <h3 class="text-base font-bold text-slate-900">Analisis Klinis</h3></div>
             <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-semibold text-amber-800">DRAF — perlu tinjauan konselor</span>
           </div>
-          <p class="text-xs text-slate-500">Analisis AI dibuat otomatis setelah sesi kuesioner selesai dan data sesi dimuat pada dashboard konselor. Pemrosesan hanya berjalan jika persetujuan khusus AI terdokumentasi. Hasil disimpan per klien dan per sesi sebagai draf untuk ditinjau konselor.</p>
-          <p id="ai-clinical-status" class="text-xs text-slate-500" role="status" aria-live="polite">Menunggu sesi selesai atau verifikasi persetujuan pemrosesan AI.</p>
+          <p class="text-xs text-slate-600">Status audit: AI generatif klinis saat ini belum aktif. Enam bagian yang dibuat otomatis menggunakan aturan deterministik dari jawaban tersimpan, bukan model AI. Tidak ada data klinis yang dikirim ke provider AI selama status ini.</p>
+          <p id="ai-provider-readiness" class="text-xs text-amber-700" role="status" aria-live="polite">Memeriksa kesiapan provider AI...</p>
+          <p id="ai-clinical-status" class="text-xs text-slate-500" role="status" aria-live="polite">Menunggu sesi selesai untuk membuat atau menyinkronkan draf berbasis aturan.</p>
           <div id="ai-clinical-result" class="hidden rounded-xl border border-slate-200 bg-white p-4">
             <div class="flex items-center justify-between gap-2 mb-2"><h4 class="text-sm font-bold text-slate-900">Draf Analisis Klinis</h4><span id="ai-provider-label" class="text-[10px] text-slate-500"></span></div>
             <div id="ai-clinical-sections" class="grid grid-cols-1 gap-3"></div>

@@ -1656,6 +1656,7 @@ function renderClinicianReport() {
       "</ul>";
     recBox.appendChild(item);
   });
+  refreshAiProviderStatus();
   ensureAutomaticAiDraft();
 
 }
@@ -1663,6 +1664,31 @@ function renderClinicianReport() {
 
 var aiClinicalDraft = null;
 var aiAutoDraftInFlightKey = "";
+async function refreshAiProviderStatus() {
+  if (!state.counselorToken) return;
+  try {
+    var response = await fetch("/api/ai-clinical-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      body: JSON.stringify({ action: "status" })
+    });
+    var data = await response.json().catch(function () { return {}; });
+    if (!response.ok || !data.ok) throw new Error(data.message || "Status AI tidak dapat diperiksa.");
+    var statusNode = el("ai-provider-readiness");
+    if (statusNode) {
+      statusNode.textContent = data.message || "Status provider AI berhasil diperiksa.";
+      statusNode.classList.toggle("text-red-700", !data.available);
+      statusNode.classList.toggle("text-emerald-700", Boolean(data.available));
+    }
+  } catch (error) {
+    var statusNode = el("ai-provider-readiness");
+    if (statusNode) {
+      statusNode.textContent = error.message || "Status layanan AI tidak dapat diperiksa.";
+      statusNode.classList.add("text-red-700");
+    }
+  }
+}
+
 function setAiClinicalStatus(message, isError) {
   var node = el("ai-clinical-status");
   if (!node) return;
@@ -1894,7 +1920,7 @@ function buildPrintableDocument() {
     ? '<div style="margin-top:10px;border:1px solid #A5B4FC;padding:8px;"><strong>Konteks Konseling Afirmatif (rahasia; laporan diri)</strong><p style="white-space:pre-wrap;">' + escapeHtml(affirmativeClinicalText) + '</p><p><em>Gunakan secara kontekstual untuk Case Conceptualization, SOAP, dan pertimbangan Safety Plan setelah verifikasi langsung. Informasi ini tidak otomatis menetapkan diagnosis atau risiko.</em></p></div>' : "";
 
   var aiDraftHtml = aiClinicalDraft && aiClinicalDraft.content
-    ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>DRAF ANALISIS AI — BELUM DISETUJUI KONSELOR</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Model: ' + escapeHtml(aiClinicalDraft.provider || "AI") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
+    ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>' + (aiClinicalDraft.model === "none" ? "DRAF ANALISIS KLINIS BERBASIS ATURAN — BUKAN HASIL AI GENERATIF" : "DRAF ANALISIS AI — BELUM DISETUJUI KONSELOR") + '</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Metode/provider: ' + escapeHtml(aiClinicalDraft.provider || "Tidak diketahui") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
     : "";
 
   el("print-report-container").innerHTML =
