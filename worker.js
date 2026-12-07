@@ -1118,11 +1118,9 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
   const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
   try {
     const existingRaw = await env.ASESMEN_KV.get(draftKey);
+    let existingDraft = null;
     if (existingRaw) {
-      try {
-        const existing = JSON.parse(existingRaw);
-        if (existing && (existing.status === "draft" || existing.status === "reviewed")) return;
-      } catch (_) {}
+      try { existingDraft = JSON.parse(existingRaw); } catch (_) {}
     }
     const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
     if (!rawClient) return;
@@ -1136,7 +1134,25 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
       await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_skipped",[sessionKey,"stored_submission_validation_failed"]);
       return;
     }
-    const draft = Object.assign({},generated.draft,{updatedBy:"system-rules"});
+    const editedKeys = Array.isArray(existingDraft && existingDraft.counselorEditedSections)
+      ? existingDraft.counselorEditedSections.filter(key => Object.prototype.hasOwnProperty.call(generated.draft.sections, key))
+      : [];
+    const mergedSections = Object.assign({}, generated.draft.sections);
+    for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
+    const sectionTitles = {
+      scoringResult:"HASIL SKORING",
+      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
+      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+    };
+    const draft = Object.assign({}, generated.draft, {
+      sections: mergedSections,
+      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\\n"+String(mergedSections[key]||"")).join("\\n\\n"),
+      counselorEditedSections: editedKeys,
+      updatedBy: "system-rules"
+    });
     await env.ASESMEN_KV.put(draftKey,JSON.stringify(draft));
     await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_created",[
       sessionKey,"server_recomputed_from_stored_answers",...Object.keys(draft.sections)
@@ -2018,17 +2034,30 @@ async function handleAiClinicalAssistant(request, env) {
     let record;
     try { record = JSON.parse(rawClient); }
     catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
-    const existingRaw = await env.ASESMEN_KV.get(storageKey);
-    if (existingRaw) {
-      try { return jsonResponse({ok:true,draft:JSON.parse(existingRaw),alreadyExists:true}); }
-      catch (_) { return jsonResponse({ok:false,message:"Draf tersimpan tidak dapat dibaca."},500); }
-    }
+    let existingDraft = null;
+    try { existingDraft = JSON.parse(await env.ASESMEN_KV.get(storageKey) || "null"); } catch (_) {}
     let clinicalPacket = null;
     try { clinicalPacket = JSON.parse(await env.ASESMEN_KV.get("clinical-packet:" + clientId) || "null"); }
     catch (_) {}
     const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId,requestedSessionKey,record,clinicalPacket);
     if (!generated.ok) return jsonResponse({ok:false,message:generated.message},409);
+    const editedKeys = Array.isArray(existingDraft && existingDraft.counselorEditedSections)
+      ? existingDraft.counselorEditedSections.filter(key => Object.prototype.hasOwnProperty.call(generated.draft.sections, key))
+      : [];
+    const mergedSections = Object.assign({}, generated.draft.sections);
+    for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
+    const sectionTitles = {
+      scoringResult:"HASIL SKORING",
+      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
+      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+    };
     const draft = Object.assign({},generated.draft,{
+      sections: mergedSections,
+      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\\n"+String(mergedSections[key]||"")).join("\\n\\n"),
+      counselorEditedSections: editedKeys,
       updatedBy:String(actor.user||"konselor").slice(0,120)
     });
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
@@ -2036,7 +2065,7 @@ async function handleAiClinicalAssistant(request, env) {
       "server_recomputed_from_stored_answers",
       ...Object.keys(draft.sections)
     ]);
-    return jsonResponse({ok:true,draft,alreadyExists:false});
+    return jsonResponse({ok:true,draft,refreshed:Boolean(existingDraft)});
   }
   if (body.action === "save-section") {
     const sectionKey = String(body.sectionKey || "");
@@ -2052,6 +2081,7 @@ async function handleAiClinicalAssistant(request, env) {
     }
     let draft={}; try { draft=JSON.parse(await env.ASESMEN_KV.get(storageKey)||"{}"); } catch (_) {}
     const updatedSections={...(draft.sections||{}),[sectionKey]:body.content};
+    const counselorEditedSections = [...new Set([...(Array.isArray(draft.counselorEditedSections) ? draft.counselorEditedSections : []), sectionKey])];
     const sectionTitles={
       scoringResult:"HASIL SKORING",
       normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
@@ -2060,7 +2090,7 @@ async function handleAiClinicalAssistant(request, env) {
       caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
       clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
     };
-    draft={...draft,clientId,sessionKey:requestedSessionKey,sections:updatedSections,
+    draft={...draft,clientId,sessionKey:requestedSessionKey,sections:updatedSections,counselorEditedSections,
       content:Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(updatedSections[key]||"")).join("\n\n"),
       updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),status:"draft",reviewRequired:true};
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
