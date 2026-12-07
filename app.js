@@ -1779,8 +1779,8 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
       throw new Error(data.message || "Server belum dapat membuat draf deterministik.");
     }
     renderAiClinicalDraft(data.draft);
-    setAiClinicalStatus(data.alreadyExists
-      ? "Draf tersimpan sebelumnya berhasil dimuat; tidak ditimpa."
+    setAiClinicalStatus(data.refreshed
+      ? "Ringkasan disinkronkan dengan hasil asesmen terbaru. Catatan yang diedit konselor dipertahankan."
       : "Enam bagian analisis dihitung di Worker dari jawaban tersimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
     return data.draft;
   } catch (error) {
@@ -1799,8 +1799,8 @@ async function ensureAutomaticAiDraft() {
   if (aiAutoDraftInFlightKey === runKey) return;
   aiAutoDraftInFlightKey = runKey;
   try {
-    var savedDraft = await requestAiClinicalDraft(true);
-    if (savedDraft) return;
+    // Always refresh from the latest server-stored assessment answers.
+    // The Worker preserves counselor-edited sections while recalculating derived sections.
     await generateAndSaveDeterministicClinicalDraft(sessionKey);
   } catch (error) {
     setAiClinicalStatus(error.message || "Analisis lokal tidak dapat dibuat.", true);
