@@ -101,3 +101,11 @@ Keep `GEMINI_API_KEY` in Cloudflare Worker Secrets; never put it in frontend ass
 Fitur AI klinis yang mengirim data asesmen, wawancara, formulasi, rekomendasi intervensi, atau catatan klien ke Gemini Developer API dinonaktifkan di sisi Worker. Ketentuan Gemini API melarang penggunaan layanan dalam praktik klinis atau untuk memberikan saran medis. Persetujuan klien tidak mengesampingkan pembatasan penyedia. Worker menolak endpoint AI klinis sebelum membuat prompt atau melakukan panggilan jaringan; alur kuesioner dan penyimpanan rekam klinis non-AI tetap berjalan. Jangan mengaktifkan kembali fitur tersebut kecuali Google memberikan persetujuan/ketentuan tertulis yang secara eksplisit mencakup use case ini dan implementasi telah ditinjau secara hukum serta keamanan.
 
 Gemini API dapat dipertimbangkan untuk tugas non-klinis yang terpisah tanpa data kesehatan atau identitas klien, setelah penilaian privasi dan kepatuhan. Batas kuota tidak dapat dihindari dengan berpindah model atau akun.
+
+## Multi-AI klinis: automatic fallback dengan approval gate
+
+Mode yang diminta adalah **automatic**, dengan Gemini sebagai kandidat utama dan OpenAI serta Anthropic Claude sebagai kandidat fallback. Ketiganya tetap *fail-closed* untuk data klinis sampai persyaratan berikut diverifikasi untuk masing-masing provider: izin penggunaan klinis tertulis/ketentuan yang berlaku untuk use case ini, perjanjian pemrosesan data yang sesuai, kelayakan wilayah dan jenis data, konfigurasi retensi/pengecualian pelatihan, kontrol keamanan, dasar pemrosesan dan persetujuan klien, serta tinjauan hukum/privasi setempat.
+
+Saat ini Worker mengembalikan `CLINICAL_AI_PROVIDERS_NOT_APPROVED` sebelum membaca payload klinis atau membuat prompt. Tidak ada panggilan jaringan ke Gemini, OpenAI, atau Claude. Fallback tidak boleh mengirim data ke provider yang belum lolos approval gate. Jangan menganggap opsi HIPAA/ZDR sebagai bukti kepatuhan otomatis di Indonesia; verifikasi kontrak, cakupan endpoint, lokasi pemrosesan, retensi, dan hukum yang berlaku secara terpisah.
+
+Skoring instrumen tetap deterministik dan tervalidasi, tidak dialihkan ke model generatif. AI hanya dapat menyusun draf setelah persetujuan dan validasi yang diperlukan; konselor tetap melakukan review manusia.
