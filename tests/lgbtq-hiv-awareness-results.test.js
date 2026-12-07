@@ -12,7 +12,7 @@ test("LGBTQ/HIV scoring reverses unfavorable items and returns three domains", (
   const score = hub.scoreResearch(Array(30).fill(4));
   assert.equal(score.answeredCount, 30);
   assert.equal(score.complete, true);
-  assert.equal(score.totalScore, 90);
+  assert.equal(score.totalScore, 84);
   assert.equal(score.secII.score, 31);
   assert.equal(score.secIII.score, 25);
   assert.equal(score.secIV.score, 28);
