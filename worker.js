@@ -1975,7 +1975,7 @@ async function handleAiClinicalAssistant(request, env) {
   const requestedMode = String(env.AI_CLINICAL_ROUTING_MODE || "hybrid").toLowerCase();
   const providerPolicy = {
     mode: requestedMode === "hybrid" ? "hybrid" : "hybrid",
-    primary: "cloudflare-workers-ai",
+    primary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
     fallback: [],
     externalFallbackEnabled: false,
     approvalRequired: String(env.AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED || "true") !== "false",
@@ -2005,7 +2005,7 @@ async function handleAiClinicalAssistant(request, env) {
     const cloudflareInferenceImplemented = false;
     return jsonResponse({
       ok: true,
-      available: false,
+      available: anthropicStatus === "ready_client_consent_still_required",
       routing: { requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"), requestedFallback: [], mode: "manual-fail-closed", externalFallbackEnabled: false },
       providers: {
         anthropic: { credentialConfigured: anthropicCredentialConfigured, integrationImplemented: true, approvalFlagSet: String(env.AI_ANTHROPIC_CLINICAL_APPROVED || "false") === "true", modelValidated: String(env.AI_ANTHROPIC_MODEL_VALIDATED || "false") === "true", status: anthropicStatus, available: anthropicStatus === "ready_client_consent_still_required" },
