@@ -47,3 +47,13 @@ test("special results UI contains only client ID, scoring, and counselor note se
   assert.doesNotMatch(results, /affirmative-ai-consent|btn-affirmative-ai-analysis|Lembar edukasi|Ringkasan eksplorasi/);
   assert.match(source, /clientId=String\(cfg\.clientId\|\|""\)\.trim\(\)/);
 });
+
+test("research consent step preserves answers until an explicit refusal", () => {
+  assert.match(source, /if\(state\.research\.consent!=="tidak"\)/);
+  assert.doesNotMatch(source, /if\(state\.research\.consent!=="ya"\)\{state\.research\.answers=Array\(30\)\.fill\(null\)/);
+});
+
+test("client questionnaire UI does not add a duplicate special-menu title", () => {
+  assert.doesNotMatch(source, /Menu khusus|Kuisioner khusus/);
+  assert.doesNotMatch(source, /Kuisioner LGBTQ\+ dan HIV Awareness/);
+});
