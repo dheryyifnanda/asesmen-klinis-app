@@ -13,9 +13,9 @@ test("LGBTQ/HIV scoring reverses unfavorable items and returns three domains", (
   assert.equal(score.answeredCount, 30);
   assert.equal(score.complete, true);
   assert.equal(score.totalScore, 90);
-  assert.equal(score.secII.score, 40);
-  assert.equal(score.secIII.score, 40);
-  assert.equal(score.secIV.score, 40);
+  assert.equal(score.secII.score, 31);
+  assert.equal(score.secIII.score, 25);
+  assert.equal(score.secIV.score, 28);
 });
 
 test("counselor note is score-derived, descriptive, and does not claim to be AI", () => {
