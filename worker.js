@@ -1821,10 +1821,28 @@ function calculateServerClinicalScores(sessionKey, answers) {
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const routingMode = String(env.AI_CLINICAL_ROUTING_MODE || "automatic");
+  const providerPolicy = {
+    mode: routingMode === "manual" ? "manual" : "automatic",
+    primary: "google-gemini",
+    fallback: ["openai", "anthropic-claude"],
+    providers: {
+      "google-gemini": { status: "blocked_pending_provider_authorization" },
+      openai: { status: "blocked_pending_contract_and_healthcare_approval" },
+      "anthropic-claude": { status: "blocked_pending_contract_and_healthcare_approval" }
+    }
+  };
+  // Fail closed: no clinical payload is read, composed, or transmitted until
+  // each provider is explicitly approved for this exact clinical use case,
+  // region, data class, retention configuration, and contractual arrangement.
+  await appendClinicalAudit(env, "system", actor, "clinical_multi_ai_blocked_pending_provider_approval", [
+    providerPolicy.mode, "google-gemini", "openai", "anthropic-claude"
+  ]).catch(() => {});
   return jsonResponse({
     ok: false,
-    code: "GEMINI_CLINICAL_USE_RESTRICTED",
-    message: "Fitur AI klinis dinonaktifkan: ketentuan Gemini Developer API melarang penggunaan untuk praktik klinis atau saran medis. Data klien tidak dikirim ke Gemini."
+    code: "CLINICAL_AI_PROVIDERS_NOT_APPROVED",
+    message: "AI klinis otomatis belum aktif. Gemini, OpenAI, dan Claude hanya dapat dipakai setelah persetujuan penyedia, kontrak pemrosesan data, retensi, dan penilaian privasi untuk penggunaan klinis ini diverifikasi. Tidak ada data klien yang dikirim ke penyedia AI.",
+    routing: providerPolicy
   }, 503);
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);

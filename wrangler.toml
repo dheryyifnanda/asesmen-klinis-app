@@ -21,6 +21,8 @@ tag = "v1"
 new_sqlite_classes = ["ClientAccessLock"]
 
 [vars]
+AI_CLINICAL_ROUTING_MODE = "automatic"
+AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"
 CLOUDFLARE_ACCOUNT_ID = "ce93322c6516395f79966d951d57ab99"
 REALTIMEKIT_APP_ID = "9440da5a-5d86-4c28-a52d-58e2f1fc68e0"
 REALTIMEKIT_HOST_PRESET = "clinical_counselor_host"
