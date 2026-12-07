@@ -1113,6 +1113,8 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
 }
 
 async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
+  await appendClinicalAudit(env, clientId, { user: "system-ai" }, "gemini_clinical_processing_disabled_by_provider_terms", [sessionKey]);
+  return;
   try {
     const consent = await readClientGeminiConsent(env, clientId, sessionKey);
     const geminiAllowed = consent.consentStatus === "setuju" &&
@@ -1659,6 +1661,11 @@ const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash";
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 
 async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
+  // Google Gemini Developer API terms prohibit clinical-practice and medical-advice use.
+  // Fail closed before reading credentials, constructing prompts, or making a network request.
+  const error = new Error("Pemrosesan AI klinis melalui Gemini Developer API dinonaktifkan karena pembatasan penggunaan klinis pada ketentuan Google. Tidak ada data klien yang dikirim ke Gemini.");
+  error.code = "GEMINI_CLINICAL_USE_RESTRICTED";
+  throw error;
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
     const error = new Error("GEMINI_API_KEY belum dikonfigurasi.");
@@ -1814,6 +1821,11 @@ function calculateServerClinicalScores(sessionKey, answers) {
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  return jsonResponse({
+    ok: false,
+    code: "GEMINI_CLINICAL_USE_RESTRICTED",
+    message: "Fitur AI klinis dinonaktifkan: ketentuan Gemini Developer API melarang penggunaan untuk praktik klinis atau saran medis. Data klien tidak dikirim ke Gemini."
+  }, 503);
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
