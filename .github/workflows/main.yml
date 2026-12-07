@@ -237,11 +237,12 @@ jobs:
               !worker.includes('source: "server_calculated"') ||
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
               !html.includes('id="clinical-ai-consent-status"') ||
-              !html.includes('id="clinical-ai-cloudflare-consent-status"') ||
+              html.includes('id="clinical-ai-cloudflare-consent-status"') ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
+              !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
-              !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"')) {
-            throw new Error("Gemini-primary consent, optional Cloudflare fallback consent, or server-sourced clinical data safeguards are missing.");
+              app.includes("aiCloudflareConsent:")) {
+            throw new Error("Gemini-only consent and server-sourced clinical data safeguards are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!ids.has("btn-generate-adult-record-ai") ||
