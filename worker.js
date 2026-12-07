@@ -1112,7 +1112,7 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
   };
 }
 
-async function generateAutomaticClinicalAiDraft(env, clientId, sessionKey) {
+async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
   const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
   if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
   const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
@@ -1522,7 +1522,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     }));
     // Generate the session-specific AI draft in the background only after the
     // completed submission is durably stored and separate AI consent is verified.
-    ctx.waitUntil(generateAutomaticClinicalAiDraft(env, clientId, sessionKey));
+    ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey));
   }
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
