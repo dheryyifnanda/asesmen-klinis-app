@@ -1971,92 +1971,6 @@ async function allowSessionFromClinician(targetKey) {
   }
 }
 
-function initClientPrivacyDeterrents() {
-  var shield = el("client-privacy-shield");
-  var idleTimer = null;
-  var idleMasked = false;
-  var IDLE_LIMIT_MS = 90000;
-  function isClientSensitiveView() {
-    return document.body.classList.contains("client-quiz-active") || document.body.classList.contains("client-affirmative-active");
-  }
-  function isCounselorSensitiveView() {
-    var clinician = el("view-clinician");
-    return Boolean(clinician && !clinician.classList.contains("hidden"));
-  }
-  function isSensitiveView() { return isClientSensitiveView() || isCounselorSensitiveView(); }
-  function mask(message) {
-    if (!shield || !isSensitiveView()) return;
-    shield.querySelector("p").textContent = message || "Layar disamarkan untuk menjaga kerahasiaan data. Sentuh untuk melanjutkan.";
-    shield.classList.add("is-visible");
-  }
-  function unmask() {
-    if (shield && document.visibilityState !== "hidden" && document.hasFocus() && !idleMasked) shield.classList.remove("is-visible");
-  }
-  function resetIdleTimer() {
-    if (!isSensitiveView()) { document.body.classList.remove("privacy-watermark-active"); return; }
-    document.body.classList.add("privacy-watermark-active");
-    clearTimeout(idleTimer);
-    if (idleMasked) return;
-    idleTimer = setTimeout(function () {
-      idleMasked = true;
-      mask("Layar dikunci otomatis setelah tidak aktif. Sentuh di sini untuk melanjutkan.");
-    }, IDLE_LIMIT_MS);
-  }
-  function updateShield() {
-    if (!isSensitiveView()) {
-      document.body.classList.remove("privacy-watermark-active");
-      idleMasked = false;
-      clearTimeout(idleTimer);
-      idleTimer = null;
-      if (shield) shield.classList.remove("is-visible");
-      return;
-    }
-    document.body.classList.add("privacy-watermark-active");
-    if (!idleMasked && !idleTimer) resetIdleTimer();
-    if (document.visibilityState === "hidden") mask("Tampilan disamarkan saat aplikasi berada di latar belakang.");
-    else if (document.hasFocus() && !idleMasked) unmask();
-  }
-  document.addEventListener("visibilitychange", updateShield);
-  document.addEventListener("app:viewchange", updateShield);
-  window.addEventListener("blur", function () { if (isSensitiveView()) mask("Tampilan disamarkan ketika jendela aplikasi kehilangan fokus."); });
-  window.addEventListener("focus", updateShield);
-  window.addEventListener("pagehide", function () { if (isSensitiveView()) mask("Tampilan disamarkan untuk melindungi data."); });
-  window.addEventListener("pageshow", updateShield);
-  ["pointerdown", "keydown", "input", "touchstart", "scroll"].forEach(function (name) {
-    document.addEventListener(name, function () { if (!(idleMasked && isSensitiveView())) resetIdleTimer(); }, { passive: true });
-  });
-  if (shield) shield.addEventListener("click", function () {
-    if (!idleMasked) return;
-    idleMasked = false;
-    shield.classList.remove("is-visible");
-    resetIdleTimer();
-  });
-  document.addEventListener("contextmenu", function (event) { if (isSensitiveView()) event.preventDefault(); });
-  document.addEventListener("copy", function (event) {
-    if (isClientSensitiveView() || (isCounselorSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]"))) event.preventDefault();
-  });
-  document.addEventListener("cut", function (event) {
-    if (isSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]")) event.preventDefault();
-  });
-  document.addEventListener("selectstart", function (event) {
-    if (isSensitiveView() && !event.target.closest("input, textarea, [contenteditable=true]")) event.preventDefault();
-  });
-  document.addEventListener("keydown", function (event) {
-    if (!isSensitiveView()) return;
-    var key = String(event.key || "").toLowerCase();
-    var editable = event.target && event.target.closest("input, textarea, [contenteditable=true]");
-    if ((event.ctrlKey || event.metaKey) && ["p", "s", "u"].indexOf(key) !== -1) event.preventDefault();
-    if ((event.ctrlKey || event.metaKey) && ["c", "x"].indexOf(key) !== -1 && (isClientSensitiveView() || !editable)) event.preventDefault();
-  });
-  window.addEventListener("beforeprint", function (event) {
-    if (isClientSensitiveView()) {
-      event.preventDefault();
-      mask("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
-      window.alert("Pencetakan kuesioner dinonaktifkan pada tampilan klien.");
-    }
-  });
-  resetIdleTimer();
-}
 
 const CLINICAL_FIELD_MAP = {
   referral: "clinical-referral",
@@ -2236,7 +2150,6 @@ function initResearchClientModule() {
   var intro = el("view-lgbtq") && el("view-lgbtq").querySelector(".border-b p");
   if (intro) intro.textContent = "Mohon jawab seluruh pernyataan. Pilihan jawaban dan hasil skor tidak ditampilkan kepada klien.";
   var back = el("btn-back-from-lgbtq"); if (back) back.classList.add("hidden");
-  var watermark = el("lgbtq-privacy-watermark"); if (watermark) watermark.textContent = "PRIVAT • PENELITIAN • " + state.clientId;
   window.LgbtqHivAwarenessHub.mountHub("lgbtq-affirmative-mount", state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async function(updated) {
     state.lgbtqHivAwareness = updated;
     var saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updated });
@@ -2250,8 +2163,6 @@ function initLgbtqClientModule() {
   var mount = el("lgbtq-affirmative-mount");
   if (!mount || !window.LgbtqAffirmativeModule) return;
   mount.innerHTML = window.LgbtqAffirmativeModule.renderClientAffirmativePanelHtml();
-  var privacyWatermark = el("lgbtq-privacy-watermark");
-  if (privacyWatermark) privacyWatermark.textContent = "PRIVAT • " + (state.meta.clientName || "Klien") + " • " + state.clientId;
   window.LgbtqAffirmativeModule.bindLgbtqModuleEvents({
     onSave: async function (data) {
       state.lgbtqAffirmative = data;
@@ -2274,7 +2185,6 @@ function resetQuestionnaireLinkCards() {
   ["lgbtq-link-status", "research-link-status"].forEach(function(id) { if (el(id)) el(id).textContent = "Pilih klien, lalu buat tautan khusus."; });
 }
 function initApp() {
-  initClientPrivacyDeterrents();
   initLgbtqClientModule();
   if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("portal"); });
   initConsentSignaturePad();
@@ -2516,12 +2426,6 @@ function initApp() {
     buildQuestionQueue();
     scheduleClientDraftSave();
     renderCurrentQuestion();
-    var watermark = el("quiz-watermark");
-    if (watermark) {
-      var clientLabel = state.meta.clientName || "Klien";
-      watermark.textContent = "PRIVAT • " + clientLabel + " • " + state.clientId;
-      watermark.classList.remove("hidden");
-    }
     showView("quiz");
   });
 
