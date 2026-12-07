@@ -14,6 +14,8 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
+import android.view.WindowManager;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
@@ -33,7 +35,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Default is unprotected; the trusted web UI enables protection only for client-link views.
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         webView = new WebView(this);
+        webView.addJavascriptInterface(new ClientPrivacyBridge(), "AndroidPrivacy");
         setContentView(webView);
         configureWebView();
 
@@ -42,6 +47,24 @@ public class MainActivity extends Activity {
         } else {
             webView.restoreState(savedInstanceState);
             if (webView.getUrl() == null) webView.loadUrl(APP_URL);
+        }
+    }
+
+    /** JS bridge: applies FLAG_SECURE only while a client questionnaire view is active. */
+    private final class ClientPrivacyBridge {
+        @JavascriptInterface
+        public void setClientScreenProtection(final boolean enabled) {
+            runOnUiThread(() -> {
+                if (webView == null || webView.getUrl() == null) return;
+                Uri current = Uri.parse(webView.getUrl());
+                String host = current.getHost() == null ? "" : current.getHost().toLowerCase();
+                if (!APP_HOST.equals(host) && !WWW_HOST.equals(host)) return;
+                if (enabled) {
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                } else {
+                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                }
+            });
         }
     }
 
