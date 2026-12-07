@@ -46,7 +46,7 @@ test("results UI has the three requested client-facing sections", () => {
   assert.match(results, /3\. Hasil Akhir Sementara dan Observasi Lanjutan/);
   assert.match(results, /affirmative-counselor-conclusion/);
   assert.match(results, /dapat diedit konselor/);
-  assert.match(results, /getAffirmativeData/);
+  assert.match(source, /getAffirmativeData/);
   assert.match(results, /scoreAffirmativeQuestionnaire/);
   assert.match(results, /scoreResearch/);
 });
