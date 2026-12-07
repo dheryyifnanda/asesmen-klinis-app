@@ -1761,20 +1761,8 @@ async function ensureAutomaticAiDraft() {
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
   if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
-  var sessionGeminiConsent = state.serverRecord && state.serverRecord.aiConsentsBySession &&
-    state.serverRecord.aiConsentsBySession[sessionKey];
-  var documentedGeminiConsent = state.clinicalDocumentation &&
-    state.clinicalDocumentation.consentStatus === "setuju" &&
-    state.clinicalDocumentation.aiProcessingConsent === "setuju" &&
-    String(state.clinicalDocumentation.aiConsentNotes || "").trim();
-  if (!(sessionGeminiConsent && sessionGeminiConsent.accepted === true &&
-        sessionGeminiConsent.version === "gemini-client-ai-consent-2026-12-v1" &&
-        sessionGeminiConsent.provider === "google-gemini" &&
-        /^[a-f0-9]{64}$/.test(sessionGeminiConsent.signatureHash || "")) &&
-      !documentedGeminiConsent) {
-    setAiClinicalStatus("Draf otomatis menunggu persetujuan khusus Google Gemini dari klien pada halaman persetujuan sesi atau dokumentasi konselor.", true);
-    return;
-  }
+  setAiClinicalStatus("AI klinis melalui Gemini dinonaktifkan karena ketentuan Google melarang penggunaan Gemini Developer API untuk praktik klinis atau saran medis. Tidak ada data klien yang dikirim ke Gemini.", true);
+  return;
   var runKey = state.clientId + ":" + sessionKey;
   if (aiAutoDraftInFlightKey === runKey) return;
   aiAutoDraftInFlightKey = runKey;
