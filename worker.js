@@ -1843,11 +1843,12 @@ async function handleAiClinicalAssistant(request, env) {
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   if (body.action === "status") {
+    const cloudflareInferenceImplemented = false;
     const cloudflareApproved = String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true";
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
     return jsonResponse({
       ok: true,
-      available: cloudflareApproved && cloudflareBindingAvailable,
+      available: cloudflareInferenceImplemented && cloudflareApproved && cloudflareBindingAvailable,
       provider: "cloudflare-workers-ai",
       externalFallbackEnabled: false,
       message: cloudflareApproved && cloudflareBindingAvailable
@@ -1932,7 +1933,8 @@ async function handleAiClinicalAssistant(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
-  if (String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") !== "true" || !env.AI || typeof env.AI.run !== "function") {
+  const cloudflareInferenceImplemented = false;
+  if (!cloudflareInferenceImplemented || String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") !== "true" || !env.AI || typeof env.AI.run !== "function") {
     await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_pending_provider_approval", [requestedSessionKey]).catch(() => {});
     return jsonResponse({
       ok: false,
