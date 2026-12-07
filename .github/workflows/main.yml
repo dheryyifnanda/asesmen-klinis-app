@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: asesmen-klinis-app-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -88,7 +88,7 @@ jobs:
               !worker.includes('clientConsent.signatureDataUrl') ||
               !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
               !/['"]lgbtq-affirmative-questionnaire\.js\?v=[^'"]+['"]/.test(html) ||
-              !html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
+              html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
               !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
               !affirmative.includes('scoreAffirmativeQuestionnaire') ||
               !affirmative.includes('consentConfirmed') ||
