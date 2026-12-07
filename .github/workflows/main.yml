@@ -238,8 +238,10 @@ jobs:
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
               !html.includes('id="clinical-ai-consent-status"') ||
               html.includes('id="clinical-ai-cloudflare-consent-status"') ||
-              !html.includes('id="gemini-ai-consent-checkbox"') ||
-              !html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
+              html.includes('id="gemini-ai-consent-checkbox"') ||
+              html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
+              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
+              !worker.includes("gemini_clinical_processing_disabled_by_provider_terms") ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !html.includes('Tidak ada pengalihan otomatis ke Cloudflare') ||
               !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
