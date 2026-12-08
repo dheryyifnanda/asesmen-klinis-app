@@ -55,7 +55,7 @@ body.gaa-panel-open{overflow:hidden!important}
     overflow:hidden;
     overscroll-behavior:contain;
   }
-  #general-ai-assistant-panel .gaa-head{flex:0 0 auto}
+  #general-ai-assistant-panel .gaa-head{flex:0 0 auto;padding-top:calc(14px + env(safe-area-inset-top))}
   #general-ai-assistant-panel .gaa-messages{
     flex:1 1 auto;
     min-height:84px;
