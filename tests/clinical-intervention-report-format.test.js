@@ -17,7 +17,9 @@ vm.runInNewContext(
   extractFunction("validateSessionSubmission") + "\n" +
   extractFunction("calculateServerClinicalScores") + "\n" +
   extractFunction("buildDeterministicClinicalDraftFromStoredRecord") + "\n" +
-  extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits"),
+  extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits") + "\n" +
+  extractFunction("normalizeClinicalReportSectionText") + "\n" +
+  extractFunction("formatClinicalReportSections"),
   sandbox
 );
 
@@ -258,4 +260,17 @@ test("deterministic report emits seven sections in the requested order with real
   assert.match(result.draft.content, /1\\. HASIL SKORING\\n/);
   assert.match(result.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS\\n/);
   assert.match(result.draft.content, /7\\. RUMUSAN MASALAH KLINIS/);
+});
+
+
+test("legacy escaped newline markers are normalized in displayed report text", () => {
+  const normalized = sandbox.normalizeClinicalReportSectionText("Baris pertama\\\\nBaris kedua/nBaris ketiga");
+  assert.equal(normalized, "Baris pertama\\nBaris kedua\\nBaris ketiga");
+  const formatted = sandbox.formatClinicalReportSections({
+    scoringResult: "SESI1 — hasil skoring\\\\n- DERS-16: 33 / 80",
+    recommendationDirection: "Opsi intervensi untuk ditinjau konselor",
+    normAndCutoffInterpretation: "Interpretasi skor"
+  });
+  assert.match(formatted, /1\\. HASIL SKORING\\nSESI1 — hasil skoring\\n- DERS-16/);
+  assert.doesNotMatch(formatted, /\\\\n|\\/n/);
 });
