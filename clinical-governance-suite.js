@@ -26,6 +26,14 @@ function generateSoapDraft(p){
     objectiveLines=objectiveLines.filter(function(line,index){return index===autoIndex||line.trim().indexOf(autoPrefix)!==0;});
     objective=objectiveLines.join("\n").trim();
   }else{
+    var legacyAutoIndex=objectiveLines.findIndex(function(line){return /^Skor skrining\\s*:/.test(line.trim());});
+    if(legacyAutoIndex>=0){
+      objectiveLines=objectiveLines.filter(function(line,index){
+        var trimmed=line.trim();
+        return index!==legacyAutoIndex && !(index===legacyAutoIndex+1 && /^Validitas respons\\s*:/.test(trimmed));
+      });
+      objective=objectiveLines.join("\n").trim();
+    }
     objective=objective?objective+"\n\n"+autoLine:autoLine;
   }
   return{
