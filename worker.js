@@ -1774,7 +1774,11 @@ async function readServerClinicalReportContext(env, clientId, sessionKey) {
     try {
       const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet);
       if (generated && generated.ok && generated.draft && generated.draft.sections) {
-        draft = mergeDeterministicClinicalDraftWithCounselorEdits(generated, draft, "system-rules");
+        const storedDraft = draft;
+        draft = Object.assign({}, generated.draft, storedDraft || {}, {
+          sections: mergeClinicalReportSectionsWithDeterministicSource(generated.draft.sections, storedDraft && storedDraft.sections)
+        });
+        draft.content = formatClinicalReportSections(draft.sections);
         draft.sourceSubmissionUpdatedAt = String(record.submissions && record.submissions[sessionKey] && record.submissions[sessionKey].savedAt || record.updatedAt || "");
       }
     } catch (_) {
