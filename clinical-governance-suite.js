@@ -18,9 +18,9 @@ function generateSoapDraft(p){
   var risk=p.riskStatus||(r.intentPlan?"Perlu asesmen keselamatan segera":r.suicidalIdeation?"Ideasi ditandai; perlu pendalaman":"Belum ditentukan dari catatan tersedia");
   var autoLine="Ringkasan hasil asesmen (otomatis): "+(lines.join("; ")||"Belum ada skor")+"; validitas respons: "+(v.status||"Belum dievaluasi")+".";
   var objective=String(e.objective||"").trim();
-  var autoPattern=/^Ringkasan hasil asesmen \\(otomatis\\):.*$/m;
+  var autoPattern=/^Ringkasan hasil asesmen \(otomatis\):.*$/m;
   if(autoPattern.test(objective)) objective=objective.replace(autoPattern,autoLine);
-  else objective=objective?objective+"\\n\\n"+autoLine:autoLine;
+  else objective=objective?objective+"\n\n"+autoLine:autoLine;
   return {
     subjective:e.subjective||"[Keluhan utama, perubahan sejak sesi sebelumnya, pengalaman dan tujuan klien]",
     objective:objective,
