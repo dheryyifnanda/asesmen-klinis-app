@@ -53,3 +53,24 @@ test("server errors retain their code for actionable UI handling", async () => {
     );
   } finally { global.fetch = originalFetch; }
 });
+
+test("saves edited report sections with optimistic revision", async () => {
+  const originalFetch = global.fetch;
+  let body = null;
+  global.fetch = async (url, options) => {
+    assert.equal(String(url), "/api/report");
+    body = JSON.parse(options.body);
+    return { ok: true, json: async () => ({ ok: true, editRevision: 4, sections: body.sections }) };
+  };
+  try {
+    const sections = {
+      scoringResult: "A", normAndCutoffInterpretation: "B",
+      protocolValidityEvaluation: "C", crossValidationTriangulation: "D",
+      caseConceptualization: "E", clinicalIssuesAndFollowUp: "F"
+    };
+    const result = await global.ClinicalReportStatusManager.saveSections("CLI-004", "sesi2", "token-test", sections, 3);
+    assert.equal(body.action, "save_sections");
+    assert.equal(body.expectedRevision, 3);
+    assert.equal(result.editRevision, 4);
+  } finally { global.fetch = originalFetch; }
+});
