@@ -215,14 +215,7 @@
       }
       if (!response.ok || !data.ok) {
         if (data.providers) { state.providers = data.providers; renderProviderStatus(); }
-        const failures = Array.isArray(data.failedProviders) ? data.failedProviders : [];
-        const diagnostic = failures.map(item => {
-          const providerName = labels[item.provider] || item.provider || "Provider";
-          const statusCode = item.httpStatus ? " (HTTP " + item.httpStatus + ")" : "";
-          return providerName + ": " + (item.message || item.code || "gagal") + statusCode;
-        }).join("\\n");
-        throw new Error((data.message || "AI Assistant tidak dapat menjawab.") +
-          (diagnostic ? "\\n\\nRincian: \\n" + diagnostic : ""));
+        throw new Error(data.message || "AI Assistant tidak dapat menjawab.");
       }
       if (mode === "compare") {
         const results = Array.isArray(data.results) ? data.results : [];

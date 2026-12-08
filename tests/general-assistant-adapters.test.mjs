@@ -73,22 +73,21 @@ test("OpenAI adapter sends only supplied chat messages and parses the response",
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("Anthropic remains excluded even if a legacy enable flag and secret exist", async () => {
-  const status = assistantProviderStatus({
-    AI_ASSISTANT_ANTHROPIC_ENABLED: "true",
-    ANTHROPIC_API_KEY: "must-not-be-used"
-  });
-  assert.equal(status.providers.anthropic.enabled, false);
-  assert.equal(status.providers.anthropic.available, false);
-  assert.equal(status.providers.anthropic.reason, "excluded_by_owner");
-  assert.equal(status.available.includes("anthropic"), false);
-  await assert.rejects(
-    callGeneralAssistantProvider("anthropic", {
+test("Anthropic adapter uses the separate general-assistant enable flag", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return response({ content: [{ type: "text", text: "Jawaban Anthropic" }] });
+  };
+  try {
+    const result = await callGeneralAssistantProvider("anthropic", {
       AI_ASSISTANT_ANTHROPIC_ENABLED: "true",
-      ANTHROPIC_API_KEY: "must-not-be-used"
-    }, baseMessages),
-    error => error.code === "ASSISTANT_PROVIDER_NOT_READY"
-  );
+      ANTHROPIC_API_KEY: "test-key"
+    }, baseMessages);
+    assert.equal(requestBody.messages[0].content, baseMessages[0].content);
+    assert.equal(result.text, "Jawaban Anthropic");
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test("Gemini adapter maps assistant turns to model turns", async () => {
