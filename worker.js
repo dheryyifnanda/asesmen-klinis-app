@@ -1722,6 +1722,14 @@ async function handleGetClinicalAudit(request, url, env) {
 }
 
 
+function mergeClinicalReportSectionsWithDeterministicSource(sourceSections, editedSections) {
+  const source = sourceSections && typeof sourceSections === "object" && !Array.isArray(sourceSections) ? sourceSections : {};
+  const edited = editedSections && typeof editedSections === "object" && !Array.isArray(editedSections) ? editedSections : {};
+  const merged = Object.assign({}, source, edited);
+  if (typeof source.scoringResult === "string") merged.scoringResult = source.scoringResult;
+  return merged;
+}
+
 const CLINICAL_REPORT_SECTION_KEYS = [
   "scoringResult", "normAndCutoffInterpretation", "protocolValidityEvaluation",
   "crossValidationTriangulation", "caseConceptualization", "clinicalIssuesAndFollowUp"
@@ -1776,7 +1784,8 @@ async function handleGetReportSnapshot(request, url, env) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
   const reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
-    ? Object.assign({}, context.draft.sections, edited && edited.sections || {}) : (edited && edited.sections || null);
+    ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
+    : (edited && edited.sections || null);
 
   const now = new Date().toISOString();
   if (!state) {
@@ -1869,12 +1878,17 @@ async function handleUpdateClinicalReportStatus(request, env) {
       }
       sections[sectionKey] = input[sectionKey].trim();
     }
+    const latestContext = await readServerClinicalReportContext(env, clientId, sessionKey);
+    if (!latestContext.draft || !latestContext.draft.sections || typeof latestContext.draft.sections.scoringResult !== "string") {
+      return jsonResponse({ ok: false, code: "REPORT_SOURCE_UNAVAILABLE", message: "Hasil skoring sumber belum tersedia. Perbarui draf asesmen sebelum menyimpan laporan." }, 409);
+    }
+    const synchronizedSections = mergeClinicalReportSectionsWithDeterministicSource(latestContext.draft.sections, sections);
     const expectedRevision = Number(body.expectedRevision);
     if (!Number.isInteger(expectedRevision) || expectedRevision < 0) return jsonResponse({ ok: false, code: "REPORT_REVISION_REQUIRED", message: "Versi laporan tidak valid. Muat ulang laporan sebelum menyimpan." }, 400);
     let editResult;
     try {
       editResult = await callReportEditLock(clientId, sessionKey, env, {
-        type: "report_edit_save", expectedRevision, sections,
+        type: "report_edit_save", expectedRevision, sections: synchronizedSections,
         allowedKeys: CLINICAL_REPORT_SECTION_KEYS, updatedBy: String(actor.user || "konselor").slice(0,120)
       });
     } catch (_) {
@@ -1914,7 +1928,7 @@ async function handleUpdateClinicalReportStatus(request, env) {
       return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Revisi laporan tidak dapat diverifikasi sebelum finalisasi." }, 503);
     }
     const baseSections = context.draft && context.draft.sections && typeof context.draft.sections === "object" ? context.draft.sections : {};
-    const sections = Object.assign({}, baseSections, edits && edits.sections || {});
+    const sections = mergeClinicalReportSectionsWithDeterministicSource(baseSections, edits && edits.sections);
     const emptySections = CLINICAL_REPORT_SECTION_KEYS.filter(name => typeof sections[name] !== "string" || !sections[name].trim());
     if (emptySections.length) return jsonResponse({ ok: false, code: "REPORT_INCOMPLETE", message: "Enam bagian draf harus tersedia dan tidak boleh kosong sebelum finalisasi.", emptySections }, 409);
     if (context.criticalFlags.length && body.flagAcknowledged !== true) {
