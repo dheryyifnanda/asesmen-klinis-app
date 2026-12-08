@@ -71,7 +71,7 @@
     const nav = byId("counselor-bottom-nav");
     const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
-    let bottom = Math.max(18, 18 + (window.getComputedStyle && window.getComputedStyle(document.body).paddingBottom ? 0 : 0));
+    let bottom = 18;
     if (navRect && navRect.height > 0 && navRect.top < viewportHeight) {
       bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
     }
@@ -256,6 +256,7 @@
   function refreshVisibility() {
     const show = canShow();
     root.hidden = !show;
+    if (show) syncFloatingPosition();
     if (!show) {
       setOpen(false);
       if (state.messages.length) {
@@ -302,7 +303,11 @@
   const observer = new MutationObserver(refreshVisibility);
   [view, auth, dashboard, ...clientViews].filter(Boolean).forEach(node => observer.observe(node, { attributes: true, attributeFilter: ["class", "aria-hidden"] }));
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });\n  observer.observe(document.body, { childList: true, subtree: true });\n  window.addEventListener("resize", syncFloatingPosition, { passive: true });\n  window.addEventListener("orientationchange", syncFloatingPosition, { passive: true });\n  if (window.visualViewport) window.visualViewport.addEventListener("resize", syncFloatingPosition, { passive: true });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", syncFloatingPosition, { passive: true });
+  window.addEventListener("orientationchange", syncFloatingPosition, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", syncFloatingPosition, { passive: true });
   document.addEventListener("visibilitychange", refreshVisibility);
   window.addEventListener("pageshow", refreshVisibility);
   refreshVisibility();
