@@ -57,16 +57,14 @@ test("the LGBTQ+ questionnaire menu opens the real scored questionnaire and save
   assert.match(source, /scoreAffirmativeQuestionnaire/);
 });
 
-test("menu only manages questionnaire links and QR codes without opening forms", () => {
+test("questionnaire menu opens both existing forms without separate questionnaire links", () => {
   const menu = source.slice(source.indexOf("function menuHtml(){"), source.indexOf("function shell(){"));
-  assert.doesNotMatch(menu, /data-open-tab="affirmative"/);
-  assert.doesNotMatch(menu, /data-open-tab="research"/);
-  assert.match(menu, /data-link-slot="affirmative"/);
-  assert.match(menu, /data-link-slot="research"/);
-  assert.match(menu, /Kelola tautan khusus klien dan QR Code/);
+  assert.match(menu, /data-open-tab="affirmative"/);
+  assert.match(menu, /data-open-tab="research"/);
+  assert.doesNotMatch(menu, /data-link-slot="affirmative"|data-link-slot="research"/);
   assert.match(menu, /data-open-tab="results"/);
-  assert.doesNotMatch(menu, /Pertanyaan 1|Sangat Tidak Setuju|contoh kuisioner|contoh kuesioner/);
-  assert.match(source, /state\.activeTab==="menu"\?menuHtml\(\)/);
+  assert.match(source, /state.activeTab==="affirmative"/);
+  assert.match(source, /state.activeTab==="research"/);
 });
 
 test("research consent step preserves answers until an explicit refusal", () => {
