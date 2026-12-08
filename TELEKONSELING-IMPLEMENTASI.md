@@ -38,6 +38,10 @@ Nama App dan preset telah diperiksa melalui daftar RealtimeKit pada akun Cloudfl
 
 Tidak ada endpoint terpisah `/api/telecounseling/end` saat ini. Pengakhiran manual dilakukan dengan mencabut undangan. Penutupan otomatis dilakukan oleh cron.
 
+## Izin media pada Android WebView
+
+Wrapper native Android mengimplementasikan `WebChromeClient.onPermissionRequest` untuk permintaan media dari halaman telekonseling. Sebelum memberi izin ke halaman, aplikasi meminta izin runtime Android `Manifest.permission.CAMERA` dan/atau `Manifest.permission.RECORD_AUDIO`. WebView hanya menerima resource `PermissionRequest.RESOURCE_VIDEO_CAPTURE` dan/atau `PermissionRequest.RESOURCE_AUDIO_CAPTURE` bila origin adalah HTTPS `asesmenklinis.my.id` atau `www.asesmenklinis.my.id`. Resource WebView lain dan origin lain ditolak. Izin tetap bergantung pada pilihan pengguna di dialog sistem Android.
+
 ## Pengamanan yang diterapkan
 
 - Cloudflare API Token tetap berada di Worker Secret dan tidak dikirim ke browser.
