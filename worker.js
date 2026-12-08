@@ -21,7 +21,7 @@ async function handleClientJournal30(request, url, env) {
       }
     }
     await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
-    return jsonResponse({ok:true,client_id:clientId,start_date:store.start_date||null,duration_days:30,entries});
+    return jsonResponse({ok:true,client_id:clientId,start_date:store.start_date||null,duration_days:30,consent:store.consent||{accepted:false},entries});
   }
   if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 12000);
@@ -42,6 +42,10 @@ async function handleClientJournal30(request, url, env) {
     old.private_examiner_observation = {behavioral_note:String(body.behavioralNote ?? old.private_examiner_observation?.behavioral_note ?? "").trim().slice(0,1500),clinical_tag:String(body.clinicalTag ?? old.private_examiner_observation?.clinical_tag ?? "").trim().slice(0,80)};
     if (!old.day_number) return jsonResponse({ok:false,message:"Entri hari tersebut belum dikirim klien."},404);
   } else {
+    if (!store.consent || store.consent.accepted !== true) {
+      if (body.consentAccepted !== true) return jsonResponse({ok:false,message:"Persetujuan jurnaling harus dikonfirmasi sebelum entri pertama dikirim."},422);
+      store.consent = { accepted:true, version:"1.0.0", accepted_at:new Date().toISOString() };
+    }
     const obs = body.observationMetrics || {}, ref = body.counselingReflection || {};
     const scale = v => Number.isInteger(Number(v)) && Number(v)>=1 && Number(v)<=10 ? Number(v) : null;
     const d=scale(obs.distressOrMoodScale),s=scale(obs.sleepQualityScale),r=scale(obs.emotionRegulationEaseScale);
