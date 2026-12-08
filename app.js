@@ -518,7 +518,7 @@ async function pushClientProgressToServer(payload) {
 async function ensureClientShareToken() {
   if (state.clientShareToken) {
     const expiry = Date.parse(state.serverRecord && state.serverRecord.linkExpiresAt || "");
-    if (Number.isFinite(expiry) && expiry < Date.now() + 7 * 24 * 60 * 60 * 1000) return reissueClientShareToken();
+    if (!Number.isFinite(expiry) || expiry < Date.now() + 7 * 24 * 60 * 60 * 1000) return reissueClientShareToken();
     return state.clientShareToken;
   }
   if (!state.counselorToken) throw new Error("Login konselor diperlukan untuk membuat tautan akses klien.");
