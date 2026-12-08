@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("worker.js", "utf8");
 function extractFunction(name) {
-  const end = source.indexOf("\n}\n", start);
+  const start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1);
   const end = source.indexOf("\n}\n", start);
   assert.notEqual(end, -1);
