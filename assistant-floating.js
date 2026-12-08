@@ -14,6 +14,7 @@
     const dashboard = byId("clinician-report-panel");
     const clientViews = ["view-portal", "view-consent", "view-lgbtq", "view-quiz", "view-done"];
     const clientFlowActive = document.documentElement.classList.contains("client-entry") ||
+      document.body.classList.contains("client-questionnaire-protected") ||
       clientViews.some(id => visible(byId(id)));
     return Boolean(!clientFlowActive && token() && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
   };
@@ -288,6 +289,7 @@
   const observer = new MutationObserver(refreshVisibility);
   [view, auth, dashboard, ...clientViews].filter(Boolean).forEach(node => observer.observe(node, { attributes: true, attributeFilter: ["class", "aria-hidden"] }));
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("visibilitychange", refreshVisibility);
   window.addEventListener("pageshow", refreshVisibility);
   refreshVisibility();
