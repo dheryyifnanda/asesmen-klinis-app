@@ -164,10 +164,27 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
       });
       data = await readProviderJson(response, provider);
     } else if (provider === "cloudflare") {
-      data = await env.AI.run(config.model, {
+      // Workers AI binding options do not accept AbortSignal. Enforce a real
+      // caller deadline with Promise.race, and reject queued requests when
+      // model capacity is busy so fallback can proceed promptly.
+      let deadlineTimer;
+      const inference = env.AI.run(config.model, {
         messages: [{ role: "system", content: system }, ...messages],
         max_tokens: maxTokens
-      }, { signal: controller.signal });
+      }, { rejectIfBusy: true });
+      const deadline = new Promise((_, reject) => {
+        deadlineTimer = setTimeout(() => {
+          const error = new Error("Provider cloudflare melewati batas waktu.");
+          error.code = "ASSISTANT_PROVIDER_TIMEOUT";
+          error.name = "TimeoutError";
+          reject(error);
+        }, timeoutMs);
+      });
+      try {
+        data = await Promise.race([inference, deadline]);
+      } finally {
+        clearTimeout(deadlineTimer);
+      }
     } else {
       const error = new Error("Provider tidak didukung.");
       error.code = "ASSISTANT_PROVIDER_UNSUPPORTED";
