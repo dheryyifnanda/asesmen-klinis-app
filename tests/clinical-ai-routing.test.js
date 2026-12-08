@@ -69,3 +69,34 @@ test("an explicit Anthropic refusal overrides stale consent notes", async () => 
 test("AI generation quota remains disabled by application policy", () => {
   assert.doesNotMatch(worker, /Batas AI tercapai: maksimal 5 pembuatan draf/);
 });
+
+test("global external clinical AI kill switch is enforced centrally before provider calls", async () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {
+    adapterCalled: false,
+    callAnthropicClinicalModel: async () => {
+      sandbox.adapterCalled = true;
+      return { text: "not expected" };
+    }
+  };
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.invoke = callClinicalAiModel;", sandbox);
+  await assert.rejects(
+    sandbox.invoke(
+      { AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED: "false", AI_CLINICAL_PRIMARY_PROVIDER: "anthropic" },
+      "synthetic prompt", "synthetic content",
+      { consentStatus: "setuju", aiAnthropicConsent: "setuju", aiAnthropicConsentNotes: "synthetic approval" },
+      {}
+    ),
+    error => error.code === "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED"
+  );
+  assert.equal(sandbox.adapterCalled, false);
+});
+
+test("Gemini clinical code has no reachable API integration or stale model constant", () => {
+  assert.doesNotMatch(worker, /GEMINI_CLINICAL_MODEL/);
+  assert.doesNotMatch(worker, /gemini-3\.8-flash/);
+  assert.doesNotMatch(worker, /generativelanguage\.googleapis\.com/);
+  assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
+});

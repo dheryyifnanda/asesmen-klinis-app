@@ -328,10 +328,13 @@ jobs:
               worker.includes("Optional Cloudflare Workers AI inference failed")) {
             throw new Error("Anthropic provider consent, owner approval, model validation, or no-fallback safeguards are missing.");
           }
-          if (worker.includes("temperature: Number.isFinite(config.temperature)") ||
-              !worker.includes('thinkingConfig: { thinkingLevel:') ||
-              !worker.includes('thinkingLevel:"LOW"') && !worker.includes('thinkingLevel: "LOW"')) {
-            throw new Error("Gemini 3.8 generation must use supported thinkingConfig without the deprecated temperature parameter.");
+          if (!worker.includes("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") ||
+              !worker.includes('AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false"') ||
+              worker.includes("GEMINI_CLINICAL_MODEL") ||
+              worker.includes("gemini-3.8-flash") ||
+              worker.includes("generativelanguage.googleapis.com") ||
+              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
+            throw new Error("Clinical AI must remain globally fail-closed with no reachable Gemini Developer API implementation.");
           }
           const migrationStart = worker.indexOf("const legacyMigrationKey");
           const migrationEnd = worker.indexOf("const clients = []", migrationStart);
