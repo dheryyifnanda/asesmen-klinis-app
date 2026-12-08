@@ -64,7 +64,7 @@ test("client summary status transitions require explicit action and discussion c
 });
 
 test("client summary save endpoint rejects unauthenticated requests and incomplete ready-for-discussion documents", async () => {
-  const runtime = {};
+  const runtime = { Response };
   const helpers = [
     'function authenticateCounselor(request) { return request.headers.get("Authorization") === "Bearer valid" ? { user: "examiner" } : null; }',
     'function readJson(request) { return request.json().then(body => ({ body })); }',
