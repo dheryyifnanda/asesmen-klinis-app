@@ -1824,9 +1824,11 @@ async function handleGetReportSnapshot(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
-  const reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
-    ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
-    : (edited && edited.sections || null);
+  const reportSections = state && state.status === "final" && edited && edited.sections
+    ? edited.sections
+    : context.draft && context.draft.sections && typeof context.draft.sections === "object"
+      ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
+      : (edited && edited.sections || null);
 
   const now = new Date().toISOString();
   if (!state) {
