@@ -140,6 +140,10 @@
         cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        try { sessionStorage.removeItem("asesmen_counselor_token"); } catch (_) {}
+        refreshVisibility();
+      }
       if (!response.ok || !data.ok) throw new Error(data.message || "Status provider tidak dapat dimuat.");
       state.providers = data.providers || {};
       state.statusLoaded = true;
@@ -188,6 +192,10 @@
         cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        try { sessionStorage.removeItem("asesmen_counselor_token"); } catch (_) {}
+        refreshVisibility();
+      }
       if (!response.ok || !data.ok) {
         if (data.providers) { state.providers = data.providers; renderProviderStatus(); }
         throw new Error(data.message || "AI Assistant tidak dapat menjawab.");
@@ -229,7 +237,16 @@
   function refreshVisibility() {
     const show = canShow();
     root.hidden = !show;
-    if (!show) setOpen(false);
+    if (!show) {
+      setOpen(false);
+      if (state.messages.length) {
+        state.messages = [];
+        renderMessages();
+      }
+      state.providers = null;
+      state.statusLoaded = false;
+      byId("gaa-privacy-ack").checked = false;
+    }
   }
 
   toggle.addEventListener("click", () => setOpen(!state.open));
