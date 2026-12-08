@@ -190,3 +190,22 @@ test("floating assistant provider status element exists and rendering guards mis
   assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
   assert.match(html, /assistant-floating\.js\?v=7/);
 });
+test("Copilot normalizes raw LaTeX and math markup into readable plain text", () => {
+  const source = ui.match(/function normalizeAssistantDisplayText\(value\) \{[\s\S]*?\n  \}/);
+  assert.ok(source, "normalizer function should exist");
+  const normalize = vm.runInNewContext("(" + source[0] + ")");
+  assert.equal(normalize("Kecemasan \\rightarrow kepanikan"), "Kecemasan → kepanikan");
+  assert.equal(normalize("$x \\leq 5$ dan $a \\times b$"), "x ≤ 5 dan a × b");
+  assert.equal(normalize("\\(\\frac{1}{2}\\) + \\[\\sqrt{9}\\]"), "1/2 + √(9)");
+  assert.equal(normalize("\\begin{aligned}a \\Rightarrow b\\end{aligned}"), "a ⇒ b");
+  assert.doesNotMatch(normalize("Hasil: $\\alpha \\rightarrow \\beta$"), /\\\\|\$|\{|\}/);
+});
+
+test("Copilot applies plain-text normalization to assistant, comparison and web-source output", () => {
+  assert.match(ui, /bubble\.textContent = normalizeAssistantDisplayText\(content\)/);
+  assert.match(ui, /normalizeAssistantDisplayText\(result\.text\)/);
+  assert.match(ui, /normalizeAssistantDisplayText\(source\.title \|\| url\.hostname\)/);
+  assert.match(worker, /FORMAT WAJIB UNTUK SEMUA JAWABAN/);
+  assert.match(worker, /FORMAT WAJIB: Tulis jawaban sebagai teks biasa/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
+});
