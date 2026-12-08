@@ -33,7 +33,6 @@ test("provider status requires both owner enable flag and provider credentials",
   });
   assert.equal(status.providers.openai.available, true);
   assert.equal(status.providers.anthropic.available, false);
-  assert.equal(status.providers.anthropic.enabled, false);
   assert.equal(status.providers.gemini.available, true);
   assert.equal(status.providers.cloudflare.available, true);
 });
@@ -74,23 +73,20 @@ test("OpenAI adapter sends only supplied chat messages and parses the response",
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("Anthropic is hard-excluded even if an enable flag and API key are supplied", async () => {
+test("Anthropic adapter uses the separate general-assistant enable flag", async () => {
   const originalFetch = globalThis.fetch;
-  let called = false;
-  globalThis.fetch = async () => { called = true; throw new Error("Anthropic must not be called"); };
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return response({ content: [{ type: "text", text: "Jawaban Anthropic" }] });
+  };
   try {
-    await assert.rejects(
-      callGeneralAssistantProvider("anthropic", {
-        AI_ASSISTANT_ANTHROPIC_ENABLED: "true",
-        ANTHROPIC_API_KEY: "test-key"
-      }, baseMessages),
-      error => error.code === "ASSISTANT_PROVIDER_NOT_READY"
-    );
-    assert.equal(called, false);
-    assert.equal(getGeneralAssistantProviderOrder({
+    const result = await callGeneralAssistantProvider("anthropic", {
       AI_ASSISTANT_ANTHROPIC_ENABLED: "true",
       ANTHROPIC_API_KEY: "test-key"
-    }).includes("anthropic"), false);
+    }, baseMessages);
+    assert.equal(requestBody.messages[0].content, baseMessages[0].content);
+    assert.equal(result.text, "Jawaban Anthropic");
   } finally { globalThis.fetch = originalFetch; }
 });
 
