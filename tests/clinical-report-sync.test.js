@@ -167,3 +167,18 @@ test("assessment action bar exposes one bulk save, continue record, and delete c
   assert.match(app, /btn-assessment-continue-record/);
   assert.match(app, /btn-assessment-delete-client/);
 });
+
+
+test("legacy report snapshot fallback supplies a non-empty recommendation section", () => {
+  const fallback = extractFunction("defaultClinicalRecommendationDirection");
+  const format = extractFunction("formatClinicalReportSections");
+  const runtime = {};
+  vm.runInNewContext(fallback + "\\n" + format, runtime);
+  const recommendation = runtime.defaultClinicalRecommendationDirection();
+  assert.ok(recommendation.length > 40);
+  const content = runtime.formatClinicalReportSections({
+    scoringResult: "Skor lama",
+    recommendationDirection: recommendation
+  });
+  assert.ok(content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS" + String.fromCharCode(10) + recommendation));
+});
