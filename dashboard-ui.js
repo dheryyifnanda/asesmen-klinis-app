@@ -274,9 +274,8 @@
       content.appendChild(page);
     });
 
-    if (journalPanel && window.ClientJournaling) window.ClientJournaling.mountExaminer(journalPanel);
-
-    // Preserve the full clinical documentation form inside Hasil Asesmen.
+    // Jurnaling is mounted only after its DOM node is attached to the live document.
+    // Its examiner adapter resolves controls by document.getElementById().
     const resultsPanel=document.createElement("section");
     resultsPanel.id="clients-results-panel";
     resultsPanel.className="hidden"; // legacy client-picker/results panel is replaced by the Clinical Workspace below
@@ -392,6 +391,19 @@
     nav.classList.add("no-print");
     main.replaceChildren(content);
     panel.appendChild(nav);
+
+    // Mount the examiner journal after attachment. Mounting it while detached throws
+    // because client-journaling.js resolves its controls through document.getElementById().
+    if (journalPanel && window.ClientJournaling && !journalPanel.dataset.examinerMounted) {
+      try {
+        window.ClientJournaling.mountExaminer(journalPanel);
+        journalPanel.dataset.examinerMounted = "true";
+      } catch (error) {
+        console.error("Jurnaling Klien gagal dimuat; menu dashboard lainnya tetap tersedia:", error);
+        const journalStatus = journalPanel.querySelector("#j30-status");
+        if (journalStatus) journalStatus.textContent = "Panel Jurnaling belum dapat dimuat. Muat ulang halaman untuk mencoba kembali.";
+      }
+    }
     const clinicianView=document.getElementById("view-clinician");
     const authBox=document.getElementById("clinician-auth-box");
     let overviewInitialLoadStarted=false;
