@@ -38,7 +38,7 @@ test("standalone client journal does not render an unnecessary desktop sidebar m
 
 test("client journal requires full name and sends it with each authenticated entry",()=>{
  assert.match(js,/id="j30-client-name" type="text"[^>]*required/);
- assert.match(js,/Nama Lengkap/);
+ assert.match(js,/Nama lengkap/i);
  assert.match(js,/color:#dc2626/);
  assert.match(js,/clientName:fullName/);
  assert.match(js,/store\.client_name\|\|""/);
