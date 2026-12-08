@@ -3114,8 +3114,14 @@ async function realtimeKitRequest(env, path, method = "GET", body) {
   let payload = {};
   try { payload = await response.json(); } catch (_) {}
   if (!response.ok || payload.success === false) {
-    console.error("RealtimeKit API failure", response.status, Array.isArray(payload.errors) ? payload.errors.map(e => e.code).join(",") : "API_ERROR");
-    throw new Error("REALTIMEKIT_API_ERROR");
+    const apiErrors = Array.isArray(payload.errors) ? payload.errors : (payload.error ? [payload.error] : []);
+    const providerCodes = apiErrors.map(item => String(item && item.code || "")).filter(Boolean).slice(0, 3);
+    console.error("RealtimeKit API failure", response.status, providerCodes.join(",") || "API_ERROR");
+    const error = new Error("REALTIMEKIT_API_ERROR");
+    error.code = "REALTIMEKIT_API_ERROR";
+    error.httpStatus = response.status;
+    error.providerCodes = providerCodes;
+    throw error;
   }
   return payload;
 }
@@ -3170,12 +3176,25 @@ async function handleCreateTelecounselingInvitation(request, env) {
       deliveryNote: "Sampaikan kode secara terpisah melalui kanal yang telah disepakati dengan klien. Kode hanya ditampilkan saat pembuatan undangan."
     });
   } catch (error) {
-    console.error("Telecounseling invitation creation failed", String(error && error.message || "ERROR"));
+    const failureCode = String(error && error.code || error && error.message || "TELECOUNSELING_CREATE_FAILED").slice(0, 64);
+    const httpStatus = Number(error && error.httpStatus) || 0;
+    console.error("Telecounseling invitation creation failed", failureCode, httpStatus, Array.isArray(error && error.providerCodes) ? error.providerCodes.join(",") : "");
     if (invitation.meetingId) {
       try { await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" }); } catch (_) {}
     }
     await env.ASESMEN_KV.delete("telecounseling:invitation:" + invitationId);
-    return jsonResponse({ ok: false, message: "Undangan telekonseling belum dapat dibuat. Periksa konfigurasi RealtimeKit dan coba lagi." }, 502);
+    const message = failureCode === "REALTIMEKIT_CONFIGURATION_MISSING"
+      ? "Konfigurasi RealtimeKit di Worker belum lengkap. Periksa binding akun, App ID, dan Secret API."
+      : httpStatus === 401
+        ? "Token API RealtimeKit ditolak. Perbarui CLOUDFLARE_API_TOKEN pada Worker."
+        : httpStatus === 403
+          ? "Token API tidak memiliki izin Realtime atau Realtime Admin. Perbarui izin token lalu simpan ulang Secret Worker."
+          : httpStatus === 404
+            ? "RealtimeKit App atau endpoint tidak ditemukan. Cocokkan Account ID dan App ID."
+            : httpStatus >= 400 && httpStatus < 500
+              ? "RealtimeKit menolak permintaan pembuatan meeting. Periksa konfigurasi App dan detail permintaan."
+              : "RealtimeKit sedang tidak dapat dijangkau. Coba lagi beberapa saat.";
+    return jsonResponse({ ok: false, code: failureCode, providerStatus: httpStatus || undefined, message }, 502);
   }
 }
 
