@@ -58,3 +58,31 @@ test("counselor client list labels journal-only clients and their progress",()=>
 test("clinical client registry shows journaling progress",()=>{
  assert.match(records,/Jurnal "\+c\.journalEntries\+"\/30/);
 });
+
+test("client-facing journal uses the existing application logo and requested title",()=>{
+ assert.match(js,/assets\\/logo-asesmen-klinis\\.png/);
+ assert.match(js,/Jurnaling Harianku/);
+ assert.doesNotMatch(js,/Pendampingan Psikologis Profesional/);
+ assert.match(js,/name-hint/);
+ assert.match(js,/min-height:50px/);
+});
+test("counselor journal panel lists clients by name before displaying their entries",()=>{
+ assert.match(js,/id="j30-client-select"/);
+ assert.match(js,/async function refreshClients\(\)/);
+ assert.match(js,/\/api\/clients/);
+ assert.match(js,/hasJournal/);
+ assert.match(js,/clientName\|\|"Klien tanpa nama"/);
+ assert.match(js,/Hari "\+x\.day_number/);
+});
+test("client journal refreshes counselor replies while the page remains open",()=>{
+ assert.match(js,/async function refreshClientReply\(\)/);
+ assert.match(js,/setInterval\(refreshClientReply,20000\)/);
+ assert.match(js,/document\.addEventListener\("visibilitychange",refreshClientReply\)/);
+ assert.match(js,/client_reply_note/);
+});
+test("counselor feedback endpoint stores replies for the same client journal record",()=>{
+ assert.match(worker,/url\.pathname\.endsWith\("\/feedback"\)/);
+ assert.match(worker,/client_reply_note:reply/);
+ assert.match(worker,/store\.entries\[String\(day\)\]=old/);
+ assert.match(worker,/return jsonResponse\(\{ok:true,client_id:clientId,client_name:clientName/);
+});
