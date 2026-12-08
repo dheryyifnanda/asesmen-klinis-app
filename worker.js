@@ -1870,6 +1870,42 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   followUp.push("Draf ini tidak memberikan diagnosis, keputusan terapi, atau keputusan rujukan otomatis.");
   sections.clinicalIssuesAndFollowUp = followUp.join("\\n");
 
+  // Compact per-instrument summaries are derived only from server-recomputed scores.
+  // Critical flags are deterministic safety prompts, never generated or suppressed by an AI model.
+  const instrumentSummaryIds = {
+    dass21: "DASS-21",
+    phq9: "PHQ-9",
+    gad7: "GAD-7",
+    pcl5: "PCL-5",
+    aces: "ACES"
+  };
+  const ringkasan_instrumen = {};
+  for (const [key, instrumentId] of Object.entries(instrumentSummaryIds)) {
+    const score = Object.values(scoresBySession).map(sessionScores => sessionScores && sessionScores[instrumentId]).find(Boolean);
+    ringkasan_instrumen[key] = score
+      ? { tersedia: true, ringkasan: score.display, kategori: score.level, catatan: score.interpretationNote }
+      : { tersedia: false, ringkasan: "Belum tersedia dari sesi yang selesai dan tervalidasi.", kategori: "", catatan: "" };
+  }
+  const critical_flags = [];
+  if (phqItem9Positive) {
+    critical_flags.push({
+      code: "PHQ9_ITEM9_POSITIVE",
+      instrument: "PHQ-9",
+      item: 9,
+      response: phq[8],
+      level: "human_review_required",
+      message: "Respons PHQ-9 butir 9 positif. Pemeriksa perlu melakukan penilaian keselamatan langsung; respons ini tidak menentukan tingkat risiko."
+    });
+  }
+  if (directSafetyConcern) {
+    critical_flags.push({
+      code: "COUNSELOR_SAFETY_CONCERN_RECORDED",
+      instrument: "clinical_review",
+      level: "human_review_required",
+      message: "Catatan pemeriksa memuat kekhawatiran keselamatan. Lakukan penilaian langsung sesuai protokol."
+    });
+  }
+
   const titles = {
     scoringResult: "HASIL SKORING",
     normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
@@ -1894,6 +1930,8 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
       reviewRequired: true,
       generatedFrom: "server-stored-completed-session-submissions",
       sourceSessions: Object.keys(scoresBySession),
+      ringkasan_instrumen,
+      critical_flags,
       createdAt: now,
       updatedAt: now
     }
