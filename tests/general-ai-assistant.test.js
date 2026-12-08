@@ -132,7 +132,7 @@ test("AI Copilot exposes a dedicated external web search mode with source citati
   assert.match(ui, /send\("web_search"\)/);
   assert.match(ui, /message\.sources/);
   assert.match(ui, /noopener noreferrer/);
-  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-4\.1-mini"/);
+  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
 });
 
 test("external web search remains counselor-authenticated and independent of clinical AI", () => {
@@ -144,4 +144,42 @@ test("external web search remains counselor-authenticated and independent of cli
   assert.match(handler, /body\.privacyAcknowledged !== true/);
   assert.doesNotMatch(handler, /ASESMEN_KV\.(get|put)/);
   assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+});
+
+
+test("AI Copilot can navigate counselor dashboard sections locally without provider calls", () => {
+  assert.match(ui, /function handleAppNavigationCommand/);
+  for (const section of ["overview", "psych-tests", "affirmative", "documentation", "adult-record"]) {
+    assert.ok(ui.includes('section: "' + section + '"'));
+  }
+  assert.match(ui, /tab\.click\(\)/);
+  assert.match(ui, /rekam medis/);
+  assert.match(ui, /Navigasi aplikasi:/);
+});
+
+test("AI Copilot prompt describes app features but denies client record access and write actions", () => {
+  const start = worker.indexOf("const systemInstruction = [", worker.indexOf("async function handleGeneralAssistantChat"));
+  const end = worker.indexOf("].join", start);
+  assert.ok(start >= 0 && end > start);
+  const prompt = worker.slice(start, end);
+  for (const feature of ["Ringkasan", "Alat Test Psikologi", "LGBTQ+", "Hasil Asesmen", "Rekam Klinis"]) assert.ok(prompt.includes(feature));
+  assert.match(prompt, /tidak memiliki akses ke identitas/);
+  assert.match(prompt, /tidak boleh mengklaim telah menyimpan/);
+});
+
+test("AI provider failures return safe quota, authentication, model, and network diagnostics", () => {
+  assert.match(adapter, /ASSISTANT_PROVIDER_RATE_LIMITED/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_AUTH_FAILED/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_NOT_FOUND/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_NETWORK_ERROR/);
+  assert.match(adapter, /rawProviderCode/);
+  assert.match(worker, /providerCode: String\(error && error\.providerCode/);
+  assert.match(ui, /Rincian:/);
+  assert.match(ui, /kredensial ditolak/);
+});
+
+test("Gemini Assistant uses a supported non-retired model", () => {
+  assert.match(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-3\.5-flash-lite"/);
+  assert.match(adapter, /AI_ASSISTANT_GEMINI_MODEL \|\| "gemini-3\.5-flash-lite"/);
+  assert.doesNotMatch(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-2\.5-flash"/);
 });

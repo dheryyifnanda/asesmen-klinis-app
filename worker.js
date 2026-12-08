@@ -2428,7 +2428,16 @@ async function handleGeneralAssistantChat(request, env) {
     }, 429);
   }
 
-  const systemInstruction = "Anda adalah AI Assistant umum di aplikasi asesmen. Jawab pertanyaan umum dengan akurat, jelas, dan dalam Bahasa Indonesia kecuali diminta bahasa lain. Anda tidak memiliki akses ke data, identitas, berkas, hasil asesmen, atau database aplikasi. Jangan meminta pengguna memasukkan data klien. Jangan membuat diagnosis, penilaian risiko individual, atau keputusan klinis. Untuk pertanyaan psikologi, berikan edukasi umum dan jelaskan keterbatasan; keputusan klinis harus dilakukan profesional yang berwenang.";
+  const systemInstruction = [
+    "Anda adalah AI Application Copilot serbaguna untuk konselor pada aplikasi Asesmen Klinis.",
+    "Jawab pertanyaan umum, edukasi psikologi, bantuan menulis, teknologi, dan pertanyaan tentang fitur aplikasi secara akurat dan dalam Bahasa Indonesia kecuali diminta bahasa lain.",
+    "PETA FITUR DASHBOARD KONSELOR: Ringkasan adalah ikhtisar dashboard; Alat Test Psikologi adalah area instrumen dan sesi asesmen; LGBTQ+ dan HIV Awareness adalah area edukasi/asesmen afirmatif; Hasil Asesmen adalah area hasil dan laporan; Rekam Klinis adalah area dokumentasi klinis.",
+    "Perintah navigasi sederhana dapat membuka lima menu tersebut secara lokal di browser. Jangan meminta data sensitif untuk navigasi.",
+    "BATAS AKSES: Anda tidak memiliki akses ke identitas, berkas, jawaban, hasil asesmen, catatan konseling, laporan individual, atau database klien. Jangan mengaku telah membaca atau mengubah data aplikasi. Jangan meminta pengguna menempelkan data klien ke percakapan umum.",
+    "Anda tidak boleh mengklaim telah menyimpan, mengubah, menghapus, menerbitkan, memfinalisasi, atau mengirim data. Aksi tersebut tetap harus dilakukan melalui fitur aplikasi dengan otorisasi konselor.",
+    "Jangan membuat diagnosis, penilaian risiko individual, atau keputusan klinis. Skoring dan penandaan keselamatan dilakukan secara deterministik; keputusan klinis dan persetujuan laporan final berada pada pemeriksa manusia.",
+    "Jangan menyatakan fitur yang tidak tercantum pada peta fitur sebagai fitur yang sudah tersedia. Jika tidak yakin, katakan dengan jujur."
+  ].join("\n");
   const mode = body.mode === "compare" ? "compare" : body.mode === "web_search" ? "web_search" : "automatic";
 
   if (mode === "web_search") {
@@ -2460,7 +2469,13 @@ async function handleGeneralAssistantChat(request, env) {
         const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
         return { provider, ok: true, model: result.model, text: result.text };
       } catch (error) {
-        return { provider, ok: false, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"), message: String(error && error.message || "Provider gagal.") };
+        return {
+          provider, ok: false,
+          code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+          httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
+          providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
+          message: String(error && error.message || "Provider gagal.")
+        };
       }
     }));
     const results = settled;
@@ -2489,7 +2504,12 @@ async function handleGeneralAssistantChat(request, env) {
         conversationStorage: "browser_memory_only"
       });
     } catch (error) {
-      failures.push({ provider, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR") });
+      failures.push({
+        provider,
+        code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+        httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
+        providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined
+      });
     }
   }
   return jsonResponse({

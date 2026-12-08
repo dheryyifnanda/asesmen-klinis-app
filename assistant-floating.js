@@ -194,15 +194,46 @@
     }
   }
 
+
+  function handleAppNavigationCommand(content) {
+    const normalized = String(content || "").toLowerCase().normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s+]/g, " ").replace(/\s+/g, " ").trim();
+    const intents = [
+      { section: "overview", label: "Ringkasan", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(ringkasan|beranda|dashboard)( aplikasi)?$/] },
+      { section: "psych-tests", label: "Alat Test Psikologi", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(alat test psikologi|alat tes psikologi|tes psikologi|instrumen psikologi)$/] },
+      { section: "affirmative", label: "LGBTQ+ dan HIV Awareness", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(lgbtq\+?( dan)? hiv awareness|hiv awareness)$/] },
+      { section: "documentation", label: "Hasil Asesmen", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(hasil asesmen|hasil assessment|laporan asesmen)$/] },
+      { section: "adult-record", label: "Rekam Klinis", patterns: [/^(buka|ke|tampilkan|menuju|masuk ke) (menu )?(rekam klinis|rekam medis|catatan klinis|catatan medis|rekam kesehatan)$/] }
+    ];
+    const intent = intents.find(item => item.patterns.some(pattern => pattern.test(normalized)));
+    if (!intent) return null;
+    const nav = byId("counselor-bottom-nav");
+    const tab = nav && nav.querySelector('[data-section="' + intent.section + '"]');
+    if (!tab) return { label: intent.label, opened: false };
+    tab.click();
+    return { label: intent.label, opened: true };
+  }
+
   async function send(mode) {
     if (state.busy) return;
     const content = input.value.trim();
     if (!content) { setStatus("Tulis pertanyaan terlebih dahulu.", true); input.focus(); return; }
+    if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
+    const navigation = handleAppNavigationCommand(content);
+    if (navigation) {
+      state.messages.push({ role: "user", content });
+      state.messages.push({ role: "assistant", content: navigation.opened
+        ? "Baik, saya membuka menu " + navigation.label + " untuk Anda."
+        : "Menu " + navigation.label + " belum tersedia pada tampilan ini." });
+      input.value = "";
+      renderMessages();
+      setStatus(navigation.opened ? "Navigasi aplikasi: " + navigation.label + "." : "Menu tidak tersedia.", !navigation.opened);
+      return;
+    }
     if (!byId("gaa-privacy-ack").checked) {
       setStatus("Konfirmasi keamanan data sebelum mengirim pesan.", true);
       return;
     }
-    if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
     if (state.messages.filter(item => item.role === "user").length >= 30) {
       setStatus("Batas percakapan tercapai. Bersihkan percakapan untuk memulai sesi baru.", true);
       return;
@@ -240,7 +271,23 @@
       }
       if (!response.ok || !data.ok) {
         if (data.providers) { state.providers = data.providers; renderProviderStatus(); }
-        throw new Error(data.message || "AI Assistant tidak dapat menjawab.");
+        const failures = Array.isArray(data.failedProviders) ? data.failedProviders : [];
+        const detail = failures.map(item => {
+          const name = labels[item.provider] || item.provider || "Provider";
+          const status = item.httpStatus ? " HTTP " + item.httpStatus : "";
+          const code = item.providerCode ? " (" + String(item.providerCode).slice(0, 80) + ")" : "";
+          const reason = ({
+            ASSISTANT_PROVIDER_RATE_LIMITED: "kuota/batas permintaan tercapai",
+            ASSISTANT_PROVIDER_AUTH_FAILED: "kredensial ditolak",
+            ASSISTANT_PROVIDER_NOT_FOUND: "model atau endpoint tidak ditemukan",
+            ASSISTANT_PROVIDER_REQUEST_FAILED: "permintaan ditolak provider",
+            ASSISTANT_PROVIDER_TIMEOUT: "waktu tunggu habis",
+            ASSISTANT_EMPTY_PROVIDER_RESPONSE: "provider tidak mengirim teks jawaban",
+            ASSISTANT_PROVIDER_NETWORK_ERROR: "gangguan koneksi provider"
+          })[item.code] || "gagal memproses permintaan";
+          return name + ": " + reason + status + code;
+        }).join(" · ");
+        throw new Error((data.message || "AI Assistant tidak dapat menjawab.") + (detail ? " Rincian: " + detail : ""));
       }
       if (mode === "compare") {
         const results = Array.isArray(data.results) ? data.results : [];
