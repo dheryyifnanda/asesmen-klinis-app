@@ -41,7 +41,7 @@
         <span>Saya memastikan pesan ini tidak memuat identitas klien, data asesmen, catatan konseling, atau informasi kesehatan yang dapat mengidentifikasi seseorang. Pemeriksaan otomatis tidak dapat mendeteksi semua data sensitif.</span>
       </label>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
-        <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi.</div>
+        <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat menjawab pertanyaan umum, membantu pekerjaan tulis-menulis, menjelaskan fitur aplikasi, dan membuka menu Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, serta Rekam Klinis. Akses data klien tetap dibatasi.</div>
       </div>
       <div class="gaa-compose">
         <div id="gaa-status" class="gaa-status" role="status"></div>
@@ -170,10 +170,44 @@
     }
   }
 
+  function handleAppNavigationCommand(content) {
+    const normalized = String(content || "").toLowerCase().normalize("NFKD")
+      .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9\\s+]/g, " ").replace(/\\s+/g, " ").trim();
+    const intents = [
+      { section: "overview", label: "Ringkasan", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(ringkasan|beranda|dashboard)( aplikasi)?$/] },
+      { section: "psych-tests", label: "Alat Test Psikologi", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(alat test psikologi|alat tes psikologi|tes psikologi|instrumen psikologi)$/] },
+      { section: "affirmative", label: "LGBTQ+ dan HIV Awareness", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(lgbtq\\+?( dan)? hiv awareness|hiv awareness)$/] },
+      { section: "documentation", label: "Hasil Asesmen", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(hasil asesmen|hasil assessment|laporan asesmen)$/] },
+      { section: "adult-record", label: "Rekam Klinis", patterns: [/^(buka|ke|tampilkan|menuju) (menu )?(rekam klinis|catatan klinis)$/] }
+    ];
+    const intent = intents.find(item => item.patterns.some(pattern => pattern.test(normalized)));
+    if (!intent) return false;
+    const nav = byId("counselor-bottom-nav");
+    const tab = nav && nav.querySelector('[data-section="' + intent.section + '"]');
+    if (!tab) {
+      setStatus("Menu " + intent.label + " belum tersedia pada tampilan ini.", true);
+      return { label: intent.label, opened: false };
+    }
+    tab.click();
+    setStatus("Navigasi aplikasi: " + intent.label + ".");
+    return { label: intent.label, opened: true };
+  }
+
   async function send(mode) {
     if (state.busy) return;
     const content = input.value.trim();
     if (!content) { setStatus("Tulis pertanyaan terlebih dahulu.", true); input.focus(); return; }
+    if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
+    const navigatedTo = handleAppNavigationCommand(content);
+    if (navigatedTo) {
+      state.messages.push({ role: "user", content });
+      state.messages.push({ role: "assistant", content: navigatedTo.opened
+        ? "Baik, saya membuka menu " + navigatedTo.label + " untuk Anda."
+        : "Menu " + navigatedTo.label + " belum tersedia pada tampilan ini." });
+      input.value = "";
+      renderMessages();
+      return;
+    }
     if (!byId("gaa-privacy-ack").checked) {
       setStatus("Konfirmasi keamanan data sebelum mengirim pesan.", true);
       return;
