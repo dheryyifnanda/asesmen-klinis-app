@@ -48,6 +48,7 @@
         <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
         <div class="gaa-actions">
           <button class="gaa-clear" id="gaa-clear" type="button">Bersihkan</button>
+          <button class="gaa-web-search" id="gaa-web-search-send" type="button" title="Cari informasi dari internet dan tampilkan sumber">Cari Web</button>
           <button class="gaa-compare" id="gaa-compare-send" type="button">Bandingkan AI</button>
           <button class="gaa-send" id="gaa-send" type="button">Kirim</button>
         </div>
@@ -64,6 +65,7 @@
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
   const compareButton = byId("gaa-compare-send");
+  const webSearchButton = byId("gaa-web-search-send");
   compareButton.title = "Mengirim pertanyaan ke semua provider yang aktif; setiap provider dapat menimbulkan biaya penggunaan.";
   // Anchor the floating control to the real rendered top edge of the counselor nav.
   // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
@@ -134,6 +136,26 @@
         messagesNode.appendChild(wrapper);
       } else {
         appendTextMessage("assistant", message.content);
+        if (Array.isArray(message.sources) && message.sources.length) {
+          const sourceBox = document.createElement("div");
+          sourceBox.className = "gaa-source-list";
+          const heading = document.createElement("strong");
+          heading.textContent = "Sumber web";
+          sourceBox.appendChild(heading);
+          message.sources.forEach(source => {
+            try {
+              const url = new URL(source.url);
+              if (url.protocol !== "https:") return;
+              const link = document.createElement("a");
+              link.href = url.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = source.title || url.hostname;
+              sourceBox.appendChild(link);
+            } catch (_) {}
+          });
+          if (sourceBox.querySelector("a")) messagesNode.appendChild(sourceBox);
+        }
       }
     });
     messagesNode.scrollTop = messagesNode.scrollHeight;
@@ -143,9 +165,11 @@
     state.busy = busy;
     sendButton.disabled = busy;
     compareButton.disabled = busy;
+    webSearchButton.disabled = busy;
     input.disabled = busy;
     byId("gaa-clear").disabled = busy;
     sendButton.textContent = busy ? "Memproses…" : "Kirim";
+    webSearchButton.textContent = busy && state.requestMode === "web_search" ? "Mencari…" : "Cari Web";
   }
 
   async function loadStatus() {
@@ -188,7 +212,8 @@
     input.value = "";
     renderMessages();
     setBusy(true);
-    setStatus(mode === "compare" ? "Mengirim pertanyaan ke provider yang aktif…" : "AI sedang menyiapkan jawaban…");
+    state.requestMode = mode;
+    setStatus(mode === "compare" ? "Mengirim pertanyaan ke provider yang aktif…" : mode === "web_search" ? "Menelusuri internet dan memeriksa sumber…" : "AI sedang menyiapkan jawaban…");
     try {
       const boundedHistory = state.messages.slice(-10).map(item => ({
         role: item.role,
@@ -224,12 +249,15 @@
         const failed = results.filter(item => !item.ok).length;
         setStatus(results.length + " provider diperiksa · " + (results.length - failed) + " berhasil" + (failed ? " · " + failed + " gagal" : ""), failed > 0);
       } else {
-        const providerName = labels[data.provider] || data.provider || "AI";
+        const providerName = data.mode === "web_search" ? "OpenAI Web Search" : (labels[data.provider] || data.provider || "AI");
         state.messages.push({
           role: "assistant",
-          content: data.text + "\n\n— " + providerName + (data.fallbackUsed ? " (provider cadangan)" : "")
+          content: data.text + (data.mode === "web_search" ? "" : "\n\n— " + providerName + (data.fallbackUsed ? " (provider cadangan)" : "")),
+          sources: Array.isArray(data.sources) ? data.sources : []
         });
-        setStatus("Dijawab oleh " + providerName + (data.fallbackUsed ? " setelah fallback otomatis." : "."));
+        setStatus(data.mode === "web_search"
+          ? "Pencarian web selesai · " + (Array.isArray(data.sources) ? data.sources.length : 0) + " sumber"
+          : "Dijawab oleh " + providerName + (data.fallbackUsed ? " setelah fallback otomatis." : "."));
       }
       renderMessages();
     } catch (error) {
@@ -284,6 +312,7 @@
   });
   sendButton.addEventListener("click", () => send("automatic"));
   compareButton.addEventListener("click", () => send("compare"));
+  webSearchButton.addEventListener("click", () => send("web_search"));
   byId("gaa-clear").addEventListener("click", () => {
     state.messages = [];
     renderMessages();
