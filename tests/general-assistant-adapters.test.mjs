@@ -107,6 +107,8 @@ test("Gemini adapter maps assistant turns to model turns", async () => {
       GEMINI_API_KEY: "test-key"
     }, [{ role: "assistant", content: "Sebelumnya" }, { role: "user", content: "Pertanyaan" }]);
     assert.match(requestUrl, /generativelanguage\.googleapis\.com/);
+    assert.equal(requestHeaders["x-goog-api-key"], "test-key");
+    assert.equal(requestUrl.includes("test-key"), false);
     assert.equal(requestBody.contents[0].role, "model");
     assert.equal(result.text, "Jawaban Gemini");
   } finally { globalThis.fetch = originalFetch; }
