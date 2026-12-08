@@ -119,3 +119,26 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Email klien: user@example.com" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "ID CLI-12345678" }]), true);
 });
+
+test("AI Copilot can navigate only the five existing counselor dashboard sections", () => {
+  assert.match(ui, /function handleAppNavigationCommand/);
+  for (const section of ["overview", "psych-tests", "affirmative", "documentation", "adult-record"]) {
+    assert.ok(ui.includes('section: "' + section + '"'));
+  }
+  assert.match(ui, /tab\.click\(\)/);
+  assert.match(ui, /Sesi konselor berakhir/);
+  assert.match(ui, /Baik, saya membuka menu/);
+  assert.match(dashboardUi, /data-section/);
+});
+
+test("AI Copilot is given grounded application feature context without client data access", () => {
+  const start = worker.indexOf("const systemInstruction = [", worker.indexOf("async function handleGeneralAssistantChat"));
+  const end = worker.indexOf("].join", start);
+  assert.ok(start >= 0 && end > start);
+  const instruction = worker.slice(start, end);
+  for (const label of ["Ringkasan", "Alat Test Psikologi", "LGBTQ+ dan HIV Awareness", "Hasil Asesmen", "Rekam Klinis"]) {
+    assert.ok(instruction.includes(label));
+  }
+  assert.match(instruction, /tidak memiliki akses langsung ke data/);
+  assert.match(instruction, /tidak boleh menjalankan atau mengklaim tindakan simpan/);
+});
