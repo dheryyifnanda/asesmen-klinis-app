@@ -64,9 +64,15 @@ async function readProviderJson(response, provider) {
     throw error;
   }
   if (!response.ok) {
+    const providerError = data && data.error && typeof data.error === "object" ? data.error : {};
+    const rawProviderCode = String(providerError.code || providerError.status || "");
+    const providerCode = /^[A-Za-z0-9_.-]{1,80}$/.test(rawProviderCode) ? rawProviderCode : "";
     const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
-    error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
+    error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
+      response.status === 401 || response.status === 403 ? "ASSISTANT_PROVIDER_AUTH_FAILED" :
+      response.status === 404 ? "ASSISTANT_PROVIDER_NOT_FOUND" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
     error.httpStatus = response.status;
+    error.providerCode = providerCode;
     throw error;
   }
   return data;
@@ -172,6 +178,11 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     if (cause && cause.name === "AbortError") {
       const error = new Error("Provider " + provider + " melewati batas waktu.");
       error.code = "ASSISTANT_PROVIDER_TIMEOUT";
+      throw error;
+    }
+    if (cause && (cause instanceof TypeError || /network|fetch failed|connection/i.test(String(cause.message || "")))) {
+      const error = new Error("Koneksi ke provider " + provider + " gagal.");
+      error.code = "ASSISTANT_PROVIDER_NETWORK_ERROR";
       throw error;
     }
     throw cause;
