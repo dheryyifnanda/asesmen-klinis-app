@@ -2833,7 +2833,7 @@ function resetQuestionnaireLinkCards() {
   ["lgbtq-link-status", "research-link-status"].forEach(function(id) { if (el(id)) el(id).textContent = "Pilih klien, lalu buat tautan khusus."; });
 }
 
-var clientSummaryState = { clientId: "", revision: 0, summary: null, loading: false, saving: false, requestId: 0 };
+var clientSummaryState = { clientId: "", revision: 0, summary: null, loading: false, saving: false, dirty: false, requestId: 0 };
 function clientSummaryElement(id) { return document.getElementById(id); }
 function clientSummarySetFeedback(message, isError) {
   var node = clientSummaryElement("client-summary-feedback");
@@ -2860,6 +2860,7 @@ function clientSummarySetField(id, value) {
   if (node) node.value = value == null ? "" : String(value);
 }
 function clientSummaryLoadIntoForm(summary) {
+  clientSummaryState.dirty = false;
   var meta = summary.header_meta || {}, form = summary.clinical_formulation_client_view || {}, progress = summary.progress_tracking || {}, action = summary.action_plan || {}, ethics = summary.ethics_and_acknowledgment || {};
   clientSummarySetField("cs-edit-client-name", meta.client_display_name || meta.client_id);
   clientSummarySetField("cs-edit-date", meta.evaluation_date);
@@ -3001,6 +3002,7 @@ function bindClientSummaryActions() {
   bind("btn-client-summary-discussed", function () { saveClientSummary("discussed"); });
   bind("btn-client-summary-close", function () { var panel = clientSummaryElement("client-summary-workspace"); if (panel) panel.classList.add("hidden"); });
   bind("btn-client-summary-print", function () {
+    if (clientSummaryState.dirty) { clientSummarySetFeedback("Ada perubahan yang belum disimpan. Simpan atau tandai Siap Dibahas sebelum membuat PDF.", true); return; }
     var summary = clientSummaryCollectForm();
     if (summary.release_control && summary.release_control.release_status === "draft") { clientSummarySetFeedback("PDF ini masih berstatus Draf Pemeriksa. Simpan dan tinjau sebelum diberikan kepada klien.", true); return; }
     clientSummaryRenderPreview(summary);
@@ -3008,7 +3010,7 @@ function bindClientSummaryActions() {
   });
   ["cs-edit-client-name","cs-edit-date","cs-edit-session-range","cs-edit-practitioner","cs-edit-formulation","cs-edit-assessment-highlights","cs-edit-triggers","cs-edit-strengths","cs-edit-improvements","cs-edit-focus-areas","cs-edit-engagement","cs-edit-next-focus","cs-edit-home-practice","cs-edit-referral","cs-edit-discussed","cs-edit-discussion-date"].forEach(function (id) {
     var node = clientSummaryElement(id);
-    if (node && !node.dataset.bound) { node.dataset.bound = "1"; node.addEventListener("input", function () { if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); clientSummarySetFeedback("Perubahan belum disimpan.", false); }); node.addEventListener("change", function () { if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); }); }
+    if (node && !node.dataset.bound) { node.dataset.bound = "1"; node.addEventListener("input", function () { clientSummaryState.dirty = true; if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); clientSummarySetFeedback("Perubahan belum disimpan.", false); }); node.addEventListener("change", function () { clientSummaryState.dirty = true; if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); }); }
   });
 }
 
