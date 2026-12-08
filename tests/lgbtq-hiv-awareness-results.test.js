@@ -91,3 +91,41 @@ test("research-specific privacy notice is shown before the research client proce
   assert.ok(app.includes('researchPrivacyNotice.classList.remove("hidden")'));
   assert.match(app, /jawaban dan data demografis penelitian disimpan pada rekaman ID klien/);
 });
+
+test("two additional questionnaires have independent counselor permission controls", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const worker = fs.readFileSync("worker.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /id="btn-allow-q-lgbtq"/);
+  assert.match(html, /id="btn-allow-q-research"/);
+  assert.match(app, /toggleQuestionnairePermission\("lgbtqHivAwareness"\)/);
+  assert.match(app, /toggleQuestionnairePermission\("hivResearch"\)/);
+  assert.match(worker, /async function handleAllowQuestionnaire/);
+  assert.match(worker, /record\.allowedQuestionnaires\[questionnaireKey\] = enabled/);
+});
+test("single client share link opens a menu and only the research barcode is generated on copy", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(app, /u\.searchParams\.set\("module", "menu"\)/);
+  assert.match(app, /launchParams\.get\("module"\) === "menu"/);
+  assert.match(html, /id="view-questionnaire-menu"/);
+  assert.match(html, /id="client-research-qr" class="hidden/);
+  assert.match(app, /researchQrUrl\.searchParams\.set\("module","research"\)/);
+  assert.match(app, /renderQuestionnaireQr\("client-research-qr", researchQrUrl\.toString\(\)\)/);
+});
+test("client access is checked before opening and saving sensitive questionnaires", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(app, /allowedQuestionnaires\.hivResearch === true/);
+  assert.match(app, /allowedQuestionnaires\.lgbtqHivAwareness === true/);
+  assert.match(worker, /Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan/);
+  assert.match(worker, /Kuesioner LGBTQ\+ dan HIV Awareness belum diizinkan/);
+});
+test("existing questionnaire workspace is moved into Alat Test Psikologi", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboard, /nodes:\[sessionTools,journalPanel,affirmativeTools\]/);
+  assert.doesNotMatch(dashboard, /id:"affirmative",label:"LGBTQ\+ dan HIV/);
+  assert.match(source, /data-open-tab="affirmative"/);
+  assert.match(source, /data-open-tab="research"/);
+  assert.doesNotMatch(source, /data-link-slot="affirmative"|data-link-slot="research"/);
+});
