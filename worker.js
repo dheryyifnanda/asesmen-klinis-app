@@ -2254,13 +2254,14 @@ function containsPotentialClientData(messages) {
   return patterns.some(pattern => pattern.test(text));
 }
 
-async function claimGeneralAssistantSlot(actor, env) {
+async function claimGeneralAssistantSlot(actor, env, mode) {
   if (!env.CLIENT_ACCESS_LOCKS) throw new Error("Rate-limit Durable Object tidak tersedia.");
   const actorHash = await sha256Hex(String(actor && actor.user || "counselor"));
-  return callClientAccessLock("general-assistant-rate-" + actorHash, env, {
+  const compareMode = mode === "compare";
+  return callClientAccessLock("general-assistant-rate-" + (compareMode ? "compare-" : "auto-") + actorHash, env, {
     type: "ai_rate_limit",
     now: Date.now(),
-    maxAttempts: 15,
+    maxAttempts: compareMode ? 3 : 15,
     windowMs: 600000
   });
 }
@@ -2310,7 +2311,7 @@ async function handleGeneralAssistantChat(request, env) {
   }
 
   let rate;
-  try { rate = await claimGeneralAssistantSlot(actor, env); }
+  try { rate = await claimGeneralAssistantSlot(actor, env, body.mode === "compare" ? "compare" : "automatic"); }
   catch (_) {
     return jsonResponse({ ok: false, code: "ASSISTANT_RATE_LIMIT_UNAVAILABLE", message: "Pengaman penggunaan AI tidak tersedia. Permintaan dihentikan." }, 503);
   }
@@ -2319,7 +2320,7 @@ async function handleGeneralAssistantChat(request, env) {
       ok: false,
       code: "ASSISTANT_RATE_LIMITED",
       retryAfterSeconds: Number(rate && rate.retryAfterSeconds) || 600,
-      message: "Batas penggunaan AI Assistant tercapai. Coba kembali setelah beberapa saat."
+      message: "Batas penggunaan AI Assistant tercapai. Mode perbandingan dibatasi 3 kali dan mode otomatis 15 kali per 10 menit. Coba kembali setelah beberapa saat."
     }, 429);
   }
 
