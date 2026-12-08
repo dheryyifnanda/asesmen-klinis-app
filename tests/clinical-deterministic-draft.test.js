@@ -163,3 +163,64 @@ test("latest draft aggregates all completed assessment sessions", () => {
   assert.match(generated.draft.sections.scoringResult, /SESI3/);
   assert.match(generated.draft.sections.scoringResult, /SESI4/);
 });
+
+test("structured summaries cover all instruments across validated sessions", () => {
+  const record = {
+    completedSessions: ["sesi1", "sesi2", "sesi3", "sesi4"],
+    submissions: {
+      sesi1: { answers: {
+        "DERS-16": Array(16).fill(3),
+        "LEC-5": Array(17).fill(0),
+        "PCL-5": Array(20).fill(1)
+      }, completed: true, savedAt: "2026-12-08T01:00:00.000Z" },
+      sesi2: { answers: {
+        "ACES": Array(10).fill(0),
+        "POLA-ASUH": Array.from({length:10}, () => ({ibu:1, ayah:1})),
+        "BULLYING": Array(5).fill(0),
+        "ECR-12": Array(12).fill(4)
+      }, bullyingContextAnswers: ["","","",""], completed: true, savedAt: "2026-12-08T02:00:00.000Z" },
+      sesi3: { answers: {
+        "WHO-5": Array(5).fill(3),
+        "PHQ-9": [0,0,0,0,0,0,0,0,1],
+        "GAD-7": Array(7).fill(0),
+        "DASS-21": Array(21).fill(0),
+        "WHODAS-2-12": Array(12).fill(0)
+      }, completed: true, savedAt: "2026-12-08T03:00:00.000Z" },
+      sesi4: { answers: { "KONDISI-TERKINI-25": Array(25).fill(1) }, completed: true, savedAt: "2026-12-08T04:00:00.000Z" }
+    }
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-MULTI", "sesi4", record, null);
+  assert.equal(generated.ok, true);
+  const summary = generated.draft.ringkasan_instrumen;
+  assert.equal(Object.keys(summary).length, 13);
+  for (const key of ["ders16","lec5","pcl5","aces","parenting","bullying","ecr12","who5","phq9","gad7","dass21","whodas12","session4"]) {
+    assert.equal(summary[key].tersedia, true, key + " summary should be available");
+    assert.ok(summary[key].ringkasan.length > 0, key + " should have a display summary");
+  }
+  assert.equal(generated.draft.instrument_scores_by_session.sesi1["PCL-5"].source, "server_calculated");
+  assert.deepEqual(Array.from(generated.draft.critical_flags, flag => flag.code), ["PHQ9_ITEM9_POSITIVE"]);
+  assert.equal(generated.draft.critical_flags[0].level, "human_review_required");
+});
+
+test("high symptom scores do not create suicide-risk flags without PHQ-9 item 9 or counselor concern", () => {
+  const record = {
+    completedSessions: ["sesi1", "sesi3"],
+    submissions: {
+      sesi1: { answers: {
+        "DERS-16": Array(16).fill(5),
+        "LEC-5": Array(17).fill(0),
+        "PCL-5": Array(20).fill(4)
+      }, completed: true },
+      sesi3: { answers: {
+        "WHO-5": Array(5).fill(0),
+        "PHQ-9": [3,3,3,3,3,3,3,3,0],
+        "GAD-7": Array(7).fill(3),
+        "DASS-21": Array(21).fill(3),
+        "WHODAS-2-12": Array(12).fill(4)
+      }, completed: true }
+    }
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-NO-RISK-INFERENCE", "sesi3", record, null);
+  assert.equal(generated.ok, true);
+  assert.deepEqual(Array.from(generated.draft.critical_flags), []);
+});
