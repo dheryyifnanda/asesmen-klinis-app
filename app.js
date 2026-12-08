@@ -1896,11 +1896,14 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
     var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-7][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
-    var contents = sectionTitles.map(function(_, index) {
-      var current = matches[index];
-      if (!current) return "";
+    var contents = sectionTitles.map(function() { return ""; });
+    matches.forEach(function(current, index) {
+      var sectionIndex = aliases.findIndex(function(alias) {
+        return new RegExp("^(?:" + alias + ")$", "i").test(current.title);
+      });
+      if (sectionIndex < 0) return;
       var next = matches[index + 1];
-      return normalized.slice(current.end, next ? next.index : normalized.length).trim();
+      contents[sectionIndex] = normalized.slice(current.end, next ? next.index : normalized.length).trim();
     });
     if (!matches.length) contents[0] = normalized.trim();
     var sectionKeys = ["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
