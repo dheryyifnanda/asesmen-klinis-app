@@ -3174,6 +3174,19 @@ function bindClientSummaryActions() {
 }
 
 async function initApp() {
+  window.addEventListener("clinical:client-deleted", function(event) {
+    const deletedId = event && event.detail && event.detail.clientId;
+    if (!deletedId || String(state.clientId) !== String(deletedId)) return;
+    state.clientId = "";
+    state.clientAccessReady = false;
+    state.serverRecord = null;
+    state.meta.clientName = "";
+    state.meta.normalizedClientName = "";
+    state.questionnaireCode = "";
+    state.questionnaireLink = null;
+    saveClientShareToken("");
+    updateShareLinkUI();
+  });
   const incomingParams = new URLSearchParams(window.location.search);
   const incomingCode = incomingParams.get("q") || "";
   if (incomingCode) {
