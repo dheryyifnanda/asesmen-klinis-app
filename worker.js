@@ -1697,84 +1697,15 @@ async function handleAllowSession(request, env) {
 const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash";
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 
-async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
-  // Google Gemini Developer API terms prohibit clinical-practice and medical-advice use.
-  // Fail closed before reading credentials, constructing prompts, or making a network request.
-  const error = new Error("Pemrosesan AI klinis melalui Gemini Developer API dinonaktifkan karena pembatasan penggunaan klinis pada ketentuan Google. Tidak ada data klien yang dikirim ke Gemini.");
+async function callGeminiClinicalModel() {
+  // Gemini API terms prohibit use in clinical practice. Keep this provider fail-closed.
+  // Do not add a network call here unless Google explicitly changes the applicable terms
+  // and the revised use has been reviewed and approved.
+  const error = new Error("Pemrosesan AI klinis melalui Gemini API dinonaktifkan karena pembatasan penggunaan klinis pada ketentuan Google. Tidak ada data klien yang dikirim ke Gemini.");
   error.code = "GEMINI_CLINICAL_USE_RESTRICTED";
   throw error;
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
-    const error = new Error("GEMINI_API_KEY belum dikonfigurasi.");
-    error.code = "GEMINI_KEY_MISSING";
-    throw error;
-  }
-  const config = options && typeof options === "object" ? options : {};
-  const requestBody = JSON.stringify({
-    systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
-    contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
-    generationConfig: {
-      ...(config.responseSchema ? { responseSchema: config.responseSchema } : {}),
-      thinkingConfig: { thinkingLevel: ["LOW","MEDIUM","HIGH"].includes(config.thinkingLevel) ? config.thinkingLevel : "LOW" },
-      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192,
-      responseMimeType: config.responseMimeType || "text/plain"
-    }
-  });
-  let response = null;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000)));
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
-        body: requestBody,
-        signal: controller.signal
-      });
-    } catch (networkError) {
-      if (networkError && networkError.name === "AbortError") {
-        clearTimeout(timeoutId);
-        const error = new Error("Waktu pemrosesan Gemini AI habis.");
-        error.code = "GEMINI_TIMEOUT";
-        throw error;
-      }
-      if (attempt === 2) {
-        clearTimeout(timeoutId);
-        const error = new Error("Koneksi ke Gemini API gagal.");
-        error.code = "GEMINI_NETWORK_ERROR";
-        throw error;
-      }
-      await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
-      continue;
-    }
-    if (response.ok) break;
-    const retryable = [429, 500, 502, 503, 504].includes(response.status);
-    if (!retryable || attempt === 2) {
-      clearTimeout(timeoutId);
-      const error = new Error("Gemini API menolak permintaan (HTTP " + response.status + ").");
-      error.code = "GEMINI_HTTP_" + response.status;
-      throw error;
-    }
-    await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
-  }
-  if (!response || !response.ok) {
-    clearTimeout(timeoutId);
-    const error = new Error("Gemini API tidak memberikan respons berhasil.");
-    error.code = "GEMINI_UNAVAILABLE";
-    throw error;
-  }
-  clearTimeout(timeoutId);
-  const result = await response.json();
-  const candidate = result && Array.isArray(result.candidates) ? result.candidates[0] : null;
-  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
-  const output = parts.map(part => typeof part.text === "string" ? part.text : "").join("").trim();
-  if (!output) {
-    const error = new Error("Gemini tidak menghasilkan teks yang dapat digunakan.");
-    error.code = "GEMINI_EMPTY_RESPONSE";
-    throw error;
-  }
-  return output;
 }
+
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
   const config = options && typeof options === "object" ? options : {};
   const primary = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
