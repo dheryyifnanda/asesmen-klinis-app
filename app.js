@@ -181,6 +181,7 @@ const state = {
 
 var clientDraftSaveTimer = null;
 var clientDraftSaveChain = Promise.resolve();
+var clientSessionCompleting = false;
 var clinicalDocumentationLoadSequence = 0;
 var clinicalDocumentationSaveSequence = 0;
 var clinicalDocumentationEditSequence = 0;
@@ -1126,6 +1127,7 @@ function currentClientSubmission() {
 }
 
 function scheduleClientDraftSave() {
+  if (clientSessionCompleting) return;
   if (!state.clientAccessReady || !state.clientShareToken || !state.meta.clientName) return;
   if (clientDraftSaveTimer) window.clearTimeout(clientDraftSaveTimer);
   var snapshot = JSON.parse(JSON.stringify(currentClientSubmission()));
@@ -1301,13 +1303,33 @@ function renderCurrentQuestion() {
 }
 
 async function completeActiveSession() {
+  if (clientSessionCompleting) return;
+  clientSessionCompleting = true;
   if (clientDraftSaveTimer) {
     window.clearTimeout(clientDraftSaveTimer);
     clientDraftSaveTimer = null;
   }
+  var activeKey = state.meta.activeSessionKey;
+  var bootstrap = window.ClinicalHubBootstrap;
+  if (bootstrap && typeof bootstrap.flushClientQueueAndWait === "function") {
+    var pendingDraftsSynced = await bootstrap.flushClientQueueAndWait({
+      clientId: state.clientId,
+      clientName: state.meta.clientName,
+      sessionKey: activeKey,
+      shareToken: state.clientShareToken,
+      deviceId: state.clientDeviceId,
+      submission: currentClientSubmission(),
+      timingByInstrument: state.timingByInstrument || {}
+    });
+    if (!pendingDraftsSynced) {
+      clientSessionCompleting = false;
+      alert("Draf terakhir belum berhasil disinkronkan. Periksa koneksi dan tunggu konfirmasi penyimpanan server sebelum mengirim jawaban akhir.");
+      return;
+    }
+  }
   await clientDraftSaveChain;
   var norm = state.meta.normalizedClientName;
-  var activeKey = state.meta.activeSessionKey;
+  activeKey = state.meta.activeSessionKey;
   var scores = computeScores();
   Object.keys(state.timingByInstrument || {}).forEach(function (instrumentId) {
     var timingEntry = state.timingByInstrument[instrumentId];
@@ -1327,6 +1349,7 @@ async function completeActiveSession() {
   });
 
   if (!savedRecord) {
+    clientSessionCompleting = false;
     alert("Jawaban belum berhasil disimpan ke server. Periksa koneksi atau minta konselor memeriksa tautan akses sebelum menutup halaman.");
     return;
   }
