@@ -37,8 +37,9 @@ test("automatic provider order and server-side privacy gate remain enforced", ()
 
 test("mobile AI workspace fills the visual viewport and provides a larger writing area", () => {
   assert.match(css, /@media\(max-width:520px\)[\s\S]*position:fixed;[\s\S]*inset:0;[\s\S]*height:100dvh;[\s\S]*max-height:100dvh/);
-  assert.match(css, /min-height:clamp\(120px,24dvh,260px\)/);
-  assert.match(css, /max-height:42dvh/);
+  assert.match(css, /height:clamp\(210px,38dvh,420px\)/);
+  assert.match(css, /min-height:clamp\(180px,34dvh,360px\)/);
+  assert.match(css, /max-height:54dvh/);
   assert.match(css, /font-size:16px/);
   assert.match(css, /env\(safe-area-inset-top\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
