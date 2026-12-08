@@ -564,18 +564,28 @@ function setNotificationStatus(message, isError) {
   node.classList.toggle("text-slate-500", !isError);
 }
 
+var counselorNotificationRefreshTimer = null;
+var counselorNotificationLoadInFlight = false;
+
 async function loadCounselorNotifications() {
-  if (!state.counselorToken) return;
+  if (!state.counselorToken || counselorNotificationLoadInFlight) return;
+  counselorNotificationLoadInFlight = true;
+  var requestToken = state.counselorToken;
   try {
     var response = await fetch("/api/notifications", {
-      headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + requestToken, Accept: "application/json" }
     });
+    if (requestToken !== state.counselorToken) return;
     if (!response.ok) throw new Error("Tidak dapat memuat pemberitahuan.");
     var data = await response.json();
+    if (requestToken !== state.counselorToken) return;
     var items = Array.isArray(data.notifications) ? data.notifications : [];
     var list = el("counselor-notification-list");
     var count = el("counselor-notification-count");
+    var updated = el("counselor-notification-updated");
     if (count) count.textContent = String(items.length);
+    if (updated) updated.textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     if (!list) return;
     if (!items.length) {
       list.innerHTML = '<p class="text-xs text-slate-500">Belum ada klien yang menyelesaikan kuesioner.</p>';
@@ -590,8 +600,30 @@ async function loadCounselorNotifications() {
       '</article>';
     }).join("");
   } catch (error) {
-    setNotificationStatus(error.message || "Gagal memuat pemberitahuan.", true);
+    if (requestToken === state.counselorToken) {
+      var updated = el("counselor-notification-updated");
+      if (updated) updated.textContent = "Pembaruan gagal";
+      setNotificationStatus(error.message || "Gagal memuat pemberitahuan.", true);
+    }
+  } finally {
+    counselorNotificationLoadInFlight = false;
   }
+}
+
+function startCounselorNotificationPolling() {
+  if (counselorNotificationRefreshTimer !== null) return;
+  counselorNotificationRefreshTimer = window.setInterval(function () {
+    var panel = el("counselor-notification-panel");
+    if (!document.hidden && panel && !panel.classList.contains("hidden") && state.counselorToken) {
+      loadCounselorNotifications();
+    }
+  }, 60000);
+}
+
+function stopCounselorNotificationPolling() {
+  if (counselorNotificationRefreshTimer === null) return;
+  window.clearInterval(counselorNotificationRefreshTimer);
+  counselorNotificationRefreshTimer = null;
 }
 
 async function enableCounselorPushNotifications() {
@@ -2840,6 +2872,7 @@ function initApp() {
     el("pin-error").classList.add("hidden");
     el("clinician-username-input").value = "";
 
+    stopCounselorNotificationPolling();
     var notificationPanel = el("counselor-notification-panel");
     var notificationButton = el("btn-counselor-notifications");
     if (notificationPanel) notificationPanel.classList.add("hidden");
@@ -2859,7 +2892,12 @@ function initApp() {
     var willOpen = panel.classList.contains("hidden");
     panel.classList.toggle("hidden", !willOpen);
     button.setAttribute("aria-expanded", willOpen ? "true" : "false");
-    if (willOpen) loadCounselorNotifications();
+    if (willOpen) {
+      loadCounselorNotifications();
+      if (!document.hidden) startCounselorNotificationPolling();
+    } else {
+      stopCounselorNotificationPolling();
+    }
   });
 
   el("btn-enable-counselor-notifications").addEventListener("click", enableCounselorPushNotifications);
@@ -2871,7 +2909,21 @@ function initApp() {
     if (!panel.contains(event.target) && !button.contains(event.target)) {
       panel.classList.add("hidden");
       button.setAttribute("aria-expanded", "false");
+      stopCounselorNotificationPolling();
     }
+  });
+
+  var refreshNotificationsButton = el("btn-refresh-counselor-notifications");
+  if (refreshNotificationsButton) refreshNotificationsButton.addEventListener("click", loadCounselorNotifications);
+  document.addEventListener("visibilitychange", function () {
+    var panel = el("counselor-notification-panel");
+    var open = Boolean(panel && !panel.classList.contains("hidden") && state.counselorToken);
+    if (document.hidden || !open) {
+      stopCounselorNotificationPolling();
+      return;
+    }
+    loadCounselorNotifications();
+    startCounselorNotificationPolling();
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
