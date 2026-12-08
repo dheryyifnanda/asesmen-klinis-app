@@ -2293,7 +2293,6 @@ function closeClinicalFinalizeModal() {
 }
 function renderClinicalReportStatus(data, message) {
   var badge = el("clinical-report-status-badge");
-  var saveBtn = el("btn-report-save-draft");
   var contentSaveBtn = el("btn-report-save-content");
   var finalBtn = el("btn-report-finalize");
   var reopenBtn = el("btn-report-reopen");
@@ -2310,7 +2309,6 @@ function renderClinicalReportStatus(data, message) {
     badge.classList.toggle("text-emerald-800", isFinal);
     badge.classList.toggle("border-emerald-200", isFinal);
   }
-  if (saveBtn) saveBtn.disabled = isFinal;
   if (contentSaveBtn) contentSaveBtn.disabled = isFinal;
   document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) { editor.readOnly = isFinal; });
   if (finalBtn) finalBtn.disabled = isFinal || !data.draftAvailable;
@@ -2391,7 +2389,7 @@ async function saveClinicalReportContent(showAlert, expectedContext) {
   }
 }
 function continueClinicalRecordFromAssessment() {
-  var workspace = el("clinical-workspace");
+  var workspace = document.querySelector("#clinical-workspace");
   if (!workspace) {
     alert("Ruang Kerja Klinis belum tersedia. Buka kembali dashboard konselor lalu coba lagi.");
     return;
@@ -2402,7 +2400,7 @@ function continueClinicalRecordFromAssessment() {
     nextAction.click();
     return;
   }
-  var status = el("cw-status");
+  var status = workspace.querySelector("#cw-status");
   if (status) status.textContent = "Pilih klien pada Ruang Kerja Klinis untuk melanjutkan rekam SOAP.";
 }
 async function deleteClientFromAssessment() {
@@ -2427,21 +2425,6 @@ async function deleteClientFromAssessment() {
   } catch (error) {
     if (button) { button.disabled = false; button.textContent = "Hapus Klien"; }
     alert(error.message || "Penghapusan klien gagal. Data tidak boleh dianggap terhapus.");
-  }
-}
-async function saveClinicalReportDraftStatus() {
-  var requestContext = captureClinicalReportContext();
-  if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
-  try {
-    var data = await window.ClinicalReportStatusManager.saveDraft(
-      requestContext.clientId, requestContext.sessionKey, requestContext.token
-    );
-    if (!isClinicalReportContextCurrent(requestContext)) return false;
-    renderClinicalReportStatus({ state: data.state, draftAvailable: true }, "Status Draf tersimpan di server.");
-    return true;
-  } catch (error) {
-    if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Status draf gagal disimpan.");
-    return false;
   }
 }
 async function finalizeClinicalReportStatus() {
@@ -3253,7 +3236,6 @@ function initApp() {
   });
 
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
-  if (el("btn-report-save-draft")) el("btn-report-save-draft").addEventListener("click", saveClinicalReportDraftStatus);
   if (el("btn-report-save-content")) el("btn-report-save-content").addEventListener("click", function() { saveClinicalReportContent(true); });
   if (el("btn-assessment-continue-record")) el("btn-assessment-continue-record").addEventListener("click", continueClinicalRecordFromAssessment);
   if (el("btn-assessment-delete-client")) el("btn-assessment-delete-client").addEventListener("click", deleteClientFromAssessment);
