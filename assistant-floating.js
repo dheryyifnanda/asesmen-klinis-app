@@ -216,9 +216,11 @@
       }
       renderMessages();
     } catch (error) {
-      state.messages.push({ role: "assistant", content: error.message || "Terjadi kesalahan saat menghubungi AI." });
-      renderMessages();
-      setStatus(error.message || "Permintaan gagal.", true);
+      if (canShow()) {
+        state.messages.push({ role: "assistant", content: error.message || "Terjadi kesalahan saat menghubungi AI." });
+        renderMessages();
+        setStatus(error.message || "Permintaan gagal.", true);
+      }
     } finally {
       setBusy(false);
       input.focus();
@@ -246,6 +248,7 @@
       state.providers = null;
       state.statusLoaded = false;
       byId("gaa-privacy-ack").checked = false;
+      setStatus("", false);
     }
   }
 
