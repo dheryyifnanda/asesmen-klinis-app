@@ -3257,93 +3257,14 @@ async function initApp() {
     });
   }
 
-  window.addEventListener("clinical:client-selected", resetQuestionnaireLinkCards);
-  if (el("btn-new-client-id")) el("btn-new-client-id").addEventListener("click", resetQuestionnaireLinkCards);
-  if (el("btn-copy-lgbtq-client-link")) {
-    el("btn-copy-lgbtq-client-link").addEventListener("click", async function () {
-      var status = el("lgbtq-link-status");
-      try {
-        if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
-        await ensureClientShareToken();
-        var dedicatedUrl = new URL(getClientShareUrl());
-        dedicatedUrl.searchParams.set("module", "affirmative");
-        var value = dedicatedUrl.toString();
-        if (el("lgbtq-client-link-input")) el("lgbtq-client-link-input").value = value;
-        renderQuestionnaireQr("lgbtq-client-qr", value);
-        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
-        if (status) status.textContent = "Tautan kuisioner independen berhasil dibuat dan disalin.";
-      } catch (error) {
-        if (status) status.textContent = error.message || "Gagal membuat tautan kuisioner khusus.";
-      }
-    });
-  }
-
-  if (el("btn-copy-research-client-link")) {
-    el("btn-copy-research-client-link").addEventListener("click", async function() {
-      var status = el("research-link-status");
-      try {
-        if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
-        await ensureClientShareToken();
-        var researchUrl = new URL(getClientShareUrl());
-        researchUrl.searchParams.set("module", "research");
-        var value = researchUrl.toString();
-        if (el("research-client-link-input")) el("research-client-link-input").value = value;
-        renderQuestionnaireQr("research-client-qr", value);
-        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
-        if (status) status.textContent = "Tautan penelitian khusus berhasil dibuat dan disalin.";
-      } catch (error) { if (status) status.textContent = error.message || "Gagal membuat tautan penelitian."; }
-    });
-  }
-
-  async function republishQuestionnaireLinks(preferredModule) {
-    var statusId = preferredModule === "affirmative" ? "lgbtq-link-status" : "research-link-status";
-    var status = el(statusId);
-    try {
-      if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Buat atau pilih ID klien terlebih dahulu.");
-      await reissueClientShareToken();
-      var base = getClientShareUrl();
-      var affirmativeUrl = new URL(base); affirmativeUrl.searchParams.set("module", "affirmative");
-      var researchUrl = new URL(base); researchUrl.searchParams.set("module", "research");
-      var affirmativeValue = affirmativeUrl.toString(), researchValue = researchUrl.toString();
-      if (el("lgbtq-client-link-input")) el("lgbtq-client-link-input").value = affirmativeValue;
-      if (el("research-client-link-input")) el("research-client-link-input").value = researchValue;
-      renderQuestionnaireQr("lgbtq-client-qr", affirmativeValue);
-      renderQuestionnaireQr("research-client-qr", researchValue);
-      var selected = preferredModule === "affirmative" ? affirmativeValue : researchValue;
-      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(selected);
-      if (status) status.textContent = "Link baru berhasil diterbitkan. QR Code kedua kuisioner telah diperbarui; link lama tidak berlaku.";
-      var otherStatus = el(preferredModule === "affirmative" ? "research-link-status" : "lgbtq-link-status");
-      if (otherStatus) otherStatus.textContent = "Link diperbarui mengikuti penerbitan ulang token klien.";
-    } catch (error) {
-      if (status) status.textContent = error.message || "Gagal menerbitkan ulang link.";
-    }
-  }
-  if (el("btn-reissue-lgbtq-client-link")) el("btn-reissue-lgbtq-client-link").addEventListener("click", function() { republishQuestionnaireLinks("affirmative"); });
-  if (el("btn-reissue-research-client-link")) el("btn-reissue-research-client-link").addEventListener("click", function() { republishQuestionnaireLinks("research"); });
-
   if (el("btn-copy-client-link")) {
     el("btn-copy-client-link").addEventListener("click", async function () {
       try {
-        await ensureClientShareToken();
-        var shareUrl = getClientShareUrl();
-        if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
-        var qrHost = el("client-research-qr");
-        if (qrHost && state.allowedQuestionnaires && state.allowedQuestionnaires.hivResearch === true) {
-          var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
-          qrHost.classList.remove("hidden");
-          renderQuestionnaireQr("client-research-qr", researchQrUrl.toString());
-        } else if (qrHost) {
-          qrHost.classList.add("hidden");
-          qrHost.innerHTML = "";
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(shareUrl);
-        }
-        el("btn-copy-client-link").textContent = "Link Tersalin";
-        setTimeout(function () { el("btn-copy-client-link").textContent = "Salin Link Klien"; }, 1600);
-      } catch (e) {
-        alert(e.message || "Gagal membuat atau menyalin tautan klien.");
-      }
+        const result = await createAndCopyQuestionnaireLink("research", true);
+        if (el("client-share-link-input")) el("client-share-link-input").value = result.url;
+        el("btn-copy-client-link").textContent = "Link Penelitian Tersalin";
+        setTimeout(function(){ el("btn-copy-client-link").textContent = "Salin Link Klien"; }, 1600);
+      } catch (error) { alert(error.message || "Gagal membuat link penelitian."); }
     });
   }
 
@@ -3362,14 +3283,12 @@ async function initApp() {
   if (el("btn-share-client-link-wa")) {
     el("btn-share-client-link-wa").addEventListener("click", async function () {
       try {
-        await ensureClientShareToken();
-        var shareUrl = getClientShareUrl();
-        var sessTitle = SESSION_CONFIG[state.meta.activeSessionKey]?.label || "Sesi";
-        var msg = "Halo, silakan buka tautan kuesioner asesmen (" + sessTitle + " - ID: " + state.clientId + ") melalui link berikut:\n" + shareUrl;
-        window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
-      } catch (err) {
-        alert(err.message || "Gagal membuat tautan klien.");
-      }
+        const targetSession = state.meta.activeSessionKey || "sesi1";
+        const link = await createAndCopyQuestionnaireLink(targetSession, false);
+        const title = SESSION_CONFIG[targetSession]?.label || "Sesi";
+        const message = "Halo, silakan isi kuisioner " + title + " melalui tautan khusus berikut: " + link.url;
+        window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+      } catch (error) { alert(error.message || "Gagal membuat tautan sesi."); }
     });
   }
 
