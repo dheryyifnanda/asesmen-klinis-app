@@ -111,3 +111,29 @@ test("report normalizer converts literal slash-n and backslash-n markers to line
   const actual = runtime.normalizeClinicalReportSectionText("Baris satu" + escapedNewline + "Baris dua/nBaris tiga");
   assert.equal(actual, ["Baris satu", "Baris dua", "Baris tiga"].join(String.fromCharCode(10)));
 });
+
+
+test("report editor displays seven sections in requested order and maps legacy sections by title", () => {
+  const appSource = fs.readFileSync("app.js", "utf8");
+  const start = appSource.indexOf("var sectionTitles = [", appSource.indexOf("function renderAiClinicalDraft"));
+  const end = appSource.indexOf("sectionHost.innerHTML = \"\";", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const ui = appSource.slice(start, end);
+  const labels = [
+    "Hasil Skoring",
+    "Rekomendasi Arah Intervensi Klinis",
+    "Interpretasi Skor terhadap Norma & Batasan Klinis",
+    "Evaluasi Validitas Protokol & Kualitas Respons",
+    "Validitas Silang (Triangulasi Data)",
+    "Formulasi Kasus (Case Conceptualization)",
+    "Rumusan Masalah Klinis & Rencana Tindak Lanjut"
+  ];
+  let previous = -1;
+  for (const label of labels) {
+    const index = ui.indexOf(label);
+    assert.ok(index > previous, "section order includes " + label);
+    previous = index;
+  }
+  assert.match(ui, /aliases\.findIndex/);
+});
