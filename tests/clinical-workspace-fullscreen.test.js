@@ -34,8 +34,8 @@ test("selecting a client expands clinical detail to the full workspace width", (
   assert.match(workspace, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(workspace, /min-height:clamp\(230px,34dvh,460px\)/);
   assert.match(workspace, /min-height:clamp\(220px,38dvh,420px\)/);
-  assert.ok(html.includes("client-records.js?v=6"));
-  assert.ok(html.includes("lgbtq-hiv-awareness-hub.js?v=20261209-questionnaire-menu1"));
+  assert.ok(html.includes("client-records.js?v=20261209-delete-card1"));
+  assert.ok(html.includes("lgbtq-hiv-awareness-hub.js?v=20261209-results-separated1"));
 });
 
 test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", () => {
