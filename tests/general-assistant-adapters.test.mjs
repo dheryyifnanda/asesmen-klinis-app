@@ -135,7 +135,7 @@ test("Cloudflare Workers AI receives its own bounded timeout signal", async () =
     AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
     AI: { run: async (_model, _payload, options) => { runOptions = options; return { response: "Selesai" }; } }
   }, baseMessages, { timeoutMs: 28000 });
-  assert.ok(runOptions && runOptions.signal instanceof AbortSignal);
+  assert.deepEqual(runOptions, { rejectIfBusy: true });
 });
 
 test("Gemini HTTP errors expose a safe provider status code for diagnosis", async () => {
@@ -153,4 +153,18 @@ test("Gemini HTTP errors expose a safe provider status code for diagnosis", asyn
       error => error.httpStatus === 400 && error.providerCode === "INVALID_ARGUMENT"
     );
   } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("Cloudflare Workers AI timeout race releases the fallback path", async () => {
+  const started = Date.now();
+  await assert.rejects(
+    callGeneralAssistantProvider("cloudflare", {
+      AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+      AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
+      AI: { run: async () => new Promise(() => {}) }
+    }, baseMessages, { timeoutMs: 5000 }),
+    error => error.code === "ASSISTANT_PROVIDER_TIMEOUT"
+  );
+  assert.ok(Date.now() - started >= 4900);
 });
