@@ -27,3 +27,9 @@
 .gaa-status{min-height:15px;padding:0 2px 5px;font-size:10px;color:#64748b}
 @media(max-width:520px){#general-ai-assistant-root{right:12px;bottom:calc(1.5rem + env(safe-area-inset-bottom));z-index:2147483000!important}#general-ai-assistant-toggle{width:54px;height:54px}#general-ai-assistant-panel{right:-2px;bottom:66px;width:calc(100vw - 20px);height:min(70dvh,620px);min-height:350px}}
 @media(prefers-reduced-motion:no-preference){#general-ai-assistant-toggle{transition:transform .16s ease,box-shadow .16s ease}#general-ai-assistant-toggle:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(39,55,120,.34)}}
+
+/* Auto-only compact composer: provider routing and privacy acknowledgement stay automatic. */
+.gaa-toolbar{display:none!important}
+.gaa-privacy{display:none!important}
+.gaa-actions .gaa-clear{order:0}
+.gaa-actions .gaa-send{order:1}
