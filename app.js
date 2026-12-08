@@ -203,6 +203,7 @@ function captureClientSessionContext(overrides) {
     shareToken: source.shareToken !== undefined ? String(source.shareToken || "") : String(state.clientShareToken || ""),
     deviceId: source.deviceId !== undefined ? String(source.deviceId || "") : String(state.clientDeviceId || ""),
     counselorToken: source.counselorToken !== undefined ? String(source.counselorToken || "") : String(state.counselorToken || ""),
+    questionnaireCode: source.questionnaireCode !== undefined ? String(source.questionnaireCode || "") : String(state.questionnaireCode || ""),
     sessionKey: String(source.sessionKey !== undefined ? source.sessionKey : state.meta.activeSessionKey || "sesi1")
   };
 }
@@ -213,6 +214,7 @@ function isClientSessionContextCurrent(context) {
     String(state.clientShareToken || "") === context.shareToken &&
     String(state.clientDeviceId || "") === context.deviceId &&
     String(state.counselorToken || "") === context.counselorToken &&
+    String(state.questionnaireCode || "") === context.questionnaireCode &&
     String(state.meta.activeSessionKey || "sesi1") === context.sessionKey);
 }
 
@@ -415,6 +417,7 @@ async function syncClientSessionFromServer() {
           clientId: recoveryContext.clientId,
           shareToken: recoveryContext.shareToken,
           deviceId: recoveryContext.deviceId,
+          questionnaireCode: recoveryContext.questionnaireCode,
           clientName: state.meta.clientName,
           sessionKey: recoveryContext.sessionKey,
           onRecover: function (submission, timingByInstrument) {
