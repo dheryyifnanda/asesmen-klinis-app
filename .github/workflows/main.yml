@@ -150,7 +150,8 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('researchQrUrl.searchParams.set("module","research")') || !app.includes('u.searchParams.set("module", "menu")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,journalPanel,affirmativeTools]")) { throw new Error("Questionnaire access integration is incomplete."); }
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -222,15 +223,14 @@ jobs:
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !(/id:"affirmative",label:"LGBTQ\+ dan HIV (?:Awareness|Aids)"/.test(dashboardUi)) ||
-              !dashboardUi.includes("nodes:[affirmativeTools]") ||
+              !dashboardUi.includes("nodes:[sessionTools,journalPanel,affirmativeTools]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 4 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
@@ -240,7 +240,7 @@ jobs:
               !dashboardUi.includes("#6495ED") ||
               !dashboardUi.includes("#8B5CF6") ||
               !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+            throw new Error("Four clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
