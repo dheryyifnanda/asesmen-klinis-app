@@ -35,3 +35,17 @@ test("standalone client journal does not render an unnecessary desktop sidebar m
  assert.match(js,/#client-journal-root \.layout\{display:block;max-width:1120px;margin:0 auto\}/);
  assert.doesNotMatch(js,/#client-journal-root \.side\{/);
 });
+
+test("client journal requires full name and sends it with each authenticated entry",()=>{
+ assert.match(js,/id="j30-client-name" type="text"[^>]*required/);
+ assert.match(js,/Nama Lengkap/);
+ assert.match(js,/color:#dc2626/);
+ assert.match(js,/clientName:fullName/);
+ assert.match(js,/store\.client_name\|\|""/);
+});
+test("journal-only clients appear in counselor registry and questionnaire names are indexed",()=>{
+ assert.match(worker,/journalEntries > 0/);
+ assert.match(worker,/hasJournal: journalEntries > 0/);
+ assert.match(worker,/registerClientIdentity\(env, clientId, clientName, "questionnaire"\)/);
+ assert.match(worker,/client-identity-name:/);
+});
