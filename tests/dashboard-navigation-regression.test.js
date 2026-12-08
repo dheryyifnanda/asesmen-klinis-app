@@ -51,7 +51,7 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
-  assert.ok(recovery.includes("nodes:[sessionTools, journal, affirmative]"));
+  assert.ok(recovery.includes("nodes:[sessionTools, affirmative, journal]"));
   assert.ok(recovery.includes('id:"documentation", label:"Hasil Asesmen"'));
   assert.ok(recovery.includes('id:"adult-record", label:"Rekam Klien"'));
 });
