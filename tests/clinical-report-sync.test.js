@@ -15,22 +15,24 @@ function extractFunction(name) {
 
 test("report context rebuilds scores from the latest completed server submission", async () => {
   const contextFunction = extractFunction("readServerClinicalReportContext");
-  const merge = extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits");
+  const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
+  const format = extractFunction("formatClinicalReportSections");
   const stubs = [
     'function buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet) { return { ok: true, draft: { clientId, sessionKey, sections: { scoringResult: "Skor terbaru server", normAndCutoffInterpretation: "Interpretasi terbaru", protocolValidityEvaluation: "Validitas terbaru", crossValidationTriangulation: "Triangulasi terbaru", caseConceptualization: "Formulasi otomatis", clinicalIssuesAndFollowUp: "Tindak lanjut terbaru" } } }; }'
   ].join("\n");
   const runtime = {};
-  vm.runInNewContext(stubs + "\n" + merge + "\n" + contextFunction, runtime);
+  vm.runInNewContext(stubs + "\n" + merge + "\n" + format + "\n" + contextFunction, runtime);
   const values = new Map([
     ["client:CLI-001", JSON.stringify({ updatedAt: "2026-12-09T10:00:00.000Z", completedSessions: ["sesi3"], submissions: { sesi3: { savedAt: "2026-12-09T10:00:00.000Z", answers: { "PHQ-9": [0,0,0,0,0,0,0,0,0] } } } })],
     ["clinical-packet:CLI-001", JSON.stringify({ clinicalReview: {} })],
-    ["ai-clinical-draft:CLI-001:sesi3", JSON.stringify({ clientId: "CLI-001", sessionKey: "sesi3", counselorEditedSections: ["caseConceptualization"], sections: { scoringResult: "Skor lama tersimpan", caseConceptualization: "Formulasi konselor" } })],
+    ["ai-clinical-draft:CLI-001:sesi3", JSON.stringify({ clientId: "CLI-001", sessionKey: "sesi3", provider: "google-gemini", counselorEditedSections: ["caseConceptualization"], sections: { scoringResult: "Skor lama tersimpan", caseConceptualization: "Formulasi konselor" } })],
     ["clinical-report-status:CLI-001:sesi3", JSON.stringify({ status: "draft" })]
   ]);
   const env = { ASESMEN_KV: { get: async key => values.get(key) || null } };
   const context = await runtime.readServerClinicalReportContext(env, "CLI-001", "sesi3");
   assert.equal(context.draft.sections.scoringResult, "Skor terbaru server");
   assert.equal(context.draft.sections.caseConceptualization, "Formulasi konselor");
+  assert.equal(context.draft.provider, "google-gemini");
   assert.equal(context.draft.sourceSubmissionUpdatedAt, "2026-12-09T10:00:00.000Z");
 });
 
