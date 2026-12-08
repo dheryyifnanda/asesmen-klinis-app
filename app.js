@@ -1733,7 +1733,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
     window.AssessmentDraftBackup.save(state.clientId, state.meta.activeSessionKey || "sesi1", draft);
   }
   box.classList.remove("hidden");
-  var sectionHost = el("ai-clinical-sections");
+  var sectionHost = el("clinical-report-editor") || el("ai-clinical-sections");
   if (sectionHost) {
     var sectionTitles = [
       "Hasil Skoring",
