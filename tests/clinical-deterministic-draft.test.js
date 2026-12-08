@@ -163,3 +163,39 @@ test("latest draft aggregates all completed assessment sessions", () => {
   assert.match(generated.draft.sections.scoringResult, /SESI3/);
   assert.match(generated.draft.sections.scoringResult, /SESI4/);
 });
+
+
+test("structured output aggregates all validated sessions and keeps session 4 exploratory", () => {
+  const record = {
+    completedSessions: ["sesi1", "sesi2", "sesi3", "sesi4"],
+    submissions: {
+      sesi1: { completed: true, answers: {
+        "DERS-16": Array(16).fill(2), "LEC-5": Array(17).fill(0), "PCL-5": Array(20).fill(0)
+      }},
+      sesi2: { completed: true, bullyingContextAnswers: ["", "", "", ""], answers: {
+        "ACES": Array(10).fill(0),
+        "POLA-ASUH": Array.from({length:10}, () => ({ibu:1, ayah:1})),
+        "BULLYING": Array(5).fill(0),
+        "ECR-12": Array(12).fill(3)
+      }},
+      sesi3: { completed: true, answers: {
+        "WHO-5": [3,3,3,3,3], "PHQ-9": [0,0,0,0,0,0,0,0,1],
+        "GAD-7": Array(7).fill(0), "DASS-21": Array(21).fill(0), "WHODAS-2-12": Array(12).fill(0)
+      }},
+      sesi4: { completed: true, answers: { "KONDISI-TERKINI-25": Array(25).fill(1) }}
+    }
+  };
+  const generated = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-ALL-4", "sesi4", record, null);
+  assert.equal(generated.ok, true);
+  const draft = generated.draft;
+  assert.deepEqual(Object.keys(draft.instrument_scores_by_session).sort(), ["sesi1","sesi2","sesi3","sesi4"]);
+  assert.match(draft.ringkasan_sesi.sesi_1_emosi_trauma, /DERS-16/);
+  assert.match(draft.ringkasan_sesi.sesi_2_perkembangan_relasi, /ACES/);
+  assert.match(draft.ringkasan_sesi.sesi_3_kondisi_fungsi, /PHQ-9/);
+  assert.match(draft.ringkasan_sesi.sesi_4_checkin_eksploratif, /CHECK-IN EKSPLORATIF SAJA/);
+  assert.match(draft.ringkasan_sesi.sesi_4_checkin_eksploratif, /tidak digunakan untuk diagnosis/);
+  assert.equal(draft.critical_flags.length, 1);
+  assert.equal(draft.critical_flags[0].code, "PHQ9_ITEM9_POSITIVE");
+  assert.equal(draft.flagsBySession.sesi3.length, 1);
+  assert.equal(draft.flagsBySession.sesi1.length, 0);
+});
