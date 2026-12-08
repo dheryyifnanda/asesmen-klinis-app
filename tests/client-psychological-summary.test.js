@@ -90,6 +90,18 @@ test("client summary Durable Object refuses to record a discussion before the re
   assert.match(source, /type: "client_summary_save", action, expectedRevision/);
 });
 
+test("client summary UI has an authenticated menu, editable client-facing sections and guarded PDF export", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const app = fs.readFileSync("app.js", "utf8");
+  for (const id of ["btn-open-client-summary", "client-summary-workspace", "cs-edit-formulation", "cs-edit-assessment-highlights", "cs-edit-improvements", "cs-edit-focus-areas", "cs-edit-next-focus", "btn-client-summary-save", "btn-client-summary-ready", "btn-client-summary-discussed", "btn-client-summary-print", "client-summary-print-area"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing UI element " + id);
+  }
+  assert.match(app, /\/api\/client-psychological-summary\?clientId=/);
+  assert.match(app, /Authorization: "Bearer " \+ token/);
+  assert.match(app, /clientSummaryState\.dirty/);
+  assert.match(app, /Ada perubahan yang belum disimpan/);
+});
+
 test("client summary storage uses a per-client Durable Object revision lock and deletion clears it", () => {
   const start = source.indexOf("export class ClientAccessLock");
   const end = source.indexOf("\n}", start);
