@@ -66,11 +66,11 @@ test("SOAP replaces legacy generated score lines while preserving counselor note
   const result = governance.generateSoapDraft({
     scores: { "PHQ-9": { display: "3/27", level: "minimal" } },
     validity: { status: "Valid" },
-    existingSoap: { objective: "Observasi: tenang.\\nSkor skrining: PHQ-9: 18/27 (sedang).\\nValiditas respons: Valid.\\nKontak mata baik." }
+    existingSoap: { objective: "Observasi: tenang.\nSkor skrining: PHQ-9: 18/27 (sedang).\nValiditas respons: Valid.\nKontak mata baik." }
   });
   assert.match(result.objective, /Observasi: tenang/);
   assert.match(result.objective, /Kontak mata baik/);
-  assert.match(result.objective, /PHQ-9: 3\\/27/);
-  assert.doesNotMatch(result.objective, /PHQ-9: 18\\/27/);
+  assert.match(result.objective, /PHQ-9: 3\/27/);
+  assert.doesNotMatch(result.objective, /PHQ-9: 18\/27/);
   assert.doesNotMatch(result.objective, /Skor skrining:/);
 });
