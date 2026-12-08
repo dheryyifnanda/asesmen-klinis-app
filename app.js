@@ -2795,6 +2795,28 @@ function initApp() {
     el("clinician-username-input").focus();
   });
 
+  window.addEventListener("asesmen:counselor-session-expired", function () {
+    state.counselorToken = "";
+    state.clinicianUnlocked = false;
+    setSavedCounselorToken("");
+    var authBox = el("clinician-auth-box");
+    var reportPanel = el("clinician-report-panel");
+    if (authBox) authBox.classList.remove("hidden");
+    if (reportPanel) reportPanel.classList.add("hidden");
+    var passwordInput = el("clinician-password-input");
+    var usernameInput = el("clinician-username-input");
+    if (passwordInput) passwordInput.value = "";
+    if (usernameInput) usernameInput.value = "";
+    var errorNode = el("pin-error");
+    if (errorNode) {
+      errorNode.textContent = "Sesi konselor berakhir atau ditolak server. Silakan login kembali.";
+      errorNode.classList.remove("hidden");
+    }
+    showView("clinician");
+    updateWallpaperBackground();
+    updateCounselorHeader();
+  });
+
   el("btn-counselor-logout").addEventListener("click", function () {
     state.counselorToken = "";
     state.clinicianUnlocked = false;
