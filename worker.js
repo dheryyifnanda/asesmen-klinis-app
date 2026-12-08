@@ -48,8 +48,8 @@ async function handleClientJournal30(request, url, env) {
     if ([d,s,r].some(v=>v===null)) return jsonResponse({ok:false,message:"Skala harian harus berupa angka 1–10."},422);
     old.day_number=day;old.date=String(body.date||old.date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}));
     old.submitted_at=new Date().toISOString();
-    old.observation_metrics={distress_or_mood_scale:d,sleep_quality_scale:s,emotion_regulation_ease_scale:r,main_event_or_trigger:String(obs.mainEventOrTrigger||"").trim().slice(0,600),overwhelm_flag:Boolean(obs.overwhelmFlag)};
-    old.counseling_reflection={reflection_text:String(ref.reflectionText||"").trim().slice(0,3000),helpful_strategy_or_exercise:String(ref.helpfulStrategyOrExercise||"").trim().slice(0,600),exercise_completed:Boolean(String(ref.helpfulStrategyOrExercise||"").trim())};
+    old.observation_metrics={distress_or_mood_scale:d,sleep_quality_scale:s,emotion_regulation_ease_scale:r,main_event_or_trigger:String(obs.mainEventOrTrigger||"").trim().slice(0,20000),overwhelm_flag:Boolean(obs.overwhelmFlag)};
+    old.counseling_reflection={reflection_text:String(ref.reflectionText||"").trim().slice(0,20000),helpful_strategy_or_exercise:String(ref.helpfulStrategyOrExercise||"").trim().slice(0,20000),exercise_completed:Boolean(String(ref.helpfulStrategyOrExercise||"").trim())};
     old.practitioner_feedback=old.practitioner_feedback||{has_feedback:false,responded_at:null,client_reply_note:""};
     old.private_examiner_observation=old.private_examiner_observation||{behavioral_note:"",clinical_tag:""};
   }
