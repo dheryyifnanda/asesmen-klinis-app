@@ -2501,7 +2501,7 @@ async function handleGeneralAssistantChat(request, env) {
           code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
           httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
           providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
-          message: String(error && error.message || "Provider gagal.")
+          message: String(error && error.message || "Provider gagal.").slice(0, 180)
         };
       }
     }));
@@ -2519,7 +2519,7 @@ async function handleGeneralAssistantChat(request, env) {
   const failures = [];
   for (const provider of available) {
     try {
-      const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
+      const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: provider === "cloudflare" ? 28000 : 20000 });
       return jsonResponse({
         ok: true,
         mode,
@@ -2535,7 +2535,8 @@ async function handleGeneralAssistantChat(request, env) {
         provider,
         code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
         httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
-        providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined
+        providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
+        message: String(error && error.message || "Provider gagal.").slice(0, 180)
       });
     }
   }
