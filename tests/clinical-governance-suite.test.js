@@ -39,3 +39,24 @@ test("longitudinal report explains that operational thresholds are not RCI or cl
   assert.match(html, /Reliable Change Index \(RCI\)/);
   assert.doesNotMatch(html, /Membaik Signifikan/);
 });
+
+
+test("SOAP refreshes its automatic assessment summary without deleting counselor objective notes", () => {
+  const first = governance.generateSoapDraft({
+    scores: { "PHQ-9": { display: "12/27", level: "sedang" } },
+    validity: { status: "Valid" },
+    existingSoap: { objective: "Observasi konselor: kooperatif." }
+  });
+  assert.match(first.objective, /Observasi konselor: kooperatif/);
+  assert.match(first.objective, /PHQ-9: 12\\/27/);
+  const second = governance.generateSoapDraft({
+    scores: { "PHQ-9": { display: "4/27", level: "minimal" } },
+    validity: { status: "Valid dengan catatan" },
+    existingSoap: { objective: first.objective }
+  });
+  assert.match(second.objective, /Observasi konselor: kooperatif/);
+  assert.match(second.objective, /PHQ-9: 4\\/27/);
+  assert.match(second.objective, /Valid dengan catatan/);
+  assert.doesNotMatch(second.objective, /PHQ-9: 12\\/27/);
+  assert.equal((second.objective.match(/Ringkasan hasil asesmen \\(otomatis\\):/g) || []).length, 1);
+});
