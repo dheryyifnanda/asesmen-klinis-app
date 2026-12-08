@@ -14,6 +14,42 @@
     html:not(.app-view-ready) #view-clinician { display:none !important; }
     html:not(.app-view-ready):not(.client-entry) #view-clinician { display:block !important; }
     html:not(.app-view-ready):not(.client-entry) #app-topbar { display:none !important; }
+  
+  /* Clinical report workflow: white / cornflower / violet glassmorphism */
+  .report-workflow-wrapper{display:flex;flex-direction:column;gap:14px;color:#1e2433}
+  .report-workflow-wrapper .glass-card,.report-modal-card{background:rgba(255,255,255,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(100,149,237,.25);border-radius:18px;padding:16px 18px;box-shadow:0 10px 28px rgba(100,149,237,.10)}
+  .status-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+  .status-left{display:flex;flex-direction:column;gap:6px;min-width:220px}
+  .status-badge{display:inline-flex;align-items:center;width:fit-content;padding:6px 13px;border-radius:999px;font-size:.78rem;font-weight:750;background:linear-gradient(135deg,rgba(100,149,237,.16),rgba(139,92,246,.16));color:#8f14b8;border:1px solid rgba(139,92,246,.3)}
+  .status-badge[data-status="final"]{background:linear-gradient(135deg,#6495ed,#8f14b8);color:#fff;border-color:transparent}
+  .status-badge[data-status="reopened_draft"]{background:rgba(245,158,11,.14);color:#92400e;border-color:rgba(245,158,11,.4)}
+  .status-subtext,.panel-subtitle{margin:0;font-size:.83rem;color:#5c667a;line-height:1.45}
+  .status-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .report-btn{border:1px solid transparent;border-radius:11px;padding:9px 13px;font-size:.82rem;font-weight:650;cursor:pointer;transition:transform .15s ease,opacity .15s ease}
+  .report-btn:active:not(:disabled){transform:scale(.98)}.report-btn:disabled{opacity:.45;cursor:not-allowed}
+  .report-btn-primary{background:linear-gradient(135deg,#6495ed,#8f14b8);color:#fff;box-shadow:0 6px 16px rgba(143,20,184,.2)}
+  .report-btn-secondary{background:rgba(100,149,237,.13);color:#1e2433;border-color:rgba(100,149,237,.3)}
+  .report-btn-outline{background:#fff;color:#8f14b8;border-color:rgba(143,20,184,.35)}
+  .critical-panel{border-color:rgba(220,38,38,.3)!important}
+  .critical-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+  .panel-title{margin:0;font-size:.98rem;font-weight:750;color:#1e2433}
+  .count-pill{padding:4px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:rgba(220,38,38,.08);color:#991b1b;border:1px solid rgba(220,38,38,.3);white-space:nowrap}
+  .critical-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+  .critical-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.28);font-size:.84rem;color:#991b1b}
+  .critical-item input,.ack-checkbox-row input{margin-top:2px;accent-color:#8f14b8;width:16px;height:16px;flex-shrink:0}
+  .critical-empty{padding:10px 12px;border-radius:12px;background:rgba(100,149,237,.08);font-size:.83rem;color:#5c667a}
+  .ack-checkbox-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(139,92,246,.07);border:1px solid rgba(139,92,246,.22);font-size:.83rem;line-height:1.45;cursor:pointer}
+  .report-modal-backdrop{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.5);backdrop-filter:blur(6px)}
+  .report-modal-backdrop[hidden]{display:none!important}
+  .report-modal-card{width:100%;max-width:540px;max-height:90vh;overflow:auto;background:#fff;padding:20px}
+  .report-modal-body{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+  .summary-box{margin:0;padding:12px;border-radius:12px;background:rgba(100,149,237,.08);border:1px solid rgba(100,149,237,.22);font: .82rem/1.5 inherit;white-space:pre-wrap}
+  .warning-box{padding:10px 12px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#92400e;font-size:.82rem}
+  .examiner-field{display:flex;flex-direction:column;gap:6px}.field-input{width:100%;box-sizing:border-box;border:1px solid rgba(100,149,237,.35);border-radius:11px;padding:10px 12px}
+  .field-input:focus{outline:2px solid rgba(139,92,246,.25);border-color:#8f14b8}
+  .modal-footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+  @media(max-width:640px){.status-actions{width:100%}.status-actions .report-btn{flex:1 1 100%}.critical-header{flex-direction:column}.report-modal-card{padding:16px}}
+
   </style>
   <script>
     (function () {
@@ -1064,13 +1100,31 @@
             </span>
             <h2 id="report-client-title" class="text-xl font-bold text-slate-900 mt-0.5">Klien</h2>
             <p id="report-meta" class="text-xs text-slate-600 mt-1"></p>
-            <div id="clinical-report-status-panel" class="mt-3 flex flex-wrap items-center gap-2" aria-live="polite">
-              <span id="clinical-report-status-badge" class="rounded-full border border-slate-200 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-700">STATUS: MEMUAT...</span>
-              <button id="btn-report-save-draft" type="button" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">Simpan Status Draf</button>
-              <button id="btn-report-finalize" type="button" class="rounded-lg bg-[#142B4A] px-3 py-1.5 text-xs font-semibold text-white">Sahkan Laporan Final</button>
-              <button id="btn-report-reopen" type="button" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900" disabled>Buka Kembali untuk Revisi</button>
-            </div>
-            <p id="clinical-report-status-message" class="mt-1 text-xs text-slate-500" role="status">Status laporan disimpan di server.</p>
+            <section id="clinical-report-status-panel" class="report-workflow-wrapper mt-4" aria-label="Status laporan klinis">
+              <div class="glass-card status-toolbar">
+                <div class="status-left">
+                  <span id="clinical-report-status-badge" class="status-badge" data-status="draft" role="status" aria-live="polite">DRAF AWAL • Perlu Tinjauan Pemeriksa</span>
+                  <p id="clinical-report-status-message" class="status-subtext">Status laporan diverifikasi dari server.</p>
+                </div>
+                <div class="status-actions">
+                  <button id="btn-report-save-draft" type="button" class="report-btn report-btn-secondary">Simpan Draf</button>
+                  <button id="btn-report-finalize" type="button" class="report-btn report-btn-primary">Simpan sebagai Laporan Final</button>
+                  <button id="btn-report-reopen" type="button" class="report-btn report-btn-outline" disabled>Buka Kembali untuk Revisi</button>
+                </div>
+              </div>
+              <section class="glass-card critical-panel" aria-labelledby="critical-flags-title">
+                <div class="critical-header">
+                  <div><h3 id="critical-flags-title" class="panel-title">Konfirmasi Peninjauan Item &amp; Flag Kritis</h3>
+                    <p class="panel-subtitle">Tinjau seluruh temuan kritis yang dihitung server sebelum mengesahkan laporan final.</p></div>
+                  <span id="critical-flags-count" class="count-pill">0 Item</span>
+                </div>
+                <ul id="critical-flags-list" class="critical-list"><li class="critical-empty">Memuat flag kritis dari server…</li></ul>
+                <label class="ack-checkbox-row" for="chk-ack-critical-flags">
+                  <input type="checkbox" id="chk-ack-critical-flags" />
+                  <span>Saya telah meninjau seluruh item/flag kritis serta memastikan tindak lanjut yang diperlukan.</span>
+                </label>
+              </section>
+            </section>
             <template id="clinician-lgbtq-summary-template"><textarea id="clinician-lgbtq-notes"></textarea><button id="btn-save-clinician-lgbtq-notes" type="button"></button><span id="clinician-lgbtq-save-status"></span></template>
             <span id="clinical-sync-badge" class="inline-flex mt-2 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-900">Siap Sinkronisasi</span>
           </div>
@@ -1172,5 +1226,25 @@
   <script src="dashboard-ui.js?v=16"></script>
   <script src="clinical-hub-bootstrap.js?v=2"></script>
   <script src="client-records.js?v=5"></script>
+  <div id="finalize-confirm-modal" class="report-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalize-modal-title" hidden>
+    <div class="report-modal-card glass-card">
+      <header><h3 id="finalize-modal-title" class="panel-title">Konfirmasi Penyimpanan Laporan Final</h3>
+        <p class="panel-subtitle">Pastikan seluruh bagian laporan telah ditinjau, disesuaikan, dan didukung data asesmen. Setelah disahkan, draf otomatis akan dikunci.</p></header>
+      <div class="report-modal-body">
+        <pre data-confirm-summary class="summary-box"></pre>
+        <div data-confirm-warnings class="warning-box" hidden></div>
+        <label data-flag-ack-wrap class="ack-checkbox-row" hidden>
+          <input type="checkbox" data-flag-ack-checkbox />
+          <span>Saya telah meninjau seluruh flag kritis yang tercantum dan memverifikasi tindak lanjutnya.</span>
+        </label>
+        <label class="examiner-field"><span class="field-label">Nama / identitas pemeriksa</span>
+          <input type="text" data-examiner-name class="field-input" maxlength="120" autocomplete="off" placeholder="Nama pemeriksa" required /></label>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" data-confirm-cancel class="report-btn report-btn-secondary">Batal</button>
+        <button type="button" data-confirm-submit class="report-btn report-btn-primary">Konfirmasi &amp; Kunci Laporan Final</button>
+      </footer>
+    </div>
+  </div>
 </body>
 </html>
