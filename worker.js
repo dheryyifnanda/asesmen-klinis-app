@@ -1673,6 +1673,7 @@ async function handleGetReportSnapshot(request, url, env) {
   try {
     const editResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
     edited = editResult && editResult.entry || null;
+    if (editResult && editResult.isFinal) state = Object.assign({}, state || {}, { status: "final" });
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
@@ -1775,6 +1776,7 @@ async function handleUpdateClinicalReportStatus(request, env) {
       return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
     }
     if (!editResult || !editResult.ok) {
+      if (editResult && editResult.reason === "final_locked") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
       return jsonResponse({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Laporan telah diubah pada sesi/perangkat lain. Muat ulang sebelum menyimpan agar perubahan tidak tertimpa.", currentRevision: editResult && editResult.entry && editResult.entry.revision || 0 }, 409);
     }
     try { await env.ASESMEN_KV.put("clinical-report-content:" + clientId + ":" + sessionKey, JSON.stringify(editResult.entry)); }
@@ -1815,6 +1817,13 @@ async function handleUpdateClinicalReportStatus(request, env) {
     }
     const examinerName = String(body.examinerName || actor.user || "").trim().slice(0,120);
     if (!examinerName) return jsonResponse({ ok: false, code: "EXAMINER_REQUIRED", message: "Identitas pemeriksa wajib dicatat." }, 400);
+    let lockResult;
+    try {
+      lockResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_finalize", expectedRevision: edits && edits.revision || 0 });
+    } catch (_) {
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penguncian final tidak dapat diverifikasi." }, 503);
+    }
+    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Isi laporan berubah pada sesi lain. Muat ulang sebelum finalisasi." }, 409);
     current.status = "final";
     current.source = String(context.draft.provider || current.source || "deterministic").slice(0,80);
     current.criticalFlagsAcknowledged = context.criticalFlags.length === 0 || body.flagAcknowledged === true;
@@ -1832,6 +1841,8 @@ async function handleUpdateClinicalReportStatus(request, env) {
   if (current.status !== "final") return jsonResponse({ ok: false, code: "NOT_FINAL", message: "Hanya laporan Final yang dapat dibuka kembali." }, 409);
   const reason = String(body.reason || "").trim().slice(0,1000);
   if (!reason) return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
+  try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_reopen" }); }
+  catch (_) { return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Laporan belum dapat dibuka kembali untuk revisi." }, 503); }
   current.status = "reopened_draft";
   current.updatedAt = now;
   current.criticalFlagsAcknowledged = false;
@@ -2992,7 +3003,8 @@ export class ClientAccessLock {
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "report_edit_load") {
         const entry = await txn.get("report-edit");
-        return { ok: true, entry: entry || null };
+        const meta = await txn.get("report-meta");
+        return { ok: true, entry: entry || null, isFinal: Boolean(meta && meta.isFinal) };
       }
       if (body.type === "report_edit_save") {
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
@@ -3001,6 +3013,8 @@ export class ClientAccessLock {
         for (const key of body.allowedKeys) {
           if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
         }
+        const meta = await txn.get("report-meta");
+        if (meta && meta.isFinal) return { ok: false, reason: "final_locked" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
@@ -3008,8 +3022,20 @@ export class ClientAccessLock {
         await txn.put("report-edit", entry);
         return { ok: true, entry };
       }
+      if (body.type === "report_edit_finalize") {
+        const current = await txn.get("report-edit");
+        const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
+        if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
+        await txn.put("report-meta", { isFinal: true, finalizedAt: new Date().toISOString() });
+        return { ok: true, revision };
+      }
+      if (body.type === "report_edit_reopen") {
+        await txn.put("report-meta", { isFinal: false, reopenedAt: new Date().toISOString() });
+        return { ok: true };
+      }
       if (body.type === "report_edit_delete") {
         await txn.delete("report-edit");
+        await txn.delete("report-meta");
         return { ok: true, deleted: true };
       }
       if (body.type === "login_rate_attempt") {
