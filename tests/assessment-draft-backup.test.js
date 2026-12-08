@@ -42,3 +42,28 @@ test("does not write when payload exceeds the bounded session backup size", () =
   assert.equal(result, null);
   assert.equal(backup.read("CLI-TEST-005", "sesi1", storage), null);
 });
+
+test("clears a saved backup only when it still matches the server-persisted content", () => {
+  const storage = memoryStorage();
+  const expected = JSON.stringify({ interview: "Versi yang dikirim" });
+  backup.save("CLI-TEST-006", "documentation", { content: expected }, storage);
+  assert.equal(backup.clearIfMatches("CLI-TEST-006", "documentation", expected, storage), true);
+  assert.equal(backup.read("CLI-TEST-006", "documentation", storage), null);
+});
+
+test("preserves a newer local edit when an older save response arrives", () => {
+  const storage = memoryStorage();
+  const sent = JSON.stringify({ interview: "Teks awal" });
+  const newer = JSON.stringify({ interview: "Teks diperbarui setelah klik simpan" });
+  backup.save("CLI-TEST-007", "documentation", { content: sent }, storage);
+  backup.save("CLI-TEST-007", "documentation", { content: newer }, storage);
+  assert.equal(backup.clearIfMatches("CLI-TEST-007", "documentation", sent, storage), false);
+  assert.equal(backup.read("CLI-TEST-007", "documentation", storage).currentDraft.content, newer);
+});
+
+test("conditional clear rejects malformed identifiers and missing or non-string snapshots", () => {
+  const storage = memoryStorage();
+  assert.equal(backup.clearIfMatches("../bad", "documentation", "x", storage), false);
+  assert.equal(backup.clearIfMatches("CLI-TEST-008", "documentation", null, storage), false);
+  assert.equal(backup.clearIfMatches("CLI-TEST-008", "documentation", "x", storage), false);
+});
