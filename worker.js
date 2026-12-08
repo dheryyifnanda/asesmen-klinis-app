@@ -1734,10 +1734,10 @@ const CLINICAL_REPORT_SECTION_KEYS = [
 
 function normalizeClinicalReportSectionText(value) {
   return String(value == null ? "" : value)
-    .replace(/\\\\r\\\\n/g, "\\n")
-    .replace(/\\\\n/g, "\\n")
-    .replace(/\\\\r/g, "\\n")
-    .replace(/\\/n/g, "\\n");
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\n")
+    .replace(/\/n/g, "\n");
 }
 
 function mergeClinicalReportSectionsWithDeterministicSource(sourceSections, editedSections) {
