@@ -81,6 +81,15 @@ test("client summary save endpoint rejects unauthenticated requests and incomple
   assert.equal(incomplete.status, 422);
 });
 
+test("client summary Durable Object refuses to record a discussion before the ready state", () => {
+  const start = source.indexOf("export class ClientAccessLock");
+  const end = source.indexOf("\n}", start);
+  const block = source.slice(start, end + 2);
+  assert.match(block, /body\.action === "discussed" && currentStatus !== "ready_for_discussion"/);
+  assert.match(block, /reason: "not_ready"/);
+  assert.match(source, /type: "client_summary_save", action, expectedRevision/);
+});
+
 test("client summary storage uses a per-client Durable Object revision lock and deletion clears it", () => {
   const start = source.indexOf("export class ClientAccessLock");
   const end = source.indexOf("\n}", start);
