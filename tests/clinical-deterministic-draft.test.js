@@ -16,7 +16,8 @@ vm.runInNewContext(
   extractFunction("schemaHasDual") + "\n" +
   extractFunction("validateSessionSubmission") + "\n" +
   extractFunction("calculateServerClinicalScores") + "\n" +
-  extractFunction("buildDeterministicClinicalDraftFromStoredRecord"),
+  extractFunction("buildDeterministicClinicalDraftFromStoredRecord") + "\n" +
+  extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits"),
   sandbox
 );
 
@@ -162,4 +163,67 @@ test("latest draft aggregates all completed assessment sessions", () => {
   assert.deepEqual(Array.from(generated.draft.sourceSessions).sort(), ["sesi3", "sesi4"]);
   assert.match(generated.draft.sections.scoringResult, /SESI3/);
   assert.match(generated.draft.sections.scoringResult, /SESI4/);
+});
+
+test("merge refreshes derived scoring from current answers but preserves counselor-authored clinical sections", () => {
+  const generatedDraft = {
+    ok: true,
+    draft: {
+      clientId: "CLI-SYNTHETIC-MERGE",
+      sessionKey: "sesi3",
+      sections: {
+        scoringResult: "Skor terbaru: PHQ-9 4 / 27",
+        normAndCutoffInterpretation: "Interpretasi terbaru",
+        protocolValidityEvaluation: "Validitas terbaru",
+        crossValidationTriangulation: "Triangulasi terbaru",
+        caseConceptualization: "Formulasi otomatis",
+        clinicalIssuesAndFollowUp: "Tindak lanjut otomatis"
+      },
+      content: "generated"
+    }
+  };
+  const existingDraft = {
+    clientId: "CLI-SYNTHETIC-MERGE",
+    sessionKey: "sesi3",
+    counselorEditedSections: ["scoringResult", "caseConceptualization", "clinicalIssuesAndFollowUp"],
+    sections: {
+      scoringResult: "Skor lama yang sudah diedit",
+      caseConceptualization: "Formulasi yang ditulis konselor",
+      clinicalIssuesAndFollowUp: "Rencana tindak lanjut konselor"
+    }
+  };
+  const merged = sandbox.mergeDeterministicClinicalDraftWithCounselorEdits(
+    generatedDraft, existingDraft, "Konselor Sintetis"
+  );
+  assert.equal(merged.sections.scoringResult, "Skor terbaru: PHQ-9 4 / 27");
+  assert.equal(merged.sections.caseConceptualization, "Formulasi yang ditulis konselor");
+  assert.equal(merged.sections.clinicalIssuesAndFollowUp, "Rencana tindak lanjut konselor");
+  assert.deepEqual(Array.from(merged.counselorEditedSections), ["caseConceptualization", "clinicalIssuesAndFollowUp"]);
+  assert.match(merged.content, /Skor terbaru: PHQ-9 4 \/ 27/);
+});
+
+test("merge never carries counselor edits across a different client or session", () => {
+  const generatedDraft = {
+    draft: {
+      clientId: "CLI-SYNTHETIC-CURRENT",
+      sessionKey: "sesi2",
+      sections: {
+        scoringResult: "Skor sumber",
+        normAndCutoffInterpretation: "Norma sumber",
+        protocolValidityEvaluation: "Validitas sumber",
+        crossValidationTriangulation: "Triangulasi sumber",
+        caseConceptualization: "Formulasi sumber",
+        clinicalIssuesAndFollowUp: "Tindak lanjut sumber"
+      }
+    }
+  };
+  const foreignDraft = {
+    clientId: "CLI-SYNTHETIC-OTHER",
+    sessionKey: "sesi2",
+    counselorEditedSections: ["caseConceptualization"],
+    sections: { caseConceptualization: "Catatan klien lain" }
+  };
+  const merged = sandbox.mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, foreignDraft, "Konselor");
+  assert.equal(merged.sections.caseConceptualization, "Formulasi sumber");
+  assert.deepEqual(Array.from(merged.counselorEditedSections), []);
 });
