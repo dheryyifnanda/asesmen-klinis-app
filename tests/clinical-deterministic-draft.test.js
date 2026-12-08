@@ -248,10 +248,11 @@ test("deterministic report emits seven sections in requested order and readable 
     "protocolValidityEvaluation", "crossValidationTriangulation",
     "caseConceptualization", "clinicalIssuesAndFollowUp"
   ]);
-  assert.ok(result.draft.sections.scoringResult.includes("SESI3 — hasil skoring\\n- PHQ-9:"));
-  assert.equal(result.draft.sections.scoringResult.includes("\\\\n"), false);
+  const newline = String.fromCharCode(10);
+  assert.ok(result.draft.sections.scoringResult.includes("SESI3 — hasil skoring" + newline + "- PHQ-9:"));
+  assert.equal(result.draft.sections.scoringResult.includes(String.fromCharCode(92) + "n"), false);
   assert.equal(result.draft.sections.scoringResult.includes("/n"), false);
-  assert.ok(result.draft.content.includes("1. HASIL SKORING\\n"));
-  assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS\\n"));
+  assert.ok(result.draft.content.includes("1. HASIL SKORING" + newline));
+  assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS" + newline));
   assert.ok(result.draft.content.includes("7. RUMUSAN MASALAH KLINIS"));
 });
