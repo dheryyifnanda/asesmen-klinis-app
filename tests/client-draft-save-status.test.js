@@ -9,7 +9,7 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 test("client questionnaire shows accessible draft-save status feedback", () => {
   assert.match(html, /id="client-draft-sync-status"/);
   assert.match(html, /role="status" aria-live="polite"/);
-  assert.ok(html.includes("app.js?v=20261209-questionnaire-menu1"));
+  assert.ok(html.includes("app.js?v=20261209-independent-questionnaire-links1"));
   assert.ok(html.includes("clinical-hub-bootstrap.js?v=4"));
   assert.ok(app.includes('addEventListener("clinical:client-draft-status"'));
   assert.ok(app.includes('node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.")'));
