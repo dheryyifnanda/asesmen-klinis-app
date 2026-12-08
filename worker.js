@@ -1939,6 +1939,45 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   followUp.push("Draf ini tidak memberikan diagnosis, keputusan terapi, atau keputusan rujukan otomatis.");
   sections.clinicalIssuesAndFollowUp = followUp.join("\\n");
 
+  // Structured, server-derived instrument summaries for dashboard and report consumers.
+  // Only completed submissions that passed validateSessionSubmission are included.
+  const instrumentSummaryIds = {
+    ders16: "DERS-16", lec5: "LEC-5", pcl5: "PCL-5",
+    aces: "ACES", parenting: "POLA-ASUH", bullying: "BULLYING", ecr12: "ECR-12",
+    who5: "WHO-5", phq9: "PHQ-9", gad7: "GAD-7", dass21: "DASS-21",
+    whodas12: "WHODAS-2-12", session4: "KONDISI-TERKINI-25"
+  };
+  const ringkasan_instrumen = {};
+  for (const [key, instrumentId] of Object.entries(instrumentSummaryIds)) {
+    let found = null;
+    for (const [sessionKey, sessionScores] of Object.entries(scoresBySession)) {
+      if (sessionScores && sessionScores[instrumentId]) {
+        found = { sessionKey, score: sessionScores[instrumentId] };
+        break;
+      }
+    }
+    ringkasan_instrumen[key] = found
+      ? { tersedia: true, sesi: found.sessionKey, ringkasan: found.score.display, kategori: found.score.level, catatan: found.score.interpretationNote }
+      : { tersedia: false, ringkasan: "Belum tersedia dari sesi yang selesai dan tervalidasi.", kategori: "", catatan: "" };
+  }
+
+  // These flags request human review; they are not automated risk classifications.
+  const critical_flags = [];
+  if (phqItem9Positive) {
+    critical_flags.push({
+      code: "PHQ9_ITEM9_POSITIVE", instrument: "PHQ-9", item: 9,
+      level: "human_review_required",
+      message: "Respons PHQ-9 butir 9 positif. Pemeriksa perlu melakukan penilaian keselamatan langsung; respons ini tidak menentukan tingkat risiko."
+    });
+  }
+  if (directSafetyConcern) {
+    critical_flags.push({
+      code: "COUNSELOR_SAFETY_CONCERN_RECORDED", instrument: "clinical_review",
+      level: "human_review_required",
+      message: "Catatan pemeriksa memuat kekhawatiran keselamatan. Lakukan penilaian langsung sesuai protokol."
+    });
+  }
+
   const titles = {
     scoringResult: "HASIL SKORING",
     normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
@@ -1963,6 +2002,9 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
       reviewRequired: true,
       generatedFrom: "server-stored-completed-session-submissions",
       sourceSessions: Object.keys(scoresBySession),
+      instrument_scores_by_session: scoresBySession,
+      ringkasan_instrumen,
+      critical_flags,
       createdAt: now,
       updatedAt: now
     }
