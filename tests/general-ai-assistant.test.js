@@ -97,7 +97,7 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
   assert.match(html, /assistant-floating\.css\?v=5/);
-  assert.match(html, /assistant-floating\.js\?v=6/);
+  assert.match(html, /assistant-floating\.js\?v=7/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
@@ -181,4 +181,12 @@ test("Gemini Assistant uses a supported non-retired model", () => {
   assert.match(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-3\.5-flash-lite"/);
   assert.match(adapter, /AI_ASSISTANT_GEMINI_MODEL \|\| "gemini-3\.5-flash-lite"/);
   assert.doesNotMatch(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-2\.5-flash"/);
+});
+
+
+test("floating assistant provider status element exists and rendering guards missing nodes", () => {
+  assert.match(ui, /<small id="gaa-provider-status"/);
+  assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
+  assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
+  assert.match(html, /assistant-floating\.js\?v=7/);
 });

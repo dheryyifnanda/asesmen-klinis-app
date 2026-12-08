@@ -26,7 +26,7 @@
     <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Assistant" aria-modal="false">
       <header class="gaa-head">
         <div class="gaa-mark" aria-hidden="true">✦</div>
-        <div class="gaa-head-copy"><strong>AI Assistant</strong><small>Asisten umum · Mode otomatis</small></div>
+        <div class="gaa-head-copy"><strong>AI Assistant</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
         <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Assistant">✕</button>
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
@@ -66,12 +66,14 @@
   }
 
   function setStatus(message, isError) {
+    if (!statusNode) return;
     statusNode.textContent = message || "";
     statusNode.style.color = isError ? "#b42318" : "#64748b";
   }
 
   function renderProviderStatus() {
     const node = byId("gaa-provider-status");
+    if (!node) return;
     if (!state.providers) { node.textContent = "Status provider belum dimuat"; return; }
     const available = Object.keys(state.providers).filter(key => state.providers[key].available);
     node.textContent = available.length ? available.map(key => labels[key]).join(" · ") : "Provider belum diaktifkan";
@@ -147,10 +149,13 @@
 
   function setBusy(busy) {
     state.busy = busy;
-    sendButton.disabled = busy;
-    input.disabled = busy;
-    byId("gaa-clear").disabled = busy;
-    sendButton.textContent = busy ? "Memproses…" : "Kirim";
+    if (sendButton) {
+      sendButton.disabled = busy;
+      sendButton.textContent = busy ? "Memproses…" : "Kirim";
+    }
+    if (input) input.disabled = busy;
+    const clearButton = byId("gaa-clear");
+    if (clearButton) clearButton.disabled = busy;
   }
 
   async function loadStatus() {
