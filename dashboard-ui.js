@@ -25,9 +25,10 @@
     const governancePanel = document.getElementById("clinical-governance-panel");
     const scores = document.getElementById("score-cards-grid")?.parentElement;
     const recommendations = document.getElementById("intervention-recommendations")?.closest(".glass-panel");
+    // Summary widgets are optional dashboard content. A missing widget must never
+    // prevent the primary navigation and the other application modules from mounting.
     if (!reportHeader || !alerts || !scores || !recommendations) {
-      console.error("Dashboard layout: summary content is incomplete.");
-      return;
+      console.warn("Dashboard layout: some summary widgets are unavailable; continuing with the remaining modules.");
     }
 
     const style = document.createElement("style");
@@ -175,11 +176,17 @@
           state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
         }, { clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}, getClientName: () => state.meta.clientName || "", onAffirmativeSave: async (updated) => { state.lgbtqAffirmative = updated; const saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: updated }); if (!saved) throw new Error(state.lastClientSaveError || "Jawaban LGBTQ+ dan HIV Awareness belum tersimpan."); state.lgbtqAffirmative = saved.lgbtqAffirmative || updated; } });
       };
-      window.refreshLgbtqHivAwarenessHub = mountAwarenessHub;
-      mountAwarenessHub(state.lgbtqHivAwareness);
+      window.refreshLgbtqHivAwarenessHub = (initialData) => {
+        try { mountAwarenessHub(initialData); }
+        catch (error) {
+          console.error("LGBTQ+/HIV Awareness module failed to mount; dashboard navigation remains available:", error);
+          hubHost.textContent = "Modul LGBTQ+ dan HIV Awareness gagal dimuat. Modul dashboard lainnya tetap dapat digunakan.";
+        }
+      };
+      window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
       window.addEventListener("clinical:client-selected", (event) => {
         const record = state.serverRecord || {};
-        mountAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
+        window.refreshLgbtqHivAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
       });
       hubHost.addEventListener("click", async (event) => {
         const toRecord = event.target.closest("#btn-affirmative-to-record");
