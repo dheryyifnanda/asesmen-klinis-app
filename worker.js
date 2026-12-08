@@ -2370,7 +2370,7 @@ async function handleCreateQuestionnaireLink(request, env) {
   catch (_) { return jsonResponse({ ok:false, message:"Data klien tidak dapat dibaca." }, 500); }
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  const code = btoa(String.fromCharCode(...bytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+  const code = btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
   const codeHash = await sha256Hex(code);
   const now = Date.now();
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
