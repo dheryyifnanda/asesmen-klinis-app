@@ -2894,7 +2894,9 @@ function initApp() {
     button.setAttribute("aria-expanded", willOpen ? "true" : "false");
     if (willOpen) {
       loadCounselorNotifications();
-      startCounselorNotificationPolling();
+      if (!document.hidden) startCounselorNotificationPolling();
+    } else {
+      stopCounselorNotificationPolling();
     }
   });
 
@@ -2907,6 +2909,7 @@ function initApp() {
     if (!panel.contains(event.target) && !button.contains(event.target)) {
       panel.classList.add("hidden");
       button.setAttribute("aria-expanded", "false");
+      stopCounselorNotificationPolling();
     }
   });
 
@@ -2914,9 +2917,13 @@ function initApp() {
   if (refreshNotificationsButton) refreshNotificationsButton.addEventListener("click", loadCounselorNotifications);
   document.addEventListener("visibilitychange", function () {
     var panel = el("counselor-notification-panel");
-    if (!document.hidden && panel && !panel.classList.contains("hidden") && state.counselorToken) {
-      loadCounselorNotifications();
+    var open = Boolean(panel && !panel.classList.contains("hidden") && state.counselorToken);
+    if (document.hidden || !open) {
+      stopCounselorNotificationPolling();
+      return;
     }
+    loadCounselorNotifications();
+    startCounselorNotificationPolling();
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
