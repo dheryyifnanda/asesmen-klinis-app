@@ -1,0 +1,260 @@
+(function () {
+  "use strict";
+
+  const state = { open: false, busy: false, mode: "automatic", messages: [], providers: null, statusLoaded: false };
+  const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", cloudflare: "Cloudflare Workers AI" };
+  const byId = id => document.getElementById(id);
+  const token = () => {
+    try { return sessionStorage.getItem("asesmen_counselor_token") || ""; } catch (_) { return ""; }
+  };
+  const visible = node => Boolean(node && !node.classList.contains("hidden") && node.getAttribute("aria-hidden") !== "true");
+  const canShow = () => {
+    const view = byId("view-clinician");
+    const auth = byId("clinician-auth-box");
+    const dashboard = byId("clinician-report-panel");
+    return Boolean(token() && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
+  };
+
+  const root = document.createElement("div");
+  root.id = "general-ai-assistant-root";
+  root.hidden = true;
+  root.innerHTML = `
+    <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Assistant" aria-modal="false">
+      <header class="gaa-head">
+        <div class="gaa-mark" aria-hidden="true">✦</div>
+        <div class="gaa-head-copy"><strong>AI Assistant</strong><small>Asisten umum · Mode otomatis</small></div>
+        <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Assistant">✕</button>
+      </header>
+      <div class="gaa-toolbar">
+        <div class="gaa-mode">
+          <button id="gaa-mode-auto" type="button" aria-pressed="true">Auto AI</button>
+          <button id="gaa-mode-compare" type="button" aria-pressed="false">Bandingkan</button>
+        </div>
+        <div id="gaa-provider-status" class="gaa-provider-status">Memeriksa provider…</div>
+      </div>
+      <label class="gaa-privacy">
+        <input id="gaa-privacy-ack" type="checkbox" />
+        <span>Saya memastikan pesan ini tidak memuat nama/identitas klien, nomor kontak, data asesmen, catatan konseling, atau informasi kesehatan yang dapat mengidentifikasi seseorang.</span>
+      </label>
+      <div id="gaa-messages" class="gaa-messages" aria-live="polite">
+        <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi.</div>
+      </div>
+      <div class="gaa-compose">
+        <div id="gaa-status" class="gaa-status" role="status"></div>
+        <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
+        <div class="gaa-actions">
+          <button class="gaa-clear" id="gaa-clear" type="button">Bersihkan</button>
+          <button class="gaa-compare" id="gaa-compare-send" type="button">Bandingkan AI</button>
+          <button class="gaa-send" id="gaa-send" type="button">Kirim</button>
+        </div>
+      </div>
+    </section>
+    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Assistant" aria-expanded="false" title="AI Assistant"><span aria-hidden="true" style="font-size:25px">✦</span></button>
+  `;
+  document.body.appendChild(root);
+
+  const panel = byId("general-ai-assistant-panel");
+  const messagesNode = byId("gaa-messages");
+  const input = byId("gaa-input");
+  const statusNode = byId("gaa-status");
+  const toggle = byId("general-ai-assistant-toggle");
+  const sendButton = byId("gaa-send");
+  const compareButton = byId("gaa-compare-send");
+
+  function setStatus(message, isError) {
+    statusNode.textContent = message || "";
+    statusNode.style.color = isError ? "#b42318" : "#64748b";
+  }
+
+  function renderProviderStatus() {
+    const node = byId("gaa-provider-status");
+    if (!state.providers) { node.textContent = "Status provider belum dimuat"; return; }
+    const available = Object.keys(state.providers).filter(key => state.providers[key].available);
+    node.textContent = available.length ? available.length + " provider siap" : "Provider belum diaktifkan";
+    node.title = Object.keys(state.providers).map(key =>
+      labels[key] + ": " + (state.providers[key].available ? "siap" : state.providers[key].reason)
+    ).join("\n");
+  }
+
+  function appendTextMessage(role, content) {
+    const bubble = document.createElement("div");
+    bubble.className = "gaa-message " + role;
+    bubble.textContent = content;
+    messagesNode.appendChild(bubble);
+  }
+
+  function renderMessages() {
+    messagesNode.replaceChildren();
+    if (!state.messages.length) {
+      const empty = document.createElement("div");
+      empty.className = "gaa-empty";
+      const strong = document.createElement("b");
+      strong.textContent = "Halo, ada yang ingin Anda tanyakan?";
+      empty.append(strong, document.createTextNode("Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi."));
+      messagesNode.appendChild(empty);
+      return;
+    }
+    state.messages.forEach(message => {
+      if (message.role === "user") {
+        appendTextMessage("user", message.content);
+      } else if (Array.isArray(message.comparison)) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "gaa-message assistant";
+        const intro = document.createElement("div");
+        intro.textContent = "Hasil perbandingan provider:";
+        wrapper.appendChild(intro);
+        message.comparison.forEach(result => {
+          const card = document.createElement("div");
+          card.className = "gaa-compare-card" + (result.ok ? "" : " failed");
+          const heading = document.createElement("strong");
+          heading.textContent = labels[result.provider] || result.provider;
+          const body = document.createElement("span");
+          body.textContent = result.ok ? result.text : "Tidak berhasil: " + (result.message || result.code || "Provider gagal.");
+          card.append(heading, body);
+          wrapper.appendChild(card);
+        });
+        messagesNode.appendChild(wrapper);
+      } else {
+        appendTextMessage("assistant", message.content);
+      }
+    });
+    messagesNode.scrollTop = messagesNode.scrollHeight;
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    sendButton.disabled = busy;
+    compareButton.disabled = busy;
+    input.disabled = busy;
+    byId("gaa-clear").disabled = busy;
+    sendButton.textContent = busy ? "Memproses…" : "Kirim";
+  }
+
+  async function loadStatus() {
+    if (!token()) return;
+    try {
+      const response = await fetch("/api/assistant/status", {
+        method: "GET",
+        headers: { Authorization: "Bearer " + token(), Accept: "application/json" },
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.message || "Status provider tidak dapat dimuat.");
+      state.providers = data.providers || {};
+      state.statusLoaded = true;
+      renderProviderStatus();
+    } catch (error) {
+      setStatus(error.message || "Status provider gagal dimuat.", true);
+    }
+  }
+
+  async function send(mode) {
+    if (state.busy) return;
+    const content = input.value.trim();
+    if (!content) { setStatus("Tulis pertanyaan terlebih dahulu.", true); input.focus(); return; }
+    if (!byId("gaa-privacy-ack").checked) {
+      setStatus("Konfirmasi keamanan data sebelum mengirim pesan.", true);
+      return;
+    }
+    if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
+    if (state.messages.filter(item => item.role === "user").length >= 30) {
+      setStatus("Batas percakapan tercapai. Bersihkan percakapan untuk memulai sesi baru.", true);
+      return;
+    }
+
+    state.messages.push({ role: "user", content });
+    input.value = "";
+    renderMessages();
+    setBusy(true);
+    setStatus(mode === "compare" ? "Mengirim pertanyaan ke provider yang aktif…" : "AI sedang menyiapkan jawaban…");
+    try {
+      const response = await fetch("/api/assistant/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
+        body: JSON.stringify({
+          mode,
+          privacyAcknowledged: true,
+          messages: state.messages.slice(-10).map(item => ({ role: item.role, content: item.content }))
+        }),
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        if (data.providers) { state.providers = data.providers; renderProviderStatus(); }
+        throw new Error(data.message || "AI Assistant tidak dapat menjawab.");
+      }
+      if (mode === "compare") {
+        const results = Array.isArray(data.results) ? data.results : [];
+        const summary = results.filter(item => item.ok).map(item => (labels[item.provider] || item.provider) + ": " + item.text).join("\n\n");
+        state.messages.push({ role: "assistant", content: summary || "Tidak ada provider yang berhasil menjawab.", comparison: results });
+        const failed = results.filter(item => !item.ok).length;
+        setStatus(results.length + " provider diperiksa · " + (results.length - failed) + " berhasil" + (failed ? " · " + failed + " gagal" : ""), failed > 0);
+      } else {
+        const providerName = labels[data.provider] || data.provider || "AI";
+        state.messages.push({
+          role: "assistant",
+          content: data.text + "\n\n— " + providerName + (data.fallbackUsed ? " (provider cadangan)" : "")
+        });
+        setStatus("Dijawab oleh " + providerName + (data.fallbackUsed ? " setelah fallback otomatis." : "."));
+      }
+      renderMessages();
+    } catch (error) {
+      state.messages.push({ role: "assistant", content: error.message || "Terjadi kesalahan saat menghubungi AI." });
+      renderMessages();
+      setStatus(error.message || "Permintaan gagal.", true);
+    } finally {
+      setBusy(false);
+      input.focus();
+    }
+  }
+
+  function setOpen(open) {
+    state.open = open;
+    panel.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.setAttribute("aria-label", open ? "Tutup AI Assistant" : "Buka AI Assistant");
+    if (open && !state.statusLoaded) loadStatus();
+    if (open) input.focus();
+  }
+
+  function refreshVisibility() {
+    const show = canShow();
+    root.hidden = !show;
+    if (!show) setOpen(false);
+  }
+
+  toggle.addEventListener("click", () => setOpen(!state.open));
+  byId("gaa-close").addEventListener("click", () => setOpen(false));
+  byId("gaa-mode-auto").addEventListener("click", () => {
+    state.mode = "automatic";
+    byId("gaa-mode-auto").setAttribute("aria-pressed", "true");
+    byId("gaa-mode-compare").setAttribute("aria-pressed", "false");
+  });
+  byId("gaa-mode-compare").addEventListener("click", () => {
+    state.mode = "compare";
+    byId("gaa-mode-auto").setAttribute("aria-pressed", "false");
+    byId("gaa-mode-compare").setAttribute("aria-pressed", "true");
+  });
+  sendButton.addEventListener("click", () => send("automatic"));
+  compareButton.addEventListener("click", () => send("compare"));
+  byId("gaa-clear").addEventListener("click", () => {
+    state.messages = [];
+    renderMessages();
+    setStatus("Percakapan dihapus dari memori halaman ini.");
+  });
+  input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      send(state.mode);
+    }
+  });
+
+  const view = byId("view-clinician");
+  const auth = byId("clinician-auth-box");
+  const dashboard = byId("clinician-report-panel");
+  const observer = new MutationObserver(refreshVisibility);
+  [view, auth, dashboard].filter(Boolean).forEach(node => observer.observe(node, { attributes: true, attributeFilter: ["class", "aria-hidden"] }));
+  document.addEventListener("visibilitychange", refreshVisibility);
+  window.addEventListener("pageshow", refreshVisibility);
+  refreshVisibility();
+})();
