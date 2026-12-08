@@ -963,7 +963,7 @@
           <div class="glass-card rounded-xl p-3.5 space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label for="client-share-link-input" class="text-xs font-bold text-cornflower-deep">
-                Link Khusus Klien (Bagikan ke Klien untuk Sesi Aktif)
+                Link Khusus Penelitian HIV, IMS, dan Sikap Sosial
               </label>
               <p class="text-[10px] text-slate-500">Klaim pertama mengunci perangkat. Berlaku 7 hari; link lama dicabut saat konselor menerbitkan link baru.</p>
               <div class="flex flex-wrap gap-2">
@@ -993,32 +993,33 @@
               />
             </div>
             <div id="client-research-qr" class="hidden flex justify-center p-3" aria-label="Barcode Penelitian HIV, IMS, dan Sikap Sosial"></div>
+            <p id="questionnaire-link-status" class="text-xs text-slate-500" role="status" aria-live="polite">Pilih jenis kuesioner untuk membuat tautan khusus.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button id="btn-allow-sesi1" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Izinkan Sesi 1</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 1</div>
               <div class="text-[11px] text-slate-600 mt-0.5">Trauma &amp; Regulasi</div>
             </button>
             <button id="btn-allow-sesi2" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Izinkan Lanjut ke Sesi 2</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 2</div>
               <div class="text-[11px] text-slate-600 mt-0.5">Perkembangan &amp; Relasi</div>
             </button>
             <button id="btn-allow-sesi3" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Izinkan Lanjut ke Sesi 3</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 3</div>
               <div class="text-[11px] text-slate-600 mt-0.5">Kondisi Emosional &amp; Kesejahteraan</div>
             </button>
             <button id="btn-allow-sesi4" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Izinkan Sesi 4 — Check-in Kondisi Psikologis Terkini (Eksploratif)</div>
-              <div class="mt-1 text-[11px] text-slate-500">Dibuka setelah Sesi 3 selesai</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 4 — Check-in Kondisi Psikologis Terkini</div>
+              <div class="mt-1 text-[11px] text-slate-500">Tautan mandiri • tidak bergantung pada penyelesaian sesi lain</div>
             </button>
             <button id="btn-allow-q-lgbtq" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">LGBTQ+ DAN HIV AWARENESS</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link LGBTQ+ DAN HIV AWARENESS</div>
               <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
               <div class="mt-1 text-[11px] text-slate-500">Izin mandiri • dapat diaktifkan kapan saja</div>
             </button>
             <button id="btn-allow-q-research" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Penelitian HIV, IMS, dan Sikap Sosial</div>
+              <div class="text-xs font-bold text-cornflower-deep">Salin Link Penelitian HIV, IMS, dan Sikap Sosial</div>
               <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
               <div class="mt-1 text-[11px] text-slate-500">Izin mandiri • dapat diaktifkan kapan saja</div>
             </button>
