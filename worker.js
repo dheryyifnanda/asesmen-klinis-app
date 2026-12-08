@@ -1759,7 +1759,7 @@ function formatClinicalReportSections(sections) {
     clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
   };
   return Object.entries(titles).map(([key, title], index) =>
-    (index + 1) + ". " + title + "\n" + String(sections && sections[key] || "")
+    (index + 1) + ". " + title + "\n" + normalizeClinicalReportSectionText(sections && sections[key] || "")
   ).join("\n\n");
 }
 
