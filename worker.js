@@ -24,7 +24,7 @@ async function handleClientJournal30(request, url, env) {
     return jsonResponse({ok:true,client_id:clientId,start_date:store.start_date||null,duration_days:30,entries});
   }
   if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
-  const parsed = await readJson(request, 12000);
+  const parsed = await readJson(request, 65000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
   const day = Number(body.dayNumber);
