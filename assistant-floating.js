@@ -65,6 +65,19 @@
   const sendButton = byId("gaa-send");
   const compareButton = byId("gaa-compare-send");
   compareButton.title = "Mengirim pertanyaan ke semua provider yang aktif; setiap provider dapat menimbulkan biaya penggunaan.";
+  // Anchor the floating control to the real rendered top edge of the counselor nav.
+  // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
+  function syncFloatingPosition() {
+    const nav = byId("counselor-bottom-nav");
+    const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    let bottom = Math.max(18, 18 + (window.getComputedStyle && window.getComputedStyle(document.body).paddingBottom ? 0 : 0));
+    if (navRect && navRect.height > 0 && navRect.top < viewportHeight) {
+      bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
+    }
+    root.style.setProperty("bottom", bottom + "px", "important");
+    root.style.setProperty("z-index", "2147483000", "important");
+  }
 
   function setStatus(message, isError) {
     statusNode.textContent = message || "";
@@ -289,7 +302,7 @@
   const observer = new MutationObserver(refreshVisibility);
   [view, auth, dashboard, ...clientViews].filter(Boolean).forEach(node => observer.observe(node, { attributes: true, attributeFilter: ["class", "aria-hidden"] }));
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });\n  observer.observe(document.body, { childList: true, subtree: true });\n  window.addEventListener("resize", syncFloatingPosition, { passive: true });\n  window.addEventListener("orientationchange", syncFloatingPosition, { passive: true });\n  if (window.visualViewport) window.visualViewport.addEventListener("resize", syncFloatingPosition, { passive: true });
   document.addEventListener("visibilitychange", refreshVisibility);
   window.addEventListener("pageshow", refreshVisibility);
   refreshVisibility();
