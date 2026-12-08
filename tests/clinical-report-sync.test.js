@@ -5,7 +5,8 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("worker.js", "utf8");
 function extractFunction(name) {
-  const start = source.indexOf("function " + name + "(");
+  let start = source.indexOf("async function " + name + "(");
+  if (start < 0) start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
   const end = source.indexOf("\\n}\\n", start);
   assert.notEqual(end, -1, "unterminated function " + name);
