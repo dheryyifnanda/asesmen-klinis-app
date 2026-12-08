@@ -81,7 +81,6 @@ jobs:
           if (!html.includes('id="view-lgbtq"') ||
               !html.includes('id="lgbtq-affirmative-mount"') ||
               !html.includes('id="clinician-lgbtq-tools"') ||
-              !html.includes('id="btn-copy-lgbtq-client-link"') ||
               html.includes('id="btn-open-lgbtq-questionnaire"') ||
               !app.includes('showView("lgbtq")') ||
               !app.includes('launchParams.get("module") === "affirmative"') ||
@@ -118,11 +117,11 @@ jobs:
               worker.includes('incoming.healthConsent !== false') ||
               !worker.includes('headers.set("Cache-Control", "no-store, max-age=0, must-revalidate")') ||
               !app.includes('launchParams.get("module") === "research"') ||
-              !app.includes('researchUrl.searchParams.set("module", "research")') ||
-              !app.includes('renderQuestionnaireQr("research-client-qr", value)') ||
-              !html.includes('id="research-client-link-input"') ||
-              !html.includes('id="btn-copy-research-client-link"') ||
-              !html.includes('id="research-client-qr"') ||
+              !app.includes('createAndCopyQuestionnaireLink("research", true)') ||
+              !app.includes('url.searchParams.set("q", data.code)') ||
+              !app.includes('if (type === "research")') ||
+              !html.includes('id="client-research-qr"') ||
+              !html.includes('id="btn-copy-client-link"') ||
               !awarenessHub.includes('clientMode=cfg.clientMode===true') ||
               !awarenessHub.includes('Seluruh 30 pernyataan wajib dijawab') ||
               !awarenessHub.includes('+o[1]+') ||
