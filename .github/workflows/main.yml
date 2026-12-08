@@ -217,7 +217,7 @@ jobs:
               !worker.includes('body.type === "report_edit_finalize"') ||
               !worker.includes("REPORT_EDIT_CONFLICT") ||
               !worker.includes("clinical-report-content:")) {
-            throw new Error("Editable six-section report content, conflict protection, or server persistence is incomplete.");
+            throw new Error("Editable seven-section report content, conflict protection, or server persistence is incomplete.");
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
@@ -402,9 +402,10 @@ jobs:
           const nextWindow = await rateAttempt(1600000);
           if (!nextWindow.ok) throw new Error("AI rate limit must reset after the ten-minute window.");
           const reportSections = {
-            scoringResult: "A", normAndCutoffInterpretation: "B",
-            protocolValidityEvaluation: "C", crossValidationTriangulation: "D",
-            caseConceptualization: "E", clinicalIssuesAndFollowUp: "F"
+            scoringResult: "A", recommendationDirection: "A2",
+            normAndCutoffInterpretation: "B", protocolValidityEvaluation: "C",
+            crossValidationTriangulation: "D", caseConceptualization: "E",
+            clinicalIssuesAndFollowUp: "F"
           };
           const reportLockCall = async (operation) => {
             const response = await lock.fetch(new Request("https://report-edit-lock/test", {
