@@ -25,7 +25,7 @@ test("counselor dashboard retains all five primary workspaces", () => {
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
   assert.ok(dashboard.includes('documentation.classList.add("hidden")'));
-  assert.ok(dashboard.includes('page.className = "dashboard-section-panel"+(index===0?'));
+  assert.match(dashboard, /page\\.className\\s*=\\s*"dashboard-section-panel"\\s*\\+\\s*\\(index===0/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
