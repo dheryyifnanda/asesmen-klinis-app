@@ -834,7 +834,7 @@ async function handleDeleteClient(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klinis tidak dihapus; coba ulangi setelah koneksi RealtimeKit pulih." }, 502);
   }
-  // Clear Durable Object report state before deleting KV data. If any
+  // Clear Durable Object report state before deleting clinical KV data. If any
   // authoritative report lock cannot be cleared, stop before removing the
   // client's KV record so the report is not left in a partially deleted state.
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
@@ -884,17 +884,64 @@ async function handleClientRetention(request, env) {
   let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
   if (action==="anonymize") {
     const oldName=String(record.clientName||"Klien");
-    const initials=oldName.split(/\\s+/).map(w=>w[0]?w[0].toUpperCase():"").join("").slice(0,3)||"KL";
+    const initials=oldName.split(/\s+/).map(w=>w[0]?w[0].toUpperCase():"").join("").slice(0,3)||"KL";
     const pseudonym="Anonim ("+initials+"-"+clientId.slice(-4)+")";
     record.clientName=pseudonym;
     if(record.consentLog) record.consentLog.clientNameAtConsent=pseudonym;
+
+    // Replace names in structured consent/session metadata. Free-text notes and
+    // narrative clinical fields remain unchanged and require the counsellor's
+    // manual review, as the UI explicitly warns.
     for(const submission of Object.values(record.submissions||{})) {
       if(!submission||!submission.meta) continue;
       submission.meta.clientName=pseudonym;
-      if(submission.meta.identity) submission.meta.identity.fullName=pseudonym;
+      if(submission.meta.identity && typeof submission.meta.identity==="object") {
+        submission.meta.identity.fullName=pseudonym;
+      }
     }
+    if(record.aiConsentsBySession && typeof record.aiConsentsBySession==="object") {
+      for(const consent of Object.values(record.aiConsentsBySession)) {
+        if(consent && typeof consent==="object" && consent.clientNameAtConsent) consent.clientNameAtConsent=pseudonym;
+      }
+    }
+    if(record.lgbtqAffirmative && record.lgbtqAffirmative.clientConsent &&
+       typeof record.lgbtqAffirmative.clientConsent==="object") {
+      record.lgbtqAffirmative.clientConsent.clientName=pseudonym;
+    }
+
+    const profileKey="clinical-profile:"+clientId;
+    let profile={};
+    try { profile=JSON.parse(await env.ASESMEN_KV.get(profileKey)||"{}"); } catch (_) {}
+    if(profile.identity && typeof profile.identity==="object") {
+      profile.identity.fullName=pseudonym;
+      profile.identity.initials="AN";
+      profile.updatedAt=new Date().toISOString();
+      await env.ASESMEN_KV.put(profileKey,JSON.stringify(profile));
+    }
+
+    const notificationRaw=await env.ASESMEN_KV.get("notifications:recent");
+    let notifications=[];
+    try { notifications=notificationRaw?JSON.parse(notificationRaw):[]; } catch (_) {}
+    if(Array.isArray(notifications)) {
+      let changed=false;
+      const updated=notifications.map(item=>{
+        if(!item || item.clientId!==clientId) return item;
+        changed=true;
+        const session=String(item.sessionKey||"").toUpperCase();
+        return Object.assign({},item,{
+          clientName:pseudonym,
+          body:pseudonym+" telah menyelesaikan "+session+"."
+        });
+      });
+      if(changed) await env.ASESMEN_KV.put("notifications:recent",JSON.stringify(updated.slice(0,50)));
+    }
+
     record.anonymizedAt=new Date().toISOString();
-    await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",["clientName","submission.meta.clientName"]);
+    await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",[
+      "clientName","submission.meta.clientName","consentLog.clientNameAtConsent",
+      "aiConsentsBySession.clientNameAtConsent","lgbtqAffirmative.clientConsent.clientName",
+      "clinical-profile.identity.fullName","notifications:recent"
+    ]);
   } else if (action==="set_ttl") {
     const days=Math.max(1,Math.min(30,Number(body.daysValid)||7));
     const shareKey="client-share:"+clientId, shareRaw=await env.ASESMEN_KV.get(shareKey);
@@ -2001,88 +2048,22 @@ async function handleAllowSession(request, env) {
 }
 
 
-const GEMINI_CLINICAL_MODEL = "gemini-3.8-flash";
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 
-async function callGeminiClinicalModel(env, systemInstruction, userContent, options) {
-  // Google Gemini Developer API terms prohibit clinical-practice and medical-advice use.
-  // Fail closed before reading credentials, constructing prompts, or making a network request.
+// Compatibility stub only. Gemini clinical inference is not implemented or called.
+// Keep the explicit status code for legacy callers and regression tests.
+async function callGeminiClinicalModel() {
   const error = new Error("Pemrosesan AI klinis melalui Gemini Developer API dinonaktifkan karena pembatasan penggunaan klinis pada ketentuan Google. Tidak ada data klien yang dikirim ke Gemini.");
   error.code = "GEMINI_CLINICAL_USE_RESTRICTED";
   throw error;
-  const apiKey = env.GEMINI_API_KEY;
-  if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
-    const error = new Error("GEMINI_API_KEY belum dikonfigurasi.");
-    error.code = "GEMINI_KEY_MISSING";
-    throw error;
-  }
-  const config = options && typeof options === "object" ? options : {};
-  const requestBody = JSON.stringify({
-    systemInstruction: { parts: [{ text: String(systemInstruction || "") }] },
-    contents: [{ role: "user", parts: [{ text: String(userContent || "") }] }],
-    generationConfig: {
-      ...(config.responseSchema ? { responseSchema: config.responseSchema } : {}),
-      thinkingConfig: { thinkingLevel: ["LOW","MEDIUM","HIGH"].includes(config.thinkingLevel) ? config.thinkingLevel : "LOW" },
-      maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192,
-      responseMimeType: config.responseMimeType || "text/plain"
-    }
-  });
-  let response = null;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000)));
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_CLINICAL_MODEL + ":generateContent", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey.trim() },
-        body: requestBody,
-        signal: controller.signal
-      });
-    } catch (networkError) {
-      if (networkError && networkError.name === "AbortError") {
-        clearTimeout(timeoutId);
-        const error = new Error("Waktu pemrosesan Gemini AI habis.");
-        error.code = "GEMINI_TIMEOUT";
-        throw error;
-      }
-      if (attempt === 2) {
-        clearTimeout(timeoutId);
-        const error = new Error("Koneksi ke Gemini API gagal.");
-        error.code = "GEMINI_NETWORK_ERROR";
-        throw error;
-      }
-      await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
-      continue;
-    }
-    if (response.ok) break;
-    const retryable = [429, 500, 502, 503, 504].includes(response.status);
-    if (!retryable || attempt === 2) {
-      clearTimeout(timeoutId);
-      const error = new Error("Gemini API menolak permintaan (HTTP " + response.status + ").");
-      error.code = "GEMINI_HTTP_" + response.status;
-      throw error;
-    }
-    await new Promise(resolve => setTimeout(resolve, 350 * Math.pow(2, attempt)));
-  }
-  if (!response || !response.ok) {
-    clearTimeout(timeoutId);
-    const error = new Error("Gemini API tidak memberikan respons berhasil.");
-    error.code = "GEMINI_UNAVAILABLE";
-    throw error;
-  }
-  clearTimeout(timeoutId);
-  const result = await response.json();
-  const candidate = result && Array.isArray(result.candidates) ? result.candidates[0] : null;
-  const parts = candidate && candidate.content && Array.isArray(candidate.content.parts) ? candidate.content.parts : [];
-  const output = parts.map(part => typeof part.text === "string" ? part.text : "").join("").trim();
-  if (!output) {
-    const error = new Error("Gemini tidak menghasilkan teks yang dapat digunakan.");
-    error.code = "GEMINI_EMPTY_RESPONSE";
-    throw error;
-  }
-  return output;
 }
+
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
+  if (String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false").toLowerCase() !== "true") {
+    const error = new Error("Pemrosesan AI klinis eksternal dinonaktifkan oleh kebijakan aplikasi. Tidak ada data klien yang dikirim ke provider AI.");
+    error.code = "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED";
+    throw error;
+  }
   const config = options && typeof options === "object" ? options : {};
   const primary = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
   if (primary === "anthropic") {
@@ -3002,7 +2983,7 @@ async function handleAiClinicalAssistant(request, env) {
   } catch(primaryError) {
     console.error("Clinical AI structured draft failed",String(primaryError&&primaryError.code||primaryError&&primaryError.message||"AI_ERROR"));
     const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502;
-    return jsonResponse({ok:false,message:"Gemini tidak menghasilkan enam bagian JSON yang valid. Analisis tidak disimpan; silakan coba Analisis Ulang."},status);
+    return jsonResponse({ok:false,message:"Pemrosesan AI klinis eksternal belum diaktifkan/disetujui. Analisis tidak disimpan; gunakan draf deterministik atau tinjau kebijakan persetujuan terlebih dahulu."},status);
   }
 
   if (!output.trim()) return jsonResponse({ ok: false, message: "Model AI tidak mengembalikan draf yang dapat dibaca." }, 502);
