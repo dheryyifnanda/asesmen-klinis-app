@@ -2253,6 +2253,146 @@ async function refreshClinicalReportStatus() {
     return null;
   }
 }
+async function saveClinicalReportContent(showAlert, expectedContext) {
+  var requestContext = expectedContext || captureClinicalReportContext();
+  if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
+  var sections = {};
+  document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) {
+    if (editor.dataset.sectionKey) sections[editor.dataset.sectionKey] = editor.value;
+  });
+  var required = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+  if (required.some(function(key) { return typeof sections[key] !== "string"; })) {
+    if (showAlert !== false) alert("Enam bagian laporan belum tersedia. Muat draf lengkap terlebih dahulu.");
+    return false;
+  }
+  var button = el("btn-report-save-content");
+  if (button) button.disabled = true;
+  var requestRevision = clinicalReportEditRevision;
+  try {
+    var result = await window.ClinicalReportStatusManager.saveSections(
+      requestContext.clientId, requestContext.sessionKey, requestContext.token, sections, requestRevision
+    );
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    var savedRevision = result.editRevision;
+    clinicalReportEditRevision = savedRevision;
+    await refreshClinicalReportStatus();
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    var node = el("clinical-report-status-message");
+    if (node && showAlert !== false) node.textContent = "Perubahan isi laporan tersimpan. Revisi server: " + savedRevision + ".";
+    return true;
+  } catch (error) {
+    if (isClinicalReportContextCurrent(requestContext) && showAlert !== false) {
+      alert(error.message || "Perubahan laporan gagal disimpan. Muat ulang sebelum mencoba lagi.");
+    }
+    // Keep the unsaved text in the editor on conflict; refreshing here would overwrite it.
+    return false;
+  } finally {
+    if (isClinicalReportContextCurrent(requestContext) && button) {
+      button.disabled = Boolean(el("clinical-report-status-badge") && el("clinical-report-status-badge").dataset.status === "final");
+    }
+  }
+}
+async function saveClinicalReportDraftStatus() {
+  var requestContext = captureClinicalReportContext();
+  if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
+  try {
+    var data = await window.ClinicalReportStatusManager.saveDraft(
+      requestContext.clientId, requestContext.sessionKey, requestContext.token
+    );
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    renderClinicalReportStatus({ state: data.state, draftAvailable: true }, "Status Draf tersimpan di server.");
+    return true;
+  } catch (error) {
+    if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Status draf gagal disimpan.");
+    return false;
+  }
+}
+async function finalizeClinicalReportStatus() {
+  var requestContext = captureClinicalReportContext();
+  if (!isClinicalReportContextCurrent(requestContext)) return;
+  var loaded = await refreshClinicalReportStatus();
+  if (!isClinicalReportContextCurrent(requestContext) || !loaded) return;
+  var flags = Array.isArray(loaded.criticalFlags) ? loaded.criticalFlags : [];
+  openClinicalFinalizeModal(flags, requestContext);
+}
+async function submitClinicalReportFinalization() {
+  var modal = el("finalize-confirm-modal");
+  var requestContext = clinicalFinalizeContext;
+  if (!modal) return;
+  if (!isClinicalReportContextCurrent(requestContext)) {
+    closeClinicalFinalizeModal();
+    alert("Konteks klien atau sesi berubah. Muat ulang status laporan sebelum finalisasi.");
+    return;
+  }
+  var contentSaved = await saveClinicalReportContent(false, requestContext);
+  if (!isClinicalReportContextCurrent(requestContext)) {
+    closeClinicalFinalizeModal();
+    return;
+  }
+  if (!contentSaved) { alert("Simpan atau sinkronkan perubahan isi laporan terlebih dahulu sebelum finalisasi."); return; }
+  var flags = await refreshClinicalReportStatus();
+  if (!isClinicalReportContextCurrent(requestContext) || !flags) {
+    closeClinicalFinalizeModal();
+    return;
+  }
+  var criticalFlags = Array.isArray(flags.criticalFlags) ? flags.criticalFlags : [];
+  var ack = modal.querySelector("[data-flag-ack-checkbox]");
+  var examiner = modal.querySelector("[data-examiner-name]");
+  if (criticalFlags.length && (!ack || !ack.checked)) {
+    alert("Centang konfirmasi setelah meninjau seluruh flag kritis.");
+    if (ack) ack.focus();
+    return;
+  }
+  if (!examiner || !examiner.value.trim()) {
+    alert("Nama/identitas pemeriksa wajib diisi.");
+    if (examiner) examiner.focus();
+    return;
+  }
+  var submit = modal.querySelector("[data-confirm-submit]");
+  if (submit) submit.disabled = true;
+  try {
+    var result = await window.ClinicalReportStatusManager.finalize(
+      requestContext.clientId, requestContext.sessionKey, requestContext.token,
+      examiner.value.trim(), criticalFlags.length === 0 || ack.checked
+    );
+    closeClinicalFinalizeModal();
+    if (!isClinicalReportContextCurrent(requestContext)) return;
+    renderClinicalReportStatus({ state: result.state, criticalFlags: result.state.criticalFlags || criticalFlags, draftAvailable: true },
+      "Laporan Final tersimpan dan dikunci di server.");
+  } catch (error) {
+    var details = error.details || {};
+    var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
+    if (isClinicalReportContextCurrent(requestContext)) {
+      alert((error.message || "Finalisasi gagal.") + extra);
+      await refreshClinicalReportStatus();
+    } else {
+      closeClinicalFinalizeModal();
+    }
+  } finally { if (submit) submit.disabled = false; }
+}
+async function reopenClinicalReportStatus() {
+  var requestContext = captureClinicalReportContext();
+  if (!isClinicalReportContextCurrent(requestContext)) return false;
+  var reason = window.prompt("Tuliskan alasan membuka kembali laporan final untuk revisi:");
+  if (!reason || !reason.trim()) return false;
+  if (!window.confirm("Buka kembali laporan final? Status akan menjadi Draf Revisi dan perlu disahkan ulang.")) return false;
+  if (!isClinicalReportContextCurrent(requestContext)) {
+    alert("Konteks klien atau sesi berubah. Muat ulang status laporan sebelum membuka kembali.");
+    return false;
+  }
+  try {
+    var result = await window.ClinicalReportStatusManager.reopen(
+      requestContext.clientId, requestContext.sessionKey, requestContext.token, reason.trim()
+    );
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan dibuka kembali. Revisi harus disahkan ulang.");
+    return true;
+  } catch (error) {
+    if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Laporan tidak dapat dibuka kembali.");
+    return false;
+  }
+}
+
 function collectClinicalDocumentationValues() {
   var values = {};
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
