@@ -11,7 +11,7 @@ test("counselor dashboard retains all five primary workspaces", () => {
     "Alat Test Psikologi",
     "LGBTQ+ dan HIV Awareness",
     "Hasil Asesmen",
-    "Rekam Klinis"
+    "Rekam Klien"
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
 
   for (const id of [
@@ -24,7 +24,10 @@ test("counselor dashboard retains all five primary workspaces", () => {
     "client-summary-workspace"
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
-  assert.ok(dashboard.includes('documentation.classList.add("hidden")'));
+  assert.ok(dashboard.includes("nodes:[summary]"));
+  assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
+  assert.ok(dashboard.includes("panel.appendChild(nav)"));
+  assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
   assert.ok(dashboard.includes('"dashboard-section-panel"+(index===0'));
 });
 
@@ -37,7 +40,13 @@ test("dashboard and floating AI Copilot scripts remain loaded by the main app", 
 
 test("AI Copilot floating launcher is mounted and not removed by dashboard navigation", () => {
   const assistant = fs.readFileSync("assistant-floating.js", "utf8");
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.ok(assistant.includes('root.id = "general-ai-assistant-root"'));
   assert.ok(assistant.includes('id="general-ai-assistant-toggle"'));
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
+  assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
+  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
+  assert.ok(recovery.includes('id:"affirmative", label:"LGBTQ+ dan HIV Awareness"'));
+  assert.ok(recovery.includes('id:"documentation", label:"Hasil Asesmen"'));
+  assert.ok(recovery.includes('id:"adult-record", label:"Rekam Klien"'));
 });
