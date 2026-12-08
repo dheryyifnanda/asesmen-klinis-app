@@ -24,6 +24,7 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
    - `PHQ-9` (*Patient Health Questionnaire-9*, termasuk pemantauan Item 9)
    - `GAD-7` (*Generalized Anxiety Disorder-7*)
    - `DASS-21` (*Depression Anxiety Stress Scales-21*)
+   - `WHODAS 2.0–12 item` (skrining keterbatasan fungsi; bukan diagnosis)
 
 4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
    - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
@@ -55,60 +56,53 @@ GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset l
 
 Pemrosesan AI eksternal ke Google Gemini bersifat opsional dan kini mensyaratkan persetujuan khusus klien yang terpisah dari persetujuan asesmen/layanan. Status persetujuan dicatat di Dokumentasi Klinis; tanpa status setuju, Worker menolak pengiriman data ke Gemini.
 
-## Aplikasi Android WebView dengan Perlindungan Screenshot
+## Aplikasi Android WebView
 
-Direktori `android/` berisi aplikasi Android native yang membuka portal resmi `https://asesmenklinis.my.id` melalui WebView terkunci pada domain aplikasi.
+Direktori `android/` berisi wrapper Android native yang membuka aplikasi resmi melalui WebView di domain HTTPS yang diizinkan.
 
-Perlindungan yang diterapkan:
-- `WindowManager.LayoutParams.FLAG_SECURE` dipasang saat Activity dibuat dan dipasang ulang saat aplikasi kembali aktif. Android akan memblokir screenshot, perekaman layar, dan tampilan konten pada layar eksternal yang tidak aman selama aplikasi berjalan pada perangkat yang mematuhi kebijakan Android.
-- Backup cloud dan transfer perangkat dinonaktifkan; tidak ada izin penyimpanan umum.
-- Hanya HTTPS dan domain aplikasi (termasuk `www`) yang dibuka di WebView. Tautan HTTPS ke domain lain dibuka di browser eksternal; HTTP dan skema lain diblokir.
-- Kesalahan sertifikat TLS selalu dibatalkan. Mixed content, akses file lokal, jendela pop-up, dan cookie pihak ketiga dinonaktifkan.
-- Pemilih foto sistem tetap tersedia untuk unggah foto profil. Unduhan file sengaja dinonaktifkan agar dokumen klinis tidak otomatis masuk folder Downloads atau aplikasi berbagi.
+Perlindungan yang aktif:
+- WebView hanya membuka HTTPS pada `asesmenklinis.my.id` dan `www.asesmenklinis.my.id`. Tautan HTTPS eksternal dibuka di browser sistem; HTTP dan skema lain ditolak.
+- TLS certificate errors dibatalkan; mixed content, akses file lokal, jendela pop-up, dan cookie pihak ketiga dinonaktifkan.
+- `FLAG_SECURE` diaktifkan oleh UI web saat alur kuesioner klien memerlukan perlindungan layar, dan dinonaktifkan pada alur konselor. Ini bukan jaminan terhadap perangkat yang di-root atau kamera eksternal.
+- Pemilih konten sistem hanya digunakan untuk unggah foto profil; unduhan berkas klinis dinonaktifkan.
+- Telekonseling WebRTC meminta izin Android `CAMERA` dan `RECORD_AUDIO` saat diperlukan. WebView hanya dapat diberi izin capture audio/video pada origin HTTPS aplikasi; resource WebView lainnya ditolak. Perangkat tetap harus memberikan izin di dialog Android.
+- Izin kamera/mikrofon bersifat fitur opsional, sehingga perangkat tanpa hardware tersebut tetap dapat memasang aplikasi dan memakai fungsi non-video.
 
 ### Build APK
-GitHub Actions membangun APK debug pada setiap perubahan di direktori `android/` dan menyediakan artifact selama 14 hari. Jalankan juga secara manual melalui **Actions -> Build Secure Android WebView APK -> Run workflow**.
+GitHub Actions membangun APK debug pada perubahan di `android/` dan menyimpan artifact selama 14 hari. Jalankan melalui **Actions → Build Secure Android WebView APK → Run workflow**.
 
-Untuk build lokal, gunakan Android Studio dengan JDK 17, Android SDK Platform 35, dan Gradle 8.9:
+Build lokal:
 ```bash
 cd android
 gradle --no-daemon assembleDebug
 ```
-APK debug akan berada di `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-**Catatan batas perlindungan:** `FLAG_SECURE` merupakan kontrol native Android yang jauh lebih kuat daripada JavaScript di browser, tetapi bukan jaminan mutlak pada perangkat yang di-root, sistem operasi yang dimodifikasi, kamera eksternal, atau perangkat yang tidak mematuhi kebijakan Android. Jangan gunakan aplikasi ini pada perangkat yang tidak dikelola/tepercaya untuk sesi klinis berisiko tinggi. Build saat ini adalah APK debug; distribusi resmi memerlukan signing key release yang disimpan sebagai secret GitHub dan proses rilis terkontrol.
+APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build APK yang sukses hanya membuktikan kompilasi; kamera, mikrofon, dan reconnect perlu diuji pada perangkat Android nyata sebelum sesi telekonseling dengan klien.
 
 ## Telekonseling
 
 Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
 
-## Gemini AI clinical processing
+## AI Assistant umum dan pemrosesan AI klinis
 
-Google Gemini API is the only generative AI provider for clinical workflows. The Worker uses the `GEMINI_API_KEY` Cloudflare Secret and the `gemini-3.8-flash` GenerateContent model. Cloudflare Workers AI is not used as a fallback.
+AI Assistant umum di dashboard konselor terpisah dari mesin analisis klinis. Konfigurasi produksi saat ini:
+- OpenAI, Gemini, dan Cloudflare Workers AI aktif untuk pertanyaan umum dan pekerjaan non-klinis.
+- Urutan otomatis: OpenAI → Gemini → Cloudflare Workers AI. Mode Bandingkan mengirim pertanyaan yang sama ke setiap provider umum yang aktif dan dapat menimbulkan biaya pada masing-masing provider.
+- Tombol **Cari Web** menggunakan OpenAI Responses API dengan hosted `web_search`; jawaban menyertakan sumber web. Permintaan memakai `store: false`.
+- Copilot dapat membuka menu dashboard konselor secara lokal (Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, Rekam Klinis). Navigasi ini tidak memanggil provider.
+- Anthropic dinonaktifkan untuk AI Assistant umum.
 
-### Client consent
+Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cloudflare diakses melalui binding `AI`. Status provider di `GET /api/assistant/status` hanya menampilkan status konfigurasi tanpa mengembalikan nilai secret.
 
-The client-facing session consent screen contains a separate, optional Google Gemini opt-in. It is unchecked by default and is separate from consent to complete the questionnaire. The client must check it and sign the consent screen before that session's Gemini processing is allowed. A client may decline and still complete the assessment. The signed choice is stored per session in the client record and audited without storing the raw signature image; only a SHA-256 signature hash is retained.
+**Jangan mengirim identitas klien, jawaban asesmen, laporan, rekam klinis, catatan konseling, atau data kesehatan ke AI Assistant umum maupun mode Cari Web.** Fitur ini memerlukan autentikasi konselor dan konfirmasi privasi, melakukan pemeriksaan pola data sensitif yang tidak sempurna, tidak membaca data klien dari database, dan tidak menyimpan percakapan pada server. Riwayat hanya berada dalam memori halaman browser.
 
-Counselors may also record an explicit, verified Gemini consent in the client's Clinical Documentation. The Worker accepts either the signed client-side consent for the requested session or the counselor's documented Gemini consent. A refusal recorded for a session blocks Gemini for that session even when a prior counselor-level consent exists.
+### Pemrosesan AI klinis tetap diblokir
 
-### Secrets and quota
+`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini klinis diblokir untuk penggunaan klinis menurut ketentuan layanan provider; Anthropic belum lolos gate persetujuan klinis; adapter inferensi klinis Cloudflare belum disetujui/diaktifkan. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
 
-Keep `GEMINI_API_KEY` in Cloudflare Worker Secrets; never put it in frontend assets or `wrangler.toml`. Gemini API usage remains subject to the Google project's model-specific request, token, and billing quotas. The application does not bypass those limits.
+Worker tetap menyusun draf laporan deterministik dari jawaban yang tersimpan, menghitung ulang skoring di sisi server, dan membawa flag keselamatan ke alur tinjauan konselor. AI umum tidak dapat membaca data tersebut. Skoring dan flag keselamatan tidak dikerjakan atau ditimpa model generatif. Pemeriksa manusia tetap mengambil keputusan klinis dan menyetujui laporan final.
 
-## Pembatasan Gemini untuk fitur klinis
-
-Fitur AI klinis yang mengirim data asesmen, wawancara, formulasi, rekomendasi intervensi, atau catatan klien ke Gemini Developer API dinonaktifkan di sisi Worker. Ketentuan Gemini API melarang penggunaan layanan dalam praktik klinis atau untuk memberikan saran medis. Persetujuan klien tidak mengesampingkan pembatasan penyedia. Worker menolak endpoint AI klinis sebelum membuat prompt atau melakukan panggilan jaringan; alur kuesioner dan penyimpanan rekam klinis non-AI tetap berjalan. Jangan mengaktifkan kembali fitur tersebut kecuali Google memberikan persetujuan/ketentuan tertulis yang secara eksplisit mencakup use case ini dan implementasi telah ditinjau secara hukum serta keamanan.
-
-Gemini API dapat dipertimbangkan untuk tugas non-klinis yang terpisah tanpa data kesehatan atau identitas klien, setelah penilaian privasi dan kepatuhan. Batas kuota tidak dapat dihindari dengan berpindah model atau akun.
-
-## Multi-AI klinis: automatic fallback dengan approval gate
-
-Mode yang diminta adalah **automatic**, dengan Gemini sebagai kandidat utama dan OpenAI serta Anthropic Claude sebagai kandidat fallback. Ketiganya tetap *fail-closed* untuk data klinis sampai persyaratan berikut diverifikasi untuk masing-masing provider: izin penggunaan klinis tertulis/ketentuan yang berlaku untuk use case ini, perjanjian pemrosesan data yang sesuai, kelayakan wilayah dan jenis data, konfigurasi retensi/pengecualian pelatihan, kontrol keamanan, dasar pemrosesan dan persetujuan klien, serta tinjauan hukum/privasi setempat.
-
-Saat ini Worker mengembalikan `CLINICAL_AI_PROVIDERS_NOT_APPROVED` sebelum membaca payload klinis atau membuat prompt. Tidak ada panggilan jaringan ke Gemini, OpenAI, atau Claude. Fallback tidak boleh mengirim data ke provider yang belum lolos approval gate. Jangan menganggap opsi HIPAA/ZDR sebagai bukti kepatuhan otomatis di Indonesia; verifikasi kontrak, cakupan endpoint, lokasi pemrosesan, retensi, dan hukum yang berlaku secara terpisah.
-
-Skoring instrumen tetap deterministik dan tervalidasi, tidak dialihkan ke model generatif. AI hanya dapat menyusun draf setelah persetujuan dan validasi yang diperlukan; konselor tetap melakukan review manusia.
+Dokumen arsitektur untuk rencana AI privat multi-provider adalah rancangan bertahap, bukan bukti bahwa provider klinis telah diaktifkan.
 
 ## Status Analisis Klinis Tanpa AI (7 Desember 2026)
 
