@@ -94,8 +94,10 @@ test("Gemini adapter maps assistant turns to model turns", async () => {
   const originalFetch = globalThis.fetch;
   let requestUrl = "";
   let requestBody;
+  let requestHeaders;
   globalThis.fetch = async (url, init) => {
     requestUrl = String(url);
+    requestHeaders = init.headers;
     requestBody = JSON.parse(init.body);
     return response({ candidates: [{ content: { parts: [{ text: "Jawaban Gemini" }] } }] });
   };
