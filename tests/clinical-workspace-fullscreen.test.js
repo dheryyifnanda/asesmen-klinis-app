@@ -42,6 +42,9 @@ test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", (
   for (const [name, source] of Object.entries({ workspace, html, app, worker, adultRecord, awareness })) {
     assert.doesNotMatch(source, /DRAF AI|Draf AI|\(Tanpa AI\)/i, name);
   }
+  for (const file of collectRuntimeSources(process.cwd())) {
+    assert.doesNotMatch(file.source, /DRAF AI|Draf AI|\\(Tanpa AI\\)/i, file.name);
+  }
   assert.ok(workspace.includes("Belum disahkan • Wajib ditinjau dan disahkan konselor."));
   assert.ok(worker.includes('provider: "Aturan Deterministik"'));
 });
