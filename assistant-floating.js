@@ -168,13 +168,21 @@
     setBusy(true);
     setStatus(mode === "compare" ? "Mengirim pertanyaan ke provider yang aktif…" : "AI sedang menyiapkan jawaban…");
     try {
+      const boundedHistory = state.messages.slice(-10).map(item => ({
+        role: item.role,
+        content: item.role === "assistant" ? item.content.slice(-1200) : item.content.slice(0, 3000)
+      }));
+      let historyLength = boundedHistory.reduce((sum, item) => sum + item.content.length, 0);
+      while (historyLength > 15000 && boundedHistory.length > 1) {
+        historyLength -= boundedHistory.shift().content.length;
+      }
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
         body: JSON.stringify({
           mode,
           privacyAcknowledged: true,
-          messages: state.messages.slice(-10).map(item => ({ role: item.role, content: item.content }))
+          messages: boundedHistory
         }),
         cache: "no-store"
       });
@@ -186,7 +194,7 @@
       if (mode === "compare") {
         const results = Array.isArray(data.results) ? data.results : [];
         const summary = results.filter(item => item.ok).map(item => (labels[item.provider] || item.provider) + ": " + item.text).join("\n\n");
-        state.messages.push({ role: "assistant", content: summary || "Tidak ada provider yang berhasil menjawab.", comparison: results });
+        state.messages.push({ role: "assistant", content: (summary || "Tidak ada provider yang berhasil menjawab.").slice(0, 4000), comparison: results });
         const failed = results.filter(item => !item.ok).length;
         setStatus(results.length + " provider diperiksa · " + (results.length - failed) + " berhasil" + (failed ? " · " + failed + " gagal" : ""), failed > 0);
       } else {
