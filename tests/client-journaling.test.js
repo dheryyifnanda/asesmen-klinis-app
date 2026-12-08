@@ -104,3 +104,40 @@ test("client can see counselor reply in a dedicated live message panel",()=>{
 test("changing journal day refreshes the matching counselor reply",()=>{
  assert.match(js,/j30-day"\)\.onchange=\(\)=>\{fill\(\);refreshClientReply\(\)\}/);
 });
+
+test("client safe mode offers three non-blocking quick actions and saves partial progress",()=>{
+ assert.match(js,/Aku lagi kewalahan — butuh langkah aman/);
+ assert.match(js,/Ruang Jeda & Aman/);
+ assert.match(js,/Ambil jeda 90 detik sekarang/);
+ assert.match(js,/Tandai butuh perhatian pendamping/);
+ assert.match(js,/Keluar dulu, simpan aman/);
+ assert.match(js,/formCompletionStatus:"saved_partial_no_force"/);
+ assert.match(js,/partialJournalDraft/);
+ assert.match(js,/jeda_90_detik/);
+ assert.match(js,/minta_dukungan/);
+ assert.match(js,/keluar_simpan_aman/);
+});
+test("safe-mode signals use the existing authenticated journal access and preserve human review",()=>{
+ assert.match(worker,/\/api\/journal\/30days\/signal/);
+ assert.match(worker,/authorizeClientRequest\(request, clientId, env\)/);
+ assert.match(worker,/reviewStatus:"pending_review"/);
+ assert.match(worker,/aiAutoDiagnosis:false/);
+ assert.match(worker,/reviewedByExaminerId/);
+ assert.match(worker,/examinerFollowUpNote/);
+ assert.match(worker,/hasOverwhelmSignal: overwhelmSignalCount > 0/);
+});
+test("examiner panel filters, reads and reviews safe-mode signals",()=>{
+ assert.match(js,/data-signal-filter="pending_review"/);
+ assert.match(js,/data-signal-filter="reviewed"/);
+ assert.match(js,/j30-signal-detail/);
+ assert.match(js,/j30-signal-reviewer/);
+ assert.match(js,/method:"PUT"/);
+ assert.match(js,/Tinjauan Sinyal Kewalahan/);
+});
+test("safe-mode feature keeps existing journal design and increments only its script cache key",()=>{
+ assert.match(js,/#client-journal-root \.card\{/);
+ assert.match(js,/id="j30-moods"/);
+ assert.match(js,/id="j30-safe-modal"/);
+ assert.match(ix,/client-journaling\.js\?v=5/);
+ assert.match(ju,/client-journaling\.js\?v=5/);
+});
