@@ -2278,20 +2278,21 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
 
   const sections = {};
   sections.scoringResult = scoreLines.length
-    ? scoreLines.join("\\n")
+    ? scoreLines.join("\n")
     : "Belum ada hasil skoring yang dapat dihitung dari sesi tersimpan.";
-  if (dataWarnings.length) sections.scoringResult += "\\nCatatan validasi: " + dataWarnings.join(" ");
+  if (dataWarnings.length) sections.scoringResult += "\nCatatan validasi: " + dataWarnings.join(" ");
+  sections.recommendationDirection = "Belum tersedia dari aturan skoring deterministik. Susun opsi intervensi secara kolaboratif setelah meninjau keluhan, fungsi, konteks, preferensi klien, faktor protektif, keselamatan, dan kompetensi pemeriksa. Skor skrining saja tidak cukup untuk menentukan intervensi atau diagnosis.";
   sections.normAndCutoffInterpretation = interpretationLines.length
-    ? interpretationLines.join("\\n")
+    ? interpretationLines.join("\n")
     : "Belum ada skor yang dapat diinterpretasikan.";
-  sections.normAndCutoffInterpretation += "\\nInterpretasi harus dicocokkan dengan manual, versi, adaptasi bahasa, populasi normatif, dan batas penggunaan instrumen. Skor skrining bukan diagnosis; modul tidak menciptakan norma atau cutoff baru.";
+  sections.normAndCutoffInterpretation += "\nInterpretasi harus dicocokkan dengan manual, versi, adaptasi bahasa, populasi normatif, dan batas penggunaan instrumen. Skor skrining bukan diagnosis; modul tidak menciptakan norma atau cutoff baru.";
 
   const validityNotes = [
     "Pemeriksaan kelengkapan dilakukan ulang di server menggunakan skema sesi aplikasi.",
     "Data waktu pengisian per sesi belum tersimpan secara terpisah dan tidak digunakan untuk menyimpulkan validitas.",
     "Tidak ada status valid/tidak valid yang ditetapkan otomatis. Pola respons perlu ditinjau bersama wawancara, observasi, dan konteks."
   ];
-  sections.protocolValidityEvaluation = validityNotes.join("\\n");
+  sections.protocolValidityEvaluation = validityNotes.join("\n");
 
   sections.crossValidationTriangulation =
     "Triangulasi lintas-instrumen belum dapat disimpulkan secara otomatis oleh aturan server saat ini. " +
@@ -2308,7 +2309,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     "Pemeliharaan: " + note(review.maintaining),
     "Protektif: " + note(review.protectiveCrossVal),
     "Sumber: catatan klinis konselor yang tersimpan; verifikasi tanggal dan relevansi sesi."
-  ].join("\\n");
+  ].join("\n");
 
   const phqSubmission = scoresBySession.sesi3 ? submissions.sesi3 : null;
   const phq = phqSubmission && phqSubmission.answers ? phqSubmission.answers["PHQ-9"] : null;
@@ -2322,10 +2323,11 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   }
   followUp.push("Rencana tindak lanjut ditentukan konselor setelah wawancara, observasi, penilaian kebutuhan, preferensi klien, dan pemeriksaan sumber daya/rujukan.");
   followUp.push("Draf ini tidak memberikan diagnosis, keputusan terapi, atau keputusan rujukan otomatis.");
-  sections.clinicalIssuesAndFollowUp = followUp.join("\\n");
+  sections.clinicalIssuesAndFollowUp = followUp.join("\n");
 
   const titles = {
     scoringResult: "HASIL SKORING",
+    recommendationDirection: "REKOMENDASI ARAH INTERVENSI KLINIS",
     normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
     protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
     crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
@@ -2333,7 +2335,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
   };
   const keys = Object.keys(titles);
-  const content = keys.map((key, index) => (index + 1) + ". " + titles[key] + "\\n" + sections[key]).join("\\n\\n");
+  const content = keys.map((key, index) => (index + 1) + ". " + titles[key] + "\n" + sections[key]).join("\n\n");
   const now = new Date().toISOString();
   return {
     ok: true,
