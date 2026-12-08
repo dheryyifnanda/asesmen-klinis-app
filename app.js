@@ -1916,7 +1916,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       editor.dataset.sectionKey = sectionKeys[index];
       editor.setAttribute("aria-label", "Edit " + title);
       editor.maxLength = 12000;
-      editor.value = draft.sections && typeof draft.sections[sectionKeys[index]] === "string" ? draft.sections[sectionKeys[index]] : contents[index] || "";
+      editor.value = draft.sections && typeof draft.sections[sectionKeys[index]] === "string" ? draft.sections[sectionKeys[index]].replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\/n/g, "\n") : contents[index] || "";
       card.appendChild(heading);
       card.appendChild(editor);
       sectionHost.appendChild(card);
