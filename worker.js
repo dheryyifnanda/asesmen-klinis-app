@@ -27,6 +27,8 @@ export default {
     if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
+    if (url.pathname === "/api/clinical-report-status" && request.method === "GET") return handleGetClinicalReportStatus(request, url, env);
+    if (url.pathname === "/api/clinical-report-status" && request.method === "POST") return handleUpdateClinicalReportStatus(request, env);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
     if (url.pathname === "/api/clinical-audit" && request.method === "GET") return handleGetClinicalAudit(request, url, env);
     if (url.pathname === "/api/clinical-documentation" && request.method === "POST") return handleSaveClinicalDocumentation(request, env);
@@ -1134,6 +1136,8 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
 async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
   const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
   if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
+  const reportStateRaw = await env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + sessionKey);
+  if (reportStateRaw) { try { if (JSON.parse(reportStateRaw).status === "final") return; } catch (_) {} }
   const draftKey = "ai-clinical-draft:" + clientId + ":" + sessionKey;
   try {
     const existingRaw = await env.ASESMEN_KV.get(draftKey);
@@ -1597,6 +1601,125 @@ async function handleGetClinicalAudit(request, url, env) {
   let entries = [];
   try { entries = JSON.parse(await env.ASESMEN_KV.get("clinical-audit:" + clientId) || "[]"); } catch (_) {}
   return jsonResponse({ ok: true, entries: Array.isArray(entries) ? entries.slice(0, 100) : [] });
+}
+
+
+const CLINICAL_REPORT_SECTION_KEYS = [
+  "scoringResult", "normAndCutoffInterpretation", "protocolValidityEvaluation",
+  "crossValidationTriangulation", "caseConceptualization", "clinicalIssuesAndFollowUp"
+];
+
+async function readServerClinicalReportContext(env, clientId, sessionKey) {
+  const [clientRaw, packetRaw, draftRaw] = await Promise.all([
+    env.ASESMEN_KV.get("client:" + clientId),
+    env.ASESMEN_KV.get("clinical-packet:" + clientId),
+    env.ASESMEN_KV.get("ai-clinical-draft:" + clientId + ":" + sessionKey)
+  ]);
+  let record = {}, packet = {}, draft = null;
+  try { record = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
+  try { packet = packetRaw ? JSON.parse(packetRaw) : {}; } catch (_) {}
+  try { draft = draftRaw ? JSON.parse(draftRaw) : null; } catch (_) {}
+  const review = packet.clinicalReview && typeof packet.clinicalReview === "object"
+    ? packet.clinicalReview : record.clinicalReview && typeof record.clinicalReview === "object" ? record.clinicalReview : {};
+  const phq = record.submissions && record.submissions.sesi3 &&
+    record.submissions.sesi3.answers && record.submissions.sesi3.answers["PHQ-9"];
+  const flags = [];
+  if (Array.isArray(phq) && phq.length === 9 && phq.every(v => Number.isInteger(v) && v >= 0 && v <= 3) && phq[8] > 0) {
+    flags.push({ code: "PHQ9_ITEM9_POSITIVE", label: "PHQ-9 item 9 positif — perlu penilaian keselamatan langsung" });
+  }
+  if (review.suicidalIdeation === true || review.intentPlan === true) {
+    flags.push({ code: "COUNSELOR_SAFETY_CONCERN_RECORDED", label: "Catatan pemeriksa menunjukkan kekhawatiran keselamatan" });
+  }
+  return { record, packet, draft, criticalFlags: flags };
+}
+
+async function handleGetClinicalReportStatus(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = (url.searchParams.get("clientId") || "").trim();
+  const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
+  if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) {
+    return jsonResponse({ ok: false, message: "Klien atau sesi tidak valid." }, 400);
+  }
+  const key = "clinical-report-status:" + clientId + ":" + sessionKey;
+  let state = null;
+  try { state = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+  const context = await readServerClinicalReportContext(env, clientId, sessionKey);
+  if (!state) state = {
+    clientId, sessionKey, status: "draft", source: context.draft && context.draft.provider || "deterministic",
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
+  };
+  return jsonResponse({ ok: true, state, criticalFlags: context.criticalFlags, draftAvailable: Boolean(context.draft && context.draft.sections) });
+}
+
+async function handleUpdateClinicalReportStatus(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 12000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const sessionKey = String(body.sessionKey || "sesi1");
+  const action = String(body.action || "");
+  if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
+      !["save_draft","finalize","reopen"].includes(action)) {
+    return jsonResponse({ ok: false, message: "Parameter status laporan tidak valid." }, 400);
+  }
+  const key = "clinical-report-status:" + clientId + ":" + sessionKey;
+  let current = null;
+  try { current = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+  current = current || {
+    clientId, sessionKey, status: "draft", source: "deterministic",
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
+  };
+  const now = new Date().toISOString();
+  if (action === "save_draft") {
+    if (current.status === "final") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
+    current.status = current.status === "reopened_draft" ? "reopened_draft" : "draft";
+    current.updatedAt = now;
+    current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
+    current.revisionHistory.push({ action: "DRAFT_SAVED", at: now, examiner: String(actor.user || "konselor").slice(0,120) });
+    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    await appendClinicalAudit(env, clientId, actor, "save_report_draft", [sessionKey, current.status]);
+    return jsonResponse({ ok: true, state: current });
+  }
+  if (action === "finalize") {
+    if (current.status === "final") return jsonResponse({ ok: false, code: "ALREADY_FINAL", message: "Laporan sudah berstatus Final." }, 409);
+    const context = await readServerClinicalReportContext(env, clientId, sessionKey);
+    const sections = context.draft && context.draft.sections && typeof context.draft.sections === "object" ? context.draft.sections : {};
+    const emptySections = CLINICAL_REPORT_SECTION_KEYS.filter(name => typeof sections[name] !== "string" || !sections[name].trim());
+    if (emptySections.length) return jsonResponse({ ok: false, code: "REPORT_INCOMPLETE", message: "Enam bagian draf harus tersedia dan tidak boleh kosong sebelum finalisasi.", emptySections }, 409);
+    if (context.criticalFlags.length && body.flagAcknowledged !== true) {
+      return jsonResponse({ ok: false, code: "CRITICAL_FLAGS_UNACKNOWLEDGED", message: "Pemeriksa harus mengonfirmasi bahwa seluruh flag kritis telah ditinjau.", criticalFlags: context.criticalFlags }, 409);
+    }
+    const examinerName = String(body.examinerName || actor.user || "").trim().slice(0,120);
+    if (!examinerName) return jsonResponse({ ok: false, code: "EXAMINER_REQUIRED", message: "Identitas pemeriksa wajib dicatat." }, 400);
+    current.status = "final";
+    current.source = String(context.draft.provider || current.source || "deterministic").slice(0,80);
+    current.criticalFlagsAcknowledged = context.criticalFlags.length === 0 || body.flagAcknowledged === true;
+    current.criticalFlags = context.criticalFlags;
+    current.finalizedAt = now;
+    current.finalizedBy = examinerName;
+    current.updatedAt = now;
+    current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
+    current.revisionHistory.push({ action: "FINALIZED", at: now, examiner: examinerName, criticalFlagsReviewed: current.criticalFlagsAcknowledged });
+    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    await appendClinicalAudit(env, clientId, actor, "finalize_clinical_report", [sessionKey, "six_sections", "critical_flags_reviewed"]);
+    return jsonResponse({ ok: true, state: current });
+  }
+  if (current.status !== "final") return jsonResponse({ ok: false, code: "NOT_FINAL", message: "Hanya laporan Final yang dapat dibuka kembali." }, 409);
+  const reason = String(body.reason || "").trim().slice(0,1000);
+  if (!reason) return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
+  current.status = "reopened_draft";
+  current.updatedAt = now;
+  current.criticalFlagsAcknowledged = false;
+  current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
+  current.revisionHistory.push({ action: "REOPENED_FOR_REVISION", at: now, examiner: String(actor.user || "konselor").slice(0,120), reason });
+  await env.ASESMEN_KV.put(key, JSON.stringify(current));
+  await appendClinicalAudit(env, clientId, actor, "reopen_clinical_report", [sessionKey]);
+  return jsonResponse({ ok: true, state: current });
 }
 
 async function handleGetClinicalDocumentation(request, url, env) {
