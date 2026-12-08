@@ -11,7 +11,7 @@
     var client = String(clientId || "").trim();
     var session = String(sessionKey || "").trim();
     if (!client || !/^[A-Za-z0-9_-]{1,128}$/.test(client) ||
-        !/^sesi[1-4]$/.test(session)) return "";
+        !/^sesi[1-4]$/.test(session) && session !== "documentation") return "";
     return PREFIX + encodeURIComponent(client) + ":" + session;
   }
 
@@ -56,7 +56,7 @@
     } catch (_) { return null; }
   }
 
-  function restorePrevious(clientId, sessionKey, storage) {
+  function clear(clientId, sessionKey, storage) {\n    var key = keyFor(clientId, sessionKey), target = storageFor(storage);\n    if (!key || !target) return false;\n    try { target.removeItem(key); return true; } catch (_) { return false; }\n  }\n\n  function restorePrevious(clientId, sessionKey, storage) {
     var key = keyFor(clientId, sessionKey), target = storageFor(storage);
     var payload = read(clientId, sessionKey, target);
     if (!key || !target || !payload || !payload.previousSnapshot) return null;
@@ -68,7 +68,7 @@
     catch (_) { return null; }
   }
 
-  var api = { read: read, save: save, restorePrevious: restorePrevious, keyFor: keyFor };
+  var api = { read: read, save: save, clear: clear, restorePrevious: restorePrevious, keyFor: keyFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AssessmentDraftBackup = api;
 })(typeof window !== "undefined" ? window : globalThis);
