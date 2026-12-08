@@ -219,7 +219,7 @@
           const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-AFFIRMATIVE",title:"Kuisioner LGBTQ+ dan HIV Awareness",items:[{question:"Jawaban afirmatif dan skoring tersimpan",response:JSON.stringify(state.lgbtqAffirmative||{})}]},{id:"HIV-IMS-SOCIAL-RESEARCH",title:"Penelitian HIV, IMS, dan Sikap Sosial",items:[{question:"Demografi dan 30 jawaban penelitian beserta skoring",response:JSON.stringify(state.lgbtqHivAwareness||{})}]}]})});
           const payload=await response.json(); if(!response.ok||!payload.ok)throw new Error(payload.message||"Analisis AI tidak tersedia.");
           if(result){const draftText=typeof payload.draft==="string"?payload.draft:(payload.draft&&payload.draft.content)||JSON.stringify(payload.draft||{},null,2);result.value=draftText;result.classList.remove("hidden");const editor=hubHost.querySelector("#affirmative-counselor-conclusion");if(editor)editor.value=draftText;state.lgbtqHivAwareness=state.lgbtqHivAwareness||window.LgbtqHivAwarenessHub.getDefaultHubState();state.lgbtqHivAwareness.counselorConclusionDraft=draftText;}
-          if(status)status.textContent="Draf AI tersimpan. Tinjau fakta, konteks, dan batasan sebelum digunakan.";
+          if(status)status.textContent="Analisis tersimpan. Tinjau fakta, konteks, dan batasan sebelum digunakan.";
         } catch(error) { if(status)status.textContent=error.message||"Analisis AI gagal."; }
         finally { button.disabled=false; }
       });
@@ -573,7 +573,7 @@
         deleteButton.className="w-full rounded-xl border border-red-300 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50";
         deleteButton.textContent="Hapus Klien";
         deleteButton.addEventListener("click",async()=>{
-          const confirmed=window.confirm("Hapus permanen klien "+(client.clientName||client.clientId)+"? Seluruh jawaban asesmen, rekam klinis, draf AI, dokumentasi, dan riwayat terkait klien ini akan dihapus. Tindakan ini tidak dapat dibatalkan.");
+          const confirmed=window.confirm("Hapus permanen klien "+(client.clientName||client.clientId)+"? Seluruh jawaban asesmen, rekam klinis, hasil analisis, dokumentasi, dan riwayat terkait klien ini akan dihapus. Tindakan ini tidak dapat dibatalkan.");
           if(!confirmed)return;
           deleteButton.disabled=true;deleteButton.textContent="Menghapus data klien…";
           try{
