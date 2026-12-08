@@ -2057,11 +2057,9 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
     throw error;
   }
-  const output = await callGeminiClinicalModel(env, systemInstruction, userContent, {
-    ...config,
-    maxOutputTokens: Number.isFinite(config.maxOutputTokens) ? config.maxOutputTokens : 8192
-  });
-  return { output, provider: "Google Gemini API (" + GEMINI_CLINICAL_MODEL + ")" };
+  const error = new Error("Provider klinis yang dipilih belum memiliki adapter yang disetujui. Tidak ada data yang dikirim.");
+  error.code = "CLINICAL_AI_PROVIDER_UNAVAILABLE";
+  throw error;
 }
 
 async function claimAiGenerationSlot(actor, env) {
@@ -2073,6 +2071,29 @@ async function claimAiGenerationSlot(actor, env) {
     windowMs: 600000
   });
   return result;
+}
+
+async function enforceAiGenerationRateLimit(actor, env, clientId, sessionKey) {
+  try {
+    const result = await claimAiGenerationSlot(actor, env);
+    if (result && result.ok) return null;
+    const retryAfterSeconds = Number.isFinite(result && result.retryAfterSeconds)
+      ? result.retryAfterSeconds : 600;
+    await appendClinicalAudit(env, clientId, actor, "clinical_ai_generation_rate_limited", [sessionKey]).catch(() => {});
+    return jsonResponse({
+      ok: false,
+      code: "AI_RATE_LIMITED",
+      retryAfterSeconds,
+      message: "Batas AI tercapai: maksimal 5 pembuatan draf dalam 10 menit. Coba lagi setelah " + retryAfterSeconds + " detik."
+    }, 429);
+  } catch (_) {
+    await appendClinicalAudit(env, clientId, actor, "clinical_ai_rate_limit_unavailable", [sessionKey]).catch(() => {});
+    return jsonResponse({
+      ok: false,
+      code: "AI_RATE_LIMIT_UNAVAILABLE",
+      message: "Pengaman batas penggunaan AI tidak tersedia. Permintaan dihentikan tanpa mengirim data klinis."
+    }, 503);
+  }
 }
 
 
@@ -2480,6 +2501,8 @@ async function handleAiClinicalAssistant(request, env) {
       instruction:"Buat draf analisis psikososial afirmatif dalam Bahasa Indonesia. Orientasi seksual dan identitas gender bukan gangguan jiwa dan tidak boleh diperlakukan sebagai gejala atau diagnosis. APA/WPA/PDSKJI adalah kerangka praktik etis/klinis, bukan rumus skoring universal. Skor item di bawah hanya jumlah deskriptif dari butir eksploratif yang belum tervalidasi; jangan memberi cut-off, kategori keparahan, diagnosis, atau estimasi risiko. Bedakan laporan diri dari fakta medis terverifikasi. Susun: ringkasan temuan, faktor stresor dan dukungan, pertanyaan eksplorasi untuk sesi, pilihan intervensi afirmatif berbasis preferensi klien, indikasi koordinasi/rujukan medis HIV/IMS hanya bila relevan dan disetujui klien, serta keterbatasan data. Jangan menyimpulkan status HIV atau memberi instruksi medis. Semua rekomendasi adalah opsi untuk ditinjau konselor.",
       data:safe
     };
+    const rateLimitResponse = await enforceAiGenerationRateLimit(actor, env, clientId, requestedSessionKey);
+    if (rateLimitResponse) return rateLimitResponse;
     try {
       const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW"});
       const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||""};
@@ -2534,6 +2557,8 @@ async function handleAiClinicalAssistant(request, env) {
       existingData:existing.data||{}
     };
     let generated, generatedProvider;
+    const rateLimitResponse = await enforceAiGenerationRateLimit(actor, env, clientId, sessionKey);
+    if (rateLimitResponse) return rateLimitResponse;
     try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json"}); generated=aiResult.output; generatedProvider=aiResult.provider; }
     catch(error){ console.error("Clinical session AI failed",String(error&&error.code||"AI_ERROR")); return jsonResponse({ok:false,message:error.message||"AI belum dapat membuat draf. Rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
@@ -2654,6 +2679,8 @@ async function handleAiClinicalAssistant(request, env) {
     required:["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"]
   };
   let structuredSections = null;
+  const rateLimitResponse = await enforceAiGenerationRateLimit(actor, env, clientId, sessionKey);
+  if (rateLimitResponse) return rateLimitResponse;
   try {
     const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000});
     output=aiResult.output; provider=aiResult.provider;
