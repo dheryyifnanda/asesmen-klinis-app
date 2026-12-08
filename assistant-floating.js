@@ -253,6 +253,7 @@
           const name = labels[item.provider] || item.provider || "Provider";
           const status = item.httpStatus ? " HTTP " + item.httpStatus : "";
           const code = item.providerCode ? " (" + String(item.providerCode).slice(0, 80) + ")" : "";
+          const providerMessage = item.providerMessage ? " — " + String(item.providerMessage).slice(0, 180) : "";
           const reason = ({
             ASSISTANT_PROVIDER_RATE_LIMITED: "kuota/batas permintaan tercapai",
             ASSISTANT_PROVIDER_AUTH_FAILED: "kredensial ditolak",
@@ -262,7 +263,7 @@
             ASSISTANT_EMPTY_PROVIDER_RESPONSE: "provider tidak mengirim teks jawaban",
             ASSISTANT_PROVIDER_NETWORK_ERROR: "gangguan koneksi provider"
           })[item.code] || "gagal memproses permintaan";
-          return name + ": " + reason + status + code;
+          return name + ": " + reason + status + code + providerMessage;
         }).join(" · ");
         throw new Error((data.message || "AI Assistant tidak dapat menjawab.") + (detail ? " Rincian: " + detail : ""));
       }
