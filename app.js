@@ -635,9 +635,11 @@ function renderQuestionnairePermissionButtons() {
   });
 }
 async function toggleQuestionnairePermission(questionnaireKey) {
-  var enabled=!(state.allowedQuestionnaires && state.allowedQuestionnaires[questionnaireKey]===true);
-  try { await requestQuestionnairePermission(questionnaireKey,enabled); }
-  catch(error) { alert(error.message || "Gagal mengubah izin kuesioner."); }
+  var type = questionnaireKey === "lgbtqHivAwareness" ? "affirmative" : "research";
+  try {
+    const result = await createAndCopyQuestionnaireLink(type, true);
+    alert(result.message + " " + result.url);
+  } catch(error) { alert(error.message || "Gagal membuat tautan kuesioner."); }
 }
 
 function updateWallpaperBackground() {
