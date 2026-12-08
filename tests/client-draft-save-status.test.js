@@ -9,8 +9,8 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 test("client questionnaire shows accessible draft-save status feedback", () => {
   assert.match(html, /id="client-draft-sync-status"/);
   assert.match(html, /role="status" aria-live="polite"/);
-  assert.ok(html.includes("app.js?v=20"));
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=3"));
+  assert.ok(html.includes("app.js?v=21"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=4"));
   assert.ok(app.includes('addEventListener("clinical:client-draft-status"'));
   assert.ok(app.includes('node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.")'));
 });
@@ -44,4 +44,16 @@ test("clinical documentation save cannot clear a newer local draft or update ano
   assert.ok(app.includes('AssessmentDraftBackup.clearIfMatches(requestClientId, "documentation", backupContent)'));
   assert.ok(app.includes("var hasNewerEdits = clinicalDocumentationEditSequence !== editSequenceAtSave;"));
   assert.ok(app.includes("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan"));
+});
+
+test("final session submission waits for the latest encrypted offline draft to reach the server", () => {
+  const complete = app.slice(app.indexOf("async function completeActiveSession()"), app.indexOf("function updateClientCompletionScreen()"));
+  assert.ok(complete.indexOf("flushClientQueueAndWait") > -1);
+  assert.ok(complete.indexOf("await bootstrap.flushClientQueueAndWait") < complete.indexOf("pushClientProgressToServer"));
+  assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
+  assert.match(app, /if \(clientSessionCompleting\) return;/);
+  assert.match(bootstrap, /async function flushClientQueueAndWait\(context\)/);
+  assert.match(bootstrap, /return flushClientQueue\(target\)/);
+  assert.match(bootstrap, /clientFlushPromise = run/);
+  assert.match(bootstrap, /return false;[\s\S]*?Draf belum terkonfirmasi tersimpan di server/);
 });

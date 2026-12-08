@@ -8,7 +8,8 @@
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
-  var clientFallbackChain = Promise.resolve();
+  var clientFlushPromise = Promise.resolve(true);
+  var clientFallbackChain = Promise.resolve(true);
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -163,23 +164,56 @@
   }
   function flushClientQueue(context) {
     var target = context || clientContext;
-    if (!target || !target.clientId || !global.navigator.onLine) return;
-    if (clientInFlight) { clientFlushRequested = true; return; }
+    if (!target || !target.clientId || !global.navigator.onLine) return Promise.resolve(false);
+    if (clientInFlight) {
+      clientFlushRequested = true;
+      return clientFlushPromise.then(function () {
+        return flushClientQueue(context || clientContext);
+      });
+    }
     clientInFlight = true;
     var queuedRevision = currentQueueRevision(target.clientId, "client");
-    readEncrypted(target.clientId, "client").then(function (queued) {
-      if (!queued) return false;
+    var run = Promise.resolve().then(function () { return readEncrypted(target.clientId, "client"); }).then(function (queued) {
+      if (!queued) return true;
       target = Object.assign({}, target, queued);
       return syncClientSubmission(target).then(function (ok) {
         if (ok) clearQueueIfCurrent(target.clientId, "client", queuedRevision);
         return ok;
       });
-    }).catch(function () {
+    }).catch(function (error) {
       notifyClientDraftStatus("warning", "Sinkronisasi draf belum berhasil. Periksa koneksi dan jangan tutup halaman sebelum penyimpanan server dikonfirmasi.", target);
-    }).finally(function () {
+      return false;
+    }).then(function (ok) {
       clientInFlight = false;
-      if (clientFlushRequested) { clientFlushRequested = false; flushClientQueue(); }
+      if (clientFlushRequested) {
+        clientFlushRequested = false;
+        return flushClientQueue(clientContext).then(function (nextOk) { return nextOk; });
+      }
+      return ok;
     });
+    clientFlushPromise = run;
+    return run;
+  }
+  async function flushClientQueueAndWait(context) {
+    // Wait for every queued encryption write before reading the final device snapshot.
+    await storageChain.catch(function () { return undefined; });
+    await clientFallbackChain.catch(function () { return false; });
+    if (clientTimer) { clearTimeout(clientTimer); clientTimer = null; }
+    var target = context || clientContext;
+    if (!target || !target.clientId || !target.shareToken || !target.deviceId) return false;
+    if (!global.navigator.onLine) return false;
+    if (clientInFlight) {
+      var inFlightOk = await clientFlushPromise;
+      if (!inFlightOk) return false;
+    }
+    await storageChain.catch(function () { return undefined; });
+    var fallbackOk = await clientFallbackChain.catch(function () { return false; });
+    if (!fallbackOk) return false;
+    // Prefer the newest queued session snapshot for this same client.
+    if (clientContext && clientContext.clientId === target.clientId) {
+      target = Object.assign({}, target, clientContext);
+    }
+    return flushClientQueue(target);
   }
   function queueClientSubmission(context) {
     if (!context || !context.clientId || !context.shareToken || !context.deviceId || !context.submission) return;
@@ -191,6 +225,7 @@
       }, "client");
     });
     revisionPromise.then(function () {
+      clientFallbackChain = Promise.resolve(true);
       clearTimeout(clientTimer);
       clientContext = target;
       notifyClientDraftStatus("warning", "Draf tersimpan terenkripsi di perangkat; menunggu sinkronisasi server.", target);
@@ -199,11 +234,13 @@
       // Never fall back to plaintext local storage for clinical questionnaire data.
       if (global.navigator.onLine) {
         notifyClientDraftStatus("warning", "Penyimpanan lokal terenkripsi tidak tersedia. Mencoba menyimpan draf langsung ke server…", target);
-        clientFallbackChain = clientFallbackChain.catch(function () { return undefined; })
+        clientFallbackChain = clientFallbackChain.catch(function () { return false; })
           .then(function () { return syncClientSubmission(target); })
+          .then(function () { return true; })
           .catch(function (error) {
             notifyClientDraftStatus("error", "Draf belum terkonfirmasi tersimpan di server: " +
               String(error && error.message || "koneksi gagal") + ". Periksa koneksi sebelum meninggalkan halaman.", target);
+            return false;
           });
       } else {
         notifyClientDraftStatus("error", "Penyimpanan offline terenkripsi tidak tersedia di browser ini. Draf belum tersimpan; pulihkan koneksi dan tunggu konfirmasi server sebelum meninggalkan halaman.", target);
@@ -404,6 +441,7 @@
   global.addEventListener("clinical:client-deleted", function (event) { clearDeviceDraft(event.detail && event.detail.clientId); });
   global.ClinicalHubBootstrap = {
     activate: activate, activateClient: activateClient, queueClientSubmission: queueClientSubmission,
+    flushClientQueueAndWait: flushClientQueueAndWait,
     clearClientSubmissionQueue: clearClientSubmissionQueue,
     scheduleSave: schedule, flushSyncQueue: flush, flushClientQueue: flushClientQueue,
     setSyncBadge: badge, printHtml: printHtml
