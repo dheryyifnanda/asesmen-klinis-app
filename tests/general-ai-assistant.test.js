@@ -80,7 +80,7 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /document.body.classList.contains\("client-questionnaire-protected"\)/);
   assert.match(ui, /view-quiz/);
   assert.match(ui, /view-portal/);
-  assert.match(ui, /textContent = normalizeAssistantDisplayText\\(content\\)/);
+  assert.match(ui, /textContent = normalizeAssistantDisplayText\(content\)/);
   assert.match(html, /assistant-floating\.js/);
   assert.match(html, /assistant-floating\.css/);
 });
@@ -196,7 +196,7 @@ test("Copilot normalizes raw LaTeX and math markup into readable plain text", ()
   const normalize = vm.runInNewContext("(" + source[0] + ")");
   assert.equal(normalize("Kecemasan \\rightarrow kepanikan"), "Kecemasan → kepanikan");
   assert.equal(normalize("$x \\leq 5$ dan $a \\times b$"), "x ≤ 5 dan a × b");
-  assert.equal(normalize("\\(\\frac{1}{2}\\) + \\[\\sqrt{9}\\]"), "1/2 + √(9)");
+  assert.equal(normalize("\(\\frac{1}{2}\) + \\[\\sqrt{9}\\]"), "1/2 + √(9)");
   assert.equal(normalize("\\begin{aligned}a \\Rightarrow b\\end{aligned}"), "a ⇒ b");
   assert.doesNotMatch(normalize("Hasil: $\\alpha \\rightarrow \\beta$"), /\\\\|\$|\{|\}/);
 });
