@@ -1730,7 +1730,8 @@ function renderClinicianReport() {
 
 var aiClinicalDraft = null;
 var clinicalReportEditRevision = 0;
-var aiAutoDraftInFlightKey = "";
+var aiAutoDraftInFlightKeys = new Set();
+var clinicalFinalizeContext = null;
 async function refreshAiProviderStatus() {
   if (!state.counselorToken) return;
   try {
@@ -1800,7 +1801,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
       "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function(_, index) {
@@ -1836,27 +1837,29 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
   el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";
 }
 async function requestAiClinicalDraft(loadOnly) {
-  if (!state.counselorToken) { setAiClinicalStatus("Login konselor diperlukan.", true); return; }
+  if (!state.counselorToken) { setAiClinicalStatus("Login konselor diperlukan.", true); return null; }
   if (!state.lastComputed) renderClinicianReport();
-
+  var requestContext = captureClinicalReportContext();
+  if (!isClinicalReportContextCurrent(requestContext)) return null;
   setAiClinicalStatus(loadOnly ? "Memuat draf tersimpan..." : "Menyusun draf analisis. Proses dapat memerlukan waktu...", false);
   try {
+    var requestSessionKey = requestContext.sessionKey;
     var response = await fetch("/api/ai-clinical-assistant", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + requestContext.token },
       body: JSON.stringify({
         action: loadOnly ? "load" : "generate",
-        clientId: state.clientId,
-        sessionKey: state.meta.activeSessionKey,
+        clientId: requestContext.clientId,
+        sessionKey: requestSessionKey,
         instrumentContext: (function () {
-          var sessionKey=state.meta.activeSessionKey||"sesi1";
-          var submission=state.serverRecord&&state.serverRecord.submissions&&state.serverRecord.submissions[sessionKey];
-          var answers=(submission&&submission.answers)||state.answers||{};
-          var ids=(SESSION_CONFIG[sessionKey]&&SESSION_CONFIG[sessionKey].instruments)||[];
-          return ids.map(function(id){
-            var inst=INSTRUMENTS[id], values=answers[id];
-            if(!inst||!Array.isArray(values))return null;
-            return {id:id,title:inst.title||id,items:inst.items.map(function(item,index){
+          var sessionKey = requestSessionKey;
+          var submission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[sessionKey];
+          var answers = (submission && submission.answers) || state.answers || {};
+          var ids = (SESSION_CONFIG[sessionKey] && SESSION_CONFIG[sessionKey].instruments) || [];
+          return ids.map(function(id) {
+            var inst = INSTRUMENTS[id], values = answers[id];
+            if (!inst || !Array.isArray(values)) return null;
+            return {id:id,title:inst.title||id,items:inst.items.map(function(item,index) {
               var question=typeof item==="string"?item:(item.text||item.question||("Butir "+(index+1)));
               var value=values[index];
               var option=(inst.scale||[]).find(function(entry){return entry.value===value;});
@@ -1867,6 +1870,7 @@ async function requestAiClinicalDraft(loadOnly) {
       })
     });
     var data = await response.json().catch(function () { return {}; });
+    if (!isClinicalReportContextCurrent(requestContext)) return null;
     if (!response.ok || !data.ok) throw new Error(data.message || "Layanan AI tidak tersedia.");
     if (data.draft) {
       renderAiClinicalDraft(data.draft);
@@ -1877,6 +1881,7 @@ async function requestAiClinicalDraft(loadOnly) {
     }
     return data.draft || null;
   } catch (error) {
+    if (!isClinicalReportContextCurrent(requestContext)) return null;
     // Keep the last available draft visible when the network/server response fails.
     renderAiClinicalDraft(null);
     setAiClinicalStatus(error.message || "Gagal memproses permintaan AI. Draf sesi terakhir dipulihkan bila tersedia.", true);
@@ -1885,13 +1890,11 @@ async function requestAiClinicalDraft(loadOnly) {
 }
 
 async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
-  if (!state.counselorToken || !state.clientId) {
-    setAiClinicalStatus("Login konselor diperlukan.", true);
-    return null;
-  }
+  var requestContext = captureClinicalReportContext(sessionKey);
+  if (!isClinicalReportContextCurrent(requestContext)) return null;
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
-  if (!completed.includes(sessionKey)) {
+  if (!completed.includes(requestContext.sessionKey)) {
     setAiClinicalStatus("Sesi belum selesai dan tersimpan di server.", true);
     return null;
   }
@@ -1899,14 +1902,15 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
   try {
     var response = await fetch("/api/ai-clinical-assistant", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + requestContext.token },
       body: JSON.stringify({
         action: "save-deterministic-draft",
-        clientId: state.clientId,
-        sessionKey: sessionKey
+        clientId: requestContext.clientId,
+        sessionKey: requestContext.sessionKey
       })
     });
     var data = await response.json().catch(function () { return {}; });
+    if (!isClinicalReportContextCurrent(requestContext)) return null;
     if (!response.ok || !data.ok || !data.draft) {
       throw new Error(data.message || "Server belum dapat membuat draf deterministik.");
     }
@@ -1916,6 +1920,7 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
       : "Enam bagian analisis dihitung di Worker dari jawaban tersimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
     return data.draft;
   } catch (error) {
+    if (!isClinicalReportContextCurrent(requestContext)) return null;
     // Restore the session-scoped snapshot; never clear a previously rendered draft on failure.
     renderAiClinicalDraft(null);
     setAiClinicalStatus(error.message || "Analisis deterministik tidak dapat dibuat. Draf sesi terakhir dipulihkan bila tersedia.", true);
@@ -1925,21 +1930,23 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
 
 async function ensureAutomaticAiDraft() {
   if (!state.counselorToken || !state.clientId) return;
-  var sessionKey = state.meta.activeSessionKey || "";
+  var requestContext = captureClinicalReportContext();
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
-  if (!completed.includes(sessionKey) || !SESSION_CONFIG[sessionKey]) return;
-  var runKey = state.clientId + ":" + sessionKey;
-  if (aiAutoDraftInFlightKey === runKey) return;
-  aiAutoDraftInFlightKey = runKey;
+  if (!completed.includes(requestContext.sessionKey) || !SESSION_CONFIG[requestContext.sessionKey]) return;
+  var runKey = requestContext.clientId + ":" + requestContext.sessionKey;
+  if (aiAutoDraftInFlightKeys.has(runKey)) return;
+  aiAutoDraftInFlightKeys.add(runKey);
   try {
     // Always refresh from the latest server-stored assessment answers.
     // The Worker preserves counselor-edited sections while recalculating derived sections.
-    await generateAndSaveDeterministicClinicalDraft(sessionKey);
+    await generateAndSaveDeterministicClinicalDraft(requestContext.sessionKey);
   } catch (error) {
-    setAiClinicalStatus(error.message || "Analisis lokal tidak dapat dibuat.", true);
+    if (isClinicalReportContextCurrent(requestContext)) {
+      setAiClinicalStatus(error.message || "Analisis lokal tidak dapat dibuat.", true);
+    }
   } finally {
-    aiAutoDraftInFlightKey = "";
+    aiAutoDraftInFlightKeys.delete(runKey);
   }
 }
 
@@ -2104,6 +2111,19 @@ function activeClinicalReportSession() {
   return state.meta && ["sesi1","sesi2","sesi3","sesi4"].includes(state.meta.activeSessionKey)
     ? state.meta.activeSessionKey : "sesi1";
 }
+function captureClinicalReportContext(sessionKey) {
+  return {
+    clientId: String(state.clientId || "").trim(),
+    sessionKey: sessionKey || activeClinicalReportSession(),
+    token: state.counselorToken || ""
+  };
+}
+function isClinicalReportContextCurrent(context) {
+  return Boolean(context && context.clientId && context.token &&
+    String(state.clientId) === context.clientId &&
+    state.counselorToken === context.token &&
+    activeClinicalReportSession() === context.sessionKey);
+}
 function renderCriticalFlagsUI(flags) {
   var listEl = el("critical-flags-list");
   var countEl = el("critical-flags-count");
@@ -2140,7 +2160,14 @@ function renderCriticalFlagsUI(flags) {
     listEl.querySelectorAll(".critical-item-check").forEach(function (node) { node.checked = master.checked; });
   };
 }
-function openClinicalFinalizeModal(flags) {
+function openClinicalFinalizeModal(flags, context) {
+  var requestContext = context || captureClinicalReportContext();
+  if (!isClinicalReportContextCurrent(requestContext)) return false;
+  clinicalFinalizeContext = {
+    clientId: requestContext.clientId,
+    sessionKey: requestContext.sessionKey,
+    token: requestContext.token
+  };
   var modal = el("finalize-confirm-modal");
   if (!modal) return false;
   var summary = modal.querySelector("[data-confirm-summary]");
@@ -2148,7 +2175,7 @@ function openClinicalFinalizeModal(flags) {
   var ackWrap = modal.querySelector("[data-flag-ack-wrap]");
   var ack = modal.querySelector("[data-flag-ack-checkbox]");
   var name = modal.querySelector("[data-examiner-name]");
-  if (summary) summary.textContent = "Klien: " + state.clientId + "\nSesi: " + activeClinicalReportSession().toUpperCase() +
+  if (summary) summary.textContent = "Klien: " + requestContext.clientId + "\nSesi: " + requestContext.sessionKey.toUpperCase() +
     "\nFlag kritis terdeteksi: " + flags.length + "\n\nServer akan memeriksa kembali enam bagian draf sebelum finalisasi.";
   if (warning) { warning.hidden = !flags.length; warning.textContent = flags.length
     ? "Finalisasi memerlukan pengakuan eksplisit bahwa seluruh flag kritis telah ditinjau."
@@ -2164,6 +2191,7 @@ function openClinicalFinalizeModal(flags) {
 function closeClinicalFinalizeModal() {
   var modal = el("finalize-confirm-modal");
   if (modal) { modal.hidden = true; modal.classList.remove("is-open"); }
+  clinicalFinalizeContext = null;
 }
 function renderClinicalReportStatus(data, message) {
   var badge = el("clinical-report-status-badge");
@@ -2225,97 +2253,6 @@ async function refreshClinicalReportStatus() {
     return null;
   }
 }
-async function saveClinicalReportContent(showAlert) {
-  if (!window.ClinicalReportStatusManager || !state.clientId) return false;
-  var sections = {};
-  document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) {
-    if (editor.dataset.sectionKey) sections[editor.dataset.sectionKey] = editor.value;
-  });
-  var required = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
-  if (required.some(function(key) { return typeof sections[key] !== "string"; })) {
-    if (showAlert !== false) alert("Enam bagian laporan belum tersedia. Muat draf lengkap terlebih dahulu.");
-    return false;
-  }
-  var button = el("btn-report-save-content");
-  if (button) button.disabled = true;
-  try {
-    var result = await window.ClinicalReportStatusManager.saveSections(
-      state.clientId, activeClinicalReportSession(), state.counselorToken, sections, clinicalReportEditRevision
-    );
-    clinicalReportEditRevision = result.editRevision;
-    await refreshClinicalReportStatus();
-    var node = el("clinical-report-status-message");
-    if (node && showAlert !== false) node.textContent = "Perubahan isi laporan tersimpan. Revisi server: " + clinicalReportEditRevision + ".";
-    return true;
-  } catch (error) {
-    if (showAlert !== false) alert(error.message || "Perubahan laporan gagal disimpan. Muat ulang sebelum mencoba lagi.");
-    // Keep the unsaved text in the editor on conflict; refreshing here would overwrite it.
-    return false;
-  } finally {
-    if (button) button.disabled = Boolean(el("clinical-report-status-badge") && el("clinical-report-status-badge").dataset.status === "final");
-  }
-}
-async function saveClinicalReportDraftStatus() {
-  try {
-    var data = await window.ClinicalReportStatusManager.saveDraft(state.clientId, activeClinicalReportSession(), state.counselorToken);
-    renderClinicalReportStatus({ state: data.state, draftAvailable: true }, "Status Draf tersimpan di server.");
-  } catch (error) { alert(error.message || "Status draf gagal disimpan."); }
-}
-async function finalizeClinicalReportStatus() {
-  var loaded = await refreshClinicalReportStatus();
-  if (!loaded) return;
-  var flags = Array.isArray(loaded.criticalFlags) ? loaded.criticalFlags : [];
-  openClinicalFinalizeModal(flags);
-}
-async function submitClinicalReportFinalization() {
-  var modal = el("finalize-confirm-modal");
-  if (!modal) return;
-  var contentSaved = await saveClinicalReportContent(false);
-  if (!contentSaved) { alert("Simpan atau sinkronkan perubahan isi laporan terlebih dahulu sebelum finalisasi."); return; }
-  var flags = (await refreshClinicalReportStatus());
-  if (!flags) return;
-  var criticalFlags = Array.isArray(flags.criticalFlags) ? flags.criticalFlags : [];
-  var ack = modal.querySelector("[data-flag-ack-checkbox]");
-  var examiner = modal.querySelector("[data-examiner-name]");
-  if (criticalFlags.length && (!ack || !ack.checked)) {
-    alert("Centang konfirmasi setelah meninjau seluruh flag kritis.");
-    if (ack) ack.focus();
-    return;
-  }
-  if (!examiner || !examiner.value.trim()) {
-    alert("Nama/identitas pemeriksa wajib diisi.");
-    if (examiner) examiner.focus();
-    return;
-  }
-  var submit = modal.querySelector("[data-confirm-submit]");
-  if (submit) submit.disabled = true;
-  try {
-    var result = await window.ClinicalReportStatusManager.finalize(
-      state.clientId, activeClinicalReportSession(), state.counselorToken,
-      examiner.value.trim(), criticalFlags.length === 0 || ack.checked
-    );
-    closeClinicalFinalizeModal();
-    renderClinicalReportStatus({ state: result.state, criticalFlags: result.state.criticalFlags || criticalFlags, draftAvailable: true },
-      "Laporan Final tersimpan dan dikunci di server.");
-  } catch (error) {
-    var details = error.details || {};
-    var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
-    alert((error.message || "Finalisasi gagal.") + extra);
-    await refreshClinicalReportStatus();
-  } finally { if (submit) submit.disabled = false; }
-}
-async function reopenClinicalReportStatus() {
-  var reason = window.prompt("Tuliskan alasan membuka kembali laporan final untuk revisi:");
-  if (!reason || !reason.trim()) return;
-  if (!window.confirm("Buka kembali laporan final? Status akan menjadi Draf Revisi dan perlu disahkan ulang.")) return;
-  try {
-    var result = await window.ClinicalReportStatusManager.reopen(
-      state.clientId, activeClinicalReportSession(), state.counselorToken, reason.trim()
-    );
-    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan dibuka kembali. Revisi harus disahkan ulang.");
-  } catch (error) { alert(error.message || "Laporan tidak dapat dibuka kembali."); }
-}
-
 function collectClinicalDocumentationValues() {
   var values = {};
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
