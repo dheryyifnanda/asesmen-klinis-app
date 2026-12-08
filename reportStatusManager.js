@@ -15,14 +15,14 @@
     return data;
   }
   function endpoint(clientId, sessionKey) {
-    return "/api/clinical-report-status?clientId=" + encodeURIComponent(clientId) +
+    return "/api/report?clientId=" + encodeURIComponent(clientId) +
       "&sessionKey=" + encodeURIComponent(sessionKey);
   }
   async function load(clientId, sessionKey, token) {
     return request(endpoint(clientId, sessionKey), token);
   }
   async function update(clientId, sessionKey, token, payload) {
-    return request("/api/clinical-report-status", token, {
+    return request("/api/report", token, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({ clientId, sessionKey }, payload || {}))
