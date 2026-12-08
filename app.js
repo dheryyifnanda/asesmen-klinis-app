@@ -2246,15 +2246,9 @@ function openClinicianDashboard() {
 
 async function allowSessionFromClinician(targetKey) {
   try {
-    await requestAllowSessionOnServer(targetKey);
-    state.noteManuallyEdited = false;
-    updateShareLinkUI();
-    renderSessionCards();
-    renderClinicianReport();
-    alert(SESSION_CONFIG[targetKey].label + " kini diizinkan di server untuk " + state.clientId + " dan sesi lainnya dikunci.");
-  } catch (err) {
-    alert(err.message || "Gagal memperbarui izin sesi.");
-  }
+    const result = await createAndCopyQuestionnaireLink(targetKey, true);
+    alert(result.message + " " + result.url);
+  } catch (err) { alert(err.message || "Gagal membuat tautan sesi."); }
 }
 
 
