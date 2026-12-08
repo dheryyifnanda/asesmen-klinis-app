@@ -142,10 +142,10 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
       data = await readProviderJson(response, provider);
     } else if (provider === "gemini") {
       const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-        encodeURIComponent(config.model) + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY.trim());
+        encodeURIComponent(config.model) + ":generateContent";
       const response = await fetch(url, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY.trim() },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: messages.map(message => ({
@@ -161,7 +161,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
       data = await env.AI.run(config.model, {
         messages: [{ role: "system", content: system }, ...messages],
         max_tokens: maxTokens
-      });
+      }, { signal: controller.signal });
     } else {
       const error = new Error("Provider tidak didukung.");
       error.code = "ASSISTANT_PROVIDER_UNSUPPORTED";
