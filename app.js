@@ -2427,6 +2427,21 @@ async function deleteClientFromAssessment() {
     alert(error.message || "Penghapusan klien gagal. Data tidak boleh dianggap terhapus.");
   }
 }
+async function saveClinicalReportDraftStatus() {
+  var requestContext = captureClinicalReportContext();
+  if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
+  try {
+    var data = await window.ClinicalReportStatusManager.saveDraft(
+      requestContext.clientId, requestContext.sessionKey, requestContext.token
+    );
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    renderClinicalReportStatus({ state: data.state, draftAvailable: true }, "Status Draf tersimpan di server.");
+    return true;
+  } catch (error) {
+    if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Status draf gagal disimpan.");
+    return false;
+  }
+}
 async function finalizeClinicalReportStatus() {
   var requestContext = captureClinicalReportContext();
   if (!isClinicalReportContextCurrent(requestContext)) return;
