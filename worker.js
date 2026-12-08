@@ -807,6 +807,9 @@ async function handleDeleteClient(request, url, env) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
+    await env.ASESMEN_KV.delete("clinical-report-content:" + clientId + ":" + sessionKey);
+    try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" }); }
+    catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
   }
   let cursor;
   do {
