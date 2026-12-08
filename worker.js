@@ -1,4 +1,5 @@
 import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
+import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -38,6 +39,8 @@ export default {
     if (url.pathname === "/api/adult-clinical-record" && request.method === "POST") return handleSaveAdultClinicalRecord(request, env);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
     if (url.pathname === "/api/ai-clinical-assistant" && request.method === "POST") return handleAiClinicalAssistant(request, env);
+    if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
+    if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
 
     if (env.ASSETS) {
       const response = await env.ASSETS.fetch(request);
@@ -2221,6 +2224,152 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
       updatedAt: now
     }
   };
+}
+
+async function handleGeneralAssistantStatus(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const status = assistantProviderStatus(env);
+  return jsonResponse({
+    ok: true,
+    mode: "automatic",
+    comparisonEnabled: true,
+    providers: status.providers,
+    availableProviders: status.available,
+    autoOrder: getGeneralAssistantProviderOrder(env),
+    conversationStorage: "browser_memory_only",
+    clinicalDataAllowed: false
+  });
+}
+
+function containsPotentialClientData(messages) {
+  const text = messages.map(message => message.content).join("\n");
+  const patterns = [
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+    /\b(?:\+?62|0)8[1-9][0-9\s.-]{7,13}\b/,
+    /\b\d{16}\b/,
+    /\bCLI-[A-Z0-9]{6,}\b/i,
+    /\b(?:nomor rekam medis|nama lengkap klien|identitas klien|hasil asesmen klien|catatan konseling klien)\s*[:=]/i
+  ];
+  return patterns.some(pattern => pattern.test(text));
+}
+
+async function claimGeneralAssistantSlot(actor, env) {
+  if (!env.CLIENT_ACCESS_LOCKS) throw new Error("Rate-limit Durable Object tidak tersedia.");
+  const actorHash = await sha256Hex(String(actor && actor.user || "counselor"));
+  return callClientAccessLock("general-assistant-rate-" + actorHash, env, {
+    type: "ai_rate_limit",
+    now: Date.now(),
+    maxAttempts: 15,
+    windowMs: 600000
+  });
+}
+
+async function handleGeneralAssistantChat(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+
+  const parsed = await readJson(request, 24000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  if (body.privacyAcknowledged !== true) {
+    return jsonResponse({ ok: false, code: "ASSISTANT_PRIVACY_ACK_REQUIRED", message: "Konfirmasikan bahwa pesan tidak memuat identitas, data asesmen, atau informasi klinis klien." }, 400);
+  }
+  if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 10) {
+    return jsonResponse({ ok: false, code: "ASSISTANT_INVALID_MESSAGES", message: "Percakapan harus berisi 1–10 pesan terakhir." }, 400);
+  }
+  const messages = [];
+  let totalLength = 0;
+  for (const item of body.messages) {
+    if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") {
+      return jsonResponse({ ok: false, code: "ASSISTANT_INVALID_MESSAGES", message: "Format pesan tidak valid." }, 400);
+    }
+    const content = item.content.trim();
+    if (!content || content.length > 5000) {
+      return jsonResponse({ ok: false, code: "ASSISTANT_MESSAGE_LIMIT", message: "Setiap pesan wajib berisi teks dan maksimal 5.000 karakter." }, 400);
+    }
+    totalLength += content.length;
+    messages.push({ role: item.role, content });
+  }
+  if (totalLength > 16000 || messages[messages.length - 1].role !== "user") {
+    return jsonResponse({ ok: false, code: "ASSISTANT_MESSAGE_LIMIT", message: "Total percakapan maksimal 16.000 karakter dan pesan terakhir harus dari pengguna." }, 400);
+  }
+  if (containsPotentialClientData(messages)) {
+    return jsonResponse({ ok: false, code: "ASSISTANT_POTENTIAL_CLIENT_DATA", message: "Pesan terdeteksi mungkin memuat identitas atau data klien. Hapus informasi tersebut sebelum menggunakan AI Assistant." }, 400);
+  }
+
+  const status = assistantProviderStatus(env);
+  const available = getGeneralAssistantProviderOrder(env);
+  if (!available.length) {
+    return jsonResponse({
+      ok: false,
+      code: "ASSISTANT_NO_PROVIDER_AVAILABLE",
+      message: "Belum ada provider AI Assistant yang diaktifkan dan dikonfigurasi. Periksa status provider atau konfigurasi Cloudflare Secrets dan AI_ASSISTANT_*_ENABLED.",
+      providers: status.providers
+    }, 503);
+  }
+
+  let rate;
+  try { rate = await claimGeneralAssistantSlot(actor, env); }
+  catch (_) {
+    return jsonResponse({ ok: false, code: "ASSISTANT_RATE_LIMIT_UNAVAILABLE", message: "Pengaman penggunaan AI tidak tersedia. Permintaan dihentikan." }, 503);
+  }
+  if (!rate || !rate.ok) {
+    return jsonResponse({
+      ok: false,
+      code: "ASSISTANT_RATE_LIMITED",
+      retryAfterSeconds: Number(rate && rate.retryAfterSeconds) || 600,
+      message: "Batas penggunaan AI Assistant tercapai. Coba kembali setelah beberapa saat."
+    }, 429);
+  }
+
+  const systemInstruction = "Anda adalah AI Assistant umum di aplikasi asesmen. Jawab pertanyaan umum dengan akurat, jelas, dan dalam Bahasa Indonesia kecuali diminta bahasa lain. Anda tidak memiliki akses ke data, identitas, berkas, hasil asesmen, atau database aplikasi. Jangan meminta pengguna memasukkan data klien. Jangan membuat diagnosis, penilaian risiko individual, atau keputusan klinis. Untuk pertanyaan psikologi, berikan edukasi umum dan jelaskan keterbatasan; keputusan klinis harus dilakukan profesional yang berwenang.";
+  const mode = body.mode === "compare" ? "compare" : "automatic";
+
+  if (mode === "compare") {
+    const settled = await Promise.all(available.map(async provider => {
+      try {
+        const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
+        return { provider, ok: true, model: result.model, text: result.text };
+      } catch (error) {
+        return { provider, ok: false, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"), message: String(error && error.message || "Provider gagal.") };
+      }
+    }));
+    const results = settled;
+    return jsonResponse({
+      ok: results.some(item => item.ok),
+      mode,
+      results,
+      successfulProviders: results.filter(item => item.ok).map(item => item.provider),
+      failedProviders: results.filter(item => !item.ok).map(item => item.provider),
+      conversationStorage: "browser_memory_only"
+    }, results.some(item => item.ok) ? 200 : 502);
+  }
+
+  const failures = [];
+  for (const provider of available) {
+    try {
+      const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
+      return jsonResponse({
+        ok: true,
+        mode,
+        provider: result.provider,
+        model: result.model,
+        text: result.text,
+        fallbackUsed: failures.length > 0,
+        failedProviders: failures,
+        conversationStorage: "browser_memory_only"
+      });
+    } catch (error) {
+      failures.push({ provider, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR") });
+    }
+  }
+  return jsonResponse({
+    ok: false,
+    code: "ASSISTANT_ALL_PROVIDERS_FAILED",
+    message: "Semua provider yang diaktifkan gagal menjawab. Tidak ada percakapan yang disimpan di server.",
+    failedProviders: failures
+  }, 502);
 }
 
 async function handleAiClinicalAssistant(request, env) {
