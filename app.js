@@ -2048,6 +2048,67 @@ function activeClinicalReportSession() {
   return state.meta && ["sesi1","sesi2","sesi3","sesi4"].includes(state.meta.activeSessionKey)
     ? state.meta.activeSessionKey : "sesi1";
 }
+function renderCriticalFlagsUI(flags) {
+  var listEl = el("critical-flags-list");
+  var countEl = el("critical-flags-count");
+  var master = el("chk-ack-critical-flags");
+  flags = Array.isArray(flags) ? flags : [];
+  if (countEl) countEl.textContent = flags.length + " Item";
+  if (master) master.checked = false;
+  if (!listEl) return;
+  listEl.textContent = "";
+  if (!flags.length) {
+    var empty = document.createElement("li");
+    empty.className = "critical-empty";
+    empty.textContent = "Tidak ada flag kritis otomatis yang terdeteksi oleh pemeriksaan server. Ini bukan bukti bahwa risiko tidak ada.";
+    listEl.appendChild(empty);
+    return;
+  }
+  flags.forEach(function (flag, index) {
+    var item = document.createElement("li");
+    item.className = "critical-item";
+    var check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "critical-item-check";
+    check.id = "critical-flag-" + index;
+    var label = document.createElement("label");
+    label.htmlFor = check.id;
+    label.textContent = String(flag && (flag.label || flag.code) || "Flag kritis");
+    item.appendChild(check); item.appendChild(label); listEl.appendChild(item);
+    check.addEventListener("change", function () {
+      var checks = Array.from(listEl.querySelectorAll(".critical-item-check"));
+      if (master) master.checked = checks.length > 0 && checks.every(function (node) { return node.checked; });
+    });
+  });
+  if (master) master.onchange = function () {
+    listEl.querySelectorAll(".critical-item-check").forEach(function (node) { node.checked = master.checked; });
+  };
+}
+function openClinicalFinalizeModal(flags) {
+  var modal = el("finalize-confirm-modal");
+  if (!modal) return false;
+  var summary = modal.querySelector("[data-confirm-summary]");
+  var warning = modal.querySelector("[data-confirm-warnings]");
+  var ackWrap = modal.querySelector("[data-flag-ack-wrap]");
+  var ack = modal.querySelector("[data-flag-ack-checkbox]");
+  var name = modal.querySelector("[data-examiner-name]");
+  if (summary) summary.textContent = "Klien: " + state.clientId + "\\nSesi: " + activeClinicalReportSession().toUpperCase() +
+    "\\nFlag kritis terdeteksi: " + flags.length + "\\n\\nServer akan memeriksa kembali enam bagian draf sebelum finalisasi.";
+  if (warning) { warning.hidden = !flags.length; warning.textContent = flags.length
+    ? "Finalisasi memerlukan pengakuan eksplisit bahwa seluruh flag kritis telah ditinjau."
+    : "Tidak ada flag kritis otomatis. Pemeriksa tetap wajib melakukan penilaian klinis dan pemeriksaan keselamatan sesuai konteks."; }
+  if (ackWrap) ackWrap.hidden = !flags.length;
+  if (ack) ack.checked = false;
+  if (name) name.value = "";
+  modal.hidden = false;
+  modal.classList.add("is-open");
+  if (name) name.focus();
+  return true;
+}
+function closeClinicalFinalizeModal() {
+  var modal = el("finalize-confirm-modal");
+  if (modal) { modal.hidden = true; modal.classList.remove("is-open"); }
+}
 function renderClinicalReportStatus(data, message) {
   var badge = el("clinical-report-status-badge");
   var saveBtn = el("btn-report-save-draft");
@@ -2098,26 +2159,42 @@ async function finalizeClinicalReportStatus() {
   var loaded = await refreshClinicalReportStatus();
   if (!loaded) return;
   var flags = Array.isArray(loaded.criticalFlags) ? loaded.criticalFlags : [];
-  var warning = flags.length
-    ? "\n\nFlag kritis yang perlu ditinjau:\n- " + flags.map(function (item) { return item.label || item.code; }).join("\n- ") +
-      "\n\nSaya mengonfirmasi bahwa setiap flag di atas telah ditinjau dan ditindaklanjuti sesuai kebutuhan."
-    : "\n\nTidak ada flag kritis otomatis dari pemeriksaan server. Ini bukan bukti bahwa risiko tidak ada.";
-  if (!window.confirm("Sahkan laporan untuk sesi " + activeClinicalReportSession().toUpperCase() +
-      "? Pastikan seluruh enam bagian telah ditinjau, disesuaikan, dan didukung bukti." + warning +
-      "\n\nLaporan akan dikunci dari penimpaan otomatis.")) return;
-  var examiner = window.prompt("Nama/identitas pemeriksa yang mengesahkan laporan:");
-  if (!examiner || !examiner.trim()) { alert("Identitas pemeriksa wajib diisi."); return; }
+  openClinicalFinalizeModal(flags);
+}
+async function submitClinicalReportFinalization() {
+  var modal = el("finalize-confirm-modal");
+  if (!modal) return;
+  var flags = (await refreshClinicalReportStatus());
+  if (!flags) return;
+  var criticalFlags = Array.isArray(flags.criticalFlags) ? flags.criticalFlags : [];
+  var ack = modal.querySelector("[data-flag-ack-checkbox]");
+  var examiner = modal.querySelector("[data-examiner-name]");
+  if (criticalFlags.length && (!ack || !ack.checked)) {
+    alert("Centang konfirmasi setelah meninjau seluruh flag kritis.");
+    if (ack) ack.focus();
+    return;
+  }
+  if (!examiner || !examiner.value.trim()) {
+    alert("Nama/identitas pemeriksa wajib diisi.");
+    if (examiner) examiner.focus();
+    return;
+  }
+  var submit = modal.querySelector("[data-confirm-submit]");
+  if (submit) submit.disabled = true;
   try {
     var result = await window.ClinicalReportStatusManager.finalize(
-      state.clientId, activeClinicalReportSession(), state.counselorToken, examiner.trim(), flags.length > 0
+      state.clientId, activeClinicalReportSession(), state.counselorToken,
+      examiner.value.trim(), criticalFlags.length === 0 || ack.checked
     );
-    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan Final tersimpan dan dikunci di server.");
+    closeClinicalFinalizeModal();
+    renderClinicalReportStatus({ state: result.state, criticalFlags: result.state.criticalFlags || criticalFlags, draftAvailable: true },
+      "Laporan Final tersimpan dan dikunci di server.");
   } catch (error) {
     var details = error.details || {};
-    var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
+    var extra = Array.isArray(details.emptySections) ? "\\nBagian kosong: " + details.emptySections.join(", ") : "";
     alert((error.message || "Finalisasi gagal.") + extra);
     await refreshClinicalReportStatus();
-  }
+  } finally { if (submit) submit.disabled = false; }
 }
 async function reopenClinicalReportStatus() {
   var reason = window.prompt("Tuliskan alasan membuka kembali laporan final untuk revisi:");
@@ -2748,6 +2825,19 @@ function initApp() {
   if (el("btn-report-save-draft")) el("btn-report-save-draft").addEventListener("click", saveClinicalReportDraftStatus);
   if (el("btn-report-finalize")) el("btn-report-finalize").addEventListener("click", finalizeClinicalReportStatus);
   if (el("btn-report-reopen")) el("btn-report-reopen").addEventListener("click", reopenClinicalReportStatus);
+  if (el("chk-ack-critical-flags")) el("chk-ack-critical-flags").addEventListener("change", function () {
+    var list = el("critical-flags-list");
+    if (list) list.querySelectorAll(".critical-item-check").forEach(function (node) { node.checked = this.checked; }, this);
+  });
+  if (el("finalize-confirm-modal")) {
+    var finalizeModal = el("finalize-confirm-modal");
+    var cancelFinalize = finalizeModal.querySelector("[data-confirm-cancel]");
+    var submitFinalize = finalizeModal.querySelector("[data-confirm-submit]");
+    if (cancelFinalize) cancelFinalize.addEventListener("click", closeClinicalFinalizeModal);
+    if (submitFinalize) submitFinalize.addEventListener("click", submitClinicalReportFinalization);
+    finalizeModal.addEventListener("click", function (event) { if (event.target === finalizeModal) closeClinicalFinalizeModal(); });
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
+  }
 
   el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
