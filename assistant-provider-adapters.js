@@ -39,6 +39,7 @@ export function assistantProviderStatus(env = {}) {
   };
 
   for (const [name, item] of Object.entries(providers)) {
+    if (name === "anthropic") continue;
     item.available = item.enabled && item.credentialConfigured &&
       (name !== "cloudflare" || Boolean(item.model.trim()));
     item.reason = item.available ? "ready" :
