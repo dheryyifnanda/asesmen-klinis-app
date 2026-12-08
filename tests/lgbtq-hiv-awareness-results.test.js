@@ -57,10 +57,17 @@ test("the LGBTQ+ questionnaire menu opens the real scored questionnaire and save
   assert.match(source, /scoreAffirmativeQuestionnaire/);
 });
 
-test("menu is a card selector and does not render questionnaire previews", () => {
+test("menu only manages questionnaire links and QR codes without opening forms", () => {
   const menu = source.slice(source.indexOf("function menuHtml(){"), source.indexOf("function shell(){"));
-  assert.match(menu, /data-open-tab="affirmative"/);
-  assert.match(menu, /data-open-tab="research"/);
+  assert.doesNotMatch(menu, /data-open-tab="affirmative"/);
+  assert.doesNotMatch(menu, /data-open-tab="research"/);
+  assert.match(menu, /data-link-slot="affirmative"/);
+  assert.match(menu, /data-link-slot="research"/);
+  assert.match(menu, /Kelola tautan khusus klien dan QR Code/);
+  assert.match(source, /btn-copy-lgbtq-client-link/);
+  assert.match(source, /btn-reissue-lgbtq-client-link/);
+  assert.match(source, /btn-copy-research-client-link/);
+  assert.match(source, /btn-reissue-research-client-link/);
   assert.match(menu, /data-open-tab="results"/);
   assert.doesNotMatch(menu, /Pertanyaan 1|Sangat Tidak Setuju|contoh kuisioner|contoh kuesioner/);
   assert.match(source, /state\.activeTab==="menu"\?menuHtml\(\)/);
