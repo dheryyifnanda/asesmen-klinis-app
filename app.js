@@ -3170,7 +3170,26 @@ function bindClientSummaryActions() {
   });
 }
 
-function initApp() {
+async function initApp() {
+  const incomingParams = new URLSearchParams(window.location.search);
+  const incomingCode = incomingParams.get("q") || "";
+  if (incomingCode) {
+    try {
+      const response = await fetch("/api/questionnaire-link?code=" + encodeURIComponent(incomingCode), {headers:{Accept:"application/json"},cache:"no-store"});
+      const resolved = await response.json().catch(function(){return {};});
+      if (!response.ok || !resolved.ok || !resolved.clientId) throw new Error(resolved.message || "Tautan kuisioner tidak valid.");
+      state.clientId = resolved.clientId;
+      state.clientDeviceId = getClientDeviceId(resolved.clientId);
+      state.clientShareToken = getInitialClientShareToken(resolved.clientId);
+      state.questionnaireCode = incomingCode;
+      state.questionnaireLink = resolved;
+      incomingParams.set("module", resolved.module);
+      if (resolved.sessionKey) incomingParams.set("session", resolved.sessionKey);
+      history.replaceState(null, "", window.location.pathname + "?" + incomingParams.toString() + window.location.hash);
+    } catch (error) {
+      state.questionnaireLinkError = error.message || "Tautan kuisioner tidak dapat diverifikasi.";
+    }
+  }
   initLgbtqClientModule();
   if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("portal"); });
   initConsentSignaturePad();
@@ -3659,7 +3678,19 @@ function initApp() {
   var launchAccessToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("access") || "";
   // Require the share token as well as a client identifier. This prevents a
   // stale query string from opening the questionnaire instead of counselor login.
-  var hasExplicitClientLink = Boolean(launchClientId && /^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken));
+  var hasExplicitClientLink = Boolean((state.questionnaireLink && state.questionnaireCode) || (launchClientId && /^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken)));
+  if (state.questionnaireLinkError) {
+    showView("portal");
+    var linkError = el("portal-error");
+    if (linkError) { linkError.textContent = state.questionnaireLinkError; linkError.classList.remove("hidden"); }
+    return;
+  }
+  if (state.questionnaireCode && !/^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken)) {
+    showView("portal");
+    var tokenError = el("portal-error");
+    if (tokenError) { tokenError.textContent = "Token akses tidak ditemukan pada tautan ini. Minta tautan baru kepada konselor."; tokenError.classList.remove("hidden"); }
+    return;
+  }
   if (hasExplicitClientLink) {
     showView("portal");
     syncClientSessionFromServer();
