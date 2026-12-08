@@ -168,7 +168,7 @@
     }
     clientInFlight = true;
     var queuedRevision = currentQueueRevision(target.clientId, "client");
-    var run = readEncrypted(target.clientId, "client").then(function (queued) {
+    var run = Promise.resolve().then(function () { return readEncrypted(target.clientId, "client"); }).then(function (queued) {
       if (!queued) return true;
       target = Object.assign({}, target, queued);
       return syncClientSubmission(target).then(function (ok) {
@@ -220,6 +220,7 @@
       }, "client");
     });
     revisionPromise.then(function () {
+      clientFallbackChain = Promise.resolve(true);
       clearTimeout(clientTimer);
       clientContext = target;
       notifyClientDraftStatus("warning", "Draf tersimpan terenkripsi di perangkat; menunggu sinkronisasi server.", target);
