@@ -183,9 +183,29 @@
         }
       };
       window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
+      let resultsHost = document.getElementById("clinician-lgbtq-results");
+      if (!resultsHost) {
+        resultsHost = document.createElement("section");
+        resultsHost.id = "clinician-lgbtq-results";
+        resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
+        resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS</h3><p class="mt-1 text-xs text-slate-600">Ringkasan jawaban dan skoring untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
+        documentation.appendChild(resultsHost);
+      }
+      const mountLgbtqResultsOnly = (initialData) => {
+        if (!window.LgbtqHivAwarenessHub) return;
+        window.LgbtqHivAwarenessHub.mountHub("clinician-lgbtq-results-content", initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async (updatedHub) => {
+          state.lgbtqHivAwareness = updatedHub;
+          const saved = await pushClientProgressToServer({completed:false,lgbtqHivAwareness:updatedHub});
+          if (!saved) throw new Error("Catatan hasil asesmen belum tersimpan.");
+          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
+        }, {clientId:state.clientId,getAffirmativeData:()=>state.lgbtqAffirmative||{},getClientName:()=>state.meta.clientName||"",initialTab:"results",resultsOnly:true});
+      };
+      window.refreshLgbtqHivResultsOnly = mountLgbtqResultsOnly;
+      mountLgbtqResultsOnly(state.lgbtqHivAwareness);
       window.addEventListener("clinical:client-selected", (event) => {
         const record = state.serverRecord || {};
         window.refreshLgbtqHivAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
+        if (window.refreshLgbtqHivResultsOnly) window.refreshLgbtqHivResultsOnly(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
       });
       hubHost.addEventListener("click", async (event) => {
         const toRecord = event.target.closest("#btn-affirmative-to-record");
