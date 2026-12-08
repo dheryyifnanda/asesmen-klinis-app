@@ -2177,8 +2177,8 @@ function mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, exist
   return Object.assign({}, source, {
     sections: mergedSections,
     content: Object.entries(sectionTitles).map(([key, title], index) =>
-      (index + 1) + ". " + title + "\\n" + String(mergedSections[key] || "")
-    ).join("\\n\\n"),
+      (index + 1) + ". " + title + "\n" + String(mergedSections[key] || "")
+    ).join("\n\n"),
     counselorEditedSections: editedKeys,
     updatedBy: String(updatedBy || "konselor").slice(0, 120)
   });
