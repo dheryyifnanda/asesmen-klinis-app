@@ -1780,16 +1780,34 @@ async function readServerClinicalReportContext(env, clientId, sessionKey) {
   // Background KV jobs may complete out of order; a persisted draft is not the
   // authority for deterministic scores when a newer submission is available.
   const completed = Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey);
-  if (completed && (!reportState || reportState.status !== "final")) {
+  if (completed) {
     try {
       const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet);
       if (generated && generated.ok && generated.draft && generated.draft.sections) {
         const storedDraft = draft;
-        draft = Object.assign({}, generated.draft, storedDraft || {}, {
-          sections: mergeClinicalReportSectionsWithDeterministicSource(generated.draft.sections, storedDraft && storedDraft.sections)
-        });
-        draft.content = formatClinicalReportSections(draft.sections);
-        draft.sourceSubmissionUpdatedAt = String(record.submissions && record.submissions[sessionKey] && record.submissions[sessionKey].savedAt || record.updatedAt || "");
+        const isFinal = Boolean(reportState && reportState.status === "final");
+        if (isFinal) {
+          // Legacy final reports remain immutable. Only backfill the newly introduced
+          // recommendation section when it did not exist in the approved snapshot.
+          const storedSections = storedDraft && storedDraft.sections && typeof storedDraft.sections === "object"
+            ? storedDraft.sections : {};
+          const recommendationMissing = typeof storedSections.recommendationDirection !== "string" ||
+            !storedSections.recommendationDirection.trim();
+          if (recommendationMissing) {
+            draft = Object.assign({}, storedDraft, {
+              sections: Object.assign({}, storedSections, {
+                recommendationDirection: generated.draft.sections.recommendationDirection
+              })
+            });
+            draft.content = formatClinicalReportSections(draft.sections);
+          }
+        } else {
+          draft = Object.assign({}, generated.draft, storedDraft || {}, {
+            sections: mergeClinicalReportSectionsWithDeterministicSource(generated.draft.sections, storedDraft && storedDraft.sections)
+          });
+          draft.content = formatClinicalReportSections(draft.sections);
+          draft.sourceSubmissionUpdatedAt = String(record.submissions && record.submissions[sessionKey] && record.submissions[sessionKey].savedAt || record.updatedAt || "");
+        }
       }
     } catch (_) {
       // Preserve the saved draft for review if source recomputation fails.
@@ -1834,11 +1852,9 @@ async function handleGetReportSnapshot(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
-  const reportSections = state && state.status === "final" && edited && edited.sections
-    ? edited.sections
-    : context.draft && context.draft.sections && typeof context.draft.sections === "object"
-      ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
-      : (edited && edited.sections || null);
+  const reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
+    ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
+    : (edited && edited.sections || null);
 
   const now = new Date().toISOString();
   if (!state) {
@@ -3441,7 +3457,7 @@ export class ClientAccessLock {
       if (body.type === "report_edit_save") {
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
             !body.sections || typeof body.sections !== "object" || Array.isArray(body.sections) ||
-            !Array.isArray(body.allowedKeys) || body.allowedKeys.length !== 6) return { ok: false, reason: "invalid" };
+            !Array.isArray(body.allowedKeys) || body.allowedKeys.length !== 7) return { ok: false, reason: "invalid" };
         for (const key of body.allowedKeys) {
           if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
         }
