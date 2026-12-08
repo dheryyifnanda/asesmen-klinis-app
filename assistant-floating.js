@@ -330,8 +330,13 @@
     panel.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     toggle.setAttribute("aria-label", open ? "Tutup AI Assistant" : "Buka AI Assistant");
+    const mobileFullscreen = Boolean(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
+    const modalOpen = Boolean(open && mobileFullscreen);
+    panel.setAttribute("aria-modal", modalOpen ? "true" : "false");
+    document.body.classList.toggle("gaa-panel-open", modalOpen);
     if (open && !state.statusLoaded) loadStatus();
     if (open) input.focus();
+    else if (!root.hidden) toggle.focus();
   }
 
   function refreshVisibility() {
@@ -352,6 +357,12 @@
 
   toggle.addEventListener("click", () => setOpen(!state.open));
   byId("gaa-close").addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && state.open) {
+      event.preventDefault();
+      setOpen(false);
+    }
+  });
   sendButton.addEventListener("click", () => send("automatic"));
   byId("gaa-clear").addEventListener("click", () => {
     state.messages = [];
