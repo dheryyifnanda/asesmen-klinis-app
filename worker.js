@@ -2333,7 +2333,13 @@ async function handleGeneralAssistantChat(request, env) {
         const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
         return { provider, ok: true, model: result.model, text: result.text };
       } catch (error) {
-        return { provider, ok: false, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"), message: String(error && error.message || "Provider gagal.") };
+        return {
+          provider, ok: false,
+          code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+          httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
+          providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
+          message: String(error && error.message || "Provider gagal.")
+        };
       }
     }));
     const results = settled;
@@ -2362,7 +2368,12 @@ async function handleGeneralAssistantChat(request, env) {
         conversationStorage: "browser_memory_only"
       });
     } catch (error) {
-      failures.push({ provider, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR") });
+      failures.push({
+        provider,
+        code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+        httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
+        providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined
+      });
     }
   }
   return jsonResponse({
