@@ -483,6 +483,7 @@ async function pushClientProgressToServer(payload) {
         { "Content-Type": "application/json" },
         requestContext.shareToken ? { "X-Client-Share-Token": requestContext.shareToken } : {},
         requestContext.deviceId ? { "X-Client-Device-ID": requestContext.deviceId } : {},
+        state.questionnaireCode ? { "X-Questionnaire-Code": state.questionnaireCode } : {},
         requestContext.counselorToken ? { Authorization: "Bearer " + requestContext.counselorToken } : {}
       ),
       body: JSON.stringify(requestBody)
@@ -3188,7 +3189,7 @@ function initApp() {
       return;
     }
     el("portal-error").classList.add("hidden");
-    handleSelectSession("sesi1");
+    handleSelectSession((state.questionnaireLink && state.questionnaireLink.module === "session") ? state.questionnaireLink.sessionKey : (new URLSearchParams(window.location.search).get("session") || "sesi1"));
   });
 
   if (el("client-id-custom-input")) {
