@@ -112,6 +112,8 @@ test("single client share link opens a menu and only the research barcode is gen
   assert.match(html, /id="client-research-qr" class="hidden/);
   assert.match(app, /researchQrUrl\.searchParams\.set\("module","research"\)/);
   assert.match(app, /renderQuestionnaireQr\("client-research-qr", researchQrUrl\.toString\(\)\)/);
+  assert.match(app, /state\.allowedQuestionnaires\.hivResearch === true/);
+  assert.match(app, /qrHost\.classList\.add\("hidden"\)/);
 });
 test("client access is checked before opening and saving sensitive questionnaires", () => {
   const app = fs.readFileSync("app.js", "utf8");
