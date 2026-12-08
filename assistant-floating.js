@@ -186,11 +186,11 @@
     const tab = nav && nav.querySelector('[data-section="' + intent.section + '"]');
     if (!tab) {
       setStatus("Menu " + intent.label + " belum tersedia pada tampilan ini.", true);
-      return true;
+      return { label: intent.label, opened: false };
     }
     tab.click();
     setStatus("Navigasi aplikasi: " + intent.label + ".");
-    return intent.label;
+    return { label: intent.label, opened: true };
   }
 
   async function send(mode) {
@@ -201,7 +201,9 @@
     const navigatedTo = handleAppNavigationCommand(content);
     if (navigatedTo) {
       state.messages.push({ role: "user", content });
-      state.messages.push({ role: "assistant", content: "Baik, saya membuka menu " + navigatedTo + " untuk Anda." });
+      state.messages.push({ role: "assistant", content: navigatedTo.opened
+        ? "Baik, saya membuka menu " + navigatedTo.label + " untuk Anda."
+        : "Menu " + navigatedTo.label + " belum tersedia pada tampilan ini." });
       input.value = "";
       renderMessages();
       return;
