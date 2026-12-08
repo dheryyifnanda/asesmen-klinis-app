@@ -2150,6 +2150,40 @@ function calculateServerClinicalScores(sessionKey, answers) {
   return out;
 }
 
+function mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, existingDraft, updatedBy) {
+  const source = generatedDraft && generatedDraft.draft;
+  if (!source || !source.sections || typeof source.sections !== "object") {
+    throw new Error("Draf deterministik tidak lengkap.");
+  }
+  const sameContext = Boolean(existingDraft &&
+    existingDraft.clientId === source.clientId &&
+    existingDraft.sessionKey === source.sessionKey);
+  const editedKeys = sameContext && Array.isArray(existingDraft.counselorEditedSections)
+    ? existingDraft.counselorEditedSections.filter(key =>
+        key !== "scoringResult" &&
+        Object.prototype.hasOwnProperty.call(source.sections, key) &&
+        existingDraft.sections && typeof existingDraft.sections[key] === "string")
+    : [];
+  const mergedSections = Object.assign({}, source.sections);
+  for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
+  const sectionTitles = {
+    scoringResult: "HASIL SKORING",
+    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+    crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
+    caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+    clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+  };
+  return Object.assign({}, source, {
+    sections: mergedSections,
+    content: Object.entries(sectionTitles).map(([key, title], index) =>
+      (index + 1) + ". " + title + "\\n" + String(mergedSections[key] || "")
+    ).join("\\n\\n"),
+    counselorEditedSections: editedKeys,
+    updatedBy: String(updatedBy || "konselor").slice(0, 120)
+  });
+}
+
 function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSessionKey, record, clinicalPacket) {
   const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
   const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
@@ -2676,25 +2710,11 @@ async function handleAiClinicalAssistant(request, env) {
     catch (_) {}
     const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId,requestedSessionKey,record,clinicalPacket);
     if (!generated.ok) return jsonResponse({ok:false,message:generated.message},409);
-    const editedKeys = Array.isArray(existingDraft && existingDraft.counselorEditedSections)
-      ? existingDraft.counselorEditedSections.filter(key => Object.prototype.hasOwnProperty.call(generated.draft.sections, key))
-      : [];
-    const mergedSections = Object.assign({}, generated.draft.sections);
-    for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
-    const sectionTitles = {
-      scoringResult:"HASIL SKORING",
-      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
-      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
-      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
-      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
-      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
-    };
-    const draft = Object.assign({},generated.draft,{
-      sections: mergedSections,
-      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\\n"+String(mergedSections[key]||"")).join("\\n\\n"),
-      counselorEditedSections: editedKeys,
-      updatedBy:String(actor.user||"konselor").slice(0,120)
-    });
+    const draft = mergeDeterministicClinicalDraftWithCounselorEdits(
+      generated.draft ? generated : { draft: generated.draft },
+      existingDraft,
+      actor.user
+    );
     await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
     await appendClinicalAudit(env,clientId,actor,"deterministic_clinical_draft_created",[
       "server_recomputed_from_stored_answers",
