@@ -27,6 +27,8 @@ export default {
     if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
+    if (url.pathname === "/api/report" && request.method === "GET") return handleGetReportSnapshot(request, url, env);
+    if (url.pathname === "/api/report" && request.method === "POST") return handleUpdateClinicalReportStatus(request, env);
     if (url.pathname === "/api/clinical-report-status" && request.method === "GET") return handleGetClinicalReportStatus(request, url, env);
     if (url.pathname === "/api/clinical-report-status" && request.method === "POST") return handleUpdateClinicalReportStatus(request, env);
     if (url.pathname === "/api/clinical-documentation" && request.method === "GET") return handleGetClinicalDocumentation(request, url, env);
@@ -1632,6 +1634,51 @@ async function readServerClinicalReportContext(env, clientId, sessionKey) {
     flags.push({ code: "COUNSELOR_SAFETY_CONCERN_RECORDED", label: "Catatan pemeriksa menunjukkan kekhawatiran keselamatan" });
   }
   return { record, packet, draft, criticalFlags: flags };
+}
+
+async function handleGetReportSnapshot(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
+  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) {
+    return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
+  }
+  const statusKey = "clinical-report-status:" + clientId + ":" + sessionKey;
+  let state = null;
+  try {
+    state = JSON.parse(await env.ASESMEN_KV.get(statusKey) || "null");
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Metadata status laporan tidak dapat dibaca." }, 500);
+  }
+  const context = await readServerClinicalReportContext(env, clientId, sessionKey);
+  const now = new Date().toISOString();
+  if (!state) {
+    state = {
+      clientId, sessionKey, status: "draft",
+      source: context.draft && context.draft.provider || "deterministic",
+      createdAt: now, updatedAt: now, finalizedAt: null, finalizedBy: "",
+      criticalFlagsAcknowledged: false, revisionHistory: []
+    };
+  }
+  await appendClinicalAudit(env, clientId, actor, "view_report_snapshot", [sessionKey]);
+  return jsonResponse({
+    ok: true,
+    found: Boolean(context.draft || state.revisionHistory && state.revisionHistory.length),
+    state, criticalFlags: context.criticalFlags,
+    draftAvailable: Boolean(context.draft && context.draft.sections),
+    record: {
+      clientId, sessionKey, status: state.status,
+      updatedAt: state.updatedAt || context.draft && context.draft.updatedAt || null,
+      state,
+      draft: context.draft || null,
+      sections: context.draft && context.draft.sections || null,
+      ringkasanSesi: context.draft && context.draft.ringkasan_sesi || null,
+      assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
+      criticalFlags: context.criticalFlags,
+      draftAvailable: Boolean(context.draft && context.draft.sections)
+    }
+  });
 }
 
 async function handleGetClinicalReportStatus(request, url, env) {

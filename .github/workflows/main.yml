@@ -146,7 +146,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant"];
+          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
