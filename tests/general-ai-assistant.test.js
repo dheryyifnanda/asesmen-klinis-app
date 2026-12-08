@@ -97,7 +97,7 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
   assert.match(html, /assistant-floating\.css\?v=3/);
-  assert.match(html, /assistant-floating\.js\?v=3/);
+  assert.match(html, /assistant-floating\.js\?v=4/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
