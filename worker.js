@@ -2333,7 +2333,22 @@ async function handleGeneralAssistantChat(request, env) {
         const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
         return { provider, ok: true, model: result.model, text: result.text };
       } catch (error) {
-        return { provider, ok: false, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"), message: String(error && error.message || "Provider gagal.") };
+        const failure = {
+          provider,
+          ok: false,
+          code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+          message: String(error && error.message || "Provider gagal.")
+        };
+        if (Number.isInteger(error && error.httpStatus)) failure.httpStatus = error.httpStatus;
+        if (typeof (error && error.providerErrorType) === "string") failure.providerErrorType = error.providerErrorType;
+        console.warn("assistant_provider_failed", JSON.stringify({
+          provider: failure.provider,
+          code: failure.code,
+          httpStatus: failure.httpStatus || null,
+          providerErrorType: failure.providerErrorType || null,
+          mode: "compare"
+        }));
+        return failure;
       }
     }));
     const results = settled;
@@ -2362,13 +2377,28 @@ async function handleGeneralAssistantChat(request, env) {
         conversationStorage: "browser_memory_only"
       });
     } catch (error) {
-      failures.push({ provider, code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR") });
+      const failure = {
+        provider,
+        code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
+        message: String(error && error.message || "Provider gagal.")
+      };
+      if (Number.isInteger(error && error.httpStatus)) failure.httpStatus = error.httpStatus;
+      if (typeof (error && error.providerErrorType) === "string") failure.providerErrorType = error.providerErrorType;
+      failures.push(failure);
+      // Never log prompts, conversation history, credentials, or provider response bodies.
+      console.warn("assistant_provider_failed", JSON.stringify({
+        provider,
+        code: failure.code,
+        httpStatus: failure.httpStatus || null,
+        providerErrorType: failure.providerErrorType || null,
+        mode: "automatic"
+      }));
     }
   }
   return jsonResponse({
     ok: false,
     code: "ASSISTANT_ALL_PROVIDERS_FAILED",
-    message: "Semua provider yang diaktifkan gagal menjawab. Tidak ada percakapan yang disimpan di server.",
+    message: "Semua provider yang diaktifkan gagal menjawab. Rincian kegagalan aman tersedia agar masalah dapat diperbaiki. Tidak ada percakapan yang disimpan di server.",
     failedProviders: failures
   }, 502);
 }

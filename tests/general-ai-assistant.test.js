@@ -43,8 +43,10 @@ test("automatic mode falls back only through owner-enabled configured providers"
   assert.match(worker, /for \(const provider of available\)/);
   assert.match(worker, /fallbackUsed: failures\.length > 0/);
   assert.match(adapter, /AI_ASSISTANT_OPENAI_ENABLED/);
-  assert.match(adapter, /AI_ASSISTANT_ANTHROPIC_ENABLED/);
   assert.match(adapter, /AI_ASSISTANT_GEMINI_ENABLED/);
+  assert.match(adapter, /const PROVIDER_ORDER = \["openai", "gemini", "cloudflare"\]/);
+  assert.match(adapter, /reason: "excluded_by_owner"/);
+  assert.match(adapter, /if \(name === "anthropic"\) continue/);
   assert.match(adapter, /AI_ASSISTANT_CLOUDFLARE_ENABLED/);
 });
 
@@ -118,4 +120,19 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "NIK 3201010101010001" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Email klien: user@example.com" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "ID CLI-12345678" }]), true);
+});
+
+test("provider failures expose safe actionable diagnostics without logging prompts or secrets", () => {
+  assert.match(adapter, /ASSISTANT_PROVIDER_AUTH_FAILED/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_MODEL_NOT_FOUND/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_RATE_LIMITED/);
+  assert.match(adapter, /ASSISTANT_PROVIDER_TIMEOUT/);
+  assert.match(worker, /assistant_provider_failed/);
+  assert.match(worker, /providerErrorType/);
+  const logStart = worker.indexOf('console.warn("assistant_provider_failed"');
+  assert.ok(logStart >= 0);
+  const logSnippet = worker.slice(logStart, logStart + 700);
+  assert.doesNotMatch(logSnippet, /messages|content|prompt|API_KEY|Authorization/i);
+  assert.match(ui, /Rincian:/);
+  assert.match(ui, /item\.httpStatus/);
 });
