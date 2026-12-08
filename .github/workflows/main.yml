@@ -38,6 +38,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check assistant-floating.js
+          node --input-type=module --check < assistant-provider-adapters.js
           node --check reportStatusManager.js
           node --check dashboard-ui.js
           node --check rekam-klinis-dewasa.js
@@ -139,14 +141,16 @@ jobs:
 
           const localAssets = [
             "assets/logo-asesmen-klinis.png",
-            "assets/wallpaper-login.jpg"
+            "assets/wallpaper-login.jpg",
+            "assistant-floating.js",
+            "assistant-floating.css"
           ];
           const missingAssets = localAssets.filter((path) => !existsSync(path));
           if (missingAssets.length) {
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant"];
+          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
