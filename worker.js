@@ -1748,6 +1748,10 @@ function mergeClinicalReportSectionsWithDeterministicSource(sourceSections, edit
   return merged;
 }
 
+function defaultClinicalRecommendationDirection() {
+  return "Arah intervensi belum dapat ditetapkan dari skor saja. Tinjau keluhan utama, fungsi sehari-hari, konteks, preferensi dan tujuan klien, faktor protektif, kebutuhan keselamatan, serta kompetensi pemeriksa. Susun opsi secara kolaboratif dan dokumentasikan alasan klinis; bagian ini bukan diagnosis atau keputusan terapi otomatis.";
+}
+
 function formatClinicalReportSections(sections) {
   const titles = {
     scoringResult: "HASIL SKORING",
@@ -1796,7 +1800,7 @@ async function readServerClinicalReportContext(env, clientId, sessionKey) {
           if (recommendationMissing) {
             draft = Object.assign({}, storedDraft, {
               sections: Object.assign({}, storedSections, {
-                recommendationDirection: generated.draft.sections.recommendationDirection
+                recommendationDirection: generated.draft.sections.recommendationDirection || defaultClinicalRecommendationDirection()
               })
             });
             draft.content = formatClinicalReportSections(draft.sections);
@@ -1852,9 +1856,12 @@ async function handleGetReportSnapshot(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
-  const reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
+  let reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
     ? mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)
-    : (edited && edited.sections || null);
+    : (edited && edited.sections ? Object.assign({}, edited.sections) : null);
+  if (reportSections && (typeof reportSections.recommendationDirection !== "string" || !reportSections.recommendationDirection.trim())) {
+    reportSections.recommendationDirection = defaultClinicalRecommendationDirection();
+  }
 
   const now = new Date().toISOString();
   if (!state) {
