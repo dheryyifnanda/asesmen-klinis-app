@@ -7,7 +7,7 @@ The floating AI Assistant is a general-purpose chat feature for authenticated co
 - No client/session/report context is loaded into assistant requests.
 - Conversation history exists only in the browser page memory and is not persisted by the Worker.
 - The Worker requires a privacy acknowledgement and rejects common high-confidence identifier patterns (email, Indonesian mobile number, 16-digit number, application client ID, and explicit client-record labels). This is a safety filter, not a complete DLP system; users must still never submit client information.
-- The Worker authenticates counselors and applies a separate Durable Object rate limit of 15 requests per counselor per 10 minutes.
+- The Worker authenticates counselors and applies separate Durable Object rate limits: 15 automatic requests and 3 comparison requests per counselor per 10 minutes.
 - The system prompt limits the assistant to general education and prohibits diagnosis or individual clinical decisions.
 
 ## Provider activation
