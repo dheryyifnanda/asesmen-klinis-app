@@ -18,10 +18,10 @@ test("report context rebuilds scores from the latest completed server submission
   const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
   const format = extractFunction("formatClinicalReportSections");
   const stubs = [
-    'function buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet) { return { ok: true, draft: { clientId, sessionKey, sections: { scoringResult: "Skor terbaru server", normAndCutoffInterpretation: "Interpretasi terbaru", protocolValidityEvaluation: "Validitas terbaru", crossValidationTriangulation: "Triangulasi terbaru", caseConceptualization: "Formulasi otomatis", clinicalIssuesAndFollowUp: "Tindak lanjut terbaru" } } }; }'
+    'function buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet) { return { ok: true, draft: { clientId, sessionKey, sections: { scoringResult: "Skor terbaru server", normAndCutoffInterpretation: "Interpretasi terbaru", protocolValidityEvaluation: "Validitas terbaru", crossValidationTriangulation: "Triangulasi terbaru", recommendationDirection: "Opsi rekomendasi", caseConceptualization: "Formulasi otomatis", clinicalIssuesAndFollowUp: "Tindak lanjut terbaru" } } }; }'
   ].join("\n");
   const runtime = {};
-  vm.runInNewContext(stubs + "\n" + merge + "\n" + format + "\n" + contextFunction, runtime);
+  vm.runInNewContext(stubs + "\n" + extractFunction("normalizeClinicalReportSectionText") + "\n" + merge + "\n" + format + "\n" + contextFunction, runtime);
   const values = new Map([
     ["client:CLI-001", JSON.stringify({ updatedAt: "2026-12-09T10:00:00.000Z", completedSessions: ["sesi3"], submissions: { sesi3: { savedAt: "2026-12-09T10:00:00.000Z", answers: { "PHQ-9": [0,0,0,0,0,0,0,0,0] } } } })],
     ["clinical-packet:CLI-001", JSON.stringify({ clinicalReview: {} })],
@@ -32,6 +32,7 @@ test("report context rebuilds scores from the latest completed server submission
   const context = await runtime.readServerClinicalReportContext(env, "CLI-001", "sesi3");
   assert.equal(context.draft.sections.scoringResult, "Skor terbaru server");
   assert.equal(context.draft.sections.caseConceptualization, "Formulasi konselor");
+  assert.equal(context.draft.sections.recommendationDirection, "Opsi rekomendasi");
   assert.equal(context.draft.provider, "google-gemini");
   assert.equal(context.draft.sourceSubmissionUpdatedAt, "2026-12-09T10:00:00.000Z");
 });
@@ -70,7 +71,7 @@ test("saving and finalizing report sections cannot overwrite deterministic scori
   const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
   const format = extractFunction("formatClinicalReportSections");
   const runtime = {};
-  vm.runInNewContext(merge + "\n" + format, runtime);
+  vm.runInNewContext(extractFunction("normalizeClinicalReportSectionText") + "\n" + merge + "\n" + format, runtime);
   const merged = runtime.mergeClinicalReportSectionsWithDeterministicSource(
     { scoringResult: "Skor server terkini", caseConceptualization: "Formulasi server" },
     { scoringResult: "Skor lama dari editor", caseConceptualization: "Formulasi konselor" }
@@ -100,4 +101,12 @@ test("report snapshot prefers the durable edited sections once the DO marks it f
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /state && state\.status === "final" && edited && edited\.sections/);
+});
+
+
+test("report normalizer converts literal slash-n and backslash-n markers to line breaks", () => {
+  const runtime = {};
+  vm.runInNewContext(extractFunction("normalizeClinicalReportSectionText"), runtime);
+  const actual = runtime.normalizeClinicalReportSectionText("Baris satu\\\\nBaris dua/nBaris tiga");
+  assert.equal(actual, "Baris satu\\nBaris dua\\nBaris tiga");
 });
