@@ -1275,25 +1275,11 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
       await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_skipped",[sessionKey,"stored_submission_validation_failed"]);
       return;
     }
-    const editedKeys = Array.isArray(existingDraft && existingDraft.counselorEditedSections)
-      ? existingDraft.counselorEditedSections.filter(key => Object.prototype.hasOwnProperty.call(generated.draft.sections, key))
-      : [];
-    const mergedSections = Object.assign({}, generated.draft.sections);
-    for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
-    const sectionTitles = {
-      scoringResult:"HASIL SKORING",
-      normAndCutoffInterpretation:"INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
-      protocolValidityEvaluation:"EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
-      crossValidationTriangulation:"VALIDITAS SILANG (TRIANGULASI DATA)",
-      caseConceptualization:"FORMULASI KASUS (CASE CONCEPTUALIZATION)",
-      clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
-    };
-    const draft = Object.assign({}, generated.draft, {
-      sections: mergedSections,
-      content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(mergedSections[key]||"")).join("\n\n"),
-      counselorEditedSections: editedKeys,
-      updatedBy: "system-rules"
-    });
+    const draft = mergeDeterministicClinicalDraftWithCounselorEdits(
+      generated,
+      existingDraft,
+      "system-rules"
+    );
     await env.ASESMEN_KV.put(draftKey,JSON.stringify(draft));
     await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_created",[
       sessionKey,"server_recomputed_from_stored_answers",...Object.keys(draft.sections)
