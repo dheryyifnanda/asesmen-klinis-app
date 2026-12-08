@@ -1,8 +1,66 @@
 import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
 import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
+
+async function handleClientJournal30(request, url, env) {
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok:false, message:"ID klien tidak valid." },400);
+  const role = await authorizeClientRequest(request, clientId, env);
+  if (!role) return jsonResponse({ ok:false, message:"Akses jurnal tidak valid atau perangkat belum terverifikasi." },401);
+  const key = "journal30:" + clientId;
+  if (request.method === "GET") {
+    let store = {};
+    try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
+    catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
+    const entries = {};
+    for (const [day, entry] of Object.entries(store.entries || {})) {
+      if (role === "counselor") entries[day] = entry;
+      else {
+        const safe = Object.assign({}, entry);
+        delete safe.private_examiner_observation;
+        entries[day] = safe;
+      }
+    }
+    await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
+    return jsonResponse({ok:true,client_id:clientId,start_date:store.start_date||null,duration_days:30,entries});
+  }
+  if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+  const parsed = await readJson(request, 12000);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const day = Number(body.dayNumber);
+  if (!Number.isInteger(day) || day < 1 || day > 30) return jsonResponse({ok:false,message:"Hari harus berada pada rentang 1–30."},400);
+  let store = {};
+  try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
+  catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
+  if (!store.client_id) store = {schema_version:"1.1.0",client_id:clientId,program_name:"Jurnaling Klien 30 Hari",start_date:new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),duration_days:30,entries:{}};
+  const old = store.entries[String(day)] || {};
+  if (role === "counselor") {
+    const reply = String(body.clientReplyNote ?? old.practitioner_feedback?.client_reply_note ?? "").trim().slice(0,1500);
+    old.practitioner_feedback = {has_feedback:Boolean(reply),responded_at:reply?new Date().toISOString():old.practitioner_feedback?.responded_at||null,client_reply_note:reply};
+    old.private_examiner_observation = {behavioral_note:String(body.behavioralNote ?? old.private_examiner_observation?.behavioral_note ?? "").trim().slice(0,1500),clinical_tag:String(body.clinicalTag ?? old.private_examiner_observation?.clinical_tag ?? "").trim().slice(0,80)};
+    if (!old.day_number) return jsonResponse({ok:false,message:"Entri hari tersebut belum dikirim klien."},404);
+  } else {
+    const obs = body.observationMetrics || {}, ref = body.counselingReflection || {};
+    const scale = v => Number.isInteger(Number(v)) && Number(v)>=1 && Number(v)<=10 ? Number(v) : null;
+    const d=scale(obs.distressOrMoodScale),s=scale(obs.sleepQualityScale),r=scale(obs.emotionRegulationEaseScale);
+    if ([d,s,r].some(v=>v===null)) return jsonResponse({ok:false,message:"Skala harian harus berupa angka 1–10."},422);
+    old.day_number=day;old.date=String(body.date||old.date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}));
+    old.submitted_at=new Date().toISOString();
+    old.observation_metrics={distress_or_mood_scale:d,sleep_quality_scale:s,emotion_regulation_ease_scale:r,main_event_or_trigger:String(obs.mainEventOrTrigger||"").trim().slice(0,600),overwhelm_flag:Boolean(obs.overwhelmFlag)};
+    old.counseling_reflection={reflection_text:String(ref.reflectionText||"").trim().slice(0,3000),helpful_strategy_or_exercise:String(ref.helpfulStrategyOrExercise||"").trim().slice(0,600),exercise_completed:Boolean(String(ref.helpfulStrategyOrExercise||"").trim())};
+    old.practitioner_feedback=old.practitioner_feedback||{has_feedback:false,responded_at:null,client_reply_note:""};
+    old.private_examiner_observation=old.private_examiner_observation||{behavioral_note:"",clinical_tag:""};
+  }
+  store.entries=store.entries||{};store.entries[String(day)]=old;store.updated_at=new Date().toISOString();
+  await env.ASESMEN_KV.put(key,JSON.stringify(store));
+  const result=Object.assign({},old);if(role!=="counselor")delete result.private_examiner_observation;
+  return jsonResponse({ok:true,entry:result,client_id:clientId,day_number:day});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/journal/30days" && ["GET","POST"].includes(request.method)) return handleClientJournal30(request, url, env);
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "GET") return handleListTelecounselingInvitations(request, url, env);
