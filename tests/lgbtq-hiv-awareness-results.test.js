@@ -123,7 +123,7 @@ test("client access is checked before opening and saving sensitive questionnaire
 });
 test("existing questionnaire workspace is moved into Alat Test Psikologi", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
-  assert.match(dashboard, /nodes:\[sessionTools,journalPanel,affirmativeTools\]/);
+  assert.match(dashboard, /nodes:\[sessionTools,affirmativeTools,journalPanel\]/);
   assert.doesNotMatch(dashboard, /id:"affirmative",label:"LGBTQ\+ dan HIV/);
   assert.match(source, /data-open-tab="affirmative"/);
   assert.match(source, /data-open-tab="research"/);
