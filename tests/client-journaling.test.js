@@ -60,7 +60,7 @@ test("clinical client registry shows journaling progress",()=>{
 });
 
 test("client-facing journal uses the existing application logo and requested title",()=>{
- assert.match(js,/assets\\/logo-asesmen-klinis\\.png/);
+ assert.ok(js.includes("assets/logo-asesmen-klinis.png"));
  assert.match(js,/Jurnaling Harianku/);
  assert.doesNotMatch(js,/Pendampingan Psikologis Profesional/);
  assert.match(js,/name-hint/);
