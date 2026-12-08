@@ -34,7 +34,9 @@ async function handleClientJournal30(request, url, env) {
   catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
   if (!store.client_id) store = {schema_version:"1.1.0",client_id:clientId,program_name:"Jurnaling Klien 30 Hari",start_date:new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),duration_days:30,entries:{}};
   const old = store.entries[String(day)] || {};
-  if (role === "counselor") {
+  if (url.pathname.endsWith("/feedback") && role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
+  if (url.pathname.endsWith("/feedback") || role === "counselor" && body.clientReplyNote !== undefined) {
+    if (role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
     const reply = String(body.clientReplyNote ?? old.practitioner_feedback?.client_reply_note ?? "").trim().slice(0,1500);
     old.practitioner_feedback = {has_feedback:Boolean(reply),responded_at:reply?new Date().toISOString():old.practitioner_feedback?.responded_at||null,client_reply_note:reply};
     old.private_examiner_observation = {behavioral_note:String(body.behavioralNote ?? old.private_examiner_observation?.behavioral_note ?? "").trim().slice(0,1500),clinical_tag:String(body.clinicalTag ?? old.private_examiner_observation?.clinical_tag ?? "").trim().slice(0,80)};
@@ -60,7 +62,7 @@ async function handleClientJournal30(request, url, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/journal/30days" && ["GET","POST"].includes(request.method)) return handleClientJournal30(request, url, env);
+    if (["/api/journal/30days","/api/journal/30days/feedback"].includes(url.pathname) && ["GET","POST"].includes(request.method)) return handleClientJournal30(request, url, env);
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "GET") return handleListTelecounselingInvitations(request, url, env);
