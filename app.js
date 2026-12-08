@@ -1724,6 +1724,7 @@ function renderAiClinicalDraft(draft) {
     draft = Object.assign({}, backup.currentDraft, { restoredFromSessionBackup: true });
   }
   aiClinicalDraft = draft || null;
+  refreshClinicalReportStatus();
   var box = el("ai-clinical-result");
   if (!box) return;
   if (!draft || !draft.content) { box.classList.add("hidden"); return; }
@@ -2043,6 +2044,93 @@ function setClinicalDocumentationStatus(message, isError) {
   node.classList.toggle("text-slate-500", !isError);
 }
 
+function activeClinicalReportSession() {
+  return state.meta && ["sesi1","sesi2","sesi3","sesi4"].includes(state.meta.activeSessionKey)
+    ? state.meta.activeSessionKey : "sesi1";
+}
+function renderClinicalReportStatus(data, message) {
+  var badge = el("clinical-report-status-badge");
+  var saveBtn = el("btn-report-save-draft");
+  var finalBtn = el("btn-report-finalize");
+  var reopenBtn = el("btn-report-reopen");
+  var statusNode = el("clinical-report-status-message");
+  if (!data || !data.state) return;
+  var report = data.state;
+  var isFinal = report.status === "final";
+  if (badge) {
+    var labels = { draft: "DRAF", reopened_draft: "DRAF REVISI", final: "LAPORAN FINAL" };
+    badge.textContent = labels[report.status] || "DRAF";
+    badge.dataset.status = report.status || "draft";
+    badge.classList.toggle("bg-emerald-50", isFinal);
+    badge.classList.toggle("text-emerald-800", isFinal);
+    badge.classList.toggle("border-emerald-200", isFinal);
+  }
+  if (saveBtn) saveBtn.disabled = isFinal;
+  if (finalBtn) finalBtn.disabled = isFinal || !data.draftAvailable;
+  if (reopenBtn) reopenBtn.disabled = !isFinal;
+  if (statusNode) {
+    var detail = isFinal
+      ? "Disahkan " + (report.finalizedAt ? new Date(report.finalizedAt).toLocaleString("id-ID") : "") +
+        (report.finalizedBy ? " oleh " + report.finalizedBy : "") + "."
+      : "Draf belum disahkan. Draf AI/skoring tetap memerlukan pemeriksaan manusia.";
+    statusNode.textContent = message || detail;
+  }
+}
+async function refreshClinicalReportStatus() {
+  if (!window.ClinicalReportStatusManager || !state.counselorToken || !state.clientId) return null;
+  try {
+    var data = await window.ClinicalReportStatusManager.load(state.clientId, activeClinicalReportSession(), state.counselorToken);
+    renderClinicalReportStatus(data);
+    return data;
+  } catch (error) {
+    var node = el("clinical-report-status-message");
+    if (node) node.textContent = error.message || "Status laporan tidak dapat dimuat.";
+    return null;
+  }
+}
+async function saveClinicalReportDraftStatus() {
+  try {
+    var data = await window.ClinicalReportStatusManager.saveDraft(state.clientId, activeClinicalReportSession(), state.counselorToken);
+    renderClinicalReportStatus({ state: data.state, draftAvailable: true }, "Status Draf tersimpan di server.");
+  } catch (error) { alert(error.message || "Status draf gagal disimpan."); }
+}
+async function finalizeClinicalReportStatus() {
+  var loaded = await refreshClinicalReportStatus();
+  if (!loaded) return;
+  var flags = Array.isArray(loaded.criticalFlags) ? loaded.criticalFlags : [];
+  var warning = flags.length
+    ? "\n\nFlag kritis yang perlu ditinjau:\n- " + flags.map(function (item) { return item.label || item.code; }).join("\n- ") +
+      "\n\nSaya mengonfirmasi bahwa setiap flag di atas telah ditinjau dan ditindaklanjuti sesuai kebutuhan."
+    : "\n\nTidak ada flag kritis otomatis dari pemeriksaan server. Ini bukan bukti bahwa risiko tidak ada.";
+  if (!window.confirm("Sahkan laporan untuk sesi " + activeClinicalReportSession().toUpperCase() +
+      "? Pastikan seluruh enam bagian telah ditinjau, disesuaikan, dan didukung bukti." + warning +
+      "\n\nLaporan akan dikunci dari penimpaan otomatis.")) return;
+  var examiner = window.prompt("Nama/identitas pemeriksa yang mengesahkan laporan:");
+  if (!examiner || !examiner.trim()) { alert("Identitas pemeriksa wajib diisi."); return; }
+  try {
+    var result = await window.ClinicalReportStatusManager.finalize(
+      state.clientId, activeClinicalReportSession(), state.counselorToken, examiner.trim(), flags.length > 0
+    );
+    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan Final tersimpan dan dikunci di server.");
+  } catch (error) {
+    var details = error.details || {};
+    var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
+    alert((error.message || "Finalisasi gagal.") + extra);
+    await refreshClinicalReportStatus();
+  }
+}
+async function reopenClinicalReportStatus() {
+  var reason = window.prompt("Tuliskan alasan membuka kembali laporan final untuk revisi:");
+  if (!reason || !reason.trim()) return;
+  if (!window.confirm("Buka kembali laporan final? Status akan menjadi Draf Revisi dan perlu disahkan ulang.")) return;
+  try {
+    var result = await window.ClinicalReportStatusManager.reopen(
+      state.clientId, activeClinicalReportSession(), state.counselorToken, reason.trim()
+    );
+    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan dibuka kembali. Revisi harus disahkan ulang.");
+  } catch (error) { alert(error.message || "Laporan tidak dapat dibuka kembali."); }
+}
+
 function collectClinicalDocumentationValues() {
   var values = {};
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
@@ -2095,6 +2183,7 @@ function bindClinicalDocumentationAutosave() {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   bindClinicalDocumentationAutosave();
+  refreshClinicalReportStatus();
   setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) { if (node.type === "checkbox") node.checked = false; else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent", "aiCloudflareConsent", "aiAnthropicConsent"].includes(field) ? "belum" : ""; } });
   state.clinicalDocumentation = {};
@@ -2656,6 +2745,9 @@ function initApp() {
   });
 
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
+  if (el("btn-report-save-draft")) el("btn-report-save-draft").addEventListener("click", saveClinicalReportDraftStatus);
+  if (el("btn-report-finalize")) el("btn-report-finalize").addEventListener("click", finalizeClinicalReportStatus);
+  if (el("btn-report-reopen")) el("btn-report-reopen").addEventListener("click", reopenClinicalReportStatus);
 
   el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
