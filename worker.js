@@ -3486,6 +3486,8 @@ export class ClientAccessLock {
             !body.summary || typeof body.summary !== "object" || Array.isArray(body.summary)) return { ok: false, reason: "invalid" };
         const current = await txn.get("client-summary");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
+        const currentStatus = current && current.summary && current.summary.release_control && current.summary.release_control.release_status;
+        if (body.action === "discussed" && currentStatus !== "ready_for_discussion") return { ok: false, reason: "not_ready", entry: current || null, revision };
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null, revision };
         const entry = { revision: revision + 1, summary: body.summary, updatedAt: new Date().toISOString(), updatedBy: String(body.updatedBy || "konselor").slice(0,120) };
         await txn.put("client-summary", entry);
@@ -3793,10 +3795,11 @@ async function handleSaveClientPsychologicalSummary(request, env) {
   let saved;
   try {
     saved = await callReportEditLock(clientId, "client-summary", env, {
-      type: "client_summary_save", expectedRevision, summary: normalized, updatedBy: String(actor.user || "konselor").slice(0,120)
+      type: "client_summary_save", action, expectedRevision, summary: normalized, updatedBy: String(actor.user || "konselor").slice(0,120)
     });
   } catch (_) { return jsonResponse({ ok: false, message: "Penyimpanan ringkasan gagal diakses." }, 503); }
   if (!saved || !saved.ok) {
+    if (saved && saved.reason === "not_ready") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_NOT_READY", message: "Ringkasan harus berstatus Siap Dibahas sebelum dicatat telah dibahas bersama klien." }, 409);
     if (saved && saved.reason === "conflict") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_CONFLICT", message: "Ringkasan telah diubah di perangkat lain. Muat ulang sebelum menyimpan.", revision: saved.revision || 0 }, 409);
     return jsonResponse({ ok: false, message: "Penyimpanan ringkasan menolak perubahan." }, 409);
   }
