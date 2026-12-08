@@ -8,6 +8,7 @@
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
+  var clientFallbackChain = Promise.resolve();
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -18,6 +19,13 @@
     node.style.color = tone === "ok" ? "#166534" : tone === "warn" ? "#92400E" : "#1E3A8A";
     node.setAttribute("role", "status");
     node.setAttribute("aria-live", "polite");
+  }
+  function notifyClientDraftStatus(level, message, target) {
+    try {
+      global.dispatchEvent(new global.CustomEvent("clinical:client-draft-status", {
+        detail: { level: level, message: message, sessionKey: target && target.sessionKey || "" }
+      }));
+    } catch (_) {}
   }
   function bytesToB64(bytes) {
     var binary = ""; new Uint8Array(bytes).forEach(function (b) { binary += String.fromCharCode(b); });
@@ -143,6 +151,7 @@
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok || !data.ok) throw new Error(data.message || "Draf jawaban belum diterima server.");
+        notifyClientDraftStatus("success", "Draf jawaban tersimpan di server.", target);
         return true;
       });
     });
@@ -160,7 +169,9 @@
         if (ok) clearQueueIfCurrent(target.clientId, "client", queuedRevision);
         return ok;
       });
-    }).catch(function () {}).finally(function () {
+    }).catch(function () {
+      notifyClientDraftStatus("warning", "Sinkronisasi draf belum berhasil. Periksa koneksi dan jangan tutup halaman sebelum penyimpanan server dikonfirmasi.", target);
+    }).finally(function () {
       clientInFlight = false;
       if (clientFlushRequested) { clientFlushRequested = false; flushClientQueue(); }
     });
@@ -177,10 +188,21 @@
     revisionPromise.then(function () {
       clearTimeout(clientTimer);
       clientContext = target;
+      notifyClientDraftStatus("warning", "Draf tersimpan terenkripsi di perangkat; menunggu sinkronisasi server.", target);
       clientTimer = setTimeout(function () { flushClientQueue(target); }, 600);
     }).catch(function () {
-      // If secure local storage is unavailable, retain the existing online save path.
-      if (global.navigator.onLine) syncClientSubmission(target).catch(function () {});
+      // Never fall back to plaintext local storage for clinical questionnaire data.
+      if (global.navigator.onLine) {
+        notifyClientDraftStatus("warning", "Penyimpanan lokal terenkripsi tidak tersedia. Mencoba menyimpan draf langsung ke server…", target);
+        clientFallbackChain = clientFallbackChain.catch(function () { return undefined; })
+          .then(function () { return syncClientSubmission(target); })
+          .catch(function (error) {
+            notifyClientDraftStatus("error", "Draf belum terkonfirmasi tersimpan di server: " +
+              String(error && error.message || "koneksi gagal") + ". Periksa koneksi sebelum meninggalkan halaman.", target);
+          });
+      } else {
+        notifyClientDraftStatus("error", "Penyimpanan offline terenkripsi tidak tersedia di browser ini. Draf belum tersimpan; pulihkan koneksi dan tunggu konfirmasi server sebelum meninggalkan halaman.", target);
+      }
     });
   }
   function activateClient(context) {
