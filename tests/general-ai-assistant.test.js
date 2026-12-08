@@ -13,7 +13,7 @@ test("general assistant endpoints are separate from the clinical AI endpoint", (
   assert.match(worker, /\/api\/assistant\/chat/);
   assert.match(worker, /handleGeneralAssistantChat/);
   assert.match(worker, /handleAiClinicalAssistant/);
-  assert.match(worker, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
 });
 
 test("general assistant requires counselor authentication and explicit privacy acknowledgement", () => {
