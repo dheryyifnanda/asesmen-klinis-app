@@ -2963,6 +2963,81 @@ async function openClientSummaryWorkspace() {
   } catch (error) { if (requestId === clientSummaryState.requestId) clientSummarySetFeedback(error.message || "Gagal memuat ringkasan.", true); }
   finally { if (requestId === clientSummaryState.requestId) clientSummaryState.loading = false; }
 }
+window.importJournal30Summary = async function (journalStore) {
+  const clientId = String(state.clientId || "").trim();
+  if (!clientId || !state.clinicianUnlocked || !state.counselorToken) {
+    throw new Error("Login pemeriksa dan klien aktif diperlukan untuk mengisi ringkasan.");
+  }
+  if (!journalStore || String(journalStore.client_id || "") !== clientId) {
+    throw new Error("Data jurnaling tidak cocok dengan klien yang sedang dipilih.");
+  }
+  await openClientSummaryWorkspace();
+  if (!clientSummaryState.summary || clientSummaryState.clientId !== clientId ||
+      clientSummaryState.loading || clientId !== state.clientId) {
+    throw new Error("Ringkasan klien belum berhasil dimuat. Coba buka Lembar Ringkasan terlebih dahulu.");
+  }
+
+  const summary = JSON.parse(JSON.stringify(clientSummaryState.summary));
+  const entries = Object.values(journalStore.entries || {})
+    .filter(function (entry) { return entry && entry.observation_metrics; })
+    .sort(function (left, right) { return Number(left.day_number) - Number(right.day_number); });
+  if (!entries.length) throw new Error("Belum ada entri jurnaling untuk direkap.");
+
+  const average = function (items, key) {
+    const values = items.map(function (entry) { return Number(entry.observation_metrics[key]); })
+      .filter(function (value) { return Number.isFinite(value) && value >= 1 && value <= 10; });
+    return values.length ? values.reduce(function (sum, value) { return sum + value; }, 0) / values.length : null;
+  };
+  const fmt = function (value) { return value == null ? "belum tersedia" : value.toFixed(1) + "/10"; };
+  const firstPhase = entries.filter(function (entry) { return Number(entry.day_number) >= 1 && Number(entry.day_number) <= 10; });
+  const lastPhase = entries.filter(function (entry) { return Number(entry.day_number) >= 21 && Number(entry.day_number) <= 30; });
+  const avgDistress = average(entries, "distress_or_mood_scale");
+  const avgSleep = average(entries, "sleep_quality_scale");
+  const avgRegulation = average(entries, "emotion_regulation_ease_scale");
+  const overwhelmDays = entries.filter(function (entry) { return Boolean(entry.observation_metrics.overwhelm_flag); })
+    .map(function (entry) { return Number(entry.day_number); });
+  const comparison = [];
+  if (firstPhase.length && lastPhase.length) {
+    [["Tekanan/emosi","distress_or_mood_scale"],["Kualitas tidur","sleep_quality_scale"],["Kemudahan regulasi emosi","emotion_regulation_ease_scale"]]
+      .forEach(function (item) {
+        const early = average(firstPhase, item[1]), late = average(lastPhase, item[1]);
+        if (early != null && late != null) {
+          const delta = late - early;
+          comparison.push(item[0] + ": fase awal " + fmt(early) + ", fase akhir " + fmt(late) +
+            " (selisih " + (delta > 0 ? "+" : "") + delta.toFixed(1) + ").");
+        }
+      });
+  }
+  const descriptive = "Rekap deskriptif Jurnaling 30 Hari (" + entries.length + "/30 entri): rata-rata tekanan/emosi " +
+    fmt(avgDistress) + "; kualitas tidur " + fmt(avgSleep) + "; kemudahan regulasi emosi " + fmt(avgReg) +
+    "; tanda kewalahan tercatat " + overwhelmDays.length + " hari" +
+    (overwhelmDays.length ? " (hari " + overwhelmDays.join(", ") + ")" : "") + "." +
+    (comparison.length ? " Perbandingan fase awal dan akhir: " + comparison.join(" ") :
+      " Perbandingan fase awal dan akhir belum tersedia/ belum memadai.");
+  const form = summary.clinical_formulation_client_view || (summary.clinical_formulation_client_view = {});
+  const highlights = Array.isArray(form.assessment_highlights) ? form.assessment_highlights : [];
+  form.assessment_highlights = highlights.filter(function (item) { return item && item.instrument_code !== "JURNAL-30"; });
+  form.assessment_highlights.push({
+    instrument_code: "JURNAL-30",
+    client_friendly_title: "Rekap deskriptif jurnaling 30 hari",
+    functional_meaning: descriptive
+  });
+  const progress = summary.progress_tracking || (summary.progress_tracking = {});
+  progress.session_engagement_note = [String(progress.session_engagement_note || "").trim(),
+    "Partisipasi jurnaling: " + entries.length + " dari 30 hari; data bersifat laporan diri dan deskriptif."]
+    .filter(Boolean).join("\n");
+  summary.release_control = Object.assign({}, summary.release_control || {}, {
+    release_status: "draft", reviewed_by_practitioner: false, released_at: null
+  });
+  clientSummaryState.summary = summary;
+  clientSummaryState.dirty = true;
+  clientSummaryLoadIntoForm(summary);
+  clientSummarySetFeedback("Rekap jurnaling dimasukkan sebagai draf. Tinjau, edit, lalu simpan secara manual; belum diterbitkan kepada klien.", false);
+  const workspace = clientSummaryElement("client-summary-workspace");
+  if (workspace) workspace.classList.remove("hidden");
+  return { entries: entries.length, overwhelmDays: overwhelmDays.length };
+};
+
 async function saveClientSummary(action) {
   if (clientSummaryState.saving) return;
   var clientId = clientSummaryState.clientId, token = String(state.counselorToken || "");
