@@ -60,6 +60,7 @@
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
   const compareButton = byId("gaa-compare-send");
+  compareButton.title = "Mengirim pertanyaan ke semua provider yang aktif; setiap provider dapat menimbulkan biaya penggunaan.";
 
   function setStatus(message, isError) {
     statusNode.textContent = message || "";
