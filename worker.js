@@ -1939,44 +1939,6 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   followUp.push("Draf ini tidak memberikan diagnosis, keputusan terapi, atau keputusan rujukan otomatis.");
   sections.clinicalIssuesAndFollowUp = followUp.join("\\n");
 
-  // Structured summaries are derived only from server-validated stored submissions.
-  const sessionLabels = {
-    sesi1: "Sesi 1 — Regulasi Emosi dan Trauma",
-    sesi2: "Sesi 2 — Riwayat Perkembangan dan Relasi",
-    sesi3: "Sesi 3 — Kondisi Psikologis dan Fungsi Sehari-hari",
-    sesi4: "Sesi 4 — Check-in Kondisi Terkini (Eksploratif)"
-  };
-  const instrument_scores_by_session = {};
-  const ringkasan_sesi = {
-    sesi_1_emosi_trauma: "Belum tersedia dari sesi yang selesai dan tervalidasi.",
-    sesi_2_perkembangan_relasi: "Belum tersedia dari sesi yang selesai dan tervalidasi.",
-    sesi_3_kondisi_fungsi: "Belum tersedia dari sesi yang selesai dan tervalidasi.",
-    sesi_4_checkin_eksploratif: "Belum tersedia. Sesi 4 adalah check-in eksploratif, bukan instrumen diagnostik atau pengukur kepribadian."
-  };
-  const summaryKeys = { sesi1: "sesi_1_emosi_trauma", sesi2: "sesi_2_perkembangan_relasi", sesi3: "sesi_3_kondisi_fungsi", sesi4: "sesi_4_checkin_eksploratif" };
-  for (const sessionKey of allowedSessions) {
-    const sessionScores = scoresBySession[sessionKey] || {};
-    instrument_scores_by_session[sessionKey] = sessionScores;
-    const lines = Object.entries(sessionScores).map(([instrumentId, score]) => instrumentId + ": " + score.display + " — " + score.level);
-    if (sessionKey === "sesi4") {
-      ringkasan_sesi[summaryKeys[sessionKey]] = lines.length
-        ? "CHECK-IN EKSPLORATIF SAJA. " + lines.join("; ") + ". Data ini tidak digunakan untuk diagnosis, klasifikasi gangguan, atau pengukuran kepribadian."
-        : completed.includes(sessionKey) ? "Check-in tersimpan, tetapi tidak ada ringkasan skor yang tersedia. Tetap eksploratif dan non-diagnostik." : ringkasan_sesi[summaryKeys[sessionKey]];
-    } else if (lines.length) {
-      ringkasan_sesi[summaryKeys[sessionKey]] = lines.join("; ");
-    }
-  }
-  const flagsBySession = { sesi1: [], sesi2: [], sesi3: [], sesi4: [] };
-  const critical_flags = [];
-  if (phqItem9Positive) {
-    const flag = { code: "PHQ9_ITEM9_POSITIVE", sesi: "sesi3", instrument: "PHQ-9", item: 9, response: phq[8], level: "human_review_required", message: "PHQ-9 butir 9 dijawab positif. Lakukan penilaian keselamatan langsung; respons ini tidak menentukan tingkat risiko." };
-    flagsBySession.sesi3.push(flag);
-    critical_flags.push(flag);
-  }
-  if (directSafetyConcern) {
-    critical_flags.push({ code: "COUNSELOR_SAFETY_CONCERN_RECORDED", sesi: "clinical_review", level: "human_review_required", message: "Catatan pemeriksa memuat kekhawatiran keselamatan. Lakukan penilaian langsung sesuai protokol." });
-  }
-
   const titles = {
     scoringResult: "HASIL SKORING",
     normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
@@ -2001,10 +1963,6 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
       reviewRequired: true,
       generatedFrom: "server-stored-completed-session-submissions",
       sourceSessions: Object.keys(scoresBySession),
-      instrument_scores_by_session,
-      ringkasan_sesi,
-      flagsBySession,
-      critical_flags,
       createdAt: now,
       updatedAt: now
     }

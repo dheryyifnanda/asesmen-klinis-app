@@ -1763,32 +1763,6 @@ function renderAiClinicalDraft(draft) {
       card.appendChild(body);
       sectionHost.appendChild(card);
     });
-    if (draft.ringkasan_sesi && typeof draft.ringkasan_sesi === "object") {
-      var summaryCard = document.createElement("section");
-      summaryCard.className = "rounded-2xl border border-blue-200 bg-blue-50/60 p-4 space-y-3";
-      var summaryTitle = document.createElement("h4");
-      summaryTitle.className = "text-sm font-bold text-slate-900";
-      summaryTitle.textContent = "Ringkasan hasil per sesi";
-      summaryCard.appendChild(summaryTitle);
-      [["Sesi 1 — Regulasi Emosi dan Trauma","sesi_1_emosi_trauma"],["Sesi 2 — Perkembangan dan Relasi","sesi_2_perkembangan_relasi"],["Sesi 3 — Kondisi Psikologis dan Fungsi","sesi_3_kondisi_fungsi"],["Sesi 4 — Check-in Eksploratif (Non-diagnostik)","sesi_4_checkin_eksploratif"]].forEach(function(entry) {
-        var row = document.createElement("div"); row.className = "border-t border-blue-100 pt-2";
-        var label = document.createElement("p"); label.className = "text-xs font-semibold text-slate-800"; label.textContent = entry[0];
-        var value = document.createElement("p"); value.className = "whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-700";
-        value.textContent = String(draft.ringkasan_sesi[entry[1]] || "Belum tersedia dari sesi yang selesai dan tervalidasi.");
-        row.appendChild(label); row.appendChild(value); summaryCard.appendChild(row);
-      });
-      sectionHost.appendChild(summaryCard);
-    }
-    if (Array.isArray(draft.critical_flags) && draft.critical_flags.length) {
-      var flagsCard = document.createElement("section"); flagsCard.className = "rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2";
-      var flagsTitle = document.createElement("h4"); flagsTitle.className = "text-sm font-bold text-amber-900"; flagsTitle.textContent = "Perhatian untuk pemeriksa";
-      flagsCard.appendChild(flagsTitle);
-      draft.critical_flags.forEach(function(flag) {
-        var line = document.createElement("p"); line.className = "whitespace-pre-wrap break-words text-xs leading-relaxed text-amber-900";
-        line.textContent = String(flag && flag.message || "Perlu tinjauan manusia."); flagsCard.appendChild(line);
-      });
-      sectionHost.appendChild(flagsCard);
-    }
   }
   el("ai-provider-label").textContent = (draft.model === "none" ? "Metode: " : "Model: ") + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
   el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";
