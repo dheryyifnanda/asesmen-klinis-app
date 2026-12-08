@@ -91,3 +91,13 @@ test("report save and finalize routes both apply deterministic-source merge", ()
   assert.match(handler, /const synchronizedSections = mergeClinicalReportSectionsWithDeterministicSource/);
   assert.match(handler, /const sections = mergeClinicalReportSectionsWithDeterministicSource\(baseSections/);
 });
+
+
+test("report snapshot prefers the durable edited sections once the DO marks it final", () => {
+  const start = source.indexOf("async function handleGetReportSnapshot(");
+  const end = source.indexOf("\nasync function ", start + 20);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const handler = source.slice(start, end);
+  assert.match(handler, /state && state\.status === "final" && edited && edited\.sections/);
+});
