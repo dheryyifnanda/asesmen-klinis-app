@@ -1920,6 +1920,9 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       editor.setAttribute("aria-label", "Edit " + title);
       editor.maxLength = 12000;
       editor.value = draft.sections && typeof draft.sections[sectionKeys[index]] === "string" ? draft.sections[sectionKeys[index]].replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\/n/g, "\n") : contents[index] || "";
+      if (index === 1 && !String(editor.value || "").trim()) {
+        editor.value = "Arah intervensi belum dapat ditetapkan dari skor saja. Tinjau keluhan utama, fungsi sehari-hari, konteks, preferensi dan tujuan klien, faktor protektif, kebutuhan keselamatan, serta kompetensi pemeriksa. Susun opsi secara kolaboratif dan dokumentasikan alasan klinis; bagian ini bukan diagnosis atau keputusan terapi otomatis.";
+      }
       card.appendChild(heading);
       card.appendChild(editor);
       sectionHost.appendChild(card);
@@ -2355,9 +2358,9 @@ async function saveClinicalReportContent(showAlert, expectedContext) {
   document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) {
     if (editor.dataset.sectionKey) sections[editor.dataset.sectionKey] = editor.value;
   });
-  var required = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+  var required = ["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
   if (required.some(function(key) { return typeof sections[key] !== "string"; })) {
-    if (showAlert !== false) alert("Enam bagian laporan belum tersedia. Muat draf lengkap terlebih dahulu.");
+    if (showAlert !== false) alert("Tujuh bagian laporan belum tersedia. Muat draf lengkap terlebih dahulu.");
     return false;
   }
   var button = el("btn-report-save-content");
@@ -2385,6 +2388,45 @@ async function saveClinicalReportContent(showAlert, expectedContext) {
     if (isClinicalReportContextCurrent(requestContext) && button) {
       button.disabled = Boolean(el("clinical-report-status-badge") && el("clinical-report-status-badge").dataset.status === "final");
     }
+  }
+}
+function continueClinicalRecordFromAssessment() {
+  var workspace = el("clinical-workspace");
+  if (!workspace) {
+    alert("Ruang Kerja Klinis belum tersedia. Buka kembali dashboard konselor lalu coba lagi.");
+    return;
+  }
+  workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+  var nextAction = workspace.querySelector("#cw-detail .cw-action-row .cw-primary");
+  if (nextAction) {
+    nextAction.click();
+    return;
+  }
+  var status = el("cw-status");
+  if (status) status.textContent = "Pilih klien pada Ruang Kerja Klinis untuk melanjutkan rekam SOAP.";
+}
+async function deleteClientFromAssessment() {
+  var clientId = String(state.clientId || "").trim();
+  var token = String(state.counselorToken || "").trim();
+  if (!clientId || !token) {
+    alert("Pilih klien dan pastikan login konselor aktif sebelum menghapus.");
+    return;
+  }
+  if (!window.confirm("HAPUS PERMANEN klien " + clientId + "? Seluruh jawaban asesmen, hasil skoring, SOAP, dokumentasi, foto, dan laporan akan dihapus. Tindakan ini tidak dapat dibatalkan.")) return;
+  var button = el("btn-assessment-delete-client");
+  if (button) { button.disabled = true; button.textContent = "Menghapus…"; }
+  try {
+    var response = await fetch("/api/client?clientId=" + encodeURIComponent(clientId), {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" }
+    });
+    var data = await response.json().catch(function() { return null; });
+    if (!response.ok || !data || data.ok !== true) throw new Error(data && data.message || "Data klien gagal dihapus.");
+    alert("Seluruh data klien berhasil dihapus.");
+    window.location.reload();
+  } catch (error) {
+    if (button) { button.disabled = false; button.textContent = "Hapus Klien"; }
+    alert(error.message || "Penghapusan klien gagal. Data tidak boleh dianggap terhapus.");
   }
 }
 async function saveClinicalReportDraftStatus() {
@@ -3213,6 +3255,8 @@ function initApp() {
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
   if (el("btn-report-save-draft")) el("btn-report-save-draft").addEventListener("click", saveClinicalReportDraftStatus);
   if (el("btn-report-save-content")) el("btn-report-save-content").addEventListener("click", function() { saveClinicalReportContent(true); });
+  if (el("btn-assessment-continue-record")) el("btn-assessment-continue-record").addEventListener("click", continueClinicalRecordFromAssessment);
+  if (el("btn-assessment-delete-client")) el("btn-assessment-delete-client").addEventListener("click", deleteClientFromAssessment);
   if (el("btn-report-finalize")) el("btn-report-finalize").addEventListener("click", finalizeClinicalReportStatus);
   if (el("btn-report-reopen")) el("btn-report-reopen").addEventListener("click", reopenClinicalReportStatus);
   if (el("chk-ack-critical-flags")) el("chk-ack-critical-flags").addEventListener("change", function () {
