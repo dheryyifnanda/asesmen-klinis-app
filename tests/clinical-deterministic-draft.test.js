@@ -60,7 +60,7 @@ test("server draft has six sections and derives safety flag from stored PHQ-9 it
   );
   assert.equal(generated.ok, true);
   assert.equal(Object.keys(generated.draft.sections).length, 6);
-  assert.equal(generated.draft.provider, "Deterministic Rules (Tanpa AI)");
+  assert.equal(generated.draft.provider, "Aturan Deterministik");
   assert.equal(generated.draft.model, "none");
   assert.equal(generated.draft.reviewRequired, true);
   assert.match(generated.draft.sections.scoringResult, /PHQ-9/);
