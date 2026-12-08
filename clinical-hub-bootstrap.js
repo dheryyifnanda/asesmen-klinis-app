@@ -182,7 +182,7 @@
       clientInFlight = false;
       if (clientFlushRequested) {
         clientFlushRequested = false;
-        return flushClientQueue(clientContext).then(function (nextOk) { return ok && nextOk; });
+        return flushClientQueue(clientContext).then(function (nextOk) { return nextOk; });
       }
       return ok;
     });
