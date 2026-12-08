@@ -81,6 +81,7 @@
       try{
         status("Menghapus data klien…");
         await request("/api/client?clientId="+encodeURIComponent(clientId),{method:"DELETE"});
+        window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:clientId}}));
         if(selected&&selected.clientId===clientId){selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
         await loadList();
         status("Klien "+clientId+" berhasil dihapus.");
