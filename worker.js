@@ -36,6 +36,17 @@ async function handleClientJournal30(request, url, env) {
     store.overwhelm_signals = Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : [];
     if (request.method === "POST") {
       if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
+      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
+      if (submittedName.length < 3 || submittedName.length > 160) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
+      const identityKey = "client:" + clientId;
+      let identityRecord = {};
+      try { identityRecord = JSON.parse(await env.ASESMEN_KV.get(identityKey) || "null") || defaultClientRecord(clientId); }
+      catch (_) { return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500); }
+      if (identityRecord.lockedByName && identityRecord.clientName && normalizeClientIdentityName(identityRecord.clientName) !== normalizeClientIdentityName(submittedName)) return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."},403);
+      identityRecord.clientName = submittedName; identityRecord.lockedByName = true; identityRecord.identityRegisteredAt = identityRecord.identityRegisteredAt || new Date().toISOString(); identityRecord.identitySource = identityRecord.identitySource || "client_journal_safe_mode"; identityRecord.updatedAt = new Date().toISOString();
+      await registerClientIdentity(env,clientId,submittedName,"client_journal_safe_mode");
+      await env.ASESMEN_KV.put(identityKey,JSON.stringify(identityRecord));
+      store.client_name = submittedName;
       const action = String(body.selectedQuickAction || "").trim();
       if (!["jeda_90_detik","minta_dukungan","keluar_simpan_aman"].includes(action)) return jsonResponse({ok:false,message:"Pilihan langkah aman tidak valid."},422);
       const now = new Date().toISOString();
@@ -925,7 +936,8 @@ async function handleListSubmittedClients(request, env) {
         const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
         let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + (record.clientId || item.name.slice(7))) || "{}"); } catch (_) {}
         const journalEntries = Object.keys(journalStore.entries || {}).length;
-        if (!sessions.length && !journalEntries && !record.clientName) continue;
+        const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
+        if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName) continue;
         clients.push({
           clientId: record.clientId || item.name.slice(7),
           clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
@@ -940,6 +952,7 @@ async function handleListSubmittedClients(request, env) {
           pendingSessionCount: sessions.filter(key => !completedSessions.includes(key)).length,
           journalEntries,
           hasJournal: journalEntries > 0,
+          overwhelmSignalCount, hasOverwhelmSignal: overwhelmSignalCount > 0,
           hasAwarenessHub: Boolean(record.lgbtqHivAwareness && (
             (record.lgbtqHivAwareness.affirmative && record.lgbtqHivAwareness.affirmative.consent === true) ||
             (record.lgbtqHivAwareness.research && record.lgbtqHivAwareness.research.consent === "ya")
