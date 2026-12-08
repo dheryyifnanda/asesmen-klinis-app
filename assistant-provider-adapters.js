@@ -23,7 +23,7 @@ export function assistantProviderStatus(env = {}) {
     gemini: {
       enabled: enabled(env.AI_ASSISTANT_GEMINI_ENABLED),
       credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()),
-      model: String(env.AI_ASSISTANT_GEMINI_MODEL || "gemini-2.5-flash"),
+      model: String(env.AI_ASSISTANT_GEMINI_MODEL || "gemini-3.5-flash-lite"),
       integrationImplemented: true
     },
     cloudflare: {
