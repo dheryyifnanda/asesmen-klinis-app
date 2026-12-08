@@ -2971,7 +2971,13 @@ window.importJournal30Summary = async function (journalStore) {
   if (!journalStore || String(journalStore.client_id || "") !== clientId) {
     throw new Error("Data jurnaling tidak cocok dengan klien yang sedang dipilih.");
   }
-  await openClientSummaryWorkspace();
+  const summaryWorkspace = clientSummaryElement("client-summary-workspace");
+  const summaryAlreadyOpen = clientSummaryState.clientId === clientId && clientSummaryState.summary &&
+    summaryWorkspace && !summaryWorkspace.classList.contains("hidden");
+  if (!summaryAlreadyOpen) {
+    if (clientSummaryState.clientId !== clientId) { clientSummaryState.summary = null; clientSummaryState.revision = 0; }
+    await openClientSummaryWorkspace();
+  }
   if (!clientSummaryState.summary || clientSummaryState.clientId !== clientId ||
       clientSummaryState.loading || clientId !== state.clientId) {
     throw new Error("Ringkasan klien belum berhasil dimuat. Coba buka Lembar Ringkasan terlebih dahulu.");
