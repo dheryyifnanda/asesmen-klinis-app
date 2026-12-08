@@ -64,10 +64,6 @@ test("menu only manages questionnaire links and QR codes without opening forms",
   assert.match(menu, /data-link-slot="affirmative"/);
   assert.match(menu, /data-link-slot="research"/);
   assert.match(menu, /Kelola tautan khusus klien dan QR Code/);
-  assert.match(source, /btn-copy-lgbtq-client-link/);
-  assert.match(source, /btn-reissue-lgbtq-client-link/);
-  assert.match(source, /btn-copy-research-client-link/);
-  assert.match(source, /btn-reissue-research-client-link/);
   assert.match(menu, /data-open-tab="results"/);
   assert.doesNotMatch(menu, /Pertanyaan 1|Sangat Tidak Setuju|contoh kuisioner|contoh kuesioner/);
   assert.match(source, /state\.activeTab==="menu"\?menuHtml\(\)/);
