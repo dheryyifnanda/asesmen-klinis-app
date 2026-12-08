@@ -12,3 +12,26 @@ docs/
 .assetsignore
 package.json
 package-lock.json
+# Server-side code, tests, build tools, and private project files must never be public static assets.
+android/
+tests/
+anthropic-adapter.js
+run-validation.mjs
+validation-output/
+.gitignore
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+local.properties
+*.iml
+*.gradle
+*.gradle.kts
+*.mjs
+assistant-provider-adapters.js

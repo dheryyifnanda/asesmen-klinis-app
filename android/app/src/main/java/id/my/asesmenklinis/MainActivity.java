@@ -1,11 +1,15 @@
 package id.my.asesmenklinis;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.PermissionRequest;
 import android.webkit.SafeBrowsingResponse;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
@@ -28,9 +32,14 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "asesmenklinis.my.id";
     private static final String WWW_HOST = "www.asesmenklinis.my.id";
     private static final int FILE_CHOOSER_REQUEST = 4107;
+    private static final int MEDIA_PERMISSION_REQUEST = 4108;
 
     private WebView webView;
     private ValueCallback<Uri[]> uploadCallback;
+    private PermissionRequest pendingWebPermissionRequest;
+    private String[] pendingAndroidPermissions = new String[0];
+    private String[] pendingWebResources = new String[0];
+    private String pendingMediaOrigin = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +75,116 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    /** Only the first-party HTTPS application origin may access WebView media devices. */
+    private boolean isTrustedMediaOrigin(Uri origin) {
+        if (origin == null || !"https".equalsIgnoreCase(origin.getScheme())) return false;
+        String host = origin.getHost() == null ? "" : origin.getHost().toLowerCase();
+        int port = origin.getPort();
+        return (APP_HOST.equals(host) || WWW_HOST.equals(host)) && (port == -1 || port == 443);
+    }
+
+    private boolean isTrustedCurrentPage() {
+        if (webView == null || webView.getUrl() == null) return false;
+        return isTrustedMediaOrigin(Uri.parse(webView.getUrl()));
+    }
+
+    private boolean hasAndroidPermission(String permission) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void clearPendingMediaRequest(boolean deny) {
+        PermissionRequest request = pendingWebPermissionRequest;
+        pendingWebPermissionRequest = null;
+        pendingAndroidPermissions = new String[0];
+        pendingWebResources = new String[0];
+        pendingMediaOrigin = "";
+        if (deny && request != null) {
+            try { request.deny(); } catch (Exception ignored) {}
+        }
+    }
+
+    private void finishPendingMediaRequest() {
+        PermissionRequest request = pendingWebPermissionRequest;
+        if (request == null) return;
+
+        Uri requestedOrigin = Uri.parse(pendingMediaOrigin);
+        boolean sameTrustedOrigin = isTrustedMediaOrigin(requestedOrigin) &&
+            isTrustedCurrentPage() &&
+            Uri.parse(webView.getUrl()).getHost().equalsIgnoreCase(requestedOrigin.getHost());
+
+        boolean granted = sameTrustedOrigin;
+        for (String permission : pendingAndroidPermissions) {
+            if (!hasAndroidPermission(permission)) {
+                granted = false;
+                break;
+            }
+        }
+
+        String[] resources = pendingWebResources.clone();
+        clearPendingMediaRequest(false);
+        if (granted && resources.length > 0) {
+            // Grant only the exact camera/microphone capabilities requested by the trusted page.
+            try { request.grant(resources); } catch (Exception ignored) {
+                try { request.deny(); } catch (Exception ignoredAgain) {}
+            }
+        } else {
+            try { request.deny(); } catch (Exception ignored) {}
+            Toast.makeText(this, "Izin kamera/mikrofon tidak diberikan. Ubah izin aplikasi untuk menggunakan telekonseling.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void handleWebMediaPermissionRequest(PermissionRequest request) {
+        if (request == null) return;
+        if (!isTrustedMediaOrigin(request.getOrigin())) {
+            request.deny();
+            return;
+        }
+
+        String[] resources = request.getResources();
+        if (resources == null || resources.length == 0) {
+            request.deny();
+            return;
+        }
+
+        List<String> androidPermissions = new ArrayList<>();
+        List<String> allowedResources = new ArrayList<>();
+        for (String resource : resources) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                allowedResources.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                if (!androidPermissions.contains(Manifest.permission.CAMERA)) {
+                    androidPermissions.add(Manifest.permission.CAMERA);
+                }
+            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                allowedResources.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                if (!androidPermissions.contains(Manifest.permission.RECORD_AUDIO)) {
+                    androidPermissions.add(Manifest.permission.RECORD_AUDIO);
+                }
+            } else {
+                // Fail closed for display capture, MIDI, protected media, or future resource types.
+                request.deny();
+                return;
+            }
+        }
+
+        if (pendingWebPermissionRequest != null) clearPendingMediaRequest(true);
+        pendingWebPermissionRequest = request;
+        pendingAndroidPermissions = androidPermissions.toArray(new String[0]);
+        pendingWebResources = allowedResources.toArray(new String[0]);
+        pendingMediaOrigin = request.getOrigin().toString();
+
+        List<String> missingPermissions = new ArrayList<>();
+        for (String permission : pendingAndroidPermissions) {
+            if (!hasAndroidPermission(permission)) missingPermissions.add(permission);
+        }
+        if (missingPermissions.isEmpty()) {
+            finishPendingMediaRequest();
+            return;
+        }
+
+        requestPermissions(missingPermissions.toArray(new String[0]), MEDIA_PERMISSION_REQUEST);
     }
 
     private void configureWebView() {
@@ -130,6 +249,20 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                // Android WebView denies media capture by default. Ask Android first,
+                // then grant only CAMERA/AUDIO_CAPTURE to the first-party HTTPS app origin.
+                runOnUiThread(() -> handleWebMediaPermissionRequest(request));
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (request != null && request == pendingWebPermissionRequest) {
+                    clearPendingMediaRequest(false);
+                }
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (uploadCallback != null) uploadCallback.onReceiveValue(null);
                 uploadCallback = callback;
@@ -153,6 +286,17 @@ public class MainActivity extends Activity {
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
             Toast.makeText(this, "Unduhan dinonaktifkan untuk menjaga kerahasiaan data klinis.", Toast.LENGTH_LONG).show()
         );
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == MEDIA_PERMISSION_REQUEST) {
+            // PermissionRequest may be cancelled or the page may navigate while the
+            // Android system dialog is open; finishPendingMediaRequest rechecks origin
+            // and every currently granted OS permission before granting WebView access.
+            finishPendingMediaRequest();
+        }
     }
 
     @Override
@@ -204,6 +348,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        clearPendingMediaRequest(true);
         if (uploadCallback != null) {
             uploadCallback.onReceiveValue(null);
             uploadCallback = null;
