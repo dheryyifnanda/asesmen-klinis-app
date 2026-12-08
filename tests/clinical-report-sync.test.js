@@ -41,3 +41,13 @@ test("report content string is rebuilt from the synchronized section values", ()
   assert.match(content, /6\. RUMUSAN MASALAH KLINIS/);
   assert.doesNotMatch(content, /Skor lama/);
 });
+
+
+test("background regeneration refreshes stale scoring and preserves counselor narrative edits", async () => {
+  const background = source.slice(
+    source.indexOf("async function generateAutomaticDeterministicClinicalDraft("),
+    source.indexOf("\nasync function handleSaveClientProgress")
+  );
+  const merge = extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits");
+  const sandbox = {};
+  vm.runInNewContext(String.raw
