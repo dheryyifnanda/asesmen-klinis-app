@@ -110,18 +110,33 @@ async function handleGetNotifications(request, env) {
   let notifications = [];
   try { notifications = raw ? JSON.parse(raw) : []; } catch (_) {}
   if (!Array.isArray(notifications)) notifications = [];
-  return jsonResponse({ ok: true, notifications: notifications.slice(0, 30) });
+
+  // Notifications are stored in one bounded global history. Do not expose any
+  // notification whose client record has been deleted, even if an in-flight
+  // background completion task raced with the delete/cleanup operation.
+  const visibleNotifications = [];
+  for (const item of notifications) {
+    if (!item || !validClientId(String(item.clientId || ""))) continue;
+    if (await env.ASESMEN_KV.get("client:" + item.clientId)) {
+      visibleNotifications.push(item);
+      if (visibleNotifications.length >= 30) break;
+    }
+  }
+  return jsonResponse({ ok: true, notifications: visibleNotifications });
 }
 
 async function notifyCounselorOfCompletion(env, details) {
+  if (!details || !validClientId(String(details.clientId || "")) ||
+      !await env.ASESMEN_KV.get("client:" + details.clientId)) return;
+
   const id = crypto.randomUUID();
   const notification = {
     id,
     title: "Kuesioner selesai diisi",
-    body: (details.clientName || "Klien") + " telah menyelesaikan " + details.sessionKey.toUpperCase() + ".",
+    body: (details.clientName || "Klien") + " telah menyelesaikan String(details.sessionKey || "").toUpperCase() + ".",
     clientId: details.clientId,
     clientName: details.clientName || "Klien",
-    sessionKey: details.sessionKey,
+    sessionKey: String(details.sessionKey || ""),
     createdAt: new Date().toISOString()
   };
   const raw = await env.ASESMEN_KV.get("notifications:recent");
@@ -130,6 +145,21 @@ async function notifyCounselorOfCompletion(env, details) {
   if (!Array.isArray(history)) history = [];
   history.unshift(notification);
   await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(history.slice(0, 50)));
+
+  // Re-check after the KV write. If the record was deleted while this
+  // background task was running, remove this notification instead of
+  // resurrecting the client's identity in the global notification history.
+  if (!await env.ASESMEN_KV.get("client:" + details.clientId)) {
+    const currentRaw = await env.ASESMEN_KV.get("notifications:recent");
+    let currentHistory = [];
+    try { currentHistory = currentRaw ? JSON.parse(currentRaw) : []; } catch (_) {}
+    if (Array.isArray(currentHistory)) {
+      await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(
+        currentHistory.filter(item => !item || item.id !== id).slice(0, 50)
+      ));
+    }
+    return;
+  }
 
   const rawSubs = await env.ASESMEN_KV.get("push:subscriptions");
   let subscriptions = [];
@@ -804,6 +834,14 @@ async function handleDeleteClient(request, url, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klinis tidak dihapus; coba ulangi setelah koneksi RealtimeKit pulih." }, 502);
   }
+  // Clear Durable Object report state before deleting KV data. If any
+  // authoritative report lock cannot be cleared, stop before removing the
+  // client's KV record so the report is not left in a partially deleted state.
+  for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
+    try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" }); }
+    catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
+  }
+
   const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
@@ -811,8 +849,6 @@ async function handleDeleteClient(request, url, env) {
     await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("clinical-report-content:" + clientId + ":" + sessionKey);
-    try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" }); }
-    catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
   }
   let cursor;
   do {
@@ -820,6 +856,18 @@ async function handleDeleteClient(request, url, env) {
     for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+
+  // Completion notifications are held in a global bounded list; remove every
+  // entry for the deleted client without disturbing other clients' notifications.
+  const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
+  let notificationHistory = [];
+  try { notificationHistory = notificationRaw ? JSON.parse(notificationRaw) : []; } catch (_) {}
+  if (Array.isArray(notificationHistory)) {
+    const remaining = notificationHistory.filter(item => !item || item.clientId !== clientId);
+    if (remaining.length !== notificationHistory.length) {
+      await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
+    }
+  }
   return jsonResponse({ ok: true, deleted: true, clientId });
 }
 
