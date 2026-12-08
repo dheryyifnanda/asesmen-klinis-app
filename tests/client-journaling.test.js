@@ -76,7 +76,7 @@ test("counselor journal panel lists clients by name before displaying their entr
 });
 test("client journal refreshes counselor replies while the page remains open",()=>{
  assert.match(js,/async function refreshClientReply\(\)/);
- assert.match(js,/setInterval\(refreshClientReply,20000\)/);
+ assert.match(js,/setInterval\(refreshClientReply,10000\)/);
  assert.match(js,/document\.addEventListener\("visibilitychange",refreshClientReply\)/);
  assert.match(js,/client_reply_note/);
 });
