@@ -78,5 +78,6 @@ test("floating assistant is only visible inside an authenticated counselor dashb
 test("floating assistant never reads app state or includes client data in its API payload", () => {
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
   assert.match(ui, /privacyAcknowledged: true/);
-  assert.match(ui, /messages: state\.messages\.slice/);
+  assert.match(ui, /messages: boundedHistory/);
+  assert.match(ui, /historyLength > 15000/);
 });
