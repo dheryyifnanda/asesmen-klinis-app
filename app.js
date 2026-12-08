@@ -192,10 +192,32 @@ function el(id) {
   return document.getElementById(id);
 }
 
+function captureClientSessionContext(overrides) {
+  var source = overrides || {};
+  return {
+    clientId: String(source.clientId !== undefined ? source.clientId : state.clientId || "").trim(),
+    shareToken: source.shareToken !== undefined ? String(source.shareToken || "") : String(state.clientShareToken || ""),
+    deviceId: source.deviceId !== undefined ? String(source.deviceId || "") : String(state.clientDeviceId || ""),
+    counselorToken: source.counselorToken !== undefined ? String(source.counselorToken || "") : String(state.counselorToken || ""),
+    sessionKey: String(source.sessionKey !== undefined ? source.sessionKey : state.meta.activeSessionKey || "sesi1")
+  };
+}
+
+function isClientSessionContextCurrent(context) {
+  return Boolean(context && context.clientId &&
+    String(state.clientId || "") === context.clientId &&
+    String(state.clientShareToken || "") === context.shareToken &&
+    String(state.clientDeviceId || "") === context.deviceId &&
+    String(state.counselorToken || "") === context.counselorToken &&
+    String(state.meta.activeSessionKey || "sesi1") === context.sessionKey);
+}
+
 window.addEventListener("clinical:client-draft-status", function (event) {
   var node = el("client-draft-sync-status");
   if (!node) return;
   var detail = event && event.detail || {};
+  if (detail.clientId && String(detail.clientId) !== String(state.clientId || "")) return;
+  if (detail.sessionKey && String(detail.sessionKey) !== String(state.meta.activeSessionKey || "sesi1")) return;
   node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.");
   node.classList.remove("hidden", "text-emerald-700", "text-amber-700", "text-red-700", "text-slate-600");
   var tone = detail.level === "success" ? "text-emerald-700" :
@@ -312,18 +334,22 @@ function applyServerRecordToState(record) {
 }
 
 async function syncClientSessionFromServer() {
-  if (!state.clientId) return;
+  var requestContext = captureClientSessionContext();
+  if (!requestContext.clientId) return;
+  function isCurrent() { return isClientSessionContextCurrent(requestContext); }
   try {
-    if (!state.counselorToken) {
-      if (!state.clientShareToken || !state.clientDeviceId) {
+    if (!requestContext.counselorToken) {
+      if (!requestContext.shareToken || !requestContext.deviceId) {
         throw new Error("Link asesmen tidak valid. Buka tautan terbaru dari konselor pada perangkat yang diizinkan.");
       }
       var claimRes = await fetch("/api/client-access/claim", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Client-Share-Token": state.clientShareToken },
-        body: JSON.stringify({ clientId: state.clientId, deviceId: state.clientDeviceId })
+        headers: { "Content-Type": "application/json", "X-Client-Share-Token": requestContext.shareToken },
+        body: JSON.stringify({ clientId: requestContext.clientId, deviceId: requestContext.deviceId })
       });
+      if (!isCurrent()) return;
       var claimData = await claimRes.json().catch(function () { return {}; });
+      if (!isCurrent()) return;
       if (!claimRes.ok || !claimData.ok) {
         state.clientAccessReady = false;
         var claimError = el("portal-error");
@@ -335,17 +361,19 @@ async function syncClientSessionFromServer() {
         return;
       }
     }
+    if (!isCurrent()) return;
     var headers = { Accept: "application/json" };
-    if (state.clientShareToken) headers["X-Client-Share-Token"] = state.clientShareToken;
-    if (state.clientDeviceId) headers["X-Client-Device-ID"] = state.clientDeviceId;
-    if (state.counselorToken) headers.Authorization = "Bearer " + state.counselorToken;
-    var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(state.clientId), {
+    if (requestContext.shareToken) headers["X-Client-Share-Token"] = requestContext.shareToken;
+    if (requestContext.deviceId) headers["X-Client-Device-ID"] = requestContext.deviceId;
+    if (requestContext.counselorToken) headers.Authorization = "Bearer " + requestContext.counselorToken;
+    var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(requestContext.clientId), {
       method: "GET",
       headers: headers
     });
+    if (!isCurrent()) return;
     if (!res.ok) {
       state.clientAccessReady = false;
-      if (res.status === 401 && state.counselorToken) {
+      if (res.status === 401 && requestContext.counselorToken) {
         state.counselorToken = "";
         state.clinicianUnlocked = false;
         setSavedCounselorToken("");
@@ -367,15 +395,23 @@ async function syncClientSessionFromServer() {
       return;
     }
     var data = await res.json();
+    if (!isCurrent()) return;
     if (data && data.ok && data.record) {
+      if (String(data.record.clientId || "") !== requestContext.clientId) {
+        throw new Error("Server mengembalikan catatan untuk ID klien yang berbeda. Data tidak diterapkan ke tampilan.");
+      }
       state.clientAccessReady = true;
       applyServerRecordToState(data.record);
+      var recoveryContext = captureClientSessionContext();
       if (window.ClinicalHubBootstrap && typeof window.ClinicalHubBootstrap.activateClient === "function") {
         window.ClinicalHubBootstrap.activateClient({
-          clientId: state.clientId, shareToken: state.clientShareToken,
-          deviceId: state.clientDeviceId, clientName: state.meta.clientName,
-          sessionKey: state.meta.activeSessionKey,
+          clientId: recoveryContext.clientId,
+          shareToken: recoveryContext.shareToken,
+          deviceId: recoveryContext.deviceId,
+          clientName: state.meta.clientName,
+          sessionKey: recoveryContext.sessionKey,
           onRecover: function (submission, timingByInstrument) {
+            if (!isClientSessionContextCurrent(recoveryContext)) return;
             if (!submission || typeof submission !== "object") return;
             if (submission.meta && submission.meta.clientName) state.meta.clientName = submission.meta.clientName;
             buildQuestionQueue();
@@ -389,11 +425,10 @@ async function syncClientSessionFromServer() {
         });
       }
       renderSessionCards();
-      if (state.clinicianUnlocked) {
-        renderClinicianReport();
-      }
+      if (state.clinicianUnlocked) renderClinicianReport();
     }
   } catch (e) {
+    if (!isCurrent()) return;
     state.clientAccessReady = false;
     var portalError = el("portal-error");
     if (portalError) {
@@ -405,54 +440,66 @@ async function syncClientSessionFromServer() {
 }
 
 async function pushClientProgressToServer(payload) {
-  if (!state.clientId) return null;
-  var reviewPayload = window.ClinicalApaExtension
-    ? window.ClinicalApaExtension.readReviewFromUI()
-    : state.clinicalReview;
-  state.clinicalReview = reviewPayload;
+  payload = payload || {};
+  var requestContext = captureClientSessionContext({
+    clientId: payload.clientId !== undefined ? payload.clientId : state.clientId,
+    shareToken: payload.clientShareToken !== undefined ? payload.clientShareToken : state.clientShareToken,
+    deviceId: payload.clientDeviceId !== undefined ? payload.clientDeviceId : state.clientDeviceId,
+    counselorToken: payload.counselorToken !== undefined ? payload.counselorToken : state.counselorToken,
+    sessionKey: payload.sessionKey || state.meta.activeSessionKey
+  });
+  if (!requestContext.clientId) return null;
+  function isCurrent() { return isClientSessionContextCurrent(requestContext); }
+  var reviewPayload = payload.clinicalReview !== undefined
+    ? payload.clinicalReview
+    : (window.ClinicalApaExtension ? window.ClinicalApaExtension.readReviewFromUI() : state.clinicalReview);
+  if (isCurrent()) state.clinicalReview = reviewPayload;
+  var requestBody = {
+    clientId: requestContext.clientId,
+    clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
+    sessionKey: requestContext.sessionKey,
+    completed: Boolean(payload.completed),
+    submission: payload.submission || null,
+    clinicalReview: reviewPayload,
+    timingByInstrument: payload.timingByInstrument !== undefined ? payload.timingByInstrument : state.timingByInstrument,
+    consentLog: payload.consentLog !== undefined ? payload.consentLog : state.consentLog,
+    soapNote: payload.soapNote !== undefined ? payload.soapNote : (requestContext.counselorToken ? state.soapNote : undefined),
+    // Optional sensitive modules are sent only by their own explicit save action.
+    // Do not let stale/legacy LGBTQ data block identity or standard-session saves.
+    lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
+    lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
+  };
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
       headers: Object.assign(
         { "Content-Type": "application/json" },
-        state.clientShareToken ? { "X-Client-Share-Token": state.clientShareToken } : {},
-        state.clientDeviceId ? { "X-Client-Device-ID": state.clientDeviceId } : {},
-        state.counselorToken ? { Authorization: "Bearer " + state.counselorToken } : {}
+        requestContext.shareToken ? { "X-Client-Share-Token": requestContext.shareToken } : {},
+        requestContext.deviceId ? { "X-Client-Device-ID": requestContext.deviceId } : {},
+        requestContext.counselorToken ? { Authorization: "Bearer " + requestContext.counselorToken } : {}
       ),
-      body: JSON.stringify({
-        clientId: state.clientId,
-        clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
-        sessionKey: payload.sessionKey || state.meta.activeSessionKey,
-        completed: Boolean(payload.completed),
-        submission: payload.submission || null,
-        clinicalReview: payload.clinicalReview !== undefined ? payload.clinicalReview : reviewPayload,
-        timingByInstrument: state.timingByInstrument,
-        consentLog: payload.consentLog || state.consentLog,
-        soapNote: payload.soapNote || (state.counselorToken ? state.soapNote : undefined),
-        // Optional sensitive modules are sent only by their own explicit save action.
-        // Do not let stale/legacy LGBTQ data block identity or standard-session saves.
-        lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
-        lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
-      })
+      body: JSON.stringify(requestBody)
     });
     var data = await res.json().catch(function () { return null; });
+    if (!isCurrent()) return null;
     if (!res.ok || !data || !data.ok || !data.record) {
       state.lastClientSaveError = (data && data.message) || ("Server menolak penyimpanan (HTTP " + res.status + ").");
       return null;
     }
-    state.lastClientSaveError = "";
-    if (res.ok && data && data.ok && data.record) {
-      if (payload.completed && window.ClinicalHubBootstrap &&
-          typeof window.ClinicalHubBootstrap.clearClientSubmissionQueue === "function") {
-        window.ClinicalHubBootstrap.clearClientSubmissionQueue(state.clientId);
-      }
-      applyServerRecordToState(data.record);
-      renderSessionCards();
-      return data.record;
+    if (String(data.record.clientId || "") !== requestContext.clientId) {
+      state.lastClientSaveError = "ID klien pada respons server tidak cocok dengan permintaan. Data tidak diterapkan.";
+      return null;
     }
-    return null;
+    state.lastClientSaveError = "";
+    if (payload.completed && window.ClinicalHubBootstrap &&
+        typeof window.ClinicalHubBootstrap.clearClientSubmissionQueue === "function") {
+      window.ClinicalHubBootstrap.clearClientSubmissionQueue(requestContext.clientId);
+    }
+    applyServerRecordToState(data.record);
+    renderSessionCards();
+    return data.record;
   } catch (e) {
-    state.lastClientSaveError = e && e.message ? e.message : "Koneksi server gagal saat menyimpan.";
+    if (isCurrent()) state.lastClientSaveError = e && e.message ? e.message : "Koneksi server gagal saat menyimpan.";
     return null;
   }
 }
@@ -1130,13 +1177,22 @@ function scheduleClientDraftSave() {
   if (clientSessionCompleting) return;
   if (!state.clientAccessReady || !state.clientShareToken || !state.meta.clientName) return;
   if (clientDraftSaveTimer) window.clearTimeout(clientDraftSaveTimer);
+  var requestContext = captureClientSessionContext();
   var snapshot = JSON.parse(JSON.stringify(currentClientSubmission()));
+  var timingSnapshot = JSON.parse(JSON.stringify(state.timingByInstrument || {}));
+  var clientNameSnapshot = String(state.meta.clientName || "");
+  var reviewSnapshot = window.ClinicalApaExtension
+    ? window.ClinicalApaExtension.readReviewFromUI()
+    : state.clinicalReview;
+  var consentSnapshot = state.consentLog == null ? null : JSON.parse(JSON.stringify(state.consentLog));
+  var soapSnapshot = requestContext.counselorToken
+    ? JSON.parse(JSON.stringify(state.soapNote || {})) : undefined;
   if (window.ClinicalHubBootstrap && typeof window.ClinicalHubBootstrap.queueClientSubmission === "function") {
     window.ClinicalHubBootstrap.queueClientSubmission({
-      clientId: state.clientId, clientName: state.meta.clientName,
-      sessionKey: state.meta.activeSessionKey, shareToken: state.clientShareToken,
-      deviceId: state.clientDeviceId, submission: snapshot,
-      timingByInstrument: state.timingByInstrument || {}
+      clientId: requestContext.clientId, clientName: clientNameSnapshot,
+      sessionKey: requestContext.sessionKey, shareToken: requestContext.shareToken,
+      deviceId: requestContext.deviceId, submission: snapshot,
+      timingByInstrument: timingSnapshot
     });
     return;
   }
@@ -1144,10 +1200,18 @@ function scheduleClientDraftSave() {
     clientDraftSaveTimer = null;
     clientDraftSaveChain = clientDraftSaveChain.then(function () {
       return pushClientProgressToServer({
-        clientName: state.meta.clientName,
-        sessionKey: state.meta.activeSessionKey,
+        clientId: requestContext.clientId,
+        clientShareToken: requestContext.shareToken,
+        clientDeviceId: requestContext.deviceId,
+        counselorToken: requestContext.counselorToken,
+        clientName: clientNameSnapshot,
+        sessionKey: requestContext.sessionKey,
         completed: false,
-        submission: snapshot
+        submission: snapshot,
+        timingByInstrument: timingSnapshot,
+        clinicalReview: reviewSnapshot,
+        consentLog: consentSnapshot,
+        soapNote: soapSnapshot
       });
     }).catch(function () {});
   }, 650);
