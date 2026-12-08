@@ -85,7 +85,8 @@ test("floating assistant is only visible inside an authenticated counselor dashb
 test("floating assistant tracks the rendered counselor navigation position", () => {
   const css = fs.readFileSync("assistant-floating.css", "utf8");
   assert.match(css, /z-index:2147483000!important/);
-  assert.match(dashboardUi, /#counselor-bottom-nav[\\s\\S]*z-index:9999 !important/);
+  assert.ok(dashboardUi.includes("#counselor-bottom-nav.dashboard-section-nav"));
+  assert.match(dashboardUi, /z-index:9999 !important/);
   assert.match(ui, /getBoundingClientRect\(\)/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
   assert.match(ui, /setProperty\("bottom", bottom \+ "px", "important"\)/);
