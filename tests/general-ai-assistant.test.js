@@ -44,7 +44,7 @@ test("automatic mode falls back only through owner-enabled configured providers"
   assert.match(worker, /fallbackUsed: failures\.length > 0/);
   assert.match(adapter, /AI_ASSISTANT_OPENAI_ENABLED/);
   assert.match(adapter, /AI_ASSISTANT_GEMINI_ENABLED/);
-  assert.match(adapter, /const PROVIDER_ORDER = \\["openai", "gemini", "cloudflare"\\]/);
+  assert.match(adapter, /const PROVIDER_ORDER = \["openai", "gemini", "cloudflare"\]/);
   assert.match(adapter, /reason: "excluded_by_owner"/);
   assert.match(adapter, /if \(name === "anthropic"\) continue/);
   assert.match(adapter, /AI_ASSISTANT_CLOUDFLARE_ENABLED/);
