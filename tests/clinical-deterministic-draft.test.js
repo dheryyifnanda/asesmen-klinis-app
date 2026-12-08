@@ -249,7 +249,8 @@ test("deterministic report emits seven sections in requested order and readable 
     "caseConceptualization", "clinicalIssuesAndFollowUp"
   ]);
   assert.match(result.draft.sections.scoringResult, /SESI3 — hasil skoring\\n- PHQ-9:/);
-  assert.doesNotMatch(result.draft.sections.scoringResult, /\\n|\\/n/);
+  assert.equal(result.draft.sections.scoringResult.includes("\\n"), false);
+  assert.equal(result.draft.sections.scoringResult.includes("/n"), false);
   assert.match(result.draft.content, /1\\. HASIL SKORING\\n/);
   assert.match(result.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS\\n/);
   assert.match(result.draft.content, /7\\. RUMUSAN MASALAH KLINIS/);
