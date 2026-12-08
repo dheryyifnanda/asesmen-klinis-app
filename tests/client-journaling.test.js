@@ -51,6 +51,6 @@ test("journal-only clients appear in counselor registry and questionnaire names 
 });
 
 test("counselor client list labels journal-only clients and their progress",()=>{
- assert.match(dashboard,/Belum ada kuesioner/);
- assert.match(dashboard,/Jurnal \+client\.journalEntries\+"\/30/);
+ assert.match(dash,/Belum ada kuesioner/);
+ assert.match(dash,/Jurnal "\+client\.journalEntries\+"\/30/);
 });
