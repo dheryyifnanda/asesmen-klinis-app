@@ -95,7 +95,6 @@
         page.classList.toggle("is-active", page.classList.contains("is-active") || (!existingPages.some(p => p.classList.contains("is-active")) && index === 0));
       });
       recoveryMounted = true;
-      if (window.refreshSubmittedClients) window.refreshSubmittedClients();
       window.dispatchEvent(new CustomEvent("dashboard:recovered"));
       return;
     }
@@ -208,7 +207,6 @@
     const watchIds = ["view-clinician", "clinician-auth-box", "clinician-report-panel"];
     const observer = new MutationObserver(attempt);
     watchIds.map(byId).filter(Boolean).forEach(node => observer.observe(node, { attributes:true, attributeFilter:["class","aria-hidden"] }));
-    observer.observe(document.body, { childList:true, subtree:true });
     window.addEventListener("pageshow", attempt);
     window.addEventListener("dashboard:recovered", () => {
       if (window.GeneralAIAssistant && typeof window.GeneralAIAssistant.refreshVisibility === "function") window.GeneralAIAssistant.refreshVisibility();
