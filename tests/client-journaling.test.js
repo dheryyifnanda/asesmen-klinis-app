@@ -29,3 +29,9 @@ test("journal API retains counselor-compatible field meanings and permits long c
  assert.ok(worker.includes('String(ref.helpfulStrategyOrExercise||"").trim().slice(0,20000)'));
  assert.match(worker,/readJson\(request, 65000\)/);
 });
+
+test("standalone client journal does not render an unnecessary desktop sidebar menu",()=>{
+ assert.doesNotMatch(js,/<nav class="side">/);
+ assert.match(js,/#client-journal-root \.layout\{display:block;max-width:1120px;margin:0 auto\}/);
+ assert.doesNotMatch(js,/#client-journal-root \.side\{/);
+});
