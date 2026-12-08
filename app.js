@@ -186,6 +186,17 @@ function el(id) {
   return document.getElementById(id);
 }
 
+window.addEventListener("clinical:client-draft-status", function (event) {
+  var node = el("client-draft-sync-status");
+  if (!node) return;
+  var detail = event && event.detail || {};
+  node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.");
+  node.classList.remove("hidden", "text-emerald-700", "text-amber-700", "text-red-700", "text-slate-600");
+  var tone = detail.level === "success" ? "text-emerald-700" :
+    detail.level === "error" ? "text-red-700" : "text-amber-700";
+  node.classList.add(tone);
+});
+
 function normalizeName(name) {
   return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
 }
