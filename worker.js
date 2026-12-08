@@ -788,6 +788,7 @@ async function handleDeleteClient(request, url, env) {
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
+    await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
   }
   let cursor;
   do {
@@ -2023,6 +2024,14 @@ async function handleAiClinicalAssistant(request, env) {
   const requestedSessionKey = String(body.sessionKey || "sesi1");
   if (!["sesi1","sesi2","sesi3","sesi4","affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
+  const reportStatusRaw = await env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + requestedSessionKey);
+  if (reportStatusRaw && body.action !== "load") {
+    try {
+      if (JSON.parse(reportStatusRaw).status === "final") {
+        return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi sebelum membuat atau mengganti draf." }, 409);
+      }
+    } catch (_) {}
+  }
   if (body.action === "ensure") {
     let existingRaw = await env.ASESMEN_KV.get(storageKey);
     if (!existingRaw) {
