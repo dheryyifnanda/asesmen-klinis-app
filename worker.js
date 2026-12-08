@@ -883,9 +883,7 @@ async function handleClientRetention(request, env) {
   if (!raw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
   let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
   if (action==="anonymize") {
-    const oldName=String(record.clientName||"Klien");
-    const initials=oldName.split(/\s+/).map(w=>w[0]?w[0].toUpperCase():"").join("").slice(0,3)||"KL";
-    const pseudonym="Anonim ("+initials+"-"+clientId.slice(-4)+")";
+    const pseudonym="Klien Anonim";
     record.clientName=pseudonym;
     if(record.consentLog) record.consentLog.clientNameAtConsent=pseudonym;
 
@@ -914,7 +912,7 @@ async function handleClientRetention(request, env) {
     try { profile=JSON.parse(await env.ASESMEN_KV.get(profileKey)||"{}"); } catch (_) {}
     if(profile.identity && typeof profile.identity==="object") {
       profile.identity.fullName=pseudonym;
-      profile.identity.initials="AN";
+      profile.identity.initials="KA";
       profile.updatedAt=new Date().toISOString();
       await env.ASESMEN_KV.put(profileKey,JSON.stringify(profile));
     }
