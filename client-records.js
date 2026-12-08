@@ -29,6 +29,10 @@
   #clinical-workspace .cw-ai-section{margin:9px 0;border-color:rgba(143,20,184,.18)}
   #clinical-workspace .cw-ai-save{background:#6495ED;color:white}
   #clinical-workspace .cw-ai-status{font-size:11px;color:#64748b;min-height:16px}
+  #clinical-workspace .cw-audit-list{display:grid;gap:9px}
+  #clinical-workspace .cw-audit-item{display:grid;gap:6px;margin:0;padding:13px 15px}
+  #clinical-workspace .cw-audit-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #clinical-workspace .cw-audit-error{border-color:#fecaca;color:#991b1b}
   #clinical-workspace input[readonly]{background:#f1f5f9;color:#334155}
   @media(max-width:760px){#clinical-workspace .cw-grid{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-grid.cw-focus-detail{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-ai-editor{min-height:clamp(220px,38dvh,420px)}#clinical-workspace .cw-action-row{grid-template-columns:1fr}}
   `;
@@ -76,7 +80,74 @@
     async function loadList(){if(!unlocked()){clients=[];renderList();status("Daftar klien terkunci. Buka ruang kerja setelah login untuk memuat identitas klien.");return;}try{const d=await request("/api/clients");clients=d.clients||[];renderList();status("Menampilkan "+clients.length+" klien.");}catch(e){status(e.message);}}
     function renderList(){const grid=root.querySelector(".cw-grid");if(grid)grid.classList.toggle("cw-focus-detail",Boolean(selected));const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}rows.forEach(c=>{const b=el("button",{type:"button",class:"cw-client"});const left=el("span",{});left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")}));b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});list.append(b);});}
     const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
-    function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);}
+    function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);if(name==="audit")loadClinicalAudit();}
+    const AUDIT_ACTION_LABELS={
+      anonymize_client_name:"Anonimisasi identitas klien",
+      set_client_link_ttl:"Mengubah masa berlaku tautan klien",
+      autosave_clinical_packet:"Menyimpan otomatis dokumentasi klinis",
+      save_soap_note:"Menyimpan catatan SOAP",
+      deterministic_clinical_draft_skipped:"Pembuatan draf deterministik dilewati",
+      deterministic_clinical_draft_created:"Draf klinis deterministik dibuat",
+      deterministic_clinical_draft_failed:"Pembuatan draf deterministik gagal",
+      client_gemini_ai_consent_accepted:"Persetujuan pemrosesan Gemini diberikan",
+      client_gemini_ai_consent_not_granted:"Persetujuan pemrosesan Gemini tidak diberikan",
+      withdraw_lgbtq_affirmative:"Persetujuan modul afirmatif ditarik",
+      save_lgbtq_affirmative:"Data modul afirmatif disimpan",
+      save_lgbtq_hiv_awareness_hub:"Data modul awareness disimpan",
+      view_report_snapshot:"Melihat ringkasan laporan",
+      edit_clinical_report_content:"Mengubah isi laporan klinis",
+      save_report_draft:"Menyimpan draf laporan",
+      finalize_clinical_report:"Mengesahkan laporan final",
+      reopen_clinical_report:"Membuka kembali laporan final",
+      ai_assessment_section_revised:"Merevisi bagian analisis asesmen",
+      clinical_ai_blocked_provider_adapter_unavailable:"Permintaan AI klinis diblokir: adapter tidak tersedia",
+      clinical_ai_blocked_anthropic_gate:"Permintaan AI klinis diblokir oleh gerbang persetujuan",
+      ai_processing_blocked_without_anthropic_consent:"Pemrosesan AI diblokir: persetujuan tidak tersedia",
+      affirmative_ai_draft_generated:"Draf AI modul afirmatif dibuat",
+      generate_session_record_ai_draft:"Draf rekam sesi dibuat",
+      generate_ai_clinical_draft:"Draf analisis klinis dibuat",
+      view_adult_clinical_record:"Melihat rekam klinis dewasa",
+      update_adult_clinical_record:"Memperbarui rekam klinis dewasa",
+      auto_end_telecounseling:"Sesi telekonseling diakhiri otomatis",
+      create_telecounseling_invitation:"Undangan telekonseling dibuat",
+      revoke_telecounseling_invitation:"Akses telekonseling dicabut"
+    };
+    function auditActionLabel(action){const key=String(action||"");return AUDIT_ACTION_LABELS[key]||key.replace(/_/g," ").replace(/\b[a-z]/g,c=>c.toUpperCase())||"Aktivitas tercatat";}
+    async function loadClinicalAudit(){
+      const panel=$("cw-panel-audit");
+      if(!panel||!selected)return;
+      panel.replaceChildren();
+      const head=el("div",{class:"cw-ai-head"});
+      const heading=el("div",{});
+      heading.append(el("strong",{text:"Riwayat Aktivitas Klien"}),el("p",{class:"cw-muted",text:"Catatan aktivitas terbaru yang tercatat pada sistem. Isi catatan klinis dan rincian sensitif tidak ditampilkan di daftar ini."}));
+      const refresh=el("button",{type:"button",class:"cw-soft",text:"Muat ulang"});
+      refresh.addEventListener("click",loadClinicalAudit);
+      head.append(heading,refresh);
+      const list=el("div",{class:"cw-audit-list","aria-live":"polite"});
+      list.append(el("p",{class:"cw-muted",text:"Memuat riwayat aktivitas…"}));
+      panel.append(head,list);
+      refresh.disabled=true;
+      const requestedClientId=selected.clientId;
+      try{
+        const result=await request("/api/clinical-audit?clientId="+encodeURIComponent(requestedClientId));
+        if(!selected||selected.clientId!==requestedClientId)return;
+        const entries=Array.isArray(result.entries)?result.entries:[];
+        list.replaceChildren();
+        if(!entries.length){list.append(el("div",{class:"cw-card",text:"Belum ada aktivitas yang tercatat untuk klien ini."}));return;}
+        list.append(el("p",{class:"cw-muted",text:entries.length+" aktivitas terbaru • Maksimal 100 catatan"}));
+        entries.forEach(entry=>{
+          const card=el("article",{class:"cw-card cw-audit-item"});
+          const top=el("div",{class:"cw-audit-meta"});
+          const date=entry&&entry.at?new Date(entry.at):null;
+          const validDate=date&&Number.isFinite(date.getTime());
+          top.append(el("time",{class:"cw-muted",text:validDate?date.toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"Waktu tidak tersedia"}));
+          card.append(top,el("strong",{text:auditActionLabel(entry&&entry.action)}),el("p",{class:"cw-muted",text:"Pelaksana: "+String(entry&&entry.actor||"Tidak tercatat").slice(0,120)}));
+          list.append(card);
+        });
+      }catch(error){
+        if(selected&&selected.clientId===requestedClientId)list.replaceChildren(el("div",{class:"cw-card cw-audit-error",role:"alert",text:"Riwayat aktivitas gagal dimuat: "+(error.message||"Terjadi kesalahan.")}));
+      }finally{refresh.disabled=false;}
+    }
     async function openClient(id){
       try {
         const d=await request("/api/clients/"+encodeURIComponent(id));
@@ -140,8 +211,8 @@
       return result;
     }
     function renderDetail(){const r=selected;if(!r)return;const grid=root.querySelector(".cw-grid");if(grid)grid.classList.add("cw-focus-detail");const box=$("cw-detail");box.replaceChildren();const head=el("div",{style:"display:flex;align-items:center;gap:12px;flex-wrap:wrap"});const back=el("button",{type:"button",class:"cw-back-list",text:"← Daftar Klien"});back.addEventListener("click",()=>{selected=null;renderList();box.replaceChildren(el("p",{class:"cw-muted",text:"Pilih klien untuk melihat profil dan catatan klinis."}));});box.append(back);const title=el("div",{style:"flex:1;min-width:150px"});title.append(el("h3",{text:r.identity.fullName||"Klien"}),el("p",{class:"cw-muted",text:r.clientId+" • Sesi aktif "+(r.currentSession||1)}));head.append(title);const photoFrame=el("label",{class:"cw-photo-frame",title:"Klik bingkai untuk mengunggah atau mengganti foto klien"});const photo=el("img",{class:"cw-avatar",alt:"Foto klien; klik untuk mengunggah"});if(r.examinerPhoto?.dataUrl)photo.src=r.examinerPhoto.dataUrl;else photo.classList.add("hidden");const photoPlaceholder=el("span",{class:"cw-muted",text:"＋ Foto klien"});photoPlaceholder.style.cssText="font-size:11px;font-weight:700";photoPlaceholder.hidden=Boolean(r.examinerPhoto?.dataUrl);const upload=el("input",{type:"file",accept:"image/jpeg,image/png,image/webp","aria-label":"Unggah foto klien"});upload.style.cssText="position:absolute;width:1px;height:1px;opacity:0";upload.addEventListener("change",uploadPhoto);photoFrame.append(photo,photoPlaceholder,el("span",{class:"cw-photo-hint",text:"Klik untuk unggah"}),upload);head.append(photoFrame);box.append(head);
-      const tabs=el("div",{class:"cw-tabs","role":"tablist"});["Identitas","Hasil Asesmen","Wawancara & Intervensi","Rekam Klinis"].forEach((label,i)=>{const b=el("button",{type:"button",class:"cw-tab cw-soft","aria-selected":String(i===0)});b.dataset.tab=["identity","questionnaire","history","soap"][i];b.textContent=label;b.addEventListener("click",()=>switchTab(b.dataset.tab));tabs.append(b);});box.append(tabs);
-      const panels=el("div",{});["identity","questionnaire","history","soap"].forEach((name,i)=>{const p=el("div",{class:"cw-panel",id:"cw-panel-"+name});p.hidden=i!==0;panels.append(p);});box.append(panels);
+      const tabs=el("div",{class:"cw-tabs","role":"tablist"});["Identitas","Hasil Asesmen","Wawancara & Intervensi","Rekam Klinis","Riwayat Aktivitas"].forEach((label,i)=>{const b=el("button",{type:"button",class:"cw-tab cw-soft","aria-selected":String(i===0)});b.dataset.tab=["identity","questionnaire","history","soap","audit"][i];b.textContent=label;b.addEventListener("click",()=>switchTab(b.dataset.tab));tabs.append(b);});box.append(tabs);
+      const panels=el("div",{});["identity","questionnaire","history","soap","audit"].forEach((name,i)=>{const p=el("div",{class:"cw-panel",id:"cw-panel-"+name});p.hidden=i!==0;panels.append(p);});box.append(panels);
       const ident=$("cw-panel-identity");ident.append(field("Nama lengkap","cw-name",r.identity.fullName),field("Usia otomatis dari sesi 1","cw-age",r.identity.age||"Belum tercatat"),field("Jenis kelamin otomatis dari sesi 1","cw-gender",r.identity.gender||"Belum tercatat"),field("Keluhan utama","cw-complaint",r.identity.chiefComplaint||"",true),el("p",{class:"cw-muted",text:"Usia dan jenis kelamin bersumber dari identitas yang klien isi pada kuisioner sesi 1. Konselor tidak perlu mengisi ulang. Status persetujuan: "+(r.identity.informedConsent?.signed?"Tercatat":"Belum tercatat")}));$("cw-age").readOnly=true;$("cw-gender").readOnly=true;
       const q=$("cw-panel-questionnaire");
       Object.entries(r.questionnaires||{}).forEach(([sessionKey,v])=>{
