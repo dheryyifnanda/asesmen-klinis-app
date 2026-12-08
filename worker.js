@@ -1673,7 +1673,7 @@ async function handleGetReportSnapshot(request, url, env) {
   try {
     const editResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
     edited = editResult && editResult.entry || null;
-    if (editResult && editResult.isFinal) state = Object.assign({}, state || {}, { status: "final" });
+    if (editResult && editResult.meta && editResult.meta.status) state = Object.assign({}, state || {}, { status: editResult.meta.status });
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
   }
@@ -1734,7 +1734,7 @@ async function handleGetClinicalReportStatus(request, url, env) {
 async function handleUpdateClinicalReportStatus(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  const parsed = await readJson(request, 12000);
+  const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
@@ -1752,9 +1752,16 @@ async function handleUpdateClinicalReportStatus(request, env) {
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
   };
+  let durableMeta = null;
+  try {
+    const durable = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
+    durableMeta = durable && durable.meta || null;
+    if (durableMeta && durableMeta.status) current.status = durableMeta.status;
+  } catch (_) {
+    return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Status revisi laporan tidak dapat diverifikasi." }, 503);
+  }
   const now = new Date().toISOString();
   if (action === "save_sections") {
-    if (current.status === "final") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
     const input = body.sections && typeof body.sections === "object" && !Array.isArray(body.sections) ? body.sections : null;
     if (!input) return jsonResponse({ ok: false, code: "REPORT_SECTIONS_INVALID", message: "Enam bagian laporan wajib dikirim." }, 400);
     const sections = {};
@@ -3004,7 +3011,7 @@ export class ClientAccessLock {
       if (body.type === "report_edit_load") {
         const entry = await txn.get("report-edit");
         const meta = await txn.get("report-meta");
-        return { ok: true, entry: entry || null, isFinal: Boolean(meta && meta.isFinal) };
+        return { ok: true, entry: entry || null, meta: meta || null, isFinal: Boolean(meta && meta.status === "final") };
       }
       if (body.type === "report_edit_save") {
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
@@ -3014,7 +3021,7 @@ export class ClientAccessLock {
           if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
         }
         const meta = await txn.get("report-meta");
-        if (meta && meta.isFinal) return { ok: false, reason: "final_locked" };
+        if (meta && meta.status === "final") return { ok: false, reason: "final_locked" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
@@ -3024,15 +3031,15 @@ export class ClientAccessLock {
       }
       if (body.type === "report_edit_finalize") {
         const meta = await txn.get("report-meta");
-        if (meta && meta.isFinal) return { ok: false, reason: "already_final" };
+        if (meta && meta.status === "final") return { ok: false, reason: "already_final" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
-        await txn.put("report-meta", { isFinal: true, finalizedAt: new Date().toISOString() });
+        await txn.put("report-meta", { status: "final", finalizedAt: new Date().toISOString() });
         return { ok: true, revision };
       }
       if (body.type === "report_edit_reopen") {
-        await txn.put("report-meta", { isFinal: false, reopenedAt: new Date().toISOString() });
+        await txn.put("report-meta", { status: "reopened_draft", reopenedAt: new Date().toISOString() });
         return { ok: true };
       }
       if (body.type === "report_edit_delete") {
