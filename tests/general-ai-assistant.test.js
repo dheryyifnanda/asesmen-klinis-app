@@ -121,15 +121,14 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
 });
 
 
-test("AI Copilot exposes a dedicated external web search mode with source citations", () => {
+test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
   assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
   assert.match(worker, /type: "web_search"/);
   assert.match(worker, /web_search_call\.action\.sources/);
   assert.match(worker, /conversationStorage: "browser_memory_only"/);
   assert.match(worker, /mode === "web_search"/);
-  assert.match(ui, /gaa-web-search-send/);
-  assert.match(ui, /send\("web_search"\)/);
+  assert.doesNotMatch(ui, /gaa-web-search-send|Cari Web|send\("web_search"\)/);
   assert.match(ui, /message\.sources/);
   assert.match(ui, /noopener noreferrer/);
   assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
