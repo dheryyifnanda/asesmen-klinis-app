@@ -2429,7 +2429,7 @@ async function handleGeneralAssistantChat(request, env) {
   }
 
   const systemInstruction = "Anda adalah AI Assistant umum di aplikasi asesmen. Jawab pertanyaan umum dengan akurat, jelas, dan dalam Bahasa Indonesia kecuali diminta bahasa lain. Anda tidak memiliki akses ke data, identitas, berkas, hasil asesmen, atau database aplikasi. Jangan meminta pengguna memasukkan data klien. Jangan membuat diagnosis, penilaian risiko individual, atau keputusan klinis. Untuk pertanyaan psikologi, berikan edukasi umum dan jelaskan keterbatasan; keputusan klinis harus dilakukan profesional yang berwenang.";
-  const mode = body.mode === "compare" ? "compare" : "automatic";
+  const mode = body.mode === "compare" ? "compare" : body.mode === "web_search" ? "web_search" : "automatic";
 
   if (mode === "web_search") {
     try {
