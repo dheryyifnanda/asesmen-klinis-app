@@ -5,6 +5,7 @@ export const ANTHROPIC_DEFAULT_MODEL = "claude-haiku-4-5-20251001";
 export const ANTHROPIC_TIMEOUT_MS = 45000;
 
 export function anthropicProviderStatus(env = {}) {
+  if (String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false") !== "true") return "blocked_external_providers_disabled";
   if (String(env.AI_ANTHROPIC_CLINICAL_APPROVED || "false") !== "true") return "blocked_pending_clinical_data_processing_approval";
   if (String(env.AI_ANTHROPIC_MODEL_VALIDATED || "false") !== "true") return "blocked_pending_model_validation";
   if (String(env.AI_CLINICAL_PRIMARY_PROVIDER || "").toLowerCase() !== "anthropic") return "blocked_not_selected_as_provider";

@@ -82,7 +82,10 @@ const env = {
   ANTHROPIC_MODEL: model,
   AI_ANTHROPIC_CLINICAL_APPROVED: "true",
   AI_ANTHROPIC_MODEL_VALIDATED: "true",
-  AI_CLINICAL_PRIMARY_PROVIDER: "anthropic"
+  AI_CLINICAL_PRIMARY_PROVIDER: "anthropic",
+  // This harness explicitly opts in only to exercise the synthetic adapter path.
+  // It does not alter Worker production configuration or send client data.
+  AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED: "true"
 };
 if (!dryRun && !String(env.ANTHROPIC_API_KEY || "").trim()) {
   console.error("ANTHROPIC_API_KEY belum diatur. Gunakan VALIDATION_DRY_RUN=1 untuk uji tanpa API.");
