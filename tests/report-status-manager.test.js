@@ -74,3 +74,21 @@ test("saves edited report sections with optimistic revision", async () => {
     assert.equal(result.editRevision, 4);
   } finally { global.fetch = originalFetch; }
 });
+
+test("report edit conflicts preserve the server error code", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: false,
+    json: async () => ({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Reload required." })
+  });
+  try {
+    await assert.rejects(
+      global.ClinicalReportStatusManager.saveSections("CLI-005", "sesi1", "token-test", {
+        scoringResult: "A", normAndCutoffInterpretation: "B",
+        protocolValidityEvaluation: "C", crossValidationTriangulation: "D",
+        caseConceptualization: "E", clinicalIssuesAndFollowUp: "F"
+      }, 1),
+      error => error.code === "REPORT_EDIT_CONFLICT"
+    );
+  } finally { global.fetch = originalFetch; }
+});
