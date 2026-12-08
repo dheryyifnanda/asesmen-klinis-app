@@ -85,10 +85,10 @@ test("floating assistant never reads app state or includes client data in its AP
 
 test("privacy filter rejects high-confidence client identifiers but permits general education", () => {
   const start = worker.indexOf("function containsPotentialClientData");
-  const end = worker.indexOf("\\n}", start) + 2;
+  const end = worker.indexOf("\n}", start) + 2;
   assert.ok(start >= 0 && end > start);
   const sandbox = {};
-  vm.runInNewContext(worker.slice(start, end) + "\\nglobalThis.containsPotentialClientData = containsPotentialClientData;", sandbox);
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.containsPotentialClientData = containsPotentialClientData;", sandbox);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Jelaskan teori kognitif dalam psikologi." }]), false);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Kontak klien 081234567890" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "NIK 3201010101010001" }]), true);
