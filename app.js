@@ -1718,13 +1718,13 @@ function getActiveAiDraftBackup() {
   if (!window.AssessmentDraftBackup || !state.clientId) return null;
   return window.AssessmentDraftBackup.read(state.clientId, state.meta.activeSessionKey || "sesi1");
 }
-function renderAiClinicalDraft(draft) {
+function renderAiClinicalDraft(draft, skipStatusRefresh) {
   var backup = getActiveAiDraftBackup();
   if ((!draft || !draft.content) && backup && backup.currentDraft) {
     draft = Object.assign({}, backup.currentDraft, { restoredFromSessionBackup: true });
   }
   aiClinicalDraft = draft || null;
-  refreshClinicalReportStatus();
+  if (!skipStatusRefresh) refreshClinicalReportStatus();
   var box = el("ai-clinical-result");
   if (!box) return;
   if (!draft || !draft.content) { box.classList.add("hidden"); return; }
@@ -2143,6 +2143,9 @@ async function refreshClinicalReportStatus() {
   try {
     var data = await window.ClinicalReportStatusManager.load(state.clientId, activeClinicalReportSession(), state.counselorToken);
     renderClinicalReportStatus(data);
+    if (data.record && data.record.draft && data.record.draft.content) {
+      renderAiClinicalDraft(data.record.draft, true);
+    }
     return data;
   } catch (error) {
     var node = el("clinical-report-status-message");
