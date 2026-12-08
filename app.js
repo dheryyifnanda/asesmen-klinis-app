@@ -1030,7 +1030,7 @@ async function handleSelectSession(sessionKey) {
     el("consent-client-name").textContent = rawName;
     var researchConsentLabel = el("consent-checkbox").closest("label");
     var researchConsentText = researchConsentLabel && researchConsentLabel.querySelector("span");
-    if (researchConsentText && researchConsentText.lastChild) researchConsentText.lastChild.textContent = ") telah membaca informasi penelitian dan bersedia berpartisipasi secara sukarela.";
+    if (researchConsentText && researchConsentText.lastChild) researchConsentText.lastChild.textContent = ") memahami bahwa jawaban dan data demografis penelitian disimpan pada rekaman ID klien di aplikasi, dapat dilihat oleh konselor yang berwenang, tidak anonim, dan saya setuju berpartisipasi secara sukarela.";
     el("consent-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
     resetConsentSignature();
@@ -2458,6 +2458,8 @@ function initResearchClientModule() {
   if (heading) heading.textContent = "Kuisioner Penelitian HIV, IMS, dan Sikap Sosial";
   var intro = el("view-lgbtq") && el("view-lgbtq").querySelector(".border-b p");
   if (intro) intro.textContent = "Mohon jawab seluruh pernyataan. Pilihan jawaban dan hasil skor tidak ditampilkan kepada klien.";
+  var researchPrivacyNotice = el("research-privacy-notice");
+  if (researchPrivacyNotice) researchPrivacyNotice.classList.remove("hidden");
   var back = el("btn-back-from-lgbtq"); if (back) back.classList.add("hidden");
   window.LgbtqHivAwarenessHub.mountHub("lgbtq-affirmative-mount", state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async function(updated) {
     state.lgbtqHivAwareness = updated;
