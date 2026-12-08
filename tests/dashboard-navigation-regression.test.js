@@ -5,11 +5,10 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 
-test("counselor dashboard retains all five primary workspaces", () => {
+test("counselor dashboard retains all four primary workspaces", () => {
   for (const label of [
     "Ringkasan",
     "Alat Test Psikologi",
-    "LGBTQ+ dan HIV Awareness",
     "Hasil Asesmen",
     "Rekam Klien"
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
@@ -51,7 +50,8 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
-  assert.ok(recovery.includes('id:"affirmative", label:"LGBTQ+ dan HIV Awareness"'));
+  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
+  assert.ok(recovery.includes("nodes:[sessionTools, journal, affirmative]"));
   assert.ok(recovery.includes('id:"documentation", label:"Hasil Asesmen"'));
   assert.ok(recovery.includes('id:"adult-record", label:"Rekam Klien"'));
 });
