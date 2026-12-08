@@ -1,6 +1,6 @@
 // General-purpose assistant adapters. These providers are isolated from all clinical AI routes.
 // Each provider is disabled unless its dedicated AI_ASSISTANT_*_ENABLED flag is true.
-const PROVIDER_ORDER = ["openai", "anthropic", "gemini", "cloudflare"];
+const PROVIDER_ORDER = ["openai", "gemini", "cloudflare"];
 
 function enabled(value) {
   return String(value || "false").toLowerCase() === "true";
@@ -14,11 +14,15 @@ export function assistantProviderStatus(env = {}) {
       model: String(env.AI_ASSISTANT_OPENAI_MODEL || "gpt-4.1-mini"),
       integrationImplemented: true
     },
+    // Anthropic is explicitly excluded by the owner for this assistant.
+    // Do not inspect its secret or allow an environment flag to re-enable it.
     anthropic: {
-      enabled: enabled(env.AI_ASSISTANT_ANTHROPIC_ENABLED),
-      credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()),
+      enabled: false,
+      credentialConfigured: false,
       model: String(env.AI_ASSISTANT_ANTHROPIC_MODEL || "claude-haiku-4-5-20251001"),
-      integrationImplemented: true
+      integrationImplemented: false,
+      available: false,
+      reason: "excluded_by_owner"
     },
     gemini: {
       enabled: enabled(env.AI_ASSISTANT_GEMINI_ENABLED),
