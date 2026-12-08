@@ -189,18 +189,19 @@
       return true;
     }
     tab.click();
-    state.messages.push({ role: "assistant", content: "Baik, saya membuka menu " + intent.label + " untuk Anda." });
-    renderMessages();
     setStatus("Navigasi aplikasi: " + intent.label + ".");
-    return true;
+    return intent.label;
   }
 
   async function send(mode) {
     if (state.busy) return;
     const content = input.value.trim();
     if (!content) { setStatus("Tulis pertanyaan terlebih dahulu.", true); input.focus(); return; }
-    if (handleAppNavigationCommand(content)) {
+    if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
+    const navigatedTo = handleAppNavigationCommand(content);
+    if (navigatedTo) {
       state.messages.push({ role: "user", content });
+      state.messages.push({ role: "assistant", content: "Baik, saya membuka menu " + navigatedTo + " untuk Anda." });
       input.value = "";
       renderMessages();
       return;
