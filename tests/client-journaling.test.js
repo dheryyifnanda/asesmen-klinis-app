@@ -6,3 +6,25 @@ test("client link uses existing share token and device claim",()=>{assert.match(
 test("journal API endpoints are routed and protected",()=>{assert.match(worker,/\/api\/journal\/30days/);assert.match(worker,/authorizeClientRequest/);});
 test("standalone client journal does not load questionnaire app",()=>{assert.match(html,/client-journal-root/);assert.doesNotMatch(html,/app\.js/)});
 test("PDF report includes a 30-day SVG trend visualization",()=>{assert.match(js,/Grafik tren harian/);assert.match(js,/polyline/)});
+
+test("client journal presents the refreshed client-only mood and responsive reflection UI",()=>{
+ assert.match(js,/Mood Kamu Hari Ini/);
+ assert.match(js,/Sangat Baik/);
+ assert.match(js,/data-mood=/);
+ assert.match(js,/data-sleep=/);
+ assert.match(js,/Apa yang paling mempengaruhi perasaanku hari ini/);
+ assert.match(js,/Apa yang aku sadari tentang diriku/);
+ assert.match(js,/Cara yang kupakai untuk menenangkan diri/);
+ assert.match(js,/function grow\(node\)/);
+ assert.match(js,/11-selectedMood/);
+ assert.doesNotMatch(js,/id="j30-t"[^>]*maxlength/);
+ assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
+ assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
+ assert.match(js,/@media\(max-width:640px\)/);
+ assert.match(html,/client-journaling\.js\?v=3/);
+});
+test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
+ assert.match(worker,/mainEventOrTrigger\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
+ assert.match(worker,/reflectionText\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
+ assert.match(worker,/helpfulStrategyOrExercise\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
+});
