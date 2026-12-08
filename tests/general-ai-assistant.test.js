@@ -80,7 +80,7 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /document.body.classList.contains\("client-questionnaire-protected"\)/);
   assert.match(ui, /view-quiz/);
   assert.match(ui, /view-portal/);
-  assert.match(ui, /textContent = content/);
+  assert.match(ui, /textContent = normalizeAssistantDisplayText(content)/);
   assert.match(html, /assistant-floating\.js/);
   assert.match(html, /assistant-floating\.css/);
 });
@@ -97,7 +97,7 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
   assert.match(html, /assistant-floating\.css\?v=5/);
-  assert.match(html, /assistant-floating\.js\?v=7/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
@@ -188,7 +188,7 @@ test("floating assistant provider status element exists and rendering guards mis
   assert.match(ui, /<small id="gaa-provider-status"/);
   assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
   assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
-  assert.match(html, /assistant-floating\.js\?v=7/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
 });
 test("Copilot normalizes raw LaTeX and math markup into readable plain text", () => {
   const source = ui.match(/function normalizeAssistantDisplayText\(value\) \{[\s\S]*?\n  \}/);
