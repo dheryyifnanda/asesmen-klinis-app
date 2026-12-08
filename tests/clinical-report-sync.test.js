@@ -62,3 +62,30 @@ test("completed assessment updates schedule deterministic regeneration beyond fi
   assert.match(handler, /if \\(completed\\) \\{\\s*ctx\\.waitUntil\\(generateAutomaticDeterministicClinicalDraft/);
   assert.match(handler, /if \\(isNewCompletion\\) \\{\\s*ctx\\.waitUntil\\(notifyCounselorOfCompletion/);
 });
+
+
+test("saving and finalizing report sections cannot overwrite deterministic scoring", () => {
+  const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
+  const format = extractFunction("formatClinicalReportSections");
+  const runtime = {};
+  vm.runInNewContext(merge + "\\n" + format, runtime);
+  const merged = runtime.mergeClinicalReportSectionsWithDeterministicSource(
+    { scoringResult: "Skor server terkini", caseConceptualization: "Formulasi server" },
+    { scoringResult: "Skor lama dari editor", caseConceptualization: "Formulasi konselor" }
+  );
+  assert.equal(merged.scoringResult, "Skor server terkini");
+  assert.equal(merged.caseConceptualization, "Formulasi konselor");
+  const content = runtime.formatClinicalReportSections(merged);
+  assert.match(content, /1\\. HASIL SKORING\\nSkor server terkini/);
+  assert.doesNotMatch(content, /Skor lama dari editor/);
+});
+
+test("report save and finalize routes both apply deterministic-source merge", () => {
+  const start = source.indexOf("async function handleUpdateClinicalReportStatus(");
+  const end = source.indexOf("\\nasync function ", start + 20);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const handler = source.slice(start, end);
+  assert.match(handler, /const synchronizedSections = mergeClinicalReportSectionsWithDeterministicSource/);
+  assert.match(handler, /const sections = mergeClinicalReportSectionsWithDeterministicSource\\(baseSections/);
+});
