@@ -80,7 +80,7 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /document.body.classList.contains\("client-questionnaire-protected"\)/);
   assert.match(ui, /view-quiz/);
   assert.match(ui, /view-portal/);
-  assert.match(ui, /textContent = content/);
+  assert.match(ui, /textContent = normalizeAssistantDisplayText\(content\)/);
   assert.match(html, /assistant-floating\.js/);
   assert.match(html, /assistant-floating\.css/);
 });
@@ -96,8 +96,8 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
-  assert.match(html, /assistant-floating\.css\?v=3/);
-  assert.match(html, /assistant-floating\.js\?v=4/);
+  assert.match(html, /assistant-floating\.css\?v=5/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
@@ -121,15 +121,14 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
 });
 
 
-test("AI Copilot exposes a dedicated external web search mode with source citations", () => {
+test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
   assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
   assert.match(worker, /type: "web_search"/);
   assert.match(worker, /web_search_call\.action\.sources/);
   assert.match(worker, /conversationStorage: "browser_memory_only"/);
   assert.match(worker, /mode === "web_search"/);
-  assert.match(ui, /gaa-web-search-send/);
-  assert.match(ui, /send\("web_search"\)/);
+  assert.doesNotMatch(ui, /gaa-web-search-send|Cari Web|send\("web_search"\)/);
   assert.match(ui, /message\.sources/);
   assert.match(ui, /noopener noreferrer/);
   assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
@@ -182,4 +181,31 @@ test("Gemini Assistant uses a supported non-retired model", () => {
   assert.match(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-3\.5-flash-lite"/);
   assert.match(adapter, /AI_ASSISTANT_GEMINI_MODEL \|\| "gemini-3\.5-flash-lite"/);
   assert.doesNotMatch(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-2\.5-flash"/);
+});
+
+
+test("floating assistant provider status element exists and rendering guards missing nodes", () => {
+  assert.match(ui, /<small id="gaa-provider-status"/);
+  assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
+  assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
+});
+test("Copilot normalizes raw LaTeX and math markup into readable plain text", () => {
+  const source = ui.match(/function normalizeAssistantDisplayText\(value\) \{[\s\S]*?\n  \}/);
+  assert.ok(source, "normalizer function should exist");
+  const normalize = vm.runInNewContext("(" + source[0] + ")");
+  assert.equal(normalize("Kecemasan \\rightarrow kepanikan"), "Kecemasan → kepanikan");
+  assert.equal(normalize("$x \\leq 5$ dan $a \\times b$"), "x ≤ 5 dan a × b");
+  assert.equal(normalize("\\(\\frac{1}{2}\\) + \\[\\sqrt{9}\\]"), "1/2 + √(9)");
+  assert.equal(normalize("\\begin{aligned}a \\Rightarrow b\\end{aligned}"), "a ⇒ b");
+  assert.doesNotMatch(normalize("Hasil: $\\alpha \\rightarrow \\beta$"), /\\\\|\$|\{|\}/);
+});
+
+test("Copilot applies plain-text normalization to assistant, comparison and web-source output", () => {
+  assert.match(ui, /bubble\.textContent = normalizeAssistantDisplayText\(content\)/);
+  assert.match(ui, /normalizeAssistantDisplayText\(result\.text\)/);
+  assert.match(ui, /normalizeAssistantDisplayText\(source\.title \|\| url\.hostname\)/);
+  assert.match(worker, /FORMAT WAJIB UNTUK SEMUA JAWABAN/);
+  assert.match(worker, /FORMAT WAJIB: Tulis jawaban sebagai teks biasa/);
+  assert.match(html, /assistant-floating\.js\?v=8/);
 });

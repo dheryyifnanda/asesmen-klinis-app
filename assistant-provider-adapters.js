@@ -65,7 +65,7 @@ async function readProviderJson(response, provider) {
   }
   if (!response.ok) {
     const providerError = data && data.error && typeof data.error === "object" ? data.error : {};
-    const rawProviderCode = String(providerError.code || providerError.status || "");
+    const rawProviderCode = String(providerError.status || providerError.code || "");
     const providerCode = /^[A-Za-z0-9_.-]{1,80}$/.test(rawProviderCode) ? rawProviderCode : "";
     const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
     error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
@@ -73,9 +73,33 @@ async function readProviderJson(response, provider) {
       response.status === 404 ? "ASSISTANT_PROVIDER_NOT_FOUND" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
     error.httpStatus = response.status;
     error.providerCode = providerCode;
+    const rawMessage = String(providerError.message || "");
+    error.providerMessage = rawMessage
+      .replace(/(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{16,})/g, "[redacted]")
+      .replace(/[\r\n\t]+/g, " ").slice(0, 180);
     throw error;
   }
   return data;
+}
+
+function normalizeGeminiContents(messages) {
+  // Gemini requires the first conversational turn to be from the user and
+  // rejects adjacent turns with the same role. A rolling 10-message window
+  // can begin with an assistant turn, so normalize the bounded history.
+  const normalized = [];
+  for (const message of messages) {
+    const role = message.role === "assistant" ? "model" : "user";
+    const content = String(message.content || "").trim();
+    if (!content) continue;
+    const previous = normalized[normalized.length - 1];
+    if (previous && previous.role === role) {
+      previous.parts[0].text += "\n" + content;
+    } else {
+      normalized.push({ role, parts: [{ text: content }] });
+    }
+  }
+  while (normalized.length && normalized[0].role === "model") normalized.shift();
+  return normalized;
 }
 
 function extractText(provider, data) {
@@ -92,7 +116,22 @@ function extractText(provider, data) {
       Array.isArray(data.candidates[0].content.parts) ? data.candidates[0].content.parts : [])
       .map(part => String(part && part.text || "")).join("\n");
   } else if (provider === "cloudflare") {
-    text = typeof data === "string" ? data : String(data && (data.response || data.result && data.result.response) || "");
+    if (typeof data === "string") {
+      text = data;
+    } else {
+      const choiceContent = data && data.choices && data.choices[0] &&
+        data.choices[0].message && data.choices[0].message.content;
+      const responseContent = data && (data.response || data.result && data.result.response);
+      const outputText = data && (data.output_text || data.result && data.result.output_text);
+      const responseOutput = data && data.output && Array.isArray(data.output)
+        ? data.output.flatMap(item => Array.isArray(item.content) ? item.content : [])
+          .filter(item => item && (item.type === "output_text" || item.type === "text"))
+          .map(item => String(item.text || "")).join("\n")
+        : "";
+      const content = choiceContent !== undefined ? choiceContent : responseContent || outputText || responseOutput;
+      text = typeof content === "string" ? content :
+        Array.isArray(content) ? content.map(part => part && (part.text || part.content) || "").join("\n") : "";
+    }
   }
   text = String(text || "").trim();
   if (!text) {
@@ -112,7 +151,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     throw error;
   }
   const maxTokens = Math.min(1800, Math.max(128, Number(options.maxOutputTokens) || 1200));
-  const timeoutMs = Math.min(30000, Math.max(5000, Number(options.timeoutMs) || 20000));
+  const timeoutMs = Math.min(30000, Math.max(5000, Number(options.timeoutMs) || (provider === "cloudflare" ? 28000 : 20000)));
   const { controller, clear } = createTimeout(timeoutMs);
   const system = String(options.systemInstruction || "Anda adalah asisten umum yang membantu secara akurat, jelas, dan sopan. Jangan mengaku mengakses data aplikasi. Jangan membuat diagnosis atau keputusan klinis. Untuk pertanyaan psikologi, berikan informasi edukatif umum dan sarankan konsultasi profesional bila diperlukan.");
   try {
@@ -154,20 +193,34 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY.trim() },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: messages.map(message => ({
-            role: message.role === "assistant" ? "model" : "user",
-            parts: [{ text: message.content }]
-          })),
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 }
+          contents: normalizeGeminiContents(messages),
+          generationConfig: { maxOutputTokens: maxTokens }
         }),
         signal: controller.signal
       });
       data = await readProviderJson(response, provider);
     } else if (provider === "cloudflare") {
-      data = await env.AI.run(config.model, {
+      // Workers AI binding options do not accept AbortSignal. Enforce a real
+      // caller deadline with Promise.race, and reject queued requests when
+      // model capacity is busy so fallback can proceed promptly.
+      let deadlineTimer;
+      const inference = env.AI.run(config.model, {
         messages: [{ role: "system", content: system }, ...messages],
         max_tokens: maxTokens
-      }, { signal: controller.signal });
+      }, { rejectIfBusy: true });
+      const deadline = new Promise((_, reject) => {
+        deadlineTimer = setTimeout(() => {
+          const error = new Error("Provider cloudflare melewati batas waktu.");
+          error.code = "ASSISTANT_PROVIDER_TIMEOUT";
+          error.name = "TimeoutError";
+          reject(error);
+        }, timeoutMs);
+      });
+      try {
+        data = await Promise.race([inference, deadline]);
+      } finally {
+        clearTimeout(deadlineTimer);
+      }
     } else {
       const error = new Error("Provider tidak didukung.");
       error.code = "ASSISTANT_PROVIDER_UNSUPPORTED";
@@ -175,7 +228,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     }
     return { provider, model: config.model, text: extractText(provider, data) };
   } catch (cause) {
-    if (cause && cause.name === "AbortError") {
+    if (cause && (cause.name === "AbortError" || (provider === "cloudflare" && /timeout|timed out|deadline|exceeded/i.test(String(cause.message || ""))))) {
       const error = new Error("Provider " + provider + " melewati batas waktu.");
       error.code = "ASSISTANT_PROVIDER_TIMEOUT";
       throw error;

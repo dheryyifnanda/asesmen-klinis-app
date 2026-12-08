@@ -105,11 +105,11 @@ test("Gemini adapter maps assistant turns to model turns", async () => {
     const result = await callGeneralAssistantProvider("gemini", {
       AI_ASSISTANT_GEMINI_ENABLED: "true",
       GEMINI_API_KEY: "test-key"
-    }, [{ role: "assistant", content: "Sebelumnya" }, { role: "user", content: "Pertanyaan" }]);
+    }, [{ role: "user", content: "Pertanyaan awal" }, { role: "assistant", content: "Sebelumnya" }, { role: "user", content: "Pertanyaan" }]);
     assert.match(requestUrl, /generativelanguage\.googleapis\.com/);
     assert.equal(requestHeaders["x-goog-api-key"], "test-key");
     assert.equal(requestUrl.includes("test-key"), false);
-    assert.equal(requestBody.contents[0].role, "model");
+    assert.deepEqual(requestBody.contents.map(item => item.role), ["user", "model", "user"]);
     assert.equal(result.text, "Jawaban Gemini");
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -125,4 +125,98 @@ test("Cloudflare Workers AI adapter uses the configured binding and model", asyn
   assert.equal(model, "@cf/test/model");
   assert.equal(request.messages[1].content, baseMessages[0].content);
   assert.equal(result.text, "Jawaban Cloudflare");
+});
+
+
+test("Cloudflare Workers AI uses the documented busy-capacity option", async () => {
+  let runOptions;
+  await callGeneralAssistantProvider("cloudflare", {
+    AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+    AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
+    AI: { run: async (_model, _payload, options) => { runOptions = options; return { response: "Selesai" }; } }
+  }, baseMessages, { timeoutMs: 28000 });
+  assert.deepEqual(runOptions, { rejectIfBusy: true });
+});
+
+test("Gemini HTTP errors expose a safe provider status code for diagnosis", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: 400, status: "INVALID_ARGUMENT", message: "Invalid request payload" }
+  }), { status: 400, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true",
+        GEMINI_API_KEY: "test-key",
+        AI_ASSISTANT_GEMINI_MODEL: "gemini-3.5-flash-lite"
+      }, baseMessages),
+      error => error.httpStatus === 400 && error.providerCode === "INVALID_ARGUMENT"
+    );
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("Cloudflare Workers AI timeout race releases the fallback path", async () => {
+  const started = Date.now();
+  await assert.rejects(
+    callGeneralAssistantProvider("cloudflare", {
+      AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+      AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
+      AI: { run: async () => new Promise(() => {}) }
+    }, baseMessages, { timeoutMs: 5000 }),
+    error => error.code === "ASSISTANT_PROVIDER_TIMEOUT"
+  );
+  assert.ok(Date.now() - started >= 4900);
+});
+
+
+test("Gemini adapter removes leading model turn from a truncated history", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return response({ candidates: [{ content: { parts: [{ text: "Jawaban" }] } }] });
+  };
+  try {
+    await callGeneralAssistantProvider("gemini", {
+      AI_ASSISTANT_GEMINI_ENABLED: "true",
+      GEMINI_API_KEY: "test-key"
+    }, [
+      { role: "assistant", content: "Jawaban sebelumnya" },
+      { role: "user", content: "Pertanyaan terbaru" },
+      { role: "user", content: "Klarifikasi" }
+    ]);
+    assert.deepEqual(requestBody.contents, [
+      { role: "user", parts: [{ text: "Pertanyaan terbaru\nKlarifikasi" }] }
+    ]);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("Cloudflare gpt-oss chat-completions response is parsed from choices", async () => {
+  const result = await callGeneralAssistantProvider("cloudflare", {
+    AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+    AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/openai/gpt-oss-20b",
+    AI: { run: async () => ({ choices: [{ message: { role: "assistant", content: "Jawaban dari choices" } }] }) }
+  }, baseMessages);
+  assert.equal(result.text, "Jawaban dari choices");
+});
+
+test("Gemini provider error message is retained in bounded diagnostics", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: 400, status: "FAILED_PRECONDITION", message: "Gemini API is not enabled for this project" }
+  }), { status: 400, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true",
+        GEMINI_API_KEY: "test-key",
+        AI_ASSISTANT_GEMINI_MODEL: "gemini-3.5-flash-lite"
+      }, baseMessages),
+      error => error.httpStatus === 400 &&
+        error.providerCode === "FAILED_PRECONDITION" &&
+        error.providerMessage === "Gemini API is not enabled for this project"
+    );
+  } finally { globalThis.fetch = originalFetch; }
 });
