@@ -182,3 +182,11 @@ test("Gemini Assistant uses a supported non-retired model", () => {
   assert.match(adapter, /AI_ASSISTANT_GEMINI_MODEL \|\| "gemini-3\.5-flash-lite"/);
   assert.doesNotMatch(wrangler, /AI_ASSISTANT_GEMINI_MODEL = "gemini-2\.5-flash"/);
 });
+
+
+test("floating assistant provider status element exists and rendering guards missing nodes", () => {
+  assert.match(ui, /<small id="gaa-provider-status"/);
+  assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
+  assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
+  assert.match(html, /assistant-floating\.js\?v=7/);
+});
