@@ -3266,13 +3266,11 @@ async function initApp() {
 
   if (el("btn-reissue-client-link")) {
     el("btn-reissue-client-link").addEventListener("click", async function () {
-      if (!window.confirm("Terbitkan link baru? Link lama akan langsung tidak berlaku dan akses perangkat lama akan dicabut.")) return;
       try {
-        await reissueClientShareToken();
-        alert("Link baru berhasil diterbitkan. Berlaku 7 hari sejak diterbitkan dan hanya dapat diklaim pada perangkat pertama yang membukanya.");
-      } catch (err) {
-        alert(err.message || "Gagal menerbitkan ulang link.");
-      }
+        const target = state.meta.activeSessionKey || "sesi1";
+        const result = await createAndCopyQuestionnaireLink(target, true);
+        alert("Tautan baru untuk " + (SESSION_CONFIG[target]?.label || target) + " berhasil dibuat. " + result.url);
+      } catch (error) { alert(error.message || "Gagal membuat ulang tautan sesi."); }
     });
   }
 
