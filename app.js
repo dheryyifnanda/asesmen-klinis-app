@@ -2189,7 +2189,7 @@ async function saveClinicalReportContent(showAlert) {
     return true;
   } catch (error) {
     if (showAlert !== false) alert(error.message || "Perubahan laporan gagal disimpan. Muat ulang sebelum mencoba lagi.");
-    if (error.code === "REPORT_EDIT_CONFLICT") await refreshClinicalReportStatus();
+    // Keep the unsaved text in the editor on conflict; refreshing here would overwrite it.
     return false;
   } finally {
     if (button) button.disabled = Boolean(el("clinical-report-status-badge") && el("clinical-report-status-badge").dataset.status === "final");
