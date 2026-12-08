@@ -2970,6 +2970,7 @@ async function saveClientSummary(action) {
     clientSummarySetFeedback("Lengkapi gambaran kondisi (minimal 15 karakter) dan fokus sesi berikutnya sebelum menandai Siap Dibahas.", true); return;
   }
   if (action === "discussed") {
+    if (!clientSummaryState.summary || !clientSummaryState.summary.release_control || clientSummaryState.summary.release_control.release_status !== "ready_for_discussion") { clientSummarySetFeedback("Tandai dokumen Siap Dibahas dan simpan terlebih dahulu.", true); return; }
     if (!summary.ethics_and_acknowledgment.client_discussed) { clientSummarySetFeedback("Centang konfirmasi diskusi setelah pembahasan benar-benar berlangsung.", true); return; }
     if (!window.confirm("Konfirmasi bahwa ringkasan ini benar-benar telah dibahas bersama klien? Status akan dicatat sebagai Dibahas Bersama Klien.")) return;
   }
