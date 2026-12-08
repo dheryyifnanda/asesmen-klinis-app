@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
 
 const workspace = fs.readFileSync("client-records.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
@@ -8,6 +9,23 @@ const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const adultRecord = fs.readFileSync("rekam-klinis-dewasa.js", "utf8");
 const awareness = fs.readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
+const assistantCss = fs.readFileSync("assistant-floating.css", "utf8");
+const assistant = fs.readFileSync("assistant-floating.js", "utf8");
+
+function collectRuntimeSources(directory, relative = "") {
+  const files = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if ([".git", ".github", "node_modules", "tests", "docs", "android", "assets"].includes(entry.name)) continue;
+      files.push(...collectRuntimeSources(path.join(directory, entry.name), relative ? relative + "/" + entry.name : entry.name));
+    } else if ([".js", ".mjs", ".html", ".css"].some(extension => entry.name.toLowerCase().endsWith(extension))) {
+      const filePath = path.join(directory, entry.name);
+      const displayPath = relative ? relative + "/" + entry.name : entry.name;
+      files.push({ name: displayPath, source: fs.readFileSync(filePath, "utf8") });
+    }
+  }
+  return files;
+}
 
 test("selecting a client expands clinical detail to the full workspace width", () => {
   assert.match(workspace, /cw-focus-detail/);
@@ -24,6 +42,25 @@ test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", (
   for (const [name, source] of Object.entries({ workspace, html, app, worker, adultRecord, awareness })) {
     assert.doesNotMatch(source, /DRAF AI|Draf AI|\(Tanpa AI\)/i, name);
   }
+  for (const file of collectRuntimeSources(process.cwd())) {
+    assert.doesNotMatch(file.source, /DRAF AI|Draf AI/i, file.name);
+    assert.equal(file.source.includes("(Tanpa AI)"), false, file.name);
+  }
   assert.ok(workspace.includes("Belum disahkan • Wajib ditinjau dan disahkan konselor."));
   assert.ok(worker.includes('provider: "Aturan Deterministik"'));
+});
+
+test("mobile AI Assistant opens as an accessible full-screen writing workspace", () => {
+  assert.ok(assistantCss.lastIndexOf("#general-ai-assistant-panel{") > -1);
+  assert.ok(assistantCss.includes("position:fixed;"));
+  assert.ok(assistantCss.includes("height:100dvh"));
+  assert.ok(assistantCss.includes("height:clamp(210px,38dvh,420px)"));
+  assert.ok(assistantCss.includes("min-height:clamp(180px,34dvh,360px)"));
+  assert.ok(assistantCss.includes("max-height:54dvh"));
+  assert.ok(assistantCss.includes("body.gaa-panel-open{overflow:hidden!important}"));
+  assert.ok(assistant.includes('panel.setAttribute("aria-modal", modalOpen ? "true" : "false")'));
+  assert.ok(assistant.includes('document.body.classList.toggle("gaa-panel-open", modalOpen)'));
+  assert.ok(assistant.includes('event.key === "Escape" && state.open'));
+  assert.ok(html.includes("assistant-floating.css?v=6"));
+  assert.ok(html.includes("assistant-floating.js?v=9"));
 });
