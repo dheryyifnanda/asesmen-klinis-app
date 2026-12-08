@@ -1671,6 +1671,7 @@ async function handleGetReportSnapshot(request, url, env) {
       clientId, sessionKey, status: state.status,
       updatedAt: state.updatedAt || context.draft && context.draft.updatedAt || null,
       state,
+      draft: context.draft || null,
       sections: context.draft && context.draft.sections || null,
       ringkasanSesi: context.draft && context.draft.ringkasan_sesi || null,
       assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
