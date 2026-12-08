@@ -2422,6 +2422,10 @@ async function loadClinicalDocumentation() {
       : "Belum ada catatan tersimpan untuk " + requestClientId + ".");
   } catch (error) {
     if (!isCurrent()) return;
+    if (clinicalDocumentationEditSequence !== editSequenceAtLoad) {
+      setClinicalDocumentationStatus("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan; periksa koneksi lalu simpan.", true);
+      return;
+    }
     if (restoreClinicalDocumentationSessionBackup(requestClientId)) {
       setClinicalDocumentationStatus("Server tidak dapat dihubungi. Draf dokumentasi dari sesi browser dipulihkan; simpan kembali saat koneksi tersedia.", true);
     } else {
