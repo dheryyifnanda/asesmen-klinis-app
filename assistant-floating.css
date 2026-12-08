@@ -1,0 +1,29 @@
+#general-ai-assistant-root{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;font-family:inherit}
+#general-ai-assistant-toggle{width:58px;height:58px;border:0;border-radius:999px;background:linear-gradient(145deg,#3158c9,#7046bd);color:#fff;box-shadow:0 12px 32px rgba(39,55,120,.3);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#general-ai-assistant-toggle:focus-visible,#general-ai-assistant-panel button:focus-visible,#general-ai-assistant-panel textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+#general-ai-assistant-panel{position:absolute;right:0;bottom:72px;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100dvh - 120px));min-height:360px;background:#fff;border:1px solid #dbe3f1;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.24);display:none;flex-direction:column;overflow:hidden;color:#172033}
+#general-ai-assistant-panel.is-open{display:flex}
+.gaa-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(120deg,#edf3ff,#f6f0ff);border-bottom:1px solid #e2e8f0}
+.gaa-mark{width:38px;height:38px;border-radius:13px;background:#3158c9;color:#fff;display:grid;place-items:center;font-size:19px}
+.gaa-head-copy{min-width:0;flex:1}.gaa-head-copy strong{display:block;font-size:14px}.gaa-head-copy small{color:#64748b;font-size:11px}
+.gaa-icon-btn{border:0;background:transparent;color:#475569;padding:7px;border-radius:9px;cursor:pointer}
+.gaa-toolbar{padding:10px 14px;border-bottom:1px solid #edf0f5;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gaa-mode{display:flex;gap:5px}.gaa-mode button{border:1px solid #d8dfeb;border-radius:9px;background:#fff;padding:7px 9px;font-size:11px;color:#475569;cursor:pointer}.gaa-mode button[aria-pressed=true]{background:#eaf0ff;border-color:#9db5f6;color:#2447a8;font-weight:700}
+.gaa-provider-status{font-size:10px;color:#64748b;max-width:130px;text-align:right}
+.gaa-privacy{margin:10px 12px 0;padding:9px 10px;background:#fff8e7;border:1px solid #f4dfaa;border-radius:10px;font-size:11px;line-height:1.45;color:#79551b;display:flex;gap:8px;align-items:flex-start}
+.gaa-privacy input{margin-top:2px;accent-color:#3158c9}
+.gaa-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;background:#f8faff}
+.gaa-empty{margin:auto;text-align:center;color:#64748b;font-size:12px;line-height:1.6;max-width:260px}.gaa-empty b{display:block;color:#263a68;font-size:15px;margin-bottom:5px}
+.gaa-message{max-width:92%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.gaa-message.user{align-self:flex-end;background:#3158c9;color:#fff;border-bottom-right-radius:5px}
+.gaa-message.assistant{align-self:flex-start;background:#fff;border:1px solid #e2e8f0;color:#263247;border-bottom-left-radius:5px}
+.gaa-compare-card{background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:10px;margin-top:7px;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.gaa-compare-card strong{display:block;color:#27449b;margin-bottom:4px;font-size:11px}
+.gaa-compare-card.failed{border-color:#f2caca;background:#fffafa}.gaa-compare-card.failed strong{color:#a33b3b}
+.gaa-compose{padding:11px 12px;border-top:1px solid #e2e8f0;background:#fff}
+.gaa-compose textarea{width:100%;min-height:68px;max-height:130px;resize:vertical;border:1px solid #d5ddeb;border-radius:12px;padding:10px 11px;font:inherit;font-size:13px;outline:none}
+.gaa-compose textarea:focus{border-color:#809de8;box-shadow:0 0 0 3px rgba(49,88,201,.1)}
+.gaa-actions{display:flex;align-items:center;gap:7px;margin-top:8px}.gaa-actions button{border:0;border-radius:10px;padding:9px 11px;font-size:11px;font-weight:700;cursor:pointer}.gaa-send{background:#3158c9;color:#fff;flex:1}.gaa-compare{background:#eeeaff;color:#5b42a4}.gaa-clear{background:#f1f5f9;color:#475569}.gaa-actions button:disabled{opacity:.45;cursor:not-allowed}
+.gaa-status{min-height:15px;padding:0 2px 5px;font-size:10px;color:#64748b}
+@media(max-width:520px){#general-ai-assistant-root{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}#general-ai-assistant-toggle{width:54px;height:54px}#general-ai-assistant-panel{right:-2px;bottom:66px;width:calc(100vw - 20px);height:min(70dvh,620px);min-height:350px}}
+@media(prefers-reduced-motion:no-preference){#general-ai-assistant-toggle{transition:transform .16s ease,box-shadow .16s ease}#general-ai-assistant-toggle:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(39,55,120,.34)}}
