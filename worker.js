@@ -21,12 +21,16 @@ async function handleClientJournal30(request, url, env) {
       }
     }
     await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
-    return jsonResponse({ok:true,client_id:clientId,start_date:store.start_date||null,duration_days:30,entries});
+    const clientRecordRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    let clientName = ""; try { clientName = String((clientRecordRaw && JSON.parse(clientRecordRaw).clientName) || store.client_name || ""); } catch (_) {}
+    return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,entries});
   }
   if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 65000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
+  const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g, " ");
+  if (role !== "counselor" && (!submittedName || submittedName.length > 160 || submittedName.length < 3)) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
   const day = Number(body.dayNumber);
   if (!Number.isInteger(day) || day < 1 || day > 30) return jsonResponse({ok:false,message:"Hari harus berada pada rentang 1–30."},400);
   let store = {};
@@ -54,6 +58,23 @@ async function handleClientJournal30(request, url, env) {
     old.private_examiner_observation=old.private_examiner_observation||{behavioral_note:"",clinical_tag:""};
   }
   store.entries=store.entries||{};store.entries[String(day)]=old;store.updated_at=new Date().toISOString();
+  if (role !== "counselor") {
+    const clientKey = "client:" + clientId;
+    let clientRecord = {};
+    try { clientRecord = JSON.parse(await env.ASESMEN_KV.get(clientKey) || "null") || defaultClientRecord(clientId); }
+    catch (_) { return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500); }
+    if (clientRecord.lockedByName && clientRecord.clientName && normalizeClientIdentityName(clientRecord.clientName) !== normalizeClientIdentityName(submittedName)) {
+      return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."},403);
+    }
+    clientRecord.clientName = submittedName;
+    clientRecord.lockedByName = true;
+    clientRecord.identityRegisteredAt = clientRecord.identityRegisteredAt || new Date().toISOString();
+    clientRecord.identitySource = clientRecord.identitySource || "client_journal";
+    clientRecord.updatedAt = new Date().toISOString();
+    await registerClientIdentity(env, clientId, submittedName, "client_journal");
+    await env.ASESMEN_KV.put(clientKey, JSON.stringify(clientRecord));
+    store.client_name = submittedName;
+  }
   await env.ASESMEN_KV.put(key,JSON.stringify(store));
   const result=Object.assign({},old);if(role!=="counselor")delete result.private_examiner_observation;
   return jsonResponse({ok:true,entry:result,client_id:clientId,day_number:day});
@@ -400,6 +421,25 @@ function safeEqual(a, b) {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+
+function normalizeClientIdentityName(value) {
+  return String(value == null ? "" : value).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID").slice(0,160);
+}
+async function registerClientIdentity(env, clientId, fullName, source) {
+  const normalizedName = normalizeClientIdentityName(fullName);
+  if (!validClientId(clientId) || normalizedName.length < 3) return { ok:false, matches:[] };
+  const nameHash = await sha256Hex(normalizedName);
+  const key = "client-identity-name:" + nameHash;
+  let index = { clientIds:[] };
+  try { index = JSON.parse(await env.ASESMEN_KV.get(key) || '{"clientIds":[]}'); } catch (_) {}
+  if (!Array.isArray(index.clientIds)) index.clientIds = [];
+  if (!index.clientIds.includes(clientId)) index.clientIds.push(clientId);
+  index.clientIds = index.clientIds.slice(-50);
+  index.updatedAt = new Date().toISOString();
+  await env.ASESMEN_KV.put(key, JSON.stringify(index));
+  return { ok:true, nameHash, matches:index.clientIds.filter(id => id !== clientId), source:String(source || "unknown").slice(0,40) };
 }
 
 function validClientId(value) {
@@ -838,7 +878,9 @@ async function handleListSubmittedClients(request, env) {
         const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
         const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
-        if (!sessions.length) continue;
+        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + (record.clientId || item.name.slice(7))) || "{}"); } catch (_) {}
+        const journalEntries = Object.keys(journalStore.entries || {}).length;
+        if (!sessions.length && !journalEntries && !record.clientName) continue;
         clients.push({
           clientId: record.clientId || item.name.slice(7),
           clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
@@ -851,11 +893,13 @@ async function handleListSubmittedClients(request, env) {
           sessionCount: sessions.length,
           completedSessionCount: completedSessions.filter(key => sessions.includes(key)).length,
           pendingSessionCount: sessions.filter(key => !completedSessions.includes(key)).length,
+          journalEntries,
+          hasJournal: journalEntries > 0,
           hasAwarenessHub: Boolean(record.lgbtqHivAwareness && (
             (record.lgbtqHivAwareness.affirmative && record.lgbtqHivAwareness.affirmative.consent === true) ||
             (record.lgbtqHivAwareness.research && record.lgbtqHivAwareness.research.consent === "ya")
           )),
-          updatedAt: record.updatedAt || ""
+          updatedAt: record.updatedAt || journalStore.updated_at || ""
         });
       } catch (_) {}
     }
@@ -1439,6 +1483,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     }
     record.clientName = clientName;
     record.lockedByName = true;
+    await registerClientIdentity(env, clientId, clientName, "questionnaire");
   }
   if (accessRole !== "counselor" && body.consentLog && typeof body.consentLog === "object" && body.consentLog.accepted === true) {
     const consent = body.consentLog;

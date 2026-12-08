@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const js=fs.readFileSync("client-journaling.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8");
+const js=fs.readFileSync("client-journaling.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
 test("journaling module has valid JavaScript syntax",()=>{assert.doesNotThrow(()=>new Function(js))});
 test("jurnaling panel is included in Alat Test Psikologi",()=>{assert.match(dash,/id:"psych-tests"[\s\S]*?nodes:\[sessionTools,journalPanel\]/);assert.match(dash,/createExaminerPanel\(\)/)});
 test("client link uses existing share token and device claim",()=>{assert.match(js,/X-Client-Share-Token/);assert.match(js,/X-Client-Device-ID/);assert.match(js,/\/api\/client-access\/claim/)});
@@ -34,4 +34,27 @@ test("standalone client journal does not render an unnecessary desktop sidebar m
  assert.doesNotMatch(js,/<nav class="side">/);
  assert.match(js,/#client-journal-root \.layout\{display:block;max-width:1120px;margin:0 auto\}/);
  assert.doesNotMatch(js,/#client-journal-root \.side\{/);
+});
+
+test("client journal requires full name and sends it with each authenticated entry",()=>{
+ assert.match(js,/id="j30-client-name" type="text"[^>]*required/);
+ assert.match(js,/Nama Lengkap/);
+ assert.match(js,/color:#dc2626/);
+ assert.match(js,/clientName:fullName/);
+ assert.match(js,/store\.client_name\|\|""/);
+});
+test("journal-only clients appear in counselor registry and questionnaire names are indexed",()=>{
+ assert.match(worker,/journalEntries > 0/);
+ assert.match(worker,/hasJournal: journalEntries > 0/);
+ assert.match(worker,/registerClientIdentity\(env, clientId, clientName, "questionnaire"\)/);
+ assert.match(worker,/client-identity-name:/);
+});
+
+test("counselor client list labels journal-only clients and their progress",()=>{
+ assert.match(dash,/Belum ada kuesioner/);
+ assert.match(dash,/Jurnal "\+client\.journalEntries\+"\/30/);
+});
+
+test("clinical client registry shows journaling progress",()=>{
+ assert.match(records,/Jurnal "\+c\.journalEntries\+"\/30/);
 });
