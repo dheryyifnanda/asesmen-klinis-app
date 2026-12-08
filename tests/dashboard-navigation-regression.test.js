@@ -28,11 +28,15 @@ test("counselor dashboard retains all five primary workspaces", () => {
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
   assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
+  const journalMountAt = dashboard.indexOf("window.ClientJournaling.mountExaminer(journalPanel);");
+  const contentAttachAt = dashboard.indexOf("main.replaceChildren(content);");
+  assert.ok(contentAttachAt >= 0 && journalMountAt > contentAttachAt, "Jurnaling must mount after its form controls are attached to the live DOM.");
+  assert.ok(dashboard.includes('journalPanel.dataset.examinerMounted = "true"'));
   assert.ok(dashboard.includes('"dashboard-section-panel"+(index===0'));
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
-  assert.match(html, /dashboard-ui\.js\?v=19/);
+  assert.match(html, /dashboard-ui\.js\?v=20/);
   assert.match(html, /dashboard-recovery\.js\?v=1/);
   assert.match(html, /assistant-floating\.js\?v=9/);
   assert.match(html, /assistant-floating\.css\?v=6/);
