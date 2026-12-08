@@ -23,7 +23,12 @@
   function notifyClientDraftStatus(level, message, target) {
     try {
       global.dispatchEvent(new global.CustomEvent("clinical:client-draft-status", {
-        detail: { level: level, message: message, sessionKey: target && target.sessionKey || "" }
+        detail: {
+          level: level,
+          message: message,
+          clientId: target && target.clientId || "",
+          sessionKey: target && target.sessionKey || ""
+        }
       }));
     } catch (_) {}
   }
