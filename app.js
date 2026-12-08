@@ -1873,22 +1873,27 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
   if (sectionHost) {
     var sectionTitles = [
       "Hasil Skoring",
+      "Rekomendasi Arah Intervensi Klinis",
       "Interpretasi Skor terhadap Norma & Batasan Klinis",
       "Evaluasi Validitas Protokol & Kualitas Respons",
       "Validitas Silang (Triangulasi Data)",
       "Formulasi Kasus (Case Conceptualization)",
       "Rumusan Masalah Klinis & Rencana Tindak Lanjut"
     ];
-    var normalized = String(draft.content || "").replace(/\\r/g, "");
+    var normalized = String(draft.content || "")
+      .replace(/\\r/g, "")
+      .replace(/\\n/g, "\n")
+      .replace(/\/n/g, "\n");
     var aliases = [
       "HASIL SKORING",
+      "REKOMENDASI ARAH INTERVENSI KLINIS",
       "INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS",
       "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
       "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
       "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-7][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function(_, index) {
@@ -1898,7 +1903,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       return normalized.slice(current.end, next ? next.index : normalized.length).trim();
     });
     if (!matches.length) contents[0] = normalized.trim();
-    var sectionKeys = ["scoringResult","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+    var sectionKeys = ["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
     sectionHost.innerHTML = "";
     sectionTitles.forEach(function(title, index) {
       var card = document.createElement("section");
