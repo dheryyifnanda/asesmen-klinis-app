@@ -1,4 +1,4 @@
-#general-ai-assistant-root{position:fixed;right:18px;bottom:calc(5.6rem + env(safe-area-inset-bottom));z-index:70;font-family:inherit}
+#general-ai-assistant-root{position:fixed;right:18px;bottom:calc(1.5rem + env(safe-area-inset-bottom));z-index:2147483000!important;font-family:inherit}
 #general-ai-assistant-toggle{width:58px;height:58px;border:0;border-radius:999px;background:linear-gradient(145deg,#3158c9,#7046bd);color:#fff;box-shadow:0 12px 32px rgba(39,55,120,.3);display:flex;align-items:center;justify-content:center;cursor:pointer}
 #general-ai-assistant-toggle:focus-visible,#general-ai-assistant-panel button:focus-visible,#general-ai-assistant-panel textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 #general-ai-assistant-panel{position:absolute;right:0;bottom:72px;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100dvh - 120px));min-height:360px;background:#fff;border:1px solid #dbe3f1;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.24);display:none;flex-direction:column;overflow:hidden;color:#172033}
@@ -25,5 +25,5 @@
 .gaa-compose textarea:focus{border-color:#809de8;box-shadow:0 0 0 3px rgba(49,88,201,.1)}
 .gaa-actions{display:flex;align-items:center;gap:7px;margin-top:8px}.gaa-actions button{border:0;border-radius:10px;padding:9px 11px;font-size:11px;font-weight:700;cursor:pointer}.gaa-send{background:#3158c9;color:#fff;flex:1}.gaa-compare{background:#eeeaff;color:#5b42a4}.gaa-clear{background:#f1f5f9;color:#475569}.gaa-actions button:disabled{opacity:.45;cursor:not-allowed}
 .gaa-status{min-height:15px;padding:0 2px 5px;font-size:10px;color:#64748b}
-@media(max-width:520px){#general-ai-assistant-root{right:12px;bottom:calc(5.6rem + env(safe-area-inset-bottom))}#general-ai-assistant-toggle{width:54px;height:54px}#general-ai-assistant-panel{right:-2px;bottom:66px;width:calc(100vw - 20px);height:min(70dvh,620px);min-height:350px}}
+@media(max-width:520px){#general-ai-assistant-root{right:12px;bottom:calc(1.5rem + env(safe-area-inset-bottom));z-index:2147483000!important}#general-ai-assistant-toggle{width:54px;height:54px}#general-ai-assistant-panel{right:-2px;bottom:66px;width:calc(100vw - 20px);height:min(70dvh,620px);min-height:350px}}
 @media(prefers-reduced-motion:no-preference){#general-ai-assistant-toggle{transition:transform .16s ease,box-shadow .16s ease}#general-ai-assistant-toggle:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(39,55,120,.34)}}
