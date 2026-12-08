@@ -77,7 +77,7 @@ test("counselor journal panel lists clients by name before displaying their entr
 test("client journal refreshes counselor replies while the page remains open",()=>{
  assert.match(js,/async function refreshClientReply\(\)/);
  assert.match(js,/setInterval\(refreshClientReply,10000\)/);
- assert.match(js,/document\.addEventListener\("visibilitychange",refreshClientReply\)/);
+ assert.match(js,/document\.addEventListener\("visibilitychange",\(\)=>\{if\(document\.visibilityState==="visible"\)refreshClientReply\(\)\}\)/);
  assert.match(js,/client_reply_note/);
 });
 test("counselor feedback endpoint stores replies for the same client journal record",()=>{
