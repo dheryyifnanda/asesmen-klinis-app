@@ -30,7 +30,7 @@ test("main dashboard responds to clinical workspace expiry by clearing auth and 
   assert.match(app, /addEventListener\("asesmen:counselor-session-expired"/);
   assert.match(app, /state\.counselorToken = ""/);
   assert.match(app, /state\.clinicianUnlocked = false/);
-  assert.match(app, /setSavedCounselorToken\(""\)/);
+  assert.match(app, /setSavedCounselorToken\("")/);
   assert.match(app, /authBox\.classList\.remove\("hidden"\)/);
   assert.match(app, /reportPanel\.classList\.add\("hidden"\)/);
 });
