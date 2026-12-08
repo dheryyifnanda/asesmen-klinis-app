@@ -60,11 +60,14 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
   assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
-test("all general assistant providers are disabled by default", () => {
-  for (const provider of ["OPENAI", "ANTHROPIC", "GEMINI", "CLOUDFLARE"]) {
-    assert.ok(wrangler.includes('AI_ASSISTANT_' + provider + '_ENABLED = "false"'));
-  }
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,anthropic,gemini,cloudflare"/);
+test("only user-approved general assistant providers are enabled", () => {
+  assert.match(wrangler, /AI_ASSISTANT_OPENAI_ENABLED = "true"/);
+  assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "true"/);
+  assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"/);
+  assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,gemini,cloudflare"/);
+  assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
+  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
 });
 
 test("floating assistant is only visible inside an authenticated counselor dashboard", () => {
