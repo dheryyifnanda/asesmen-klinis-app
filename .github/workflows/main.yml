@@ -234,7 +234,7 @@ jobs:
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
-              !dashboardUi.includes('id:"adult-record",label:"Rekam Klinis"') ||
+              !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
               !dashboardUi.includes("rgba(255,255,255,.72)") ||
               !dashboardUi.includes("#6495ED") ||
