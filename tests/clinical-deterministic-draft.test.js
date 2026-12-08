@@ -60,11 +60,15 @@ test("server draft has six sections and derives safety flag from stored PHQ-9 it
     "CLI-SYNTHETIC-001", "sesi3", record, null
   );
   assert.equal(generated.ok, true);
-  assert.equal(Object.keys(generated.draft.sections).length, 6);
+  assert.equal(Object.keys(generated.draft.sections).length, 7);
   assert.equal(generated.draft.provider, "Aturan Deterministik");
   assert.equal(generated.draft.model, "none");
   assert.equal(generated.draft.reviewRequired, true);
   assert.match(generated.draft.sections.scoringResult, /PHQ-9/);
+  assert.match(generated.draft.sections.recommendationDirection, /Belum tersedia dari aturan skoring deterministik/);
+  assert.ok(generated.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS"));
+  assert.ok(generated.draft.content.includes("3. INTERPRETASI SKOR TERHADAP NORMA"));
+  assert.equal(generated.draft.content.includes("\\n"), false);
   assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
   assert.match(generated.draft.sections.caseConceptualization, /Catatan sintetis predisposisi/);
   assert.match(generated.draft.sections.protocolValidityEvaluation, /tidak digunakan untuk menyimpulkan validitas/);
@@ -226,4 +230,30 @@ test("merge never carries counselor edits across a different client or session",
   const merged = sandbox.mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, foreignDraft, "Konselor");
   assert.equal(merged.sections.caseConceptualization, "Formulasi sumber");
   assert.deepEqual(Array.from(merged.counselorEditedSections), []);
+});
+
+
+test("deterministic report emits seven sections in requested order and readable line breaks", () => {
+  const record = makeRecord({
+    "PHQ-9": [1,0,0,0,0,0,0,0,0],
+    "WHO-5": [3,3,3,3,3],
+    "GAD-7": [0,0,0,0,0,0,0],
+    "DASS-21": Array(21).fill(0),
+    "WHODAS-2-12": Array(12).fill(0)
+  });
+  const result = sandbox.buildDeterministicClinicalDraftFromStoredRecord("CLI-SYNTHETIC-ORDER", "sesi3", record, null);
+  assert.equal(result.ok, true);
+  assert.deepEqual(Object.keys(result.draft.sections), [
+    "scoringResult", "recommendationDirection", "normAndCutoffInterpretation",
+    "protocolValidityEvaluation", "crossValidationTriangulation",
+    "caseConceptualization", "clinicalIssuesAndFollowUp"
+  ]);
+  const newline = String.fromCharCode(10);
+  assert.ok(result.draft.sections.scoringResult.includes("SESI3 — hasil skoring" + newline));
+  assert.ok(result.draft.sections.scoringResult.includes("- PHQ-9:"));
+  assert.equal(result.draft.sections.scoringResult.includes(String.fromCharCode(92) + "n"), false);
+  assert.equal(result.draft.sections.scoringResult.includes("/n"), false);
+  assert.ok(result.draft.content.includes("1. HASIL SKORING" + newline));
+  assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS" + newline));
+  assert.ok(result.draft.content.includes("7. RUMUSAN MASALAH KLINIS"));
 });
