@@ -1563,6 +1563,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       if (questionnaireLink.module === "session" && questionnaireLink.sessionKey !== sessionKey) {
         return jsonResponse({ ok:false, message:"Kode tautan ini hanya berlaku untuk sesi yang diterbitkan konselor." }, 403);
       }
+      if (questionnaireLink.module !== "session" && (body.submission !== null && body.submission !== undefined || completed)) {
+        return jsonResponse({ ok:false, message:"Kode tautan khusus ini tidak memiliki akses ke kuesioner sesi klinis." }, 403);
+      }
+      if (body.lgbtqAffirmative !== undefined && questionnaireLink.module !== "affirmative") return jsonResponse({ ok:false, message:"Kode tautan ini bukan untuk kuisioner LGBTQ+ dan HIV Awareness." }, 403);
+      if (body.lgbtqHivAwareness !== undefined && questionnaireLink.module !== "research") return jsonResponse({ ok:false, message:"Kode tautan ini bukan untuk penelitian HIV, IMS, dan Sikap Sosial." }, 403);
       if (body.lgbtqAffirmative !== undefined && questionnaireLink.module !== "affirmative") return jsonResponse({ ok:false, message:"Kode tautan ini bukan untuk kuisioner LGBTQ+ dan HIV Awareness." }, 403);
       if (body.lgbtqHivAwareness !== undefined && questionnaireLink.module !== "research") return jsonResponse({ ok:false, message:"Kode tautan ini bukan untuk penelitian HIV, IMS, dan Sikap Sosial." }, 403);
     } else if (record.allowedSession !== sessionKey) {
