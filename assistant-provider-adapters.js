@@ -65,7 +65,7 @@ async function readProviderJson(response, provider) {
   }
   if (!response.ok) {
     const providerError = data && data.error && typeof data.error === "object" ? data.error : {};
-    const rawProviderCode = String(providerError.code || providerError.status || "");
+    const rawProviderCode = String(providerError.status || providerError.code || "");
     const providerCode = /^[A-Za-z0-9_.-]{1,80}$/.test(rawProviderCode) ? rawProviderCode : "";
     const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
     error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
@@ -158,7 +158,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
             role: message.role === "assistant" ? "model" : "user",
             parts: [{ text: message.content }]
           })),
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 }
+          generationConfig: { maxOutputTokens: maxTokens }
         }),
         signal: controller.signal
       });
