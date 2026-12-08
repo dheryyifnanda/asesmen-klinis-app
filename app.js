@@ -951,7 +951,7 @@ function showView(viewName) {
   }
   document.body.classList.toggle("client-quiz-active", viewName === "quiz");
   document.body.classList.toggle("client-affirmative-active", state.affirmativeClientFlow && (viewName === "consent" || viewName === "lgbtq"));
-  ["portal", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
+  ["portal", "questionnaire-menu", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
     if (node) {
       node.classList.toggle("hidden", v !== viewName);
@@ -1174,6 +1174,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   if (launchParams.get("module") === "research") {
+    if (!(state.serverRecord && state.serverRecord.allowedQuestionnaires && state.serverRecord.allowedQuestionnaires.hivResearch === true)) { el("portal-error").textContent = "Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor."; el("portal-error").classList.remove("hidden"); showView("portal"); return; }
     state.researchClientFlow = true;
     state.selectedIds = [];
     el("consent-session-badge").textContent = "Kuisioner Penelitian HIV, IMS, dan Sikap Sosial";
@@ -1191,6 +1192,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   if (launchParams.get("module") === "affirmative") {
+    if (!(state.serverRecord && state.serverRecord.allowedQuestionnaires && state.serverRecord.allowedQuestionnaires.lgbtqHivAwareness === true)) { el("portal-error").textContent = "Kuesioner LGBTQ+ dan HIV Awareness belum diizinkan oleh konselor."; el("portal-error").classList.remove("hidden"); showView("portal"); return; }
     state.affirmativeClientFlow = true;
     state.selectedIds = [];
     el("consent-session-badge").textContent = "Kuesioner Khusus LGBTQ+ dan HIV Awareness";
@@ -3287,6 +3289,8 @@ function initApp() {
         await ensureClientShareToken();
         var shareUrl = getClientShareUrl();
         if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
+        var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
+        var qrHost = el("client-research-qr"); if (qrHost) { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", researchQrUrl.toString()); }
         var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
         var qrHost = el("client-research-qr"); if (qrHost) { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", researchQrUrl.toString()); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
