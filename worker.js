@@ -1722,6 +1722,20 @@ async function handleGetClinicalAudit(request, url, env) {
 }
 
 
+function formatClinicalReportSections(sections) {
+  const titles = {
+    scoringResult: "HASIL SKORING",
+    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
+    crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
+    caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
+    clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
+  };
+  return Object.entries(titles).map(([key, title], index) =>
+    (index + 1) + ". " + title + "\n" + String(sections && sections[key] || "")
+  ).join("\n\n");
+}
+
 function mergeClinicalReportSectionsWithDeterministicSource(sourceSections, editedSections) {
   const source = sourceSections && typeof sourceSections === "object" && !Array.isArray(sourceSections) ? sourceSections : {};
   const edited = editedSections && typeof editedSections === "object" && !Array.isArray(editedSections) ? editedSections : {};
@@ -1806,7 +1820,10 @@ async function handleGetReportSnapshot(request, url, env) {
       clientId, sessionKey, status: state.status,
       updatedAt: state.updatedAt || context.draft && context.draft.updatedAt || null,
       state,
-      draft: context.draft ? Object.assign({}, context.draft, { sections: reportSections || context.draft.sections }) : null,
+      draft: context.draft ? Object.assign({}, context.draft, {
+        sections: reportSections || context.draft.sections,
+        content: formatClinicalReportSections(reportSections || context.draft.sections)
+      }) : null,
       sections: reportSections,
       editRevision: edited && edited.revision || 0,
       editedAt: edited && edited.updatedAt || null,
@@ -1928,6 +1945,9 @@ async function handleUpdateClinicalReportStatus(request, env) {
       return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Revisi laporan tidak dapat diverifikasi sebelum finalisasi." }, 503);
     }
     const baseSections = context.draft && context.draft.sections && typeof context.draft.sections === "object" ? context.draft.sections : {};
+    if (typeof baseSections.scoringResult !== "string" || !baseSections.scoringResult.trim()) {
+      return jsonResponse({ ok: false, code: "REPORT_SOURCE_UNAVAILABLE", message: "Hasil skoring deterministik terbaru belum tersedia. Laporan belum dapat difinalisasi." }, 409);
+    }
     const sections = mergeClinicalReportSectionsWithDeterministicSource(baseSections, edits && edits.sections);
     const emptySections = CLINICAL_REPORT_SECTION_KEYS.filter(name => typeof sections[name] !== "string" || !sections[name].trim());
     if (emptySections.length) return jsonResponse({ ok: false, code: "REPORT_INCOMPLETE", message: "Enam bagian draf harus tersedia dan tidak boleh kosong sebelum finalisasi.", emptySections }, 409);
