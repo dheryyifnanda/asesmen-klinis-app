@@ -48,15 +48,15 @@ test("SOAP refreshes its automatic assessment summary without deleting counselor
     existingSoap: { objective: "Observasi konselor: kooperatif." }
   });
   assert.match(first.objective, /Observasi konselor: kooperatif/);
-  assert.match(first.objective, /PHQ-9: 12\\/27/);
+  assert.match(first.objective, /PHQ-9: 12\/27/);
   const second = governance.generateSoapDraft({
     scores: { "PHQ-9": { display: "4/27", level: "minimal" } },
     validity: { status: "Valid dengan catatan" },
     existingSoap: { objective: first.objective }
   });
   assert.match(second.objective, /Observasi konselor: kooperatif/);
-  assert.match(second.objective, /PHQ-9: 4\\/27/);
+  assert.match(second.objective, /PHQ-9: 4\/27/);
   assert.match(second.objective, /Valid dengan catatan/);
-  assert.doesNotMatch(second.objective, /PHQ-9: 12\\/27/);
-  assert.equal((second.objective.match(/Ringkasan hasil asesmen \\(otomatis\\):/g) || []).length, 1);
+  assert.doesNotMatch(second.objective, /PHQ-9: 12\/27/);
+  assert.equal((second.objective.match(/Ringkasan hasil asesmen \(otomatis\):/g) || []).length, 1);
 });
