@@ -1801,7 +1801,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
       "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function(_, index) {
