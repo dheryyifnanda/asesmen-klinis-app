@@ -39,7 +39,7 @@
     return node;
   }
   function start() {
-    const host=document.getElementById("dashboard-section-documentation")||document.getElementById("clinician-main-content");
+    const host=document.getElementById("dashboard-section-adult-record")||document.getElementById("adult-record-panel")||document.getElementById("clinician-main-content");
     if(!host||document.getElementById("clinical-workspace"))return;
     const style=el("style",{});style.textContent=css;document.head.appendChild(style);
     const root=el("section",{id:"clinical-workspace","aria-label":"Daftar dan rekam klinis klien"});
