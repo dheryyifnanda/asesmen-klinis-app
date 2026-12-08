@@ -126,3 +126,31 @@ test("Cloudflare Workers AI adapter uses the configured binding and model", asyn
   assert.equal(request.messages[1].content, baseMessages[0].content);
   assert.equal(result.text, "Jawaban Cloudflare");
 });
+
+
+test("Cloudflare Workers AI receives its own bounded timeout signal", async () => {
+  let runOptions;
+  await callGeneralAssistantProvider("cloudflare", {
+    AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+    AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
+    AI: { run: async (_model, _payload, options) => { runOptions = options; return { response: "Selesai" }; } }
+  }, baseMessages, { timeoutMs: 28000 });
+  assert.ok(runOptions && runOptions.signal instanceof AbortSignal);
+});
+
+test("Gemini HTTP errors expose a safe provider status code for diagnosis", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: 400, status: "INVALID_ARGUMENT", message: "Invalid request payload" }
+  }), { status: 400, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true",
+        GEMINI_API_KEY: "test-key",
+        AI_ASSISTANT_GEMINI_MODEL: "gemini-3.5-flash-lite"
+      }, baseMessages),
+      error => error.httpStatus === 400 && error.providerCode === "INVALID_ARGUMENT"
+    );
+  } finally { globalThis.fetch = originalFetch; }
+});
