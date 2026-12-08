@@ -107,6 +107,7 @@ test("report snapshot prefers the durable edited sections once the DO marks it f
 test("report normalizer converts literal slash-n and backslash-n markers to line breaks", () => {
   const runtime = {};
   vm.runInNewContext(extractFunction("normalizeClinicalReportSectionText"), runtime);
-  const actual = runtime.normalizeClinicalReportSectionText("Baris satu\\\\nBaris dua/nBaris tiga");
-  assert.equal(actual, "Baris satu\\nBaris dua\\nBaris tiga");
+  const escapedNewline = String.fromCharCode(92) + "n";
+  const actual = runtime.normalizeClinicalReportSectionText("Baris satu" + escapedNewline + "Baris dua/nBaris tiga");
+  assert.equal(actual, ["Baris satu", "Baris dua", "Baris tiga"].join(String.fromCharCode(10)));
 });
