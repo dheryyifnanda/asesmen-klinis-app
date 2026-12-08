@@ -1973,7 +1973,7 @@ function buildPrintableDocument() {
     ? '<div style="margin-top:10px;border:1px solid #A5B4FC;padding:8px;"><strong>Konteks Konseling Afirmatif (rahasia; laporan diri)</strong><p style="white-space:pre-wrap;">' + escapeHtml(affirmativeClinicalText) + '</p><p><em>Gunakan secara kontekstual untuk Case Conceptualization, SOAP, dan pertimbangan Safety Plan setelah verifikasi langsung. Informasi ini tidak otomatis menetapkan diagnosis atau risiko.</em></p></div>' : "";
 
   var aiDraftHtml = aiClinicalDraft && aiClinicalDraft.content
-    ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>' + (aiClinicalDraft.model === "none" ? "DRAF ANALISIS KLINIS BERBASIS ATURAN — BUKAN HASIL AI GENERATIF" : "DRAF ANALISIS AI — BELUM DISETUJUI KONSELOR") + '</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Metode/provider: ' + escapeHtml(aiClinicalDraft.provider || "Tidak diketahui") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
+    ? '<div style="margin-top:10px;border:1px solid #CBD5E1;padding:8px;"><strong>' + (aiClinicalDraft.model === "none" ? "ANALISIS KLINIS BERBASIS ATURAN" : "ANALISIS KLINIS — BELUM DISETUJUI KONSELOR") + '</strong><p style="white-space:pre-wrap;">' + escapeHtml(aiClinicalDraft.content) + '</p><p><em>Metode/provider: ' + escapeHtml(aiClinicalDraft.provider || "Tidak diketahui") + '. Wajib ditinjau konselor; bukan diagnosis atau keputusan klinis.</em></p></div>'
     : "";
 
   el("print-report-container").innerHTML =
@@ -2156,7 +2156,7 @@ function renderClinicalReportStatus(data, message) {
     var detail = isFinal
       ? "Disahkan " + (report.finalizedAt ? new Date(report.finalizedAt).toLocaleString("id-ID") : "") +
         (report.finalizedBy ? " oleh " + report.finalizedBy : "") + "."
-      : "Draf belum disahkan. Draf AI/skoring tetap memerlukan pemeriksaan manusia.";
+      : "Draf belum disahkan. Hasil analisis dan skoring tetap memerlukan pemeriksaan manusia.";
     statusNode.textContent = message || detail;
   }
 }

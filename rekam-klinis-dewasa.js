@@ -136,7 +136,7 @@
     const result = await response.json();
     if (!response.ok || !result.ok) throw Error(result.message || "Gagal membuat draf otomatis.");
     fillForm(result.record && result.record.data || {});
-    status(result.alreadyGenerated ? "Draf AI sebelumnya dimuat. Periksa dan edit sebelum disimpan atau dicetak." : "Draf AI berhasil dibuat. Periksa dan edit setiap kolom; data yang tidak tersedia tetap kosong.");
+    status(result.alreadyGenerated ? "Draf sebelumnya dimuat. Periksa dan edit sebelum disimpan atau dicetak." : "Draf berhasil dibuat. Periksa dan edit setiap kolom; data yang tidak tersedia tetap kosong.");
     return result.record;
   }
   async function load() {
@@ -155,7 +155,7 @@
       }
       counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
       if (d.record && d.record.aiDraftStatus === "draft") {
-        status("Rekam klinis terbuka. Draf AI tersedia dan perlu ditinjau; periksa serta edit sebelum disimpan atau dicetak.");
+        status("Rekam klinis terbuka. Draf tersedia dan perlu ditinjau; periksa serta edit sebelum disimpan atau dicetak.");
       } else if (d.record && d.record.aiDraftStatus === "reviewed") {
         status("Rekam klinis terbuka. Catatan terakhir telah ditinjau konselor; simpan kembali setelah melakukan perubahan.");
       } else {
@@ -207,12 +207,12 @@
       }
       button.disabled = true;
       const previousText = button.textContent;
-      button.textContent = "Menyusun draf AI...";
+      button.textContent = "Menyusun draf...";
       try {
         const record = await generateAutomaticDraft();
         if (record) counselorReviewed = record.aiDraftStatus === "reviewed";
       } catch (error) {
-        status(error && error.message || "Draf AI belum dapat dibuat. Periksa koneksi dan konfigurasi AI.", true);
+        status(error && error.message || "Draf belum dapat dibuat. Periksa koneksi dan konfigurasi AI.", true);
       } finally {
         button.disabled = false;
         button.textContent = previousText;

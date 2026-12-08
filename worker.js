@@ -2248,7 +2248,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
       sessionKey: requestedSessionKey,
       sections,
       content,
-      provider: "Deterministic Rules (Tanpa AI)",
+      provider: "Aturan Deterministik",
       model: "none",
       status: "draft",
       reviewRequired: true,
@@ -2634,7 +2634,7 @@ async function handleAiClinicalAssistant(request, env) {
     }
     if (existingRaw) {
       try { return jsonResponse({ ok: true, draft: JSON.parse(existingRaw), alreadyGenerated: true }); }
-      catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+      catch (_) { return jsonResponse({ ok: false, message: "Draf analisis tersimpan tidak dapat dibaca." }, 500); }
     }
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
     if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
@@ -2661,7 +2661,7 @@ async function handleAiClinicalAssistant(request, env) {
     }
     if (!rawDraft) return jsonResponse({ ok: true, draft: null });
     try { return jsonResponse({ ok: true, draft: JSON.parse(rawDraft) }); }
-    catch (_) { return jsonResponse({ ok: false, message: "Draf AI tersimpan tidak dapat dibaca." }, 500); }
+    catch (_) { return jsonResponse({ ok: false, message: "Draf analisis tersimpan tidak dapat dibaca." }, 500); }
   }
   if (body.action === "save-deterministic-draft") {
     const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
@@ -2869,7 +2869,7 @@ async function handleAiClinicalAssistant(request, env) {
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
     const data=Object.assign({},existing.data||{});
     for(const [key,value] of Object.entries(parsed.data||{})) if(allowed.has(key)&&typeof value==="string"&&!String(data[key]||"").trim()) data[key]=value.slice(0,6000);
-    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiProvider:generatedProvider,aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf AI berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
+    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiProvider:generatedProvider,aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf rekam klinis berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
     await env.ASESMEN_KV.put(sessionStorageKey,JSON.stringify(record));
     await appendClinicalAudit(env,clientId,actor,"generate_session_record_ai_draft",[sessionKey]);
     return jsonResponse({ok:true,record,alreadyGenerated:false});
@@ -3015,7 +3015,7 @@ async function handleAiClinicalAssistant(request, env) {
     createdAt: new Date().toISOString(),
     createdBy: String(actor.user || "konselor").slice(0, 120),
     reviewRequired: true,
-    disclaimer: "Draf AI belum diverifikasi atau disetujui. Bukan diagnosis atau keputusan klinis."
+    disclaimer: "Analisis belum diverifikasi atau disetujui. Bukan diagnosis atau keputusan klinis."
   };
   await env.ASESMEN_KV.put(storageKey, JSON.stringify(draft));
   await appendClinicalAudit(env, clientId, actor, "generate_ai_clinical_draft", ["scores", "clinical_documentation"]);
