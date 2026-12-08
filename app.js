@@ -1905,7 +1905,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       card.className = "rounded-2xl border border-slate-200 bg-white p-4 space-y-2";
       var heading = document.createElement("h4");
       heading.className = "text-sm font-bold text-slate-900";
-      heading.textContent = (index + 1) + ". " + title + (index === 0 ? " — otomatis dari hasil asesmen" : "");
+      heading.textContent = (index + 1) + ". " + title;
       var editor = document.createElement("textarea");
       editor.className = "clinical-report-section-editor w-full min-h-32 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-100";
       editor.dataset.sectionKey = sectionKeys[index];
@@ -1918,7 +1918,7 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
     });
     var statusBadge = el("clinical-report-status-badge");
     var locked = Boolean(statusBadge && statusBadge.dataset.status === "final");
-    sectionHost.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) { editor.readOnly = locked || editor.dataset.sectionKey === "scoringResult"; });
+    sectionHost.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) { editor.readOnly = locked; });
   }
   el("ai-provider-label").textContent = (draft.model === "none" ? "Metode: " : "Model: ") + (draft.provider || "AI") + " • " + (draft.createdAt ? new Date(draft.createdAt).toLocaleString("id-ID") : "waktu tidak tersedia");
   el("ai-clinical-review").textContent = "STATUS DRAF: belum ditinjau/disetujui. Periksa seluruh fakta, sumber bukti, keselamatan, kesesuaian budaya, preferensi klien, kompetensi, dan batasan instrumen. Jangan gunakan rekomendasi ini sebagai diagnosis atau keputusan otomatis.";

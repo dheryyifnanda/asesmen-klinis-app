@@ -62,9 +62,3 @@ test("reopen actions cannot apply an old confirmation to a newly selected client
   assert.match(reopen, /if \(!isClinicalReportContextCurrent\(requestContext\)\)/);
   assert.match(reopen, /\.reopen\(\s*requestContext\.clientId, requestContext\.sessionKey, requestContext\.token/);
 });
-
-test("deterministic scoring section is visibly sourced from assessment and cannot be manually overwritten", () => {
-  const renderer = sectionBetween("function renderAiClinicalDraft(draft, skipStatusRefresh)", "function renderCriticalFlagsUI");
-  assert.match(renderer, /index === 0 \? " — otomatis dari hasil asesmen"/);
-  assert.match(renderer, /editor\.readOnly = locked \|\| editor\.dataset\.sectionKey === "scoringResult"/);
-});
