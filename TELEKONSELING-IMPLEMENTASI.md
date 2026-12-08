@@ -1,6 +1,6 @@
 # Telekonseling — Implementasi Cloudflare RealtimeKit
 
-Status: backend, halaman web, dan wrapper Android WebView tersedia serta sudah masuk jalur deployment GitHub Actions. Cloudflare Production memiliki RealtimeKit App, dua preset, Worker Secret `CLOUDFLARE_API_TOKEN`, dan cron trigger setiap lima menit. Wrapper Android kini meneruskan permintaan kamera/mikrofon dari WebView melalui izin runtime Android dengan origin allowlist. Keberhasilan build/deploy bukan bukti sesi audio/video end-to-end pada semua perangkat.
+Status: backend, halaman web, dan wrapper Android WebView tersedia serta sudah masuk jalur deployment GitHub Actions. Cloudflare Production memiliki RealtimeKit App, dua preset, Worker Secret `CLOUDFLARE_API_TOKEN`, dan cron trigger setiap lima menit. Wrapper Android menangani `WebChromeClient.onPermissionRequest`, meminta izin runtime Android `CAMERA`/`RECORD_AUDIO`, dan hanya meneruskan resource `RESOURCE_AUDIO_CAPTURE`/`RESOURCE_VIDEO_CAPTURE` untuk origin HTTPS aplikasi yang diizinkan. Keberhasilan build/deploy bukan bukti sesi audio/video end-to-end pada semua perangkat.
 
 ## Komponen Production
 
