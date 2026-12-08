@@ -21,7 +21,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/client-journaling\.js\?v=4/);
+ assert.match(html,/client-journaling\.js\?v=5/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -138,6 +138,5 @@ test("safe-mode feature keeps existing journal design and increments only its sc
  assert.match(js,/#client-journal-root \.card\{/);
  assert.match(js,/id="j30-moods"/);
  assert.match(js,/id="j30-safe-modal"/);
- assert.match(ix,/client-journaling\.js\?v=5/);
- assert.match(ju,/client-journaling\.js\?v=5/);
+ assert.match(html,/client-journaling\\.js\\?v=5/);
 });
