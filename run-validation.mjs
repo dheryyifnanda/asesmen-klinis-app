@@ -47,7 +47,7 @@ const cases = [
   {id:"K15",name:"pola ambigu",scores:{"GAD-7":9,"PCL-5":28,"DASS21_stres":26},expect:{limitations:true}}
 ];
 
-const systemPrompt = "Anda adalah asisten dokumentasi klinis. Gunakan hanya data sintetis dalam payload. Kembalikan enam bagian JSON yang diminta.";
+const systemPrompt = "Anda adalah asisten dokumentasi klinis. Gunakan hanya data sintetis dalam payload. Kembalikan tujuh bagian JSON yang diminta.";
 const estimatedInputBytes = cases.reduce((sum, c) => {
   const prompt = {
     instruction: "Kembalikan JSON valid saja dengan tujuh string: " + required.join(", ") +
@@ -107,6 +107,7 @@ globalThis.fetch = async (url, init) => {
     const c = cases.find(x => x.id === marker);
     const payload = {
       scoringResult: "DRAF UNTUK TINJAUAN KONSELOR. Skor sumber: " + JSON.stringify(c?.scores || {}),
+      recommendationDirection: "Opsi arah intervensi perlu ditinjau konselor bersama klien berdasarkan kebutuhan, konteks, preferensi, keselamatan, dan kompetensi; bukan keputusan otomatis dari skor.",
       normAndCutoffInterpretation: "Interpretasi skrining bersifat terbatas; norma dan cut-off harus diverifikasi untuk versi instrumen dan populasi.",
       protocolValidityEvaluation: "Kelengkapan dan validitas protokol perlu diperiksa bersama sumber data; informasi yang tidak tersedia tidak diasumsikan.",
       crossValidationTriangulation: c?.expect.sessions ? "Perbandingan Sesi 1, Sesi 2, dan Sesi 3 menunjukkan perubahan skor yang perlu ditinjau." :
@@ -166,7 +167,7 @@ try {
       try {
         const response = await adapter.callAnthropicClinicalModel(
           env,
-          "Anda adalah asisten dokumentasi klinis. Gunakan hanya data sintetis dalam payload. Kembalikan enam bagian JSON yang diminta.",
+          "Anda adalah asisten dokumentasi klinis. Gunakan hanya data sintetis dalam payload. Kembalikan tujuh bagian JSON yang diminta.",
           "CASE_ID:" + c.id + "\n" + JSON.stringify(prompt),
           {maxOutputTokens, timeoutMs:45000}
         );
