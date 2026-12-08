@@ -9,6 +9,7 @@
   #clinical-workspace button{border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700}
   #clinical-workspace .cw-primary{background:linear-gradient(135deg,#8B5CF6,#8f14b8);color:white}
   #clinical-workspace .cw-soft{background:rgba(100,149,237,.13);color:#315ca7;border:1px solid rgba(100,149,237,.3)}
+  #clinical-workspace .cw-client-row{display:flex;align-items:stretch;gap:7px;margin-top:8px}  #clinical-workspace .cw-client-row .cw-client{margin-top:0;flex:1;min-width:0}  #clinical-workspace .cw-delete-client{flex:0 0 auto;align-self:stretch;padding:8px 10px;color:#b91c1c;border:1px solid #fecaca;background:#fff;white-space:nowrap}
   #clinical-workspace .cw-client{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;width:100%;background:rgba(255,255,255,.65);border:1px solid #e2e8f0;margin-top:8px}
   #clinical-workspace .cw-tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}
   #clinical-workspace .cw-tab[aria-selected=true]{background:#8B5CF6;color:white}
@@ -74,7 +75,37 @@
     async function openWorkspace(){if(!counselorToken()){status("Login konselor diperlukan. Silakan masuk kembali.");return;}workspaceOpen=true;await loadList();}
     async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===401){expireCounselorSession();throw Error("Sesi login konselor berakhir atau tidak lagi valid. Silakan login kembali.");}if(r.status===423||d.locked){lock();throw Error(d.message||"Akses terkunci.");}if(!r.ok||!d.ok)throw Error(d.message||"Permintaan gagal.");return d;}
     async function loadList(){if(!unlocked()){clients=[];renderList();status("Daftar klien terkunci. Buka ruang kerja setelah login untuk memuat identitas klien.");return;}try{const d=await request("/api/clients");clients=d.clients||[];renderList();status("Menampilkan "+clients.length+" klien.");}catch(e){status(e.message);}}
-    function renderList(){const grid=root.querySelector(".cw-grid");if(grid)grid.classList.toggle("cw-focus-detail",Boolean(selected));const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}rows.forEach(c=>{const b=el("button",{type:"button",class:"cw-client"});const left=el("span",{});left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")+(c.journalEntries?" • Jurnal "+c.journalEntries+"/30":"")}));b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});list.append(b);});}
+    async function deleteClientFromList(clientId){
+      if(!clientId||!unlocked())return;
+      if(!window.confirm("Hapus permanen seluruh data klien "+clientId+", termasuk jawaban, hasil asesmen, dan rekam klinis? Tindakan ini tidak dapat dibatalkan."))return;
+      try{
+        status("Menghapus data klien…");
+        await request("/api/client?clientId="+encodeURIComponent(clientId),{method:"DELETE"});
+        if(selected&&selected.clientId===clientId){selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
+        await loadList();
+        status("Klien "+clientId+" berhasil dihapus.");
+      }catch(error){
+        status(error.message||"Penghapusan klien gagal. Data tetap dipertahankan.");
+        window.alert(error.message||"Penghapusan klien gagal.");
+      }
+    }
+    function renderList(){
+      const grid=root.querySelector(".cw-grid");if(grid)grid.classList.toggle("cw-focus-detail",Boolean(selected));
+      const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();
+      const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));
+      if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}
+      rows.forEach(c=>{
+        const row=el("div",{class:"cw-client-row"});
+        const b=el("button",{type:"button",class:"cw-client"});
+        const left=el("span",{});
+        left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")+(c.journalEntries?" • Jurnal "+c.journalEntries+"/30":"")}));
+        b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));
+        b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});
+        const remove=el("button",{type:"button",class:"cw-danger cw-delete-client",text:"Hapus","aria-label":"Hapus klien "+c.clientId});
+        remove.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();deleteClientFromList(c.clientId);});
+        row.append(b,remove);list.append(row);
+      });
+    }
     const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
     function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);}
     async function openClient(id){
