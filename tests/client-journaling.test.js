@@ -111,7 +111,7 @@ test("client safe mode offers three non-blocking quick actions and saves partial
  assert.match(js,/Ambil jeda 90 detik sekarang/);
  assert.match(js,/Tandai butuh perhatian pendamping/);
  assert.match(js,/Keluar dulu, simpan aman/);
- assert.match(js,/formCompletionStatus:"saved_partial_no_force"/);
+ assert.match(worker,/formCompletionStatus:"saved_partial_no_force"/);
  assert.match(js,/partialJournalDraft/);
  assert.match(js,/jeda_90_detik/);
  assert.match(js,/minta_dukungan/);
