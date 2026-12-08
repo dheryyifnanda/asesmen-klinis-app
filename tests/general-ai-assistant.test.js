@@ -71,12 +71,16 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /view-clinician/);
   assert.match(ui, /clinician-auth-box/);
   assert.match(ui, /clinician-report-panel/);
+  assert.match(ui, /client-entry/);
+  assert.match(ui, /client-questionnaire-protected/);
+  assert.match(ui, /view-quiz/);
+  assert.match(ui, /view-portal/);
   assert.match(ui, /textContent = content/);
   assert.match(html, /assistant-floating\.js/);
   assert.match(html, /assistant-floating\.css/);
 });
 
-test("floating assistant never reads app state or includes client data in its API payload", () => {
+test("floating assistant is positioned above the counselor bottom navigation", () => {\n  const css = fs.readFileSync("assistant-floating.css", "utf8");\n  assert.match(css, /bottom:calc\\(5\\.6rem \\+ env\\(safe-area-inset-bottom\\)\\)/);\n  assert.match(css, /z-index:70/);\n});\n\ntest("floating assistant never reads app state or includes client data in its API payload", () => {
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
   assert.match(ui, /privacyAcknowledged: true/);
   assert.match(ui, /messages: boundedHistory/);
