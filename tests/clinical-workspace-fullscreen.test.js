@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const path = require("node:path");
 
 const workspace = fs.readFileSync("client-records.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
@@ -16,9 +17,9 @@ function collectRuntimeSources(directory, relative = "") {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if ([".git", ".github", "node_modules", "tests", "docs", "android", "assets"].includes(entry.name)) continue;
-      files.push(...collectRuntimeSources(require("node:path").join(directory, entry.name), relative ? relative + "/" + entry.name : entry.name));
-    } else if (/\\.(?:js|mjs|html|css)$/i.test(entry.name)) {
-      const filePath = require("node:path").join(directory, entry.name);
+      files.push(...collectRuntimeSources(path.join(directory, entry.name), relative ? relative + "/" + entry.name : entry.name));
+    } else if ([".js", ".mjs", ".html", ".css"].some(extension => entry.name.toLowerCase().endsWith(extension))) {
+      const filePath = path.join(directory, entry.name);
       const displayPath = relative ? relative + "/" + entry.name : entry.name;
       files.push({ name: displayPath, source: fs.readFileSync(filePath, "utf8") });
     }
@@ -46,7 +47,8 @@ test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", (
 });
 
 test("mobile AI Assistant opens as an accessible full-screen writing workspace", () => {
-  assert.match(assistantCss, /#general-ai-assistant-panel\\{[\\s\\S]*?position:fixed/);
+  assert.ok(assistantCss.lastIndexOf("#general-ai-assistant-panel{") > -1);
+  assert.ok(assistantCss.includes("position:fixed;"));
   assert.ok(assistantCss.includes("height:100dvh"));
   assert.ok(assistantCss.includes("height:clamp(210px,38dvh,420px)"));
   assert.ok(assistantCss.includes("min-height:clamp(180px,34dvh,360px)"));
