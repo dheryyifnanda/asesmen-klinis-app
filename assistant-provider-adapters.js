@@ -73,6 +73,10 @@ async function readProviderJson(response, provider) {
       response.status === 404 ? "ASSISTANT_PROVIDER_NOT_FOUND" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
     error.httpStatus = response.status;
     error.providerCode = providerCode;
+    const rawMessage = String(providerError.message || "");
+    error.providerMessage = rawMessage
+      .replace(/(?:AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{16,})/g, "[redacted]")
+      .replace(/[\r\n\t]+/g, " ").slice(0, 180);
     throw error;
   }
   return data;
@@ -112,7 +116,22 @@ function extractText(provider, data) {
       Array.isArray(data.candidates[0].content.parts) ? data.candidates[0].content.parts : [])
       .map(part => String(part && part.text || "")).join("\n");
   } else if (provider === "cloudflare") {
-    text = typeof data === "string" ? data : String(data && (data.response || data.result && data.result.response) || "");
+    if (typeof data === "string") {
+      text = data;
+    } else {
+      const choiceContent = data && data.choices && data.choices[0] &&
+        data.choices[0].message && data.choices[0].message.content;
+      const responseContent = data && (data.response || data.result && data.result.response);
+      const outputText = data && (data.output_text || data.result && data.result.output_text);
+      const responseOutput = data && data.output && Array.isArray(data.output)
+        ? data.output.flatMap(item => Array.isArray(item.content) ? item.content : [])
+          .filter(item => item && (item.type === "output_text" || item.type === "text"))
+          .map(item => String(item.text || "")).join("\n")
+        : "";
+      const content = choiceContent !== undefined ? choiceContent : responseContent || outputText || responseOutput;
+      text = typeof content === "string" ? content :
+        Array.isArray(content) ? content.map(part => part && (part.text || part.content) || "").join("\n") : "";
+    }
   }
   text = String(text || "").trim();
   if (!text) {
