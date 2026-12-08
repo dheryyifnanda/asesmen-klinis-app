@@ -1,6 +1,6 @@
 # Telekonseling — Implementasi Cloudflare RealtimeKit
 
-Status: backend dan halaman telekonseling sudah ada di repository dan sudah masuk jalur deployment GitHub Actions. Cloudflare Production sudah memiliki RealtimeKit App, dua preset, Worker Secret `CLOUDFLARE_API_TOKEN`, serta cron trigger setiap lima menit. Status deployment terbaru harus tetap diperiksa pada GitHub Actions/Cloudflare; keberhasilan deploy bukan bukti pengujian audio/video end-to-end.
+Status: backend, halaman web, dan wrapper Android WebView tersedia serta sudah masuk jalur deployment GitHub Actions. Cloudflare Production memiliki RealtimeKit App, dua preset, Worker Secret `CLOUDFLARE_API_TOKEN`, dan cron trigger setiap lima menit. Wrapper Android kini meneruskan permintaan kamera/mikrofon dari WebView melalui izin runtime Android dengan origin allowlist. Keberhasilan build/deploy bukan bukti sesi audio/video end-to-end pada semua perangkat.
 
 ## Komponen Production
 
@@ -52,8 +52,8 @@ Tidak ada endpoint terpisah `/api/telecounseling/end` saat ini. Pengakhiran manu
 ## Batasan dan Pengujian yang Masih Diperlukan
 
 - Checkbox pada halaman klien adalah konfirmasi awal, bukan formulir informed consent telekonseling yang lengkap. Sebelum dipakai dengan klien nyata, organisasi/konselor tetap perlu menjelaskan penggunaan penyedia pihak ketiga, risiko privasi dan jaringan, lokasi klien, kerahasiaan, prosedur keadaan darurat/krisis, alternatif layanan, dan kebijakan perekaman serta mendokumentasikan persetujuan sesuai ketentuan profesi/hukum.
-- Deployment GitHub Actions dan validasi sintaks/regresi belum membuktikan kamera, mikrofon, reconnect, izin perangkat, dan pengalaman dua peserta bekerja pada setiap browser.
-- Pengujian end-to-end di Android Chrome dan desktop, termasuk satu panggilan uji tanpa data klinis, masih perlu dilakukan.
+- Deployment GitHub Actions, validasi sintaks/regresi, serta build APK tidak membuktikan kamera, mikrofon, reconnect, izin perangkat, dan pengalaman dua peserta bekerja pada setiap browser/perangkat.
+- Pengujian end-to-end di perangkat Android fisik dan desktop, termasuk panggilan uji dua peserta tanpa data klinis, masih perlu dilakukan. Izin runtime WebView sudah diimplementasikan dan APK berhasil dikompilasi, tetapi perilaku kamera/mikrofon, perangkat Bluetooth, reconnect, dan lifecycle/background belum diverifikasi pada perangkat nyata.
 - Nilai Secret tidak dibaca. Izin token `Realtime Admin` harus tetap dipastikan melalui konfigurasi token di Cloudflare.
 - Detail preset telah diverifikasi melalui daftar nama, tetapi pengujian hak audio/video/host perlu dilakukan pada sesi uji.
 - Jangan gunakan untuk klien nyata sebelum pengujian perangkat, keamanan, privasi, dan prosedur layanan selesai.

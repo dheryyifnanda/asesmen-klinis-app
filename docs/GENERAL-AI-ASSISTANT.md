@@ -1,42 +1,55 @@
-# General AI Assistant
+# General AI Assistant / Copilot
 
 ## Scope
 
-The floating AI Assistant is a general-purpose chat feature for authenticated counselors. It is separate from `/api/ai-clinical-assistant` and must not be used to analyze identifiable client data, assessment responses, clinical notes, or reports.
+The floating Copilot is a general-purpose knowledge, productivity, and application-navigation assistant for authenticated counselors. It is separate from `/api/ai-clinical-assistant`.
 
-- No client/session/report context is loaded into assistant requests.
-- Conversation history exists only in the browser page memory and is not persisted by the Worker.
-- The Worker requires a privacy acknowledgement and rejects common high-confidence identifier patterns (email, Indonesian mobile number, 16-digit number, application client ID, and explicit client-record labels). This is a safety filter, not a complete DLP system; users must still never submit client information.
-- The Worker authenticates counselors and applies separate Durable Object rate limits: 15 automatic requests and 3 comparison requests per counselor per 10 minutes.
-- The system prompt limits the assistant to general education and prohibits diagnosis or individual clinical decisions.
+Capabilities:
+- General knowledge and educational explanations, including non-individualized psychology/psychiatry education.
+- Writing, planning, and other general productivity tasks.
+- External web search through OpenAI Responses API hosted `web_search`, with source URLs returned to the UI and `store: false`.
+- Local, deterministic navigation to Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, and Rekam Klinis. Navigation is executed in the browser and makes no provider request.
 
-## Provider activation
+It is not an assistant for client-specific clinical analysis and must not be used with names, identifiers, assessment responses, clinical notes, records, or reports.
 
-Every provider is disabled by default in `wrangler.toml`:
+## Production provider configuration
 
-- `AI_ASSISTANT_OPENAI_ENABLED`
-- `AI_ASSISTANT_ANTHROPIC_ENABLED`
-- `AI_ASSISTANT_GEMINI_ENABLED`
-- `AI_ASSISTANT_CLOUDFLARE_ENABLED`
+| Provider | General assistant state | Current model |
+|---|---|---|
+| OpenAI | Enabled | `gpt-4.1-mini` |
+| Google Gemini | Enabled | `gemini-3.5-flash-lite` |
+| Cloudflare Workers AI | Enabled | `@cf/openai/gpt-oss-20b` |
+| Anthropic | Disabled | Not used |
 
-Enable a provider only after reviewing its current terms, privacy, retention, region, and billing. API keys must be stored as Cloudflare Worker Secrets, never in browser code or `wrangler.toml`:
+Automatic provider order is `openai,gemini,cloudflare`. Auto mode tries only enabled/configured providers in this order and falls back after a failure. Compare mode calls all enabled/configured providers in parallel; each successful request may incur its own usage charges. The dedicated web-search mode uses `AI_ASSISTANT_WEB_SEARCH_MODEL=gpt-6.2-astra` and requires OpenAI's `OPENAI_API_KEY`.
 
-- `OPENAI_API_KEY`
-- `ANTHROPIC_API_KEY`
-- `GEMINI_API_KEY`
+Provider enablement flags in `wrangler.toml` are separate from credential configuration. OpenAI and Gemini keys are Cloudflare Worker Secrets; Cloudflare Workers AI uses the `AI` binding. Never move provider credentials into browser files, static assets, or `wrangler.toml`.
 
-Cloudflare Workers AI uses the existing `AI` binding and requires `AI_ASSISTANT_CLOUDFLARE_MODEL` to be set to a currently supported model identifier.
+## Privacy and operational limits
 
-The default automatic provider order is:
+- Counselor authentication is required for `GET /api/assistant/status` and `POST /api/assistant/chat`.
+- Each non-navigation request requires explicit privacy acknowledgement. The server rejects several high-confidence PII patterns (email, phone, national ID patterns, app client IDs, and explicit client-record phrases), but this is not a complete DLP system.
+- No client/session/report context is loaded into assistant requests. The Worker does not query client records and does not persist chat in KV.
+- Conversation history is held in browser memory only and is cleared when the UI session is cleared or the counselor session expires.
+- The Worker applies separate Durable Object rate limits: 15 auto/web-search requests and 3 comparison requests per counselor per 10 minutes.
+- The UI appears only after counselor authentication in the counselor dashboard and is hidden from client questionnaire routes.
+- Source URLs returned by web search are restricted to HTTPS links in the UI.
+- Provider failures expose safe status/code diagnostics; do not log prompt content, responses, identifiers, or secret values.
 
-`openai,anthropic,gemini,cloudflare`
+## Clinical boundary
 
-Auto mode tries enabled/configured providers in order and uses the next one only after a failure. Compare mode sends the same general prompt to every enabled/configured provider in parallel. Comparison can incur usage charges from every provider that receives the request.
+`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` and `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` remain enforced. General Assistant provider flags do not enable clinical inference. Gemini clinical processing is restricted by the provider's healthcare terms; Anthropic clinical processing remains behind separate approval and client-consent gates; Cloudflare clinical inference remains not approved. No general Copilot mode may access client records or report-generation payloads.
 
-## Operational checks
+Deterministic instrument scoring and critical safety flags remain outside generative AI. Human examiners retain clinical judgment and final report approval.
 
-- `GET /api/assistant/status` reports provider availability without revealing credentials.
-- `POST /api/assistant/chat` accepts `mode: "automatic"` or `mode: "compare"`.
-- The assistant UI appears only after counselor authentication, inside the counselor dashboard. It is hidden from client questionnaire routes.
-- The assistant does not write to `ASESMEN_KV` and must not be coupled to clinical report generation or finalization.
-- Clinical provider gates remain separate. Do not enable `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED` to activate this general assistant.
+## Tests
+
+Regression tests live in:
+- `tests/general-ai-assistant.test.js`
+- `tests/general-assistant-adapters.test.mjs`
+- `tests/clinical-ai-routing.test.js`
+
+Run with:
+```bash
+node --test tests/*.test.js tests/*.test.mjs
+```
