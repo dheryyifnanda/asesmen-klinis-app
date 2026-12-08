@@ -103,7 +103,7 @@
       clinical_ai_blocked_provider_adapter_unavailable:"Permintaan AI klinis diblokir: adapter tidak tersedia",
       clinical_ai_blocked_anthropic_gate:"Permintaan AI klinis diblokir oleh gerbang persetujuan",
       ai_processing_blocked_without_anthropic_consent:"Pemrosesan AI diblokir: persetujuan tidak tersedia",
-      affirmative_ai_draft_generated:"Draf AI modul afirmatif dibuat",
+      affirmative_ai_draft_generated:"Draf analisis modul afirmatif dibuat",
       generate_session_record_ai_draft:"Draf rekam sesi dibuat",
       generate_ai_clinical_draft:"Draf analisis klinis dibuat",
       view_adult_clinical_record:"Melihat rekam klinis dewasa",
