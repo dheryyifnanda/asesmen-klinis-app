@@ -1290,7 +1290,7 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
       clinicalIssuesAndFollowUp:"RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
     };
     const draft = Object.assign({}, generated.draft, {
-      sections: mergedSections,
+      sections: Object.fromEntries(Object.entries(mergedSections).map(([key,value]) => [key, normalizeClinicalReportSectionText(value)])),
       content: Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(mergedSections[key]||"")).join("\n\n"),
       counselorEditedSections: editedKeys,
       updatedBy: "system-rules"
@@ -1728,9 +1728,17 @@ async function handleGetClinicalAudit(request, url, env) {
 
 
 const CLINICAL_REPORT_SECTION_KEYS = [
-  "scoringResult", "normAndCutoffInterpretation", "protocolValidityEvaluation",
+  "scoringResult", "recommendationDirection", "normAndCutoffInterpretation", "protocolValidityEvaluation",
   "crossValidationTriangulation", "caseConceptualization", "clinicalIssuesAndFollowUp"
 ];
+
+function normalizeClinicalReportSectionText(value) {
+  return String(value == null ? "" : value)
+    .replace(/\\\\r\\\\n/g, "\\n")
+    .replace(/\\\\n/g, "\\n")
+    .replace(/\\\\r/g, "\\n")
+    .replace(/\\/n/g, "\\n");
+}
 
 function mergeClinicalReportSectionsWithDeterministicSource(sourceSections, editedSections) {
   const source = sourceSections && typeof sourceSections === "object" && !Array.isArray(sourceSections) ? sourceSections : {};
@@ -3076,7 +3084,7 @@ async function handleAiClinicalAssistant(request, env) {
     const parsedOutput=JSON.parse(output);
     const keys=clinicalSchema.required;
     if(!parsedOutput || keys.some(key=>typeof parsedOutput[key]!=="string" || !parsedOutput[key].trim())) throw new Error("Struktur keluaran AI tidak lengkap.");
-    structuredSections=Object.fromEntries(keys.map(key=>[key,parsedOutput[key].trim().slice(0,20000)]));
+    structuredSections=Object.fromEntries(keys.map(key=>[key,normalizeClinicalReportSectionText(parsedOutput[key]).trim().slice(0,20000)]));
   } catch(primaryError) {
     console.error("Clinical AI structured draft failed",String(primaryError&&primaryError.code||primaryError&&primaryError.message||"AI_ERROR"));
     const status=primaryError&&primaryError.code==="AI_CLIENT_CONSENT_REQUIRED"?409:502;
