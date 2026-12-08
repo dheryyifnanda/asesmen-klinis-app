@@ -137,7 +137,7 @@ test("AI Copilot exposes a dedicated external web search mode with source citati
 
 test("external web search remains counselor-authenticated and independent of clinical AI", () => {
   const start = worker.indexOf("async function handleGeneralAssistantChat");
-  const end = worker.indexOf("\\nasync function handleAiClinicalAssistant", start);
+  const end = worker.indexOf("\nasync function handleAiClinicalAssistant", start);
   const handler = worker.slice(start, end);
   assert.match(handler, /authenticateCounselor\(request, env\)/);
   assert.match(handler, /containsPotentialClientData\(messages\)/);
