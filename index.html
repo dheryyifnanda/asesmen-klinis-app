@@ -1116,8 +1116,6 @@
                   <p id="clinical-report-status-message" class="status-subtext">Status laporan diverifikasi dari server.</p>
                 </div>
                 <div class="status-actions">
-                  <button id="btn-report-save-draft" type="button" class="report-btn report-btn-secondary">Catat Status Draf</button>
-                  <button id="btn-report-save-content" type="button" class="report-btn report-btn-secondary">Simpan Perubahan Isi</button>
                   <button id="btn-report-finalize" type="button" class="report-btn report-btn-primary">Simpan sebagai Laporan Final</button>
                   <button id="btn-report-reopen" type="button" class="report-btn report-btn-outline" disabled>Buka Kembali untuk Revisi</button>
                 </div>
@@ -1135,12 +1133,17 @@
                 </label>
               </section>
             </section>
-            <section class="report-workflow-wrapper mt-4" aria-label="Editor enam bagian laporan klinis">
+            <section class="report-workflow-wrapper mt-4" aria-label="Editor tujuh bagian hasil asesmen">
               <div class="glass-card">
-                <h3 class="panel-title">Editor Laporan Klinis — Enam Bagian</h3>
+                <h3 class="panel-title">Hasil Asesmen — Tujuh Bagian</h3>
                 <p class="panel-subtitle mt-1">Periksa dan edit isi draf. Perubahan disimpan ke server dengan nomor revisi; konflik dari perangkat lain akan ditolak agar tidak saling menimpa.</p>
                 <div id="clinical-report-editor" class="mt-4 space-y-3">
                   <p class="text-xs text-slate-500">Pilih klien dan sesi yang memiliki draf untuk memuat editor laporan.</p>
+                </div>
+                <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Aksi hasil asesmen">
+                  <button id="btn-report-save-content" type="button" class="rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-bold text-white hover:bg-[#203D60]">Simpan</button>
+                  <button id="btn-assessment-continue-record" type="button" class="rounded-xl border border-[#315ca7] bg-white px-4 py-3 text-sm font-bold text-[#315ca7] hover:bg-blue-50">Lanjut Rekam Klinis</button>
+                  <button id="btn-assessment-delete-client" type="button" class="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-700 hover:bg-red-50">Hapus Klien</button>
                 </div>
               </div>
             </section>
