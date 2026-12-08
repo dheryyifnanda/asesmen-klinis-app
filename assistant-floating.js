@@ -34,7 +34,7 @@
       </div>
       <label class="gaa-privacy">
         <input id="gaa-privacy-ack" type="checkbox" />
-        <span>Saya memastikan pesan ini tidak memuat nama/identitas klien, nomor kontak, data asesmen, catatan konseling, atau informasi kesehatan yang dapat mengidentifikasi seseorang.</span>
+        <span>Saya memastikan pesan ini tidak memuat identitas klien, data asesmen, catatan konseling, atau informasi kesehatan yang dapat mengidentifikasi seseorang. Pemeriksaan otomatis tidak dapat mendeteksi semua data sensitif.</span>
       </label>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
         <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi.</div>
@@ -70,7 +70,7 @@
     const node = byId("gaa-provider-status");
     if (!state.providers) { node.textContent = "Status provider belum dimuat"; return; }
     const available = Object.keys(state.providers).filter(key => state.providers[key].available);
-    node.textContent = available.length ? available.length + " provider siap" : "Provider belum diaktifkan";
+    node.textContent = available.length ? available.map(key => labels[key]).join(" · ") : "Provider belum diaktifkan";
     node.title = Object.keys(state.providers).map(key =>
       labels[key] + ": " + (state.providers[key].available ? "siap" : state.providers[key].reason)
     ).join("\n");
