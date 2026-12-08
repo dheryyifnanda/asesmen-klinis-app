@@ -16,6 +16,7 @@ test("loads server status for the selected client and session", async () => {
   try {
     const result = await global.ClinicalReportStatusManager.load("CLI-001", "sesi2", "token-test");
     assert.equal(result.state.status, "draft");
+    assert.match(requested, /^\/api\/report\?/);
     assert.match(requested, /clientId=CLI-001/);
     assert.match(requested, /sessionKey=sesi2/);
   } finally { global.fetch = originalFetch; }
@@ -24,12 +25,15 @@ test("loads server status for the selected client and session", async () => {
 test("finalization sends explicit examiner identity and critical-flag acknowledgement", async () => {
   const originalFetch = global.fetch;
   let body = null;
-  global.fetch = async (_url, options) => {
+  let requestedUrl = "";
+  global.fetch = async (url, options) => {
+    requestedUrl = String(url);
     body = JSON.parse(options.body);
     return { ok: true, json: async () => ({ ok: true, state: { status: "final" } }) };
   };
   try {
     await global.ClinicalReportStatusManager.finalize("CLI-002", "sesi3", "token-test", "Pemeriksa", true);
+    assert.equal(requestedUrl, "/api/report");
     assert.equal(body.action, "finalize");
     assert.equal(body.examinerName, "Pemeriksa");
     assert.equal(body.flagAcknowledged, true);
