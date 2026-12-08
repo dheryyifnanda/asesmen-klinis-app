@@ -2501,6 +2501,7 @@ async function handleGeneralAssistantChat(request, env) {
           code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
           httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
           providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
+          providerMessage: String(error && error.providerMessage || "").slice(0, 180) || undefined,
           message: String(error && error.message || "Provider gagal.").slice(0, 180)
         };
       }
@@ -2536,6 +2537,7 @@ async function handleGeneralAssistantChat(request, env) {
         code: String(error && error.code || "ASSISTANT_PROVIDER_ERROR"),
         httpStatus: Number.isInteger(error && error.httpStatus) ? error.httpStatus : undefined,
         providerCode: String(error && error.providerCode || "").slice(0, 80) || undefined,
+        providerMessage: String(error && error.providerMessage || "").slice(0, 180) || undefined,
         message: String(error && error.message || "Provider gagal.").slice(0, 180)
       });
     }

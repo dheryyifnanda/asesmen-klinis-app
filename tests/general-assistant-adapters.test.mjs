@@ -191,3 +191,32 @@ test("Gemini adapter removes leading model turn from a truncated history", async
     ]);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("Cloudflare gpt-oss chat-completions response is parsed from choices", async () => {
+  const result = await callGeneralAssistantProvider("cloudflare", {
+    AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+    AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/openai/gpt-oss-20b",
+    AI: { run: async () => ({ choices: [{ message: { role: "assistant", content: "Jawaban dari choices" } }] }) }
+  }, baseMessages);
+  assert.equal(result.text, "Jawaban dari choices");
+});
+
+test("Gemini provider error message is retained in bounded diagnostics", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: 400, status: "FAILED_PRECONDITION", message: "Gemini API is not enabled for this project" }
+  }), { status: 400, headers: { "content-type": "application/json" } });
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true",
+        GEMINI_API_KEY: "test-key",
+        AI_ASSISTANT_GEMINI_MODEL: "gemini-3.5-flash-lite"
+      }, baseMessages),
+      error => error.httpStatus === 400 &&
+        error.providerCode === "FAILED_PRECONDITION" &&
+        error.providerMessage === "Gemini API is not enabled for this project"
+    );
+  } finally { globalThis.fetch = originalFetch; }
+});
