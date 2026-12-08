@@ -808,8 +808,12 @@ async function handleDeleteClient(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  try { await callClientAccessLock(clientId, env, { type: "revoke" }); }
-  catch (_) { return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503); }
+  try {
+    const revoked = await callClientAccessLock(clientId, env, { type: "revoke" });
+    if (!revoked || revoked.ok !== true) throw new Error("Client access revoke was not acknowledged.");
+  } catch (_) {
+    return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503);
+  }
   // Stop and revoke every RealtimeKit invitation before deleting the client's
   // clinical data. A failed remote revocation aborts deletion so an active room
   // cannot remain orphaned after its clinical record is removed.
@@ -826,7 +830,10 @@ async function handleDeleteClient(request, url, env) {
         if (invitation.status === "active" && invitation.meetingId) {
           await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" });
         }
-        if (invitation.id) await callClientAccessLock(invitation.id, env, { type: "otp_revoke" });
+        if (invitation.id) {
+          const otpRevoked = await callClientAccessLock(invitation.id, env, { type: "otp_revoke" });
+          if (!otpRevoked || otpRevoked.ok !== true) throw new Error("Telecounseling OTP revoke was not acknowledged.");
+        }
         await env.ASESMEN_KV.delete(item.name);
       }
       inviteCursor = invitePage.list_complete ? undefined : invitePage.cursor;
