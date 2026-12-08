@@ -151,6 +151,7 @@ const state = {
     clientId: "",
     clientName: "",
     allowedSession: "sesi1",
+    allowedQuestionnaires: { lgbtqHivAwareness:false, hivResearch:false },
     completedSessions: [],
     lockedByName: false
   },
@@ -245,6 +246,7 @@ function getClientShareUrl() {
     var authorizedSession = state.serverRecord && ["sesi1", "sesi2", "sesi3", "sesi4"].includes(state.serverRecord.allowedSession)
       ? state.serverRecord.allowedSession : (state.meta.activeSessionKey || "sesi1");
     u.searchParams.set("session", authorizedSession);
+    u.searchParams.set("module", "menu");
     u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
     return u.toString();
   } catch (e) {
@@ -267,6 +269,7 @@ function applyServerRecordToState(record) {
   if (!record) return;
   state.loadedSubmission = false;
   state.serverRecord = record;
+  state.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
   if (window.LgbtqHivAwarenessHub) state.lgbtqHivAwareness = record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState();
   state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
   state.consentLog = record.consentLog || state.consentLog;
@@ -571,6 +574,37 @@ async function requestAllowSessionOnServer(targetSession) {
   }
   applyServerRecordToState(data.record);
   return data.record;
+}
+
+async function requestQuestionnairePermission(questionnaireKey, enabled) {
+  if (!state.counselorToken) throw new Error("Login konselor diperlukan.");
+  var response = await fetch("/api/allow-questionnaire", {
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
+    body:JSON.stringify({clientId:state.clientId,questionnaireKey:questionnaireKey,enabled:enabled})
+  });
+  var data = await response.json().catch(function(){return {};});
+  if (!response.ok || !data.ok || !data.record) throw new Error(data.message || "Gagal memperbarui izin kuesioner.");
+  applyServerRecordToState(data.record);
+  renderQuestionnairePermissionButtons();
+  return data.record;
+}
+function renderQuestionnairePermissionButtons() {
+  var permissions = state.allowedQuestionnaires || {};
+  [["lgbtqHivAwareness","btn-allow-q-lgbtq"],["hivResearch","btn-allow-q-research"]].forEach(function(pair){
+    var button=el(pair[1]); if(!button)return;
+    var enabled=permissions[pair[0]]===true;
+    button.setAttribute("aria-pressed",String(enabled));
+    button.classList.toggle("border-emerald-300",enabled);
+    button.classList.toggle("bg-emerald-50",enabled);
+    var status=button.querySelector("[data-permission-status]");
+    if(status)status.textContent=enabled?"Diizinkan":"Dinonaktifkan";
+  });
+}
+async function toggleQuestionnairePermission(questionnaireKey) {
+  var enabled=!(state.allowedQuestionnaires && state.allowedQuestionnaires[questionnaireKey]===true);
+  try { await requestQuestionnairePermission(questionnaireKey,enabled); }
+  catch(error) { alert(error.message || "Gagal mengubah izin kuesioner."); }
 }
 
 function updateWallpaperBackground() {
@@ -1045,6 +1079,20 @@ function renderSessionCards() {
   });
 }
 
+function renderClientQuestionnaireMenu() {
+  var host=el("client-questionnaire-menu-options"); if(!host)return;
+  var permissions=state.serverRecord && state.serverRecord.allowedQuestionnaires || {};
+  var allowedSession=state.serverRecord && state.serverRecord.allowedSession || "sesi1";
+  var session=SESSION_CONFIG[allowedSession] || SESSION_CONFIG.sesi1;
+  host.innerHTML='<button type="button" data-client-module="session" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">'+escapeHtml(session.label+": "+session.title)+'</strong><span class="text-xs text-slate-600">Kuesioner sesi yang diizinkan konselor</span></button>'+
+    (permissions.lgbtqHivAwareness===true?'<button type="button" data-client-module="affirmative" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">LGBTQ+ DAN HIV AWARENESS</strong><span class="text-xs text-slate-600">Kuesioner eksplorasi afirmatif dan dukungan</span></button>':'')+
+    (permissions.hivResearch===true?'<button type="button" data-client-module="research" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">Penelitian HIV, IMS, dan Sikap Sosial</strong><span class="text-xs text-slate-600">Kuesioner penelitian sukarela</span></button>':'');
+  if(!permissions.lgbtqHivAwareness&&!permissions.hivResearch)host.insertAdjacentHTML("beforeend",'<p class="text-xs text-slate-600">Belum ada kuesioner tambahan yang diizinkan. Silakan lanjutkan sesi yang tersedia atau hubungi konselor.</p>');
+  host.querySelectorAll("[data-client-module]").forEach(function(button){button.addEventListener("click",function(){
+    var params=new URLSearchParams(window.location.search);params.set("module",button.dataset.clientModule);history.replaceState(null,"",window.location.pathname+"?"+params.toString()+window.location.hash);
+    handleSelectSession(allowedSession);
+  });});
+}
 async function handleSelectSession(sessionKey) {
   var serverAllowedSession = state.serverRecord && state.serverRecord.allowedSession;
   if (["sesi1", "sesi2", "sesi3", "sesi4"].includes(serverAllowedSession)) sessionKey = serverAllowedSession;
@@ -1120,6 +1168,11 @@ async function handleSelectSession(sessionKey) {
   }
 
   var launchParams = new URLSearchParams(window.location.search);
+  if (launchParams.get("module") === "menu") {
+    renderClientQuestionnaireMenu();
+    showView("questionnaire-menu");
+    return;
+  }
   if (launchParams.get("module") === "research") {
     state.researchClientFlow = true;
     state.selectedIds = [];
@@ -3234,6 +3287,8 @@ function initApp() {
         await ensureClientShareToken();
         var shareUrl = getClientShareUrl();
         if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
+        var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
+        var qrHost = el("client-research-qr"); if (qrHost) { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", researchQrUrl.toString()); }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(shareUrl);
         }
@@ -3539,6 +3594,8 @@ function initApp() {
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
   el("btn-allow-sesi3").addEventListener("click", function () { allowSessionFromClinician("sesi3"); });
   el("btn-allow-sesi4").addEventListener("click", function () { allowSessionFromClinician("sesi4"); });
+  el("btn-allow-q-lgbtq").addEventListener("click", function () { toggleQuestionnairePermission("lgbtqHivAwareness"); });
+  el("btn-allow-q-research").addEventListener("click", function () { toggleQuestionnairePermission("hivResearch"); });
 
   el("btn-reset-locks").addEventListener("click", function () {
     allowSessionFromClinician("sesi1");
@@ -3566,6 +3623,7 @@ function initApp() {
   });
 
   renderSessionCards();
+  renderQuestionnairePermissionButtons();
   // The app opens on counselor login by default. Client questionnaire links
   // keep their existing flow when an explicit client ID is present in the URL.
   var launchParams = new URLSearchParams(window.location.search);
