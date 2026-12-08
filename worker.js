@@ -1136,19 +1136,14 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
 }
 
 async function readClientAnthropicConsent(env, clientId, sessionKey) {
-  const [documentationRaw, clientRaw] = await Promise.all([
-    env.ASESMEN_KV.get("clinical-documentation:" + clientId),
-    env.ASESMEN_KV.get("client:" + clientId)
-  ]);
-  let documentation = {}, clientRecord = {};
+  // The client-side aiConsentsBySession record is explicitly provider-tagged
+  // for Google Gemini. Never reinterpret a Gemini opt-out as an Anthropic
+  // decision; Anthropic requires its own separately documented consent.
+  const documentationRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+  let documentation = {};
   try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
-  try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
-  const consentSession = sessionKey === "affirmative"
-    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
-    : sessionKey;
-  const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
-  if (entry && entry.accepted === false) {
-    return { ...documentation, consentStatus: "menolak", aiAnthropicConsent: "menolak", aiAnthropicConsentNotes: "" };
+  if (documentation.aiAnthropicConsent === "menolak") {
+    return { ...documentation, aiAnthropicConsent: "menolak", aiAnthropicConsentNotes: "" };
   }
   return documentation;
 }
