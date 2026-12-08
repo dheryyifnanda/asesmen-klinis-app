@@ -39,9 +39,9 @@ test("clinical documentation reads, audit entries, and report status are scoped 
 });
 
 test("clinical documentation save cannot clear a newer local draft or update another client's view", () => {
-  assert.ok(app.includes("var requestClientId = String(state.clientId || "").trim();"));
+  assert.ok(app.includes('var requestClientId = String(state.clientId || "").trim();'));
   assert.ok(app.includes("body: JSON.stringify({ clientId: requestClientId, documentation: documentation })"));
-  assert.ok(app.includes("AssessmentDraftBackup.clearIfMatches(requestClientId, "documentation", backupContent)"));
+  assert.ok(app.includes('AssessmentDraftBackup.clearIfMatches(requestClientId, "documentation", backupContent)'));
   assert.ok(app.includes("var hasNewerEdits = clinicalDocumentationEditSequence !== editSequenceAtSave;"));
   assert.ok(app.includes("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan"));
 });
