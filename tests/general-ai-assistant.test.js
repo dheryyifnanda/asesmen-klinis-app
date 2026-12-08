@@ -42,6 +42,7 @@ test("automatic mode falls back only through owner-enabled configured providers"
   assert.match(worker, /for \(const provider of available\)/);
   assert.match(worker, /fallbackUsed: failures\.length > 0/);
   assert.match(adapter, /AI_ASSISTANT_OPENAI_ENABLED/);
+  assert.match(adapter, /AI_ASSISTANT_ANTHROPIC_ENABLED/);
   assert.match(adapter, /AI_ASSISTANT_GEMINI_ENABLED/);
   assert.match(adapter, /AI_ASSISTANT_CLOUDFLARE_ENABLED/);
 });
@@ -58,14 +59,11 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
   assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
-test("only explicitly approved general assistant providers are enabled", () => {
-  assert.ok(wrangler.includes('AI_ASSISTANT_OPENAI_ENABLED = "true"'));
-  assert.ok(wrangler.includes('AI_ASSISTANT_GEMINI_ENABLED = "true"'));
-  assert.ok(wrangler.includes('AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"'));
-  assert.ok(wrangler.includes('AI_ASSISTANT_ANTHROPIC_ENABLED = "false"'));
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,gemini,cloudflare"/);
-  assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
-  assert.doesNotMatch(adapter, /const PROVIDER_ORDER = \["openai", "anthropic"/);
+test("all general assistant providers are disabled by default", () => {
+  for (const provider of ["OPENAI", "ANTHROPIC", "GEMINI", "CLOUDFLARE"]) {
+    assert.ok(wrangler.includes('AI_ASSISTANT_' + provider + '_ENABLED = "false"'));
+  }
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,anthropic,gemini,cloudflare"/);
 });
 
 test("floating assistant is only visible inside an authenticated counselor dashboard", () => {

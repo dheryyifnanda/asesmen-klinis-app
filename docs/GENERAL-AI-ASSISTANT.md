@@ -12,23 +12,24 @@ The floating AI Assistant is a general-purpose chat feature for authenticated co
 
 ## Provider activation
 
-The owner-approved configuration in `wrangler.toml` enables only OpenAI, Google Gemini, and Cloudflare Workers AI. Anthropic is explicitly excluded in both configuration and provider routing:
+Every provider is disabled by default in `wrangler.toml`:
 
-- `AI_ASSISTANT_OPENAI_ENABLED = "true"`
-- `AI_ASSISTANT_GEMINI_ENABLED = "true"`
-- `AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"`
-- `AI_ASSISTANT_ANTHROPIC_ENABLED = "false"` (hard-excluded from routing and comparison)
+- `AI_ASSISTANT_OPENAI_ENABLED`
+- `AI_ASSISTANT_ANTHROPIC_ENABLED`
+- `AI_ASSISTANT_GEMINI_ENABLED`
+- `AI_ASSISTANT_CLOUDFLARE_ENABLED`
 
 Enable a provider only after reviewing its current terms, privacy, retention, region, and billing. API keys must be stored as Cloudflare Worker Secrets, never in browser code or `wrangler.toml`:
 
 - `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
 - `GEMINI_API_KEY`
 
-Cloudflare Workers AI uses the existing `AI` binding and the configured model `@cf/openai/gpt-oss-20b`, which was present in the account model catalog at configuration time.
+Cloudflare Workers AI uses the existing `AI` binding and requires `AI_ASSISTANT_CLOUDFLARE_MODEL` to be set to a currently supported model identifier.
 
-The automatic provider order is:
+The default automatic provider order is:
 
-`openai,gemini,cloudflare`
+`openai,anthropic,gemini,cloudflare`
 
 Auto mode tries enabled/configured providers in order and uses the next one only after a failure. Compare mode sends the same general prompt to every enabled/configured provider in parallel. Comparison can incur usage charges from every provider that receives the request.
 
