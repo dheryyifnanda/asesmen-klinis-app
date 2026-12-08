@@ -23,12 +23,57 @@ async function handleClientJournal30(request, url, env) {
     await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
     const clientRecordRaw = await env.ASESMEN_KV.get("client:" + clientId);
     let clientName = ""; try { clientName = String((clientRecordRaw && JSON.parse(clientRecordRaw).clientName) || store.client_name || ""); } catch (_) {}
-    return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,entries});
+    const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,entries,overwhelm_signals:overwhelmSignals});
   }
   if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 65000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
+  if (url.pathname.endsWith("/signal")) {
+    let store = {};
+    try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
+    catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
+    store.overwhelm_signals = Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : [];
+    if (request.method === "POST") {
+      if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
+      const action = String(body.selectedQuickAction || "").trim();
+      if (!["jeda_90_detik","minta_dukungan","keluar_simpan_aman"].includes(action)) return jsonResponse({ok:false,message:"Pilihan langkah aman tidak valid."},422);
+      const now = new Date().toISOString();
+      const signalId = "sig_overwhelm_" + now.replace(/[-:T.Z]/g,"").slice(0,14) + "_" + crypto.randomUUID().replace(/-/g,"").slice(0,8);
+      const draft = body.partialDraft && typeof body.partialDraft === "object" ? body.partialDraft : {};
+      const clip = (v,n) => String(v ?? "").trim().slice(0,n);
+      const signal = {
+        signalId, signalType:"severe_overwhelm_safe_step", recordedAt:now, clientId,
+        sessionContext:{stage:"daily_journal",sessionId:"day_"+Math.max(1,Math.min(30,Number(body.dayNumber)||1)),formCompletionStatus:"saved_partial_no_force"},
+        clientSignal:{severityLabel:"kewalahan_berat",requestedSupport:"perhatian_dan_langkah_aman",triggerSource:"safe_mode_action_button",selectedQuickAction:action,optionalBriefNote:clip(body.optionalBriefNote,1000)},
+        partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:Number.isInteger(Number(draft.moodScore))&&Number(draft.moodScore)>=1&&Number(draft.moodScore)<=10?Number(draft.moodScore):null,sleepScore:Number.isInteger(Number(draft.sleepScore))&&Number(draft.sleepScore)>=1&&Number(draft.sleepScore)<=10?Number(draft.sleepScore):null,mainEventOrTrigger:clip(draft.mainEventOrTrigger,4000),reflectionText:clip(draft.reflectionText,4000),helpfulStrategyOrExercise:clip(draft.helpfulStrategyOrExercise,4000)},
+        examinerReview:{reviewStatus:"pending_review",reviewedAt:null,reviewedByExaminerId:null,guidanceNote:"Prioritaskan pengecekan kondisi terkini dan pengurangan beban isian; jangan jadikan sinyal tunggal sebagai dasar kesimpulan klinis final.",examinerFollowUpNote:""},
+        auditMeta:{sourceApp:"asesmen-klinis-app",capturedVia:"manual_client_action",aiAutoDiagnosis:false}
+      };
+      store.overwhelm_signals.unshift(signal);
+      store.overwhelm_signals = store.overwhelm_signals.slice(0,100);
+      store.updated_at = now;
+      await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
+      return jsonResponse({ok:true,signalId,reviewStatus:"pending_review",formCompletionStatus:"saved_partial_no_force"},201);
+    }
+    if (request.method === "PUT") {
+      if (role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
+      const signalId = String(body.signalId || "").trim();
+      const index = store.overwhelm_signals.findIndex(x => x.signalId === signalId);
+      if (index < 0) return jsonResponse({ok:false,message:"Sinyal tidak ditemukan."},404);
+      const oldSignal = store.overwhelm_signals[index];
+      const now = new Date().toISOString();
+      oldSignal.examinerReview = {...oldSignal.examinerReview,reviewStatus:"reviewed",reviewedAt:now,reviewedByExaminerId:String(body.reviewedByExaminerId||"").trim().slice(0,100)||null,examinerFollowUpNote:String(body.examinerFollowUpNote||"").trim().slice(0,2000)};
+      oldSignal.auditMeta = {...oldSignal.auditMeta,aiAutoDiagnosis:false,updatedAt:now};
+      store.overwhelm_signals[index] = oldSignal;
+      store.updated_at = now;
+      await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await appendClinicalAudit(env,clientId,{user:"counselor"},"review_client_safe_mode_signal",[]);
+      return jsonResponse({ok:true,signal:oldSignal});
+    }
+    return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+  }
   const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (role !== "counselor" && (!submittedName || submittedName.length > 160 || submittedName.length < 3)) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
   const day = Number(body.dayNumber);
@@ -83,7 +128,7 @@ async function handleClientJournal30(request, url, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (["/api/journal/30days","/api/journal/30days/feedback"].includes(url.pathname) && ["GET","POST"].includes(request.method)) return handleClientJournal30(request, url, env);
+    if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env);
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "GET") return handleListTelecounselingInvitations(request, url, env);
