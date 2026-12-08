@@ -2156,7 +2156,7 @@ function renderClinicalReportStatus(data, message) {
     var detail = isFinal
       ? "Disahkan " + (report.finalizedAt ? new Date(report.finalizedAt).toLocaleString("id-ID") : "") +
         (report.finalizedBy ? " oleh " + report.finalizedBy : "") + "."
-      : "Draf belum disahkan. Draf AI/skoring tetap memerlukan pemeriksaan manusia.";
+      : "Draf belum disahkan. Hasil analisis dan skoring tetap memerlukan pemeriksaan manusia.";
     statusNode.textContent = message || detail;
   }
 }
