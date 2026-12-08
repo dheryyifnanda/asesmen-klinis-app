@@ -62,3 +62,54 @@
     line-height:1.5;
   }
 }
+
+
+/* Expanded mobile writing workspace: keep the conversation and composer usable above the keyboard. */
+body.gaa-panel-open{overflow:hidden!important}
+@media(max-width:520px){
+  #general-ai-assistant-panel{
+    position:fixed;
+    top:0;
+    left:0;
+    right:auto;
+    bottom:auto;
+    width:100vw;
+    height:100vh;
+    height:100dvh;
+    max-height:100dvh;
+    min-height:0;
+    box-sizing:border-box;
+    overflow:hidden;
+    overscroll-behavior:contain;
+  }
+  #general-ai-assistant-panel .gaa-head{flex:0 0 auto}
+  #general-ai-assistant-panel .gaa-messages{
+    flex:1 1 auto;
+    min-height:84px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #general-ai-assistant-panel .gaa-compose{
+    flex:0 0 auto;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  #general-ai-assistant-panel .gaa-compose textarea{
+    display:block;
+    width:100%;
+    height:clamp(210px,38dvh,420px);
+    min-height:clamp(180px,34dvh,360px);
+    max-height:54dvh;
+    box-sizing:border-box;
+    resize:vertical;
+    font-size:16px;
+    line-height:1.5;
+  }
+}
+@media(max-width:520px) and (max-height:560px){
+  #general-ai-assistant-panel .gaa-compose textarea{
+    height:28dvh;
+    min-height:min(130px,24dvh);
+    max-height:34dvh;
+    resize:none;
+  }
+}
