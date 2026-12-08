@@ -31,6 +31,8 @@
   root.ClinicalReportStatusManager = {
     load,
     saveDraft: (clientId, sessionKey, token) => update(clientId, sessionKey, token, { action: "save_draft" }),
+    saveSections: (clientId, sessionKey, token, sections, expectedRevision) =>
+      update(clientId, sessionKey, token, { action: "save_sections", sections, expectedRevision }),
     finalize: (clientId, sessionKey, token, examinerName, flagAcknowledged) =>
       update(clientId, sessionKey, token, { action: "finalize", examinerName, flagAcknowledged: flagAcknowledged === true }),
     reopen: (clientId, sessionKey, token, reason) =>

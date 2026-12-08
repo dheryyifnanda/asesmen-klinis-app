@@ -343,7 +343,21 @@ async function authenticateCounselor(request, env) {
   return verified && verified.role === "counselor" ? verified : null;
 }
 
-async function getClientAccessLock(clientId, env) {
+async function getReportEditLock(clientId, sessionKey, env) {
+  if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLIENT_ACCESS_LOCKS binding is not configured");
+  const id = env.CLIENT_ACCESS_LOCKS.idFromName("report-edit:" + clientId + ":" + sessionKey);
+  return env.CLIENT_ACCESS_LOCKS.get(id);
+}
+async function callReportEditLock(clientId, sessionKey, env, operation) {
+  const stub = getReportEditLock(clientId, sessionKey, env);
+  const response = await stub.fetch("https://report-edit-lock/" + operation.type, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(operation)
+  });
+  if (!response.ok) throw new Error("Report edit lock unavailable");
+  return response.json();
+}
+
+function getClientAccessLock(clientId, env) {
   if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLIENT_ACCESS_LOCKS binding is not configured");
   const id = env.CLIENT_ACCESS_LOCKS.idFromName(clientId);
   return env.CLIENT_ACCESS_LOCKS.get(id);
@@ -793,6 +807,9 @@ async function handleDeleteClient(request, url, env) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
     await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
+    await env.ASESMEN_KV.delete("clinical-report-content:" + clientId + ":" + sessionKey);
+    try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" }); }
+    catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
   }
   let cursor;
   do {
@@ -1652,6 +1669,17 @@ async function handleGetReportSnapshot(request, url, env) {
     return jsonResponse({ ok: false, message: "Metadata status laporan tidak dapat dibaca." }, 500);
   }
   const context = await readServerClinicalReportContext(env, clientId, sessionKey);
+  let edited = null;
+  try {
+    const editResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
+    edited = editResult && editResult.entry || null;
+    if (editResult && editResult.meta && editResult.meta.status) state = Object.assign({}, state || {}, { status: editResult.meta.status });
+  } catch (_) {
+    return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
+  }
+  const reportSections = context.draft && context.draft.sections && typeof context.draft.sections === "object"
+    ? Object.assign({}, context.draft.sections, edited && edited.sections || {}) : (edited && edited.sections || null);
+
   const now = new Date().toISOString();
   if (!state) {
     state = {
@@ -1671,12 +1699,14 @@ async function handleGetReportSnapshot(request, url, env) {
       clientId, sessionKey, status: state.status,
       updatedAt: state.updatedAt || context.draft && context.draft.updatedAt || null,
       state,
-      draft: context.draft || null,
-      sections: context.draft && context.draft.sections || null,
+      draft: context.draft ? Object.assign({}, context.draft, { sections: reportSections || context.draft.sections }) : null,
+      sections: reportSections,
+      editRevision: edited && edited.revision || 0,
+      editedAt: edited && edited.updatedAt || null,
       ringkasanSesi: context.draft && context.draft.ringkasan_sesi || null,
       assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
       criticalFlags: context.criticalFlags,
-      draftAvailable: Boolean(context.draft && context.draft.sections)
+      draftAvailable: Boolean(context.draft && reportSections)
     }
   });
 }
@@ -1704,14 +1734,14 @@ async function handleGetClinicalReportStatus(request, url, env) {
 async function handleUpdateClinicalReportStatus(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  const parsed = await readJson(request, 12000);
+  const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   const sessionKey = String(body.sessionKey || "sesi1");
   const action = String(body.action || "");
   if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
-      !["save_draft","finalize","reopen"].includes(action)) {
+      !["save_draft","save_sections","finalize","reopen"].includes(action)) {
     return jsonResponse({ ok: false, message: "Parameter status laporan tidak valid." }, 400);
   }
   const key = "clinical-report-status:" + clientId + ":" + sessionKey;
@@ -1722,7 +1752,49 @@ async function handleUpdateClinicalReportStatus(request, env) {
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
   };
+  let durableMeta = null;
+  try {
+    const durable = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
+    durableMeta = durable && durable.meta || null;
+    if (durableMeta && durableMeta.status) current.status = durableMeta.status;
+  } catch (_) {
+    return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Status revisi laporan tidak dapat diverifikasi." }, 503);
+  }
   const now = new Date().toISOString();
+  if (action === "save_sections") {
+    const input = body.sections && typeof body.sections === "object" && !Array.isArray(body.sections) ? body.sections : null;
+    if (!input) return jsonResponse({ ok: false, code: "REPORT_SECTIONS_INVALID", message: "Enam bagian laporan wajib dikirim." }, 400);
+    const sections = {};
+    for (const sectionKey of CLINICAL_REPORT_SECTION_KEYS) {
+      if (typeof input[sectionKey] !== "string" || input[sectionKey].length > 12000) {
+        return jsonResponse({ ok: false, code: "REPORT_SECTIONS_INVALID", message: "Isi setiap bagian harus berupa teks maksimal 12.000 karakter.", field: sectionKey }, 400);
+      }
+      sections[sectionKey] = input[sectionKey].trim();
+    }
+    const expectedRevision = Number(body.expectedRevision);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 0) return jsonResponse({ ok: false, code: "REPORT_REVISION_REQUIRED", message: "Versi laporan tidak valid. Muat ulang laporan sebelum menyimpan." }, 400);
+    let editResult;
+    try {
+      editResult = await callReportEditLock(clientId, sessionKey, env, {
+        type: "report_edit_save", expectedRevision, sections,
+        allowedKeys: CLINICAL_REPORT_SECTION_KEYS, updatedBy: String(actor.user || "konselor").slice(0,120)
+      });
+    } catch (_) {
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penyimpanan revisi laporan tidak tersedia." }, 503);
+    }
+    if (!editResult || !editResult.ok) {
+      if (editResult && editResult.reason === "final_locked") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Laporan telah diubah pada sesi/perangkat lain. Muat ulang sebelum menyimpan agar perubahan tidak tertimpa.", currentRevision: editResult && editResult.entry && editResult.entry.revision || 0 }, 409);
+    }
+    try { await env.ASESMEN_KV.put("clinical-report-content:" + clientId + ":" + sessionKey, JSON.stringify(editResult.entry)); }
+    catch (_) { /* Durable Object remains authoritative; KV is a read/reporting mirror. */ }
+    current.updatedAt = now;
+    current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
+    current.revisionHistory.push({ action: "REPORT_CONTENT_EDITED", at: now, examiner: String(actor.user || "konselor").slice(0,120), contentRevision: editResult.entry.revision });
+    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    await appendClinicalAudit(env, clientId, actor, "edit_clinical_report_content", [sessionKey, "revision:" + editResult.entry.revision]);
+    return jsonResponse({ ok: true, state: current, sections: editResult.entry.sections, editRevision: editResult.entry.revision, editedAt: editResult.entry.updatedAt });
+  }
   if (action === "save_draft") {
     if (current.status === "final") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
     current.status = current.status === "reopened_draft" ? "reopened_draft" : "draft";
@@ -1736,7 +1808,15 @@ async function handleUpdateClinicalReportStatus(request, env) {
   if (action === "finalize") {
     if (current.status === "final") return jsonResponse({ ok: false, code: "ALREADY_FINAL", message: "Laporan sudah berstatus Final." }, 409);
     const context = await readServerClinicalReportContext(env, clientId, sessionKey);
-    const sections = context.draft && context.draft.sections && typeof context.draft.sections === "object" ? context.draft.sections : {};
+    let edits = null;
+    try {
+      const editResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
+      edits = editResult && editResult.entry || null;
+    } catch (_) {
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Revisi laporan tidak dapat diverifikasi sebelum finalisasi." }, 503);
+    }
+    const baseSections = context.draft && context.draft.sections && typeof context.draft.sections === "object" ? context.draft.sections : {};
+    const sections = Object.assign({}, baseSections, edits && edits.sections || {});
     const emptySections = CLINICAL_REPORT_SECTION_KEYS.filter(name => typeof sections[name] !== "string" || !sections[name].trim());
     if (emptySections.length) return jsonResponse({ ok: false, code: "REPORT_INCOMPLETE", message: "Enam bagian draf harus tersedia dan tidak boleh kosong sebelum finalisasi.", emptySections }, 409);
     if (context.criticalFlags.length && body.flagAcknowledged !== true) {
@@ -1744,10 +1824,18 @@ async function handleUpdateClinicalReportStatus(request, env) {
     }
     const examinerName = String(body.examinerName || actor.user || "").trim().slice(0,120);
     if (!examinerName) return jsonResponse({ ok: false, code: "EXAMINER_REQUIRED", message: "Identitas pemeriksa wajib dicatat." }, 400);
+    let lockResult;
+    try {
+      lockResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_finalize", expectedRevision: edits && edits.revision || 0 });
+    } catch (_) {
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penguncian final tidak dapat diverifikasi." }, 503);
+    }
+    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: lockResult && lockResult.reason === "already_final" ? "ALREADY_FINAL" : "REPORT_EDIT_CONFLICT", message: lockResult && lockResult.reason === "already_final" ? "Laporan sudah berstatus Final." : "Isi laporan berubah pada sesi lain. Muat ulang sebelum finalisasi." }, 409);
     current.status = "final";
-    current.source = String(context.draft.provider || current.source || "deterministic").slice(0,80);
+    current.source = String(context.draft && context.draft.provider || current.source || "deterministic").slice(0,80);
     current.criticalFlagsAcknowledged = context.criticalFlags.length === 0 || body.flagAcknowledged === true;
     current.criticalFlags = context.criticalFlags;
+    current.contentRevision = edits && edits.revision || 0;
     current.finalizedAt = now;
     current.finalizedBy = examinerName;
     current.updatedAt = now;
@@ -1760,6 +1848,8 @@ async function handleUpdateClinicalReportStatus(request, env) {
   if (current.status !== "final") return jsonResponse({ ok: false, code: "NOT_FINAL", message: "Hanya laporan Final yang dapat dibuka kembali." }, 409);
   const reason = String(body.reason || "").trim().slice(0,1000);
   if (!reason) return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
+  try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_reopen" }); }
+  catch (_) { return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Laporan belum dapat dibuka kembali untuk revisi." }, 503); }
   current.status = "reopened_draft";
   current.updatedAt = now;
   current.criticalFlagsAcknowledged = false;
@@ -2918,6 +3008,45 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "report_edit_load") {
+        const entry = await txn.get("report-edit");
+        const meta = await txn.get("report-meta");
+        return { ok: true, entry: entry || null, meta: meta || null, isFinal: Boolean(meta && meta.status === "final") };
+      }
+      if (body.type === "report_edit_save") {
+        if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
+            !body.sections || typeof body.sections !== "object" || Array.isArray(body.sections) ||
+            !Array.isArray(body.allowedKeys) || body.allowedKeys.length !== 6) return { ok: false, reason: "invalid" };
+        for (const key of body.allowedKeys) {
+          if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
+        }
+        const meta = await txn.get("report-meta");
+        if (meta && meta.status === "final") return { ok: false, reason: "final_locked" };
+        const current = await txn.get("report-edit");
+        const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
+        if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
+        const entry = { revision: revision + 1, sections: body.sections, updatedAt: new Date().toISOString(), updatedBy: String(body.updatedBy || "konselor").slice(0,120) };
+        await txn.put("report-edit", entry);
+        return { ok: true, entry };
+      }
+      if (body.type === "report_edit_finalize") {
+        const meta = await txn.get("report-meta");
+        if (meta && meta.status === "final") return { ok: false, reason: "already_final" };
+        const current = await txn.get("report-edit");
+        const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
+        if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
+        await txn.put("report-meta", { status: "final", finalizedAt: new Date().toISOString() });
+        return { ok: true, revision };
+      }
+      if (body.type === "report_edit_reopen") {
+        await txn.put("report-meta", { status: "reopened_draft", reopenedAt: new Date().toISOString() });
+        return { ok: true };
+      }
+      if (body.type === "report_edit_delete") {
+        await txn.delete("report-edit");
+        await txn.delete("report-meta");
+        return { ok: true, deleted: true };
+      }
       if (body.type === "login_rate_attempt") {
         if (!Number.isFinite(body.now) || body.maxAttempts !== 8 || body.windowMs !== 900000) return { ok: false, reason: "invalid" };
         let entry = await txn.get("login-rate");
