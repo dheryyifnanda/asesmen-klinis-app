@@ -132,7 +132,7 @@ test("AI Copilot exposes a dedicated external web search mode with source citati
   assert.match(ui, /send\("web_search"\)/);
   assert.match(ui, /message\.sources/);
   assert.match(ui, /noopener noreferrer/);
-  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
+  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-4\.1-mini"/);
 });
 
 test("external web search remains counselor-authenticated and independent of clinical AI", () => {
