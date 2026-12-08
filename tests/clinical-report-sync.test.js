@@ -173,7 +173,7 @@ test("legacy report snapshot fallback supplies a non-empty recommendation sectio
   const fallback = extractFunction("defaultClinicalRecommendationDirection");
   const format = extractFunction("formatClinicalReportSections");
   const runtime = {};
-  vm.runInNewContext(fallback + "\n" + format, runtime);
+  vm.runInNewContext(extractFunction("normalizeClinicalReportSectionText") + "\n" + fallback + "\n" + format, runtime);
   const recommendation = runtime.defaultClinicalRecommendationDirection();
   assert.ok(recommendation.length > 40);
   const content = runtime.formatClinicalReportSections({
