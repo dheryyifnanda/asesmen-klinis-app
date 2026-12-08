@@ -1749,8 +1749,8 @@ function formatClinicalReportSections(sections) {
     clinicalIssuesAndFollowUp: "RUMUSAN MASALAH KLINIS & RENCANA TINDAK LANJUT"
   };
   return Object.entries(titles).map(([key, title], index) =>
-    (index + 1) + ". " + title + "\\n" + String(sections && sections[key] || "")
-  ).join("\\n\\n");
+    (index + 1) + ". " + title + "\n" + String(sections && sections[key] || "")
+  ).join("\n\n");
 }
 
 async function readServerClinicalReportContext(env, clientId, sessionKey) {
