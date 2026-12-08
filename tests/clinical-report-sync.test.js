@@ -42,12 +42,36 @@ test("report content string is rebuilt from the synchronized section values", ()
   assert.doesNotMatch(content, /Skor lama/);
 });
 
-
 test("background regeneration refreshes stale scoring and preserves counselor narrative edits", async () => {
-  const background = source.slice(
-    source.indexOf("async function generateAutomaticDeterministicClinicalDraft("),
-    source.indexOf("\nasync function handleSaveClientProgress")
-  );
+  const start = source.indexOf("async function generateAutomaticDeterministicClinicalDraft(");
+  const end = source.indexOf("\nasync function handleSaveClientProgress", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const background = source.slice(start, end);
   const merge = extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits");
-  const sandbox = {};
-  vm.runInNewContext(String.raw
+  const stubs = [
+    'function validClientId(value) { return value === "CLI-001"; }',
+    'function buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey) { return { ok: true, draft: { clientId, sessionKey, sections: { scoringResult: "Skor terbaru dari jawaban server", normAndCutoffInterpretation: "Interpretasi terbaru", protocolValidityEvaluation: "Validitas terbaru", crossValidationTriangulation: "Triangulasi terbaru", caseConceptualization: "Formulasi otomatis", clinicalIssuesAndFollowUp: "Tindak lanjut otomatis" } } }; }',
+    'async function appendClinicalAudit() {}'
+  ].join("\n");
+  const runtime = {};
+  vm.runInNewContext(stubs + "\n" + merge + "\n" + background, runtime);
+  const key = "ai-clinical-draft:CLI-001:sesi3";
+  const values = new Map([
+    [key, JSON.stringify({
+      clientId: "CLI-001", sessionKey: "sesi3",
+      counselorEditedSections: ["scoringResult", "caseConceptualization"],
+      sections: { scoringResult: "Skor lama", caseConceptualization: "Formulasi yang ditulis konselor" }
+    })],
+    ["client:CLI-001", JSON.stringify({ completedSessions: ["sesi3"] })]
+  ]);
+  const env = { ASESMEN_KV: {
+    get: async name => values.get(name) || null,
+    put: async (name, value) => { values.set(name, value); }
+  }};
+  await runtime.generateAutomaticDeterministicClinicalDraft(env, "CLI-001", "sesi3");
+  const saved = JSON.parse(values.get(key));
+  assert.equal(saved.sections.scoringResult, "Skor terbaru dari jawaban server");
+  assert.equal(saved.sections.caseConceptualization, "Formulasi yang ditulis konselor");
+  assert.deepEqual(Array.from(saved.counselorEditedSections), ["caseConceptualization"]);
+});
