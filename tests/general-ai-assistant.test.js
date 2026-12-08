@@ -60,7 +60,7 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
 
 test("all general assistant providers are disabled by default", () => {
   for (const provider of ["OPENAI", "ANTHROPIC", "GEMINI", "CLOUDFLARE"]) {
-    assert.match(wrangler, new RegExp("AI_ASSISTANT_" + provider + "_ENABLED = \\"false\\""));
+    assert.ok(wrangler.includes('AI_ASSISTANT_' + provider + '_ENABLED = "false"'));
   }
   assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,anthropic,gemini,cloudflare"/);
 });
