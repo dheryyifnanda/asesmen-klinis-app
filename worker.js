@@ -28,6 +28,8 @@ export default {
     if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
     if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
+    if (url.pathname === "/api/client-psychological-summary" && request.method === "GET") return handleGetClientPsychologicalSummary(request, url, env);
+    if (url.pathname === "/api/client-psychological-summary" && request.method === "POST") return handleSaveClientPsychologicalSummary(request, env);
     if (url.pathname === "/api/report" && request.method === "GET") return handleGetReportSnapshot(request, url, env);
     if (url.pathname === "/api/report" && request.method === "POST") return handleUpdateClinicalReportStatus(request, env);
     if (url.pathname === "/api/clinical-report-status" && request.method === "GET") return handleGetClinicalReportStatus(request, url, env);
@@ -849,7 +851,9 @@ async function handleDeleteClient(request, url, env) {
     catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
   }
 
-  const fixedKeys = ["client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
+  try { await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_delete" }); }
+  catch (_) { return jsonResponse({ ok: false, message: "Lembar Ringkasan Klien belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
+  const fixedKeys = ["client-psychological-summary:" + clientId, "client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
@@ -939,6 +943,23 @@ async function handleClientRetention(request, env) {
         });
       });
       if(changed) await env.ASESMEN_KV.put("notifications:recent",JSON.stringify(updated.slice(0,50)));
+    }
+
+    // Keep the client-facing summary aligned with the anonymized client identity.
+    try {
+      const summaryState = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_load" });
+      if (summaryState && summaryState.entry && summaryState.entry.summary) {
+        const summary = summaryState.entry.summary;
+        summary.header_meta = Object.assign({}, summary.header_meta || {}, { client_display_name: pseudonym });
+        const summarySaved = await callReportEditLock(clientId, "client-summary", env, {
+          type: "client_summary_save", expectedRevision: summaryState.revision || 0,
+          summary, updatedBy: String(actor.user || "konselor").slice(0,120)
+        });
+        if (!summarySaved || !summarySaved.ok) throw new Error("Client summary anonymization conflict.");
+        await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(summarySaved.entry));
+      }
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Lembar Ringkasan Klien belum berhasil disamarkan; perubahan anonimisasi dihentikan."},503);
     }
 
     record.anonymizedAt=new Date().toISOString();
@@ -3456,6 +3477,26 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "client_summary_load") {
+        const entry = await txn.get("client-summary");
+        return { ok: true, entry: entry || null, revision: entry && Number.isInteger(entry.revision) ? entry.revision : 0 };
+      }
+      if (body.type === "client_summary_save") {
+        if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
+            !body.summary || typeof body.summary !== "object" || Array.isArray(body.summary)) return { ok: false, reason: "invalid" };
+        const current = await txn.get("client-summary");
+        const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
+        const currentStatus = current && current.summary && current.summary.release_control && current.summary.release_control.release_status;
+        if (body.action === "discussed" && currentStatus !== "ready_for_discussion") return { ok: false, reason: "not_ready", entry: current || null, revision };
+        if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null, revision };
+        const entry = { revision: revision + 1, summary: body.summary, updatedAt: new Date().toISOString(), updatedBy: String(body.updatedBy || "konselor").slice(0,120) };
+        await txn.put("client-summary", entry);
+        return { ok: true, entry, revision: entry.revision };
+      }
+      if (body.type === "client_summary_delete") {
+        await txn.delete("client-summary");
+        return { ok: true, deleted: true };
+      }
       if (body.type === "report_edit_load") {
         const entry = await txn.get("report-edit");
         const meta = await txn.get("report-meta");
@@ -3611,4 +3652,159 @@ export class ClientAccessLock {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
     });
   }
+}
+
+
+function clientSummaryCleanText(value, maxLength) {
+  return String(value == null ? "" : value).replace(/\u0000/g, "").trim().slice(0, maxLength);
+}
+function clientSummaryCleanList(value, maxItems, maxLength) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, maxItems).map(function (item) { return clientSummaryCleanText(item, maxLength); }).filter(Boolean);
+}
+function normalizeClientPsychologicalSummary(input, clientId, clientRecord, actor, previous, action) {
+  const now = new Date().toISOString();
+  const old = previous && previous.summary && typeof previous.summary === "object" ? previous.summary : {};
+  const meta = input.header_meta && typeof input.header_meta === "object" ? input.header_meta : {};
+  const oldMeta = old.header_meta || {};
+  const formulation = input.clinical_formulation_client_view && typeof input.clinical_formulation_client_view === "object" ? input.clinical_formulation_client_view : {};
+  const progress = input.progress_tracking && typeof input.progress_tracking === "object" ? input.progress_tracking : {};
+  const plan = input.action_plan && typeof input.action_plan === "object" ? input.action_plan : {};
+  const ethics = input.ethics_and_acknowledgment && typeof input.ethics_and_acknowledgment === "object" ? input.ethics_and_acknowledgment : {};
+  const oldRelease = old.release_control || {};
+  const releaseStatus = action === "discussed" ? "released_to_client" : action === "ready" ? "ready_for_discussion" : "draft";
+  const displayName = clientSummaryCleanText(meta.client_display_name || oldMeta.client_display_name || clientRecord.clientName || clientId, 120);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(meta.evaluation_date || oldMeta.evaluation_date || "")) ? String(meta.evaluation_date || oldMeta.evaluation_date) : now.slice(0,10);
+  const highlights = Array.isArray(formulation.assessment_highlights) ? formulation.assessment_highlights.slice(0,15).map(function (item) {
+    item = item && typeof item === "object" ? item : {};
+    return {
+      instrument_code: clientSummaryCleanText(item.instrument_code, 40),
+      client_friendly_title: clientSummaryCleanText(item.client_friendly_title || "Makna Hasil Asesmen", 140),
+      functional_meaning: clientSummaryCleanText(item.functional_meaning, 1000)
+    };
+  }).filter(function (item) { return item.functional_meaning || item.client_friendly_title; }) : [];
+  const homePractice = Array.isArray(plan.home_practice) ? plan.home_practice.slice(0,15).map(function (item) {
+    if (typeof item === "string") return { task: clientSummaryCleanText(item,300), safety_note: "Hentikan latihan apabila muncul rasa kewalahan dan diskusikan dengan profesional." };
+    item = item && typeof item === "object" ? item : {};
+    return { task: clientSummaryCleanText(item.task,300), safety_note: clientSummaryCleanText(item.safety_note,300) };
+  }).filter(function (item) { return item.task; }) : [];
+  const sessionRange = meta.session_range && typeof meta.session_range === "object" ? meta.session_range : oldMeta.session_range || {};
+  return {
+    schema_version: "1.0.0",
+    document_type: "client_psychological_summary",
+    release_control: {
+      release_status: releaseStatus,
+      reviewed_by_practitioner: action !== "draft",
+      released_at: action !== "draft" ? (oldRelease.released_at || now) : oldRelease.released_at || null,
+      privacy_mask_third_party: true,
+      updated_at: now,
+      revision: Number(previous && previous.revision || 0) + 1
+    },
+    header_meta: {
+      document_id: clientSummaryCleanText(oldMeta.document_id || "SUM-" + now.slice(0,10).replace(/-/g,"") + "-" + clientId, 100),
+      client_id: clientId,
+      client_display_name: displayName,
+      evaluation_date: date,
+      session_range: { from: Number(sessionRange.from) || 1, to: Number(sessionRange.to) || 1, label: clientSummaryCleanText(sessionRange.label || "Sesi evaluasi", 120) },
+      practitioner: {
+        name: clientSummaryCleanText(meta.practitioner && meta.practitioner.name || oldMeta.practitioner && oldMeta.practitioner.name || actor.user || "Pemeriksa", 160),
+        role_label: clientSummaryCleanText(meta.practitioner && meta.practitioner.role_label || oldMeta.practitioner && oldMeta.practitioner.role_label, 120),
+        credential_number: clientSummaryCleanText(meta.practitioner && meta.practitioner.credential_number || oldMeta.practitioner && oldMeta.practitioner.credential_number, 80)
+      },
+      service_purpose: "Umpan balik perkembangan proses, pemahaman kondisi psikologis, dan penyelarasan langkah lanjutan."
+    },
+    clinical_formulation_client_view: {
+      summary_label: "Formulasi Kondisi Psikologis Saat Ini",
+      diagnostic_or_working_statement: clientSummaryCleanText(formulation.diagnostic_or_working_statement, 2500),
+      assessment_highlights: highlights,
+      key_triggers_safe: clientSummaryCleanList(formulation.key_triggers_safe, 25, 500),
+      client_strengths: clientSummaryCleanList(formulation.client_strengths, 25, 500)
+    },
+    progress_tracking: {
+      improvements: clientSummaryCleanList(progress.improvements, 25, 500),
+      focus_areas: clientSummaryCleanList(progress.focus_areas, 25, 500),
+      session_engagement_note: clientSummaryCleanText(progress.session_engagement_note, 1000)
+    },
+    action_plan: {
+      next_session_focus: clientSummaryCleanText(plan.next_session_focus, 1000),
+      home_practice: homePractice,
+      referral_or_collaboration: clientSummaryCleanText(plan.referral_or_collaboration, 800)
+    },
+    ethics_and_acknowledgment: {
+      disclaimer_text: "Dokumen ini merupakan ringkasan komunikatif untuk mendukung pemahaman klien. Catatan proses mentah dan informasi rahasia pihak ketiga tidak dicantumkan.",
+      client_clarification_note: "Klien berhak bertanya, meminta penjelasan ulang, atau menyampaikan sudut pandang tambahan.",
+      practitioner_signed: action !== "draft",
+      client_discussed: action === "discussed",
+      discussion_date: action === "discussed" ? (clientSummaryCleanText(ethics.discussion_date,10) || now.slice(0,10)) : "",
+      discussed_at: action === "discussed" ? now : null
+    }
+  };
+}
+async function handleGetClientPsychologicalSummary(request, url, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  let clientRecord = {};
+  try { clientRecord = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "{}"); }
+  catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  let stored;
+  try { stored = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_load" }); }
+  catch (_) { return jsonResponse({ ok: false, message: "Penyimpanan lembar ringkasan tidak tersedia." }, 503); }
+  if (!stored || !stored.ok) return jsonResponse({ ok: false, message: "Lembar ringkasan gagal dimuat." }, 503);
+  const entry = stored.entry;
+  const summary = entry && entry.summary ? entry.summary : {
+    schema_version: "1.0.0", document_type: "client_psychological_summary",
+    release_control: { release_status: "draft", reviewed_by_practitioner: false, released_at: null, privacy_mask_third_party: true },
+    header_meta: { document_id: "", client_id: clientId, client_display_name: clientRecord.clientName || clientId, evaluation_date: new Date().toISOString().slice(0,10), session_range: { from: 1, to: 1, label: "Sesi evaluasi" }, practitioner: { name: actor.user || "Pemeriksa", role_label: "", credential_number: "" }, service_purpose: "Umpan balik perkembangan proses, pemahaman kondisi psikologis, dan penyelarasan langkah lanjutan." },
+    clinical_formulation_client_view: { summary_label: "Formulasi Kondisi Psikologis Saat Ini", diagnostic_or_working_statement: "", assessment_highlights: [], key_triggers_safe: [], client_strengths: [] },
+    progress_tracking: { improvements: [], focus_areas: [], session_engagement_note: "" },
+    action_plan: { next_session_focus: "", home_practice: [], referral_or_collaboration: "" },
+    ethics_and_acknowledgment: { disclaimer_text: "Dokumen ini merupakan ringkasan komunikatif untuk mendukung pemahaman klien. Catatan proses mentah dan informasi rahasia pihak ketiga tidak dicantumkan.", client_clarification_note: "Klien berhak bertanya, meminta penjelasan ulang, atau menyampaikan sudut pandang tambahan.", practitioner_signed: false, client_discussed: false, discussion_date: "" }
+  };
+  await appendClinicalAudit(env, clientId, actor, "view_client_psychological_summary", []);
+  return jsonResponse({ ok: true, found: Boolean(entry), revision: stored.revision || 0, client_summary: summary });
+}
+async function handleSaveClientPsychologicalSummary(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 40000);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const action = String(body.action || "draft");
+  if (!validClientId(clientId) || !["draft","ready","discussed"].includes(action)) return jsonResponse({ ok: false, message: "ID klien atau aksi ringkasan tidak valid." }, 400);
+  const incoming = body.client_summary && typeof body.client_summary === "object" && !Array.isArray(body.client_summary) ? body.client_summary : null;
+  if (!incoming) return jsonResponse({ ok: false, message: "Isi lembar ringkasan wajib dikirim." }, 400);
+  if (action === "discussed" && !(incoming.ethics_and_acknowledgment && incoming.ethics_and_acknowledgment.client_discussed === true)) {
+    return jsonResponse({ ok: false, message: "Konfirmasi diskusi bersama klien wajib dicentang." }, 422);
+  }
+  let clientRecord = {};
+  try { clientRecord = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "{}"); }
+  catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  if (!clientRecord || !Object.keys(clientRecord).length) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
+  let current;
+  try { current = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_load" }); }
+  catch (_) { return jsonResponse({ ok: false, message: "Penyimpanan ringkasan tidak tersedia." }, 503); }
+  const expectedRevision = Number(body.expectedRevision);
+  if (!Number.isInteger(expectedRevision) || expectedRevision < 0) return jsonResponse({ ok: false, message: "Nomor revisi tidak valid. Muat ulang dokumen." }, 400);
+  const normalized = normalizeClientPsychologicalSummary(incoming, clientId, clientRecord, actor, current.entry, action);
+  if (action !== "draft" && (normalized.clinical_formulation_client_view.diagnostic_or_working_statement.length < 15 || !normalized.action_plan.next_session_focus)) {
+    return jsonResponse({ ok: false, message: "Lengkapi gambaran kondisi (minimal 15 karakter) dan fokus sesi berikutnya sebelum mengubah status." }, 422);
+  }
+  let saved;
+  try {
+    saved = await callReportEditLock(clientId, "client-summary", env, {
+      type: "client_summary_save", action, expectedRevision, summary: normalized, updatedBy: String(actor.user || "konselor").slice(0,120)
+    });
+  } catch (_) { return jsonResponse({ ok: false, message: "Penyimpanan ringkasan gagal diakses." }, 503); }
+  if (!saved || !saved.ok) {
+    if (saved && saved.reason === "not_ready") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_NOT_READY", message: "Ringkasan harus berstatus Siap Dibahas sebelum dicatat telah dibahas bersama klien." }, 409);
+    if (saved && saved.reason === "conflict") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_CONFLICT", message: "Ringkasan telah diubah di perangkat lain. Muat ulang sebelum menyimpan.", revision: saved.revision || 0 }, 409);
+    return jsonResponse({ ok: false, message: "Penyimpanan ringkasan menolak perubahan." }, 409);
+  }
+  try { await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(saved.entry)); }
+  catch (_) { /* Durable Object remains authoritative; the KV copy is only a mirror. */ }
+  await appendClinicalAudit(env, clientId, actor, action === "discussed" ? "client_summary_discussed" : action === "ready" ? "client_summary_marked_ready" : "client_summary_saved", ["revision:" + saved.revision]);
+  return jsonResponse({ ok: true, revision: saved.revision, client_summary: normalized, updatedAt: saved.entry.updatedAt });
 }

@@ -15,6 +15,13 @@
     html:not(.app-view-ready):not(.client-entry) #view-clinician { display:block !important; }
     html:not(.app-view-ready):not(.client-entry) #app-topbar { display:none !important; }
   
+  .client-summary-sheet{font-family:Inter,system-ui,sans-serif;background:#fff;color:#1e293b;max-width:210mm;margin:0 auto;padding:14mm 16mm;border:1px solid #dbe4f0;border-radius:14px;box-sizing:border-box;font-size:10pt;line-height:1.55}
+  .client-summary-print-header{background:linear-gradient(135deg,rgba(100,149,237,.12),rgba(143,20,184,.10));border-left:4px solid #8f14b8;border-radius:10px;padding:14px 16px;margin-bottom:14px;position:relative}
+  .client-summary-print-header h1{font-size:16pt;font-weight:750;margin:0;color:#1e1b4b}.client-summary-print-header p{margin:4px 0;color:#475569}.client-summary-print-header span{font-size:8pt;color:#6b21a8;font-weight:700}
+  .client-summary-print-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+  .client-summary-print-meta p{margin:0}.client-summary-sheet section{margin:0 0 12px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;break-inside:avoid}.client-summary-sheet h2{font-size:11pt;color:#8f14b8;font-weight:750;margin:0 0 7px}.client-summary-sheet h3{font-size:9.5pt;font-weight:700;margin:7px 0 3px}.client-summary-sheet p{white-space:pre-wrap;margin:3px 0}.client-summary-sheet ul{padding-left:19px;margin:4px 0 8px}.client-summary-sheet li{margin:2px 0;white-space:pre-wrap}.client-summary-print-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.client-summary-sheet footer{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;font-size:8.5pt;break-inside:avoid}.client-summary-print-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.client-summary-print-sign div{border-top:1px solid #94a3b8;padding-top:6px;min-height:38px}
+  @media(max-width:640px){.client-summary-print-meta,.client-summary-print-grid,.client-summary-print-sign{grid-template-columns:1fr}}
+  @media print{@page{size:A4 portrait;margin:12mm}body *{visibility:hidden!important}#client-summary-print-area,#client-summary-print-area *{visibility:visible!important}#client-summary-print-area{display:block!important;position:absolute;left:0;top:0;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}#client-summary-print-area section{break-inside:avoid}html,body{background:#fff!important}}
   /* Clinical report workflow: white / cornflower / violet glassmorphism */
   .report-workflow-wrapper{display:flex;flex-direction:column;gap:14px;color:#1e2433}
   .report-workflow-wrapper .glass-card,.report-modal-card{background:rgba(255,255,255,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(100,149,237,.25);border-radius:18px;padding:16px 18px;box-shadow:0 10px 28px rgba(100,149,237,.10)}
@@ -1091,6 +1098,72 @@
         </section>
 
 
+        <section id="client-summary-menu" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3" aria-label="Dokumen untuk klien">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div><span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">Dokumen untuk Klien</span><h3 class="text-base font-bold text-slate-900">Lembar Ringkasan Hasil &amp; Perkembangan Psikologis (Untuk Klien)</h3><p class="text-xs text-slate-600 mt-1">Susun ringkasan yang komunikatif, tinjau, simpan, dan cetak sebagai PDF A4.</p></div>
+            <button id="btn-open-client-summary" type="button" class="shrink-0 rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-bold text-white hover:bg-[#203D60]">Buka Lembar Ringkasan</button>
+          </div>
+          <p id="client-summary-menu-status" class="text-xs text-slate-500" role="status" aria-live="polite">Pilih klien terlebih dahulu untuk membuka dokumennya.</p>
+        </section>
+        <section id="client-summary-workspace" class="hidden space-y-4" aria-labelledby="client-summary-title">
+          <div class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-200 pb-3">
+              <div><h2 id="client-summary-title" class="text-lg font-bold text-slate-900">Lembar Ringkasan Hasil &amp; Perkembangan Psikologis</h2><p class="text-xs text-slate-600 mt-1">Editor pemeriksa · Dokumen terpisah dari catatan klinis internal</p></div>
+              <span id="client-summary-status-badge" class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">Draf Pemeriksa</span>
+            </div>
+            <div class="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-xs leading-relaxed text-slate-700">Gunakan bahasa yang mudah dipahami dan hanya cantumkan informasi yang relevan untuk klien. Jangan masukkan skor mentah, catatan proses, hipotesis internal yang belum dikomunikasikan, atau identitas pihak ketiga. Semua isi wajib ditinjau pemeriksa sebelum dibahas atau diberikan.</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-xs font-semibold text-slate-700">Nama / Kode Klien<input id="cs-edit-client-name" maxlength="120" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+              <label class="text-xs font-semibold text-slate-700">Tanggal Ringkasan<input id="cs-edit-date" type="date" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+              <label class="text-xs font-semibold text-slate-700">Periode Sesi<input id="cs-edit-session-range" maxlength="120" placeholder="Sesi ke-1 s.d. Sesi ke-3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+              <label class="text-xs font-semibold text-slate-700">Nama Profesional / Pemeriksa<input id="cs-edit-practitioner" maxlength="160" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+            </div>
+            <div class="space-y-3">
+              <label class="block text-xs font-bold text-slate-800">1. Gambaran Kondisi Psikologis / Formulasi Klinis<textarea id="cs-edit-formulation" maxlength="2500" rows="4" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Jelaskan pemahaman kondisi saat ini dengan bahasa yang jelas, kontekstual, dan tidak menghakimi."></textarea></label>
+              <label class="block text-xs font-bold text-slate-800">Makna Hasil Asesmen dalam Keseharian<textarea id="cs-edit-assessment-highlights" maxlength="5000" rows="4" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Tuliskan satu temuan per baris dengan makna fungsional yang mudah dipahami klien. Hindari skor mentah."></textarea></label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="block text-xs font-bold text-slate-800">Pemicu / Stresor Utama<textarea id="cs-edit-triggers" maxlength="2500" rows="3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Satu poin per baris; samarkan identitas pihak ketiga."></textarea></label>
+                <label class="block text-xs font-bold text-slate-800">Kekuatan &amp; Sumber Daya Klien<textarea id="cs-edit-strengths" maxlength="2500" rows="3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Kapasitas, strategi, dukungan, atau nilai yang membantu klien."></textarea></label>
+              </div>
+              <div class="border-t border-slate-200 pt-3 space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">2. Perkembangan Psikologis &amp; Proses Layanan</h3>
+                <label class="block text-xs font-semibold text-slate-800">Kemajuan yang Teramati<textarea id="cs-edit-improvements" maxlength="3000" rows="3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Satu poin per baris. Catat perubahan yang benar-benar teramati atau dilaporkan."></textarea></label>
+                <label class="block text-xs font-semibold text-slate-800">Area yang Masih Membutuhkan Latihan<textarea id="cs-edit-focus-areas" maxlength="3000" rows="3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Satu poin per baris, dengan bahasa suportif."></textarea></label>
+                <label class="block text-xs font-semibold text-slate-800">Respons / Keterlibatan Klien<textarea id="cs-edit-engagement" maxlength="1000" rows="2" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal"></textarea></label>
+              </div>
+              <div class="border-t border-slate-200 pt-3 space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">3. Rencana Tindak Lanjut &amp; Rekomendasi Bersama</h3>
+                <label class="block text-xs font-semibold text-slate-800">Fokus Sesi Berikutnya<input id="cs-edit-next-focus" maxlength="1000" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+                <label class="block text-xs font-semibold text-slate-800">Latihan Mandiri Antar-Sesi<textarea id="cs-edit-home-practice" maxlength="3000" rows="3" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" placeholder="Satu latihan per baris. Sertakan batas aman atau kapan latihan dihentikan."></textarea></label>
+                <label class="block text-xs font-semibold text-slate-800">Rujukan / Kolaborasi Tambahan<input id="cs-edit-referral" maxlength="800" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+              </div>
+              <div class="border-t border-slate-200 pt-3 space-y-2">
+                <h3 class="text-sm font-bold text-slate-900">4. Catatan Batasan &amp; Hak Klarifikasi Klien</h3>
+                <p class="text-xs leading-relaxed text-slate-600">Ringkasan ini menggambarkan pemahaman pada periode evaluasi dan dapat diperbarui seiring informasi baru. Klien berhak bertanya, meminta penjelasan ulang, atau menyampaikan sudut pandang tambahan. Kerahasiaan mengikuti persetujuan layanan dan batas keselamatan yang berlaku.</p>
+                <label class="flex items-start gap-2 text-xs text-slate-700"><input id="cs-edit-discussed" type="checkbox" class="mt-0.5" /> Catat bahwa isi ringkasan telah dibahas bersama klien (hanya centang setelah diskusi benar-benar berlangsung).</label>
+                <label class="block text-xs font-semibold text-slate-800">Tanggal Diskusi<input id="cs-edit-discussion-date" type="date" class="glass-input mt-1 w-full rounded-xl p-3 text-sm font-normal" /></label>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-200 pt-4">
+              <p id="client-summary-feedback" class="text-xs text-slate-600" role="status" aria-live="polite">Ringkasan belum dimuat.</p>
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-client-summary-save" type="button" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800">Simpan Draf</button>
+                <button id="btn-client-summary-ready" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-bold text-white">Tandai Siap Dibahas</button>
+                <button id="btn-client-summary-discussed" type="button" class="rounded-xl border border-violet-300 bg-violet-50 px-4 py-2.5 text-xs font-bold text-violet-900">Catat Sudah Dibahas</button>
+                <button id="btn-client-summary-print" type="button" class="rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-xs font-bold text-blue-800">Cetak / PDF Klien</button>
+                <button id="btn-client-summary-close" type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600">Tutup</button>
+              </div>
+            </div>
+          </div>
+          <article id="client-summary-print-area" class="client-summary-sheet hidden" aria-label="Pratinjau dokumen klien">
+            <header class="client-summary-print-header"><h1>Lembar Ringkasan Hasil &amp; Perkembangan Psikologis</h1><p>Ringkasan Komunikatif untuk Klien</p><span id="cs-print-status">Draf Pemeriksa</span></header>
+            <div class="client-summary-print-meta"><p><strong>Nama / Kode Klien:</strong> <span id="cs-print-name"></span></p><p><strong>Periode Sesi:</strong> <span id="cs-print-range"></span></p><p><strong>Tanggal Ringkasan:</strong> <span id="cs-print-date"></span></p><p><strong>Pemeriksa:</strong> <span id="cs-print-practitioner"></span></p></div>
+            <section><h2>1. Gambaran Kondisi Psikologis &amp; Makna Asesmen</h2><p id="cs-print-formulation"></p><div id="cs-print-highlights"></div><div class="client-summary-print-grid"><div><h3>Pemicu &amp; Stresor Utama</h3><ul id="cs-print-triggers"></ul></div><div><h3>Kekuatan &amp; Sumber Daya Klien</h3><ul id="cs-print-strengths"></ul></div></div></section>
+            <section><h2>2. Perkembangan Psikologis &amp; Proses Layanan</h2><h3>Kemajuan yang Teramati</h3><ul id="cs-print-improvements"></ul><h3>Area yang Masih Membutuhkan Latihan</h3><ul id="cs-print-focus"></ul><p id="cs-print-engagement"></p></section>
+            <section><h2>3. Rencana Tindak Lanjut &amp; Rekomendasi Bersama</h2><p><strong>Fokus Sesi Berikutnya:</strong> <span id="cs-print-next"></span></p><h3>Latihan Mandiri Antar-Sesi</h3><ul id="cs-print-practice"></ul><p><strong>Rujukan / Kolaborasi:</strong> <span id="cs-print-referral"></span></p></section>
+            <footer><p><strong>Catatan Etik &amp; Hak Klarifikasi:</strong> Ringkasan ini tidak memuat catatan proses mentah atau informasi rahasia pihak ketiga. Klien berhak bertanya dan menyampaikan klarifikasi. Gambaran kondisi bersifat kontekstual dan dapat diperbarui sesuai perkembangan.</p><div class="client-summary-print-sign"><div>Pemeriksa / Konselor<br/><span id="cs-print-signature"></span></div><div>Konfirmasi Diskusi Bersama Klien<br/><span id="cs-print-discussion"></span></div></div></footer>
+          </article>
+        </section>
         <section id="dashboard-summary-view" class="space-y-4">
         <div id="ai-clinical-runtime" class="hidden" aria-hidden="true">
           <p id="ai-provider-readiness"></p>

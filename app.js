@@ -2832,6 +2832,188 @@ function resetQuestionnaireLinkCards() {
   ["lgbtq-client-qr", "research-client-qr"].forEach(function(id) { if (el(id)) el(id).innerHTML = ""; });
   ["lgbtq-link-status", "research-link-status"].forEach(function(id) { if (el(id)) el(id).textContent = "Pilih klien, lalu buat tautan khusus."; });
 }
+
+var clientSummaryState = { clientId: "", revision: 0, summary: null, loading: false, saving: false, dirty: false, requestId: 0 };
+function clientSummaryElement(id) { return document.getElementById(id); }
+function clientSummarySetFeedback(message, isError) {
+  var node = clientSummaryElement("client-summary-feedback");
+  if (node) { node.textContent = message; node.classList.toggle("text-red-700", Boolean(isError)); node.classList.toggle("text-slate-600", !isError); }
+}
+function clientSummaryLines(value) {
+  return String(value || "").split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean);
+}
+function clientSummaryDefault(clientId) {
+  var today = new Date().toLocaleDateString("en-CA");
+  var session = SESSION_CONFIG[state.meta.activeSessionKey] ? SESSION_CONFIG[state.meta.activeSessionKey].label : "Sesi evaluasi";
+  return {
+    schema_version: "1.0.0", document_type: "client_psychological_summary",
+    release_control: { release_status: "draft", reviewed_by_practitioner: false, released_at: null, privacy_mask_third_party: true },
+    header_meta: { document_id: "", client_id: clientId, client_display_name: state.meta.clientName || state.serverRecord.clientName || clientId, evaluation_date: today, session_range: { from: 1, to: 1, label: session }, practitioner: { name: state.counselorProfile && state.counselorProfile.name || state.meta.examiner || "Pemeriksa", role_label: "", credential_number: "" }, service_purpose: "Umpan balik perkembangan proses, pemahaman kondisi psikologis, dan penyelarasan langkah lanjutan." },
+    clinical_formulation_client_view: { summary_label: "Formulasi Kondisi Psikologis Saat Ini", diagnostic_or_working_statement: "", assessment_highlights: [], key_triggers_safe: [], client_strengths: [] },
+    progress_tracking: { improvements: [], focus_areas: [], session_engagement_note: "" },
+    action_plan: { next_session_focus: "", home_practice: [], referral_or_collaboration: "" },
+    ethics_and_acknowledgment: { disclaimer_text: "Dokumen ini merupakan ringkasan komunikatif untuk mendukung pemahaman klien. Catatan proses mentah dan informasi rahasia pihak ketiga tidak dicantumkan.", client_clarification_note: "Klien berhak bertanya, meminta penjelasan ulang, atau menyampaikan sudut pandang tambahan.", practitioner_signed: false, client_discussed: false, discussion_date: "" }
+  };
+}
+function clientSummarySetField(id, value) {
+  var node = clientSummaryElement(id);
+  if (node) node.value = value == null ? "" : String(value);
+}
+function clientSummaryLoadIntoForm(summary) {
+  clientSummaryState.dirty = false;
+  var meta = summary.header_meta || {}, form = summary.clinical_formulation_client_view || {}, progress = summary.progress_tracking || {}, action = summary.action_plan || {}, ethics = summary.ethics_and_acknowledgment || {};
+  clientSummarySetField("cs-edit-client-name", meta.client_display_name || meta.client_id);
+  clientSummarySetField("cs-edit-date", meta.evaluation_date);
+  clientSummarySetField("cs-edit-session-range", meta.session_range && meta.session_range.label);
+  clientSummarySetField("cs-edit-practitioner", meta.practitioner && meta.practitioner.name);
+  clientSummarySetField("cs-edit-formulation", form.diagnostic_or_working_statement);
+  clientSummarySetField("cs-edit-assessment-highlights", (form.assessment_highlights || []).map(function (item) { return item.functional_meaning || ""; }).filter(Boolean).join("\n"));
+  clientSummarySetField("cs-edit-triggers", (form.key_triggers_safe || []).join("\n"));
+  clientSummarySetField("cs-edit-strengths", (form.client_strengths || []).join("\n"));
+  clientSummarySetField("cs-edit-improvements", (progress.improvements || []).join("\n"));
+  clientSummarySetField("cs-edit-focus-areas", (progress.focus_areas || []).join("\n"));
+  clientSummarySetField("cs-edit-engagement", progress.session_engagement_note);
+  clientSummarySetField("cs-edit-next-focus", action.next_session_focus);
+  clientSummarySetField("cs-edit-home-practice", (action.home_practice || []).map(function (item) { return typeof item === "string" ? item : [item.task, item.safety_note].filter(Boolean).join(" — "); }).join("\n"));
+  clientSummarySetField("cs-edit-referral", action.referral_or_collaboration);
+  clientSummarySetField("cs-edit-discussion-date", ethics.discussion_date);
+  var discussed = clientSummaryElement("cs-edit-discussed"); if (discussed) discussed.checked = Boolean(ethics.client_discussed);
+  var status = summary.release_control && summary.release_control.release_status || "draft";
+  var badge = clientSummaryElement("client-summary-status-badge");
+  if (badge) badge.textContent = status === "ready_for_discussion" ? "Siap Dibahas" : status === "released_to_client" ? "Dibahas Bersama Klien" : "Draf Pemeriksa";
+  clientSummaryRenderPreview(summary);
+}
+function clientSummaryCollectForm() {
+  var current = clientSummaryState.summary || clientSummaryDefault(state.clientId);
+  var next = JSON.parse(JSON.stringify(current));
+  var val = function (id) { var node = clientSummaryElement(id); return node ? node.value.trim() : ""; };
+  var form = next.clinical_formulation_client_view || (next.clinical_formulation_client_view = {});
+  var progress = next.progress_tracking || (next.progress_tracking = {});
+  var action = next.action_plan || (next.action_plan = {});
+  var meta = next.header_meta || (next.header_meta = {});
+  var ethics = next.ethics_and_acknowledgment || (next.ethics_and_acknowledgment = {});
+  meta.client_display_name = val("cs-edit-client-name");
+  meta.evaluation_date = val("cs-edit-date");
+  meta.session_range = Object.assign({}, meta.session_range || {}, { label: val("cs-edit-session-range") });
+  meta.practitioner = Object.assign({}, meta.practitioner || {}, { name: val("cs-edit-practitioner") });
+  form.diagnostic_or_working_statement = val("cs-edit-formulation");
+  form.assessment_highlights = clientSummaryLines(val("cs-edit-assessment-highlights")).map(function (meaning) { return { instrument_code: "", client_friendly_title: "Makna Hasil Asesmen", functional_meaning: meaning }; });
+  form.key_triggers_safe = clientSummaryLines(val("cs-edit-triggers"));
+  form.client_strengths = clientSummaryLines(val("cs-edit-strengths"));
+  progress.improvements = clientSummaryLines(val("cs-edit-improvements"));
+  progress.focus_areas = clientSummaryLines(val("cs-edit-focus-areas"));
+  progress.session_engagement_note = val("cs-edit-engagement");
+  action.next_session_focus = val("cs-edit-next-focus");
+  action.home_practice = clientSummaryLines(val("cs-edit-home-practice")).map(function (line) { return { task: line, safety_note: "Hentikan latihan apabila muncul rasa kewalahan dan diskusikan dengan profesional." }; });
+  action.referral_or_collaboration = val("cs-edit-referral");
+  ethics.client_discussed = Boolean(clientSummaryElement("cs-edit-discussed") && clientSummaryElement("cs-edit-discussed").checked);
+  ethics.discussion_date = val("cs-edit-discussion-date");
+  return next;
+}
+function clientSummarySetText(id, value, fallback) {
+  var node = clientSummaryElement(id); if (node) node.textContent = value == null || String(value).trim() === "" ? (fallback || "Belum dicatat.") : String(value);
+}
+function clientSummaryRenderList(id, values) {
+  var node = clientSummaryElement(id); if (!node) return;
+  node.textContent = "";
+  (Array.isArray(values) ? values : []).forEach(function (value) { var li = document.createElement("li"); li.textContent = String(value); node.appendChild(li); });
+  if (!node.children.length) { var li = document.createElement("li"); li.textContent = "Belum dicatat pada periode ini."; node.appendChild(li); }
+}
+function clientSummaryRenderPreview(summary) {
+  var meta = summary.header_meta || {}, form = summary.clinical_formulation_client_view || {}, progress = summary.progress_tracking || {}, action = summary.action_plan || {}, ethics = summary.ethics_and_acknowledgment || {};
+  var status = summary.release_control && summary.release_control.release_status || "draft";
+  clientSummarySetText("cs-print-status", status === "ready_for_discussion" ? "Siap Dibahas" : status === "released_to_client" ? "Dibahas Bersama Klien" : "Draf Pemeriksa");
+  clientSummarySetText("cs-print-name", meta.client_display_name || meta.client_id);
+  clientSummarySetText("cs-print-range", meta.session_range && meta.session_range.label);
+  clientSummarySetText("cs-print-date", meta.evaluation_date);
+  clientSummarySetText("cs-print-practitioner", meta.practitioner && meta.practitioner.name);
+  clientSummarySetText("cs-print-signature", meta.practitioner && meta.practitioner.name);
+  clientSummarySetText("cs-print-discussion", ethics.client_discussed ? ethics.discussion_date || "Telah dibahas" : "Belum dikonfirmasi");
+  clientSummarySetText("cs-print-formulation", form.diagnostic_or_working_statement);
+  clientSummaryRenderList("cs-print-highlights", (form.assessment_highlights || []).map(function (h) { return h.functional_meaning; }).filter(Boolean));
+  clientSummaryRenderList("cs-print-triggers", form.key_triggers_safe);
+  clientSummaryRenderList("cs-print-strengths", form.client_strengths);
+  clientSummaryRenderList("cs-print-improvements", progress.improvements);
+  clientSummaryRenderList("cs-print-focus", progress.focus_areas);
+  clientSummarySetText("cs-print-engagement", progress.session_engagement_note);
+  clientSummarySetText("cs-print-next", action.next_session_focus);
+  clientSummaryRenderList("cs-print-practice", (action.home_practice || []).map(function (x) { return typeof x === "string" ? x : [x.task, x.safety_note].filter(Boolean).join(" — "); }));
+  clientSummarySetText("cs-print-referral", action.referral_or_collaboration);
+}
+async function openClientSummaryWorkspace() {
+  var clientId = String(state.clientId || "").trim(), token = String(state.counselorToken || "");
+  if (!state.clinicianUnlocked || !token) { clientSummarySetFeedback("Login konselor diperlukan.", true); return; }
+  if (!clientId) { clientSummarySetFeedback("Pilih atau muat klien terlebih dahulu.", true); return; }
+  var panel = clientSummaryElement("client-summary-workspace");
+  if (panel) panel.classList.remove("hidden");
+  clientSummarySetFeedback("Memuat ringkasan dari server…", false);
+  var requestId = ++clientSummaryState.requestId;
+  clientSummaryState.clientId = clientId; clientSummaryState.loading = true;
+  try {
+    var response = await fetch("/api/client-psychological-summary?clientId=" + encodeURIComponent(clientId), { headers: { Authorization: "Bearer " + token, Accept: "application/json" }, cache: "no-store" });
+    var payload = await response.json();
+    if (requestId !== clientSummaryState.requestId || clientId !== state.clientId || token !== state.counselorToken) return;
+    if (!response.ok || !payload.ok) throw new Error(payload.message || "Ringkasan gagal dimuat.");
+    clientSummaryState.revision = Number(payload.revision) || 0;
+    clientSummaryState.summary = payload.client_summary || clientSummaryDefault(clientId);
+    clientSummaryLoadIntoForm(clientSummaryState.summary);
+    clientSummarySetFeedback(payload.found ? "Ringkasan tersimpan berhasil dimuat." : "Dokumen baru siap diisi. Simpan setelah selesai mengedit.", false);
+    var menuStatus = clientSummaryElement("client-summary-menu-status"); if (menuStatus) menuStatus.textContent = "Dokumen untuk klien: " + clientId;
+  } catch (error) { if (requestId === clientSummaryState.requestId) clientSummarySetFeedback(error.message || "Gagal memuat ringkasan.", true); }
+  finally { if (requestId === clientSummaryState.requestId) clientSummaryState.loading = false; }
+}
+async function saveClientSummary(action) {
+  if (clientSummaryState.saving) return;
+  var clientId = clientSummaryState.clientId, token = String(state.counselorToken || "");
+  if (!clientId || clientId !== state.clientId || !token) { clientSummarySetFeedback("Konteks klien berubah. Muat ulang dokumen sebelum menyimpan.", true); return; }
+  var summary = clientSummaryCollectForm();
+  if (action === "ready" && (summary.clinical_formulation_client_view.diagnostic_or_working_statement.length < 15 || !summary.action_plan.next_session_focus)) {
+    clientSummarySetFeedback("Lengkapi gambaran kondisi (minimal 15 karakter) dan fokus sesi berikutnya sebelum menandai Siap Dibahas.", true); return;
+  }
+  if (action === "discussed") {
+    if (!clientSummaryState.summary || !clientSummaryState.summary.release_control || clientSummaryState.summary.release_control.release_status !== "ready_for_discussion") { clientSummarySetFeedback("Tandai dokumen Siap Dibahas dan simpan terlebih dahulu.", true); return; }
+    if (!summary.ethics_and_acknowledgment.client_discussed) { clientSummarySetFeedback("Centang konfirmasi diskusi setelah pembahasan benar-benar berlangsung.", true); return; }
+    if (!window.confirm("Konfirmasi bahwa ringkasan ini benar-benar telah dibahas bersama klien? Status akan dicatat sebagai Dibahas Bersama Klien.")) return;
+  }
+  clientSummaryState.saving = true;
+  clientSummarySetFeedback("Menyimpan ringkasan ke server…", false);
+  try {
+    var response = await fetch("/api/client-psychological-summary", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ clientId: clientId, action: action, expectedRevision: clientSummaryState.revision, client_summary: summary })
+    });
+    var payload = await response.json();
+    if (clientId !== state.clientId || token !== state.counselorToken) return;
+    if (response.status === 409) throw new Error(payload.message || "Dokumen berubah di perangkat lain. Muat ulang sebelum menyimpan.");
+    if (!response.ok || !payload.ok) throw new Error(payload.message || "Penyimpanan gagal.");
+    clientSummaryState.revision = Number(payload.revision) || clientSummaryState.revision;
+    clientSummaryState.summary = payload.client_summary;
+    clientSummaryLoadIntoForm(payload.client_summary);
+    clientSummarySetFeedback(action === "ready" ? "Ringkasan tersimpan dan siap dibahas." : action === "discussed" ? "Waktu diskusi berhasil dicatat." : "Draf ringkasan berhasil disimpan.", false);
+  } catch (error) { clientSummarySetFeedback(error.message || "Gagal menyimpan ringkasan.", true); }
+  finally { clientSummaryState.saving = false; }
+}
+function bindClientSummaryActions() {
+  var open = clientSummaryElement("btn-open-client-summary");
+  if (open && !open.dataset.bound) { open.dataset.bound = "1"; open.addEventListener("click", openClientSummaryWorkspace); }
+  var bind = function (id, fn) { var node = clientSummaryElement(id); if (node && !node.dataset.bound) { node.dataset.bound = "1"; node.addEventListener("click", fn); } };
+  bind("btn-client-summary-save", function () { saveClientSummary("draft"); });
+  bind("btn-client-summary-ready", function () { saveClientSummary("ready"); });
+  bind("btn-client-summary-discussed", function () { saveClientSummary("discussed"); });
+  bind("btn-client-summary-close", function () { var panel = clientSummaryElement("client-summary-workspace"); if (panel) panel.classList.add("hidden"); });
+  bind("btn-client-summary-print", function () {
+    if (clientSummaryState.dirty) { clientSummarySetFeedback("Ada perubahan yang belum disimpan. Simpan atau tandai Siap Dibahas sebelum membuat PDF.", true); return; }
+    var summary = clientSummaryCollectForm();
+    if (summary.release_control && summary.release_control.release_status === "draft") { clientSummarySetFeedback("PDF ini masih berstatus Draf Pemeriksa. Simpan dan tinjau sebelum diberikan kepada klien.", true); return; }
+    clientSummaryRenderPreview(summary);
+    window.print();
+  });
+  ["cs-edit-client-name","cs-edit-date","cs-edit-session-range","cs-edit-practitioner","cs-edit-formulation","cs-edit-assessment-highlights","cs-edit-triggers","cs-edit-strengths","cs-edit-improvements","cs-edit-focus-areas","cs-edit-engagement","cs-edit-next-focus","cs-edit-home-practice","cs-edit-referral","cs-edit-discussed","cs-edit-discussion-date"].forEach(function (id) {
+    var node = clientSummaryElement(id);
+    if (node && !node.dataset.bound) { node.dataset.bound = "1"; node.addEventListener("input", function () { clientSummaryState.dirty = true; if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); clientSummarySetFeedback("Perubahan belum disimpan.", false); }); node.addEventListener("change", function () { clientSummaryState.dirty = true; if (clientSummaryState.summary) clientSummaryRenderPreview(clientSummaryCollectForm()); }); }
+  });
+}
+
 function initApp() {
   initLgbtqClientModule();
   if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("portal"); });
@@ -3251,6 +3433,7 @@ function initApp() {
   });
 
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
+  bindClientSummaryActions();
   if (el("btn-report-save-content")) el("btn-report-save-content").addEventListener("click", function() { saveClinicalReportContent(true); });
   if (el("btn-assessment-continue-record")) el("btn-assessment-continue-record").addEventListener("click", continueClinicalRecordFromAssessment);
   if (el("btn-assessment-delete-client")) el("btn-assessment-delete-client").addEventListener("click", deleteClientFromAssessment);
