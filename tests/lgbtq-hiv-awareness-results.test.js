@@ -57,12 +57,13 @@ test("the LGBTQ+ questionnaire menu opens the real scored questionnaire and save
   assert.match(source, /scoreAffirmativeQuestionnaire/);
 });
 
-test("questionnaire menu opens both existing forms without separate questionnaire links", () => {
+test("questionnaire menu contains only the two forms and keeps results separate", () => {
   const menu = source.slice(source.indexOf("function menuHtml(){"), source.indexOf("function shell(){"));
   assert.match(menu, /data-open-tab="affirmative"/);
   assert.match(menu, /data-open-tab="research"/);
+  assert.doesNotMatch(menu, /data-open-tab="results"/);
   assert.doesNotMatch(menu, /data-link-slot="affirmative"|data-link-slot="research"/);
-  assert.match(menu, /data-open-tab="results"/);
+  assert.match(source, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
   assert.match(source, /state.activeTab==="affirmative"/);
   assert.match(source, /state.activeTab==="research"/);
 });
@@ -103,17 +104,18 @@ test("two additional questionnaires have independent counselor permission contro
   assert.match(worker, /async function handleAllowQuestionnaire/);
   assert.match(worker, /record\.allowedQuestionnaires\[questionnaireKey\] = enabled/);
 });
-test("single client share link opens a menu and only the research barcode is generated on copy", () => {
+test("questionnaire links use separate opaque codes and only research links generate a barcode", () => {
   const app = fs.readFileSync("app.js", "utf8");
+  const worker = fs.readFileSync("worker.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(app, /u\.searchParams\.set\("module", "menu"\)/);
-  assert.match(app, /launchParams\.get\("module"\) === "menu"/);
-  assert.match(html, /id="view-questionnaire-menu"/);
+  assert.match(app, /incomingParams\.get\("q"\)/);
+  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
+  assert.match(app, /createAndCopyQuestionnaireLink\("research", true\)/);
+  assert.match(app, /if \(type === "research"\)/);
+  assert.match(worker, /handleCreateQuestionnaireLink/);
+  assert.match(worker, /handleResolveQuestionnaireLink/);
   assert.match(html, /id="client-research-qr" class="hidden/);
-  assert.match(app, /researchQrUrl\.searchParams\.set\("module","research"\)/);
-  assert.match(app, /renderQuestionnaireQr\("client-research-qr", researchQrUrl\.toString\(\)\)/);
-  assert.match(app, /state\.allowedQuestionnaires\.hivResearch === true/);
-  assert.match(app, /qrHost\.classList\.add\("hidden"\)/);
+  assert.doesNotMatch(app, /renderQuestionnaireQr\("lgbtq-client-qr"/);
 });
 test("client access is checked before opening and saving sensitive questionnaires", () => {
   const app = fs.readFileSync("app.js", "utf8");

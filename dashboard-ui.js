@@ -183,9 +183,29 @@
         }
       };
       window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
+      let resultsHost = document.getElementById("clinician-lgbtq-results");
+      if (!resultsHost) {
+        resultsHost = document.createElement("section");
+        resultsHost.id = "clinician-lgbtq-results";
+        resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
+        resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS</h3><p class="mt-1 text-xs text-slate-600">Ringkasan jawaban dan skoring untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
+        documentation.appendChild(resultsHost);
+      }
+      const mountLgbtqResultsOnly = (initialData) => {
+        if (!window.LgbtqHivAwarenessHub) return;
+        window.LgbtqHivAwarenessHub.mountHub("clinician-lgbtq-results-content", initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async (updatedHub) => {
+          state.lgbtqHivAwareness = updatedHub;
+          const saved = await pushClientProgressToServer({completed:false,lgbtqHivAwareness:updatedHub});
+          if (!saved) throw new Error("Catatan hasil asesmen belum tersimpan.");
+          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
+        }, {clientId:state.clientId,getAffirmativeData:()=>state.lgbtqAffirmative||{},getClientName:()=>state.meta.clientName||"",initialTab:"results",resultsOnly:true});
+      };
+      window.refreshLgbtqHivResultsOnly = mountLgbtqResultsOnly;
+      mountLgbtqResultsOnly(state.lgbtqHivAwareness);
       window.addEventListener("clinical:client-selected", (event) => {
         const record = state.serverRecord || {};
         window.refreshLgbtqHivAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
+        if (window.refreshLgbtqHivResultsOnly) window.refreshLgbtqHivResultsOnly(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
       });
       hubHost.addEventListener("click", async (event) => {
         const toRecord = event.target.closest("#btn-affirmative-to-record");
@@ -436,12 +456,30 @@
         status.textContent=data.clients.length+" klien telah mengirim jawaban.";
         renderOverviewDashboard(data.clients);
         data.clients.forEach(client=>{
+          const row=document.createElement("div");row.className="flex items-stretch gap-2";
           const button=document.createElement("button");button.type="button";
-          button.className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
+          button.className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
           const name=document.createElement("div");name.className="font-bold text-sm text-slate-900";name.textContent=client.clientName||"Klien";
           const meta=document.createElement("div");meta.className="mt-1 text-xs text-slate-600";
           meta.textContent=(client.clientId||"")+" • "+((client.sessions||[]).length?(client.sessions||[]).map(x=>x.toUpperCase()).join(", "):"Belum ada kuesioner")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(client.latestSession||"—").toUpperCase();
-          button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));host.appendChild(button);
+          button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));
+          const remove=document.createElement("button");remove.type="button";remove.className="shrink-0 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50";remove.textContent="Hapus";remove.setAttribute("aria-label","Hapus klien "+client.clientId);
+          remove.addEventListener("click",async(event)=>{
+            event.preventDefault();event.stopPropagation();
+            if(!window.confirm("Hapus permanen seluruh data klien "+client.clientId+", termasuk jawaban, hasil asesmen, dan rekam klinis? Tindakan ini tidak dapat dibatalkan."))return;
+            remove.disabled=true;remove.textContent="Menghapus…";
+            try{
+              const deletion=await fetch("/api/client?clientId="+encodeURIComponent(client.clientId),{method:"DELETE",headers:{Authorization:"Bearer "+state.counselorToken,Accept:"application/json"}});
+              const result=await deletion.json().catch(()=>({}));
+              if(!deletion.ok||!result.ok)throw new Error(result.message||"Penghapusan klien gagal.");
+              const detail=document.getElementById("client-result-detail");if(detail)detail.replaceChildren();
+              if(state.clientId===client.clientId){state.clientId="";state.serverRecord=null;state.meta.clientName="";state.meta.normalizedClientName="";}
+              window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:client.clientId}}));
+              await loadSubmittedClients();
+              const status=document.getElementById("clients-results-status");if(status)status.textContent="Klien berhasil dihapus.";
+            }catch(error){remove.disabled=false;remove.textContent="Hapus";status.textContent=error.message||"Penghapusan gagal; data tetap tersimpan.";}
+          });
+          row.append(button,remove);host.appendChild(row);
         });
       } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";}
     }

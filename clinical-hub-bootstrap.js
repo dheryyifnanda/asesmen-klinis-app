@@ -147,7 +147,8 @@
       headers: {
         "Content-Type": "application/json",
         "X-Client-Share-Token": target.shareToken,
-        "X-Client-Device-ID": target.deviceId
+        "X-Client-Device-ID": target.deviceId,
+        ...(target.questionnaireCode ? {"X-Questionnaire-Code": target.questionnaireCode} : {})
       },
       body: JSON.stringify({
         clientId: target.clientId, clientName: target.clientName || "",

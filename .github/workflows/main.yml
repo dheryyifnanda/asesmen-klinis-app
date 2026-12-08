@@ -81,7 +81,6 @@ jobs:
           if (!html.includes('id="view-lgbtq"') ||
               !html.includes('id="lgbtq-affirmative-mount"') ||
               !html.includes('id="clinician-lgbtq-tools"') ||
-              !html.includes('id="btn-copy-lgbtq-client-link"') ||
               html.includes('id="btn-open-lgbtq-questionnaire"') ||
               !app.includes('showView("lgbtq")') ||
               !app.includes('launchParams.get("module") === "affirmative"') ||
@@ -118,11 +117,11 @@ jobs:
               worker.includes('incoming.healthConsent !== false') ||
               !worker.includes('headers.set("Cache-Control", "no-store, max-age=0, must-revalidate")') ||
               !app.includes('launchParams.get("module") === "research"') ||
-              !app.includes('researchUrl.searchParams.set("module", "research")') ||
-              !app.includes('renderQuestionnaireQr("research-client-qr", value)') ||
-              !html.includes('id="research-client-link-input"') ||
-              !html.includes('id="btn-copy-research-client-link"') ||
-              !html.includes('id="research-client-qr"') ||
+              !app.includes('createAndCopyQuestionnaireLink("research", true)') ||
+              !app.includes('url.searchParams.set("q", data.code)') ||
+              !app.includes('if (type === "research")') ||
+              !html.includes('id="client-research-qr"') ||
+              !html.includes('id="btn-copy-client-link"') ||
               !awarenessHub.includes('clientMode=cfg.clientMode===true') ||
               !awarenessHub.includes('Seluruh 30 pernyataan wajib dijawab') ||
               !awarenessHub.includes('+o[1]+') ||
@@ -150,7 +149,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -220,8 +219,16 @@ jobs:
             throw new Error("Editable seven-section report content, conflict protection, or server persistence is incomplete.");
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
+          if (!app.includes('incomingParams.get("q")') ||
+              !app.includes('url.searchParams.set("q", data.code)') ||
+              !worker.includes("async function handleCreateQuestionnaireLink") ||
+              !worker.includes("async function handleResolveQuestionnaireLink") ||
+              !worker.includes('request.headers.get("X-Questionnaire-Code")') ||
+              !dashboardUi.includes("Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS")) {
+            throw new Error("Independent questionnaire links or separated LGBTQ/HIV results are incomplete.");
+          }
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
-          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('researchQrUrl.searchParams.set("module","research")') || !app.includes('u.searchParams.set("module", "menu")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]")) { throw new Error("Questionnaire access integration is incomplete."); }
+          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('createAndCopyQuestionnaireLink("research", true)') || !app.includes('url.searchParams.set("q", data.code)') || !app.includes('if (type === "research")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]")) { throw new Error("Questionnaire access integration is incomplete."); }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
               !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
