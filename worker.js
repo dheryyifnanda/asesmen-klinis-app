@@ -1665,6 +1665,8 @@ async function handleGetReportSnapshot(request, url, env) {
   return jsonResponse({
     ok: true,
     found: Boolean(context.draft || state.revisionHistory && state.revisionHistory.length),
+    state, criticalFlags: context.criticalFlags,
+    draftAvailable: Boolean(context.draft && context.draft.sections),
     record: {
       clientId, sessionKey, status: state.status,
       updatedAt: state.updatedAt || context.draft && context.draft.updatedAt || null,
