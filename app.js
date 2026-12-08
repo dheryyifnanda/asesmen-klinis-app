@@ -1714,11 +1714,22 @@ function setAiClinicalStatus(message, isError) {
   node.classList.toggle("text-red-600", Boolean(isError));
   node.classList.toggle("text-slate-500", !isError);
 }
+function getActiveAiDraftBackup() {
+  if (!window.AssessmentDraftBackup || !state.clientId) return null;
+  return window.AssessmentDraftBackup.read(state.clientId, state.meta.activeSessionKey || "sesi1");
+}
 function renderAiClinicalDraft(draft) {
+  var backup = getActiveAiDraftBackup();
+  if ((!draft || !draft.content) && backup && backup.currentDraft) {
+    draft = Object.assign({}, backup.currentDraft, { restoredFromSessionBackup: true });
+  }
   aiClinicalDraft = draft || null;
   var box = el("ai-clinical-result");
   if (!box) return;
   if (!draft || !draft.content) { box.classList.add("hidden"); return; }
+  if (window.AssessmentDraftBackup && state.clientId) {
+    window.AssessmentDraftBackup.save(state.clientId, state.meta.activeSessionKey || "sesi1", draft);
+  }
   box.classList.remove("hidden");
   var sectionHost = el("ai-clinical-sections");
   if (sectionHost) {
@@ -1809,7 +1820,9 @@ async function requestAiClinicalDraft(loadOnly) {
     }
     return data.draft || null;
   } catch (error) {
-    setAiClinicalStatus(error.message || "Gagal memproses permintaan AI.", true);
+    // Keep the last available draft visible when the network/server response fails.
+    renderAiClinicalDraft(null);
+    setAiClinicalStatus(error.message || "Gagal memproses permintaan AI. Draf sesi terakhir dipulihkan bila tersedia.", true);
     return null;
   }
 }
@@ -1846,7 +1859,9 @@ async function generateAndSaveDeterministicClinicalDraft(sessionKey) {
       : "Enam bagian analisis dihitung di Worker dari jawaban tersimpan. Tidak ada AI/API eksternal yang dipanggil. Wajib ditinjau konselor.", false);
     return data.draft;
   } catch (error) {
-    setAiClinicalStatus(error.message || "Analisis deterministik tidak dapat dibuat.", true);
+    // Restore the session-scoped snapshot; never clear a previously rendered draft on failure.
+    renderAiClinicalDraft(null);
+    setAiClinicalStatus(error.message || "Analisis deterministik tidak dapat dibuat. Draf sesi terakhir dipulihkan bila tersedia.", true);
     return null;
   }
 }
