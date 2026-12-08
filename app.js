@@ -1014,7 +1014,10 @@ function showView(viewName) {
 }
 
 function isSessionAllowedForClient(sessionKey) {
-  if (state.questionnaireLink && state.questionnaireLink.module === "session") return Boolean(state.questionnaireCode && state.questionnaireLink.sessionKey === sessionKey);
+  if (state.questionnaireCode && state.questionnaireLink) {
+    if (state.questionnaireLink.module === "session") return state.questionnaireLink.sessionKey === sessionKey;
+    if (state.questionnaireLink.module === "affirmative" || state.questionnaireLink.module === "research") return true;
+  }
   return Boolean(state.sessionAccess && state.sessionAccess[sessionKey]);
 }
 
