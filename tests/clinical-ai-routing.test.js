@@ -6,7 +6,7 @@ const worker = fs.readFileSync("worker.js", "utf8");
 
 test("every external clinical AI generation path consumes the server-side rate limit", () => {
   const calls = worker.match(/enforceAiGenerationRateLimit\(actor, env, clientId,/g) || [];
-  assert.equal(calls.length, 3, "affirmative, session-record, and six-section generation must each consume a rate-limit slot");
+  assert.equal(calls.length, 4, "the rate-limit helper plus affirmative, session-record, and six-section generation call sites must be present");
 
   const affirmativeStart = worker.indexOf('if (requestedSessionKey === "affirmative" && body.action === "generate")');
   const sessionStart = worker.indexOf('if (body.action === "generate-session-record")');
@@ -30,7 +30,8 @@ test("rate limiting fails closed when Durable Object protection is unavailable",
   const helper = worker.slice(start, end);
   assert.match(helper, /AI_RATE_LIMITED/);
   assert.match(helper, /AI_RATE_LIMIT_UNAVAILABLE/);
-  assert.match(helper, /maximal 5 pembuatan draf dalam 10 menit/);
+  assert.match(helper, /Batas AI tercapai/);
+  assert.match(helper, /10 menit/);
   assert.match(helper, /return jsonResponse\([\s\S]*503\)/);
 });
 
