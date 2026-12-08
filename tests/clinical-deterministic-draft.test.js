@@ -39,7 +39,7 @@ test("server scoring derives PHQ-9 results from stored synthetic answers", () =>
   assert.match(scores["PHQ-9"].interpretationNote, /bukan diagnosis/);
 });
 
-test("server draft has six sections and derives safety flag from stored PHQ-9 item 9", () => {
+test("server draft has seven sections and derives safety flag from stored PHQ-9 item 9", () => {
   const answers = {
     "PHQ-9": [0,0,0,0,0,0,0,0,1],
     "WHO-5": [3,3,3,3,3],
