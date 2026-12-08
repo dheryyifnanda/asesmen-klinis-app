@@ -540,6 +540,36 @@ async function reissueClientShareToken() {
   return data.token;
 }
 
+async function createAndCopyQuestionnaireLink(type, shouldCopy) {
+  if (!state.counselorToken) throw new Error("Login konselor diperlukan.");
+  if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Pilih atau buat ID klien terlebih dahulu.");
+  const shareToken = await ensureClientShareToken();
+  const response = await fetch("/api/questionnaire-link", {
+    method:"POST",
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
+    body:JSON.stringify({clientId:state.clientId,type:type})
+  });
+  const data = await response.json().catch(function(){return {};});
+  if (!response.ok || !data.ok || !data.code) throw new Error(data.message || "Kode tautan khusus gagal dibuat.");
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("q", data.code);
+  url.hash = "access=" + encodeURIComponent(shareToken);
+  const value = url.toString();
+  if (el("client-share-link-input")) el("client-share-link-input").value = value;
+  const qrHost = el("client-research-qr");
+  if (qrHost) {
+    if (type === "research") { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", value); }
+    else { qrHost.classList.add("hidden"); qrHost.innerHTML = ""; }
+  }
+  if (shouldCopy !== false && navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+  const labels = {sesi1:"Sesi 1",sesi2:"Sesi 2",sesi3:"Sesi 3",sesi4:"Sesi 4",affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial"};
+  const message = "Link khusus " + (labels[type] || "kuisioner") + " berhasil dibuat. Berlaku 7 hari.";
+  const status = el("questionnaire-link-status");
+  if (status) status.textContent = message;
+  return {url:value,message:message,type:type};
+}
+
 async function requestCounselorLogin(password, username) {
   var res = await fetch("/api/login", {
     method: "POST",
