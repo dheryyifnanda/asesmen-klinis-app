@@ -77,3 +77,19 @@ test("research consent step preserves answers until an explicit refusal", () => 
 test("client questionnaire UI does not add a duplicate special-menu title", () => {
   assert.doesNotMatch(source, /Menu khusus|Kuisioner khusus/);
 });
+
+
+test("research questionnaire discloses that responses are linked to an identified client record, not anonymous", () => {
+  assert.match(source, /Bagian I — Data Demografis Umum/);
+  assert.match(source, /rekaman ID klien pada aplikasi, sehingga pengisian tidak anonim/);
+  assert.match(source, /Jawaban dan data demografis terhubung dengan rekaman ID klien di aplikasi/);
+  assert.doesNotMatch(source, /Bagian I — Demografis anonim/);
+});
+
+test("research-specific privacy notice is shown before the research client proceeds", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /id="research-privacy-notice" class="hidden/);
+  assert.match(app, /researchPrivacyNotice.classList.remove("hidden")/);
+  assert.match(app, /jawaban dan data demografis penelitian disimpan pada rekaman ID klien/);
+});
