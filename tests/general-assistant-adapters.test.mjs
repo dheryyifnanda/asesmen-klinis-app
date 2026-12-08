@@ -128,7 +128,7 @@ test("Cloudflare Workers AI adapter uses the configured binding and model", asyn
 });
 
 
-test("Cloudflare Workers AI receives its own bounded timeout signal", async () => {
+test("Cloudflare Workers AI uses the documented busy-capacity option", async () => {
   let runOptions;
   await callGeneralAssistantProvider("cloudflare", {
     AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
@@ -187,7 +187,7 @@ test("Gemini adapter removes leading model turn from a truncated history", async
       { role: "user", content: "Klarifikasi" }
     ]);
     assert.deepEqual(requestBody.contents, [
-      { role: "user", parts: [{ text: "Pertanyaan terbaru\\nKlarifikasi" }] }
+      { role: "user", parts: [{ text: "Pertanyaan terbaru\nKlarifikasi" }] }
     ]);
   } finally { globalThis.fetch = originalFetch; }
 });
