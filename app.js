@@ -631,15 +631,12 @@ async function requestQuestionnairePermission(questionnaireKey, enabled) {
   return data.record;
 }
 function renderQuestionnairePermissionButtons() {
-  var permissions = state.allowedQuestionnaires || {};
-  [["lgbtqHivAwareness","btn-allow-q-lgbtq"],["hivResearch","btn-allow-q-research"]].forEach(function(pair){
-    var button=el(pair[1]); if(!button)return;
-    var enabled=permissions[pair[0]]===true;
-    button.setAttribute("aria-pressed",String(enabled));
-    button.classList.toggle("border-emerald-300",enabled);
-    button.classList.toggle("bg-emerald-50",enabled);
+  [["btn-allow-q-lgbtq"],["btn-allow-q-research"]].forEach(function(pair){
+    var button=el(pair[0]); if(!button)return;
+    button.setAttribute("aria-pressed","false");
+    button.classList.remove("border-emerald-300","bg-emerald-50");
     var status=button.querySelector("[data-permission-status]");
-    if(status)status.textContent=enabled?"Diizinkan":"Dinonaktifkan";
+    if(status)status.textContent="Klik untuk membuat tautan khusus";
   });
 }
 async function toggleQuestionnairePermission(questionnaireKey) {
