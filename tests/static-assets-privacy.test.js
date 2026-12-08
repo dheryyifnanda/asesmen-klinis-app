@@ -8,7 +8,7 @@ const rules = new Set(ignore.split(/\r?\n/).map(line => line.trim()).filter(line
 test("static assets exclude server-side, test, Android, and build-only source", () => {
   for (const rule of [
     ".git/", ".github/", ".wrangler/", "node_modules/", "worker.js", "wrangler.toml",
-    "docs/", "tests/", "android/", "anthropic-adapter.js", "run-validation.mjs",
+    "docs/", "tests/", "android/", "anthropic-adapter.js", "assistant-provider-adapters.js", "run-validation.mjs",
     "validation-output/", ".gitignore", ".assetsignore"
   ]) {
     assert.ok(rules.has(rule), "Missing public-asset exclusion: " + rule);
