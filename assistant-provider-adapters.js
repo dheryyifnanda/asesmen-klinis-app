@@ -65,7 +65,7 @@ async function readProviderJson(response, provider) {
   }
   if (!response.ok) {
     const providerError = data && data.error && typeof data.error === "object" ? data.error : {};
-    const rawProviderCode = String(providerError.code || providerError.status || "");
+    const rawProviderCode = String(providerError.status || providerError.code || "");
     const providerCode = /^[A-Za-z0-9_.-]{1,80}$/.test(rawProviderCode) ? rawProviderCode : "";
     const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
     error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
@@ -112,7 +112,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     throw error;
   }
   const maxTokens = Math.min(1800, Math.max(128, Number(options.maxOutputTokens) || 1200));
-  const timeoutMs = Math.min(30000, Math.max(5000, Number(options.timeoutMs) || 20000));
+  const timeoutMs = Math.min(30000, Math.max(5000, Number(options.timeoutMs) || (provider === "cloudflare" ? 28000 : 20000)));
   const { controller, clear } = createTimeout(timeoutMs);
   const system = String(options.systemInstruction || "Anda adalah asisten umum yang membantu secara akurat, jelas, dan sopan. Jangan mengaku mengakses data aplikasi. Jangan membuat diagnosis atau keputusan klinis. Untuk pertanyaan psikologi, berikan informasi edukatif umum dan sarankan konsultasi profesional bila diperlukan.");
   try {
@@ -158,7 +158,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
             role: message.role === "assistant" ? "model" : "user",
             parts: [{ text: message.content }]
           })),
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.4 }
+          generationConfig: { maxOutputTokens: maxTokens }
         }),
         signal: controller.signal
       });
@@ -175,7 +175,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     }
     return { provider, model: config.model, text: extractText(provider, data) };
   } catch (cause) {
-    if (cause && cause.name === "AbortError") {
+    if (cause && (cause.name === "AbortError" || (provider === "cloudflare" && /timeout|timed out|deadline|exceeded/i.test(String(cause.message || ""))))) {
       const error = new Error("Provider " + provider + " melewati batas waktu.");
       error.code = "ASSISTANT_PROVIDER_TIMEOUT";
       throw error;

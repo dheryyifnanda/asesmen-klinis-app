@@ -29,17 +29,6 @@
         <div class="gaa-head-copy"><strong>AI Assistant</strong><small>Asisten umum · Mode otomatis</small></div>
         <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Assistant">✕</button>
       </header>
-      <div class="gaa-toolbar">
-        <div class="gaa-mode">
-          <button id="gaa-mode-auto" type="button" aria-pressed="true">Auto AI</button>
-          <button id="gaa-mode-compare" type="button" aria-pressed="false">Bandingkan</button>
-        </div>
-        <div id="gaa-provider-status" class="gaa-provider-status">Memeriksa provider…</div>
-      </div>
-      <label class="gaa-privacy">
-        <input id="gaa-privacy-ack" type="checkbox" />
-        <span>Saya memastikan pesan ini tidak memuat identitas klien, data asesmen, catatan konseling, atau informasi kesehatan yang dapat mengidentifikasi seseorang. Pemeriksaan otomatis tidak dapat mendeteksi semua data sensitif.</span>
-      </label>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
         <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi.</div>
       </div>
@@ -48,8 +37,6 @@
         <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
         <div class="gaa-actions">
           <button class="gaa-clear" id="gaa-clear" type="button">Bersihkan</button>
-          <button class="gaa-web-search" id="gaa-web-search-send" type="button" title="Cari informasi dari internet dan tampilkan sumber">Cari Web</button>
-          <button class="gaa-compare" id="gaa-compare-send" type="button">Bandingkan AI</button>
           <button class="gaa-send" id="gaa-send" type="button">Kirim</button>
         </div>
       </div>
@@ -64,9 +51,6 @@
   const statusNode = byId("gaa-status");
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
-  const compareButton = byId("gaa-compare-send");
-  const webSearchButton = byId("gaa-web-search-send");
-  compareButton.title = "Mengirim pertanyaan ke semua provider yang aktif; setiap provider dapat menimbulkan biaya penggunaan.";
   // Anchor the floating control to the real rendered top edge of the counselor nav.
   // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
   function syncFloatingPosition() {
@@ -164,12 +148,9 @@
   function setBusy(busy) {
     state.busy = busy;
     sendButton.disabled = busy;
-    compareButton.disabled = busy;
-    webSearchButton.disabled = busy;
     input.disabled = busy;
     byId("gaa-clear").disabled = busy;
     sendButton.textContent = busy ? "Memproses…" : "Kirim";
-    webSearchButton.textContent = busy && state.requestMode === "web_search" ? "Mencari…" : "Cari Web";
   }
 
   async function loadStatus() {
@@ -230,10 +211,6 @@
       setStatus(navigation.opened ? "Navigasi aplikasi: " + navigation.label + "." : "Menu tidak tersedia.", !navigation.opened);
       return;
     }
-    if (!byId("gaa-privacy-ack").checked) {
-      setStatus("Konfirmasi keamanan data sebelum mengirim pesan.", true);
-      return;
-    }
     if (state.messages.filter(item => item.role === "user").length >= 30) {
       setStatus("Batas percakapan tercapai. Bersihkan percakapan untuk memulai sesi baru.", true);
       return;
@@ -243,8 +220,8 @@
     input.value = "";
     renderMessages();
     setBusy(true);
-    state.requestMode = mode;
-    setStatus(mode === "compare" ? "Mengirim pertanyaan ke provider yang aktif…" : mode === "web_search" ? "Menelusuri internet dan memeriksa sumber…" : "AI sedang menyiapkan jawaban…");
+    state.requestMode = "automatic";
+    setStatus("AI sedang menyiapkan jawaban…");
     try {
       const boundedHistory = state.messages.slice(-10).map(item => ({
         role: item.role,
@@ -258,7 +235,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
         body: JSON.stringify({
-          mode,
+          mode: "automatic",
           privacyAcknowledged: true,
           messages: boundedHistory
         }),
@@ -340,26 +317,13 @@
       }
       state.providers = null;
       state.statusLoaded = false;
-      byId("gaa-privacy-ack").checked = false;
       setStatus("", false);
     }
   }
 
   toggle.addEventListener("click", () => setOpen(!state.open));
   byId("gaa-close").addEventListener("click", () => setOpen(false));
-  byId("gaa-mode-auto").addEventListener("click", () => {
-    state.mode = "automatic";
-    byId("gaa-mode-auto").setAttribute("aria-pressed", "true");
-    byId("gaa-mode-compare").setAttribute("aria-pressed", "false");
-  });
-  byId("gaa-mode-compare").addEventListener("click", () => {
-    state.mode = "compare";
-    byId("gaa-mode-auto").setAttribute("aria-pressed", "false");
-    byId("gaa-mode-compare").setAttribute("aria-pressed", "true");
-  });
   sendButton.addEventListener("click", () => send("automatic"));
-  compareButton.addEventListener("click", () => send("compare"));
-  webSearchButton.addEventListener("click", () => send("web_search"));
   byId("gaa-clear").addEventListener("click", () => {
     state.messages = [];
     renderMessages();
@@ -368,7 +332,7 @@
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      send(state.mode);
+      send("automatic");
     }
   });
 
