@@ -119,3 +119,29 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Email klien: user@example.com" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "ID CLI-12345678" }]), true);
 });
+
+
+test("AI Copilot exposes a dedicated external web search mode with source citations", () => {
+  assert.match(worker, /callGeneralAssistantWebSearch/);
+  assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
+  assert.match(worker, /type: "web_search"/);
+  assert.match(worker, /web_search_call\.action\.sources/);
+  assert.match(worker, /conversationStorage: "browser_memory_only"/);
+  assert.match(worker, /mode === "web_search"/);
+  assert.match(ui, /gaa-web-search-send/);
+  assert.match(ui, /send\("web_search"\)/);
+  assert.match(ui, /message\.sources/);
+  assert.match(ui, /noopener noreferrer/);
+  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
+});
+
+test("external web search remains counselor-authenticated and independent of clinical AI", () => {
+  const start = worker.indexOf("async function handleGeneralAssistantChat");
+  const end = worker.indexOf("\\nasync function handleAiClinicalAssistant", start);
+  const handler = worker.slice(start, end);
+  assert.match(handler, /authenticateCounselor\(request, env\)/);
+  assert.match(handler, /containsPotentialClientData\(messages\)/);
+  assert.match(handler, /body\.privacyAcknowledged !== true/);
+  assert.doesNotMatch(handler, /ASESMEN_KV\.(get|put)/);
+  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+});
