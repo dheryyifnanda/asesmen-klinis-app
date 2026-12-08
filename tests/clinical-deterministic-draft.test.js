@@ -16,7 +16,8 @@ vm.runInNewContext(
   extractFunction("schemaHasDual") + "\n" +
   extractFunction("validateSessionSubmission") + "\n" +
   extractFunction("calculateServerClinicalScores") + "\n" +
-  extractFunction("buildDeterministicClinicalDraftFromStoredRecord") + "\\n" +\n  extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits"),
+  extractFunction("buildDeterministicClinicalDraftFromStoredRecord") + "\n" +
+  extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits"),
   sandbox
 );
 
