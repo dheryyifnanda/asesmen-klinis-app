@@ -263,7 +263,7 @@ function updateShareLinkUI() {
     idInput.value = state.clientId;
   }
   if (linkInput) {
-    linkInput.value = getClientShareUrl();
+    linkInput.value = "";
   }
 }
 
@@ -1173,14 +1173,7 @@ async function handleSelectSession(sessionKey) {
   state.meta.ageGender = ageText + " / " + state.meta.identity.gender;
   state.meta.eduJob = state.meta.identity.education + " / " + state.meta.identity.occupation;
   state.meta.activeSessionKey = sessionKey;
-  state.lockedOtherSessionsForClient = true;
   state.noteManuallyEdited = false;
-
-  ["sesi1", "sesi2", "sesi3", "sesi4"].forEach(function (k) {
-    if (k !== sessionKey) {
-      state.sessionAccess[k] = false;
-    }
-  });
 
   var savedRecord = await pushClientProgressToServer({
     clientId: state.clientId,
