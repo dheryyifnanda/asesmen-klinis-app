@@ -121,8 +121,7 @@
 
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary] },
-      { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, journal] },
-      { id:"affirmative", label:"LGBTQ+ dan HIV Awareness", icon:"♡", nodes:[affirmative] },
+      { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, affirmative, journal] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
     ];

@@ -177,6 +177,7 @@ export default {
     if (url.pathname === "/api/adult-clinical-record" && request.method === "GET") return handleGetAdultClinicalRecord(request, url, env);
     if (url.pathname === "/api/adult-clinical-record" && request.method === "POST") return handleSaveAdultClinicalRecord(request, env);
     if (url.pathname === "/api/allow-session" && request.method === "POST") return handleAllowSession(request, env);
+    if (url.pathname === "/api/allow-questionnaire" && request.method === "POST") return handleAllowQuestionnaire(request, env);
     if (url.pathname === "/api/ai-clinical-assistant" && request.method === "POST") return handleAiClinicalAssistant(request, env);
     if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
     if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
@@ -678,7 +679,7 @@ async function handleSaveCounselorProfile(request, env) {
 }
 
 function defaultClientRecord(clientId) {
-  return { clientId, clientName: "", allowedSession: "sesi1", completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
+  return { clientId, clientName: "", allowedSession: "sesi1", allowedQuestionnaires: { lgbtqHivAwareness: false, hivResearch: false }, completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
 }
 
 async function handleCreateClientShare(request, env) {
@@ -1532,6 +1533,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       return jsonResponse({ ok: false, expired: true, message: "Tautan asesmen telah kedaluwarsa. Hubungi konselor untuk tautan baru." }, 410);
     }
   }
+  if (accessRole !== "counselor") {
+    const permissions = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
+    if (body.lgbtqAffirmative !== undefined && !permissions.lgbtqHivAwareness) return jsonResponse({ ok:false, message:"Kuesioner LGBTQ+ dan HIV Awareness belum diizinkan oleh konselor." },403);
+    if (body.lgbtqHivAwareness !== undefined && !permissions.hivResearch) return jsonResponse({ ok:false, message:"Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor." },403);
+  }
   if (accessRole !== "counselor" && record.allowedSession !== sessionKey) {
     return jsonResponse({ ok: false, message: "Sesi ini tidak sedang diizinkan oleh konselor." }, 403);
   }
@@ -2292,6 +2298,30 @@ async function handleSaveClinicalDocumentation(request, env) {
   await env.ASESMEN_KV.put("clinical-documentation:" + clientId, JSON.stringify(documentation));
   await appendClinicalAudit(env, clientId, await authenticateCounselor(request, env), "update_documentation", Object.keys(documentation).filter(key => key !== "clientId" && key !== "updatedAt"));
   return jsonResponse({ ok: true, documentation });
+}
+
+async function handleAllowQuestionnaire(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
+  const parsed = await readJson(request, 8192);
+  if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const questionnaireKey = String(body.questionnaireKey || "").trim();
+  const enabled = body.enabled === true;
+  if (!validClientId(clientId) || !["lgbtqHivAwareness","hivResearch"].includes(questionnaireKey) || typeof body.enabled !== "boolean") {
+    return jsonResponse({ ok: false, message: "Parameter izin kuesioner tidak valid." }, 400);
+  }
+  const raw = await env.ASESMEN_KV.get("client:" + clientId);
+  let record;
+  try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
+  catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  record.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
+  record.allowedQuestionnaires[questionnaireKey] = enabled;
+  record.updatedAt = new Date().toISOString();
+  await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  await appendClinicalAudit(env, clientId, actor, "update_questionnaire_access", [questionnaireKey, enabled ? "enabled" : "disabled"]);
+  return jsonResponse({ ok:true, record });
 }
 
 async function handleAllowSession(request, env) {
