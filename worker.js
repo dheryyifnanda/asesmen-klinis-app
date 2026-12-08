@@ -945,6 +945,23 @@ async function handleClientRetention(request, env) {
       if(changed) await env.ASESMEN_KV.put("notifications:recent",JSON.stringify(updated.slice(0,50)));
     }
 
+    // Keep the client-facing summary aligned with the anonymized client identity.
+    try {
+      const summaryState = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_load" });
+      if (summaryState && summaryState.entry && summaryState.entry.summary) {
+        const summary = summaryState.entry.summary;
+        summary.header_meta = Object.assign({}, summary.header_meta || {}, { client_display_name: pseudonym });
+        const summarySaved = await callReportEditLock(clientId, "client-summary", env, {
+          type: "client_summary_save", expectedRevision: summaryState.revision || 0,
+          summary, updatedBy: String(actor.user || "konselor").slice(0,120)
+        });
+        if (!summarySaved || !summarySaved.ok) throw new Error("Client summary anonymization conflict.");
+        await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(summarySaved.entry));
+      }
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Lembar Ringkasan Klien belum berhasil disamarkan; perubahan anonimisasi dihentikan."},503);
+    }
+
     record.anonymizedAt=new Date().toISOString();
     await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",[
       "clientName","submission.meta.clientName","consentLog.clientNameAtConsent",
