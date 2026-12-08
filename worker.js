@@ -2180,7 +2180,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     "Pemeliharaan: " + note(review.maintaining),
     "Protektif: " + note(review.protectiveCrossVal),
     "Sumber: catatan klinis konselor yang tersimpan; verifikasi tanggal dan relevansi sesi."
-  ].join("\\n");
+  ].join("\n");
 
   const phqSubmission = scoresBySession.sesi3 ? submissions.sesi3 : null;
   const phq = phqSubmission && phqSubmission.answers ? phqSubmission.answers["PHQ-9"] : null;
