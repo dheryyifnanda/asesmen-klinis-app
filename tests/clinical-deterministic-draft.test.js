@@ -66,9 +66,9 @@ test("server draft has six sections and derives safety flag from stored PHQ-9 it
   assert.equal(generated.draft.reviewRequired, true);
   assert.match(generated.draft.sections.scoringResult, /PHQ-9/);
   assert.match(generated.draft.sections.recommendationDirection, /Belum tersedia dari aturan skoring deterministik/);
-  assert.match(generated.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS/);
-  assert.match(generated.draft.content, /3\\. INTERPRETASI SKOR TERHADAP NORMA/);
-  assert.doesNotMatch(generated.draft.content, /\\\\n/);
+  assert.ok(generated.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS"));
+  assert.ok(generated.draft.content.includes("3. INTERPRETASI SKOR TERHADAP NORMA"));
+  assert.equal(generated.draft.content.includes("\\n"), false);
   assert.match(generated.draft.sections.clinicalIssuesAndFollowUp, /TINJAUAN KESELAMATAN SEGERA/);
   assert.match(generated.draft.sections.caseConceptualization, /Catatan sintetis predisposisi/);
   assert.match(generated.draft.sections.protocolValidityEvaluation, /tidak digunakan untuk menyimpulkan validitas/);
@@ -248,10 +248,10 @@ test("deterministic report emits seven sections in requested order and readable 
     "protocolValidityEvaluation", "crossValidationTriangulation",
     "caseConceptualization", "clinicalIssuesAndFollowUp"
   ]);
-  assert.match(result.draft.sections.scoringResult, /SESI3 — hasil skoring\\n- PHQ-9:/);
-  assert.equal(result.draft.sections.scoringResult.includes("\\n"), false);
+  assert.ok(result.draft.sections.scoringResult.includes("SESI3 — hasil skoring\\n- PHQ-9:"));
+  assert.equal(result.draft.sections.scoringResult.includes("\\\\n"), false);
   assert.equal(result.draft.sections.scoringResult.includes("/n"), false);
-  assert.match(result.draft.content, /1\\. HASIL SKORING\\n/);
-  assert.match(result.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS\\n/);
-  assert.match(result.draft.content, /7\\. RUMUSAN MASALAH KLINIS/);
+  assert.ok(result.draft.content.includes("1. HASIL SKORING\\n"));
+  assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS\\n"));
+  assert.ok(result.draft.content.includes("7. RUMUSAN MASALAH KLINIS"));
 });
