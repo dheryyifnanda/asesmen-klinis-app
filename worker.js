@@ -1823,7 +1823,7 @@ async function handleUpdateClinicalReportStatus(request, env) {
     } catch (_) {
       return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penguncian final tidak dapat diverifikasi." }, 503);
     }
-    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Isi laporan berubah pada sesi lain. Muat ulang sebelum finalisasi." }, 409);
+    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: lockResult && lockResult.reason === "already_final" ? "ALREADY_FINAL" : "REPORT_EDIT_CONFLICT", message: lockResult && lockResult.reason === "already_final" ? "Laporan sudah berstatus Final." : "Isi laporan berubah pada sesi lain. Muat ulang sebelum finalisasi." }, 409);
     current.status = "final";
     current.source = String(context.draft.provider || current.source || "deterministic").slice(0,80);
     current.criticalFlagsAcknowledged = context.criticalFlags.length === 0 || body.flagAcknowledged === true;
@@ -3023,6 +3023,8 @@ export class ClientAccessLock {
         return { ok: true, entry };
       }
       if (body.type === "report_edit_finalize") {
+        const meta = await txn.get("report-meta");
+        if (meta && meta.isFinal) return { ok: false, reason: "already_final" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
