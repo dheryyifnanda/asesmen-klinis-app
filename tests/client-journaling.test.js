@@ -21,7 +21,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/client-journaling\.js\?v=3/);
+ assert.match(html,/client-journaling\.js\?v=4/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -85,4 +85,22 @@ test("counselor feedback endpoint stores replies for the same client journal rec
  assert.match(worker,/client_reply_note:reply/);
  assert.match(worker,/store\.entries\[String\(day\)\]=old/);
  assert.match(worker,/return jsonResponse\(\{ok:true,client_id:clientId,client_name:clientName/);
+});
+
+test("client full-name field has isolated vertical layout and full-width input styles",()=>{
+ assert.match(js,/#client-journal-root \.name-field\{display:flex;flex-direction:column/);
+ assert.match(js,/#client-journal-root \.name-field label\{display:block/);
+ assert.match(js,/#client-journal-root \.name-field input\{display:block;width:100%/);
+ assert.match(js,/name-hint/);
+});
+test("client can see counselor reply in a dedicated live message panel",()=>{
+ assert.match(js,/Balasan dari Konselor/);
+ assert.match(js,/id="j30-reply-meta"/);
+ assert.match(js,/function renderClientReply\(entry\)/);
+ assert.match(js,/responded_at/);
+ assert.match(js,/setInterval\(refreshClientReply,10000\)/);
+ assert.match(js,/cache:"no-store"/);
+});
+test("changing journal day refreshes the matching counselor reply",()=>{
+ assert.match(js,/j30-day"\)\.onchange=\(\)=>\{fill\(\);refreshClientReply\(\)\}/);
 });
