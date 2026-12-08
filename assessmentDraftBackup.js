@@ -56,7 +56,13 @@
     } catch (_) { return null; }
   }
 
-  function clear(clientId, sessionKey, storage) {\n    var key = keyFor(clientId, sessionKey), target = storageFor(storage);\n    if (!key || !target) return false;\n    try { target.removeItem(key); return true; } catch (_) { return false; }\n  }\n\n  function restorePrevious(clientId, sessionKey, storage) {
+  function clear(clientId, sessionKey, storage) {
+    var key = keyFor(clientId, sessionKey), target = storageFor(storage);
+    if (!key || !target) return false;
+    try { target.removeItem(key); return true; } catch (_) { return false; }
+  }
+
+  function restorePrevious(clientId, sessionKey, storage) {
     var key = keyFor(clientId, sessionKey), target = storageFor(storage);
     var payload = read(clientId, sessionKey, target);
     if (!key || !target || !payload || !payload.previousSnapshot) return null;
