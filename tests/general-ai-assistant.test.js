@@ -80,7 +80,7 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /document.body.classList.contains\("client-questionnaire-protected"\)/);
   assert.match(ui, /view-quiz/);
   assert.match(ui, /view-portal/);
-  assert.match(ui, /textContent = normalizeAssistantDisplayText\\(content\\)/);
+  assert.match(ui, /textContent = normalizeAssistantDisplayText\(content\)/);
   assert.match(html, /assistant-floating\.js/);
   assert.match(html, /assistant-floating\.css/);
 });
