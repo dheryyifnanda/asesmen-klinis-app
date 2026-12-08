@@ -3292,8 +3292,15 @@ function initApp() {
         await ensureClientShareToken();
         var shareUrl = getClientShareUrl();
         if (el("client-share-link-input")) el("client-share-link-input").value = shareUrl;
-        var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
-        var qrHost = el("client-research-qr"); if (qrHost) { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", researchQrUrl.toString()); }
+        var qrHost = el("client-research-qr");
+        if (qrHost && state.allowedQuestionnaires && state.allowedQuestionnaires.hivResearch === true) {
+          var researchQrUrl = new URL(shareUrl); researchQrUrl.searchParams.set("module","research");
+          qrHost.classList.remove("hidden");
+          renderQuestionnaireQr("client-research-qr", researchQrUrl.toString());
+        } else if (qrHost) {
+          qrHost.classList.add("hidden");
+          qrHost.innerHTML = "";
+        }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(shareUrl);
         }
