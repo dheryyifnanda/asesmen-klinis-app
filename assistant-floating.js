@@ -173,7 +173,7 @@
         content: item.role === "assistant" ? item.content.slice(-1200) : item.content.slice(0, 3000)
       }));
       let historyLength = boundedHistory.reduce((sum, item) => sum + item.content.length, 0);
-      while (historyLength > 15000 && boundedHistory.length > 1) {
+      while (boundedHistory.length > 1 && (historyLength > 15000 || boundedHistory[0].role !== "user")) {
         historyLength -= boundedHistory.shift().content.length;
       }
       const response = await fetch("/api/assistant/chat", {
