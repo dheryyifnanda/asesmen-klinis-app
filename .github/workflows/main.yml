@@ -151,7 +151,6 @@ jobs:
           }
 
           const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
-          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('researchQrUrl.searchParams.set("module","research")') || !app.includes('u.searchParams.set("module", "menu")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,journalPanel,affirmativeTools]")) { throw new Error("Questionnaire access integration is incomplete."); }
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -222,8 +221,9 @@ jobs:
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
+          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('researchQrUrl.searchParams.set("module","research")') || !app.includes('u.searchParams.set("module", "menu")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]")) { throw new Error("Questionnaire access integration is incomplete."); }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !dashboardUi.includes("nodes:[sessionTools,journalPanel,affirmativeTools]") ||
+              !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
