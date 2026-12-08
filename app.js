@@ -3501,6 +3501,42 @@ function initApp() {
   }
 }
 
+window.getClientJournalingContext = function () {
+  return { clientId:String(state.clientId || "").trim(), counselorToken:String(state.counselorToken || ""), clientName:String(state.meta && state.meta.clientName || "") };
+};
+
+window.applyJournal30ToSummary = async function (journalStore) {
+  const clientId = String(state.clientId || "").trim();
+  if (!state.clinicianUnlocked || !state.counselorToken || !clientId) throw new Error("Pilih klien dan pastikan sesi pemeriksa aktif.");
+  const tab = document.querySelector('#counselor-bottom-nav [data-section="documentation"]');
+  if (tab) tab.click();
+  await openClientSummaryWorkspace();
+  if (clientSummaryState.clientId !== clientId || !clientSummaryState.summary) throw new Error("Ringkasan klien belum berhasil dimuat.");
+  const entries = Object.values(journalStore && journalStore.entries || {}).sort((a,b) => Number(a.day_number)-Number(b.day_number));
+  if (!entries.length) throw new Error("Belum ada entri jurnaling untuk direkap.");
+  const average = (list,getter) => { const values=list.map(getter).map(Number).filter(Number.isFinite); return values.length?(values.reduce((sum,value)=>sum+value,0)/values.length).toFixed(1):"—"; };
+  const distress=e=>e.observation_metrics&&e.observation_metrics.distress_or_mood_scale;
+  const sleep=e=>e.observation_metrics&&e.observation_metrics.sleep_quality_scale;
+  const regulation=e=>e.observation_metrics&&e.observation_metrics.emotion_regulation_ease_scale;
+  const early=entries.filter(e=>Number(e.day_number)<=10), late=entries.filter(e=>Number(e.day_number)>=21);
+  const triggers=Array.from(new Set(entries.map(e=>String(e.observation_metrics&&e.observation_metrics.main_event_or_trigger||"").trim()).filter(Boolean))).slice(0,8);
+  const strategies=Array.from(new Set(entries.map(e=>String(e.counseling_reflection&&e.counseling_reflection.helpful_strategy_or_exercise||"").trim()).filter(Boolean))).slice(0,8);
+  const overwhelm=entries.filter(e=>e.observation_metrics&&e.observation_metrics.overwhelm_flag).map(e=>"Hari ke-"+e.day_number);
+  const summary=JSON.parse(JSON.stringify(clientSummaryState.summary));
+  const form=summary.clinical_formulation_client_view||(summary.clinical_formulation_client_view={});
+  const progress=summary.progress_tracking||(summary.progress_tracking={});
+  const action=summary.action_plan||(summary.action_plan={});
+  const highlights=Array.isArray(form.assessment_highlights)?form.assessment_highlights.slice():[];
+  highlights.push({instrument_code:"JURNAL-30",client_friendly_title:"Pemantauan Jurnaling 30 Hari",functional_meaning:"Rekap deskriptif "+entries.length+"/30 hari. Rata-rata tekanan/emosi "+average(entries,distress)+"/10; kualitas tidur "+average(entries,sleep)+"/10; kemudahan regulasi emosi "+average(entries,regulation)+"/10. Fase awal (hari 1–10): tekanan "+average(early,distress)+", tidur "+average(early,sleep)+", regulasi "+average(early,regulation)+". Fase akhir (hari 21–30): tekanan "+average(late,distress)+", tidur "+average(late,sleep)+", regulasi "+average(late,regulation)+". Data pemantauan mandiri ini bukan diagnosis atau kesimpulan klinis otomatis."});
+  form.assessment_highlights=highlights;
+  form.key_triggers_safe=Array.from(new Set([...(form.key_triggers_safe||[]),...triggers]));
+  progress.session_engagement_note=[progress.session_engagement_note||"","Jurnaling 30 hari: "+entries.length+"/30 entri; tanda kewalahan: "+(overwhelm.length?overwhelm.join(", "):"tidak ada entri yang ditandai")+". "].filter(Boolean).join("\n");
+  progress.focus_areas=Array.from(new Set([...(progress.focus_areas||[]),...(overwhelm.length?["Tinjau konteks dan kebutuhan dukungan pada "+overwhelm.join(", ")]:[])]));
+  action.home_practice=[...(action.home_practice||[]),...strategies.map(task=>({task,safety_note:"Tinjau kesesuaian latihan bersama klien; hentikan bila menimbulkan kewalahan."}))].slice(0,20);
+  clientSummaryState.summary=summary; clientSummaryState.dirty=true; clientSummaryLoadIntoForm(summary);
+  clientSummarySetFeedback("Rekap Jurnaling 30 Hari dimasukkan sebagai draf. Tinjau seluruh narasi dan tekan Simpan Ringkasan; jangan menetapkan status final tanpa pemeriksaan profesional.",false);
+};
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initApp);
 } else {
