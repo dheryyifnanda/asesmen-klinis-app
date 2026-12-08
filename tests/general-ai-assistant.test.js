@@ -72,6 +72,7 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(ui, /clinician-auth-box/);
   assert.match(ui, /clinician-report-panel/);
   assert.match(ui, /client-entry/);
+  assert.match(ui, /client-questionnaire-protected/);
   assert.match(ui, /view-quiz/);
   assert.match(ui, /view-portal/);
   assert.match(ui, /textContent = content/);
