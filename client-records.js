@@ -64,10 +64,15 @@
     const counselorToken=()=>{try{return sessionStorage.getItem("asesmen_counselor_token")||""}catch(_){return""}};
     const headers=()=>({"Authorization":"Bearer "+counselorToken()});
     const unlocked=()=>Boolean(workspaceOpen&&counselorToken());
+    function expireCounselorSession(){
+      try{sessionStorage.removeItem("asesmen_counselor_token");}catch(_){}
+      lock();
+      window.dispatchEvent(new CustomEvent("asesmen:counselor-session-expired"));
+    }
     const status=(s)=>$("cw-status").textContent=s;
     function lock(){workspaceOpen=false;selected=null;clients=[];$("cw-detail").textContent="Akses terkunci. Buka ruang kerja setelah login untuk melihat data.";renderList();status("Akses rekam klinis terkunci.");}
     async function openWorkspace(){if(!counselorToken()){status("Login konselor diperlukan. Silakan masuk kembali.");return;}workspaceOpen=true;await loadList();}
-    async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===401&&/login konselor/i.test(d.message||"")){lock();throw Error("Sesi login konselor berakhir. Silakan login kembali.");}if(r.status===423||d.locked){lock();throw Error(d.message||"Akses terkunci.");}if(!r.ok||!d.ok)throw Error(d.message||"Permintaan gagal.");return d;}
+    async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===401){expireCounselorSession();throw Error("Sesi login konselor berakhir atau tidak lagi valid. Silakan login kembali.");}if(r.status===423||d.locked){lock();throw Error(d.message||"Akses terkunci.");}if(!r.ok||!d.ok)throw Error(d.message||"Permintaan gagal.");return d;}
     async function loadList(){if(!unlocked()){clients=[];renderList();status("Daftar klien terkunci. Buka ruang kerja setelah login untuk memuat identitas klien.");return;}try{const d=await request("/api/clients");clients=d.clients||[];renderList();status("Menampilkan "+clients.length+" klien.");}catch(e){status(e.message);}}
     function renderList(){const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}rows.forEach(c=>{const b=el("button",{type:"button",class:"cw-client"});const left=el("span",{});left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")}));b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});list.append(b);});}
     const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
