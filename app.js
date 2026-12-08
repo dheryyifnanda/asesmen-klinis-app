@@ -461,8 +461,8 @@ async function pushClientProgressToServer(payload) {
     submission: payload.submission || null,
     clinicalReview: reviewPayload,
     timingByInstrument: payload.timingByInstrument !== undefined ? payload.timingByInstrument : state.timingByInstrument,
-    consentLog: payload.consentLog || state.consentLog,
-    soapNote: payload.soapNote || (requestContext.counselorToken ? state.soapNote : undefined),
+    consentLog: payload.consentLog !== undefined ? payload.consentLog : state.consentLog,
+    soapNote: payload.soapNote !== undefined ? payload.soapNote : (requestContext.counselorToken ? state.soapNote : undefined),
     // Optional sensitive modules are sent only by their own explicit save action.
     // Do not let stale/legacy LGBTQ data block identity or standard-session saves.
     lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
@@ -1179,6 +1179,12 @@ function scheduleClientDraftSave() {
   var snapshot = JSON.parse(JSON.stringify(currentClientSubmission()));
   var timingSnapshot = JSON.parse(JSON.stringify(state.timingByInstrument || {}));
   var clientNameSnapshot = String(state.meta.clientName || "");
+  var reviewSnapshot = window.ClinicalApaExtension
+    ? window.ClinicalApaExtension.readReviewFromUI()
+    : state.clinicalReview;
+  var consentSnapshot = state.consentLog == null ? null : JSON.parse(JSON.stringify(state.consentLog));
+  var soapSnapshot = requestContext.counselorToken
+    ? JSON.parse(JSON.stringify(state.soapNote || {})) : undefined;
   if (window.ClinicalHubBootstrap && typeof window.ClinicalHubBootstrap.queueClientSubmission === "function") {
     window.ClinicalHubBootstrap.queueClientSubmission({
       clientId: requestContext.clientId, clientName: clientNameSnapshot,
@@ -1200,7 +1206,10 @@ function scheduleClientDraftSave() {
         sessionKey: requestContext.sessionKey,
         completed: false,
         submission: snapshot,
-        timingByInstrument: timingSnapshot
+        timingByInstrument: timingSnapshot,
+        clinicalReview: reviewSnapshot,
+        consentLog: consentSnapshot,
+        soapNote: soapSnapshot
       });
     }).catch(function () {});
   }, 650);
