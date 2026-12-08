@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const vm = require("node:vm");
 
 const worker = fs.readFileSync("worker.js", "utf8");
 const ui = fs.readFileSync("assistant-floating.js", "utf8");
@@ -55,7 +56,7 @@ test("comparison calls each enabled provider in parallel and returns partial fai
 test("general assistant rate limit fails closed when Durable Objects are unavailable", () => {
   assert.match(worker, /general-assistant-rate-/);
   assert.match(worker, /ASSISTANT_RATE_LIMIT_UNAVAILABLE/);
-  assert.match(worker, /maxAttempts: 15/);
+  assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
 test("all general assistant providers are disabled by default", () => {
@@ -80,4 +81,17 @@ test("floating assistant never reads app state or includes client data in its AP
   assert.match(ui, /privacyAcknowledged: true/);
   assert.match(ui, /messages: boundedHistory/);
   assert.match(ui, /historyLength > 15000/);
+});
+
+test("privacy filter rejects high-confidence client identifiers but permits general education", () => {
+  const start = worker.indexOf("function containsPotentialClientData");
+  const end = worker.indexOf("\\n}", start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(worker.slice(start, end) + "\\nglobalThis.containsPotentialClientData = containsPotentialClientData;", sandbox);
+  assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Jelaskan teori kognitif dalam psikologi." }]), false);
+  assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Kontak klien 081234567890" }]), true);
+  assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "NIK 3201010101010001" }]), true);
+  assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Email klien: user@example.com" }]), true);
+  assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "ID CLI-12345678" }]), true);
 });
