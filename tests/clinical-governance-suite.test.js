@@ -58,7 +58,7 @@ test("longitudinal comparison excludes missing, blank, and non-finite score valu
     "WHODAS-2-12": { total: 15 }
   };
   const rows = governance.compareLongitudinalScores(baseline, latest);
-  assert.deepEqual(rows.map(row => row.id), ["WHODAS-2-12"]);
+  assert.equal(rows.map(row => row.id).join(","), "WHODAS-2-12");
   assert.equal(rows[0].baseline, 20);
   assert.equal(rows[0].latest, 15);
 });
