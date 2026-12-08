@@ -1671,15 +1671,19 @@ async function handleSaveClientProgress(request, env, ctx) {
   }
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
-  if (isNewCompletion && ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(notifyCounselorOfCompletion(env, {
-      clientId,
-      clientName: record.clientName || "Klien",
-      sessionKey
-    }));
-    // Generate the session-specific AI draft in the background only after the
-    // completed submission is durably stored and separate AI consent is verified.
-    ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey));
+  if (ctx && typeof ctx.waitUntil === "function") {
+    if (isNewCompletion) {
+      ctx.waitUntil(notifyCounselorOfCompletion(env, {
+        clientId,
+        clientName: record.clientName || "Klien",
+        sessionKey
+      }));
+    }
+    // Refresh after every completed snapshot update, not only first completion.
+    // Report reads independently reconcile from the latest stored answers.
+    if (completed) {
+      ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey));
+    }
   }
   if (accessRole !== "counselor") {
     const safeRecord = Object.assign({}, record);
@@ -1728,15 +1732,34 @@ const CLINICAL_REPORT_SECTION_KEYS = [
 ];
 
 async function readServerClinicalReportContext(env, clientId, sessionKey) {
-  const [clientRaw, packetRaw, draftRaw] = await Promise.all([
+  const [clientRaw, packetRaw, draftRaw, reportStateRaw] = await Promise.all([
     env.ASESMEN_KV.get("client:" + clientId),
     env.ASESMEN_KV.get("clinical-packet:" + clientId),
-    env.ASESMEN_KV.get("ai-clinical-draft:" + clientId + ":" + sessionKey)
+    env.ASESMEN_KV.get("ai-clinical-draft:" + clientId + ":" + sessionKey),
+    env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + sessionKey)
   ]);
-  let record = {}, packet = {}, draft = null;
+  let record = {}, packet = {}, draft = null, reportState = null;
   try { record = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
   try { packet = packetRaw ? JSON.parse(packetRaw) : {}; } catch (_) {}
   try { draft = draftRaw ? JSON.parse(draftRaw) : null; } catch (_) {}
+  try { reportState = reportStateRaw ? JSON.parse(reportStateRaw) : null; } catch (_) {}
+
+  // Reconcile every non-final report against the latest server-stored answers.
+  // Background KV jobs may complete out of order; a persisted draft is not the
+  // authority for deterministic scores when a newer submission is available.
+  const completed = Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey);
+  if (completed && (!reportState || reportState.status !== "final")) {
+    try {
+      const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet);
+      if (generated && generated.ok && generated.draft && generated.draft.sections) {
+        draft = mergeDeterministicClinicalDraftWithCounselorEdits(generated, draft, "system-rules");
+        draft.sourceSubmissionUpdatedAt = String(record.submissions && record.submissions[sessionKey] && record.submissions[sessionKey].savedAt || record.updatedAt || "");
+      }
+    } catch (_) {
+      // Preserve the saved draft for review if source recomputation fails.
+    }
+  }
+
   const review = packet.clinicalReview && typeof packet.clinicalReview === "object"
     ? packet.clinicalReview : record.clinicalReview && typeof record.clinicalReview === "object" ? record.clinicalReview : {};
   const phq = record.submissions && record.submissions.sesi3 &&
