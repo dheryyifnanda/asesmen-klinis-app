@@ -178,6 +178,7 @@ const state = {
   lgbtqAffirmative: window.LgbtqAffirmativeModule ? Object.assign({}, window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA) : { enabled: false, consentConfirmed: false },
   lgbtqHivAwareness: window.LgbtqHivAwarenessHub ? window.LgbtqHivAwarenessHub.getDefaultHubState() : null
 };
+window.getClientJournalingContext = function () { return { clientId: state.clientId, counselorToken: state.counselorToken, clientName: state.meta.clientName || "" }; };
 
 var clientDraftSaveTimer = null;
 var clientDraftSaveChain = Promise.resolve();
