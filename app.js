@@ -965,7 +965,8 @@ function showView(viewName) {
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
-    portal: "Portal Klien (" + state.clientId + ") - Sesi 1 Terbuka, Sesi 2 & 3 Terkunci",
+    portal: "Portal Klien (" + state.clientId + ") - Pilih Kuesioner",
+    "questionnaire-menu": "Mode Klien - Pilih Kuesioner",
     consent: "Mode Klien - " + (cfg ? cfg.label : "Sesi"),
     lgbtq: "Mode Klien - Kuesioner Khusus LGBTQ+ & HIV/IMS",
     quiz: "Mode Klien - Pengisian " + (cfg ? cfg.label : "Sesi"),
@@ -1175,6 +1176,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   if (launchParams.get("module") === "research") {
+    var researchPrivacyNotice = el("research-privacy-notice"); if (researchPrivacyNotice) researchPrivacyNotice.classList.remove("hidden");
     if (!(state.serverRecord && state.serverRecord.allowedQuestionnaires && state.serverRecord.allowedQuestionnaires.hivResearch === true)) { el("portal-error").textContent = "Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor."; el("portal-error").classList.remove("hidden"); showView("portal"); return; }
     state.researchClientFlow = true;
     state.selectedIds = [];
