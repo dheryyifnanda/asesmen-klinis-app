@@ -1751,7 +1751,7 @@ function renderAiClinicalDraft(draft) {
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
       "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-6][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function(_, index) {
@@ -2092,8 +2092,8 @@ function openClinicalFinalizeModal(flags) {
   var ackWrap = modal.querySelector("[data-flag-ack-wrap]");
   var ack = modal.querySelector("[data-flag-ack-checkbox]");
   var name = modal.querySelector("[data-examiner-name]");
-  if (summary) summary.textContent = "Klien: " + state.clientId + "\\nSesi: " + activeClinicalReportSession().toUpperCase() +
-    "\\nFlag kritis terdeteksi: " + flags.length + "\\n\\nServer akan memeriksa kembali enam bagian draf sebelum finalisasi.";
+  if (summary) summary.textContent = "Klien: " + state.clientId + "\nSesi: " + activeClinicalReportSession().toUpperCase() +
+    "\nFlag kritis terdeteksi: " + flags.length + "\n\nServer akan memeriksa kembali enam bagian draf sebelum finalisasi.";
   if (warning) { warning.hidden = !flags.length; warning.textContent = flags.length
     ? "Finalisasi memerlukan pengakuan eksplisit bahwa seluruh flag kritis telah ditinjau."
     : "Tidak ada flag kritis otomatis. Pemeriksa tetap wajib melakukan penilaian klinis dan pemeriksaan keselamatan sesuai konteks."; }
@@ -2117,6 +2117,7 @@ function renderClinicalReportStatus(data, message) {
   var statusNode = el("clinical-report-status-message");
   if (!data || !data.state) return;
   var report = data.state;
+  renderCriticalFlagsUI(data.criticalFlags || report.criticalFlags || []);
   var isFinal = report.status === "final";
   if (badge) {
     var labels = { draft: "DRAF", reopened_draft: "DRAF REVISI", final: "LAPORAN FINAL" };
@@ -2191,7 +2192,7 @@ async function submitClinicalReportFinalization() {
       "Laporan Final tersimpan dan dikunci di server.");
   } catch (error) {
     var details = error.details || {};
-    var extra = Array.isArray(details.emptySections) ? "\\nBagian kosong: " + details.emptySections.join(", ") : "";
+    var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
     alert((error.message || "Finalisasi gagal.") + extra);
     await refreshClinicalReportStatus();
   } finally { if (submit) submit.disabled = false; }
