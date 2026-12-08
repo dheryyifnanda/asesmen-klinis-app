@@ -51,7 +51,7 @@ test("anonymization replaces names in structured consent, questionnaire, affirma
     "consent.clientNameAtConsent=pseudonym",
     "record.lgbtqAffirmative.clientConsent.clientName=pseudonym",
     'profile.identity.fullName=pseudonym',
-    'profile.identity.initials="AN"',
+    'profile.identity.initials="KA"',
     "notifications:recent",
     "clientName:pseudonym",
     "body:pseudonym"
