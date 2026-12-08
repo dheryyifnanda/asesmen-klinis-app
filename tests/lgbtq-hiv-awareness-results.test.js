@@ -90,6 +90,6 @@ test("research-specific privacy notice is shown before the research client proce
   const app = fs.readFileSync("app.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   assert.match(html, /id="research-privacy-notice" class="hidden/);
-  assert.match(app, /researchPrivacyNotice.classList.remove("hidden")/);
+  assert.ok(app.includes('researchPrivacyNotice.classList.remove("hidden")'));
   assert.match(app, /jawaban dan data demografis penelitian disimpan pada rekaman ID klien/);
 });
