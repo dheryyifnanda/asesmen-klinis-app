@@ -25,7 +25,7 @@ test("counselor dashboard retains all five primary workspaces", () => {
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
   assert.ok(dashboard.includes('documentation.classList.add("hidden")'));
-  assert.ok(dashboard.includes('page.className = "dashboard-section-panel"'));
+  assert.ok(dashboard.includes('page.className = "dashboard-section-panel"+'));
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
@@ -37,7 +37,7 @@ test("dashboard and floating AI Copilot scripts remain loaded by the main app", 
 
 test("AI Copilot floating launcher is mounted and not removed by dashboard navigation", () => {
   const assistant = fs.readFileSync("assistant-floating.js", "utf8");
-  assert.match(assistant, /assistant-floating/);
+  assert.ok(assistant.includes('root.id = "general-ai-assistant-root"'));
   assert.match(assistant, /createElement\(["']button["']\)/);
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
 });
