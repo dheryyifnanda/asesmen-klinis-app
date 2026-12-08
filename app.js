@@ -1012,21 +1012,9 @@ function showView(viewName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function isSessionAllowedForClient(sessionKey, normName) {
-  var lookupName = normName || state.meta.normalizedClientName;
-  var doneList = lookupName ? (state.completedByClient[lookupName] || []) : [];
-
-  if (sessionKey === "sesi2") {
-    return Boolean(state.sessionAccess.sesi2 && doneList.indexOf("sesi1") !== -1 && doneList.indexOf("sesi2") === -1);
-  }
-  if (sessionKey === "sesi3") {
-    return Boolean(state.sessionAccess.sesi3 && doneList.indexOf("sesi2") !== -1 && doneList.indexOf("sesi3") === -1);
-  }
-  if (sessionKey === "sesi4") return Boolean(state.sessionAccess.sesi4 && doneList.indexOf("sesi3") !== -1 && doneList.indexOf("sesi4") === -1);
-  if (sessionKey === "sesi1") {
-    return Boolean(state.sessionAccess.sesi1 && (doneList.indexOf("sesi1") === -1 || state.lockedOtherSessionsForClient === false));
-  }
-  return false;
+function isSessionAllowedForClient(sessionKey) {
+  if (state.questionnaireLink && state.questionnaireLink.module === "session") return Boolean(state.questionnaireCode && state.questionnaireLink.sessionKey === sessionKey);
+  return Boolean(state.sessionAccess && state.sessionAccess[sessionKey]);
 }
 
 function calculateClientAge(dateValue) {
@@ -1130,8 +1118,7 @@ function renderClientQuestionnaireMenu() {
   });});
 }
 async function handleSelectSession(sessionKey) {
-  var serverAllowedSession = state.serverRecord && state.serverRecord.allowedSession;
-  if (["sesi1", "sesi2", "sesi3", "sesi4"].includes(serverAllowedSession)) sessionKey = serverAllowedSession;
+  if (state.questionnaireLink && state.questionnaireLink.module === "session") sessionKey = state.questionnaireLink.sessionKey;
   if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) sessionKey = "sesi1";
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
