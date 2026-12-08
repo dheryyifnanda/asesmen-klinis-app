@@ -5,15 +5,15 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync("worker.js", "utf8");
 function extractFunction(name) {
-  const start = source.indexOf("function " + name + "(");
+  const end = source.indexOf("\n}\n", start);
   assert.notEqual(start, -1);
-  const end = source.indexOf("\\n}\\n", start);
+  const end = source.indexOf("\n}\n", start);
   assert.notEqual(end, -1);
   return source.slice(start, end + 2);
 }
 const sandbox = {};
 vm.runInNewContext(
-  extractFunction("formatClinicalReportSections") + "\\n" +
+  extractFunction("formatClinicalReportSections") + "\n" +
   extractFunction("mergeClinicalReportSectionsWithDeterministicSource"),
   sandbox
 );
@@ -37,7 +37,7 @@ test("report content string is rebuilt from the synchronized section values", ()
     clinicalIssuesAndFollowUp: "Tindak lanjut"
   };
   const content = sandbox.formatClinicalReportSections(sections);
-  assert.match(content, /1\. HASIL SKORING\\nSkor terbaru/);
+  assert.match(content, /1\. HASIL SKORING\nSkor terbaru/);
   assert.match(content, /6\. RUMUSAN MASALAH KLINIS/);
   assert.doesNotMatch(content, /Skor lama/);
 });
