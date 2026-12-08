@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Synthetic-only Anthropic adapter contract validation.
- * Tests the real ESM adapter interface and the six-section schema used by worker.js.
+ * Tests the real ESM adapter interface and the seven-section schema used by worker.js.
  * It does NOT read client records, write to Worker KV, or alter production secrets.
  *
  * Node 18+: VALIDATION_DRY_RUN=1 node run-validation.mjs
@@ -25,8 +25,9 @@ const maxCostUsd = 0.25;
 const maxOutputTokens = 1024;
 
 const required = [
-  "scoringResult", "normAndCutoffInterpretation", "protocolValidityEvaluation",
-  "crossValidationTriangulation", "caseConceptualization", "clinicalIssuesAndFollowUp"
+  "scoringResult", "recommendationDirection", "normAndCutoffInterpretation",
+  "protocolValidityEvaluation", "crossValidationTriangulation", "caseConceptualization",
+  "clinicalIssuesAndFollowUp"
 ];
 const cases = [
   {id:"K01",name:"profil gejala rendah",scores:{"PHQ-9":2,"GAD-7":1},expect:{}},
