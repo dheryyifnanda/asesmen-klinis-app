@@ -34,3 +34,4 @@ local.properties
 *.gradle
 *.gradle.kts
 *.mjs
+assistant-provider-adapters.js
