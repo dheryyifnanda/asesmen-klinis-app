@@ -66,7 +66,7 @@ test("legacy final report gains only the missing recommendation section without 
   assert.equal(context.draft.sections.normAndCutoffInterpretation, approved.normAndCutoffInterpretation);
   assert.equal(context.draft.sections.caseConceptualization, approved.caseConceptualization);
   assert.equal(context.draft.sections.recommendationDirection, "Arah intervensi perlu ditinjau konselor.");
-  assert.match(context.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS/);
+  assert.ok(context.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS"));
 });
 
 test("completed assessment updates schedule deterministic regeneration beyond first completion", () => {
