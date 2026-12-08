@@ -8,7 +8,7 @@ function extractFunction(name) {
   let start = source.indexOf("async function " + name + "(");
   if (start < 0) start = source.indexOf("function " + name + "(");
   assert.notEqual(start, -1, "missing function " + name);
-  const end = source.indexOf("\\n}\\n", start);
+  const end = source.indexOf("\n}\n", start);
   assert.notEqual(end, -1, "unterminated function " + name);
   return source.slice(start, end + 2);
 }
@@ -18,9 +18,9 @@ test("report context rebuilds scores from the latest completed server submission
   const merge = extractFunction("mergeDeterministicClinicalDraftWithCounselorEdits");
   const stubs = [
     'function buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet) { return { ok: true, draft: { clientId, sessionKey, sections: { scoringResult: "Skor terbaru server", normAndCutoffInterpretation: "Interpretasi terbaru", protocolValidityEvaluation: "Validitas terbaru", crossValidationTriangulation: "Triangulasi terbaru", caseConceptualization: "Formulasi otomatis", clinicalIssuesAndFollowUp: "Tindak lanjut terbaru" } } }; }'
-  ].join("\\n");
+  ].join("\n");
   const runtime = {};
-  vm.runInNewContext(stubs + "\\n" + merge + "\\n" + contextFunction, runtime);
+  vm.runInNewContext(stubs + "\n" + merge + "\n" + contextFunction, runtime);
   const values = new Map([
     ["client:CLI-001", JSON.stringify({ updatedAt: "2026-12-09T10:00:00.000Z", completedSessions: ["sesi3"], submissions: { sesi3: { savedAt: "2026-12-09T10:00:00.000Z", answers: { "PHQ-9": [0,0,0,0,0,0,0,0,0] } } } })],
     ["clinical-packet:CLI-001", JSON.stringify({ clinicalReview: {} })],
@@ -39,9 +39,9 @@ test("final report context preserves its approved snapshot instead of silently r
   const stubs = [
     'function buildDeterministicClinicalDraftFromStoredRecord() { throw new Error("final snapshot must remain immutable"); }',
     'function mergeDeterministicClinicalDraftWithCounselorEdits() { throw new Error("final snapshot must remain immutable"); }'
-  ].join("\\n");
+  ].join("\n");
   const runtime = {};
-  vm.runInNewContext(stubs + "\\n" + contextFunction, runtime);
+  vm.runInNewContext(stubs + "\n" + contextFunction, runtime);
   const values = new Map([
     ["client:CLI-001", JSON.stringify({ completedSessions: ["sesi3"], submissions: { sesi3: { answers: {} } } })],
     ["clinical-packet:CLI-001", "{}"],
@@ -55,12 +55,12 @@ test("final report context preserves its approved snapshot instead of silently r
 
 test("completed assessment updates schedule deterministic regeneration beyond first completion", () => {
   const start = source.indexOf("async function handleSaveClientProgress(");
-  const end = source.indexOf("\\nasync function ", start + 20);
+  const end = source.indexOf("\nasync function ", start + 20);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
-  assert.match(handler, /if \\(completed\\) \\{\\s*ctx\\.waitUntil\\(generateAutomaticDeterministicClinicalDraft/);
-  assert.match(handler, /if \\(isNewCompletion\\) \\{\\s*ctx\\.waitUntil\\(notifyCounselorOfCompletion/);
+  assert.match(handler, /if \(completed\) \{\s*ctx\.waitUntil\(generateAutomaticDeterministicClinicalDraft/);
+  assert.match(handler, /if \(isNewCompletion\) \{\s*ctx\.waitUntil\(notifyCounselorOfCompletion/);
 });
 
 
@@ -68,7 +68,7 @@ test("saving and finalizing report sections cannot overwrite deterministic scori
   const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
   const format = extractFunction("formatClinicalReportSections");
   const runtime = {};
-  vm.runInNewContext(merge + "\\n" + format, runtime);
+  vm.runInNewContext(merge + "\n" + format, runtime);
   const merged = runtime.mergeClinicalReportSectionsWithDeterministicSource(
     { scoringResult: "Skor server terkini", caseConceptualization: "Formulasi server" },
     { scoringResult: "Skor lama dari editor", caseConceptualization: "Formulasi konselor" }
@@ -76,16 +76,16 @@ test("saving and finalizing report sections cannot overwrite deterministic scori
   assert.equal(merged.scoringResult, "Skor server terkini");
   assert.equal(merged.caseConceptualization, "Formulasi konselor");
   const content = runtime.formatClinicalReportSections(merged);
-  assert.match(content, /1\\. HASIL SKORING\\nSkor server terkini/);
+  assert.match(content, /1\. HASIL SKORING\nSkor server terkini/);
   assert.doesNotMatch(content, /Skor lama dari editor/);
 });
 
 test("report save and finalize routes both apply deterministic-source merge", () => {
   const start = source.indexOf("async function handleUpdateClinicalReportStatus(");
-  const end = source.indexOf("\\nasync function ", start + 20);
+  const end = source.indexOf("\nasync function ", start + 20);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
   assert.match(handler, /const synchronizedSections = mergeClinicalReportSectionsWithDeterministicSource/);
-  assert.match(handler, /const sections = mergeClinicalReportSectionsWithDeterministicSource\\(baseSections/);
+  assert.match(handler, /const sections = mergeClinicalReportSectionsWithDeterministicSource\(baseSections/);
 });
