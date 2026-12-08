@@ -6,12 +6,12 @@ const worker = fs.readFileSync("worker.js", "utf8");
 
 test("clinical AI routing never redirects an unapproved provider to Gemini", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
   assert.match(router, /primary === "anthropic"/);
   assert.match(router, /CLINICAL_AI_PROVIDER_UNAVAILABLE/);
-  assert.doesNotMatch(router, /callGeminiClinicalModel\\(/);
+  assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
 });
 
 test("Gemini remains explicitly blocked and external fallback remains disabled", () => {
