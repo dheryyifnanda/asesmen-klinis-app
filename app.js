@@ -270,6 +270,7 @@ function applyServerRecordToState(record) {
   state.loadedSubmission = false;
   state.serverRecord = record;
   state.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
+  renderQuestionnairePermissionButtons();
   if (window.LgbtqHivAwarenessHub) state.lgbtqHivAwareness = record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState();
   state.timingByInstrument = record.timingByInstrument && typeof record.timingByInstrument === "object" ? record.timingByInstrument : {};
   state.consentLog = record.consentLog || state.consentLog;
