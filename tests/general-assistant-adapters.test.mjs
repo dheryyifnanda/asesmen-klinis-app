@@ -54,8 +54,10 @@ test("OpenAI adapter sends only supplied chat messages and parses the response",
   const originalFetch = globalThis.fetch;
   let requestUrl = "";
   let requestBody;
+  let requestHeaders;
   globalThis.fetch = async (url, init) => {
     requestUrl = String(url);
+    requestHeaders = init.headers;
     requestBody = JSON.parse(init.body);
     return response({ choices: [{ message: { content: "Jawaban OpenAI" } }] });
   };
