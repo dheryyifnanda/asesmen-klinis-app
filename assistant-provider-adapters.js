@@ -78,6 +78,26 @@ async function readProviderJson(response, provider) {
   return data;
 }
 
+function normalizeGeminiContents(messages) {
+  // Gemini requires the first conversational turn to be from the user and
+  // rejects adjacent turns with the same role. A rolling 10-message window
+  // can begin with an assistant turn, so normalize the bounded history.
+  const normalized = [];
+  for (const message of messages) {
+    const role = message.role === "assistant" ? "model" : "user";
+    const content = String(message.content || "").trim();
+    if (!content) continue;
+    const previous = normalized[normalized.length - 1];
+    if (previous && previous.role === role) {
+      previous.parts[0].text += "\n" + content;
+    } else {
+      normalized.push({ role, parts: [{ text: content }] });
+    }
+  }
+  while (normalized.length && normalized[0].role === "model") normalized.shift();
+  return normalized;
+}
+
 function extractText(provider, data) {
   let text = "";
   if (provider === "openai") {
@@ -154,10 +174,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY.trim() },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: messages.map(message => ({
-            role: message.role === "assistant" ? "model" : "user",
-            parts: [{ text: message.content }]
-          })),
+          contents: normalizeGeminiContents(messages),
           generationConfig: { maxOutputTokens: maxTokens }
         }),
         signal: controller.signal
