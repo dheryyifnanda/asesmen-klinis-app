@@ -56,5 +56,5 @@ test("counselor client list labels journal-only clients and their progress",()=>
 });
 
 test("clinical client registry shows journaling progress",()=>{
- assert.match(records,/Jurnal \+c\.journalEntries\+"\/30/);
+ assert.match(records,/Jurnal "\+c\.journalEntries\+"\/30/);
 });
