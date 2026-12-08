@@ -28,3 +28,20 @@ test("clinical questionnaire fallback never stores plaintext submissions in loca
   assert.doesNotMatch(bootstrap, /localStorage\.setItem\([^\n]*submission/);
   assert.match(bootstrap, /Never fall back to plaintext local storage/);
 });
+
+test("clinical documentation reads, audit entries, and report status are scoped to the request context", () => {
+  assert.ok(app.includes("clinicalDocumentationLoadSequence"));
+  assert.ok(app.includes("clinicalAuditLoadSequence"));
+  assert.ok(app.includes("clinicalReportStatusLoadSequence"));
+  assert.ok(app.includes("String(state.clientId) === requestClientId"));
+  assert.ok(app.includes("activeClinicalReportSession() === requestSessionKey"));
+  assert.match(app, /if \(!isCurrent\(\)\) return;/);
+});
+
+test("clinical documentation save cannot clear a newer local draft or update another client's view", () => {
+  assert.ok(app.includes('var requestClientId = String(state.clientId || "").trim();'));
+  assert.ok(app.includes("body: JSON.stringify({ clientId: requestClientId, documentation: documentation })"));
+  assert.ok(app.includes('AssessmentDraftBackup.clearIfMatches(requestClientId, "documentation", backupContent)'));
+  assert.ok(app.includes("var hasNewerEdits = clinicalDocumentationEditSequence !== editSequenceAtSave;"));
+  assert.ok(app.includes("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan"));
+});

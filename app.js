@@ -181,6 +181,11 @@ const state = {
 
 var clientDraftSaveTimer = null;
 var clientDraftSaveChain = Promise.resolve();
+var clinicalDocumentationLoadSequence = 0;
+var clinicalDocumentationSaveSequence = 0;
+var clinicalDocumentationEditSequence = 0;
+var clinicalAuditLoadSequence = 0;
+var clinicalReportStatusLoadSequence = 0;
 
 function el(id) {
   return document.getElementById(id);
@@ -2194,8 +2199,19 @@ function renderClinicalReportStatus(data, message) {
 }
 async function refreshClinicalReportStatus() {
   if (!window.ClinicalReportStatusManager || !state.counselorToken || !state.clientId) return null;
+  var requestClientId = String(state.clientId);
+  var requestSessionKey = activeClinicalReportSession();
+  var requestToken = state.counselorToken;
+  var requestSequence = ++clinicalReportStatusLoadSequence;
+  function isCurrent() {
+    return requestSequence === clinicalReportStatusLoadSequence &&
+      String(state.clientId) === requestClientId &&
+      state.counselorToken === requestToken &&
+      activeClinicalReportSession() === requestSessionKey;
+  }
   try {
-    var data = await window.ClinicalReportStatusManager.load(state.clientId, activeClinicalReportSession(), state.counselorToken);
+    var data = await window.ClinicalReportStatusManager.load(requestClientId, requestSessionKey, requestToken);
+    if (!isCurrent()) return null;
     clinicalReportEditRevision = data.record && Number.isInteger(data.record.editRevision) ? data.record.editRevision : 0;
     renderClinicalReportStatus(data);
     if (data.record && data.record.draft && data.record.draft.content) {
@@ -2203,6 +2219,7 @@ async function refreshClinicalReportStatus() {
     }
     return data;
   } catch (error) {
+    if (!isCurrent()) return null;
     var node = el("clinical-report-status-message");
     if (node) node.textContent = error.message || "Status laporan tidak dapat dimuat.";
     return null;
@@ -2320,29 +2337,33 @@ function applyClinicalDocumentationValues(values) {
   state.clinicalDocumentation = values;
   return true;
 }
-function saveClinicalDocumentationSessionBackup(values) {
-  if (!window.AssessmentDraftBackup || !state.clientId) return null;
-  return window.AssessmentDraftBackup.save(state.clientId, "documentation", {
+function saveClinicalDocumentationSessionBackup(values, clientId) {
+  var targetClientId = String(clientId || state.clientId || "").trim();
+  if (!window.AssessmentDraftBackup || !targetClientId) return null;
+  return window.AssessmentDraftBackup.save(targetClientId, "documentation", {
     content: JSON.stringify(values),
     sections: values,
     provider: "local-session-backup",
     model: "none"
   });
 }
-function restoreClinicalDocumentationSessionBackup() {
-  if (!window.AssessmentDraftBackup || !state.clientId) return false;
-  var saved = window.AssessmentDraftBackup.read(state.clientId, "documentation");
+function restoreClinicalDocumentationSessionBackup(clientId) {
+  var targetClientId = String(clientId || state.clientId || "").trim();
+  if (!window.AssessmentDraftBackup || !targetClientId) return false;
+  var saved = window.AssessmentDraftBackup.read(targetClientId, "documentation");
   if (!saved || !saved.currentDraft || typeof saved.currentDraft.content !== "string") return false;
   try { return applyClinicalDocumentationValues(JSON.parse(saved.currentDraft.content)); }
   catch (_) { return false; }
 }
 function bindClinicalDocumentationAutosave() {
-  if (!window.AssessmentDraftBackup) return;
   Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
     var node = el(CLINICAL_FIELD_MAP[field]);
     if (!node || node.dataset.sessionBackupBound === "true") return;
     node.dataset.sessionBackupBound = "true";
-    var persist = function () { saveClinicalDocumentationSessionBackup(collectClinicalDocumentationValues()); };
+    var persist = function () {
+      clinicalDocumentationEditSequence += 1;
+      saveClinicalDocumentationSessionBackup(collectClinicalDocumentationValues());
+    };
     node.addEventListener("input", persist);
     node.addEventListener("change", persist);
   });
@@ -2351,19 +2372,40 @@ function bindClinicalDocumentationAutosave() {
 async function loadClinicalDocumentation() {
   if (!state.counselorToken || !state.clientId) return;
   bindClinicalDocumentationAutosave();
+  var requestClientId = String(state.clientId);
+  var requestToken = state.counselorToken;
+  var requestSequence = ++clinicalDocumentationLoadSequence;
+  var editSequenceAtLoad = clinicalDocumentationEditSequence;
+  function isCurrent() {
+    return requestSequence === clinicalDocumentationLoadSequence &&
+      String(state.clientId) === requestClientId &&
+      state.counselorToken === requestToken;
+  }
   refreshClinicalReportStatus();
-  setClinicalDocumentationStatus("Memuat dokumentasi untuk " + state.clientId + "...");
-  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) { var node = el(CLINICAL_FIELD_MAP[field]); if (node) { if (node.type === "checkbox") node.checked = false; else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent", "aiCloudflareConsent", "aiAnthropicConsent"].includes(field) ? "belum" : ""; } });
+  setClinicalDocumentationStatus("Memuat dokumentasi untuk " + requestClientId + "...");
+  Object.keys(CLINICAL_FIELD_MAP).forEach(function (field) {
+    var node = el(CLINICAL_FIELD_MAP[field]);
+    if (node) {
+      if (node.type === "checkbox") node.checked = false;
+      else node.value = ["riskStatus", "consentStatus", "guardianConsent", "childAssent", "aiProcessingConsent", "aiCloudflareConsent", "aiAnthropicConsent"].includes(field) ? "belum" : "";
+    }
+  });
   state.clinicalDocumentation = {};
   try {
-    var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(state.clientId), {
-      headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
+    var response = await fetch("/api/clinical-documentation?clientId=" + encodeURIComponent(requestClientId), {
+      headers: { Authorization: "Bearer " + requestToken, Accept: "application/json" }
     });
     var data = await response.json().catch(function () { return null; });
+    if (!isCurrent()) return;
     if (!response.ok || !data || !data.ok) throw new Error(data && data.message || "Dokumentasi gagal dimuat.");
+    loadClinicalAudit(requestClientId, requestToken);
+    if (clinicalDocumentationEditSequence !== editSequenceAtLoad) {
+      setClinicalDocumentationStatus("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan; simpan untuk menyinkronkannya.", true);
+      return;
+    }
     var doc = data.documentation || {};
     var localBackup = window.AssessmentDraftBackup
-      ? window.AssessmentDraftBackup.read(state.clientId, "documentation") : null;
+      ? window.AssessmentDraftBackup.read(requestClientId, "documentation") : null;
     var localIsNewer = Boolean(localBackup && localBackup.currentDraft &&
       Date.parse(localBackup.updatedAt || "") > Date.parse(doc.updatedAt || "1970-01-01T00:00:00.000Z"));
     if (localIsNewer) {
@@ -2376,11 +2418,15 @@ async function loadClinicalDocumentation() {
     }
     state.clinicalDocumentation = localIsNewer ? state.clinicalDocumentation : doc;
     if (!localIsNewer) setClinicalDocumentationStatus(doc.updatedAt
-      ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + state.clientId
-      : "Belum ada catatan tersimpan untuk " + state.clientId + ".");
-    loadClinicalAudit();
+      ? "Terakhir disimpan " + new Date(doc.updatedAt).toLocaleString("id-ID") + " • " + requestClientId
+      : "Belum ada catatan tersimpan untuk " + requestClientId + ".");
   } catch (error) {
-    if (restoreClinicalDocumentationSessionBackup()) {
+    if (!isCurrent()) return;
+    if (clinicalDocumentationEditSequence !== editSequenceAtLoad) {
+      setClinicalDocumentationStatus("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan; periksa koneksi lalu simpan.", true);
+      return;
+    }
+    if (restoreClinicalDocumentationSessionBackup(requestClientId)) {
       setClinicalDocumentationStatus("Server tidak dapat dihubungi. Draf dokumentasi dari sesi browser dipulihkan; simpan kembali saat koneksi tersedia.", true);
     } else {
       setClinicalDocumentationStatus(error.message || "Dokumentasi gagal dimuat.", true);
@@ -2388,19 +2434,30 @@ async function loadClinicalDocumentation() {
   }
 }
 
-
-async function loadClinicalAudit() {
+async function loadClinicalAudit(clientId, token) {
+  var requestClientId = String(clientId || state.clientId || "");
+  var requestToken = token || state.counselorToken;
+  var requestSequence = ++clinicalAuditLoadSequence;
   var node = el("clinical-audit-list");
-  if (!node || !state.counselorToken || !state.clientId) return;
+  if (!node || !requestToken || !requestClientId) return;
+  function isCurrent() {
+    return requestSequence === clinicalAuditLoadSequence &&
+      String(state.clientId) === requestClientId &&
+      state.counselorToken === requestToken;
+  }
   node.textContent = "Memuat riwayat aktivitas...";
   try {
-    var response = await fetch("/api/clinical-audit?clientId=" + encodeURIComponent(state.clientId), {
-      headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }
+    var response = await fetch("/api/clinical-audit?clientId=" + encodeURIComponent(requestClientId), {
+      headers: { Authorization: "Bearer " + requestToken, Accept: "application/json" }
     });
     var data = await response.json().catch(function () { return null; });
+    if (!isCurrent()) return;
     if (!response.ok || !data || !data.ok) throw new Error("Riwayat aktivitas tidak dapat dimuat.");
     node.replaceChildren();
-    if (!data.entries.length) { node.textContent = "Belum ada riwayat aktivitas."; return; }
+    if (!Array.isArray(data.entries) || !data.entries.length) {
+      node.textContent = "Belum ada riwayat aktivitas.";
+      return;
+    }
     data.entries.slice(0, 20).forEach(function (entry) {
       var item = document.createElement("li");
       item.textContent = new Date(entry.at).toLocaleString("id-ID") + " — " + entry.actor + " — " +
@@ -2408,33 +2465,58 @@ async function loadClinicalAudit() {
         (entry.fields && entry.fields.length ? " (" + entry.fields.join(", ") + ")" : "");
       node.appendChild(item);
     });
-  } catch (error) { node.textContent = error.message || "Gagal memuat audit."; }
+  } catch (error) {
+    if (isCurrent()) node.textContent = error.message || "Gagal memuat audit.";
+  }
 }
 async function saveClinicalDocumentation() {
-  if (!state.counselorToken) {
+  var requestClientId = String(state.clientId || "").trim();
+  var requestToken = state.counselorToken;
+  if (!requestToken) {
     setClinicalDocumentationStatus("Login konselor diperlukan untuk menyimpan catatan.", true);
     return;
   }
+  if (!requestClientId) {
+    setClinicalDocumentationStatus("Pilih klien terlebih dahulu sebelum menyimpan.", true);
+    return;
+  }
+  var requestSequence = ++clinicalDocumentationSaveSequence;
+  var editSequenceAtSave = clinicalDocumentationEditSequence;
   var button = el("btn-save-clinical-documentation");
   if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
   var documentation = collectClinicalDocumentationValues();
-  saveClinicalDocumentationSessionBackup(documentation);
+  var backupContent = JSON.stringify(documentation);
+  saveClinicalDocumentationSessionBackup(documentation, requestClientId);
   setClinicalDocumentationStatus("Menyimpan dokumentasi...");
   try {
     var response = await fetch("/api/clinical-documentation", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
-      body: JSON.stringify({ clientId: state.clientId, documentation: documentation })
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + requestToken },
+      body: JSON.stringify({ clientId: requestClientId, documentation: documentation })
     });
     var data = await response.json().catch(function () { return null; });
     if (!response.ok || !data || !data.ok) throw new Error(data && data.message || "Dokumentasi gagal disimpan.");
-    state.clinicalDocumentation = data.documentation;
-    if (window.AssessmentDraftBackup) window.AssessmentDraftBackup.clear(state.clientId, "documentation");
-    setClinicalDocumentationStatus("Tersimpan " + new Date(data.documentation.updatedAt).toLocaleString("id-ID") + " • " + state.clientId);
+    if (window.AssessmentDraftBackup && typeof window.AssessmentDraftBackup.clearIfMatches === "function") {
+      window.AssessmentDraftBackup.clearIfMatches(requestClientId, "documentation", backupContent);
+    }
+    var sameContext = String(state.clientId) === requestClientId && state.counselorToken === requestToken;
+    var hasNewerEdits = clinicalDocumentationEditSequence !== editSequenceAtSave;
+    if (sameContext && requestSequence === clinicalDocumentationSaveSequence) {
+      if (!hasNewerEdits) state.clinicalDocumentation = data.documentation;
+      setClinicalDocumentationStatus(hasNewerEdits
+        ? "Data yang dikirim tersimpan, tetapi ada perubahan baru yang belum tersinkron. Tekan Simpan Dokumentasi Klinis kembali."
+        : "Tersimpan " + new Date(data.documentation.updatedAt).toLocaleString("id-ID") + " • " + requestClientId, hasNewerEdits);
+    }
   } catch (error) {
-    setClinicalDocumentationStatus(error.message || "Dokumentasi gagal disimpan.", true);
+    if (String(state.clientId) === requestClientId && state.counselorToken === requestToken &&
+        requestSequence === clinicalDocumentationSaveSequence) {
+      setClinicalDocumentationStatus(error.message || "Dokumentasi gagal disimpan.", true);
+    }
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Simpan Dokumentasi Klinis"; }
+    if (requestSequence === clinicalDocumentationSaveSequence && button) {
+      button.disabled = false;
+      button.textContent = "Simpan Dokumentasi Klinis";
+    }
   }
 }
 

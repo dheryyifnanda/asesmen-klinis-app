@@ -62,6 +62,13 @@
     try { target.removeItem(key); return true; } catch (_) { return false; }
   }
 
+  function clearIfMatches(clientId, sessionKey, expectedContent, storage) {
+    if (typeof expectedContent !== "string") return false;
+    var payload = read(clientId, sessionKey, storage);
+    if (!payload || !payload.currentDraft || payload.currentDraft.content !== expectedContent) return false;
+    return clear(clientId, sessionKey, storage);
+  }
+
   function restorePrevious(clientId, sessionKey, storage) {
     var key = keyFor(clientId, sessionKey), target = storageFor(storage);
     var payload = read(clientId, sessionKey, target);
@@ -74,7 +81,7 @@
     catch (_) { return null; }
   }
 
-  var api = { read: read, save: save, clear: clear, restorePrevious: restorePrevious, keyFor: keyFor };
+  var api = { read: read, save: save, clear: clear, clearIfMatches: clearIfMatches, restorePrevious: restorePrevious, keyFor: keyFor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AssessmentDraftBackup = api;
 })(typeof window !== "undefined" ? window : globalThis);
