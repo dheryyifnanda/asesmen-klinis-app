@@ -441,7 +441,7 @@
           button.className="w-full rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
           const name=document.createElement("div");name.className="font-bold text-sm text-slate-900";name.textContent=client.clientName||"Klien";
           const meta=document.createElement("div");meta.className="mt-1 text-xs text-slate-600";
-          meta.textContent=(client.clientId||"")+" • "+(client.sessions||[]).map(x=>x.toUpperCase()).join(", ")+" • Terakhir: "+String(client.latestSession||"").toUpperCase();
+          meta.textContent=(client.clientId||"")+" • "+((client.sessions||[]).length?(client.sessions||[]).map(x=>x.toUpperCase()).join(", "):"Belum ada kuesioner")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(client.latestSession||"—").toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));host.appendChild(button);
         });
       } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";}
