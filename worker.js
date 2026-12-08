@@ -913,7 +913,7 @@ async function handleDeleteClient(request, url, env) {
 
   try { await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_delete" }); }
   catch (_) { return jsonResponse({ ok: false, message: "Lembar Ringkasan Klien belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
-  const fixedKeys = ["client-psychological-summary:" + clientId, "client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId];
+  const fixedKeys = ["client-psychological-summary:" + clientId, "client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId, "journal30:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
     await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
