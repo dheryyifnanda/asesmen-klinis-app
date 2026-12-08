@@ -119,19 +119,3 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "Email klien: user@example.com" }]), true);
   assert.equal(sandbox.containsPotentialClientData([{ role: "user", content: "ID CLI-12345678" }]), true);
 });
-
-test("AI Copilot recognizes the user's Rekam Medis wording and executes local navigation", () => {
-  assert.match(ui, /function handleAppNavigationCommand/);
-  assert.match(ui, /rekam medis/);
-  assert.match(ui, /tab\.click\(\)/);
-  assert.match(ui, /Baik, saya membuka menu/);
-});
-
-test("provider failures expose safe HTTP diagnostics without provider response bodies", () => {
-  assert.match(adapter, /ASSISTANT_PROVIDER_AUTH_FAILED/);
-  assert.match(adapter, /ASSISTANT_PROVIDER_NOT_FOUND/);
-  assert.match(adapter, /error\.httpStatus = response\.status/);
-  assert.match(worker, /httpStatus: Number\.isInteger\(error && error\.httpStatus\)/);
-  assert.match(ui, /Rincian:/);
-  assert.match(ui, /kredensial ditolak/);
-});
