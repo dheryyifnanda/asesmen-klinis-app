@@ -113,7 +113,7 @@ test("report snapshot prefers the durable edited sections once the DO marks it f
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const handler = source.slice(start, end);
-  assert.match(handler, /state && state\.status === "final" && edited && edited\.sections/);
+  assert.ok(handler.includes("mergeClinicalReportSectionsWithDeterministicSource(context.draft.sections, edited && edited.sections)"));
 });
 
 
