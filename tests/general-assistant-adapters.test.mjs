@@ -105,11 +105,11 @@ test("Gemini adapter maps assistant turns to model turns", async () => {
     const result = await callGeneralAssistantProvider("gemini", {
       AI_ASSISTANT_GEMINI_ENABLED: "true",
       GEMINI_API_KEY: "test-key"
-    }, [{ role: "assistant", content: "Sebelumnya" }, { role: "user", content: "Pertanyaan" }]);
+    }, [{ role: "user", content: "Pertanyaan awal" }, { role: "assistant", content: "Sebelumnya" }, { role: "user", content: "Pertanyaan" }]);
     assert.match(requestUrl, /generativelanguage\.googleapis\.com/);
     assert.equal(requestHeaders["x-goog-api-key"], "test-key");
     assert.equal(requestUrl.includes("test-key"), false);
-    assert.equal(requestBody.contents[0].role, "model");
+    assert.deepEqual(requestBody.contents.map(item => item.role), ["user", "model", "user"]);
     assert.equal(result.text, "Jawaban Gemini");
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -167,4 +167,27 @@ test("Cloudflare Workers AI timeout race releases the fallback path", async () =
     error => error.code === "ASSISTANT_PROVIDER_TIMEOUT"
   );
   assert.ok(Date.now() - started >= 4900);
+});
+
+
+test("Gemini adapter removes leading model turn from a truncated history", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return response({ candidates: [{ content: { parts: [{ text: "Jawaban" }] } }] });
+  };
+  try {
+    await callGeneralAssistantProvider("gemini", {
+      AI_ASSISTANT_GEMINI_ENABLED: "true",
+      GEMINI_API_KEY: "test-key"
+    }, [
+      { role: "assistant", content: "Jawaban sebelumnya" },
+      { role: "user", content: "Pertanyaan terbaru" },
+      { role: "user", content: "Klarifikasi" }
+    ]);
+    assert.deepEqual(requestBody.contents, [
+      { role: "user", parts: [{ text: "Pertanyaan terbaru\\nKlarifikasi" }] }
+    ]);
+  } finally { globalThis.fetch = originalFetch; }
 });
