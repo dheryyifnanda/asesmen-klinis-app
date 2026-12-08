@@ -133,7 +133,7 @@ async function notifyCounselorOfCompletion(env, details) {
   const notification = {
     id,
     title: "Kuesioner selesai diisi",
-    body: (details.clientName || "Klien") + " telah menyelesaikan String(details.sessionKey || "").toUpperCase() + ".",
+    body: (details.clientName || "Klien") + " telah menyelesaikan " + String(details.sessionKey || "").toUpperCase() + ".",
     clientId: details.clientId,
     clientName: details.clientName || "Klien",
     sessionKey: String(details.sessionKey || ""),
