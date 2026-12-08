@@ -49,3 +49,8 @@ test("journal-only clients appear in counselor registry and questionnaire names 
  assert.match(worker,/registerClientIdentity\(env, clientId, clientName, "questionnaire"\)/);
  assert.match(worker,/client-identity-name:/);
 });
+
+test("counselor client list labels journal-only clients and their progress",()=>{
+ assert.match(dashboard,/Belum ada kuesioner/);
+ assert.match(dashboard,/Jurnal \+client\.journalEntries\+"\/30/);
+});
