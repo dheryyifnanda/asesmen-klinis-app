@@ -2493,7 +2493,7 @@ async function handleGeneralAssistantChat(request, env) {
   if (mode === "compare") {
     const settled = await Promise.all(available.map(async provider => {
       try {
-        const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: 20000 });
+        const result = await callGeneralAssistantProvider(provider, env, messages, { systemInstruction, maxOutputTokens: 1200, timeoutMs: provider === "cloudflare" ? 28000 : 20000 });
         return { provider, ok: true, model: result.model, text: result.text };
       } catch (error) {
         return {
