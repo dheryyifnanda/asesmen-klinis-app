@@ -25,7 +25,7 @@ async function handleClientJournal30(request, url, env) {
     let clientName = ""; try { clientName = String((clientRecordRaw && JSON.parse(clientRecordRaw).clientName) || store.client_name || ""); } catch (_) {}
     const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,entries,overwhelm_signals:overwhelmSignals});
   }
-  if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+  if (request.method !== "POST" && !(request.method === "PUT" && url.pathname.endsWith("/signal"))) return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 65000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
