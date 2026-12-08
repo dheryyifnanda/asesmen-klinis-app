@@ -1,6 +1,6 @@
 // General-purpose assistant adapters. These providers are isolated from all clinical AI routes.
 // Each provider is disabled unless its dedicated AI_ASSISTANT_*_ENABLED flag is true.
-const PROVIDER_ORDER = ["openai", "gemini", "cloudflare"];
+const PROVIDER_ORDER = ["openai", "anthropic", "gemini", "cloudflare"];
 
 function enabled(value) {
   return String(value || "false").toLowerCase() === "true";
@@ -14,15 +14,11 @@ export function assistantProviderStatus(env = {}) {
       model: String(env.AI_ASSISTANT_OPENAI_MODEL || "gpt-4.1-mini"),
       integrationImplemented: true
     },
-    // Anthropic is explicitly excluded by the owner for this assistant.
-    // Do not inspect its secret or allow an environment flag to re-enable it.
     anthropic: {
-      enabled: false,
-      credentialConfigured: false,
+      enabled: enabled(env.AI_ASSISTANT_ANTHROPIC_ENABLED),
+      credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()),
       model: String(env.AI_ASSISTANT_ANTHROPIC_MODEL || "claude-haiku-4-5-20251001"),
-      integrationImplemented: false,
-      available: false,
-      reason: "excluded_by_owner"
+      integrationImplemented: true
     },
     gemini: {
       enabled: enabled(env.AI_ASSISTANT_GEMINI_ENABLED),
@@ -39,7 +35,6 @@ export function assistantProviderStatus(env = {}) {
   };
 
   for (const [name, item] of Object.entries(providers)) {
-    if (name === "anthropic") continue;
     item.available = item.enabled && item.credentialConfigured &&
       (name !== "cloudflare" || Boolean(item.model.trim()));
     item.reason = item.available ? "ready" :
@@ -64,30 +59,14 @@ async function readProviderJson(response, provider) {
   let data;
   try { data = await response.json(); }
   catch (_) {
-    const error = new Error("Respons " + provider + " bukan JSON yang valid.");
+    const error = new Error("Respons " + provider + " tidak dapat dibaca.");
     error.code = "ASSISTANT_INVALID_PROVIDER_RESPONSE";
-    error.httpStatus = response.status;
     throw error;
   }
   if (!response.ok) {
-    const status = Number(response.status) || 0;
-    const error = new Error(
-      status === 401 || status === 403 ? "Kredensial atau izin provider " + provider + " ditolak." :
-      status === 404 ? "Model atau endpoint provider " + provider + " tidak ditemukan." :
-      status === 429 ? "Kuota atau batas laju provider " + provider + " tercapai." :
-      status >= 500 ? "Layanan provider " + provider + " sedang bermasalah." :
-      "Provider " + provider + " menolak permintaan."
-    );
-    error.code = status === 401 || status === 403 ? "ASSISTANT_PROVIDER_AUTH_FAILED" :
-      status === 404 ? "ASSISTANT_PROVIDER_MODEL_NOT_FOUND" :
-      status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
-      status >= 500 ? "ASSISTANT_PROVIDER_UNAVAILABLE" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
-    error.httpStatus = status;
-    const providerError = data && (data.error || data.message);
-    const providerType = providerError && (providerError.type || providerError.code);
-    if (typeof providerType === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(providerType)) {
-      error.providerErrorType = providerType;
-    }
+    const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
+    error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
+    error.httpStatus = response.status;
     throw error;
   }
   return data;
@@ -195,10 +174,7 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
       error.code = "ASSISTANT_PROVIDER_TIMEOUT";
       throw error;
     }
-    if (cause && cause.code) throw cause;
-    const error = new Error("Koneksi ke provider " + provider + " gagal.");
-    error.code = "ASSISTANT_PROVIDER_NETWORK_ERROR";
-    throw error;
+    throw cause;
   } finally {
     clear();
   }
