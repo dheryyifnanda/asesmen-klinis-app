@@ -59,14 +59,30 @@ async function readProviderJson(response, provider) {
   let data;
   try { data = await response.json(); }
   catch (_) {
-    const error = new Error("Respons " + provider + " tidak dapat dibaca.");
+    const error = new Error("Respons " + provider + " bukan JSON yang valid.");
     error.code = "ASSISTANT_INVALID_PROVIDER_RESPONSE";
+    error.httpStatus = response.status;
     throw error;
   }
   if (!response.ok) {
-    const error = new Error("Provider " + provider + " menolak permintaan (HTTP " + response.status + ").");
-    error.code = response.status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
-    error.httpStatus = response.status;
+    const status = Number(response.status) || 0;
+    const error = new Error(
+      status === 401 || status === 403 ? "Kredensial atau izin provider " + provider + " ditolak." :
+      status === 404 ? "Model atau endpoint provider " + provider + " tidak ditemukan." :
+      status === 429 ? "Kuota atau batas laju provider " + provider + " tercapai." :
+      status >= 500 ? "Layanan provider " + provider + " sedang bermasalah." :
+      "Provider " + provider + " menolak permintaan."
+    );
+    error.code = status === 401 || status === 403 ? "ASSISTANT_PROVIDER_AUTH_FAILED" :
+      status === 404 ? "ASSISTANT_PROVIDER_MODEL_NOT_FOUND" :
+      status === 429 ? "ASSISTANT_PROVIDER_RATE_LIMITED" :
+      status >= 500 ? "ASSISTANT_PROVIDER_UNAVAILABLE" : "ASSISTANT_PROVIDER_REQUEST_FAILED";
+    error.httpStatus = status;
+    const providerError = data && (data.error || data.message);
+    const providerType = providerError && (providerError.type || providerError.code);
+    if (typeof providerType === "string" && /^[a-zA-Z0-9_.-]{1,80}$/.test(providerType)) {
+      error.providerErrorType = providerType;
+    }
     throw error;
   }
   return data;
@@ -174,7 +190,10 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
       error.code = "ASSISTANT_PROVIDER_TIMEOUT";
       throw error;
     }
-    throw cause;
+    if (cause && cause.code) throw cause;
+    const error = new Error("Koneksi ke provider " + provider + " gagal.");
+    error.code = "ASSISTANT_PROVIDER_NETWORK_ERROR";
+    throw error;
   } finally {
     clear();
   }
