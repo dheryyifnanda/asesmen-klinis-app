@@ -125,6 +125,8 @@ const initialClientId = getInitialClientId();
 const state = {
   affirmativeClientFlow: false,
   researchClientFlow: false,
+  questionnaireCode: "",
+  questionnaireLink: null,
   clientId: initialClientId,
   clientShareToken: getInitialClientShareToken(initialClientId),
   clientDeviceId: getClientDeviceId(initialClientId),
