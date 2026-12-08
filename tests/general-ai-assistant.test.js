@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const worker = fs.readFileSync("worker.js", "utf8");
 const ui = fs.readFileSync("assistant-floating.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
 const adapter = fs.readFileSync("assistant-provider-adapters.js", "utf8");
 const wrangler = fs.readFileSync("wrangler.toml", "utf8");
 
@@ -84,11 +85,13 @@ test("floating assistant is only visible inside an authenticated counselor dashb
 test("floating assistant tracks the rendered counselor navigation position", () => {
   const css = fs.readFileSync("assistant-floating.css", "utf8");
   assert.match(css, /z-index:2147483000!important/);
+  assert.match(dashboardUi, /#counselor-bottom-nav[\\s\\S]*z-index:9999 !important/);
   assert.match(ui, /getBoundingClientRect\(\)/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
   assert.match(ui, /setProperty\("bottom", bottom \+ "px", "important"\)/);
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
+  assert.match(ui, /childList: true, subtree: true/);
   assert.match(html, /assistant-floating\.css\?v=2/);
   assert.match(html, /assistant-floating\.js\?v=2/);
 });
