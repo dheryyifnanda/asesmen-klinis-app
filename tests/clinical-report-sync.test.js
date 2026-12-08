@@ -37,23 +37,36 @@ test("report context rebuilds scores from the latest completed server submission
   assert.equal(context.draft.sourceSubmissionUpdatedAt, "2026-12-09T10:00:00.000Z");
 });
 
-test("final report context preserves its approved snapshot instead of silently rebuilding it", async () => {
+test("legacy final report gains only the missing recommendation section without changing approved content", async () => {
   const contextFunction = extractFunction("readServerClinicalReportContext");
+  const merge = extractFunction("mergeClinicalReportSectionsWithDeterministicSource");
+  const format = extractFunction("formatClinicalReportSections");
   const stubs = [
-    'function buildDeterministicClinicalDraftFromStoredRecord() { throw new Error("final snapshot must remain immutable"); }',
-    'function mergeDeterministicClinicalDraftWithCounselorEdits() { throw new Error("final snapshot must remain immutable"); }'
+    'function buildDeterministicClinicalDraftFromStoredRecord() { return { ok: true, draft: { sections: { recommendationDirection: "Arah intervensi perlu ditinjau konselor." } } }; }'
   ].join("\n");
   const runtime = {};
-  vm.runInNewContext(stubs + "\n" + contextFunction, runtime);
+  vm.runInNewContext(stubs + "\n" + extractFunction("normalizeClinicalReportSectionText") + "\n" + merge + "\n" + format + "\n" + contextFunction, runtime);
+  const approved = {
+    scoringResult: "Skor final disahkan",
+    normAndCutoffInterpretation: "Interpretasi final",
+    protocolValidityEvaluation: "Validitas final",
+    crossValidationTriangulation: "Triangulasi final",
+    caseConceptualization: "Formulasi final",
+    clinicalIssuesAndFollowUp: "Tindak lanjut final"
+  };
   const values = new Map([
     ["client:CLI-001", JSON.stringify({ completedSessions: ["sesi3"], submissions: { sesi3: { answers: {} } } })],
     ["clinical-packet:CLI-001", "{}"],
-    ["ai-clinical-draft:CLI-001:sesi3", JSON.stringify({ sections: { scoringResult: "Skor final disahkan" } })],
+    ["ai-clinical-draft:CLI-001:sesi3", JSON.stringify({ sections: approved })],
     ["clinical-report-status:CLI-001:sesi3", JSON.stringify({ status: "final" })]
   ]);
   const env = { ASESMEN_KV: { get: async key => values.get(key) || null } };
   const context = await runtime.readServerClinicalReportContext(env, "CLI-001", "sesi3");
-  assert.equal(context.draft.sections.scoringResult, "Skor final disahkan");
+  assert.equal(context.draft.sections.scoringResult, approved.scoringResult);
+  assert.equal(context.draft.sections.normAndCutoffInterpretation, approved.normAndCutoffInterpretation);
+  assert.equal(context.draft.sections.caseConceptualization, approved.caseConceptualization);
+  assert.equal(context.draft.sections.recommendationDirection, "Arah intervensi perlu ditinjau konselor.");
+  assert.match(context.draft.content, /2\\. REKOMENDASI ARAH INTERVENSI KLINIS/);
 });
 
 test("completed assessment updates schedule deterministic regeneration beyond first completion", () => {
@@ -136,4 +149,21 @@ test("report editor displays seven sections in requested order and maps legacy s
     previous = index;
   }
   assert.match(ui, /aliases\.findIndex/);
+});
+
+
+test("report edit storage accepts exactly seven named sections", () => {
+  assert.match(source, /body\.allowedKeys\.length !== 7/);
+  assert.match(source, /"scoringResult", "recommendationDirection", "normAndCutoffInterpretation"/);
+});
+
+test("assessment action bar exposes one bulk save, continue record, and delete client actions", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /id="btn-report-save-content"[^>]*>Simpan<\/button>/);
+  assert.match(html, /id="btn-assessment-continue-record"[^>]*>Lanjut Rekam Klinis<\/button>/);
+  assert.match(html, /id="btn-assessment-delete-client"[^>]*>Hapus Klien<\/button>/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(app, /"recommendationDirection","normAndCutoffInterpretation"/);
+  assert.match(app, /btn-assessment-continue-record/);
+  assert.match(app, /btn-assessment-delete-client/);
 });
