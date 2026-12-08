@@ -82,10 +82,33 @@
     ).join("\n");
   }
 
+  // Normalize AI and web-search output so raw LaTeX never reaches the chat UI.
+  function normalizeAssistantDisplayText(value) {
+    let text = String(value == null ? "" : value);
+    const symbols = { rightarrow:"→", to:"→", longrightarrow:"⟶", Rightarrow:"⇒", implies:"⇒", leftarrow:"←", Leftarrow:"⇐", leftrightarrow:"↔", times:"×", cdot:"·", div:"÷", pm:"±", le:"≤", leq:"≤", ge:"≥", geq:"≥", neq:"≠", ne:"≠", approx:"≈", infty:"∞", degree:"°", alpha:"α", beta:"β", gamma:"γ", delta:"δ", theta:"θ", lambda:"λ", mu:"μ", pi:"π", sigma:"σ", omega:"ω", Delta:"Δ", Sigma:"Σ", Omega:"Ω", sum:"∑", prod:"∏", int:"∫", partial:"∂", nabla:"∇", sqrt:"√", forall:"∀", exists:"∃", in:"∈", notin:"∉", subset:"⊂", cup:"∪", cap:"∩" };
+    text = text.replace(/\\(?:begin|end)\s*\{[^{}]*\}/g, " ")
+      .replace(/\\(?:text|textrm|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g, "$1")
+      .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "$1/$2")
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)")
+      .replace(/\\(?:left|right)\b/g, "")
+      .replace(/\\(?:quad|qquad|enspace|displaystyle)/g, " ")
+      .replace(/\\(?:,|;|:|!)/g, " ")
+      .replace(/\\(?:\[|\]|\(|\))/g, " ")
+      .replace(/\\([A-Za-z]+)\*?/g, (whole, command) => Object.prototype.hasOwnProperty.call(symbols, command) ? symbols[command] : "")
+      .replace(/\\([{}$%&#_])/g, "$1")
+      .replace(/\${1,2}/g, "")
+      .replace(/[{}]/g, "")
+      .replace(/^\s*[*#`]{1,6}\s*/gm, "")
+      .replace(/`{1,3}/g, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/[ \t]+([,.;:!?])/g, "$1")
+      .replace(/\n{3,}/g, "\n\n").trim();
+    return text;
+  }
   function appendTextMessage(role, content) {
     const bubble = document.createElement("div");
     bubble.className = "gaa-message " + role;
-    bubble.textContent = content;
+    bubble.textContent = normalizeAssistantDisplayText(content);
     messagesNode.appendChild(bubble);
   }
 
@@ -115,7 +138,7 @@
           const heading = document.createElement("strong");
           heading.textContent = labels[result.provider] || result.provider;
           const body = document.createElement("span");
-          body.textContent = result.ok ? result.text : "Tidak berhasil: " + (result.message || result.code || "Provider gagal.");
+          body.textContent = result.ok ? normalizeAssistantDisplayText(result.text) : normalizeAssistantDisplayText("Tidak berhasil: " + (result.message || result.code || "Provider gagal."));
           card.append(heading, body);
           wrapper.appendChild(card);
         });
@@ -136,7 +159,7 @@
               link.href = url.href;
               link.target = "_blank";
               link.rel = "noopener noreferrer";
-              link.textContent = source.title || url.hostname;
+              link.textContent = normalizeAssistantDisplayText(source.title || url.hostname);
               sourceBox.appendChild(link);
             } catch (_) {}
           });
