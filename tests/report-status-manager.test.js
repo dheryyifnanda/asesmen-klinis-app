@@ -64,12 +64,14 @@ test("saves edited report sections with optimistic revision", async () => {
   };
   try {
     const sections = {
-      scoringResult: "A", normAndCutoffInterpretation: "B",
+      scoringResult: "A", recommendationDirection: "A2", normAndCutoffInterpretation: "B",
       protocolValidityEvaluation: "C", crossValidationTriangulation: "D",
       caseConceptualization: "E", clinicalIssuesAndFollowUp: "F"
     };
     const result = await global.ClinicalReportStatusManager.saveSections("CLI-004", "sesi2", "token-test", sections, 3);
     assert.equal(body.action, "save_sections");
+    assert.equal(Object.keys(body.sections).length, 7);
+    assert.equal(body.sections.recommendationDirection, "A2");
     assert.equal(body.expectedRevision, 3);
     assert.equal(result.editRevision, 4);
   } finally { global.fetch = originalFetch; }
