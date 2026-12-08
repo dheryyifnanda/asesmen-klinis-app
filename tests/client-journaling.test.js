@@ -24,7 +24,8 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.match(html,/client-journaling\.js\?v=3/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
- assert.match(worker,/mainEventOrTrigger\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
- assert.match(worker,/reflectionText\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
- assert.match(worker,/helpfulStrategyOrExercise\|\|"\)\.trim\(\)\.slice\(0,20000\)/);
+ assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
+ assert.ok(worker.includes('String(ref.reflectionText||"").trim().slice(0,20000)'));
+ assert.ok(worker.includes('String(ref.helpfulStrategyOrExercise||"").trim().slice(0,20000)'));
+ assert.match(worker,/readJson\(request, 65000\)/);
 });
