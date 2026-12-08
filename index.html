@@ -716,6 +716,18 @@
       </div>
     </section>
 
+    <section id="view-questionnaire-menu" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-5 sm:p-7 space-y-4">
+        <div class="border-b border-slate-200 pb-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-cornflower-deep">Daftar Kuesioner</span>
+          <h2 class="mt-1 text-xl font-bold text-slate-900">Pilih Kuesioner</h2>
+          <p class="mt-1 text-sm text-slate-600">Pilih salah satu kuesioner yang telah diizinkan konselor. Setiap kuesioner memiliki persetujuan tersendiri.</p>
+        </div>
+        <div id="client-questionnaire-menu-options" class="space-y-3"></div>
+        <p class="text-xs text-slate-500">Jika kuesioner yang dibutuhkan belum tersedia, hubungi konselor Anda.</p>
+      </div>
+    </section>
+
     <!-- VIEW 2: INFORMED CONSENT KLIEN -->
     <section id="view-consent" class="hidden space-y-6">
       <div class="glass-panel rounded-2xl p-6 sm:p-8">
@@ -980,6 +992,7 @@
                 class="glass-input sm:col-span-2 px-3 py-2 rounded-lg focus:outline-none text-xs text-slate-700"
               />
             </div>
+            <div id="client-research-qr" class="hidden flex justify-center p-3" aria-label="Barcode Penelitian HIV, IMS, dan Sikap Sosial"></div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -998,6 +1011,16 @@
             <button id="btn-allow-sesi4" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
               <div class="text-xs font-bold text-cornflower-deep">Izinkan Sesi 4 — Check-in Kondisi Psikologis Terkini (Eksploratif)</div>
               <div class="mt-1 text-[11px] text-slate-500">Dibuka setelah Sesi 3 selesai</div>
+            </button>
+            <button id="btn-allow-q-lgbtq" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
+              <div class="text-xs font-bold text-cornflower-deep">LGBTQ+ DAN HIV AWARENESS</div>
+              <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
+              <div class="mt-1 text-[11px] text-slate-500">Izin mandiri • dapat diaktifkan kapan saja</div>
+            </button>
+            <button id="btn-allow-q-research" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
+              <div class="text-xs font-bold text-cornflower-deep">Penelitian HIV, IMS, dan Sikap Sosial</div>
+              <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
+              <div class="mt-1 text-[11px] text-slate-500">Izin mandiri • dapat diaktifkan kapan saja</div>
             </button>
           </div>
         </div>
