@@ -2656,11 +2656,36 @@ async function handleGetClinicalAudit(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const cursorRaw = url.searchParams.get("beforeSequence");
+  let beforeSequence = null;
+  if (cursorRaw !== null) {
+    if (!/^\d+$/.test(cursorRaw) || !Number.isSafeInteger(Number(cursorRaw)) || Number(cursorRaw) < 1) {
+      return jsonResponse({ ok: false, message: "Kursor riwayat audit tidak valid." }, 400);
+    }
+    beforeSequence = Number(cursorRaw);
+  }
+  const limitRaw = url.searchParams.get("limit");
+  const requestedLimit = limitRaw === null ? 100 : Number(limitRaw);
+  if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 100) {
+    return jsonResponse({ ok: false, message: "Batas halaman audit harus 1 sampai 100." }, 400);
+  }
   try {
     const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
-    const result = await callClinicalAuditLock(clientId, env, { type: "audit_list", seedEntries, limit: 100 });
+    const result = await callClinicalAuditLock(clientId, env, {
+      type: "audit_list", seedEntries, limit: requestedLimit, beforeSequence
+    });
     if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
-    return jsonResponse({ ok: true, entries: Array.isArray(result.entries) ? result.entries : [] });
+    return jsonResponse({
+      ok: true,
+      entries: Array.isArray(result.entries) ? result.entries : [],
+      pagination: {
+        firstSequence: result.firstSequence || null,
+        lastSequence: result.lastSequence || null,
+        nextCursor: result.nextCursor || null,
+        hasMore: result.hasMore === true,
+        totalEntries: result.totalEntries
+      }
+    });
   } catch (_) {
     return jsonResponse({ ok: false, code: "CLINICAL_AUDIT_STORE_UNAVAILABLE", message: "Riwayat audit tidak dapat diverifikasi. Data audit tidak ditampilkan sebagai riwayat kosong." }, 503);
   }
@@ -4500,8 +4525,27 @@ export class ClientAccessLock {
           return { ok: true, sequence };
         }
         const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 100;
-        const stored = await txn.list({ prefix: "audit-event:", reverse: true, limit });
-        return { ok: true, entries: Array.from(stored.values()) };
+        const totalEntries = meta.nextSequence - 1;
+        const beforeSequence = body.beforeSequence == null ? totalEntries + 1 : body.beforeSequence;
+        if (!Number.isSafeInteger(beforeSequence) || beforeSequence < 1) return { ok: false, reason: "invalid_cursor" };
+        let sequence = Math.min(totalEntries, beforeSequence - 1);
+        const entries = [];
+        while (sequence >= 1 && entries.length < limit) {
+          const key = "audit-event:" + String(sequence).padStart(16, "0");
+          const event = await txn.get(key);
+          if (!event || typeof event !== "object" || Array.isArray(event)) {
+            return { ok: false, reason: "missing_event", sequence };
+          }
+          entries.push(Object.assign({}, event, { sequence }));
+          sequence -= 1;
+        }
+        const firstSequence = entries.length ? entries[entries.length - 1].sequence : null;
+        const lastSequence = entries.length ? entries[0].sequence : null;
+        const hasMore = sequence >= 1;
+        return {
+          ok: true, entries, firstSequence, lastSequence, totalEntries,
+          hasMore, nextCursor: hasMore ? firstSequence : null
+        };
       }
       if (body.type === "client_summary_load") {
         const entry = await txn.get("client-summary");
