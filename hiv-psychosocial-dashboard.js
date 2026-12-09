@@ -293,7 +293,7 @@
       report+"<footer>Dokumen ini merupakan ringkasan hasil kuesioner. Bukan diagnosis otomatis dan tidak menggantikan wawancara, observasi langsung, pemeriksaan medis, atau penilaian profesional. Kategori skor merupakan batas operasional instrumen, bukan norma populasi.</footer></body></html>";
     win.document.open();win.document.write(html);win.document.close();
     win.focus();
-    win.addEventListener("load",()=>win.print(),{once:true});
+    window.setTimeout(()=>{if(!win.closed)win.print();},300);
     return true;
   }
 
@@ -301,7 +301,9 @@
     const wrapper=el("section","rounded-xl border border-indigo-100 bg-white p-3 sm:p-4 space-y-3");
     const reportFinal=record.reportStatus==="final",review=record.review||{},core=CORE();
     const generated=core.buildSections(record.instrument,record.answers||{},clientId,record.scoringResult||undefined);
-    const sectionValues=Object.assign({},generated,record.sections||{});
+    const savedSections=record.sections||{};
+    const hasExaminerEdits=Boolean(review.updatedAt)||reportFinal;
+    const sectionValues=Object.assign({},generated,hasExaminerEdits?savedSections:{});
     const title=el("div","flex flex-wrap justify-between items-center gap-2");
     const titleText=el("div");
     titleText.append(el("h4","text-sm font-extrabold text-slate-900","Laporan Asesmen • Tinjauan Pemeriksa"));
