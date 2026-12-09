@@ -68,5 +68,5 @@ test("recovered result details show no-data and multi-provider safety states ins
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(recovery, /Belum ada hasil Alat Test Psikologi/);
   assert.match(recovery, /Analisis AI multi-provider belum diaktifkan untuk data klinis/);
-  assert.match(recovery, /Persetujuan klien dan verifikasi keamanan/);
+  assert.match(recovery, /persetujuan klien dan verifikasi keamanan/);
 });
