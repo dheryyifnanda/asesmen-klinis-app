@@ -201,6 +201,9 @@ function appVersionInfo(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"].includes(url.pathname)) {
+      return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
+    }
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
@@ -1351,6 +1354,7 @@ async function handleGetClientSession(request, url, env) {
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "clientId tidak valid." }, 400);
   const accessRole = await authorizeClientRequest(request, clientId, env);
   if (!accessRole) return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
+  if (accessRole !== "counselor") return jsonResponse({ ok:false, disabled:true, message:"Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian. Jurnaling Klien tetap tersedia." }, 410);
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
@@ -1676,6 +1680,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (!accessRole) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
+  if (accessRole !== "counselor") return jsonResponse({ ok:false, disabled:true, message:"Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian. Jurnaling Klien tetap tersedia." }, 410);
 
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
