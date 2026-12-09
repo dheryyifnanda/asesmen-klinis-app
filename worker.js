@@ -2616,33 +2616,54 @@ const CLINICAL_DOCUMENTATION_FIELDS = {
 };
 
 
+async function callClinicalAuditLock(clientId, env, operation) {
+  if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLINICAL_AUDIT_STORE_UNAVAILABLE");
+  const id = env.CLIENT_ACCESS_LOCKS.idFromName("clinical-audit:" + clientId);
+  const stub = env.CLIENT_ACCESS_LOCKS.get(id);
+  const response = await stub.fetch("https://clinical-audit/" + operation.type, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(operation)
+  });
+  if (!response || !response.ok) throw new Error("CLINICAL_AUDIT_STORE_UNAVAILABLE");
+  const result = await response.json().catch(() => null);
+  if (!result || result.ok !== true) throw new Error("CLINICAL_AUDIT_STORE_UNAVAILABLE");
+  return result;
+}
+async function readLegacyClinicalAuditSeed(env, clientId) {
+  const raw = await env.ASESMEN_KV.get("clinical-audit:" + clientId);
+  if (raw === null || raw === undefined) return [];
+  const entries = JSON.parse(raw);
+  if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
+  return entries.slice(0, 100);
+}
 async function appendClinicalAudit(env, clientId, actor, action, fields) {
-  const key = "clinical-audit:" + clientId;
-  const raw = await env.ASESMEN_KV.get(key);
-  let entries = [];
-  if (raw !== null && raw !== undefined) {
-    // Never replace an unreadable audit trail with a fresh array: that would
-    // silently erase the evidence needed to investigate prior clinical actions.
-    entries = JSON.parse(raw);
-    if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
-  }
-  entries.unshift({ at: new Date().toISOString(), actor: String(actor && actor.user || "konselor").slice(0, 120), action, fields: Array.isArray(fields) ? fields.slice(0, 30) : [] });
-  await env.ASESMEN_KV.put(key, JSON.stringify(entries.slice(0, 100)));
+  // KV is only a one-time migration source. Durable Object transactions serialize
+  // concurrent appends and preserve every event beyond the former 100-entry cap.
+  const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
+  const event = {
+    at: new Date().toISOString(),
+    actor: String(actor && actor.user || "konselor").slice(0, 120),
+    action: String(action || "").slice(0, 160),
+    fields: Array.isArray(fields) ? fields.slice(0, 30).map((value) => String(value).slice(0, 500)) : []
+  };
+  const result = await callClinicalAuditLock(clientId, env, { type: "audit_append", seedEntries, event });
+  // The Durable Object has committed the migration and new event; stale KV copy
+  // is no longer authoritative and can be removed without affecting the audit log.
+  if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
+  return result;
 }
 async function handleGetClinicalAudit(request, url, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
-  let entries = [];
   try {
-    const raw = await env.ASESMEN_KV.get("clinical-audit:" + clientId);
-    entries = raw === null || raw === undefined ? [] : JSON.parse(raw);
-    if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
+    const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
+    const result = await callClinicalAuditLock(clientId, env, { type: "audit_list", seedEntries, limit: 100 });
+    if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
+    return jsonResponse({ ok: true, entries: Array.isArray(result.entries) ? result.entries : [] });
   } catch (_) {
     return jsonResponse({ ok: false, code: "CLINICAL_AUDIT_STORE_UNAVAILABLE", message: "Riwayat audit tidak dapat diverifikasi. Data audit tidak ditampilkan sebagai riwayat kosong." }, 503);
   }
-  return jsonResponse({ ok: true, entries: entries.slice(0, 100) });
 }
 
 
@@ -4445,6 +4466,36 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "audit_append" || body.type === "audit_list") {
+        if (!Array.isArray(body.seedEntries) || body.seedEntries.length > 100) return { ok: false, reason: "invalid_seed" };
+        let meta = await txn.get("audit-meta");
+        if (!meta) {
+          let sequence = 0;
+          // Legacy KV stores newest-first. Seed oldest-first so sequence order is stable.
+          for (const entry of body.seedEntries.slice().reverse()) {
+            if (!entry || typeof entry !== "object" || typeof entry.action !== "string") return { ok: false, reason: "invalid_seed" };
+            sequence += 1;
+            await txn.put("audit-event:" + String(sequence).padStart(16, "0"), entry);
+          }
+          meta = { nextSequence: sequence + 1, initializedAt: new Date().toISOString() };
+          await txn.put("audit-meta", meta);
+        }
+        if (body.type === "audit_append") {
+          const event = body.event;
+          if (!event || typeof event !== "object" || typeof event.at !== "string" ||
+              typeof event.actor !== "string" || typeof event.action !== "string" || !Array.isArray(event.fields) ||
+              event.fields.length > 30) return { ok: false, reason: "invalid_event" };
+          const sequence = Number(meta.nextSequence);
+          if (!Number.isSafeInteger(sequence) || sequence < 1) return { ok: false, reason: "invalid_sequence" };
+          await txn.put("audit-event:" + String(sequence).padStart(16, "0"), event);
+          meta.nextSequence = sequence + 1;
+          await txn.put("audit-meta", meta);
+          return { ok: true, sequence };
+        }
+        const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 100;
+        const stored = await txn.list({ prefix: "audit-event:", reverse: true, limit });
+        return { ok: true, entries: Array.from(stored.values()) };
+      }
       if (body.type === "client_summary_load") {
         const entry = await txn.get("client-summary");
         return { ok: true, entry: entry || null, revision: entry && Number.isInteger(entry.revision) ? entry.revision : 0 };
