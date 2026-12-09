@@ -57,10 +57,17 @@
     const nav = byId("counselor-bottom-nav");
     const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
+    const isDesktop = viewportWidth >= 900;
+    const isLandscapeWorkspace = viewportWidth >= 520 &&
+      Boolean(window.matchMedia && window.matchMedia("(orientation: landscape)").matches);
+    // On desktop and landscape, dock AI in the lower-right corner beside the
+    // navigation. On portrait phones, keep it above the bottom navigation.
     let bottom = 18;
-    if (navRect && navRect.height > 0 && navRect.top < viewportHeight) {
+    if (!isDesktop && !isLandscapeWorkspace && navRect && navRect.height > 0 && navRect.top < viewportHeight) {
       bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
     }
+    root.style.setProperty("right", "18px", "important");
     root.style.setProperty("bottom", bottom + "px", "important");
     root.style.setProperty("z-index", "2147483000", "important");
   }
