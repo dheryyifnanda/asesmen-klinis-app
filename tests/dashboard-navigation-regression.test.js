@@ -37,8 +37,8 @@ test("counselor dashboard retains all four primary workspaces", () => {
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
   assert.match(html, /dashboard-recovery\.js\?v=20261209-questionnaires-retired1/);
-  assert.match(html, /assistant-floating\.js\?v=9/);
-  assert.match(html, /assistant-floating\.css\?v=6/);
+  assert.match(html, /assistant-floating\.js\?v=10/);
+  assert.match(html, /assistant-floating\.css\?v=7/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
 });
 
