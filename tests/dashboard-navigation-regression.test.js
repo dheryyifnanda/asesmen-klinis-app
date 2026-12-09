@@ -38,7 +38,7 @@ test("dashboard and floating AI Copilot scripts remain loaded by the main app", 
   assert.match(html, /dashboard-ui\.js\?v=20/);
   assert.match(html, /dashboard-recovery\.js\?v=20261209-questionnaires-retired1/);
   assert.match(html, /assistant-floating\.js\?v=10/);
-  assert.match(html, /assistant-floating\.css\?v=7/);
+  assert.match(html, /assistant-floating\.css\?v=8/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
 });
 
