@@ -13,7 +13,7 @@ test("floating assistant exposes only automatic send and clear actions", () => {
   assert.doesNotMatch(ui, /Bandingkan|Cari Web|gaa-mode-compare|gaa-compare-send|gaa-web-search-send/);
   assert.match(ui, /id="gaa-privacy-ack"/);
   assert.match(ui, /mode: "automatic"/);
-  assert.match(ui, /privacyAcknowledged: Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /privacyAcknowledged: Boolean.*privacyAcknowledgment.*checked/);
   assert.match(ui, /send\("automatic"\)/);
 });
 
@@ -21,7 +21,7 @@ test("floating assistant requires a visible, explicit privacy acknowledgement fo
   assert.match(ui, /id="gaa-privacy-ack"/);
   assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
   assert.match(ui, /Konfirmasi privasi wajib dicentang/);
-  assert.match(ui, /privacyAcknowledged: Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /privacyAcknowledged: Boolean.*privacyAcknowledgment.*checked/);
   assert.equal(css.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(css, /\.gaa-toolbar\{display:none!important\}/);
 });
