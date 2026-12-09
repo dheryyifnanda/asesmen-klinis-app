@@ -194,7 +194,7 @@
       scoringTitle.textContent = "2. Hasil Skoring & Hasil Instrumen";
       scoring.appendChild(scoringTitle);
       const ids = typeof SESSION_CONFIG !== "undefined" && SESSION_CONFIG[sessionKey] ? SESSION_CONFIG[sessionKey].instruments : [];
-      let scored = 0;
+      const scores = {};
       ids.forEach(id => {
         const inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
         const values = submission.answers[id];
@@ -204,30 +204,29 @@
           : values.length === inst.items.length && values.every(v => typeof v === "number" && Number.isFinite(v));
         if (!complete) return;
         try {
-          const score = inst.type === "bullying"
+          scores[id] = inst.type === "bullying"
             ? inst.score(values, submission.bullyingContextAnswers || [])
             : inst.score(values);
           const line = document.createElement("p");
           line.className = "text-xs text-slate-700";
-          line.textContent = (inst.title || id) + ": " + (score.display || "Skor tersedia") + " — " + (score.level || "Deskriptif");
+          line.textContent = (inst.title || id) + ": " + (scores[id].display || "Skor tersedia") + " — " + (scores[id].level || "Deskriptif");
           scoring.appendChild(line);
-          scored++;
-          if (typeof generateInterventions === "function" && scored === 1) {
-            const generated = generateInterventions({ [id]: score });
-            (generated.recs || []).forEach(rec => {
-              const recommendation = document.createElement("p");
-              recommendation.className = "mt-1 text-xs text-slate-700";
-              recommendation.textContent = (rec.phase || "Arah tindak lanjut") + ": " + (rec.focus || "");
-              scoring.appendChild(recommendation);
-            });
-          }
         } catch (error) { console.warn("Skoring sesi " + sessionKey + " gagal:", error); }
       });
-      if (!scored) {
+      if (!Object.keys(scores).length) {
         const empty = document.createElement("p");
         empty.className = "text-xs text-amber-800";
         empty.textContent = "Belum ada instrumen lengkap yang dapat diskor pada sesi ini.";
         scoring.appendChild(empty);
+      }
+      if (Object.keys(scores).length && typeof generateInterventions === "function") {
+        const generated = generateInterventions(scores);
+        (generated.recs || []).forEach(rec => {
+          const recommendation = document.createElement("p");
+          recommendation.className = "mt-1 text-xs text-slate-700";
+          recommendation.textContent = (rec.phase || "Arah tindak lanjut") + ": " + (rec.focus || "");
+          scoring.appendChild(recommendation);
+        });
       }
       section.appendChild(scoring);
       const recommendation = document.createElement("div");
