@@ -1113,6 +1113,55 @@ function showQuestionnairesDisabled() {
   showView("portal");
 }
 
+var asesmenAppBackNavigationInstalled = false;
+function installAsesmenAppBackNavigation() {
+  if(asesmenAppBackNavigationInstalled)return;
+  asesmenAppBackNavigationInstalled=true;
+  try {
+    history.replaceState(Object.assign({},history.state||{},{
+      asesmenAppShell:true,asesmenAppBase:true,dashboardSection:"overview"
+    }),"",window.location.href);
+    history.pushState({
+      asesmenAppShell:true,backGuard:true,dashboardSection:"overview"
+    },"",window.location.href);
+  } catch (_) {}
+  window.addEventListener("popstate",function(event){
+    if(event.state&&event.state.asesmenAppShell){
+      if(event.state.asesmenAppBase){
+        try {
+          history.pushState({
+            asesmenAppShell:true,backGuard:true,
+            dashboardSection:event.state.dashboardSection||"overview"
+          },"",window.location.href);
+        } catch (_) {}
+      }
+      return;
+    }
+    // Keep the installed app on its own shell instead of leaving the app
+    // when Android/browser back gestures reach the first in-app history entry.
+    try { history.pushState({asesmenAppShell:true,backGuard:true,dashboardSection:"overview"},"",window.location.href); } catch (_) {}
+  });
+
+  var touchStartPoint=null;
+  document.addEventListener("touchstart",function(event){
+    if(!event.touches||event.touches.length!==1){touchStartPoint=null;return;}
+    var target=event.target;
+    if(target&&target.closest&&target.closest("input,textarea,select,button,a,canvas,[data-swipe-ignore],.overflow-x-auto,[role=slider]")){
+      touchStartPoint=null;return;
+    }
+    touchStartPoint={x:event.touches[0].clientX,y:event.touches[0].clientY,at:Date.now()};
+  },{passive:true});
+  document.addEventListener("touchend",function(event){
+    if(!touchStartPoint||!event.changedTouches||!event.changedTouches.length)return;
+    var start=touchStartPoint;touchStartPoint=null;
+    var end=event.changedTouches[0],dx=end.clientX-start.x,dy=end.clientY-start.y;
+    if(Math.abs(dx)<76||Math.abs(dy)>58||Date.now()-start.at>900)return;
+    // Both horizontal directions represent Back inside the app.
+    history.back();
+  },{passive:true});
+  document.addEventListener("touchcancel",function(){touchStartPoint=null;},{passive:true});
+}
+
 function showView(viewName) {
   var isClientQuestionnaireView = ["portal", "consent", "lgbtq", "quiz", "done"].indexOf(viewName) !== -1;
   document.body.classList.toggle("client-questionnaire-protected", isClientQuestionnaireView);
@@ -3322,6 +3371,7 @@ function bindClientSummaryActions() {
 }
 
 async function initApp() {
+  installAsesmenAppBackNavigation();
   mountAsesmenPwaControls();
   window.addEventListener("clinical:client-deleted", function(event) {
     const deletedId = event && event.detail && event.detail.clientId;
