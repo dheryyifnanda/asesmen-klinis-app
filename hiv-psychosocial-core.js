@@ -32,11 +32,13 @@
     {id:"q16",type:"likert",section:"Stigma Diri (Internalized Stigma)",text:"Saya menarik diri dari lingkungan sosial karena takut ditolak setelah status HIV saya diketahui.",options:SCALE4},
     {id:"q17",type:"likert",section:"Stigma Diri (Internalized Stigma)",text:"Meskipun hidup dengan HIV, saya tetap memandang diri saya berharga dan berhak menjalani kehidupan yang bermakna.",options:SCALE4,reverse:true},
     {id:"q18",type:"multi",section:"Respons Psikologis",text:"Apa reaksi emosional utama Anda pada 1–3 bulan pertama setelah mengetahui status HIV? (Dapat memilih lebih dari satu.)",options:[["syok","Syok / penyangkalan"],["sedih","Kesedihan mendalam"],["takut","Ketakutan berlebihan / kecemasan tentang kematian"],["marah","Marah"],["mati_rasa","Mati rasa secara emosional"],["menerima","Tenang / mulai menerima secara bertahap"]]},
-    {id:"q19a",type:"frequency",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering Anda merasa sedih, putus asa, atau kehilangan minat pada hal-hal yang biasanya disukai?",options:FREQ},
-    {id:"q19b",type:"frequency",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering Anda merasa cemas, gelisah, atau khawatir berlebihan?",options:FREQ},
-    {id:"q19c",type:"frequency",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering Anda mengalami gangguan tidur (sulit tidur, terbangun, atau mimpi buruk)?",options:FREQ},
-    {id:"q19d",type:"frequency",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering Anda merasa lelah secara mental, sulit berkonsentrasi, atau mudah tersinggung?",options:FREQ},
-    {id:"q19e",type:"frequency",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering muncul pikiran bahwa lebih baik mengakhiri hidup atau menyakiti diri sendiri?",options:FREQ,safety:true},
+    {id:"q19",type:"frequency-grid",section:"Distres Psikologis (2 Minggu Terakhir)",text:"Dalam 2 minggu terakhir, seberapa sering Anda mengalami hal-hal berikut?",rows:[
+      ["q19a","Merasa sedih, putus asa, atau kehilangan minat pada hal-hal yang biasanya disukai."],
+      ["q19b","Merasa cemas, gelisah, atau khawatir berlebihan."],
+      ["q19c","Mengalami gangguan tidur (sulit tidur, terbangun, atau mimpi buruk)."],
+      ["q19d","Merasa lelah secara mental, sulit berkonsentrasi, atau mudah tersinggung."],
+      ["q19e","Muncul pikiran bahwa lebih baik mengakhiri hidup atau menyakiti diri sendiri."]
+    ],options:FREQ},
     {id:"q20",type:"single",section:"Penerimaan Diri",text:"Bagaimana penerimaan diri Anda saat ini terhadap diagnosis HIV?",options:[["menerima","Sudah menerima sepenuhnya sebagai kondisi kronis yang dapat dikelola"],["mulai_menerima","Mulai menerima, tetapi terkadang masih merasa tertekan"],["sulit_menerima","Sulit menerima / masih merasa terbebani"],["menghindar","Cenderung menghindari atau tidak ingin memikirkan diagnosis"]]},
     {id:"q21",type:"multi",section:"Dukungan Psikososial",text:"Dukungan psikososial apa yang saat ini tersedia bagi Anda? (Dapat memilih lebih dari satu.)",options:[["pasangan","Pasangan"],["keluarga","Keluarga inti"],["teman","Teman dekat"],["kds","Kelompok dukungan sebaya (KDS) / komunitas ODHIV"],["profesional","Tenaga kesehatan / konselor / psikolog"],["tidak_ada","Belum ada dukungan yang dirasakan"]]}
   ];
@@ -109,17 +111,19 @@
     const stigmaReady=stigmaValues.every(v=>Number.isInteger(v)&&v>=1&&v<=4);
     const stigmaScore=stigmaReady?stigmaValues.slice(0,5).reduce((s,v)=>s+v,0)+(5-stigmaValues[5]):null;
     dimensions.push({id:"stigma",label:"Stigma Diri (Internalized)",score:stigmaScore,max:24,display:stigmaScore===null?"Belum lengkap":stigmaScore+" / 24",category:stigmaScore===null?"Belum lengkap":category(stigmaScore,[{min:18,label:"Stigma diri tinggi/serius"},{min:15,label:"Stigma diri cukup tinggi"},{min:10,label:"Stigma diri sedang"},{min:0,label:"Stigma diri rendah / penerimaan relatif baik"}])});
-    const distressValues=["q19a","q19b","q19c","q19d","q19e"].map(id=>a[id]);
+    const q19=a.q19&&typeof a.q19==="object"?a.q19:{};
+    const distressValues=["q19a","q19b","q19c","q19d","q19e"].map(id=>q19[id]);
     const distressReady=distressValues.every(v=>Number.isInteger(v)&&v>=0&&v<=3);
     const distressScore=distressReady?distressValues.reduce((s,v)=>s+v,0):null;
     dimensions.push({id:"distress",label:"Distres Psikologis (2 Minggu)",score:distressScore,max:15,display:distressScore===null?"Belum lengkap":distressScore+" / 15",category:distressScore===null?"Belum lengkap":category(distressScore,[{min:11,label:"Distres berat"},{min:7,label:"Distres sedang"},{min:4,label:"Distres ringan"},{min:0,label:"Distres minimal/stabil"}])});
     const flags=[];
-    if(Number.isInteger(a.q19e)&&a.q19e>=1) flags.push({id:"suicide_risk_protocol",severity:a.q19e>=2?"CRITICAL":"HIGH",title:"Respons terkait pikiran mengakhiri hidup / menyakiti diri",message:"Respons q19e positif. Lakukan asesmen keselamatan langsung, klarifikasi kondisi saat ini, dan susun tindak lanjut sesuai protokol."});
+    const q19e=q19.q19e;
+    if(Number.isInteger(q19e)&&q19e>=1) flags.push({id:"suicide_risk_protocol",severity:q19e>=2?"CRITICAL":"HIGH",title:"Respons terkait pikiran mengakhiri hidup / menyakiti diri",message:"Respons q19e positif. Lakukan asesmen keselamatan langsung, klarifikasi kondisi saat ini, dan susun tindak lanjut sesuai protokol."});
     if(a.q04==="putus_obat"||a.q04==="belum_mulai") flags.push({id:"arv_pdp_referral",severity:"HIGH",title:"Tindak lanjut terapi ARV",message:"Status putus obat atau belum memulai ARV perlu diklarifikasi dan dikoordinasikan dengan layanan PDP sesuai kebutuhan klien."});
     if(a.q11==="belum_diperiksa") flags.push({id:"sti_medical_consult",severity:"MODERATE",title:"Pemeriksaan gejala IMS",message:"Klien melaporkan gejala IMS yang belum diperiksa; anjurkan konsultasi medis."});
     const totalReady=stigmaScore!==null&&distressScore!==null;
     const totalScore=totalReady?Math.max(0,stigmaScore-6)+distressScore:null;
-    return {instrument:"K1",title:DEFINITIONS.K1.title,answeredCount:answered,totalItems:21,complete:answered===21,dimensions,total:{score:totalScore,max:33,display:totalScore===null?"Belum lengkap":totalScore+" / 33",category:totalScore===null?"Belum lengkap":totalScore>=22?"Kerentanan tinggi":totalScore>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(a.q19e)?"belum_dijawab":a.q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
+    return {instrument:"K1",title:DEFINITIONS.K1.title,answeredCount:answered,totalItems:21,complete:answered===21,dimensions,total:{score:totalScore,max:33,display:totalScore===null?"Belum lengkap":totalScore+" / 33",category:totalScore===null?"Belum lengkap":totalScore>=22?"Kerentanan tinggi":totalScore>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
   }
   function scoreK2(a) {
     const answered=answeredCount("K2",a);
@@ -164,7 +168,7 @@
     if(instrument==="K1"){
       const follow=[];
       if(s.flags.some(f=>f.id==="suicide_risk_protocol"))follow.push("PRIORITAS KESELAMATAN: terdapat respons positif q19e. Lakukan asesmen langsung mengenai kondisi saat ini, ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Checklist keselamatan harus diisi berdasarkan tindakan yang benar-benar dilakukan.");
-      else if(!Number.isInteger(a.q19e))follow.push("q19e belum dijawab. Status risiko belum dapat ditentukan dari item ini; jangan menganggapnya negatif. Klarifikasi secara langsung sesuai konteks.");
+      else if(!Number.isInteger(a.q19&&a.q19.q19e))follow.push("q19e belum dijawab. Status risiko belum dapat ditentukan dari item ini; jangan menganggapnya negatif. Klarifikasi secara langsung sesuai konteks.");
       if(s.flags.some(f=>f.id==="arv_pdp_referral"))follow.push("Koordinasikan tindak lanjut terapi ARV dengan layanan PDP dan dukungan sebaya (KDS) sesuai pilihan serta kebutuhan klien.");
       if(s.flags.some(f=>f.id==="sti_medical_consult"))follow.push("Sarankan pemeriksaan medis untuk gejala IMS yang belum diperiksa.");
       if(!s.flags.length)follow.push("Pertahankan dukungan yang tersedia, bahas strategi regulasi emosi dan penerimaan diri, serta lakukan pemantauan berkala bersama klien.");
