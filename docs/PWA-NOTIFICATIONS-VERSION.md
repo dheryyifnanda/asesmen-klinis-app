@@ -1,0 +1,25 @@
+# PWA, notifikasi, dan versi aplikasi
+
+## Aplikasi konselor
+
+Aplikasi utama dipublikasikan sebagai PWA melalui `/manifest.webmanifest` dengan mode `standalone`. Buka aplikasi melalui HTTPS. Pada Android, gunakan tombol **Install** di bagian atas dashboard atau menu browser **Install app**. Pada iPhone/iPad, buka tautan melalui Safari, pilih **Bagikan**, lalu **Tambahkan ke Layar Utama**.
+
+Setelah konselor masuk, aktifkan **Notifikasi Konselor** dan izinkan notifikasi pada browser/perangkat. Worker mengirim Web Push untuk penyelesaian Sesi 1–4, LGBTQ+ dan HIV Awareness, Penelitian HIV/IMS/Sikap Sosial, entri jurnal harian, dan sinyal urgensi jurnal. Dashboard juga memeriksa aktivitas baru setiap 12 detik saat tab terlihat. Notifikasi foreground dapat menampilkan toast, bunyi singkat dan getar; PWA dapat menampilkan badge jika platform mendukungnya.
+
+## PWA Jurnaling Klien
+
+Jurnaling menggunakan manifest tersendiri di `/journal.webmanifest`, dengan halaman mulai `/jurnal.html`. Konselor tetap membuat link untuk ID Klien tertentu. Link yang dibuka pertama kali menyimpan ID Klien dan access token di penyimpanan lokal perangkat tersebut agar ikon Jurnaling dapat dibuka kembali tanpa mencari link di chat.
+
+**Catatan privasi:** simpan PWA Jurnaling pada perangkat pribadi klien, bukan perangkat bersama. Token adalah kredensial akses. Bila klien berganti perangkat atau menghapus data browser, konselor perlu menerbitkan link baru.
+
+## Suara, getar, lock screen, dan iOS
+
+Web Push menggunakan pesan lock-screen yang generik agar nama klien dan jenis asesmen yang sensitif tidak muncul pada layar terkunci. Android/Chrome mendukung getar melalui opsi notifikasi pada perangkat yang kompatibel. Bunyi, getar, banner melayang, dan badge tetap bergantung pada izin browser, pengaturan notifikasi OS, mode senyap/Do Not Disturb, serta kemampuan perangkat. iOS/iPadOS mendukung Web Push untuk web app yang ditambahkan ke Home Screen pada versi yang mendukung; sistem operasi tetap mengendalikan bunyi dan getar.
+
+## Versi otomatis
+
+Cloudflare Worker mengaktifkan `CF_VERSION_METADATA` melalui `[version_metadata]`. Endpoint `/api/version` menampilkan waktu deployment Asia/Jakarta dan potongan ID build, misalnya `vYYYY.MM.DD.HHmmss-buildid`. Label ini berubah otomatis setiap Worker deployment; tidak perlu menaikkan nomor versi secara manual. CI harus lulus sebelum job deployment dijalankan.
+
+## Batas mode offline
+
+Service worker menyimpan shell PWA dan aset statis yang pernah dimuat. Data asesmen, sinkronisasi jurnal, autentikasi, serta notifikasi server tetap memerlukan koneksi internet. Mode offline bukan pengganti mekanisme penyimpanan server.
