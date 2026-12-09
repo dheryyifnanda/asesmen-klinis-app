@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.20"' worker.js
-          grep -q 'AsesmenKlinisApp v.1.20' index.html
-          grep -q 'AsesmenKlinisApp v.1.20' app.js
-          grep -q "versionName '1.20'" android/app/build.gradle
+          grep -q 'version:"1.21"' worker.js
+          grep -q 'AsesmenKlinisApp v.1.21' index.html
+          grep -q 'AsesmenKlinisApp v.1.21' app.js
+          grep -q "versionName '1.21'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -658,11 +658,11 @@ jobs:
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           # Verify the same-origin API that the app and service worker rely on.
           api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/api/version?_deploy=${GITHUB_SHA}")"
-          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.20", d' "$api_version"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.21", d' "$api_version"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
           www_api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/api/version?_deploy=${GITHUB_SHA}")"
-          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.20", d' "$www_api_version"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.21", d' "$www_api_version"
           grep -Fq 'qrcodejs.js?v=20261209-local-k2-qr-v1' <<< "$html"
           qr_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/qrcodejs.js?v=20261209-local-k2-qr-v1")"
           grep -Fq 'QRCode = function' <<< "$qr_js"
@@ -726,5 +726,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.20, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.21, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
