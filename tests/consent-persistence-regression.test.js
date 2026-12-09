@@ -69,7 +69,7 @@ test("journal Worker validates and persists explicit privacy consent before acce
 });
 
 test("all active consent scripts use refreshed cache keys", () => {
-  assert.match(index, /app\.js\?v=20261209-consent-persistence-repair1/);
+  assert.match(index, /app\.js\?v=20261209-questionnaires-retired1/);
   assert.match(index, /client-journaling\.js\?v=20261209-consent-persistence-repair1/);
   assert.match(journalHtml, /client-journaling\.js\?v=20261209-consent-persistence-repair1/);
 });
