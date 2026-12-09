@@ -486,6 +486,17 @@ jobs:
           if (!firstReportSave.ok || firstReportSave.entry.revision !== 1 || staleReportSave.reason !== "conflict") {
             throw new Error("Report edits must use an atomic revision check and reject stale concurrent writes.");
           }
+          const reportQueued = await reportLockCall({
+            type: "report_edit_transition", action: "queue_review", expectedStatus: "submitted",
+            nextStatus: "pending_review", transitionedAt: new Date().toISOString(), updatedBy: "synthetic"
+          });
+          const reportStarted = await reportLockCall({
+            type: "report_edit_transition", action: "start_review", expectedStatus: "pending_review",
+            nextStatus: "in_review", transitionedAt: new Date().toISOString(), updatedBy: "synthetic"
+          });
+          if (!reportQueued.ok || !reportStarted.ok) {
+            throw new Error("Report finalization simulation must enter the explicit examiner-review lifecycle first.");
+          }
           const reportFinalized = await reportLockCall({ type: "report_edit_finalize", expectedRevision: 1 });
           const blockedFinalEdit = await reportLockCall({
             type: "report_edit_save", expectedRevision: 1, sections: reportSections,

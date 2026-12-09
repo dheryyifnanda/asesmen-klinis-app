@@ -222,7 +222,8 @@ test("new API routes are independent from retired questionnaire APIs and retain 
   assert.match(moduleSource, /accessTokenHash/);
   assert.match(moduleSource, /hiv-psychosocial-link:/);
   assert.match(moduleSource, /function recordKey\(inv\)/);
-  assert.match(moduleSource, /record\.reportStatus==="final"/);
+  assert.match(moduleSource, /rawStatus==="final"/);
+  assert.match(moduleSource, /currentStatus=record\.finalizedAt&&String\(record\.review\?\.examinerName\|\|""\)\.trim\(\)\?"approved":"legacy_unverified"/);
   assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(dashboard, /renderReportEditor/);
   assert.match(dashboard, /checkedSafetyIds/);
