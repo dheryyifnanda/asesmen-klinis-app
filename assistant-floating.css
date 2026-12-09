@@ -1,6 +1,6 @@
 #general-ai-assistant-root{position:fixed;right:18px;bottom:calc(1.5rem + env(safe-area-inset-bottom));z-index:2147483000!important;font-family:inherit}
 #general-ai-assistant-toggle{width:58px;height:58px;border:0;border-radius:999px;background:linear-gradient(145deg,#3158c9,#7046bd);color:#fff;box-shadow:0 12px 32px rgba(39,55,120,.3);display:flex;align-items:center;justify-content:center;cursor:pointer}
-#general-ai-assistant-toggle:focus-visible,#general-ai-assistant-panel button:focus-visible,#general-ai-assistant-panel textarea:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+#general-ai-assistant-toggle:focus-visible,#general-ai-assistant-panel button:focus-visible,#general-ai-assistant-panel textarea:focus-visible,#general-ai-assistant-panel .gaa-privacy input:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 #general-ai-assistant-panel{position:absolute;right:0;bottom:72px;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100dvh - 120px));min-height:360px;background:#fff;border:1px solid #dbe3f1;border-radius:20px;box-shadow:0 24px 70px rgba(15,23,42,.24);display:none;flex-direction:column;overflow:hidden;color:#172033}
 #general-ai-assistant-panel.is-open{display:flex}
 .gaa-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(120deg,#edf3ff,#f6f0ff);border-bottom:1px solid #e2e8f0}
@@ -30,7 +30,7 @@
 
 /* Auto-only compact composer: provider routing and privacy acknowledgement stay automatic. */
 .gaa-toolbar{display:none!important}
-.gaa-privacy{display:none!important}
+
 .gaa-actions .gaa-clear{order:0}
 .gaa-actions .gaa-send{order:1}
 
