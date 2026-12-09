@@ -212,3 +212,18 @@ test("counselor journal feedback normalizes legacy entry maps and repairs a miss
  assert.match(js,/Server belum mengonfirmasi penyimpanan balasan/);
  assert.match(js,/finally\s*\{\s*button\.disabled=false;\s*button\.textContent="Simpan Balasan & Observasi"/);
 });
+
+
+test("overwhelm signal review resets stale selection across clients and selects only a signal belonging to the current client",()=>{
+ assert.match(js,/selectedClientId=el\("j30-client-select"\)\.value;selectedSignalId=""/);
+ assert.match(js,/currentSignals\.some\(signal=>signal\.signalId===selectedSignalId\)/);
+ assert.match(js,/currentSignals\.length\?currentSignals\[0\]\.signalId:""/);
+ assert.match(js,/Belum ada sinyal kewalahan untuk klien ini/);
+});
+
+test("overwhelm signal review requires server confirmation and does not misreport a saved review when refresh fails",()=>{
+ assert.match(js,/result\.signal\.signalId!==signalId/);
+ assert.match(js,/result\.signal\.examinerReview\.reviewStatus!=="reviewed"/);
+ assert.match(js,/Tinjauan berhasil disimpan dan dikonfirmasi server/);
+ assert.match(js,/Tinjauan sudah tersimpan di server, tetapi daftar terbaru gagal dimuat/);
+});
