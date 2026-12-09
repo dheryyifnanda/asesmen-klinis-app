@@ -77,6 +77,8 @@ test("multi-page newest-first API history verifies only when every page and boun
     ok: true,
     entries: items.map(item => ({ ...item })),
     pagination: {
+      firstSequence: items[items.length - 1].sequence,
+      lastSequence: items[0].sequence,
       totalEntries: 205,
       hasMore,
       nextCursor: hasMore ? items[items.length - 1].sequence : null
@@ -107,7 +109,11 @@ test("paged history rejects duplicated, missing, reordered, or inconsistent API 
   const second = await createClinicalAuditEnvelope({ clientId, sequence: 2, keyId: "test-key-v1", previousMac: first.mac, event, key: keyV1 }, webcrypto);
   const page = (entries, hasMore, nextCursor) => ({
     ok: true, entries,
-    pagination: { totalEntries: 2, hasMore, nextCursor }
+    pagination: {
+      firstSequence: entries[entries.length - 1]?.sequence ?? null,
+      lastSequence: entries[0]?.sequence ?? null,
+      totalEntries: 2, hasMore, nextCursor
+    }
   });
   const valid = [page([{ ...second }, { ...first }], false, null)];
   assert.equal((await verifyClinicalAuditHistoryPages({
@@ -119,7 +125,9 @@ test("paged history rejects duplicated, missing, reordered, or inconsistent API 
     [page([{ ...second }, { ...first }, { ...first }], false, null)],
     [page([{ ...first }, { ...second }], false, null)],
     [page([{ ...second }, { ...first }], false, 1)],
-    [page([{ ...second }], false, null)]
+    [page([{ ...second }], false, null)],
+    [ { ...page([{ ...second }, { ...first }], false, null), pagination: { ...page([{ ...second }, { ...first }], false, null).pagination, firstSequence: 2 } },
+    [ { ...page([{ ...second }, { ...first }], false, null), pagination: { ...page([{ ...second }, { ...first }], false, null).pagination, lastSequence: 1 } } ]
   ];
   for (const pages of broken) {
     const result = await verifyClinicalAuditHistoryPages({
