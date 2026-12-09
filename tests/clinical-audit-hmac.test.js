@@ -30,10 +30,77 @@ test("HMAC key material must contain at least 256 bits", async () => {
   );
 });
 
+test("imported CryptoKeys must be non-extractable HMAC-SHA-256 keys with both usages", async () => {
+  const raw = new Uint8Array(32).fill(4);
+  const shortKey = await webcrypto.subtle.importKey(
+    "raw", new Uint8Array(16).fill(4), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]
+  );
+  const wrongHash = await webcrypto.subtle.importKey(
+    "raw", raw, { name: "HMAC", hash: "SHA-1" }, false, ["sign", "verify"]
+  );
+  const signOnly = await webcrypto.subtle.importKey(
+    "raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const extractable = await webcrypto.subtle.importKey(
+    "raw", raw, { name: "HMAC", hash: "SHA-256" }, true, ["sign", "verify"]
+  );
+  for (const invalidKey of [shortKey, wrongHash, signOnly, extractable]) {
+    await assert.rejects(
+      createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "invalid-key", event, key: invalidKey }, webcrypto),
+      { name: "TypeError", message: "AUDIT_HMAC_KEY_INVALID" }
+    );
+  }
+});
+
 test("HMAC envelope verifies and identifies its key version", async () => {
   const envelope = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope, keys }, webcrypto)).status, "verified");
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope, keys: {} }, webcrypto)).status, "unverifiable_key");
+  const prototypeKeyEnvelope = await createClinicalAuditEnvelope({
+    clientId, sequence: 2, keyId: "__proto__", event, key: keyV1
+  }, webcrypto);
+  assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope: prototypeKeyEnvelope, keys: {} }, webcrypto)).status, "unverifiable_key");
+});
+
+test("signed events reject missing, coerced, oversized, and unbound metadata", async () => {
+  const malformedEvents = [
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: null },
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: [{}] },
+    { at: event.at, actor: 7, action: "synthetic-save", fields: [] },
+    { at: event.at, actor: "synthetic-reviewer", action: "", fields: [] },
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: [], metadata: { revision: 1 } },
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: Array(31).fill("field") }
+  ];
+  for (const malformed of malformedEvents) {
+    await assert.rejects(
+      createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event: malformed, key: keyV1 }, webcrypto),
+      { name: "TypeError", message: "AUDIT_EVENT_INVALID" }
+    );
+  }
+  const envelope = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: { ...envelope, event: { ...envelope.event, metadata: { revision: 1 } } }, keys
+  }, webcrypto)).status, "tampered");
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: { ...envelope, unboundMetadata: "not authenticated" }, keys
+  }, webcrypto)).status, "tampered");
+});
+
+test("base64url MAC decoding rejects non-canonical encodings", async () => {
+  const envelope = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const lastIndex = alphabet.indexOf(envelope.mac.at(-1));
+  const nonCanonicalLast = alphabet[(lastIndex & 48) | ((lastIndex & 15) ^ 1)];
+  const nonCanonicalMac = envelope.mac.slice(0, -1) + nonCanonicalLast;
+  assert.notEqual(nonCanonicalMac, envelope.mac);
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: { ...envelope, mac: nonCanonicalMac }, keys
+  }, webcrypto)).status, "tampered");
+  for (const invalidMac of [envelope.mac + "=", envelope.mac.slice(0, -1), "abc"]) {
+    assert.equal((await verifyClinicalAuditEnvelope({
+      clientId, envelope: { ...envelope, mac: invalidMac }, keys
+    }, webcrypto)).status, "tampered");
+  }
 });
 
 test("event, sequence, client partition, predecessor, and MAC tampering are rejected", async () => {
@@ -62,13 +129,19 @@ test("complete signed chain verifies across key rotation", async () => {
 });
 
 test("checkpointed page requires trusted predecessor and explicit complete range", async () => {
-  const first = await createClinicalAuditEnvelope({ clientId, sequence: 10, keyId: "test-key-v1", previousMac: "trusted-checkpoint-mac", event, key: keyV1 }, webcrypto);
+  const predecessor = await createClinicalAuditEnvelope({
+    clientId, sequence: 9, keyId: "test-key-v1", event, key: keyV1
+  }, webcrypto);
+  const first = await createClinicalAuditEnvelope({
+    clientId, sequence: 10, keyId: "test-key-v1", previousMac: predecessor.mac, event, key: keyV1
+  }, webcrypto);
   const result = await verifyClinicalAuditChain({
     clientId, envelopes: [first], keys, expectedFirstSequence: 10,
-    expectedPreviousMac: "trusted-checkpoint-mac", expectedLastSequence: 10
+    expectedPreviousMac: predecessor.mac, expectedLastSequence: 10
   }, webcrypto);
   assert.equal(result.status, "verified");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 10, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 10 }, webcrypto)).status, "tampered");
+  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 10, expectedPreviousMac: "not-a-mac", expectedLastSequence: 10 }, webcrypto)).status, "verification_unavailable");
 });
 
 
@@ -156,7 +229,7 @@ test("gaps, truncated/empty pages, unknown keys, and legacy records never pass a
   const boundary = { expectedFirstSequence: 1, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 3 };
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first, gap], keys, ...boundary }, webcrypto)).status, "tampered");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [], keys, ...boundary }, webcrypto)).status, "verification_unavailable");
-  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, ...boundary }, webcrypto)).status, "tampered");
+  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, ...boundary }, webcrypto)).status, "verification_unavailable");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys: {}, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "unverifiable_key");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [{ at: event.at }], keys, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "legacy_unverified");
 });
