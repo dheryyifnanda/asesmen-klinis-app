@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { webcrypto } = require("node:crypto");
 const {
   canonicalAuditPayload, createClinicalAuditEnvelope, verifyClinicalAuditEnvelope,
-  verifyClinicalAuditChain, GENESIS_MAC
+  verifyClinicalAuditChain, verifyClinicalAuditHistoryPages, GENESIS_MAC
 } = require("../clinical-audit-hmac.js");
 
 const keyV1 = new Uint8Array(32).fill(7);
@@ -58,6 +58,76 @@ test("checkpointed page requires trusted predecessor and explicit complete range
   }, webcrypto);
   assert.equal(result.status, "verified");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 10, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 10 }, webcrypto)).status, "tampered");
+});
+
+
+test("multi-page newest-first API history verifies only when every page and boundary is present", async () => {
+  const envelopes = [];
+  let previousMac = GENESIS_MAC;
+  for (let sequence = 1; sequence <= 205; sequence += 1) {
+    const envelope = await createClinicalAuditEnvelope({
+      clientId, sequence, keyId: sequence < 150 ? "test-key-v1" : "test-key-v2",
+      previousMac, event: { ...event, action: "synthetic-" + sequence },
+      key: sequence < 150 ? keyV1 : keyV2
+    }, webcrypto);
+    envelopes.push(envelope);
+    previousMac = envelope.mac;
+  }
+  const toPage = (items, hasMore) => ({
+    ok: true,
+    entries: items.map(item => ({ ...item })),
+    pagination: {
+      totalEntries: 205,
+      hasMore,
+      nextCursor: hasMore ? items[items.length - 1].sequence : null
+    }
+  });
+  const pages = [
+    toPage(envelopes.slice(125, 205).reverse(), true),
+    toPage(envelopes.slice(45, 125).reverse(), true),
+    toPage(envelopes.slice(0, 45).reverse(), false)
+  ];
+  const result = await verifyClinicalAuditHistoryPages({
+    clientId, pages, keys, expectedFirstSequence: 1,
+    expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 205
+  }, webcrypto);
+  assert.deepEqual(result, {
+    status: "verified", checked: 205, complete: true,
+    firstSequence: 1, lastSequence: 205
+  });
+  assert.equal((await verifyClinicalAuditHistoryPages({
+    clientId, pages: pages.slice(0, 2), keys,
+    expectedFirstSequence: 1, expectedPreviousMac: GENESIS_MAC,
+    expectedLastSequence: 205
+  }, webcrypto)).status, "verification_unavailable");
+});
+
+test("paged history rejects duplicated, missing, reordered, or inconsistent API pages", async () => {
+  const first = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
+  const second = await createClinicalAuditEnvelope({ clientId, sequence: 2, keyId: "test-key-v1", previousMac: first.mac, event, key: keyV1 }, webcrypto);
+  const page = (entries, hasMore, nextCursor) => ({
+    ok: true, entries,
+    pagination: { totalEntries: 2, hasMore, nextCursor }
+  });
+  const valid = [page([{ ...second }, { ...first }], false, null)];
+  assert.equal((await verifyClinicalAuditHistoryPages({
+    clientId, pages: valid, keys, expectedFirstSequence: 1,
+    expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2
+  }, webcrypto)).status, "verified");
+  const broken = [
+    [page([{ ...second }, { ...first }], true, 1)],
+    [page([{ ...second }, { ...first }, { ...first }], false, null)],
+    [page([{ ...first }, { ...second }], false, null)],
+    [page([{ ...second }, { ...first }], false, 1)],
+    [page([{ ...second }], false, null)]
+  ];
+  for (const pages of broken) {
+    const result = await verifyClinicalAuditHistoryPages({
+      clientId, pages, keys, expectedFirstSequence: 1,
+      expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2
+    }, webcrypto);
+    assert.notEqual(result.status, "verified");
+  }
 });
 
 test("gaps, truncated/empty pages, unknown keys, and legacy records never pass as verified", async () => {
