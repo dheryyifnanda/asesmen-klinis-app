@@ -223,7 +223,7 @@
       button.setAttribute("aria-controls","dashboard-section-"+section.id);
       button.setAttribute("aria-selected",index===0?"true":"false");
       button.setAttribute("aria-label",section.label); button.title=section.label;
-      button.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true">'+section.icon+'</span>';
+      button.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true">'+section.icon+'</span><span class="dashboard-nav-label">'+section.label+'</span>';
       nav.appendChild(button);
 
       const page=document.createElement("section");
