@@ -873,7 +873,7 @@ async function enableCounselorPushNotifications() {
       return;
     }
     setNotificationStatus("Menyiapkan notifikasi pada perangkat...");
-    var registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    var registration = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
     await navigator.serviceWorker.ready;
     var subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
