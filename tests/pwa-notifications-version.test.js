@@ -19,8 +19,8 @@ test("PWA service worker caches the app shell and displays urgent web push",()=>
  assert.match(sw,/addEventListener\("install"/);
  assert.match(sw,/SHELL_URLS/);
  assert.match(sw,/event\.data\.json/);
- assert.match(sw,/requireInteraction: urgent/);
- assert.match(sw,/vibrate: urgent/);
+ assert.match(sw,/requireInteraction:\\s*urgent/);
+ assert.match(sw,/vibrate:\\s*urgent/);
 });
 test("questionnaire links keep client identity and generate independent opaque access codes",()=>{
  assert.match(app,/body:JSON\.stringify\(\{clientId:state\.clientId,type:type\}\)/);
