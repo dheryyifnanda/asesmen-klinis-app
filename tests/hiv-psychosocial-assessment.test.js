@@ -44,9 +44,9 @@ test("K1 contains 21 questionnaire pages and treats q19a-e as one grouped item",
 
 test("K2 contains 24 statements divided into four six-item dimensions", () => {
   assert.equal(core.QUESTIONS.K2.length, 24);
-  assert.deepEqual(
-    core.QUESTIONS.K2.filter(item => item.reverse).map(item => item.no),
-    [2,4,6,8,10,12,14,16,18,20,22,24]
+  assert.equal(
+    core.QUESTIONS.K2.filter(item => item.reverse).map(item => item.no).join(","),
+    "2,4,6,8,10,12,14,16,18,20,22,24"
   );
   assert.deepEqual(
     core.QUESTIONS.K2.filter(item => item.section === "Pengetahuan HIV").length,
@@ -97,9 +97,9 @@ test("K1 raises ARV and untreated STI flags from their respective responses", ()
     q11: "belum_diperiksa",
     q19: { q19a: 0, q19b: 0, q19c: 0, q19d: 0, q19e: 0 }
   }));
-  assert.deepEqual(
-    score.flags.map(flag => flag.id),
-    ["arv_pdp_referral","sti_medical_consult"]
+  assert.equal(
+    score.flags.map(flag => flag.id).join(","),
+    "arv_pdp_referral,sti_medical_consult"
   );
 });
 
