@@ -210,5 +210,5 @@ test("counselor journal feedback normalizes legacy entry maps and repairs a miss
  assert.match(worker,/if \(store\.entries\[String\(day\)\] && Object\.keys\(old\)\.length\) old\.day_number = day/);
  assert.match(js,/Pilih hari yang sudah memiliki entri jurnal dari klien/);
  assert.match(js,/Server belum mengonfirmasi penyimpanan balasan/);
- assert.match(js,/finally\{button\.disabled=false;button\.textContent="Simpan Balasan & Observasi"\}/);
+ assert.match(js,/finally\s*\{\s*button\.disabled=false;\s*button\.textContent="Simpan Balasan & Observasi"/);
 });
