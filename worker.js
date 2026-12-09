@@ -144,7 +144,14 @@ async function handleGetClinicalAssessment(request, url, env) {
     if (record && record.status === "completed") {
       return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both"});
     }
+    let identityRecord = {};
+    try { identityRecord = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null") || {}; } catch (_) {}
+    const identityEvidence = await readClinicalAssessmentIdentityEvidence(env,clientId);
+    const corroboratedName = getCorroboratedClinicalAssessmentIdentityName(identityEvidence.journalName,identityEvidence.session1Name);
+    const identityName = corroboratedName || String(identityRecord.clientName || "");
+    const identityLocked = Boolean(corroboratedName || (identityRecord.lockedByName && identityRecord.clientName));
     return jsonResponse({ok:true,status:record ? "draft" : "not_started",assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both",
+      identityName,identityLocked,
       draft:record ? {
         participantName:record.participantName,clientAge:record.clientAge,
         answers:record.answers || {},safeModeActive:Boolean(record.safeModeActive),
@@ -217,9 +224,20 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   } catch (_) {
     return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500);
   }
+  let identityReconciled = false;
   if (clientRecord.clientName &&
       normalizeClientIdentityName(clientRecord.clientName) !== normalizeClientIdentityName(participantName)) {
-    return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang telah dikunci pada ID Klien ini. Hubungi konselor untuk verifikasi."},409);
+    const identityEvidence = sessionKey === "sesi2"
+      ? await readClinicalAssessmentIdentityEvidence(env,clientId)
+      : {journalName:"",session1Name:""};
+    const corroboratedName = getCorroboratedClinicalAssessmentIdentityName(identityEvidence.journalName,identityEvidence.session1Name);
+    if (!corroboratedName || normalizeClientIdentityName(corroboratedName) !== normalizeClientIdentityName(participantName)) {
+      return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang telah dikunci pada ID Klien ini. Hubungi konselor untuk verifikasi."},409);
+    }
+    clientRecord.clientName = corroboratedName;
+    clientRecord.identitySource = "journal30_and_clinical_assessment_sesi1";
+    clientRecord.identityReconciledAt = now;
+    identityReconciled = true;
   }
   const normalizedConsent = {
     accepted:true,version:"clinical-assessment-two-session-v2",acceptedAt:now,
@@ -253,7 +271,10 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     clientRecord.clinicalAssessmentStatus = record.status;
     clientRecord.updatedAt = now;
     await env.ASESMEN_KV.put(clientKey,JSON.stringify(clientRecord));
-    await registerClientIdentity(env,clientId,participantName,"clinical_assessment");
+    await registerClientIdentity(env,clientId,clientRecord.clientName,"clinical_assessment");
+    if (identityReconciled) {
+      await appendClinicalAudit(env,clientId,{user:"klien"},"reconcile_client_identity_from_journal_and_sesi1",["source:journal30","source:clinical_assessment_sesi1","session:sesi2"]);
+    }
     await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,sessionKey]);
     if (completed && ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(notifyCounselorOfEvent(env,{
@@ -932,7 +953,57 @@ function safeEqual(a, b) {
 
 
 function normalizeClientIdentityName(value) {
-  return String(value == null ? "" : value).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID").slice(0,160);
+  return String(value == null ? "" : value)
+    .normalize("NFKC")
+    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"")
+    .replace(/\\p{Cf}/gu,"")
+    .replace(/\\s+/gu," ")
+    .trim()
+    .toLocaleLowerCase("id-ID")
+    .slice(0,160);
+}
+function getCorroboratedClinicalAssessmentIdentityName(journalName, session1Name) {
+  const journalNormalized = normalizeClientIdentityName(journalName);
+  const session1Normalized = normalizeClientIdentityName(session1Name);
+  if (!journalNormalized || journalNormalized !== session1Normalized) return "";
+  return String(journalName || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").slice(0,160);
+}
+async function readClinicalAssessmentIdentityEvidence(env, clientId) {
+  let journalName = "";
+  let session1Name = "";
+  let newestSession1At = "";
+  try {
+    const journal = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "null") || {};
+    journalName = typeof journal.client_name === "string" ? journal.client_name : "";
+  } catch (_) {}
+  let cursor;
+  let complete = false;
+  let pages = 0;
+  try {
+    do {
+      const page = await env.ASESMEN_KV.list({prefix:"clinical-assessment:" + clientId + ":",limit:100,cursor});
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        let candidate;
+        try { candidate = JSON.parse(raw); } catch (_) { continue; }
+        if (!candidate || candidate.status !== "completed" || candidate.sessionKey !== "sesi1" ||
+            typeof candidate.participantName !== "string" || !candidate.participantName.trim()) continue;
+        const submittedAt = String(candidate.submittedAt || candidate.updatedAt || candidate.createdAt || "");
+        if (!newestSession1At || submittedAt.localeCompare(newestSession1At) > 0) {
+          newestSession1At = submittedAt;
+          session1Name = candidate.participantName;
+        }
+      }
+      complete = page.list_complete === true;
+      cursor = complete ? undefined : page.cursor;
+      pages++;
+    } while (cursor && pages < 10);
+  } catch (_) {
+    complete = false;
+  }
+  if (!complete) session1Name = "";
+  return {journalName,session1Name};
 }
 async function registerClientIdentity(env, clientId, fullName, source) {
   const normalizedName = normalizeClientIdentityName(fullName);
