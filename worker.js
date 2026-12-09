@@ -164,7 +164,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   if (participantName.length < 3 || participantName.length > 160) {
     return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},400);
   }
-  if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 120) {
+  if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 50) {
     return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 120 tahun."},400);
   }
   if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v1") {
@@ -515,7 +515,8 @@ export default {
     if (url.pathname === "/api/clinical-assessment/claim" && request.method === "POST") return handleClaimClinicalAssessmentAccess(request, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
-    if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);\n    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
+    if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
+    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
