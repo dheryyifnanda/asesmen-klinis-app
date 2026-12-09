@@ -250,7 +250,7 @@
         questionnairePanel.setAttribute("aria-label","1. Kuesioner");
         const intro=document.createElement("div");
         intro.className="rounded-2xl border border-indigo-100 bg-white/80 p-4 mb-4";
-        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Ruang pengisian kuesioner dua sesi sesuai dokumentasi Asesmen Psikologi Klinis.</p><p class="mt-2 text-xs text-amber-800" role="status">Integrasi instrumen, skoring, penyimpanan aman, dan tautan pengisian masih dalam tahap pemasangan. Kuesioner belum dapat dibagikan atau diisi dari panel ini.</p>';
+        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner dua sesi dengan skoring otomatis, penyimpanan aman, Safe Mode, dan tautan pengisian klien.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah dan tidak mengubah Jurnaling Klien.</p>';
         questionnairePanel.appendChild(intro);
         if(section.nodes[0]) questionnairePanel.appendChild(section.nodes[0]);
         const journalPanelWrap=document.createElement("section");
