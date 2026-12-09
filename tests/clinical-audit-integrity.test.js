@@ -45,9 +45,23 @@ function createAuditNamespace() {
             return new Response(JSON.stringify({ ok: true, sequence }), { status: 200 });
           }
           if (body.type === "audit_list") {
-            const keys = Array.from(store.keys()).filter((key) => key.startsWith("audit-event:"))
-              .sort().reverse().slice(0, body.limit || 100);
-            return new Response(JSON.stringify({ ok: true, entries: keys.map((key) => store.get(key)) }), { status: 200 });
+            const totalEntries = store.get("audit-meta").nextSequence - 1;
+            const beforeSequence = body.beforeSequence == null ? totalEntries + 1 : body.beforeSequence;
+            let sequence = Math.min(totalEntries, beforeSequence - 1);
+            const entries = [];
+            while (sequence >= 1 && entries.length < (body.limit || 100)) {
+              const event = store.get("audit-event:" + String(sequence).padStart(16, "0"));
+              if (!event) return new Response(JSON.stringify({ ok: false, reason: "missing_event" }), { status: 503 });
+              entries.push(Object.assign({}, event, { sequence }));
+              sequence -= 1;
+            }
+            const firstSequence = entries.length ? entries[entries.length - 1].sequence : null;
+            const lastSequence = entries.length ? entries[0].sequence : null;
+            const hasMore = sequence >= 1;
+            return new Response(JSON.stringify({
+              ok: true, entries, firstSequence, lastSequence, totalEntries,
+              hasMore, nextCursor: hasMore ? firstSequence : null
+            }), { status: 200 });
           }
           return new Response(JSON.stringify({ ok: false }), { status: 400 });
         } finally {
@@ -185,6 +199,46 @@ test("audit read rejects unauthenticated requests before accessing storage", asy
   assert.equal(storageReads, 0);
 });
 
+
+test("audit API paginates the complete history with stable exclusive sequence cursors", async () => {
+  const api = runtime();
+  const env = { ASESMEN_KV: { get: async () => null, delete: async () => {} }, CLIENT_ACCESS_LOCKS: createAuditNamespace() };
+  for (let i = 0; i < 205; i += 1) {
+    await api.appendClinicalAudit(env, "CLI-PAGE-001", { user: "reviewer" }, "page_event_" + i, []);
+  }
+  const firstUrl = new URL("https://example.test/api/clinical-audit?clientId=CLI-PAGE-001&limit=80");
+  const first = await api.handleGetClinicalAudit(new Request(firstUrl), firstUrl, env);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.entries.length, 80);
+  assert.equal(first.body.entries[0].sequence, 205);
+  assert.equal(first.body.entries[79].sequence, 126);
+  assert.equal(first.body.pagination.hasMore, true);
+  assert.equal(first.body.pagination.nextCursor, 126);
+  const secondUrl = new URL(firstUrl);
+  secondUrl.searchParams.set("beforeSequence", String(first.body.pagination.nextCursor));
+  const second = await api.handleGetClinicalAudit(new Request(secondUrl), secondUrl, env);
+  assert.equal(second.body.entries[0].sequence, 125);
+  assert.equal(second.body.entries[79].sequence, 46);
+  const thirdUrl = new URL(firstUrl);
+  thirdUrl.searchParams.set("beforeSequence", String(second.body.pagination.nextCursor));
+  const third = await api.handleGetClinicalAudit(new Request(thirdUrl), thirdUrl, env);
+  assert.equal(third.body.entries.length, 45);
+  assert.equal(third.body.entries[0].sequence, 45);
+  assert.equal(third.body.entries[44].sequence, 1);
+  assert.equal(third.body.pagination.hasMore, false);
+  assert.equal(third.body.pagination.nextCursor, null);
+  assert.equal(first.body.pagination.totalEntries, 205);
+});
+
+test("audit API rejects malformed pagination cursors and out-of-range limits", async () => {
+  const api = runtime();
+  const env = makeEnv();
+  for (const query of ["beforeSequence=0", "beforeSequence=-1", "beforeSequence=1.5", "beforeSequence=abc", "limit=0", "limit=101"]) {
+    const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-PAGE-002&" + query);
+    const result = await api.handleGetClinicalAudit(new Request(url), url, env);
+    assert.equal(result.status, 400, query);
+  }
+});
 
 function loadClientAccessLock() {
   const start = worker.indexOf("export class ClientAccessLock {");
