@@ -77,7 +77,7 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
-  assert.match(html, /assistant-floating\.css\?v=9/);
+  assert.match(html, /assistant-floating\.css\?v=10/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
