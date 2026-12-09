@@ -185,6 +185,30 @@ test("new API routes are independent from retired questionnaire APIs and retain 
   assert.match(dashboard, /checkedSafetyIds/);
 });
 
+test("K2 community invitation displays a local QR bound to the selected client without auto-copying the URL", () => {
+  const index = fs.readFileSync("index.html", "utf8");
+  const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
+  const serviceWorker = fs.readFileSync("sw.js", "utf8");
+  const qrSource = fs.readFileSync("qrcodejs.js", "utf8");
+  const license = fs.readFileSync("qrcodejs-LICENSE.txt", "utf8");
+
+  assert.ok(index.includes('qrcodejs.js?v=20261209-local-k2-qr-v1'));
+  assert.ok(index.indexOf("qrcodejs.js") < index.indexOf("hiv-psychosocial-dashboard.js"));
+  assert.doesNotMatch(index, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/qrcodejs/);
+  assert.match(dashboard, /cfg\\.instrument==="K2"\\?"Buat Tautan K2"/);
+  assert.match(dashboard, /link\\.searchParams\\.set\\("client",data\\.clientId\\)/);
+  assert.match(dashboard, /link\\.searchParams\\.set\\("instrument",data\\.instrument\\)/);
+  assert.match(dashboard, /renderK2Qr\\(qrUi,link\\.toString\\(\\),clientId,data\\.expiresAt\\)/);
+  assert.match(dashboard, /new window\\.QRCode/);
+  assert.match(dashboard, /if\\(cfg\\.instrument==="K2"\\)input\\.hidden=true/);
+  assert.match(dashboard, /if\\(cfg\\.instrument==="K2"\\)copy\\.hidden=true/);
+  const k2Flow = dashboard.split('if(cfg.instrument==="K2"){')[1].split('}else{')[0];
+  assert.doesNotMatch(k2Flow, /navigator\\.clipboard/);
+  assert.match(serviceWorker, /"\\/qrcodejs\\.js"/);
+  assert.match(qrSource, /Licensed under the MIT license/);
+  assert.match(license, /The MIT License/);
+});
+
 test("main menu loads the new dashboard while the Jurnaling Klien workflow remains present", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
