@@ -298,18 +298,18 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
     delete:async key=>storage.delete(key),
     list:async()=>({keys:[],list_complete:true})
   }};
-  const send=async(answers,completed)=>{
+  const send=async(answers,completed,currentStep=0)=>{
     const request=new Request("https://example.test/api/hiv-psychosocial/submit",{
       method:"POST",
       headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId},
       body:JSON.stringify({clientId:"CLI-TEST-001",code:codeK1,instrument:"K1",completed,
-        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},answers})
+        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},answers,currentStep})
     });
     return api.save(request,env);
   };
 
   const partial=completeK1({q19:{q19e:1}});
-  const draftResponse=await send(partial,false);
+  const draftResponse=await send(partial,false,7);
   assert.equal(draftResponse.status,200);
   const draftBody=await draftResponse.json();
   assert.equal(draftBody.status,"draft");
@@ -317,9 +317,18 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
   assert.equal(draftBody.safetyPriority,true);
   const key="hiv-psychosocial:CLI-TEST-001:K1:ASSESS-K1-001";
   const draftRecord=JSON.parse(storage.get(key));
+  assert.equal(draftRecord.currentStep,7);
   assert.equal(draftRecord.scoringResult.complete,false);
   assert.equal(draftRecord.scoringResult.dimensions[3].score,null);
 
+  const resumeRequest=new Request("https://example.test/api/hiv-psychosocial?clientId=CLI-TEST-001&instrument=K1&code="+codeK1,{headers:{"X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId}});
+  const resumed=await api.get(resumeRequest,new URL(resumeRequest.url),env);
+  const resumedBody=await resumed.json();
+  assert.equal(resumedBody.draft.currentStep,7);
+  assert.deepEqual(resumedBody.draft.answers.q19,{q19e:1});
+  const invalidStep=await send(partial,false,21);
+  assert.equal(invalidStep.status,400);
+  assert.equal((await invalidStep.json()).code,"QUESTIONNAIRE_STEP_INVALID");
   const blocked=await send(partial,true);
   assert.equal(blocked.status,422);
   assert.equal((await blocked.json()).code,"ASSESSMENT_INCOMPLETE");
