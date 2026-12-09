@@ -8,60 +8,55 @@ const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const hub = fs.readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
 const records = fs.readFileSync("client-records.js", "utf8");
+const journalPage = fs.readFileSync("jurnal.html", "utf8");
+const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
-test("each questionnaire link retains client identity and receives its own opaque code", () => {
-  assert.match(worker, /async function handleCreateQuestionnaireLink/);
-  assert.match(worker, /async function handleResolveQuestionnaireLink/);
-  assert.match(worker, /questionnaire-link:/);
-  assert.match(app, /incomingParams\.get\("q"\)/);
-  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
-  assert.match(app, /X-Questionnaire-Code/);
-  assert.match(app, /url\.searchParams\.set\("client", state\.clientId\)/);
-  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
-  assert.match(worker, /questionnaire-link:" \+ codeHash/);
+test("all old questionnaire link-generation and permission APIs are retired", () => {
+  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]\.includes\(url\.pathname\)/);
+  assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
+  assert.match(worker, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
+  assert.match(worker, /Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian/);
+  assert.match(app, /function showQuestionnairesDisabled\(\)/);
+  assert.match(app, /showQuestionnairesDisabled\(\);/);
+  assert.match(html, /id="questionnaires-disabled-notice"/);
+  assert.match(html, /id="retired-questionnaire-controls"/);
+  assert.doesNotMatch(html, /Salin Link Kuesioner Sesi [123]/);
+  assert.doesNotMatch(html, /Salin Link LGBTQ\+ DAN HIV AWARENESS/);
+  assert.doesNotMatch(html, /Salin Link Penelitian HIV, IMS, dan Sikap Sosial/);
 });
 
-test("session links bypass sequential completion and global single-session locking", () => {
-  assert.doesNotMatch(worker, /requiredPrevious/);
-  assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
-  assert.match(app, /state\.questionnaireLink\.sessionKey === sessionKey/);
-  assert.doesNotMatch(app, /doneList\.indexOf\("sesi1"\)/);
-  assert.match(html, /Salin Link Kuesioner Sesi 3/);
+test("old questionnaire submissions are blocked while counselor access to saved records remains", () => {
+  const readGate = worker.match(/if \(accessRole !== "counselor"\) return jsonResponse\(\{ ok:false, disabled:true, message:"Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian\. Jurnaling Klien tetap tersedia\." \}, 410\);/g) || [];
+  const writeGate = worker.match(/if \(accessRole !== "counselor"\) return jsonResponse\(\{ ok:false, disabled:true, message:"Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian\. Jurnaling Klien tetap tersedia\." \}, 410\);/g) || [];
+  assert.equal(readGate.length, 1);
+  assert.equal(writeGate.length, 1);
+  assert.match(worker, /if \(accessRole !== "counselor"\) \{/);
+  assert.match(worker, /const packetRaw = await env\.ASESMEN_KV\.get\("clinical-packet:" \+ clientId\)/);
 });
 
-test("LGBTQ and HIV awareness and HIV research links are independent", () => {
-  assert.match(app, /createAndCopyQuestionnaireLink\(type, true\)/);
-  assert.match(worker, /\["affirmative","research"\]/);
-  assert.match(worker, /questionnaireLink\.module !== "affirmative"/);
-  assert.match(worker, /questionnaireLink\.module !== "research"/);
-});
-
-test("only the HIV research link generates the research barcode", () => {
-  assert.match(app, /if \(type === "research"\)/);
-  assert.match(app, /createAndCopyQuestionnaireLink\("research", true\)/);
-  assert.match(html, /id="client-research-qr"/);
-  assert.doesNotMatch(app, /renderQuestionnaireQr\("lgbtq-client-qr"/);
-});
-
-test("LGBTQ and HIV results are separated from questionnaire menu and have results-only rendering", () => {
-  assert.doesNotMatch(hub, /data-open-tab="results"/);
-  assert.match(hub, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
-  assert.match(dashboard, /Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial/);
+test("historical HIV, IMS and social-attitude results remain available in results-only mode", () => {
+  assert.match(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
   assert.match(dashboard, /resultsOnly:true/);
+  assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
+  assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
+  assert.match(hub, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
+  assert.match(hub, /function resultsHtml\(\)/);
 });
 
-test("clinical workspace is moved to Rekam Klien and both client lists have direct delete actions", () => {
+test("Jurnaling Klien page, client module, examiner panel and API remain intact", () => {
+  assert.match(dashboard, /createExaminerPanel\(\)/);
+  assert.match(dashboard, /nodes:\[sessionTools,journalPanel\]/);
+  assert.match(journalPage, /client-journal-root/);
+  assert.match(journalPage, /client-journaling\.js/);
+  assert.match(journalClient, /window\.ClientJournaling=/);
+  assert.match(worker, /\["\/api\/journal\/30days","\/api\/journal\/30days\/feedback","\/api\/journal\/30days\/signal"\]/);
+  assert.match(worker, /async function handleClientJournal30\(/);
+});
+
+test("clinical workspace remains in Rekam Klien and delete actions remain unchanged", () => {
   assert.match(records, /dashboard-section-adult-record/);
   assert.match(records, /deleteClientFromList\(c\.clientId\)/);
   assert.match(records, /cw-delete-client/);
   assert.match(dashboard, /remove\.textContent="Hapus"/);
   assert.match(dashboard, /method:"DELETE"/);
-});
-
-test("clipboard permission failure does not cancel a successfully generated questionnaire link",()=>{
- const block=app.slice(app.indexOf("async function createAndCopyQuestionnaireLink"),app.indexOf("async function requestCounselorLogin"));
- assert.match(block,/try \{ await navigator\.clipboard\.writeText\(value\); copied = true; \}/);
- assert.match(block,/catch \(_\) \{ copied = false; \}/);
- assert.match(block,/Link tersedia di kolom/);
- assert.match(block,/return \{url:value,message:message,type:type\}/);
 });
