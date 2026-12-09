@@ -135,20 +135,59 @@ test("incomplete K1 and K2 domains stay unscored instead of treating missing ans
   assert.equal(k2.total.score, null);
 });
 
-test("both instruments build the six independently editable report sections", () => {
+test("both instruments build the seven independently editable report sections including SOAP", () => {
   const required = [
     "hasilSkoring",
     "interpretasiNorma",
     "validitasProtokol",
     "validitasSilang",
     "formulasiKasus",
-    "rencanaTindakLanjut"
+    "rencanaTindakLanjut",
+    "observasiSOAP"
   ];
   for (const instrument of ["K1","K2"]) {
     const report = core.buildSections(instrument, {}, "CLI-TEST");
     assert.deepEqual(Object.keys(report), required);
     assert.ok(required.every(key => typeof report[key] === "string" && report[key].length > 0));
   }
+});
+
+
+test("K1 report generates response-linked intervention guidance and an honest SOAP draft", () => {
+  const answers = completeK1({
+    q04: "putus_obat",
+    q11: "belum_diperiksa",
+    q12: 4, q13: 4, q14: 4, q15: 4, q16: 4, q17: 1,
+    q19: { q19a: 3, q19b: 2, q19c: 2, q19d: 2, q19e: 1 },
+    q20: "sulit_menerima",
+    q21: ["tidak_ada"]
+  });
+  const scoring = core.score("K1", answers);
+  const report = core.buildSections("K1", answers, "CLI-TEST", scoring);
+  assert.match(report.hasilSkoring, /Skor total/);
+  assert.match(report.rencanaTindakLanjut, /PRIORITAS KESELAMATAN/);
+  assert.match(report.rencanaTindakLanjut, /layanan PDP/);
+  assert.match(report.rencanaTindakLanjut, /konsultasi medis/);
+  assert.match(report.rencanaTindakLanjut, /sumber dukungan yang aman/);
+  assert.match(report.observasiSOAP, /S — SUBJEKTIF/);
+  assert.match(report.observasiSOAP, /O — OBJEKTIF/);
+  assert.match(report.observasiSOAP, /Belum tersedia dari kuesioner mandiri/);
+  assert.match(report.observasiSOAP, /A — ASESMEN/);
+  assert.match(report.observasiSOAP, /P — RENCANA/);
+});
+
+test("K2 report gives dimension-specific psychoeducation without calling it a clinical diagnosis", () => {
+  const answers = {};
+  for (let n = 1; n <= 24; n++) {
+    const favorable = n <= 6 ? (n % 2 ? 1 : 4) : (n % 2 ? 4 : 1);
+    answers["k2_" + String(n).padStart(2, "0")] = favorable;
+  }
+  const report = core.buildSections("K2", answers, "CLI-TEST");
+  assert.match(report.rencanaTindakLanjut, /Pengetahuan Dasar HIV/);
+  assert.match(report.rencanaTindakLanjut, /edukasi dasar/);
+  assert.match(report.observasiSOAP, /A — ANALISIS DESKRIPTIF/);
+  assert.match(report.observasiSOAP, /bukan karakteristik tetap, diagnosis/);
+  assert.match(report.observasiSOAP, /O — OBJEKTIF/);
 });
 
 test("client page has consent, one-question navigation, partial saves and automatic K2 psychoeducation", () => {
@@ -183,6 +222,10 @@ test("new API routes are independent from retired questionnaire APIs and retain 
   assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(dashboard, /renderReportEditor/);
   assert.match(dashboard, /checkedSafetyIds/);
+  assert.match(dashboard, /Cetak \/ Simpan PDF/);
+  assert.match(dashboard, /Observasi Lanjutan sesuai SOAP/);
+  assert.match(moduleSource, /observasiSOAP/);
+  assert.match(moduleSource, /Struktur tujuh bagian laporan tidak valid/);
 });
 
 test("K2 community invitation displays a local QR bound to the selected client without auto-copying the URL", () => {
