@@ -91,7 +91,8 @@
   function answeredCount(instrument,answers) {
     return DEFINITIONS[instrument].questions.filter(q=>{
       if(q.type==="frequency-grid"&&Array.isArray(q.rows)){
-        return q.rows.every(row=>hasValue(answers&&answers[row[0]]));
+        const groupAnswers=answers&&answers[q.id];
+        return q.rows.every(row=>hasValue(groupAnswers&&groupAnswers[row[0]]));
       }
       return hasValue(answers&&answers[q.id]);
     }).length;
