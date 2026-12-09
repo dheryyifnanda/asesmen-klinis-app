@@ -361,6 +361,7 @@
         window.refreshSubmittedClients();
       }
     });
+    resultSubnav.dataset.resultsBound = "true";
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
