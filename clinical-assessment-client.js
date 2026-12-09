@@ -218,31 +218,34 @@ function renderQuestionnaire() {
         const question = document.createElement("p");
         question.className = "question-text";
         question.textContent = item.text;
-        const label = document.createElement("label");
-        label.htmlFor = "answer-" + item.id;
-        label.textContent = item.id + " • Pilih satu jawaban";
-        const select = document.createElement("select");
-        select.id = "answer-" + item.id;
-        select.dataset.itemId = item.id;
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = "Pilih jawaban";
-        select.appendChild(placeholder);
+        const prompt = document.createElement("p");
+        prompt.className = "answer-prompt";
+        prompt.textContent = "Pilih satu jawaban";
+        const choices = document.createElement("div");
+        choices.className = "choice-list";
+        choices.setAttribute("role","radiogroup");
+        choices.setAttribute("aria-label","Pilihan jawaban untuk " + item.text);
         for (let value = 0; value <= 3; value += 1) {
-          const option = document.createElement("option");
-          option.value = String(value);
-          option.textContent = value + " — " + SCALE_LABELS[String(value)];
-          select.appendChild(option);
+          const optionLabel = document.createElement("label");
+          optionLabel.className = "choice-option";
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = "answer-" + item.id;
+          input.id = "answer-" + item.id + "-" + value;
+          input.value = String(value);
+          input.checked = Number.isInteger(state.answers[item.id]) && state.answers[item.id] === value;
+          const optionText = document.createElement("span");
+          optionText.textContent = SCALE_LABELS[String(value)];
+          input.addEventListener("change",() => {
+            state.answers[item.id] = Number(input.value);
+            updateProgress();
+            updateCriticalNote();
+            scheduleSave();
+          });
+          optionLabel.append(input,optionText);
+          choices.appendChild(optionLabel);
         }
-        if (Number.isInteger(state.answers[item.id])) select.value = String(state.answers[item.id]);
-        select.addEventListener("change",() => {
-          if (select.value === "") delete state.answers[item.id];
-          else state.answers[item.id] = Number(select.value);
-          updateProgress();
-          updateCriticalNote();
-          scheduleSave();
-        });
-        row.append(question,label,select);
+        row.append(question,prompt,choices);
         block.appendChild(row);
       });
       wrapper.appendChild(block);
@@ -254,7 +257,9 @@ function renderQuestionnaire() {
 }
 function updateProgress() {
   const count=Object.keys(state.answers).filter(id=>itemIds.includes(id)).length;
-  el("progress-count").textContent=count+" dari "+itemIds.length+" butir dijawab";
+  el("progress-count").textContent=itemIds.length>0 && count===itemIds.length
+    ? "Seluruh pertanyaan sudah dijawab."
+    : "Lengkapi seluruh pertanyaan sebelum mengirim.";
   el("save-indicator").textContent=state.lastSavedAt?"Tersimpan "+new Date(state.lastSavedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"Belum tersimpan";
   el("submit-assessment").disabled=state.busy||count!==itemIds.length;
 }
