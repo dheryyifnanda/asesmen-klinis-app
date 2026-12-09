@@ -192,6 +192,48 @@ async function verifyClinicalAuditHistoryPages({
   }, cryptoProvider);
 }
 
+
+// Deterministic fingerprint for an independently retained legacy export.
+// This is NOT an HMAC, signature, or proof of historical authenticity.
+function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence = 1, expectedLastSequence }) {
+  if (typeof clientId !== "string" || !clientId.trim()) throw new TypeError("AUDIT_CLIENT_ID_INVALID");
+  if (!Array.isArray(entries) || entries.length === 0) throw new TypeError("AUDIT_LEGACY_SNAPSHOT_EMPTY");
+  if (!Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
+      !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence) {
+    throw new TypeError("AUDIT_LEGACY_SNAPSHOT_BOUNDARY_INVALID");
+  }
+  const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
+  if (entries.length !== expectedCount) throw new TypeError("AUDIT_LEGACY_SNAPSHOT_INCOMPLETE");
+  const normalized = entries.map((entry, index) => {
+    const sequence = expectedFirstSequence + index;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) || entry.sequence !== sequence) {
+      throw new TypeError("AUDIT_LEGACY_SNAPSHOT_SEQUENCE_INVALID");
+    }
+    if (entry.integrityVersion !== undefined || entry.mac !== undefined) {
+      throw new TypeError("AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT");
+    }
+    return { sequence, event: normalizeEvent(entry) };
+  });
+  return JSON.stringify(["asesmen-klinis-app:clinical-audit:legacy-snapshot", 1, clientId, expectedFirstSequence, expectedLastSequence, normalized]);
+}
+
+async function createClinicalAuditLegacyCheckpoint({ clientId, entries, expectedFirstSequence = 1, expectedLastSequence }, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle) throw new Error("AUDIT_CRYPTO_UNAVAILABLE");
+  const canonical = canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence, expectedLastSequence });
+  const digest = await cryptoProvider.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
+  return {
+    checkpointVersion: 1,
+    algorithm: "SHA-256",
+    scope: "legacy-clinical-audit-snapshot",
+    integrityStatus: "legacy_unverified",
+    clientId,
+    firstSequence: expectedFirstSequence,
+    lastSequence: expectedLastSequence,
+    totalEntries: entries.length,
+    digest: toBase64Url(new Uint8Array(digest))
+  };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     AUDIT_INTEGRITY_VERSION, AUDIT_DOMAIN, GENESIS_MAC, canonicalAuditPayload, canonicalLegacyAuditSnapshot, createClinicalAuditLegacyCheckpoint,
