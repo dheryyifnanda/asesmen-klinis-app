@@ -178,7 +178,9 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   let answerBytes = 0;
   try { answerBytes = JSON.stringify(answers).length; } catch (_) {}
   if (answerBytes > 100000) return jsonResponse({ok:false,message:"Ukuran jawaban terlalu besar."},413);
-  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge);\n  if (!requiredItemIds.length) return jsonResponse({ok:false,message:"Rentang usia ini belum memiliki instrumen yang sesuai."},400);\n  const itemIds = new Set(requiredItemIds);
+  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge);
+  if (!requiredItemIds.length) return jsonResponse({ok:false,message:"Rentang usia ini belum memiliki instrumen yang sesuai."},400);
+  const itemIds = new Set(requiredItemIds);
   for (const [id,value] of Object.entries(answers)) {
     if (!itemIds.has(id)) return jsonResponse({ok:false,message:"Ada butir jawaban yang tidak termasuk dalam instrumen asesmen ini."},400);
     if (!Number.isInteger(value) || value < 0 || value > 3) return jsonResponse({ok:false,message:"Nilai jawaban harus berada pada skala 0 sampai 3."},400);
@@ -516,7 +518,6 @@ export default {
     if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
-    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
