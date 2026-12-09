@@ -27,13 +27,18 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Assert strict hybrid clinical Multi-AI approval gate
+      - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
-          grep -q 'CLINICAL_AI_APPROVAL_REQUIRED' worker.js
+          grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "true"' wrangler.toml
+          grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "true"' wrangler.toml
+          grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
+          grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
+          grep -q 'AI_ANTHROPIC_CLINICAL_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_ANTHROPIC_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'blocked_by_google_healthcare_use_restriction' worker.js
           grep -q 'externalFallbackEnabled: false' worker.js
-          grep -q 'AI_CLINICAL_ROUTING_MODE = "hybrid"' wrangler.toml
-          grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
+          grep -q 'const openAiIntegrationImplemented = false' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Check JavaScript syntax
         run: |
