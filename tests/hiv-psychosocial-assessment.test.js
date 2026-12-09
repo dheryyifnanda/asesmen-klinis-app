@@ -49,19 +49,19 @@ test("K2 contains 24 statements divided into four six-item dimensions", () => {
     "2,4,6,8,10,12,14,16,18,20,22,24"
   );
   assert.deepEqual(
-    core.QUESTIONS.K2.filter(item => item.section === "Pengetahuan HIV").length,
+    core.QUESTIONS.K2.filter(item => item.section === "Pengetahuan Dasar HIV").length,
     6
   );
   assert.deepEqual(
-    core.QUESTIONS.K2.filter(item => item.section === "Literasi ARV").length,
+    core.QUESTIONS.K2.filter(item => item.section === "Literasi Pengobatan ARV").length,
     6
   );
   assert.deepEqual(
-    core.QUESTIONS.K2.filter(item => item.section === "Stigma terhadap ODHIV").length,
+    core.QUESTIONS.K2.filter(item => item.section === "Stigma Sosial terhadap ODHIV").length,
     6
   );
   assert.deepEqual(
-    core.QUESTIONS.K2.filter(item => item.section === "Sikap terhadap LGBTQ+").length,
+    core.QUESTIONS.K2.filter(item => item.section === "Sikap terhadap Komunitas LGBTQ+").length,
     6
   );
 });
