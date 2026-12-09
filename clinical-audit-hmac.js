@@ -193,6 +193,20 @@ async function verifyClinicalAuditHistoryPages({
 }
 
 
+function canonicalizeLegacyAuditValue(value) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) return value.map(canonicalizeLegacyAuditValue);
+  if (value && typeof value === "object") {
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      result[key] = canonicalizeLegacyAuditValue(value[key]);
+    }
+    return result;
+  }
+  throw new TypeError("AUDIT_LEGACY_SNAPSHOT_VALUE_INVALID");
+}
+
 // Deterministic fingerprint for an independently retained legacy export.
 // This is NOT an HMAC, signature, or proof of historical authenticity.
 function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence = 1, expectedLastSequence }) {
@@ -212,7 +226,14 @@ function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence
     if (entry.integrityVersion !== undefined || entry.mac !== undefined) {
       throw new TypeError("AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT");
     }
-    return { sequence, event: normalizeEvent(entry) };
+    const normalizedEvent = normalizeEvent(entry);
+    const canonicalEntry = {};
+    for (const key of Object.keys(entry).sort()) {
+      if (key === "sequence") canonicalEntry.sequence = sequence;
+      else if (key === "fields") canonicalEntry.fields = normalizedEvent.fields;
+      else canonicalEntry[key] = canonicalizeLegacyAuditValue(entry[key]);
+    }
+    return canonicalEntry;
   });
   return JSON.stringify(["asesmen-klinis-app:clinical-audit:legacy-snapshot", 1, clientId, expectedFirstSequence, expectedLastSequence, normalized]);
 }
