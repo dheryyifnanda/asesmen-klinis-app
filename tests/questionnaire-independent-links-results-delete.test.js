@@ -34,15 +34,22 @@ test("old questionnaire submissions are blocked while counselor access to saved 
   assert.match(worker, /const packetRaw = await env\.ASESMEN_KV\.get\("clinical-packet:" \+ clientId\)/);
 });
 
-test("historical HIV, IMS and social-attitude results remain available in results-only mode", () => {
-  assert.match(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
-  assert.match(dashboard, /resultsOnly:true/);
+test("new HIV/psychosocial result panel replaces the cluster archive UI and retains the legacy data module", () => {
+  const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
+  const core = fs.readFileSync("hiv-psychosocial-core.js", "utf8");
+  assert.match(dashboard, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.match(dashboard, /hiv-psychosocial-results/);
+  assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
+  assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
-  assert.match(hub, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
+  assert.match(newDashboard, /hiv-psychosocial-link-tools/);
+  assert.match(newDashboard, /hiv-psychosocial-results-ui/);
+  assert.match(newDashboard, /renderReportEditor/);
   assert.match(hub, /function resultsHtml\(\)/);
+  assert.match(core, /function scoreK1/);
+  assert.match(core, /function scoreK2/);
 });
-
 test("Jurnaling Klien page, client module, examiner panel and API remain intact", () => {
   assert.match(dashboard, /createExaminerPanel\(\)/);
   assert.match(dashboard, /nodes:\[sessionTools,journalPanel\]/);
