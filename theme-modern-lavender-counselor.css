@@ -328,3 +328,159 @@ body.counselor-dashboard-active .counselor-sidebar-brand {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Counselor authentication screen: the body.auth-login-active class is only
+   applied while the counselor login is visible, never on client portal pages. */
+body.auth-login-active {
+  color: var(--mlp-text) !important;
+  background-color: #f7f4ff !important;
+  background-image:
+    radial-gradient(ellipse at 14% 12%, rgba(118,86,201,.14), transparent 38%),
+    radial-gradient(ellipse at 88% 82%, rgba(100,149,237,.15), transparent 42%),
+    linear-gradient(145deg,#fcfbff 0%,#f1f3ff 52%,#f8f3ff 100%) !important;
+  background-attachment: fixed !important;
+}
+body.auth-login-active > main {
+  min-height: calc(100vh - 1rem);
+  padding: 1.25rem !important;
+}
+body.auth-login-active #view-clinician {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: calc(100vh - 3rem);
+  margin: auto;
+}
+body.auth-login-active #clinician-auth-box {
+  position: relative;
+  width: min(100%, 27rem) !important;
+  max-width: 27rem !important;
+  padding: clamp(1.4rem,4vw,2.2rem) !important;
+  border: 1px solid #e6def8 !important;
+  border-radius: 1.45rem !important;
+  background: rgba(255,255,255,.94) !important;
+  box-shadow: 0 18px 48px rgba(91,73,145,.12), inset 0 1px 0 #fff !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+}
+body.auth-login-active #clinician-auth-box::before {
+  content: "";
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto .9rem;
+  border-radius: 1.25rem;
+  background: #fff url("assets/logo-asesmen-klinis.png") center / contain no-repeat;
+  border: 1px solid #eee8f8;
+  box-shadow: 0 7px 18px rgba(118,86,201,.11);
+}
+body.auth-login-active #clinician-auth-box h2 {
+  color: #33264f !important;
+  font-size: 1.35rem !important;
+  letter-spacing: -.025em;
+}
+body.auth-login-active #clinician-auth-box > p {
+  max-width: 22rem;
+  margin-inline: auto;
+  color: #77718b !important;
+  font-size: .88rem !important;
+}
+body.auth-login-active #clinician-auth-box label {
+  color: #51496a !important;
+  font-size: .78rem !important;
+  font-weight: 700 !important;
+}
+body.auth-login-active #clinician-auth-box input {
+  min-height: 2.9rem;
+  color: #29243c !important;
+  background: #fff !important;
+  border: 1px solid #e1d9f1 !important;
+  border-radius: .85rem !important;
+  box-shadow: none !important;
+}
+body.auth-login-active #clinician-auth-box input:focus {
+  outline: 0;
+  border-color: var(--mlp-cornflower) !important;
+  box-shadow: 0 0 0 3px rgba(100,149,237,.16) !important;
+}
+body.auth-login-active #btn-cancel-pin {
+  min-height: 2.7rem;
+  border: 1px solid #e2daf2 !important;
+  background: #faf8ff !important;
+  color: #685d82 !important;
+}
+body.auth-login-active #btn-verify-pin {
+  min-height: 2.7rem;
+  border: 0 !important;
+  border-radius: .8rem !important;
+  background: linear-gradient(120deg,var(--mlp-cornflower),var(--mlp-purple)) !important;
+  box-shadow: 0 7px 16px rgba(118,86,201,.2) !important;
+}
+body.auth-login-active #btn-verify-pin:hover {
+  filter: brightness(1.035);
+  box-shadow: 0 9px 20px rgba(118,86,201,.24) !important;
+}
+body.auth-login-active .login-copyright {
+  border-color: #eee9f7 !important;
+  color: #9a93ad !important;
+}
+body.auth-login-active #pin-error {
+  padding: .65rem .75rem;
+  border: 1px solid #f4caca;
+  border-radius: .7rem;
+  background: #fff6f6;
+}
+body.counselor-dashboard-active {
+  padding-bottom: 0 !important;
+}
+body.counselor-dashboard-active #counselor-notification-panel {
+  border-color: var(--mlp-border) !important;
+  box-shadow: 0 16px 38px rgba(62,48,106,.14) !important;
+}
+body.counselor-dashboard-active #counselor-notification-panel button {
+  color: var(--mlp-purple-deep);
+}
+body.counselor-dashboard-active #assessment-results-subnav .assessment-results-subtab {
+  min-height: 3rem;
+  border: 1px solid var(--mlp-border) !important;
+  border-radius: .9rem !important;
+  background: #fff !important;
+  color: #625a79 !important;
+}
+body.counselor-dashboard-active #assessment-results-subnav .assessment-results-subtab.is-active {
+  border-color: #d9cdf3 !important;
+  background: linear-gradient(120deg,#f0eaff,#edf4ff) !important;
+  color: var(--mlp-purple-deep) !important;
+  box-shadow: 0 5px 15px rgba(118,86,201,.09) !important;
+}
+body.counselor-dashboard-active #clients-results-list button {
+  border-color: var(--mlp-border) !important;
+  border-radius: .95rem !important;
+  background: linear-gradient(145deg,#fff,#fcfaff) !important;
+  color: var(--mlp-text) !important;
+  box-shadow: 0 4px 14px rgba(91,73,145,.045);
+}
+body.counselor-dashboard-active #clients-results-list button:hover {
+  border-color: #cfc1ef !important;
+  box-shadow: 0 8px 18px rgba(91,73,145,.09) !important;
+}
+body.counselor-dashboard-active #client-result-detail > section {
+  border-color: var(--mlp-border) !important;
+  background: #fff !important;
+}
+@media (max-width: 560px) {
+  body.auth-login-active > main { padding: .8rem !important; }
+  body.auth-login-active #clinician-auth-box {
+    padding: 1.25rem !important;
+    border-radius: 1.2rem !important;
+  }
+  body.auth-login-active #clinician-auth-box::before {
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (min-width: 900px) {
+  body.counselor-dashboard-active { padding-bottom: 0 !important; }
+}
