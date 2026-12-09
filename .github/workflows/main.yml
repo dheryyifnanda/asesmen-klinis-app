@@ -702,6 +702,13 @@ jobs:
           grep -Fq '#assessment-results-psychological' <<< "$clinical_results_js"
           hiv_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-dashboard.js?v=20261209-hiv-report-v2")"
           grep -Fq '#assessment-results-research' <<< "$hiv_results_js"
+          grep -Fq 'Cetak / Simpan PDF' <<< "$hiv_results_js"
+          grep -Fq 'Observasi Lanjutan sesuai SOAP' <<< "$hiv_results_js"
+          grep -Fq 'Simpan & Kunci Laporan Final' <<< "$hiv_results_js"
+          hiv_core_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-core.js?v=20261209-hiv-report-v2")"
+          grep -Fq 'function buildSections' <<< "$hiv_core_js"
+          grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
+          grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.18, login and notification updates, five dashboard menus, both result categories, clinical session results, HIV K1/K2 results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.18, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
