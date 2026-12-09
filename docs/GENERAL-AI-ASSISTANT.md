@@ -31,7 +31,9 @@ Provider enablement flags in `wrangler.toml` are separate from credential config
 - Before a provider request, the counselor must actively check the privacy acknowledgement in the Copilot composer; the UI sends the checked state rather than assuming consent. Local menu navigation does not need this acknowledgement because it makes no provider request.
 - The server rejects several high-confidence PII patterns (email, phone, national ID patterns, app client IDs, and explicit client-record phrases), but this is not a complete DLP system. The acknowledgement is not permission to submit client data.
 - No client/session/report context is loaded into assistant requests. The Worker does not query client records and does not persist chat in KV.
-- Conversation history is held in browser memory only and is cleared when the UI session is cleared or the counselor session expires.
+- Conversation history and an optional single text-file attachment are held in browser memory only and are cleared when the UI session is cleared or the counselor session expires.
+- The composer accepts TXT, MD, CSV, JSON, and LOG files up to 12 KB and 3,500 extracted characters. Text is read locally in the browser, then included in the acknowledged Copilot request; it is not stored in KV or another application database. PDF, DOCX, spreadsheets, images, and other binary formats are not supported by this text-only attachment flow.
+- Attachments are for non-clinical/general material only. The existing privacy acknowledgement and server-side high-confidence client-data filter still apply; the filter is not a complete DLP system. Never attach client identifiers, assessment answers, reports, SOAP notes, or other health/clinical information.
 - The Worker applies separate Durable Object rate limits: 15 auto/web-search requests and 3 comparison requests per counselor per 10 minutes.
 - The UI appears only after counselor authentication in the counselor dashboard and is hidden from client questionnaire routes.
 - Source URLs returned by web search are restricted to HTTPS links in the UI.
