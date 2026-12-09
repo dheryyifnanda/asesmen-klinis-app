@@ -204,3 +204,11 @@ test("re-importing journal summary replaces the previous participation line inst
  assert.match(importer,/priorEngagementNotes/);
  assert.match(importer,/indexOf\("partisipasi jurnaling:"\) !== 0/);
 });
+
+test("counselor journal feedback normalizes legacy entry maps and repairs a missing day index",()=>{
+ assert.match(worker,/if \(!store\.entries \|\| typeof store\.entries !== "object" \|\| Array\.isArray\(store\.entries\)\) store\.entries = \{\}/);
+ assert.match(worker,/if \(store\.entries\[String\(day\)\] && Object\.keys\(old\)\.length\) old\.day_number = day/);
+ assert.match(js,/Pilih hari yang sudah memiliki entri jurnal dari klien/);
+ assert.match(js,/Server belum mengonfirmasi penyimpanan balasan/);
+ assert.match(js,/finally\{button\.disabled=false;button\.textContent="Simpan Balasan & Observasi"\}/);
+});
