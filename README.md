@@ -99,7 +99,7 @@ Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cl
 
 ### Pemrosesan AI klinis tetap diblokir
 
-`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini tidak digunakan pada jalur klinis. Anthropic memiliki adapter klinis tetapi belum lolos gate persetujuan dan validasi model. Adapter OpenAI untuk jalur klinis belum diimplementasikan. Cloudflare Workers AI juga belum disetujui/diaktifkan untuk inferensi klinis. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
+`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini tidak digunakan pada jalur klinis. Anthropic memiliki adapter klinis tetapi belum lolos gate persetujuan dan validasi model. Adapter OpenAI klinis terisolasi untuk evaluasi sintetis tersedia, tetapi belum diintegrasikan ke router Worker. Flag persetujuan, validasi model, dan persetujuan khusus klien tetap wajib; inferensi klinis tetap dinonaktifkan. Cloudflare Workers AI juga belum disetujui/diaktifkan untuk inferensi klinis. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
 
 Worker tetap menyusun draf laporan deterministik dari jawaban yang tersimpan, menghitung ulang skoring di sisi server, dan membawa flag keselamatan ke alur tinjauan konselor. AI umum tidak dapat membaca data tersebut. Skoring dan flag keselamatan tidak dikerjakan atau ditimpa model generatif. Pemeriksa manusia tetap mengambil keputusan klinis dan menyetujui laporan final.
 

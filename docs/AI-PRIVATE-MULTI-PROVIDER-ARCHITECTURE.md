@@ -16,7 +16,7 @@ Status: keputusan arsitektur disetujui; perubahan routing Copilot umum diusulkan
 
 ### Jalur AI klinis
 - **Anthropic**: kandidat evaluasi pertama karena adapter klinis sudah tersedia, tetapi belum mendapat persetujuan klinis dan validasi model.
-- **OpenAI**: kandidat evaluasi kedua; adapter klinis belum diimplementasikan pada kode saat ini.
+- **OpenAI**: kandidat evaluasi kedua; adapter terisolasi untuk uji sintetis/mock telah tersedia, tetapi belum dihubungkan ke router klinis dan belum mendapat persetujuan provider/model.
 - Kedua provider diuji dan dinilai secara terpisah. Belum ada provider klinis yang dipilih atau disetujui.
 - **Gemini tidak digunakan pada jalur klinis.**
 - Cloudflare Workers AI tetap nonaktif untuk inferensi klinis sampai ada penilaian dan persetujuan tersendiri.
@@ -31,7 +31,7 @@ Status: keputusan arsitektur disetujui; perubahan routing Copilot umum diusulkan
 | Cloudflare Workers AI umum | Diaktifkan jika binding tersedia; urutan terakhir |
 | Anthropic Copilot umum | Dinonaktifkan |
 | Anthropic adapter klinis | Tersedia; approval dan validasi model tetap false |
-| OpenAI adapter klinis | Belum diimplementasikan |
+| OpenAI adapter klinis | Adapter evaluasi sintetis/mock tersedia; belum diintegrasikan ke router dan tetap diblokir |
 | Gemini klinis | Diblokir |
 | External clinical providers | Dinonaktifkan |
 | Clinical provider approval required | true |
