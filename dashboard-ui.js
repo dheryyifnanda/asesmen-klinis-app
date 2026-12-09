@@ -335,6 +335,22 @@
     content.querySelector("#dashboard-section-overview").prepend(overviewDashboard);
 
     let overviewClientsCache=[];
+    function normalizeOverviewMetrics(item) {
+      item = item && typeof item === "object" ? item : {};
+      function explicitCount(key, fallback) {
+        if (item[key] !== undefined && item[key] !== null && item[key] !== "") {
+          var value = Number(item[key]);
+          return Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+        }
+        return fallback;
+      }
+      var sessions = Array.isArray(item.sessions) ? item.sessions.length : 0;
+      var completed = Array.isArray(item.completedSessions) ? item.completedSessions.length : 0;
+      var sessionCount = explicitCount("sessionCount", sessions);
+      var completedSessionCount = explicitCount("completedSessionCount", completed);
+      var pendingSessionCount = explicitCount("pendingSessionCount", Math.max(0, sessionCount - completedSessionCount));
+      return { sessionCount:sessionCount, completedSessionCount:completedSessionCount, pendingSessionCount:pendingSessionCount };
+    }
     function formatOverviewDate(value) {
       if(!value)return "Waktu belum tersedia";
       const date=new Date(value);
@@ -342,9 +358,10 @@
     }
     function renderOverviewDashboard(clients) {
       overviewClientsCache=Array.isArray(clients)?clients.slice():[];
-      const totalSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.sessionCount||((item.sessions||[]).length)||0),0);
-      const completedSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.completedSessionCount||((item.completedSessions||[]).length)||0),0);
-      const pendingSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length)),0);
+      const metrics=overviewClientsCache.map(item=>normalizeOverviewMetrics(item));
+      const totalSessions=metrics.reduce((sum,item)=>sum+item.sessionCount,0);
+      const completedSessions=metrics.reduce((sum,item)=>sum+item.completedSessionCount,0);
+      const pendingSessions=metrics.reduce((sum,item)=>sum+item.pendingSessionCount,0);
       const setText=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=String(value);};
       setText("overview-total-clients",overviewClientsCache.length);
       setText("overview-total-sessions",totalSessions);
@@ -352,7 +369,7 @@
       setText("overview-pending-sessions",pendingSessions);
       const updated=document.getElementById("overview-last-updated");
       if(updated)updated.textContent="Data diperbarui "+new Date().toLocaleString("id-ID")+" • Sumber: daftar klien tersimpan";
-      const priority=overviewClientsCache.filter(item=>Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length))>0);
+      const priority=overviewClientsCache.filter(item=>normalizeOverviewMetrics(item).pendingSessionCount>0);
       setText("overview-priority-count",priority.length+" klien");
       const priorityHost=document.getElementById("overview-priority-list");
       if(priorityHost){
@@ -362,7 +379,7 @@
           const row=document.createElement("button");row.type="button";row.className="overview-client-row";row.dataset.overviewClient=item.clientId;
           const left=document.createElement("span");left.className="min-w-0";
           const name=document.createElement("span");name.className="block truncate text-xs font-bold text-slate-800";name.textContent=item.clientName||"Klien";
-          const meta=document.createElement("span");meta.className="mt-1 block text-[11px] text-slate-500";meta.textContent=(item.clientId||"")+" • "+(item.pendingSessionCount||0)+" sesi belum lengkap";
+          const meta=document.createElement("span");meta.className="mt-1 block text-[11px] text-slate-500";meta.textContent=(item.clientId||"")+" • "+normalizeOverviewMetrics(item).pendingSessionCount+" sesi belum lengkap";
           left.append(name,meta);
           const badge=document.createElement("span");badge.className="shrink-0 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800";badge.textContent="Tinjau";
           row.append(left,badge);priorityHost.appendChild(row);
@@ -381,7 +398,7 @@
           const name=document.createElement("span");name.className="block truncate text-xs font-bold text-slate-800";name.textContent=item.clientName||"Klien";
           const meta=document.createElement("span");meta.className="mt-1 block text-[11px] text-slate-500";meta.textContent=(item.clientId||"")+" • "+(item.sessions||[]).length+" sesi • "+formatOverviewDate(item.latestSubmissionAt);
           left.append(name,meta);
-          const status=document.createElement("span");status.className="shrink-0 text-[10px] font-semibold text-slate-500";status.textContent=(item.completedSessions||[]).length+" selesai";
+          const status=document.createElement("span");status.className="shrink-0 text-[10px] font-semibold text-slate-500";status.textContent=normalizeOverviewMetrics(item).completedSessionCount+" selesai";
           row.append(left,status);recentHost.appendChild(row);
         });
       }
