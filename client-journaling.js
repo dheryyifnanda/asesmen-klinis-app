@@ -13,7 +13,7 @@ function panel(){
  '<label class="j30f">Balasan reflektif untuk klien<textarea id="j30-reply" maxlength="1500"></textarea></label><div class="j30grid"><label class="j30f">Observasi klinis privat<textarea id="j30-private" maxlength="1500"></textarea></label><label class="j30f">Tag observasi<input id="j30-tag" maxlength="80"></label><div class="flex items-end"><button id="j30-save" class="j30b w-full" type="button">Simpan Balasan & Observasi</button></div></div><div class="flex flex-wrap gap-2"><button id="j30-print" class="j30b" type="button">Cetak PDF A4 + Grafik</button><button id="j30-summary" class="j30b" type="button">Rekap ke Ringkasan Klien</button></div><p id="j30-status" class="j30muted" role="status"></p>';
  return p;
 }
-async function api(path,opt){const r=await fetch(path,opt||{}),d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw Error(d.message||d.error||"Permintaan gagal");return d}
+async function api(path,opt){let r;try{r=await fetch(path,opt||{});}catch(error){throw new Error("Koneksi ke server gagal. Periksa jaringan lalu coba kembali.");}const raw=await r.text();let d=null;try{d=raw?JSON.parse(raw):null;}catch(_){}if(!r.ok||!d||d.ok===false){const fallback=!d?"Server memberi respons yang tidak dapat dibaca (HTTP "+r.status+").":("Permintaan ditolak server (HTTP "+r.status+").");const error=new Error(d&&(d.message||d.error)||fallback);error.status=r.status;error.code=d&&d.code||"JOURNAL_REQUEST_FAILED";throw error;}return d}
 function mount(p){
  let data={entries:{}};
  let selectedClientId=String(window.getClientJournalingContext&&window.getClientJournalingContext().clientId||"").trim();const id=()=>String(selectedClientId||"").trim(),token=()=>String(window.getClientJournalingContext&&window.getClientJournalingContext().counselorToken||"");
@@ -92,10 +92,12 @@ function mount(p){
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token()},
       body:JSON.stringify({clientId:clientId,dayNumber:dayNumber,clientReplyNote:el("j30-reply").value,behavioralNote:el("j30-private").value,clinicalTag:el("j30-tag").value})
     });
-    if(!result.entry)throw Error("Server belum mengonfirmasi penyimpanan balasan. Muat ulang jurnal sebelum mencoba kembali.");
-    try{await refresh();}catch(refreshError){statusNode.textContent="Balasan tersimpan di server, tetapi daftar jurnal gagal dimuat ulang: "+(refreshError.message||"kesalahan jaringan");return;}
-    statusNode.textContent="Balasan klien dan observasi privat berhasil disimpan.";
-  }catch(error){statusNode.textContent=error.message||"Balasan jurnaling gagal disimpan. Data belum dikonfirmasi oleh server.";}
+    if(!result.entry||result.client_id!==clientId||Number(result.day_number)!==dayNumber)throw Error("Server belum mengonfirmasi penyimpanan balasan untuk klien dan hari yang dipilih. Muat ulang jurnal sebelum mencoba kembali.");
+    data.entries=data.entries||{};data.entries[String(dayNumber)]=result.entry;show();
+    statusNode.textContent="Balasan dan observasi berhasil disimpan di server.";
+    try{await refresh();}catch(refreshError){statusNode.textContent="Balasan sudah tersimpan di server, tetapi daftar jurnal gagal dimuat ulang. Jangan kirim ulang; tekan Muat Ulang Jurnal. "+(refreshError.message||"");return;}
+    statusNode.textContent="Balasan klien dan observasi privat berhasil disimpan dan dikonfirmasi server.";
+  }catch(error){statusNode.textContent=(error.message||"Balasan jurnaling gagal disimpan.")+(error.status?" (HTTP "+error.status+")":"");}
   finally{button.disabled=false;button.textContent="Simpan Balasan & Observasi";}
  };
  el("j30-summary").onclick=async()=>{try{if(!window.importJournal30Summary)throw Error("Integrasi Ringkasan Klien belum tersedia. Muat ulang aplikasi.");el("j30-status").textContent="Menyiapkan rekap deskriptif ke draf Ringkasan Klien…";const result=await window.importJournal30Summary(data);const tab=document.querySelector('[data-section="documentation"]');if(tab)tab.click();el("j30-status").textContent="Rekap "+result.entries+"/30 entri dimasukkan ke draf Ringkasan Klien. Tinjau dan simpan secara manual."; }catch(e){el("j30-status").textContent=e.message||"Rekap belum berhasil dimasukkan."}};
