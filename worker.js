@@ -1,7 +1,7 @@
 import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
 import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
 
-async function handleClientJournal30(request, url, env) {
+async function handleClientJournal30(request, url, env, ctx) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok:false, message:"ID klien tidak valid." },400);
   const role = await authorizeClientRequest(request, clientId, env);
@@ -66,6 +66,17 @@ async function handleClientJournal30(request, url, env) {
       store.updated_at = now;
       await env.ASESMEN_KV.put(key,JSON.stringify(store));
       await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
+      if (ctx && typeof ctx.waitUntil === "function") {
+        const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+        let clientName = submittedName;
+        try { clientName = String(JSON.parse(clientRaw || "{}").clientName || submittedName); } catch (_) {}
+        ctx.waitUntil(notifyCounselorOfEvent(env, {
+          clientId, clientName, eventType:"journal_urgent_signal", severity:"urgent",
+          title:"Sinyal urgensi dari Jurnaling Klien",
+          body:clientName + " meminta perhatian pendamping melalui Ruang Jeda & Aman.",
+          sessionKey:"Jurnaling Klien"
+        }));
+      }
       return jsonResponse({ok:true,signalId,reviewStatus:"pending_review",formCompletionStatus:"saved_partial_no_force"},201);
     }
     if (request.method === "PUT") {
@@ -132,14 +143,39 @@ async function handleClientJournal30(request, url, env) {
     store.client_name = submittedName;
   }
   await env.ASESMEN_KV.put(key,JSON.stringify(store));
+  if (role !== "counselor" && ctx && typeof ctx.waitUntil === "function") {
+    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
+    let clientName = submittedName;
+    try { clientName = String(JSON.parse(clientRaw || "{}").clientName || submittedName); } catch (_) {}
+    ctx.waitUntil(notifyCounselorOfEvent(env, {
+      clientId, clientName, eventType:"journal_entry_completed", severity:"normal",
+      title:"Jurnal harian klien tersimpan",
+      body:clientName + " telah menyimpan catatan Jurnaling Klien hari ke-" + day + ".",
+      sessionKey:"Jurnaling Klien"
+    }));
+  }
   const result=Object.assign({},old);if(role!=="counselor")delete result.private_examiner_observation;
   return jsonResponse({ok:true,entry:result,client_id:clientId,day_number:day});
+}
+
+function appVersionInfo(env) {
+  const metadata = env.CF_VERSION_METADATA || {};
+  const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
+  const parsed = deployedAt ? Date.parse(deployedAt) : NaN;
+  const buildDate = Number.isFinite(parsed) ? new Date(parsed) : new Date();
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone:"Asia/Jakarta", year:"numeric", month:"2-digit", day:"2-digit",
+    hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
+  }).formatToParts(buildDate).reduce((out,part) => { out[part.type]=part.value; return out; }, {});
+  return { ok:true, version:"v" + parts.year + "." + parts.month + "." + parts.day + "." + parts.hour + parts.minute + parts.second,
+    buildId:String(metadata.id || "local").slice(0,12), deployedAt };
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env);
+    if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
+    if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "GET") return handleListTelecounselingInvitations(request, url, env);
@@ -267,18 +303,19 @@ async function handleGetNotifications(request, env) {
   return jsonResponse({ ok: true, notifications: visibleNotifications });
 }
 
-async function notifyCounselorOfCompletion(env, details) {
+async function notifyCounselorOfEvent(env, details) {
   if (!details || !validClientId(String(details.clientId || "")) ||
       !await env.ASESMEN_KV.get("client:" + details.clientId)) return;
-
   const id = crypto.randomUUID();
+  const urgent = details.severity === "urgent";
+  const title = String(details.title || (urgent ? "Perlu perhatian segera" : "Pembaruan asesmen")).slice(0,120);
+  const body = String(details.body || "Ada pembaruan dari klien.").slice(0,500);
   const notification = {
-    id,
-    title: "Kuesioner selesai diisi",
-    body: (details.clientName || "Klien") + " telah menyelesaikan " + String(details.sessionKey || "").toUpperCase() + ".",
-    clientId: details.clientId,
-    clientName: details.clientName || "Klien",
-    sessionKey: String(details.sessionKey || ""),
+    id, title, body, clientId: details.clientId,
+    clientName: String(details.clientName || "Klien").slice(0,160),
+    sessionKey: String(details.sessionKey || "").slice(0,80),
+    eventType: String(details.eventType || "client_update").slice(0,80),
+    severity: urgent ? "urgent" : "normal", urgency: urgent,
     createdAt: new Date().toISOString()
   };
   const raw = await env.ASESMEN_KV.get("notifications:recent");
@@ -287,10 +324,6 @@ async function notifyCounselorOfCompletion(env, details) {
   if (!Array.isArray(history)) history = [];
   history.unshift(notification);
   await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(history.slice(0, 50)));
-
-  // Re-check after the KV write. If the record was deleted while this
-  // background task was running, remove this notification instead of
-  // resurrecting the client's identity in the global notification history.
   if (!await env.ASESMEN_KV.get("client:" + details.clientId)) {
     const currentRaw = await env.ASESMEN_KV.get("notifications:recent");
     let currentHistory = [];
@@ -302,13 +335,14 @@ async function notifyCounselorOfCompletion(env, details) {
     }
     return;
   }
-
   const rawSubs = await env.ASESMEN_KV.get("push:subscriptions");
   let subscriptions = [];
   try { subscriptions = rawSubs ? JSON.parse(rawSubs) : []; } catch (_) {}
   if (!Array.isArray(subscriptions) || !subscriptions.length || !env.VAPID_PRIVATE_KEY) return;
-
-  const pushMessage = { id, title: "Asesmen Klinis", body: "Ada kuesioner klien yang telah selesai. Buka dashboard untuk melihat pemberitahuan." };
+  const pushMessage = {
+    id, title, body, severity: urgent ? "urgent" : "normal",
+    urgency: urgent, url: "/?notification=1", eventType: notification.eventType
+  };
   const results = await Promise.allSettled(subscriptions.map(sub => sendWebPush(sub, pushMessage, env)));
   const expired = new Set();
   results.forEach((result, index) => {
@@ -318,6 +352,13 @@ async function notifyCounselorOfCompletion(env, details) {
     const remaining = subscriptions.filter(sub => !expired.has(sub.endpoint));
     await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(remaining));
   }
+}
+async function notifyCounselorOfCompletion(env, details) {
+  return notifyCounselorOfEvent(env, Object.assign({
+    title: "Kuesioner selesai diisi",
+    body: (details && details.clientName || "Klien") + " telah menyelesaikan " + String(details && details.sessionKey || "").toUpperCase() + ".",
+    eventType: "questionnaire_completion", severity: "normal"
+  }, details || {}));
 }
 
 function base64UrlToBytes(value) {
@@ -943,7 +984,7 @@ async function handleListSubmittedClients(request, env) {
         if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName) continue;
         clients.push({
           clientId: record.clientId || item.name.slice(7),
-          clientName: record.clientName || (submissions[sessions[sessions.length-1]].meta || {}).clientName || "Klien",
+          clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
           age: String((((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
           gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),
           completedSessions: completedSessions.filter(key => sessions.includes(key)),
@@ -1028,6 +1069,21 @@ async function handleDeleteClient(request, url, env) {
     }
     linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
   } while (linkCursor);
+  let identityCursor;
+  do {
+    const identityPage = await env.ASESMEN_KV.list({ prefix:"client-identity-name:", limit:1000, cursor:identityCursor });
+    for (const item of identityPage.keys || []) {
+      const rawIndex = await env.ASESMEN_KV.get(item.name);
+      if (!rawIndex) continue;
+      try {
+        const index = JSON.parse(rawIndex);
+        const ids = Array.isArray(index.clientIds) ? index.clientIds.filter(id => id !== clientId) : [];
+        if (ids.length) await env.ASESMEN_KV.put(item.name, JSON.stringify(Object.assign({},index,{clientIds:ids})));
+        else await env.ASESMEN_KV.delete(item.name);
+      } catch (_) { await env.ASESMEN_KV.delete(item.name); }
+    }
+    identityCursor = identityPage.list_complete ? undefined : identityPage.cursor;
+  } while (identityCursor);
   const fixedKeys = ["client-psychological-summary:" + clientId, "client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId, "journal30:" + clientId];
   for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
   for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
@@ -1508,6 +1564,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   const clientName = String(body.clientName || "").trim();
   const sessionKey = String(body.sessionKey || "").trim();
   const completed = body.completed === true;
+  const completedClientEvents = [];
   if (completed) {
     if (!body.submission || typeof body.submission !== "object" || Array.isArray(body.submission)) {
       return jsonResponse({ ok: false, message: "Jawaban lengkap harus dikirim sebelum sesi dapat ditutup." }, 400);
@@ -1754,8 +1811,23 @@ async function handleSaveClientProgress(request, env, ctx) {
       } else {
         clean.clinicianAffirmativeNotes = priorNotes;
       }
+      const previousAffirmative = record.lgbtqAffirmative || {};
+      const affirmativeComplete = clean.identityConsent === true && clean.healthConsent === true &&
+        clean.identityStigmaScores.every(value => Number.isInteger(value) && value >= 0 && value <= 3) &&
+        clean.healthStigmaScores.every(value => Number.isInteger(value) && value >= 0 && value <= 3);
+      clean.completed = affirmativeComplete;
+      clean.completedAt = affirmativeComplete ? (previousAffirmative.completedAt || new Date().toISOString()) : null;
       clean.updatedAt = new Date().toISOString();
       record.lgbtqAffirmative = clean;
+      if (accessRole !== "counselor" && affirmativeComplete && previousAffirmative.completed !== true) {
+        completedClientEvents.push({
+          clientId, clientName:record.clientName || clientName || "Klien",
+          eventType:"lgbtq_hiv_awareness_completed", severity:"normal",
+          title:"Kuesioner LGBTQ+ dan HIV Awareness selesai",
+          body:(record.clientName || clientName || "Klien") + " telah menyelesaikan Kuesioner LGBTQ+ dan HIV Awareness.",
+          sessionKey:"LGBTQ+ dan HIV Awareness"
+        });
+      }
       await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "save_lgbtq_affirmative", ["lgbtqAffirmative"]);
     }
   }
@@ -1802,10 +1874,20 @@ async function handleSaveClientProgress(request, env, ctx) {
       const cleanAnswers = consent === "ya" ? Array.from({ length: 30 }, (_, i) => answers[i] == null ? null : answers[i]) : Array(30).fill(null);
       const completed = consent === "ya" && cleanAnswers.every(v => Number.isInteger(v) && v >= 1 && v <= 4);
       const cleanResearch = { consent, demographics: cleanDemo, answers: cleanAnswers,
-        completed, educationViewed: r.educationViewed === true && completed,
+        completed, completedAt: completed ? ((priorHub.research && priorHub.research.completedAt) || new Date().toISOString()) : null,
+        educationViewed: r.educationViewed === true && completed,
         updatedAt: new Date().toISOString() };
       record.lgbtqHivAwareness = { activeTab: ["affirmative","research","results"].includes(incomingHub.activeTab) ? incomingHub.activeTab : "affirmative",
         affirmative: cleanAff, research: cleanResearch, updatedAt: new Date().toISOString() };
+      if (accessRole !== "counselor" && completed && !(priorHub.research && priorHub.research.completed === true)) {
+        completedClientEvents.push({
+          clientId, clientName:record.clientName || clientName || "Klien",
+          eventType:"hiv_ims_social_research_completed", severity:"normal",
+          title:"Penelitian HIV, IMS, dan Sikap Sosial selesai",
+          body:(record.clientName || clientName || "Klien") + " telah menyelesaikan penelitian HIV, IMS, dan Sikap Sosial.",
+          sessionKey:"Penelitian HIV, IMS, dan Sikap Sosial"
+        });
+      }
       await appendClinicalAudit(env, clientId, { user: accessRole === "counselor" ? "konselor" : "klien" }, "save_lgbtq_hiv_awareness_hub", ["lgbtqHivAwareness"]);
     } catch (error) {
       return jsonResponse({ ok: false, message: error.message || "Data LGBTQ+ dan HIV Awareness tidak valid." }, 400);
@@ -1893,6 +1975,9 @@ async function handleSaveClientProgress(request, env, ctx) {
   }
   record.updatedAt = new Date().toISOString();
   await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  if (ctx && typeof ctx.waitUntil === "function") {
+    completedClientEvents.forEach(event => ctx.waitUntil(notifyCounselorOfEvent(env,event)));
+  }
   if (ctx && typeof ctx.waitUntil === "function") {
     if (isNewCompletion) {
       ctx.waitUntil(notifyCounselorOfCompletion(env, {
