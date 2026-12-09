@@ -1,4 +1,4 @@
-# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)
+# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.20** (web/PWA dan Android WebView).
 
 Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Putih & *Cornflower Blue* `#6495ED`, serta dashboard konselor bertema Navy & Teal untuk administrasi kuesioner psikologis bertahap dalam 4 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
 
@@ -54,7 +54,7 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API termasuk telekonseling, validasi sisi server untuk penyelesaian sesi, jadwal penutupan ruang telekonseling, serta inline module pada halaman undangan pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
-Pemrosesan AI eksternal ke Google Gemini bersifat opsional dan kini mensyaratkan persetujuan khusus klien yang terpisah dari persetujuan asesmen/layanan. Status persetujuan dicatat di Dokumentasi Klinis; tanpa status setuju, Worker menolak pengiriman data ke Gemini.
+Google Gemini hanya digunakan untuk AI Copilot umum sesuai konfigurasi provider dan persetujuan privasi eksplisit di composer. Jangan memasukkan identitas, jawaban asesmen, catatan, laporan, atau data kesehatan klien ke Copilot. Gemini diblokir sepenuhnya pada jalur AI klinis; persetujuan layanan atau catatan lama di Dokumentasi Klinis bukan izin untuk mengirim data klinis ke Gemini.
 
 ## Aplikasi Android WebView
 
