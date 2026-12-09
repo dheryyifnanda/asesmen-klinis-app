@@ -261,7 +261,7 @@ export function createHivPsychosocialApi(deps) {
     try{record=JSON.parse(await env.ASESMEN_KV.get(recordKey(inv))||"null");}catch(_){return jsonResponse({ok:false,message:"Data kuesioner tidak dapat dibaca."},500);}
     if(role==="client"){
       if(record&&record.status==="completed")return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,instrument,safetyPriority:Boolean(record.scoringResult&&record.scoringResult.flags&&record.scoringResult.flags.some(flag=>flag.id==="suicide_risk_protocol"))});
-      return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,updatedAt:record.updatedAt}:null});
+      return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,updatedAt:record.updatedAt,currentQuestionIndex:Number.isInteger(record.currentQuestionIndex)?record.currentQuestionIndex:0}:null});
     }
     return jsonResponse({ok:true,status:record?record.status:"not_started",instrument,record});
   }
@@ -281,6 +281,12 @@ export function createHivPsychosocialApi(deps) {
     let existing=null;
     try{existing=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Draf sebelumnya tidak dapat dibaca."},500);}
     if(existing&&existing.status==="completed")return jsonResponse({ok:false,locked:true,message:"Jawaban telah dikirim dan dikunci. Hubungi konselor untuk koreksi."},409);
+    const questionTotal=instrument==="K1"?21:instrument==="K2"?24:0;
+    const currentQuestionIndex=body.currentQuestionIndex===undefined
+      ?(Number.isInteger(existing&&existing.currentQuestionIndex)?existing.currentQuestionIndex:0)
+      :body.currentQuestionIndex;
+    if(!Number.isInteger(currentQuestionIndex)||currentQuestionIndex<0||currentQuestionIndex>=questionTotal)
+      return jsonResponse({ok:false,message:"Posisi pertanyaan tidak valid."},400);
     const scoringResult=score(instrument,validation.answers);
     if(body.completed&&!scoringResult.complete){
       const missing=getMissingAnswerFields(instrument,validation.answers);
@@ -290,6 +296,7 @@ export function createHivPsychosocialApi(deps) {
     const record={
       schemaVersion:"1.0.0",clientId,instrument,assessmentId:inv.assessmentId,
       status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,
+      currentQuestionIndex:body.completed?questionTotal-1:currentQuestionIndex,
       sections:buildSections(instrument,validation.answers,clientId,scoringResult),
       consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
       reportStatus:existing?.reportStatus==="final"?"final":"draft",
