@@ -69,7 +69,7 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(canonicalNav, /left:50% !important/);
   assert.match(canonicalNav, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\) !important/);
   assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
-  assert.match(canonicalNav, /\.dashboard-nav-label \{[\s\S]*display:none !important/);
+  assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
   assert.match(html, /assistant-floating\.css\?v=8/);
