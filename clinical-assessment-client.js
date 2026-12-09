@@ -173,8 +173,7 @@ function renderQuestionnaire() {
   selectedSessions = Number.isInteger(age) ? getClinicalAssessmentSessionsForAge(age,state.sessionKey) : [];
   itemIds = Number.isInteger(age) ? getClinicalAssessmentRequiredItemIds(age,state.sessionKey) : [];
   const tabs = document.querySelector(".tabs");
-  tabs.replaceChildren();
-  tabs.hidden = true;
+  if(tabs){tabs.replaceChildren();tabs.hidden=true;}
   questionQueue = selectedSessions.flatMap(session =>
     session.domains.flatMap(domain =>
       domain.items.map(item => ({ session, domain, item }))
