@@ -44,3 +44,16 @@ test("mobile AI workspace fills the visual viewport and provides a larger writin
   assert.match(css, /env\(safe-area-inset-top\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
+
+test("floating AI docks at the lower-right on desktop and landscape while portrait stays above navigation", () => {
+  const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
+  assert.match(ui, /const isDesktop = viewportWidth >= 900/);
+  assert.match(ui, /orientation: landscape/);
+  assert.match(ui, /if \(!isDesktop && !isLandscapeWorkspace && navRect/);
+  assert.match(ui, /root\.style\.setProperty\("right", "18px", "important"\)/);
+  assert.match(css, /@media \(min-width:520px\) and \(orientation:landscape\)/);
+  assert.match(css, /@media \(min-width:520px\) and \(orientation:landscape\) and \(max-height:700px\)/);
+  assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
+  assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
+  assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
+});
