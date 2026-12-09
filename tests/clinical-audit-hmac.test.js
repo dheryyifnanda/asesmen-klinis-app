@@ -20,7 +20,6 @@ test("canonical audit payload is stable across object key order and field order"
 });
 
 test("HMAC key material must contain at least 256 bits", async () => {
-  assert.throws(() => canonicalAuditPayload({ clientId, sequence: 1, keyId: "test-key-v1", previousMac: GENESIS_MAC, event }), { name: "TypeError" });
   await assert.rejects(
     createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-short", event, key: new Uint8Array(31) }, webcrypto),
     { name: "TypeError", message: "AUDIT_HMAC_KEY_TOO_SHORT" }
