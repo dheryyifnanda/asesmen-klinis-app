@@ -112,7 +112,7 @@ test("mocked Chat Completions request uses provider gate, bounded output, and JS
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("rate-limit and credential failures return bounded, redacted diagnostics", async () => {
+test("rate-limit and credential failures return metadata only, not raw provider error text", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => jsonResponse({
     error: { type: "rate_limit_error", message: "Rate limited. sk-12345678901234567890" }
@@ -121,7 +121,8 @@ test("rate-limit and credential failures return bounded, redacted diagnostics", 
     await assert.rejects(
       callOpenAiClinicalModel(readyEnv(), "system", "synthetic", clientConsent),
       error => error.code === "OPENAI_CLINICAL_RATE_LIMITED" &&
-        error.httpStatus === 429 && !String(error.providerMessage).includes("sk-")
+        error.httpStatus === 429 && !("providerMessage" in error) &&
+        !String(error.message).includes("sk-")
     );
   } finally { globalThis.fetch = originalFetch; }
 });
