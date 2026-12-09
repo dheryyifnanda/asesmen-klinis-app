@@ -60,7 +60,9 @@ async function handleCreateClinicalAssessmentLink(request, env) {
   const parsed = await readJson(request,8192);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const clientId = String((parsed.body || {}).clientId || "").trim();
+  const sessionKey = String((parsed.body || {}).sessionKey || "both");
   if (!validClientId(clientId)) return jsonResponse({ok:false,message:"Pilih atau buat ID klien yang valid terlebih dahulu."},400);
+  if (!["both","sesi1","sesi2"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi kuesioner tidak valid."},400);
   if (!env.CLIENT_ACCESS_LOCKS) return jsonResponse({ok:false,message:"Pengunci akses asesmen belum dikonfigurasi."},503);
 
   const assessmentId = clinicalAssessmentOpaqueToken().slice(0,32);
@@ -71,7 +73,7 @@ async function handleCreateClinicalAssessmentLink(request, env) {
   const now = Date.now();
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
   const invitation = {
-    clientId, assessmentId, accessTokenHash, issuedBy:String(actor.user || "konselor").slice(0,120),
+    clientId, assessmentId, sessionKey, accessTokenHash, issuedBy:String(actor.user || "konselor").slice(0,120),
     createdAt:new Date(now).toISOString(), expiresAt
   };
   try {
@@ -82,14 +84,14 @@ async function handleCreateClinicalAssessmentLink(request, env) {
     await env.ASESMEN_KV.put(clinicalAssessmentInvitationKey(codeHash),JSON.stringify(invitation),{
       expirationTtl:7*24*60*60
     });
-    await appendClinicalAudit(env,clientId,actor,"issue_two_session_clinical_assessment_link",["two_session","7_days"]);
+    await appendClinicalAudit(env,clientId,actor,"issue_clinical_assessment_session_link",[sessionKey,"7_days"]);
   } catch (_) {
     try { await callClientAccessLock(clinicalAssessmentLockName(invitation),env,{type:"revoke"}); } catch (ignored) {}
     await env.ASESMEN_KV.delete(clinicalAssessmentInvitationKey(codeHash)).catch(() => {});
     return jsonResponse({ok:false,message:"Tautan asesmen belum berhasil diterbitkan. Periksa konfigurasi pengunci akses lalu coba kembali."},503);
   }
   return jsonResponse({
-    ok:true,clientId,assessmentId,code,accessToken,
+    ok:true,clientId,assessmentId,sessionKey,code,accessToken,
     expiresAt:new Date(expiresAt).toISOString(),expiresInDays:7
   });
 }
@@ -140,9 +142,9 @@ async function handleGetClinicalAssessment(request, url, env) {
   catch (_) { return jsonResponse({ok:false,message:"Data asesmen tidak dapat dibaca."},500); }
   if (role === "client") {
     if (record && record.status === "completed") {
-      return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,assessmentId:invitation.assessmentId});
+      return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both"});
     }
-    return jsonResponse({ok:true,status:record ? "draft" : "not_started",assessmentId:invitation.assessmentId,
+    return jsonResponse({ok:true,status:record ? "draft" : "not_started",assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both",
       draft:record ? {
         participantName:record.participantName,clientAge:record.clientAge,
         answers:record.answers || {},safeModeActive:Boolean(record.safeModeActive),
@@ -150,7 +152,7 @@ async function handleGetClinicalAssessment(request, url, env) {
       } : null
     });
   }
-  return jsonResponse({ok:true,status:record ? record.status : "not_started",assessmentId:invitation.assessmentId,record});
+  return jsonResponse({ok:true,status:record ? record.status : "not_started",assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both",record});
 }
 
 async function handleSaveClinicalAssessment(request, env, ctx) {
@@ -190,7 +192,8 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   let answerBytes = 0;
   try { answerBytes = JSON.stringify(answers).length; } catch (_) {}
   if (answerBytes > 100000) return jsonResponse({ok:false,message:"Ukuran jawaban terlalu besar."},413);
-  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge);
+  const sessionKey = invitation.sessionKey || "both";
+  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge,sessionKey);
   if (!requiredItemIds.length) return jsonResponse({ok:false,message:"Rentang usia ini belum memiliki instrumen yang sesuai."},400);
   const itemIds = new Set(requiredItemIds);
   for (const [id,value] of Object.entries(answers)) {
@@ -223,7 +226,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     clientName:participantName,signatureMethod:"touchscreen-or-pointer",signatureDataUrl
   };
   const record = {
-    schemaVersion:"1.0.0",assessmentId:invitation.assessmentId,clientId,
+    schemaVersion:"1.1.0",assessmentId:invitation.assessmentId,clientId,sessionKey,
     status:completed ? "completed" : "draft",
     participantName,clientAge,safeModeActive:body.safeModeActive === true,
     consent:normalizedConsent,answers,
@@ -232,7 +235,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   };
   if (completed) {
     const scoringResult = scoreClinicalAssessment(answers,{
-      clientName:participantName,clientAge,safeModeActive:record.safeModeActive
+      clientName:participantName,clientAge,safeModeActive:record.safeModeActive,sessionKey
     });
     record.scoringResult = scoringResult;
     record.safetyPriority = Boolean(scoringResult.safetyPriority || record.safeModeActive);
@@ -251,14 +254,14 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     clientRecord.updatedAt = now;
     await env.ASESMEN_KV.put(clientKey,JSON.stringify(clientRecord));
     await registerClientIdentity(env,clientId,participantName,"clinical_assessment");
-    await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,"two_session"]);
+    await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,sessionKey]);
     if (completed && ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(notifyCounselorOfEvent(env,{
         clientId,clientName:participantName,eventType:"clinical_assessment_completed",
         severity:record.safetyPriority ? "urgent" : "normal",
-        title:record.safetyPriority ? "Asesmen klinis selesai — perlu tinjauan keselamatan" : "Asesmen klinis dua sesi selesai",
-        body:participantName + " telah menyelesaikan kuesioner asesmen klinis dua sesi.",
-        sessionKey:"Asesmen Klinis (2 Sesi)"
+        title:record.safetyPriority ? "Asesmen klinis " + sessionKey.toUpperCase() + " selesai — perlu tinjauan keselamatan" : "Asesmen klinis " + sessionKey.toUpperCase() + " selesai",
+        body:participantName + " telah menyelesaikan kuesioner " + sessionKey.toUpperCase() + ".",
+        sessionKey:"Asesmen Klinis " + sessionKey.toUpperCase()
       }));
     }
   } catch (_) {
@@ -534,7 +537,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.12", buildId, deployedAt };
+  return { ok:true, version:"1.13", buildId, deployedAt };
 }
 
 export default {

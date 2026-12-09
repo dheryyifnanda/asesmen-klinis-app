@@ -5,7 +5,7 @@ export function scoreSessionsAndDraftFormulation(questionnaireSchema = QUESTIONN
   const scaleMax = questionnaireSchema?.scale?.max ?? 3;
   const span = scaleMax - scaleMin;
   const selectedSessions = questionnaireSchema === QUESTIONNAIRE_SCHEMA && Number.isInteger(Number(meta.clientAge))
-    ? getClinicalAssessmentSessionsForAge(meta.clientAge)
+    ? getClinicalAssessmentSessionsForAge(meta.clientAge,meta.sessionKey || "both")
     : (questionnaireSchema?.sessions || []);
   const sessionResults = selectedSessions.map((session) => {
     const domainResults = (session.domains || []).map((domain) => {
@@ -112,17 +112,27 @@ function buildCaseFormulationDraft(sessionResults, alerts, meta) {
   const s1Elevated = s1.domains.filter((domain) => domain.level !== "Rendah").map((domain) => domain.label + " (" + domain.percentage + "%, " + domain.level + ")");
   const s2Elevated = s2.domains.filter((domain) => domain.level !== "Rendah" || domain.highItems.length > 0).map((domain) => domain.label + " (" + domain.percentage + "%, " + domain.level + ")");
   const hasSafety = alerts.some((alert) => alert.domainId === "risiko_keamanan_diri") || Boolean(meta.safeModeActive);
+  const sessionNarratives = [];
+  if (sessionResults.some(session => session.sessionKey === "sesi1")) {
+    sessionNarratives.push(s1Elevated.length
+      ? "Sesi 1 (5–18 th): sinyal yang perlu ditelaah pada " + s1Elevated.join(", ") + "."
+      : "Sesi 1 (5–18 th): tidak ditemukan domain dengan ambang sinyal sedang/tinggi pada skoring awal.");
+  }
+  if (sessionResults.some(session => session.sessionKey === "sesi2")) {
+    sessionNarratives.push(s2Elevated.length
+      ? "Sesi 2 (18–50 th): sinyal yang perlu ditelaah pada " + s2Elevated.join(", ") + "."
+      : "Sesi 2 (18–50 th): tidak ditemukan domain dengan ambang sinyal sedang/tinggi pada skoring awal.");
+  }
   const summaryNarrative = [
     "[DRAF SKRINING AWAL — WAJIB DITINJAU, DIVERIFIKASI, DAN DIREVISI PEMERIKSA]",
     "Klien: " + (meta.clientName || "Klien") + (meta.clientAge ? " (Usia " + meta.clientAge + " th)." : "."),
-    s1Elevated.length ? "Sesi 1 (5–18 th): sinyal yang perlu ditelaah pada " + s1Elevated.join(", ") + "." : "Sesi 1 (5–18 th): tidak ditemukan domain dengan ambang sinyal sedang/tinggi pada skoring awal.",
-    s2Elevated.length ? "Sesi 2 (18–50 th): sinyal yang perlu ditelaah pada " + s2Elevated.join(", ") + "." : "Sesi 2 (18–50 th): tidak ditemukan domain dengan ambang sinyal sedang/tinggi pada skoring awal.",
+    ...sessionNarratives,
     hasSafety ? "Prioritas keamanan aktif: lakukan evaluasi keselamatan langsung dan tindak lanjut pemeriksa." : "Tetap lakukan wawancara klinis dan verifikasi konteks sebelum menyimpulkan."
   ].join(" ");
   return { reviewStatus:"draft_for_examiner_review", summaryNarrative };
 }
 
 export function scoreClinicalAssessment(answers, meta = {}) {
-  const selectedSchema = { ...QUESTIONNAIRE_SCHEMA, sessions:getClinicalAssessmentSessionsForAge(meta.clientAge) };
+  const selectedSchema = { ...QUESTIONNAIRE_SCHEMA, sessions:getClinicalAssessmentSessionsForAge(meta.clientAge,meta.sessionKey || "both") };
   return scoreSessionsAndDraftFormulation(selectedSchema, answers, meta);
 }

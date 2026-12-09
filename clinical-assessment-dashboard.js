@@ -36,18 +36,62 @@
   }
   function mountLinkControls(root) {
     if (root.querySelector("#clinical-assessment-link-tools")) return;
-    const card = makeCard();
-    card.id = "clinical-assessment-link-tools";
-    card.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">Tautan Pengisian Klien</p><h3 class="mt-1 text-base font-bold text-slate-900">Kuesioner Asesmen Klinis Dua Sesi</h3><p class="mt-1 text-xs leading-relaxed text-slate-600">Tautan khusus per ID klien, berlaku 7 hari dan dikunci pada satu perangkat saat pertama kali dibuka. Tautan ini terpisah dari akses Jurnaling Klien.</p></div><span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">Sesi 1 &amp; Sesi 2</span></div><div class="mt-4 flex flex-col gap-2 sm:flex-row"><button id="btn-issue-clinical-assessment" type="button" class="rounded-xl bg-gradient-to-r from-[#6495ED] via-[#8B5CF6] to-[#8f14b8] px-4 py-3 text-xs font-bold text-white">Buat &amp; Salin Tautan Kuesioner</button><button id="btn-refresh-clinical-assessments" type="button" class="rounded-xl border border-indigo-200 bg-white px-4 py-3 text-xs font-bold text-slate-700">Muat Ulang Hasil</button></div><div class="mt-3"><label for="clinical-assessment-share-link" class="mb-1 block text-xs font-semibold text-slate-700">Tautan khusus klien</label><input id="clinical-assessment-share-link" readonly inputmode="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700" placeholder="Tautan akan tampil di sini setelah diterbitkan"></div><p id="clinical-assessment-link-status" class="mt-2 text-xs text-slate-600" role="status" aria-live="polite">Pilih atau buat ID Klien terlebih dahulu.</p>';
-    root.appendChild(card);
-    card.querySelector("#btn-issue-clinical-assessment").addEventListener("click",issueLink);
-    card.querySelector("#btn-refresh-clinical-assessments").addEventListener("click",loadResults);
+    const group = document.createElement("div");
+    group.id = "clinical-assessment-link-tools";
+    group.className = "grid grid-cols-1 gap-3";
+    const sessions = [
+      { key:"sesi1", title:"Kuesioner Asesmen Klinis — Sesi 1", subtitle:"Masa Kecil • Riwayat pengalaman usia 5–18 tahun", tone:"border-indigo-100 bg-indigo-50/50", action:"Buat & Salin Tautan Sesi 1" },
+      { key:"sesi2", title:"Kuesioner Asesmen Klinis — Sesi 2", subtitle:"Dewasa • Pengalaman dan kondisi usia 18–50 tahun", tone:"border-violet-100 bg-violet-50/50", action:"Buat & Salin Tautan Sesi 2" }
+    ];
+    sessions.forEach(session => {
+      const card = makeCard("rounded-2xl border " + session.tone + " p-4 sm:p-5");
+      card.id = "clinical-assessment-link-tools-" + session.key;
+      const heading = document.createElement("div");
+      heading.className = "flex flex-wrap items-start justify-between gap-3";
+      const copy = document.createElement("div");
+      appendText(copy,"p","text-xs font-bold uppercase tracking-wider text-violet-700","Kuesioner Independen");
+      appendText(copy,"h3","mt-1 text-base font-bold text-slate-900",session.title);
+      appendText(copy,"p","mt-1 text-xs leading-relaxed text-slate-600",session.subtitle);
+      heading.appendChild(copy);
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-slate-700";
+      refresh.textContent = "Muat Ulang Hasil";
+      refresh.addEventListener("click",loadResults);
+      heading.appendChild(refresh);
+      card.appendChild(heading);
+      const button = document.createElement("button");
+      button.id = "btn-issue-clinical-assessment-" + session.key;
+      button.type = "button";
+      button.className = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#6495ED] via-[#8B5CF6] to-[#8f14b8] px-3 py-3 text-xs font-bold text-white";
+      button.textContent = session.action;
+      button.addEventListener("click",()=>issueLink(session.key));
+      card.appendChild(button);
+      const label = appendText(card,"label","mt-3 block text-xs font-semibold text-slate-700","Tautan " + session.key.toUpperCase());
+      label.htmlFor = "clinical-assessment-share-link-" + session.key;
+      const input = document.createElement("input");
+      input.id = "clinical-assessment-share-link-" + session.key;
+      input.readOnly = true;
+      input.inputMode = "url";
+      input.className = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-700";
+      input.placeholder = "Tautan " + session.key.toUpperCase() + " akan tampil di sini";
+      card.appendChild(input);
+      const feedback = document.createElement("p");
+      feedback.id = "clinical-assessment-link-status-" + session.key;
+      feedback.className = "mt-2 text-xs text-slate-600";
+      feedback.setAttribute("role","status");
+      feedback.setAttribute("aria-live","polite");
+      card.appendChild(feedback);
+      group.appendChild(card);
+    });
+    root.appendChild(group);
   }
-  async function issueLink() {
-    const card = document.querySelector("#clinical-assessment-link-tools");
-    const button = card.querySelector("#btn-issue-clinical-assessment");
-    const linkInput = card.querySelector("#clinical-assessment-share-link");
-    const feedback = card.querySelector("#clinical-assessment-link-status");
+  async function issueLink(sessionKey) {
+    const card = document.querySelector("#clinical-assessment-link-tools-" + sessionKey);
+    if (!card || !["sesi1","sesi2"].includes(sessionKey)) return;
+    const button = card.querySelector("#btn-issue-clinical-assessment-" + sessionKey);
+    const linkInput = card.querySelector("#clinical-assessment-share-link-" + sessionKey);
+    const feedback = card.querySelector("#clinical-assessment-link-status-" + sessionKey);
     const ctx = context();
     const clientId = String(ctx.clientId || "").trim();
     if (!ctx.counselorToken) { status(feedback,"Sesi konselor belum aktif. Silakan login kembali.","error"); return; }
@@ -56,7 +100,7 @@
     status(feedback,"Menerbitkan tautan aman...");
     try {
       const data = await api("/api/clinical-assessment/link",{
-        method:"POST",headers:authHeaders(true),body:JSON.stringify({clientId})
+        method:"POST",headers:authHeaders(true),body:JSON.stringify({clientId,sessionKey})
       });
       const url = new URL("assessment.html",window.location.href);
       url.searchParams.set("client",data.clientId);
@@ -71,7 +115,7 @@
         }
       } catch (_) {}
       if (!copied) { linkInput.focus(); linkInput.select(); }
-      status(feedback,"Tautan asesmen untuk " + clientId + " berhasil diterbitkan dan berlaku 7 hari." + (copied ? " Tautan sudah disalin." : " Salin tautan dari kolom di atas."),"success");
+      status(feedback,"Tautan " + sessionKey.toUpperCase() + " untuk " + clientId + " berhasil diterbitkan dan berlaku 7 hari." + (copied ? " Tautan sudah disalin." : " Salin tautan dari kolom di atas."),"success");
       await loadResults();
     } catch (error) {
       status(feedback,error.message || "Tautan asesmen gagal diterbitkan.","error");
@@ -116,6 +160,8 @@
     heading.className = "flex flex-wrap items-start justify-between gap-2";
     const title = document.createElement("div");
     appendText(title,"h3","text-base font-bold text-slate-900",record.participantName || "Klien");
+    const sessionLabel=record.sessionKey==="sesi1"?"Sesi 1 — Masa Kecil":record.sessionKey==="sesi2"?"Sesi 2 — Dewasa":"Kedua Sesi (tautan arsip)";
+    appendText(title,"p","text-xs font-semibold text-indigo-700",sessionLabel);
     appendText(title,"p","text-xs text-slate-500","Usia " + record.clientAge + " tahun • Dikirim " + new Date(record.submittedAt).toLocaleString("id-ID"));
     const badge = document.createElement("span");
     badge.className = "rounded-full px-3 py-1 text-[11px] font-bold " + (record.safetyPriority ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800");

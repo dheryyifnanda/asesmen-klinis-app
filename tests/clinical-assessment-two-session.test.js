@@ -69,7 +69,7 @@ test("new secure two-session endpoints are distinct from retired legacy question
   assert.match(worker,/handleCreateClinicalAssessmentLink/);
   assert.match(worker,/handleClaimClinicalAssessmentAccess/);
   assert.match(worker,/handleSaveClinicalAssessmentReview/);
-  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge\)/);
+  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
   assert.match(worker,/clinical-assessment-link:/);
   assert.match(worker,/X-Clinical-Assessment-Token/);
   assert.match(worker,/clinical-assessment:\"/);
@@ -162,4 +162,54 @@ test("counselor dashboard creates independent links and shows reviewable assessm
   assert.match(indexHtml,/clinical-assessment-dashboard\.js/);
   assert.match(sw,/\/assessment\.html/);
   assert.match(dashboardUi,/mountExaminer/);
+});
+
+
+test("each independent session link resolves only its own questionnaire items", () => {
+  const logic = loadAssessmentLogic();
+  const s1 = logic.getClinicalAssessmentSessionsForAge(28,"sesi1");
+  const s2 = logic.getClinicalAssessmentSessionsForAge(28,"sesi2");
+  const ids1 = logic.getClinicalAssessmentRequiredItemIds(28,"sesi1");
+  const ids2 = logic.getClinicalAssessmentRequiredItemIds(28,"sesi2");
+  assert.equal(s1.length,1);
+  assert.equal(s2.length,1);
+  assert.equal(s1[0].session_key,"sesi1");
+  assert.equal(s2[0].session_key,"sesi2");
+  assert.ok(ids1.length > 0);
+  assert.ok(ids2.length > 0);
+  assert.equal(new Set([...ids1,...ids2]).size,ids1.length+ids2.length);
+  assert.equal(logic.getClinicalAssessmentRequiredItemIds(28,"invalid").length,0);
+});
+
+test("independent scoring returns only the requested session and its own domains", () => {
+  const logic = loadAssessmentLogic();
+  const answers = Object.fromEntries(logic.getClinicalAssessmentRequiredItemIds(28).map(id => [id,1]));
+  const first = logic.scoreClinicalAssessment(answers,{clientName:"Klien Uji",clientAge:28,sessionKey:"sesi1"});
+  const second = logic.scoreClinicalAssessment(answers,{clientName:"Klien Uji",clientAge:28,sessionKey:"sesi2"});
+  assert.equal(first.sessions.length,1);
+  assert.equal(second.sessions.length,1);
+  assert.equal(first.sessions[0].sessionKey,"sesi1");
+  assert.equal(second.sessions[0].sessionKey,"sesi2");
+  assert.notEqual(first.sessions[0].sessionId,second.sessions[0].sessionId);
+});
+
+test("counselor dashboard issues two independent links and client renders only the invitation session", () => {
+  assert.match(dashboard,/issueLink\(session\.key\)/);
+  assert.match(dashboard,/key:"sesi1"/);
+  assert.match(dashboard,/key:"sesi2"/);
+  assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
+  assert.match(dashboard,/input\.id = "clinical-assessment-share-link-" \+ session\.key/);
+  assert.match(dashboard,/label\.htmlFor = "clinical-assessment-share-link-" \+ session\.key/);
+  assert.match(dashboard,/card\.id = "clinical-assessment-link-tools-" \+ session\.key/);
+  assert.match(dashboard,/button\.addEventListener\("click",\(\)=>issueLink\(session\.key\)\)/);
+  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 1/);
+  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 2/);
+  assert.match(dashboard,/const group = document\.createElement\("div"\)/);
+  assert.match(client,/state\.sessionKey=\["sesi1","sesi2"\]\.includes\(data\.sessionKey\)/);
+  assert.match(client,/getClinicalAssessmentSessionsForAge\(age,state\.sessionKey\)/);
+  assert.match(client,/getClinicalAssessmentRequiredItemIds\(age,state\.sessionKey\)/);
+  assert.match(worker,/invitation\.sessionKey \|\| "both"/);
+  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
+  assert.match(worker,/sessionKey\s*\}\s*\);/);
+  assert.match(clientHtml,/Kuesioner Asesmen Klinis/);
 });
