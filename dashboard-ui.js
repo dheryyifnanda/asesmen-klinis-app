@@ -157,115 +157,43 @@
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
 
-    // Kuesioner LGBTQ+/HIV tidak lagi menjadi card di dashboard Alat Test Psikologi.
-    // Formulir tetap tersedia melalui link khusus; menu Hasil Asesmen memakai
-    // mount resultsOnly di bawah dan tidak merender pertanyaan kuesioner.
+    // Seluruh formulir kuisioner dinonaktifkan. Hanya pembacaan hasil lama
+    // yang dipertahankan agar rekam asesmen terdahulu tetap dapat ditinjau.
     if (affirmativeTools) {
       affirmativeTools.hidden = true;
       affirmativeTools.setAttribute("aria-hidden", "true");
     }
-
-    // Unified three-tab LGBTQ+ and HIV Awareness workspace.
-    if (affirmativeTools && !affirmativeTools.querySelector("#lgbtq-hiv-awareness-menu-container")) {
-      const legacyMount = affirmativeTools.querySelector("#lgbtq-affirmative-mount");
-      const legacySummary = affirmativeTools.querySelector("#clinician-lgbtq-summary-box");
-      if (legacyMount) legacyMount.classList.add("hidden");
-      if (legacySummary) legacySummary.classList.add("hidden");
-      const hubHost = document.createElement("div");
-      hubHost.id = "lgbtq-hiv-awareness-menu-container";
-      hubHost.className = "mt-4";
-      affirmativeTools.prepend(hubHost);
-      const mountAwarenessHub = (initialData) => {
-        if (!window.LgbtqHivAwarenessHub) {
-          hubHost.textContent = "Modul LGBTQ+ dan HIV Awareness belum termuat. Muat ulang halaman.";
-          return;
-        }
-        state.lgbtqHivAwareness = initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState();
-        window.LgbtqHivAwarenessHub.mountHub("lgbtq-hiv-awareness-menu-container", state.lgbtqHivAwareness, async (updatedHub) => {
-          state.lgbtqHivAwareness = updatedHub;
-          const saved = await pushClientProgressToServer({ completed: false, lgbtqHivAwareness: updatedHub });
-          if (!saved) throw new Error("Data belum tersimpan ke ASESMEN_KV. Pastikan klien dan sesi yang sesuai telah dipilih.");
-          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        }, { clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}, getClientName: () => state.meta.clientName || "", onAffirmativeSave: async (updated) => { state.lgbtqAffirmative = updated; const saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: updated }); if (!saved) throw new Error(state.lastClientSaveError || "Jawaban LGBTQ+ dan HIV Awareness belum tersimpan."); state.lgbtqAffirmative = saved.lgbtqAffirmative || updated; } });
-      };
-      window.refreshLgbtqHivAwarenessHub = (initialData) => {
-        try { mountAwarenessHub(initialData); }
-        catch (error) {
-          console.error("LGBTQ+/HIV Awareness module failed to mount; dashboard navigation remains available:", error);
-          hubHost.textContent = "Modul LGBTQ+ dan HIV Awareness gagal dimuat. Modul dashboard lainnya tetap dapat digunakan.";
-        }
-      };
-      window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
-      let resultsHost = document.getElementById("clinician-lgbtq-results");
-      if (!resultsHost) {
-        resultsHost = document.createElement("section");
-        resultsHost.id = "clinician-lgbtq-results";
-        resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
-        resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster Penelitian HIV, IMS & Sikap Sosial</h3><p class="mt-1 text-xs text-slate-600">Hasil penelitian HIV, IMS, dan sikap sosial untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
-        assessmentResultsHost.appendChild(resultsHost);
-      }
-      const mountLgbtqResultsOnly = (initialData) => {
-        if (!window.LgbtqHivAwarenessHub) return;
-        window.LgbtqHivAwarenessHub.mountHub("clinician-lgbtq-results-content", initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(), async (updatedHub) => {
-          state.lgbtqHivAwareness = updatedHub;
-          const saved = await pushClientProgressToServer({completed:false,lgbtqHivAwareness:updatedHub});
-          if (!saved) throw new Error("Catatan hasil asesmen belum tersimpan.");
-          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        }, {clientId:state.clientId,getAffirmativeData:()=>state.lgbtqAffirmative||{},getClientName:()=>state.meta.clientName||"",initialTab:"results",resultsOnly:true});
-      };
-      window.refreshLgbtqHivResultsOnly = mountLgbtqResultsOnly;
-      mountLgbtqResultsOnly(state.lgbtqHivAwareness);
-      window.addEventListener("clinical:client-selected", (event) => {
-        const record = state.serverRecord || {};
-        window.refreshLgbtqHivAwarenessHub(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
-        if (window.refreshLgbtqHivResultsOnly) window.refreshLgbtqHivResultsOnly(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
-      });
-      hubHost.addEventListener("click", async (event) => {
-        const toRecord = event.target.closest("#btn-affirmative-to-record");
-        if (toRecord) {
-          const tab = nav.querySelector('[data-section="adult-record"]');
-          if (tab) tab.click();
-          const heading = document.querySelector("#adult-record-panel h3");
-          if (heading) heading.textContent = "Rekam Klinis — " + (state.meta.clientName || "Klien");
-          return;
-        }
-        const deleteClient = event.target.closest("#btn-affirmative-delete-client");
-        if (deleteClient) {
-          if (!state.clientId || !window.confirm("Hapus permanen seluruh data klien dan dokumen terkait? Tindakan ini tidak dapat dibatalkan.")) return;
-          deleteClient.disabled = true;
-          try {
-            const response = await fetch("/api/client?clientId=" + encodeURIComponent(state.clientId), { method:"DELETE", headers:{Authorization:"Bearer "+state.counselorToken} });
-            const payload = await response.json();
-            if (!response.ok || !payload.ok) throw new Error(payload.message || "Data klien gagal dihapus.");
-            state.clientId=""; state.serverRecord=null; state.lgbtqHivAwareness=window.LgbtqHivAwarenessHub.getDefaultHubState();
-            state.meta.clientName=""; state.meta.normalizedClientName="";
-            if (window.refreshLgbtqHivAwarenessHub) window.refreshLgbtqHivAwarenessHub(state.lgbtqHivAwareness);
-            if (typeof renderClinicianReport === "function") renderClinicianReport();
-            await loadSubmittedClients();
-            const status=document.getElementById("clients-results-status"); if(status)status.textContent="Data klien berhasil dihapus.";
-          } catch(error) {
-            window.alert(error.message || "Gagal menghapus klien.");
-            deleteClient.disabled=false;
-          }
-          return;
-        }
-        const button = event.target.closest("#btn-affirmative-ai-analysis");
-        if (!button) return;
-        const status = hubHost.querySelector("#affirmative-ai-status");
-        const result = hubHost.querySelector("#affirmative-ai-result");
-        const consent = hubHost.querySelector("#affirmative-ai-consent");
-        if (!consent || !consent.checked) { if(status)status.textContent="Konfirmasi persetujuan AI klien wajib dilakukan."; return; }
-        if (!state.counselorToken || !state.clientId) { if(status)status.textContent="Pilih klien terlebih dahulu."; return; }
-        button.disabled=true; if(status)status.textContent="Menyusun draf analisis…";
-        try {
-          const response=await fetch("/api/ai-clinical-assistant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},body:JSON.stringify({action:"generate",clientId:state.clientId,sessionKey:"affirmative",instrumentContext:[{id:"LGBTQ-AFFIRMATIVE",title:"Kuisioner LGBTQ+ dan HIV Awareness",items:[{question:"Jawaban afirmatif dan skoring tersimpan",response:JSON.stringify(state.lgbtqAffirmative||{})}]},{id:"HIV-IMS-SOCIAL-RESEARCH",title:"Penelitian HIV, IMS, dan Sikap Sosial",items:[{question:"Demografi dan 30 jawaban penelitian beserta skoring",response:JSON.stringify(state.lgbtqHivAwareness||{})}]}]})});
-          const payload=await response.json(); if(!response.ok||!payload.ok)throw new Error(payload.message||"Analisis AI tidak tersedia.");
-          if(result){const draftText=typeof payload.draft==="string"?payload.draft:(payload.draft&&payload.draft.content)||JSON.stringify(payload.draft||{},null,2);result.value=draftText;result.classList.remove("hidden");const editor=hubHost.querySelector("#affirmative-counselor-conclusion");if(editor)editor.value=draftText;state.lgbtqHivAwareness=state.lgbtqHivAwareness||window.LgbtqHivAwarenessHub.getDefaultHubState();state.lgbtqHivAwareness.counselorConclusionDraft=draftText;}
-          if(status)status.textContent="Analisis tersimpan. Tinjau fakta, konteks, dan batasan sebelum digunakan.";
-        } catch(error) { if(status)status.textContent=error.message||"Analisis AI gagal."; }
-        finally { button.disabled=false; }
-      });
+    let resultsHost = document.getElementById("clinician-lgbtq-results");
+    if (!resultsHost) {
+      resultsHost = document.createElement("section");
+      resultsHost.id = "clinician-lgbtq-results";
+      resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
+      resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN LAMA</span><h3 class="mt-1 text-base font-bold text-slate-900">Arsip Hasil Klaster HIV, IMS & Sikap Sosial</h3><p class="mt-1 text-xs text-slate-600">Hasil pengisian terdahulu tetap disimpan untuk tinjauan konselor. Tidak ada formulir atau tautan kuisioner yang tersedia.</p></div><div id="clinician-lgbtq-results-content"></div>';
+      assessmentResultsHost.appendChild(resultsHost);
     }
+    const mountLgbtqResultsOnly = (initialData) => {
+      if (!window.LgbtqHivAwarenessHub) return;
+      window.LgbtqHivAwarenessHub.mountHub(
+        "clinician-lgbtq-results-content",
+        initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(),
+        async (updatedHub) => {
+          state.lgbtqHivAwareness = updatedHub;
+          const saved = await pushClientProgressToServer({ completed:false, lgbtqHivAwareness:updatedHub });
+          if (!saved) throw new Error("Catatan arsip hasil asesmen belum tersimpan.");
+          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
+        },
+        { clientId:state.clientId, getAffirmativeData:() => state.lgbtqAffirmative || {},
+          getClientName:() => state.meta.clientName || "", initialTab:"results", resultsOnly:true }
+      );
+    };
+    window.refreshLgbtqHivResultsOnly = mountLgbtqResultsOnly;
+    mountLgbtqResultsOnly(state.lgbtqHivAwareness);
+    window.addEventListener("clinical:client-selected", () => {
+      const record = state.serverRecord || {};
+      if (window.refreshLgbtqHivResultsOnly) {
+        window.refreshLgbtqHivResultsOnly(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
+      }
+    });
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
     nav.id = "counselor-bottom-nav";
@@ -283,7 +211,7 @@
     content.className = "dashboard-section-content";
     const sections = [
       {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary]},
-      {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 4.5V3.8A1.8 1.8 0 0 1 10.8 2h2.4A1.8 1.8 0 0 1 15 3.8v.7"/><path d="M12 8v8M7.5 9.5c0 2.1 1.9 3.7 4.5 3.7s4.5-1.6 4.5-3.7M9.5 18h5"/></svg>',nodes:[sessionTools,journalPanel]},
+      {id:"psych-tests",label:"Jurnaling Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 4.5V3.8A1.8 1.8 0 0 1 10.8 2h2.4A1.8 1.8 0 0 1 15 3.8v.7"/><path d="M12 8v8M7.5 9.5c0 2.1 1.9 3.7 4.5 3.7s4.5-1.6 4.5-3.7M9.5 18h5"/></svg>',nodes:[sessionTools,journalPanel]},
       {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[assessmentResultsHost]},
       {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
       {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]}
@@ -380,7 +308,7 @@
       '</section>' +
       '<section class="grid grid-cols-1 lg:grid-cols-5 gap-3">' +
         '<article class="overview-panel lg:col-span-3 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Prioritas tindak lanjut</h3><p class="text-xs text-slate-500">Klien dengan sesi tersimpan yang belum berstatus selesai.</p></div><span id="overview-priority-count" class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">—</span></div><div id="overview-priority-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
-        '<article class="overview-panel lg:col-span-2 space-y-3"><h3 class="text-sm font-bold text-slate-900">Akses cepat</h3><p class="text-xs text-slate-500">Buka area kerja tanpa mencari melalui navigasi.</p><div class="flex flex-wrap gap-2"><button type="button" class="overview-action" data-overview-section="psych-tests">Alat Test Psikologi</button><button type="button" class="overview-action" data-overview-section="affirmative">LGBTQ+ & HIV Awareness</button><button type="button" class="overview-action" data-overview-section="documentation">Hasil Asesmen</button><button type="button" class="overview-action" data-overview-section="adult-record">Rekam Klinis</button></div><div class="rounded-xl bg-blue-50/70 p-3"><p class="text-xs font-bold text-slate-800">Agenda konseling</p><p class="mt-1 text-xs text-slate-600">Modul kalender/jadwal janji temu belum tersedia. Daftar prioritas di samping menggunakan status sesi aktual, bukan jadwal yang diasumsikan.</p></div><div class="rounded-xl bg-violet-50/70 p-3"><p class="text-xs font-bold text-slate-800">Kuesioner LGBTQ+ dan HIV Awareness</p><p class="mt-1 text-xs text-slate-600"><strong id="overview-awareness-count">—</strong> klien memiliki data dengan persetujuan pada modul Awareness.</p></div></article>' +
+        '<article class="overview-panel lg:col-span-2 space-y-3"><h3 class="text-sm font-bold text-slate-900">Akses cepat</h3><p class="text-xs text-slate-500">Buka area kerja tanpa mencari melalui navigasi.</p><div class="flex flex-wrap gap-2"><button type="button" class="overview-action" data-overview-section="psych-tests">Jurnaling Klien</button><button type="button" class="overview-action" data-overview-section="documentation">Hasil Asesmen</button><button type="button" class="overview-action" data-overview-section="adult-record">Rekam Klinis</button></div><div class="rounded-xl bg-blue-50/70 p-3"><p class="text-xs font-bold text-slate-800">Agenda konseling</p><p class="mt-1 text-xs text-slate-600">Modul kalender/jadwal janji temu belum tersedia. Daftar prioritas di samping menggunakan status sesi aktual, bukan jadwal yang diasumsikan.</p></div><div class="rounded-xl bg-violet-50/70 p-3"><p class="text-xs font-bold text-slate-800">Kuesioner LGBTQ+ dan HIV Awareness</p><p class="mt-1 text-xs text-slate-600"><strong id="overview-awareness-count">—</strong> klien memiliki data dengan persetujuan pada modul Awareness.</p></div></article>' +
       '</section>' +
       '<section class="grid grid-cols-1 lg:grid-cols-2 gap-3">' +
         '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Aktivitas terbaru</h3><p class="text-xs text-slate-500">Klien diurutkan berdasarkan waktu pengiriman asesmen terakhir.</p></div><label class="block"><span class="sr-only">Cari klien</span><input id="overview-client-search" type="search" placeholder="Cari nama atau ID klien…" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></label><div id="overview-recent-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
