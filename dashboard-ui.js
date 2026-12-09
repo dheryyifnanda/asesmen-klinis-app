@@ -319,14 +319,14 @@
         '<p id="overview-last-updated" class="mt-4 text-[11px] text-black" role="status">Menunggu data dashboard…</p>' +
       '</section>' +
       '<section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3" aria-label="Statistik utama">' +
-        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Klien dengan asesmen</span><strong id="overview-total-clients">—</strong><span class="text-[11px] text-slate-500">Data klien tersimpan</span></article>' +
+        '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Klien dengan data tersimpan</span><strong id="overview-total-clients">—</strong><span class="text-[11px] text-slate-500">Data klien tersimpan</span></article>' +
         '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi terkirim</span><strong id="overview-total-sessions">—</strong><span class="text-[11px] text-slate-500">Seluruh sesi tersimpan</span></article>' +
         '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi selesai</span><strong id="overview-completed-sessions">—</strong><span class="text-[11px] text-slate-500">Status selesai dari server</span></article>' +
         '<article class="overview-stat"><span class="text-xs font-semibold text-slate-500">Sesi perlu dilengkapi</span><strong id="overview-pending-sessions">—</strong><span class="text-[11px] text-slate-500">Draft / belum lengkap</span></article>' +
       '</section>' +
       '<section class="grid grid-cols-1 lg:grid-cols-5 gap-3">' +
         '<article class="overview-panel lg:col-span-3 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Prioritas tindak lanjut</h3><p class="text-xs text-slate-500">Klien dengan sesi tersimpan yang belum berstatus selesai.</p></div><span id="overview-priority-count" class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">—</span></div><div id="overview-priority-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
-        '<article class="overview-panel lg:col-span-2 space-y-3"><h3 class="text-sm font-bold text-slate-900">Akses cepat</h3><p class="text-xs text-slate-500">Buka area kerja tanpa mencari melalui navigasi.</p><div class="flex flex-wrap gap-2"><button type="button" class="overview-action" data-overview-section="psych-tests">Jurnaling Klien</button><button type="button" class="overview-action" data-overview-section="documentation">Hasil Asesmen</button><button type="button" class="overview-action" data-overview-section="adult-record">Rekam Klinis</button></div><div class="rounded-xl bg-blue-50/70 p-3"><p class="text-xs font-bold text-slate-800">Agenda konseling</p><p class="mt-1 text-xs text-slate-600">Modul kalender/jadwal janji temu belum tersedia. Daftar prioritas di samping menggunakan status sesi aktual, bukan jadwal yang diasumsikan.</p></div><div class="rounded-xl bg-violet-50/70 p-3"><p class="text-xs font-bold text-slate-800">Kuesioner LGBTQ+ dan HIV Awareness</p><p class="mt-1 text-xs text-slate-600"><strong id="overview-awareness-count">—</strong> klien memiliki data dengan persetujuan pada modul Awareness.</p></div></article>' +
+        '<article class="overview-panel lg:col-span-2 space-y-3"><h3 class="text-sm font-bold text-slate-900">Akses cepat</h3><p class="text-xs text-slate-500">Pintasan sesuai menu kerja yang tersedia.</p><div class="flex flex-wrap gap-2"><button type="button" class="overview-action" data-overview-section="psych-tests">Alat Test Psikologi</button><button type="button" class="overview-action" data-overview-section="documentation">Hasil Asesmen</button><button type="button" class="overview-action" data-overview-section="worksheets">Lembar Kerja Ringkasan</button><button type="button" class="overview-action" data-overview-section="adult-record">Rekam Klien</button></div></article>' +
       '</section>' +
       '<section class="grid grid-cols-1 lg:grid-cols-2 gap-3">' +
         '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Aktivitas terbaru</h3><p class="text-xs text-slate-500">Klien diurutkan berdasarkan waktu pengiriman asesmen terakhir.</p></div><label class="block"><span class="sr-only">Cari klien</span><input id="overview-client-search" type="search" placeholder="Cari nama atau ID klien…" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></label><div id="overview-recent-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
@@ -345,13 +345,11 @@
       const totalSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.sessionCount||((item.sessions||[]).length)||0),0);
       const completedSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.completedSessionCount||((item.completedSessions||[]).length)||0),0);
       const pendingSessions=overviewClientsCache.reduce((sum,item)=>sum+Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length)),0);
-      const awarenessCount=overviewClientsCache.filter(item=>item.hasAwarenessHub===true).length;
       const setText=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=String(value);};
       setText("overview-total-clients",overviewClientsCache.length);
       setText("overview-total-sessions",totalSessions);
       setText("overview-completed-sessions",completedSessions);
       setText("overview-pending-sessions",pendingSessions);
-      setText("overview-awareness-count",awarenessCount);
       const updated=document.getElementById("overview-last-updated");
       if(updated)updated.textContent="Data diperbarui "+new Date().toLocaleString("id-ID")+" • Sumber: daftar klien tersimpan";
       const priority=overviewClientsCache.filter(item=>Number(item.pendingSessionCount||Math.max(0,(item.sessions||[]).length-(item.completedSessions||[]).length))>0);
@@ -736,9 +734,14 @@
       }
     }
 
+    let restoringDashboardHistory=false;
     nav.addEventListener("click",event=>{
       const button=event.target.closest("[data-section]");if(!button)return;
       const selected=button.dataset.section;
+      const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
+      if(!restoringDashboardHistory&&currentTab!==button){
+        try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
+      }
       const sectionMeta=sections.find(item=>item.id===selected);
       if(sectionMeta && navPopup) {
         navPopup.textContent=sectionMeta.label;
@@ -775,6 +778,15 @@
           recordStatus.textContent="Modul rekam klinis belum siap. Muat ulang halaman dan coba kembali.";
         }
       }
+    });
+    window.addEventListener("popstate",event=>{
+      const selected=event.state&&event.state.dashboardSection;
+      if(!selected)return;
+      const target=nav.querySelector('[data-section="'+selected+'"]');
+      if(!target||target.getAttribute("aria-selected")==="true")return;
+      restoringDashboardHistory=true;
+      target.click();
+      restoringDashboardHistory=false;
     });
     document.getElementById("btn-refresh-client-results")?.addEventListener("click",loadSubmittedClients);
     window.refreshSubmittedClients=loadSubmittedClients;
