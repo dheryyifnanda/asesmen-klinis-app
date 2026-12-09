@@ -86,8 +86,9 @@ Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen,
 ## AI Assistant umum dan pemrosesan AI klinis
 
 AI Assistant umum di dashboard konselor terpisah dari mesin analisis klinis. Konfigurasi produksi saat ini:
-- OpenAI, Gemini, dan Cloudflare Workers AI aktif untuk pertanyaan umum dan pekerjaan non-klinis.
-- Urutan otomatis: OpenAI → Gemini → Cloudflare Workers AI. Mode Bandingkan mengirim pertanyaan yang sama ke setiap provider umum yang aktif dan dapat menimbulkan biaya pada masing-masing provider.
+- Gemini, OpenAI, dan Cloudflare Workers AI dapat digunakan untuk pertanyaan umum dan pekerjaan non-klinis sesuai flag serta ketersediaan kredensial.
+- Urutan otomatis yang ditetapkan: Gemini → OpenAI → Cloudflare Workers AI. Gemini tetap menjadi provider pertama AI Copilot; OpenAI menjadi alternatif berikutnya, bukan pengganti otomatis. Fallback hanya terjadi untuk kegagalan provider umum dan tidak mengubah kebijakan jalur klinis.
+- Mode Bandingkan mengirim pertanyaan yang sama ke setiap provider umum yang aktif dan dapat menimbulkan biaya pada masing-masing provider.
 - Tombol **Cari Web** menggunakan OpenAI Responses API dengan hosted `web_search`; jawaban menyertakan sumber web. Permintaan memakai `store: false`.
 - Copilot dapat membuka menu dashboard konselor secara lokal (Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, Rekam Klinis). Navigasi ini tidak memanggil provider.
 - Anthropic dinonaktifkan untuk AI Assistant umum.
@@ -98,7 +99,7 @@ Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cl
 
 ### Pemrosesan AI klinis tetap diblokir
 
-`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini klinis diblokir untuk penggunaan klinis menurut ketentuan layanan provider; Anthropic belum lolos gate persetujuan klinis; adapter inferensi klinis Cloudflare belum disetujui/diaktifkan. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
+`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini tidak digunakan pada jalur klinis. Anthropic memiliki adapter klinis tetapi belum lolos gate persetujuan dan validasi model. Adapter OpenAI untuk jalur klinis belum diimplementasikan. Cloudflare Workers AI juga belum disetujui/diaktifkan untuk inferensi klinis. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
 
 Worker tetap menyusun draf laporan deterministik dari jawaban yang tersimpan, menghitung ulang skoring di sisi server, dan membawa flag keselamatan ke alur tinjauan konselor. AI umum tidak dapat membaca data tersebut. Skoring dan flag keselamatan tidak dikerjakan atau ditimpa model generatif. Pemeriksa manusia tetap mengambil keputusan klinis dan menyetujui laporan final.
 
@@ -115,4 +116,4 @@ Dokumen arsitektur untuk rencana AI privat multi-provider adalah rancangan berta
 - Secret API provider tidak diubah dan tidak digunakan oleh fitur deterministik. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
 ## Fondasi Multi-AI Privat
 
-Rancangan bertahap untuk OpenAI (utama), Hugging Face self-hosted (pendamping), NVIDIA NIM self-hosted (pembanding), dan Cloudflare Workers AI (cadangan), termasuk audit gate persetujuan, jaringan privat, dan pengujian data sintetis tersedia di [docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md](./docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md). Dokumen ini tidak mengaktifkan inferensi klinis; seluruh provider tetap fail-closed sampai persetujuan dan verifikasi teknis selesai.
+Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, termasuk gate persetujuan, privasi, retensi, audit, dan pengujian data sintetis, tersedia di [docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md](./docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md). Dokumen ini tidak mengaktifkan inferensi klinis; seluruh provider tetap fail-closed sampai persetujuan dan verifikasi teknis selesai.
