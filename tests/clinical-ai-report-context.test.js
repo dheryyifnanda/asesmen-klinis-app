@@ -53,7 +53,7 @@ test("finalization modal is bound to the client and session whose critical flags
   assert.match(submit, /var requestContext = clinicalFinalizeContext/);
   assert.match(submit, /if \(!isClinicalReportContextCurrent\(requestContext\)\)/);
   assert.match(submit, /saveClinicalReportContent\(false, requestContext\)/);
-  assert.match(submit, /\.finalize\(\s*requestContext\.clientId, requestContext\.sessionKey, requestContext\.token/);
+  assert.match(submit, /\.approve\(\s*requestContext\.clientId, requestContext\.sessionKey, requestContext\.token/);
 });
 
 test("reopen actions cannot apply an old confirmation to a newly selected client", () => {
