@@ -16,10 +16,11 @@ Jurnaling menggunakan manifest tersendiri di `/journal.webmanifest`, dengan hala
 
 Web Push menggunakan pesan lock-screen yang generik agar nama klien dan jenis asesmen yang sensitif tidak muncul pada layar terkunci. Android/Chrome mendukung getar melalui opsi notifikasi pada perangkat yang kompatibel. Bunyi, getar, banner melayang, dan badge tetap bergantung pada izin browser, pengaturan notifikasi OS, mode senyap/Do Not Disturb, serta kemampuan perangkat. iOS/iPadOS mendukung Web Push untuk web app yang ditambahkan ke Home Screen pada versi yang mendukung; sistem operasi tetap mengendalikan bunyi dan getar.
 
-## Versi otomatis
+## Versi aplikasi dan build deployment
 
-Cloudflare Worker mengaktifkan `CF_VERSION_METADATA` melalui `[version_metadata]`. Endpoint `/api/version` menampilkan waktu deployment Asia/Jakarta dan potongan ID build, misalnya `vYYYY.MM.DD.HHmmss-buildid`. Label ini berubah otomatis setiap Worker deployment; tidak perlu menaikkan nomor versi secara manual. CI harus lulus sebelum job deployment dijalankan.
+Versi rilis aplikasi adalah nomor semantik yang dikelola secara eksplisit. Untuk setiap rilis yang mengubah aplikasi, naikkan nomor versi web pada `worker.js`, label awal di `index.html`, fallback offline di `app.js`, pemeriksaan PWA/CI, dan `versionName` Android. Naikkan juga `versionCode` Android secara monoton setiap kali APK baru diterbitkan.
 
+Versi rilis saat ini adalah **1.20**. Endpoint `/api/version` mengembalikan nomor rilis tersebut bersama `buildId` dan `deployedAt` dari binding `CF_VERSION_METADATA`. Metadata build berubah pada setiap deployment, tetapi tidak menggantikan kenaikan nomor versi aplikasi. Service worker memakai versi API itu untuk memisahkan cache shell antar-rilis. CI memeriksa konsistensi versi sebelum deployment dan memverifikasi versi produksi setelah deployment.
 ## Batas mode offline
 
 Service worker menyimpan shell PWA dan aset statis yang pernah dimuat. Data asesmen, sinkronisasi jurnal, autentikasi, serta notifikasi server tetap memerlukan koneksi internet. Mode offline bukan pengganti mekanisme penyimpanan server.
