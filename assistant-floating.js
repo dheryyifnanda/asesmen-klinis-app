@@ -295,7 +295,8 @@
     state.requestMode = "automatic";
     setStatus("AI sedang menyiapkan jawaban…");
     try {
-      const boundedHistory = state.messages.slice(-10).map(item => ({
+      const recentMessages = attachment ? state.messages.slice(-2) : state.messages.slice(-10);
+      const boundedHistory = recentMessages.map(item => ({
         role: item.role,
         content: item.role === "assistant" ? item.content.slice(-1200) : item.content.slice(0, 5000)
       }));
