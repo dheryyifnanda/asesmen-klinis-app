@@ -165,7 +165,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},400);
   }
   if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 50) {
-    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 120 tahun."},400);
+    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 50 tahun."},400);
   }
   if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v1") {
     return jsonResponse({ok:false,message:"Persetujuan informasi dan privasi wajib diberikan sebelum menyimpan jawaban."},400);
