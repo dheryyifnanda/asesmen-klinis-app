@@ -13,7 +13,7 @@ test("client summary menu and workspace are mounted into the visible Hasil Asesm
 test("Hasil Asesmen contains ordered psychological-test and research result submenus", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   assert.match(dashboard, /data-results-tab="psychological"[\s\S]*?>1\. Hasil Alat Test Psikologi/);
-  assert.match(dashboard, /data-results-tab="research"[\s\S]*?>2\. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial/);
+  assert.match(dashboard, /data-results-tab="research"[\s\S]*?>2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.match(dashboard, /assessment-results-psychological/);
   assert.match(dashboard, /assessment-results-research/);
 });
