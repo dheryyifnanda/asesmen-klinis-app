@@ -55,7 +55,7 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-  if(["script","style","image","font"].includes(request.destination)||/\\.(?:webmanifest|js|css)(?:$|\\?)/.test(url.pathname)){
+  if(["script","style","image","font"].includes(request.destination)||/\.(?:webmanifest|js|css)(?:$|\?)/.test(url.pathname)){
     event.respondWith((async()=>{
       const cache=await caches.open(await currentCacheName());
       // Online assets are network-first; the Cache API is only an offline fallback.
