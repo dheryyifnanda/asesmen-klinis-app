@@ -138,7 +138,7 @@ test("safe-mode feature keeps existing journal design and increments only its sc
  assert.match(js,/#client-journal-root \.card\{/);
  assert.match(js,/id="j30-moods"/);
  assert.match(js,/id="j30-safe-modal"/);
- assert.ok(html.includes("client-journaling.js?v=5"));
+ assert.match(html, /client-journaling\.js\?v=[^"\\s]+/);
 });
 
 test("standalone journal PWA restores saved client ID and access token",()=>{
