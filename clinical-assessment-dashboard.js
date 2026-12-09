@@ -300,20 +300,36 @@
   }
   function mount() {
     const questionnaire = document.querySelector("#psych-tools-questionnaire");
-    const results = document.querySelector("#assessment-results-content");
+    // Session 1 and Session 2 belong to the first results submenu.
+    // The general root is a compatibility fallback while dashboard recovery
+    // is still constructing the dedicated psychological-results panel.
+    const results = document.querySelector("#assessment-results-psychological") ||
+      document.querySelector("#assessment-results-content");
     if (questionnaire && !questionnaire.querySelector("#clinical-assessment-link-tools")) mountLinkControls(questionnaire);
-    if (results && !results.querySelector("#clinical-assessment-results")) {
-      const shell = makeCard();
+
+    let shell = document.querySelector("#clinical-assessment-results");
+    if (results && !shell) {
+      shell = makeCard();
       shell.id = "clinical-assessment-results";
-      shell.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">Hasil Asesmen</p><h2 class="mt-1 text-base font-bold text-slate-900">Hasil Kuesioner Asesmen Klinis</h2><p class="mt-1 text-xs text-slate-500">Skor dan sinyal skrining untuk verifikasi pemeriksa. Bukan diagnosis otomatis.</p></div><button id="btn-reload-assessment-results" type="button" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-indigo-800">Muat Ulang</button></div><div id="clinical-assessment-result-list" class="mt-4 space-y-4"></div>';
+      shell.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ALAT TEST PSIKOLOGI</p><h2 class="mt-1 text-base font-bold text-slate-900">Hasil Kuesioner Asesmen Klinis</h2><p class="mt-1 text-xs text-slate-500">Hasil Sesi 1 dan Sesi 2 ditampilkan terpisah. Skor dan sinyal skrining harus diverifikasi pemeriksa; bukan diagnosis otomatis.</p></div><button id="btn-reload-assessment-results" type="button" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-indigo-800">Muat Ulang</button></div><div id="clinical-assessment-result-list" class="mt-4 space-y-4"></div>';
       const list = shell.querySelector("#clinical-assessment-result-list");
       list.id = "clinical-assessment-results-content";
-      shell.id = "clinical-assessment-results";
       results.appendChild(shell);
-      shell.querySelector("#btn-reload-assessment-results").addEventListener("click",loadResults);
+    }
+
+    // Rehome an existing card too, including one created by an earlier app build.
+    if (results && shell && shell.parentElement !== results) results.appendChild(shell);
+
+    const reloadButton = shell && shell.querySelector("#btn-reload-assessment-results");
+    if (reloadButton && !reloadButton.dataset.resultsBound) {
+      reloadButton.addEventListener("click",loadResults);
+      reloadButton.dataset.resultsBound = "true";
     }
     document.addEventListener("click",event=>{
-      if (event.target.closest('[data-section="documentation"]')) window.setTimeout(loadResults,150);
+      if (event.target.closest('[data-section="documentation"]') ||
+          event.target.closest('[data-results-tab="psychological"]')) {
+        window.setTimeout(loadResults,150);
+      }
     });
     window.addEventListener("clinical:client-changed",loadResults);
     loadResults();
