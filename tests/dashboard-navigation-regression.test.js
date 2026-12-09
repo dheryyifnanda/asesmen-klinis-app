@@ -31,6 +31,8 @@ test("counselor dashboard retains all five primary workspaces", () => {
   assert.ok(!dashboard.includes("overview-awareness-count"));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
+  assert.match(dashboard,/resultsPanel\\.className="glass-panel rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"/);
+  assert.ok(dashboard.includes("Daftar klien yang telah mengirim jawaban kuesioner."));
   assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
   const journalMountAt = dashboard.indexOf("window.ClientJournaling.mountExaminer(journalPanel);");
   const contentAttachAt = dashboard.indexOf("main.replaceChildren(content);");
