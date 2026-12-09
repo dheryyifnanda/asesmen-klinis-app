@@ -189,6 +189,15 @@ test("legacy checkpoint digest is deterministic, complete, and explicitly unveri
   const stableMetadataDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: reorderedMetadataKeys, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
   assert.notEqual(metadataDigest.digest, alteredMetadataDigest.digest);
   assert.equal(metadataDigest.digest, stableMetadataDigest.digest);
+  const protoKeyEntry = JSON.parse('{"sequence":1,"at":"2026-12-10T00:00:00.000Z","actor":"synthetic-reviewer","action":"legacy-one","fields":["a"],"__proto__":{"marker":"original"}}');
+  const changedProtoKeyEntry = JSON.parse('{"sequence":1,"at":"2026-12-10T00:00:00.000Z","actor":"synthetic-reviewer","action":"legacy-one","fields":["a"],"__proto__":{"marker":"changed"}}');
+  const nestedProtoKeyEntry = JSON.parse('{"sequence":1,"at":"2026-12-10T00:00:00.000Z","actor":"synthetic-reviewer","action":"legacy-one","fields":["a"],"metadata":{"__proto__":{"marker":"original"}}}');
+  const protoDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: [protoKeyEntry], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto);
+  const changedProtoDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: [changedProtoKeyEntry], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto);
+  const nestedProtoDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: [nestedProtoKeyEntry], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto);
+  assert.notEqual(protoDigest.digest, changedProtoDigest.digest);
+  assert.notEqual(protoDigest.digest, nestedProtoDigest.digest);
+  assert.equal(Object.prototype.marker, undefined);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_INCOMPLETE/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[1], entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_SEQUENCE_INVALID/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [{ ...entries[0], integrityVersion: 1 }], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT/);
