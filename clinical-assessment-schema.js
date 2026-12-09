@@ -14,7 +14,7 @@ export const QUESTIONNAIRE_SCHEMA = {
       session_id: "sesi_1_masa_kecil_5_18",
       session_key: "sesi1",
       age_range: "5-18",
-      session_title: "Sesi 1: Masa Kecil (Usia 5–18 Tahun)",
+      session_title: "Sesi 1: Masa Kecil (Riwayat Usia 5–18 Tahun)",
       domains: [
         {
           domain_id: "pola_asuh_orangtua",
@@ -199,8 +199,8 @@ export function getClinicalAssessmentRequiredItemIds(clientAge) {
 
 export function getClinicalAssessmentSessionsForAge(clientAge) {
   const age = Number(clientAge);
+  if (!Number.isInteger(age) || age < 18 || age > 50) return [];
   return QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
-    session.session_key === "sesi1" ? age >= 5 && age <= 50 :
-    session.session_key === "sesi2" ? age >= 18 && age <= 50 : false
+    session.session_key === "sesi1" || session.session_key === "sesi2"
   );
 }
