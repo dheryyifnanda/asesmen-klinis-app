@@ -187,6 +187,10 @@ body.counselor-dashboard-active .counselor-sidebar-brand {
     grid-row: 1;
     min-width: 0;
   }
+  body.counselor-dashboard-active #clinician-report-panel > #clinician-main-content,
+  body.counselor-dashboard-active #clinician-report-panel > #counselor-bottom-nav {
+    margin: 0 !important;
+  }
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
     position: sticky !important;
     inset: auto !important;
