@@ -144,7 +144,10 @@
         color:#fff !important; background:linear-gradient(135deg,#6495ED 0%,#8B5CF6 65%,#8f14b8 100%) !important;
         box-shadow:0 6px 16px rgba(139,92,246,.32) !important; transform:translateY(-1px) !important;
       }
-      #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }
+      /* Only collapse labels on narrow portrait phones; desktop and landscape need visible labels. */
+      @media(max-width:519px) and (orientation:portrait) {
+        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }
+      }
       .dashboard-nav-label-popup {
         position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:10000;
         transform:translateX(-50%); padding:6px 14px; border-radius:999px;
