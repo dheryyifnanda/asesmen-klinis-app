@@ -123,6 +123,6 @@ function buildCaseFormulationDraft(sessionResults, alerts, meta) {
 }
 
 export function scoreClinicalAssessment(answers, meta = {}) {
-  const selectedSchema = { ...QUESTIONNAIRE_SCHEMA, sessions:getClinicalAssessmentSessionsForAge(meta.clientAge) };
+  const selectedSchema = { ...QUESTIONNAIRE_SCHEMA, sessions:getClinicalAssessmentSessionsForAge(meta.clientAge,meta.sessionKey || "both") };
   return scoreSessionsAndDraftFormulation(selectedSchema, answers, meta);
 }
