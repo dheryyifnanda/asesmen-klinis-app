@@ -746,7 +746,7 @@ function mountAsesmenPwaControls() {
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.12";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.14";});
 }
 
 async function loadCounselorNotifications() {
