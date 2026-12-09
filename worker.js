@@ -4470,6 +4470,10 @@ export class ClientAccessLock {
         if (!Array.isArray(body.seedEntries) || body.seedEntries.length > 100) return { ok: false, reason: "invalid_seed" };
         let meta = await txn.get("audit-meta");
         if (!meta) {
+          // Never restart sequence numbering when event records already exist.
+          // Doing so could overwrite the earliest retained event after metadata loss.
+          const existingEvents = await txn.list({ prefix: "audit-event:", limit: 1 });
+          if (existingEvents.size > 0) return { ok: false, reason: "metadata_missing" };
           let sequence = 0;
           // Legacy KV stores newest-first. Seed oldest-first so sequence order is stable.
           for (const entry of body.seedEntries.slice().reverse()) {
@@ -4479,6 +4483,9 @@ export class ClientAccessLock {
           }
           meta = { nextSequence: sequence + 1, initializedAt: new Date().toISOString() };
           await txn.put("audit-meta", meta);
+        }
+        if (!Number.isSafeInteger(meta.nextSequence) || meta.nextSequence < 1) {
+          return { ok: false, reason: "invalid_metadata" };
         }
         if (body.type === "audit_append") {
           const event = body.event;
