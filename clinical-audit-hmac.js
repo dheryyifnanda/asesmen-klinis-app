@@ -33,15 +33,24 @@ function normalizeEvent(event) {
   if (typeof event.at !== "string" || !event.at.trim() || event.at.length > 64 ||
       typeof event.actor !== "string" || !event.actor.trim() || event.actor.length > 120 ||
       typeof event.action !== "string" || !event.action.trim() || event.action.length > 160 ||
-      !Array.isArray(event.fields) || event.fields.length > 30 ||
-      event.fields.some((value) => typeof value !== "string" || value.length > 500)) {
+      !Array.isArray(event.fields) || Object.getPrototypeOf(event.fields) !== Array.prototype ||
+      event.fields.length > 30 || Reflect.ownKeys(event.fields).length !== event.fields.length + 1) {
     throw new TypeError("AUDIT_EVENT_INVALID");
+  }
+  const normalizedFields = [];
+  for (let index = 0; index < event.fields.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(event.fields, String(index));
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        typeof descriptor.value !== "string" || descriptor.value.length > 500) {
+      throw new TypeError("AUDIT_EVENT_INVALID");
+    }
+    normalizedFields.push(descriptor.value);
   }
   return {
     at: event.at,
     actor: event.actor,
     action: event.action,
-    fields: event.fields.slice().sort()
+    fields: normalizedFields.sort()
   };
 }
 
@@ -166,9 +175,6 @@ async function verifyClinicalAuditChain({
     return { status: "verification_unavailable", checked: 0, complete: false };
   }
   const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
-  if (envelopes.length < expectedCount) {
-    return { status: "verification_unavailable", checked: 0, complete: false };
-  }
   if (envelopes.length > expectedCount) {
     return { status: "tampered", checked: 0, complete: false };
   }
@@ -187,6 +193,9 @@ async function verifyClinicalAuditChain({
     previousMac = envelope.mac;
     expectedSequence += 1;
     checked += 1;
+  }
+  if (envelopes.length < expectedCount) {
+    return { status: "verification_unavailable", checked, complete: false };
   }
   return {
     status: "verified", checked, complete: true,
@@ -307,10 +316,14 @@ function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence
     // coerce malformed fields into the same digest as a different record.
     if (typeof entry.at !== "string" || typeof entry.actor !== "string" ||
         typeof entry.action !== "string" || !Array.isArray(entry.fields) ||
-        entry.fields.some((field) => typeof field !== "string")) {
+        Object.getPrototypeOf(entry.fields) !== Array.prototype ||
+        Reflect.ownKeys(entry.fields).length !== entry.fields.length + 1 ||
+        Array.from(entry.fields).some((field) => typeof field !== "string")) {
       throw new TypeError("AUDIT_LEGACY_SNAPSHOT_EVENT_INVALID");
     }
-    const normalizedEvent = normalizeEvent(entry);
+    // Legacy snapshots include arbitrary JSON metadata; only sort the already
+    // validated field names and preserve every other property in the digest.
+    const normalizedEvent = { fields: entry.fields.slice().sort() };
     const canonicalEntry = Object.create(null);
     for (const key of Object.keys(entry).sort()) {
       if (key === "sequence") canonicalEntry.sequence = sequence;
