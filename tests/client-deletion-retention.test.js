@@ -101,7 +101,7 @@ test("Gemini clinical network implementation and obsolete model identifier are a
 });
 
 test("report edit Durable Object stub is awaited before fetch and its HTTP response is validated", async () => {
-  const helper = block("async function getReportEditLock", "\\nasync function authorizeClientRequest");
+  const helper = block("async function getReportEditLock", "\nasync function authorizeClientRequest");
   const calls = [];
   const sandbox = {
     Response,
@@ -121,7 +121,7 @@ test("report edit Durable Object stub is awaited before fetch and its HTTP respo
       }
     }
   };
-  vm.runInNewContext(helper + "\\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
+  vm.runInNewContext(helper + "\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
   const result = await sandbox.invokeReportLock("CLI-TEST", "sesi1", env, { type: "report_edit_delete" });
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { ok: true, deleted: true });
   assert.equal(calls.find(x => x.idName)?.idName, "report-edit:CLI-TEST:sesi1");
@@ -129,7 +129,7 @@ test("report edit Durable Object stub is awaited before fetch and its HTTP respo
 });
 
 test("report edit Durable Object HTTP errors stop destructive cleanup", async () => {
-  const helper = block("async function getReportEditLock", "\\nasync function authorizeClientRequest");
+  const helper = block("async function getReportEditLock", "\nasync function authorizeClientRequest");
   const sandbox = { Response };
   const env = {
     CLIENT_ACCESS_LOCKS: {
@@ -139,7 +139,7 @@ test("report edit Durable Object HTTP errors stop destructive cleanup", async ()
       }
     }
   };
-  vm.runInNewContext(helper + "\\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
+  vm.runInNewContext(helper + "\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
   await assert.rejects(
     sandbox.invokeReportLock("CLI-TEST", "sesi1", env, { type: "report_edit_delete" }),
     /Report edit lock unavailable/
