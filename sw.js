@@ -1,7 +1,7 @@
 "use strict";
 const CACHE_PREFIX = "asesmen-klinis-shell-v3-";
 let cacheNamePromise = null;
-const SHELL_URLS = ["/","/assessment.html","/jurnal.html","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png"];
+const SHELL_URLS = ["/","/assessment.html","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png"];
 async function currentCacheName() {
   if (!cacheNamePromise) {
     cacheNamePromise = (async () => {
