@@ -56,6 +56,10 @@ jobs:
           node --input-type=module --check < clinical-assessment-scoring.js
           node --input-type=module --check < clinical-assessment-client.js
           node --input-type=module --check < clinical-assessment-dashboard.js
+          node --check hiv-psychosocial-core.js
+          node --check hiv-psychosocial-client.js
+          node --check hiv-psychosocial-dashboard.js
+          node --input-type=module --check < hiv-psychosocial-worker.js
 
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: node --test tests/*.test.js tests/*.test.mjs
@@ -68,7 +72,7 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
@@ -86,6 +90,9 @@ jobs:
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
           const awarenessHub = readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
           const dash = readFileSync("dashboard-ui.js", "utf8");
+          const hivDashboard = readFileSync("hiv-psychosocial-dashboard.js", "utf8");
+          const hivWorkerModule = readFileSync("hiv-psychosocial-worker.js", "utf8");
+          const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
 
           if (!html.includes('id="initial-view-guard"') ||
               !html.includes('html:not(.app-view-ready) #view-portal') ||
@@ -104,8 +111,17 @@ jobs:
               !worker.includes('Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
-              !dash.includes('resultsOnly:true') ||
+              !dash.includes('hiv-psychosocial-results') ||
+              dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
+              dash.includes('resultsOnly:true') ||
+              !hivDashboard.includes('hiv-psychosocial-link-tools') ||
+              !hivDashboard.includes('hiv-psychosocial-results-ui') ||
+              !hivDashboard.includes('/api/hiv-psychosocial/link') ||
+              !hivWorkerModule.includes('async function createLink') ||
+              !hivWorkerModule.includes('async function claim') ||
+              !hivWorkerModule.includes('async function results') ||
+              !hivClientPage.includes('id="k2-psychoeducation"') ||
+              !hivClientPage.includes('hiv-psychosocial-client.js') ||
               dash.includes('lgbtq-hiv-awareness-menu-container') ||
               dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('cfg.resultsOnly===true?resultsHtml():') ||
@@ -134,7 +150,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/hiv-psychosocial/link", "/api/hiv-psychosocial/claim", "/api/hiv-psychosocial", "/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -210,7 +226,9 @@ jobs:
               !app.includes("showQuestionnairesDisabled();") ||
               !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('"/api/questionnaire-link"') ||
-              !dashboardUi.includes("Arsip Hasil Klaster HIV, IMS & Sikap Sosial")) {
+              !dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") ||
+              !hivDashboard.includes("renderReportEditor") ||
+              !hivDashboard.includes("createResultsShell")) {
             throw new Error("Questionnaire routes must be retired while existing results remain accessible to counselors.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
@@ -218,7 +236,9 @@ jobs:
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
               !dashboardUi.includes("affirmativeTools.hidden = true") ||
-              !dashboardUi.includes("resultsOnly:true")) {
+              !dashboardUi.includes("hiv-psychosocial-results") ||
+              !hivDashboard.includes("hiv-psychosocial-link-tools") ||
+              !hivDashboard.includes("hiv-psychosocial-results-ui")) {
             throw new Error("Questionnaire user entry and generation controls must remain disabled while results and Jurnaling Klien are preserved.");
           }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||

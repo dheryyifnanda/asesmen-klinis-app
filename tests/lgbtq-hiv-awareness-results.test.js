@@ -49,19 +49,24 @@ test("historical result rendering retains client identity, answer scoring and ed
   assert.match(results, /scoreResearch/);
 });
 
-test("only result-only historical view is mounted; questionnaire menus are no longer exposed", () => {
+test("new independent HIV results replace the old panel without deleting historical assessment definitions", () => {
   const app = fs.readFileSync("app.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
   assert.match(app, /showQuestionnairesDisabled\(\);/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
-  assert.match(dashboard, /resultsOnly:true/);
+  assert.match(dashboard, /hiv-psychosocial-results/);
+  assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
+  assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
-  assert.match(source, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
+  assert.match(newDashboard, /Kuesioner Independen/);
+  assert.match(newDashboard, /renderReportEditor/);
+  assert.match(source, /function resultsHtml\(\)/);
+  assert.match(source, /function scoreResearch\(/);
 });
-
 test("legacy questionnaire endpoints and client form submissions are blocked", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);

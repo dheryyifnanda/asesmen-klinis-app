@@ -1,0 +1,325 @@
+export function createHivPsychosocialApi(deps) {
+  const {
+    jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
+    clinicalAssessmentOpaqueToken, callClientAccessLock, appendClinicalAudit,
+    defaultClientRecord
+  } = deps;
+
+  const K1_SINGLE = {
+    q01:["positif","belum_tes","konfirmasi"],
+    q02:["kurang_6_bulan","6_12_bulan","1_3_tahun","lebih_3_tahun"],
+    q04:["rutin","tidak_teratur","putus_obat","belum_mulai"],
+    q05:["0","1_2","3_5","lebih_5"],
+    q07:["tersupresi","terdeteksi","lebih_1_tahun","belum_pernah"],
+    q08:["aktif_satu","aktif_multi","tidak_aktif"],
+    q09:["selalu","sering","kadang","tidak_pernah"],
+    q10:["sudah_diberitahu","belum_takut","tidak_relevan"],
+    q11:["tidak","sudah_diobati","belum_diperiksa"],
+    q20:["menerima","mulai_menerima","sulit_menerima","menghindar"]
+  };
+  const K1_MULTI = {
+    q03:["lsl","pekerja_seks","penasun","irt","transgender","pasangan_risti"],
+    q06:["lupa","efek_samping","takut_diketahui","jenuh","akses","tidak_ada"],
+    q18:["syok","sedih","takut","marah","mati_rasa","menerima"],
+    q21:["pasangan","keluarga","teman","kds","profesional","tidak_ada"]
+  };
+  const K1_LIKERT = ["q12","q13","q14","q15","q16","q17"];
+  const REPORT_KEYS = ["hasilSkoring","interpretasiNorma","validitasProtokol","validitasSilang","formulasiKasus","rencanaTindakLanjut"];
+  const SAFETY_IDS = ["suicide_risk_protocol","arv_pdp_referral","sti_medical_consult"];
+
+  function linkKey(hash) { return "hiv-psychosocial-link:" + hash; }
+  function recordKey(inv) { return "hiv-psychosocial:" + inv.clientId + ":" + inv.instrument + ":" + inv.assessmentId; }
+  function lockName(inv) { return "hiv-psychosocial:" + inv.clientId + ":" + inv.instrument + ":" + inv.assessmentId; }
+  async function readInvitation(code,clientId,instrument,env) {
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(code||"") || !validClientId(clientId) || !["K1","K2"].includes(instrument)) return null;
+    const raw=await env.ASESMEN_KV.get(linkKey(await sha256Hex(code)));
+    if(!raw)return null;
+    let inv;try{inv=JSON.parse(raw);}catch(_){return null;}
+    if(inv.clientId!==clientId||inv.instrument!==instrument||!/^[A-Za-z0-9_-]{8,80}$/.test(String(inv.assessmentId||""))||
+       !Number.isFinite(inv.expiresAt)||Date.now()>inv.expiresAt)return null;
+    return inv;
+  }
+  async function authorize(request,inv,env) {
+    if(await authenticateCounselor(request,env))return "counselor";
+    const token=request.headers.get("X-HIV-Assessment-Token")||"";
+    const deviceId=request.headers.get("X-Client-Device-ID")||"";
+    if(!/^[A-Za-z0-9_-]{40,80}$/.test(token)||!/^[A-Fa-f0-9]{64}$/.test(deviceId))return null;
+    const tokenHash=await sha256Hex(token);
+    if(tokenHash!==inv.accessTokenHash)return null;
+    try{
+      const lock=await callClientAccessLock(lockName(inv),env,{type:"authorize",tokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()});
+      return lock&&lock.ok?"client":null;
+    }catch(_){return null;}
+  }
+
+  function validateAnswers(instrument,raw) {
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))return {ok:false,message:"Format jawaban tidak valid."};
+    const clean={},own=key=>Object.prototype.hasOwnProperty.call(raw,key);
+    if(instrument==="K1"){
+      const allowed=new Set([...Object.keys(K1_SINGLE),...Object.keys(K1_MULTI),...K1_LIKERT,"q19"]);
+      if(Object.keys(raw).some(key=>!allowed.has(key)))return {ok:false,message:"Ada butir yang tidak termasuk Kuesioner 1."};
+      for(const [key,options]of Object.entries(K1_SINGLE))if(own(key)){
+        if(typeof raw[key]!=="string"||!options.includes(raw[key]))return {ok:false,message:"Pilihan jawaban "+key+" tidak valid."};
+        clean[key]=raw[key];
+      }
+      for(const [key,options]of Object.entries(K1_MULTI))if(own(key)){
+        const value=raw[key];
+        if(!Array.isArray(value)||value.length===0||value.length>options.length||value.some(v=>typeof v!=="string"||!options.includes(v))||new Set(value).size!==value.length)
+          return {ok:false,message:"Pilihan jawaban "+key+" tidak valid."};
+        if((key==="q06"||key==="q21")&&value.includes("tidak_ada")&&value.length>1)
+          return {ok:false,message:"Pilihan tidak ada hambatan/dukungan tidak dapat digabung dengan pilihan lain."};
+        clean[key]=value;
+      }
+      for(const key of K1_LIKERT)if(own(key)){
+        if(!Number.isInteger(raw[key])||raw[key]<1||raw[key]>4)return {ok:false,message:"Nilai "+key+" harus 1 sampai 4."};
+        clean[key]=raw[key];
+      }
+      if(own("q19")){
+        const value=raw.q19;
+        if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length===0||Object.keys(value).some(k=>!["q19a","q19b","q19c","q19d","q19e"].includes(k)))
+          return {ok:false,message:"Kelompok jawaban q19 tidak valid."};
+        const q19={};
+        for(const sub of ["q19a","q19b","q19c","q19d","q19e"])if(Object.prototype.hasOwnProperty.call(value,sub)){
+          if(!Number.isInteger(value[sub])||value[sub]<0||value[sub]>3)return {ok:false,message:"Nilai "+sub+" harus 0 sampai 3."};
+          q19[sub]=value[sub];
+        }
+        clean.q19=q19;
+      }
+    }else if(instrument==="K2"){
+      if(Object.keys(raw).some(key=>!/^k2_(0[1-9]|1[0-9]|2[0-4])$/.test(key)))return {ok:false,message:"Ada butir yang tidak termasuk Kuesioner 2."};
+      for(const [key,value]of Object.entries(raw)){
+        if(!Number.isInteger(value)||value<1||value>4)return {ok:false,message:"Nilai "+key+" harus 1 sampai 4."};
+        clean[key]=value;
+      }
+    }else return {ok:false,message:"Jenis instrumen tidak dikenal."};
+    return {ok:true,answers:clean};
+  }
+
+  function score(instrument,a) {
+    const has=key=>a[key]!==undefined&&a[key]!==null&&a[key]!=="";
+    if(instrument==="K2"){
+      const labels=["Pengetahuan Dasar HIV","Literasi Pengobatan ARV","Stigma Sosial terhadap ODHIV","Sikap terhadap Komunitas LGBTQ+"];
+      const dimensions=labels.map((label,g)=>{
+        let sum=0,complete=true;
+        for(let i=g*6;i<g*6+6;i++){
+          const n=i+1,value=a["k2_"+String(n).padStart(2,"0")];
+          if(!Number.isInteger(value)||value<1||value>4){complete=false;break;}
+          sum+=n%2===0?5-value:value;
+        }
+        return {id:["knowledge","arv","stigma","lgbtq"][g],label,score:complete?sum:null,max:24,display:complete?sum+" / 24":"Belum lengkap",category:!complete?"Belum lengkap":sum>=19?"Tinggi (Literasi & Penerimaan Baik)":sum>=13?"Sedang (Cukup / Ambivalen)":"Rendah (Miskonsepsi / Stigma Tinggi)"};
+      });
+      const answeredCount=Object.keys(a).length,totalReady=dimensions.every(d=>d.score!==null);
+      const total=totalReady?dimensions.reduce((sum,d)=>sum+d.score,0):null;
+      return {instrument:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial, & Sikap terhadap Komunitas LGBTQ+",answeredCount,totalItems:24,complete:answeredCount===24,dimensions,total:{score:total,max:96,display:total===null?"Belum lengkap":total+" / 96",category:total===null?"Belum lengkap":total>=73?"Tinggi (Literasi Baik & Stigma Rendah)":total>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[]};
+    }
+    const answeredCount=Object.keys(a).filter(key=>key!=="q19").length+(a.q19&&typeof a.q19==="object"&&Object.keys(a.q19).length?1:0);
+    const arvMap={rutin:3,tidak_teratur:2,putus_obat:0,belum_mulai:1},missedMap={"0":3,"1_2":2,"3_5":1,lebih_5:0},vlMap={tersupresi:3,terdeteksi:1,lebih_1_tahun:1,belum_pernah:0};
+    const arvReady=has("q04")&&has("q05")&&has("q07"),arv=arvReady?arvMap[a.q04]+missedMap[a.q05]+vlMap[a.q07]:null;
+    const sexReady=has("q08")&&(a.q08==="tidak_aktif"||has("q09")),sexual=sexReady?(a.q08==="tidak_aktif"?3:({selalu:3,sering:2,kadang:1,tidak_pernah:0}[a.q09]??null)):null;
+    const stigmaReady=K1_LIKERT.every(key=>Number.isInteger(a[key])&&a[key]>=1&&a[key]<=4);
+    const stigma=stigmaReady?K1_LIKERT.slice(0,5).reduce((sum,key)=>sum+a[key],0)+(5-a.q17):null;
+    const q19=a.q19&&typeof a.q19==="object"?a.q19:{},distressKeys=["q19a","q19b","q19c","q19d","q19e"];
+    const distressReady=distressKeys.every(key=>Number.isInteger(q19[key])&&q19[key]>=0&&q19[key]<=3);
+    const distress=distressReady?distressKeys.reduce((sum,key)=>sum+q19[key],0):null;
+    const cat=(value,levels)=>value===null?"Belum lengkap":levels.find(x=>value>=x.min).label;
+    const dimensions=[
+      {id:"arv",label:"Kepatuhan Terapi ARV",score:arv,max:9,display:arv===null?"Belum lengkap":arv+" / 9",category:arv===null?"Belum lengkap":a.q04==="putus_obat"?"Putus obat (LTFU)":arv>=7?"Kepatuhan optimal":arv>=4?"Perlu penguatan kepatuhan":"Kepatuhan rendah"},
+      {id:"sexual",label:"Proteksi Kesehatan Seksual",score:sexual,max:3,display:sexual===null?"Belum lengkap":sexual+" / 3",category:sexual===null?"Belum lengkap":a.q08==="tidak_aktif"?"Tidak aktif secara seksual":({3:"Penggunaan kondom selalu",2:"Penggunaan kondom sering",1:"Penggunaan kondom kadang-kadang",0:"Penggunaan kondom tidak pernah"}[sexual])},
+      {id:"stigma",label:"Stigma Diri (Internalized)",score:stigma,max:24,display:stigma===null?"Belum lengkap":stigma+" / 24",category:cat(stigma,[{min:18,label:"Stigma diri tinggi/serius"},{min:15,label:"Stigma diri cukup tinggi"},{min:10,label:"Stigma diri sedang"},{min:0,label:"Stigma diri rendah / penerimaan relatif baik"}])},
+      {id:"distress",label:"Distres Psikologis (2 Minggu)",score:distress,max:15,display:distress===null?"Belum lengkap":distress+" / 15",category:cat(distress,[{min:11,label:"Distres berat"},{min:7,label:"Distres sedang"},{min:4,label:"Distres ringan"},{min:0,label:"Distres minimal/stabil"}])}
+    ];
+    const flags=[],q19e=q19.q19e;
+    if(Number.isInteger(q19e)&&q19e>=1)flags.push({id:"suicide_risk_protocol",severity:q19e>=2?"CRITICAL":"HIGH",title:"Respons terkait pikiran mengakhiri hidup / menyakiti diri",message:"Respons q19e positif; lakukan asesmen keselamatan langsung."});
+    if(a.q04==="putus_obat"||a.q04==="belum_mulai")flags.push({id:"arv_pdp_referral",severity:"HIGH",title:"Tindak lanjut terapi ARV",message:"Status putus obat atau belum memulai ARV perlu diklarifikasi dan dikoordinasikan dengan layanan PDP."});
+    if(a.q11==="belum_diperiksa")flags.push({id:"sti_medical_consult",severity:"MODERATE",title:"Pemeriksaan gejala IMS",message:"Gejala IMS yang belum diperiksa memerlukan konsultasi medis."});
+    const totalReady=stigma!==null&&distress!==null,total=totalReady?Math.max(0,stigma-6)+distress:null;
+    return {instrument:"K1",title:"Asesmen Klinis & Psikososial ODHIV",answeredCount,totalItems:21,complete:answeredCount===21,dimensions,total:{score:total,max:33,display:total===null?"Belum lengkap":total+" / 33",category:total===null?"Belum lengkap":total>=22?"Kerentanan tinggi":total>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
+  }
+  function buildSections(instrument,answers,clientId,result) {
+    const s=result||score(instrument,answers);
+    const out={};
+    out.hasilSkoring="ID Klien: "+clientId+". Instrumen: "+s.title+". Jawaban terisi: "+s.answeredCount+"/"+s.totalItems+". "+s.dimensions.map(d=>d.label+": "+d.display+" ("+d.category+").").join(" ")+" Skor total: "+s.total.display+" ("+s.total.category+").";
+    if(instrument==="K1"){
+      out.interpretasiNorma="Stigma diri: ≥15 cukup tinggi dan ≥18 tinggi/serius. Distres: 0–3 minimal, 4–6 ringan, 7–10 sedang, 11–15 berat. Total kerentanan: (stigma diri − 6, minimum 0) + distres; ≥22 tinggi, 12–21 sedang, <12 rendah. "+(s.answeredCount===21?"Interpretasi deskriptif dan harus ditinjau bersama konteks.":"Jawaban belum lengkap; skor yang belum dapat dihitung tidak ditafsirkan sebagai ketiadaan gejala atau risiko.");
+      out.validitasProtokol="Protokol terdiri dari 21 item, termasuk kelompok q19 dengan lima indikator. Jawaban terisi "+s.answeredCount+"/21. Tinjau laporan kepatuhan ARV q04–q05 dengan riwayat Viral Load q07; q17 menggunakan reverse scoring. Evaluasi reliabilitas subskala q12–q17 dan q19a–q19e memerlukan sampel yang memadai.";
+      out.validitasSilang="Triangulasikan hambatan minum ARV, riwayat Viral Load, stigma internal, dukungan pasangan/keluarga/KDS, serta distres dua minggu terakhir. Klarifikasi perbedaan melalui wawancara, bukan asumsi sebab-akibat.";
+      out.formulasiKasus="Draf hipotesis kerja: penyesuaian psikososial setelah diagnosis HIV dapat dipengaruhi internalisasi stigma, kekhawatiran penolakan sosial, hambatan ARV, dan ketersediaan dukungan. Formulasi final membutuhkan wawancara, observasi, konteks, dan faktor protektif; bukan diagnosis otomatis.";
+      const follow=[],q19e=answers.q19&&answers.q19.q19e;
+      if(Number.isInteger(q19e)&&q19e>=1)follow.push("PRIORITAS KESELAMATAN: respons q19e positif. Lakukan asesmen langsung kondisi saat ini, ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan.");
+      else if(!Number.isInteger(q19e))follow.push("q19e belum dijawab. Status keselamatan belum dapat ditentukan dari item ini; jangan menganggapnya negatif. Klarifikasi secara langsung.");
+      if(s.flags.some(f=>f.id==="arv_pdp_referral"))follow.push("Koordinasikan tindak lanjut ARV dengan layanan PDP dan dukungan sebaya sesuai kebutuhan klien.");
+      if(s.flags.some(f=>f.id==="sti_medical_consult"))follow.push("Sarankan pemeriksaan medis untuk gejala IMS yang belum diperiksa.");
+      if(!follow.length)follow.push("Bahas strategi regulasi emosi, penerimaan diri, dukungan sosial, dan pemantauan berkala bersama klien.");
+      follow.push("Tindak lanjut dipilih secara kolaboratif. Skor/flag adalah sinyal untuk ditinjau, bukan diagnosis atau penetapan tingkat risiko.");
+      out.rencanaTindakLanjut=follow.join("\n");
+    }else{
+      out.interpretasiNorma="Total 24–96: ≥73 tinggi, 49–72 sedang, ≤48 rendah. Setiap dimensi 6–24: ≥19 tinggi, 13–18 sedang, ≤12 rendah. Butir genap menggunakan reverse scoring (5 − skor mentah). "+(s.answeredCount===24?"Interpretasi deskriptif, bukan diagnosis.":"Jawaban belum lengkap; kategori yang belum dapat dihitung tidak disimpulkan.");
+      out.validitasProtokol="Protokol 24 butir skala Likert 4 poin; jawaban terisi "+s.answeredCount+"/24. Tinjau konsistensi item favorable ganjil dan unfavorable genap. Cronbach's Alpha dan corrected item-total correlation memerlukan sampel yang memadai.";
+      out.validitasSilang="Analisis hubungan pemahaman faktual HIV/IMS dan ARV/U=U dengan stigma sosial terhadap ODHIV serta sikap penerimaan LGBTQ+. Perbedaan dimensi adalah bahan klarifikasi, bukan bukti karakteristik tetap.";
+      out.formulasiKasus="Draf interpretasi deskriptif: respons dapat menunjukkan keterkaitan pemahaman jalur penularan HIV/U=U dengan stigma sosial dan jarak interpersonal. Tinjau konteks sosial-budaya dan pengalaman responden; skor bukan diagnosis atau ukuran identitas.";
+      out.rencanaTindakLanjut="Berikan psikoedukasi berbasis bukti mengenai jalur penularan HIV, pencegahan HIV/IMS, manfaat ARV, U=U, serta pengurangan stigma terhadap ODHIV dan LGBTQ+. Klarifikasi miskonsepsi melalui diskusi nonmenghakimi.";
+    }
+    return out;
+  }
+
+  async function createLink(request,env) {
+    const actor=await authenticateCounselor(request,env);
+    if(!actor)return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+    const parsed=await readJson(request,8192);
+    if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
+    const clientId=String(parsed.body?.clientId||"").trim(),instrument=String(parsed.body?.instrument||"").trim();
+    if(!validClientId(clientId)||!["K1","K2"].includes(instrument))return jsonResponse({ok:false,message:"ID klien atau jenis kuesioner tidak valid."},400);
+    if(!env.CLIENT_ACCESS_LOCKS)return jsonResponse({ok:false,message:"Pengunci perangkat asesmen belum dikonfigurasi."},503);
+    const assessmentId=clinicalAssessmentOpaqueToken().slice(0,32),code=clinicalAssessmentOpaqueToken(),accessToken=clinicalAssessmentOpaqueToken();
+    const accessTokenHash=await sha256Hex(accessToken),codeHash=await sha256Hex(code),now=Date.now(),expiresAt=now+7*86400000;
+    const invitation={clientId,instrument,assessmentId,accessTokenHash,issuedBy:String(actor.user||"konselor").slice(0,120),createdAt:new Date(now).toISOString(),expiresAt};
+    let client;
+    try{client=JSON.parse(await env.ASESMEN_KV.get("client:"+clientId)||"null")||defaultClientRecord(clientId);}
+    catch(_){return jsonResponse({ok:false,message:"Data ID klien tidak dapat dibaca."},500);}
+    try{
+      const lock=await callClientAccessLock(lockName(invitation),env,{type:"issue",tokenHash:accessTokenHash,expiresAt});
+      if(!lock||!lock.ok)throw new Error("LOCK");
+      await env.ASESMEN_KV.put(linkKey(codeHash),JSON.stringify(invitation),{expirationTtl:7*86400});
+      const ids=Array.isArray(client.hivPsychosocialAssessmentIds)?client.hivPsychosocialAssessmentIds:[];
+      ids.push({assessmentId,instrument,createdAt:new Date(now).toISOString()});
+      client.hivPsychosocialAssessmentIds=ids.slice(-40);
+      client.updatedAt=new Date().toISOString();
+      await env.ASESMEN_KV.put("client:"+clientId,JSON.stringify(client));
+      await appendClinicalAudit(env,clientId,actor,"issue_hiv_psychosocial_questionnaire_link",[instrument,"7_days"]);
+    }catch(_){
+      try{await callClientAccessLock(lockName(invitation),env,{type:"revoke"});}catch(ignored){}
+      await env.ASESMEN_KV.delete(linkKey(codeHash)).catch(()=>{});
+      return jsonResponse({ok:false,message:"Tautan kuesioner belum berhasil diterbitkan. Coba kembali."},503);
+    }
+    return jsonResponse({ok:true,clientId,instrument,assessmentId,code,accessToken,expiresAt:new Date(expiresAt).toISOString(),expiresInDays:7});
+  }
+  async function claim(request,env) {
+    const parsed=await readJson(request,8192);
+    if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
+    const body=parsed.body||{},clientId=String(body.clientId||"").trim(),instrument=String(body.instrument||"").trim(),code=String(body.code||"").trim(),deviceId=String(body.deviceId||"");
+    const token=request.headers.get("X-HIV-Assessment-Token")||"";
+    if(!/^[A-Fa-f0-9]{64}$/.test(deviceId)||!/^[A-Za-z0-9_-]{40,80}$/.test(token))return jsonResponse({ok:false,message:"Identitas perangkat atau token tautan tidak valid."},401);
+    const inv=await readInvitation(code,clientId,instrument,env);
+    if(!inv||await sha256Hex(token)!==inv.accessTokenHash)return jsonResponse({ok:false,message:"Tautan kuesioner tidak valid atau kedaluwarsa."},401);
+    try{
+      const result=await callClientAccessLock(lockName(inv),env,{type:"claim",tokenHash:inv.accessTokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()});
+      if(!result||!result.ok)return jsonResponse({ok:false,message:result&&result.reason==="claimed"?"Tautan sudah terikat ke perangkat lain. Hubungi konselor.":"Akses tautan tidak dapat diverifikasi."},result&&result.reason==="claimed"?409:401);
+      return jsonResponse({ok:true,claimed:true,resumed:result.resumed===true,expiresAt:new Date(inv.expiresAt).toISOString()});
+    }catch(_){return jsonResponse({ok:false,message:"Verifikasi perangkat belum tersedia."},503);}
+  }
+  async function get(request,url,env) {
+    const clientId=String(url.searchParams.get("clientId")||"").trim(),code=String(url.searchParams.get("code")||"").trim(),instrument=String(url.searchParams.get("instrument")||"").trim();
+    if(!validClientId(clientId))return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+    const inv=await readInvitation(code,clientId,instrument,env);
+    if(!inv)return jsonResponse({ok:false,message:"Tautan kuesioner tidak ditemukan atau kedaluwarsa."},404);
+    const role=await authorize(request,inv,env);
+    if(!role)return jsonResponse({ok:false,message:"Perangkat belum diverifikasi untuk tautan ini."},401);
+    let record=null;
+    try{record=JSON.parse(await env.ASESMEN_KV.get(recordKey(inv))||"null");}catch(_){return jsonResponse({ok:false,message:"Data kuesioner tidak dapat dibaca."},500);}
+    if(role==="client"){
+      if(record&&record.status==="completed")return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,instrument,safetyPriority:Boolean(record.scoringResult&&record.scoringResult.flags&&record.scoringResult.flags.some(flag=>flag.id==="suicide_risk_protocol"))});
+      return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,updatedAt:record.updatedAt}:null});
+    }
+    return jsonResponse({ok:true,status:record?record.status:"not_started",instrument,record});
+  }
+  async function save(request,env) {
+    const parsed=await readJson(request,196608);
+    if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
+    const body=parsed.body||{},clientId=String(body.clientId||"").trim(),code=String(body.code||"").trim(),instrument=String(body.instrument||"").trim();
+    const inv=await readInvitation(code,clientId,instrument,env);
+    if(!inv)return jsonResponse({ok:false,message:"Tautan kuesioner tidak valid atau kedaluwarsa."},404);
+    if(await authorize(request,inv,env)!=="client")return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
+    const consent=body.consent;
+    if(!consent||consent.accepted!==true||consent.version!=="hiv-psychosocial-consent-2026-12-v1")return jsonResponse({ok:false,message:"Persetujuan partisipasi wajib tercatat."},422);
+    if(typeof body.completed!=="boolean")return jsonResponse({ok:false,message:"Status pengiriman tidak valid."},400);
+    const validation=validateAnswers(instrument,body.answers);
+    if(!validation.ok)return jsonResponse({ok:false,message:validation.message},400);
+    const key=recordKey(inv);
+    let existing=null;
+    try{existing=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Draf sebelumnya tidak dapat dibaca."},500);}
+    if(existing&&existing.status==="completed")return jsonResponse({ok:false,locked:true,message:"Jawaban telah dikirim dan dikunci. Hubungi konselor untuk koreksi."},409);
+    const scoringResult=score(instrument,validation.answers),now=new Date().toISOString();
+    const record={
+      schemaVersion:"1.0.0",clientId,instrument,assessmentId:inv.assessmentId,
+      status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,
+      sections:buildSections(instrument,validation.answers,clientId,scoringResult),
+      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
+      reportStatus:existing?.reportStatus==="final"?"final":"draft",
+      review:existing?.review||{examinerName:"",reviewNotes:"",checkedSafetyIds:[],status:"draft_for_examiner_review"},
+      createdAt:existing?.createdAt||now,updatedAt:now,submittedAt:body.completed?(existing?.submittedAt||now):null
+    };
+    try{
+      await env.ASESMEN_KV.put(key,JSON.stringify(record));
+      await appendClinicalAudit(env,clientId,{user:"client"},"submit_hiv_psychosocial_"+instrument,[inv.assessmentId,body.completed?"completed":"draft"]);
+    }catch(_){return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Periksa koneksi lalu coba kembali."},503);}
+    return jsonResponse({ok:true,status:record.status,submittedAt:record.submittedAt,answeredCount:scoringResult.answeredCount,totalItems:scoringResult.totalItems,safetyPriority:scoringResult.flags.some(f=>f.id==="suicide_risk_protocol")});
+  }
+  async function results(request,url,env) {
+    if(!await authenticateCounselor(request,env))return jsonResponse({ok:false,message:"Login pemeriksa diperlukan."},401);
+    const clientId=String(url.searchParams.get("clientId")||"").trim(),instrument=String(url.searchParams.get("instrument")||"").trim();
+    if(!validClientId(clientId)||(instrument&&!["K1","K2"].includes(instrument)))return jsonResponse({ok:false,message:"ID klien atau filter instrumen tidak valid."},400);
+    const prefix="hiv-psychosocial:"+clientId+":";
+    let cursor,assessments=[];
+    try{
+      do{
+        const page=await env.ASESMEN_KV.list({prefix,limit:1000,cursor});
+        for(const item of page.keys||[]){
+          const raw=await env.ASESMEN_KV.get(item.name);if(!raw)continue;
+          const record=JSON.parse(raw);
+          if(!instrument||record.instrument===instrument)assessments.push(record);
+        }
+        cursor=page.list_complete?undefined:page.cursor;
+      }while(cursor);
+    }catch(_){return jsonResponse({ok:false,message:"Daftar hasil HIV/psikososial tidak dapat dibaca."},500);}
+    assessments.sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
+    let clientName="";try{clientName=String(JSON.parse(await env.ASESMEN_KV.get("client:"+clientId)||"{}").clientName||"");}catch(_){}
+    return jsonResponse({ok:true,clientId,clientName,count:assessments.length,assessments});
+  }
+  async function review(request,env) {
+    const actor=await authenticateCounselor(request,env);
+    if(!actor)return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+    const parsed=await readJson(request,65536);
+    if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
+    const body=parsed.body||{},clientId=String(body.clientId||"").trim(),instrument=String(body.instrument||"").trim(),assessmentId=String(body.assessmentId||"").trim();
+    const examinerName=String(body.examinerName||"").trim(),reviewNotes=String(body.reviewNotes||"").trim();
+    if(!validClientId(clientId)||!["K1","K2"].includes(instrument)||!/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId))return jsonResponse({ok:false,message:"Identitas asesmen tidak valid."},400);
+    if(examinerName.length<2||examinerName.length>160||reviewNotes.length>12000)return jsonResponse({ok:false,message:"Nama pemeriksa wajib 2–160 karakter; catatan maksimal 12.000 karakter."},400);
+    if(!body.sections||typeof body.sections!=="object"||Array.isArray(body.sections)||Object.keys(body.sections).some(key=>!REPORT_KEYS.includes(key)))return jsonResponse({ok:false,message:"Struktur enam bagian laporan tidak valid."},400);
+    const sections={};
+    for(const key of REPORT_KEYS){if(typeof body.sections[key]!=="string"||body.sections[key].length>12000)return jsonResponse({ok:false,message:"Setiap bagian laporan harus berupa teks maksimal 12.000 karakter."},400);sections[key]=body.sections[key];}
+    if(!Array.isArray(body.checkedSafetyIds)||body.checkedSafetyIds.length>3||body.checkedSafetyIds.some(id=>!SAFETY_IDS.includes(id)))return jsonResponse({ok:false,message:"Checklist keselamatan tidak valid."},400);
+    const key="hiv-psychosocial:"+clientId+":"+instrument+":"+assessmentId;
+    let record;try{record=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Hasil asesmen tidak dapat dibaca."},500);}
+    if(!record||record.status!=="completed"||!record.scoringResult)return jsonResponse({ok:false,message:"Jawaban lengkap belum dikirim atau hasil tidak ditemukan."},404);
+    if(record.reportStatus==="final"&&body.reopen!==true)return jsonResponse({ok:false,locked:true,message:"Laporan sudah dikunci final. Buka kembali draf sebelum mengubahnya."},409);
+    const checked=[...new Set(body.checkedSafetyIds)],required=record.scoringResult.flags.map(flag=>flag.id).filter(id=>SAFETY_IDS.includes(id)),markFinal=body.markFinal===true;
+    if(markFinal&&reviewNotes.length<10)return jsonResponse({ok:false,message:"Finalisasi memerlukan catatan pemeriksa minimal 10 karakter."},422);
+    if(markFinal&&required.some(id=>!checked.includes(id)))return jsonResponse({ok:false,message:"Tinjau dan centang seluruh tindakan keselamatan yang relevan sebelum finalisasi."},422);
+    const now=new Date().toISOString();
+    record.sections=sections;record.review={examinerName,reviewNotes,checkedSafetyIds:checked,status:markFinal?"reviewed_by_examiner":"draft_for_examiner_review",reviewedAt:markFinal?now:null,updatedAt:now,updatedBy:String(actor.user||"konselor").slice(0,120)};
+    record.reportStatus=markFinal?"final":"draft";record.finalizedAt=markFinal?now:null;record.updatedAt=now;
+    try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"save_hiv_psychosocial_report",[instrument,assessmentId,record.reportStatus]);}
+    catch(_){return jsonResponse({ok:false,message:"Laporan pemeriksa belum berhasil disimpan."},503);}
+    return jsonResponse({ok:true,reportStatus:record.reportStatus,review:record.review,updatedAt:now});
+  }
+  async function deleteClientRecords(clientId,env) {
+    let cursor;
+    do{
+      const page=await env.ASESMEN_KV.list({prefix:"hiv-psychosocial-link:",limit:1000,cursor});
+      for(const item of page.keys||[]){
+        const raw=await env.ASESMEN_KV.get(item.name);if(!raw)continue;
+        try{const inv=JSON.parse(raw);if(inv.clientId===clientId){try{await callClientAccessLock(lockName(inv),env,{type:"revoke"});}catch(_){}await env.ASESMEN_KV.delete(item.name);}}catch(_){}
+      }
+      cursor=page.list_complete?undefined:page.cursor;
+    }while(cursor);
+    cursor=undefined;
+    do{
+      const page=await env.ASESMEN_KV.list({prefix:"hiv-psychosocial:"+clientId+":",limit:1000,cursor});
+      for(const item of page.keys||[])await env.ASESMEN_KV.delete(item.name);
+      cursor=page.list_complete?undefined:page.cursor;
+    }while(cursor);
+    return true;
+  }
+
+  return {createLink,claim,get,save,results,review,deleteClientRecords};
+}
