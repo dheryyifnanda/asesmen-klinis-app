@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_PREFIX = "asesmen-klinis-shell-";
+const CACHE_PREFIX = "asesmen-klinis-shell-v3-";
 let cacheNamePromise = null;
 const SHELL_URLS = ["/","/jurnal.html","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png"];
 async function currentCacheName() {
@@ -41,12 +41,13 @@ self.addEventListener("fetch", event => {
   if(url.origin!==self.location.origin||url.pathname.startsWith("/api/"))return;
   if(request.mode==="navigate"){
     event.respondWith((async()=>{
+      const cache=await caches.open(await currentCacheName());
       try{
-        const response=await fetch(request);
-        if(response&&response.ok){const cache=await caches.open(await currentCacheName());cache.put(request,response.clone()).catch(()=>{});}
+        // Network-first keeps the installed PWA shell current after deployments.
+        const response=await fetch(request,{cache:"no-store"});
+        if(response&&response.ok)cache.put(request,response.clone()).catch(()=>{});
         return response;
       }catch(_){
-        const cache=await caches.open(await currentCacheName());
         const exact=await cache.match(request);
         const pathOnly=await cache.match(url.origin+url.pathname);
         return exact||pathOnly||(await cache.match("/"))||Response.error();
@@ -54,11 +55,17 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-  if(["script","style","image","font"].includes(request.destination)||/\.(?:webmanifest|js|css)(?:$|\?)/.test(url.pathname)){
+  if(["script","style","image","font"].includes(request.destination)||/\\.(?:webmanifest|js|css)(?:$|\\?)/.test(url.pathname)){
     event.respondWith((async()=>{
-      const cache=await caches.open(await currentCacheName()),cached=await cache.match(request);
-      const network=fetch(request).then(response=>{if(response&&response.ok)cache.put(request,response.clone()).catch(()=>{});return response;}).catch(()=>null);
-      return cached||(await network)||Response.error();
+      const cache=await caches.open(await currentCacheName());
+      // Online assets are network-first; the Cache API is only an offline fallback.
+      // This prevents old dashboard scripts from masking a newly deployed fix.
+      try{
+        const response=await fetch(request,{cache:"no-store"});
+        if(response&&response.ok)cache.put(request,response.clone()).catch(()=>{});
+        if(response)return response;
+      }catch(_){}
+      return (await cache.match(request))||Response.error();
     })());
   }
 });
