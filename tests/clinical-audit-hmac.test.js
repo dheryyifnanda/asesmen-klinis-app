@@ -175,6 +175,20 @@ test("legacy checkpoint digest is deterministic, complete, and explicitly unveri
   assert.equal(first.integrityStatus, "legacy_unverified");
   assert.equal(first.totalEntries, 2);
   assert.notEqual(first.digest, (await createClinicalAuditLegacyCheckpoint({ clientId: "CLI-OTHER", entries, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto)).digest);
+  const withExtraMetadata = entries.map((entry, index) => index
+    ? entry
+    : { ...entry, metadata: { source: "legacy-import", revision: 1 } });
+  const changedMetadata = withExtraMetadata.map((entry, index) => index
+    ? entry
+    : { ...entry, metadata: { source: "legacy-import", revision: 2 } });
+  const reorderedMetadataKeys = withExtraMetadata.map((entry, index) => index
+    ? entry
+    : { ...entry, metadata: { revision: 1, source: "legacy-import" } });
+  const metadataDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: withExtraMetadata, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
+  const alteredMetadataDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: changedMetadata, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
+  const stableMetadataDigest = await createClinicalAuditLegacyCheckpoint({ clientId, entries: reorderedMetadataKeys, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
+  assert.notEqual(metadataDigest.digest, alteredMetadataDigest.digest);
+  assert.equal(metadataDigest.digest, stableMetadataDigest.digest);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_INCOMPLETE/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[1], entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_SEQUENCE_INVALID/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [{ ...entries[0], integrityVersion: 1 }], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT/);
