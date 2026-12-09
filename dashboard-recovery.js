@@ -95,13 +95,27 @@
       nav.setAttribute("aria-label", "Submenu Hasil Asesmen");
       nav.innerHTML =
         '<button type="button" data-results-tab="psychological" aria-pressed="true">1. Hasil Alat Test Psikologi</button>' +
-        '<button type="button" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial</button>';
+        '<button type="button" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klinis &amp; Psikososial HIV</button>';
       root.prepend(nav);
     }
-    const researchHost = byId("clinician-lgbtq-results");
+    const researchHost = byId("hiv-psychosocial-results");
     if (researchHost && researchHost.parentElement !== research) research.appendChild(researchHost);
+    // Keep the archived results panel only when the current independent HIV
+    // results host is unavailable; active K1/K2 results use the panel above.
+    const archivedResearchHost = byId("clinician-lgbtq-results");
+    if (!researchHost && archivedResearchHost && archivedResearchHost.parentElement !== research) {
+      research.appendChild(archivedResearchHost);
+    }
     const results = byId("clients-results-panel");
     if (results && results.parentElement !== psychological) psychological.appendChild(results);
+    const clinicalResults = byId("clinical-assessment-results");
+    if (clinicalResults && clinicalResults.parentElement !== psychological) {
+      psychological.appendChild(clinicalResults);
+    }
+    const psychologicalTab = nav.querySelector('[data-results-tab="psychological"]');
+    const researchTab = nav.querySelector('[data-results-tab="research"]');
+    if (psychologicalTab) psychologicalTab.textContent = "1. Hasil Alat Test Psikologi";
+    if (researchTab) researchTab.textContent = "2. Hasil Asesmen Klinis & Psikososial HIV";
     psychological.hidden = false;
     if (!nav.dataset.resultsBound) {
       nav.addEventListener("click", event => {
