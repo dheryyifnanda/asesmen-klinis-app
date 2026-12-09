@@ -341,17 +341,25 @@
       '#assessment-results-subnav .assessment-results-subtab.is-active{border-color:#8b5cf6;background:linear-gradient(135deg,#eef4ff,#f4eaff);color:#312e81;box-shadow:0 5px 16px rgba(100,90,180,.12);}' +
       '.assessment-results-subpanel{display:none;min-width:0}.assessment-results-subpanel.is-active{display:block;animation:dashboardFadeIn .18s ease-out}';
     if (!document.getElementById(resultsSubnavStyle.id)) document.head.appendChild(resultsSubnavStyle);
+    psychResultsPanel.hidden = false;
+    researchResultsPanel.hidden = true;
     resultSubnav.addEventListener("click", event => {
       const button = event.target.closest("[data-results-tab]");
       if (!button) return;
       const selected = button.dataset.resultsTab;
+      const showPsychological = selected === "psychological";
+      psychResultsPanel.hidden = !showPsychological;
+      researchResultsPanel.hidden = showPsychological;
       resultSubnav.querySelectorAll("[data-results-tab]").forEach(tab => {
         const active = tab === button;
         tab.classList.toggle("is-active", active);
         tab.setAttribute("aria-pressed", active ? "true" : "false");
       });
-      psychResultsPanel.classList.toggle("is-active", selected === "psychological");
-      researchResultsPanel.classList.toggle("is-active", selected === "research");
+      psychResultsPanel.classList.toggle("is-active", showPsychological);
+      researchResultsPanel.classList.toggle("is-active", !showPsychological);
+      if (showPsychological && typeof window.refreshSubmittedClients === "function") {
+        window.refreshSubmittedClients();
+      }
     });
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
