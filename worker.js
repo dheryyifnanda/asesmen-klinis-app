@@ -1706,26 +1706,41 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (consent.aiProcessingConsent !== undefined && typeof consent.aiProcessingConsent !== "boolean") {
       return jsonResponse({ ok: false, message: "Pilihan persetujuan Google Gemini tidak valid." }, 400);
     }
+    // The client sends a compact PNG once with the consent acceptance. Hash it,
+    // then keep only the hash in the general consent record so autosaves never
+    // resend or retain the raw signature image.
+    const signatureDataUrl = consent.signatureDataUrl;
+    let consentSignatureHash = "";
+    if (signatureDataUrl !== undefined) {
+      if (typeof signatureDataUrl !== "string" ||
+          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
+          signatureDataUrl.length > 120000) {
+        return jsonResponse({ ok: false, message: "Tanda tangan elektronik tidak valid atau terlalu besar. Silakan bubuhkan ulang tanda tangan." }, 400);
+      }
+      consentSignatureHash = await sha256Hex(signatureDataUrl);
+    }
+    if (consent.signatureMethod === "touchscreen-or-pointer" && !consentSignatureHash) {
+      return jsonResponse({ ok: false, message: "Tanda tangan elektronik belum diterima. Silakan bubuhkan ulang tanda tangan." }, 400);
+    }
     let aiConsentSignatureHash = "";
     if (aiConsentSelected) {
-      const signature = consent.signatureDataUrl;
       const consentName = String(consent.clientNameAtConsent || clientName || record.clientName || "").trim().toLowerCase();
       const storedName = String(record.clientName || clientName || "").trim().toLowerCase();
       if (consent.aiConsentVersion !== GEMINI_CLIENT_AI_CONSENT_VERSION ||
           consent.aiConsentProvider !== "google-gemini" ||
-          typeof signature !== "string" ||
-          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signature) ||
-          signature.length > 180000 ||
+          !consentSignatureHash ||
           !storedName || consentName !== storedName) {
         return jsonResponse({ ok: false, message: "Persetujuan khusus Google Gemini memerlukan pilihan eksplisit, tanda tangan, dan identitas sesi yang valid." }, 400);
       }
-      aiConsentSignatureHash = await sha256Hex(signature);
+      aiConsentSignatureHash = consentSignatureHash;
     }
     const consentAcceptedAt = new Date().toISOString();
     const clientNameAtConsent = String(consent.clientNameAtConsent || clientName || "").slice(0,160);
     record.consentLog = {
       accepted: true, version: consent.version,
       clientNameAtConsent, acceptedAt: consentAcceptedAt, sessionKey,
+      signatureMethod: consentSignatureHash ? "touchscreen-or-pointer" : null,
+      signatureHash: consentSignatureHash || null,
       aiProcessingConsent: aiConsentSelected,
       aiConsentVersion: aiConsentSelected ? GEMINI_CLIENT_AI_CONSENT_VERSION : null,
       aiConsentProvider: aiConsentSelected ? "google-gemini" : null,
@@ -1751,12 +1766,13 @@ async function handleSaveClientProgress(request, env, ctx) {
       acceptedAt: consentAcceptedAt, version: record.consentLog.version, sessionKey,
       aiProcessingConsent: aiConsentSelected,
       aiConsentVersion: record.consentLog.aiConsentVersion,
-      aiConsentProvider: record.consentLog.aiConsentProvider
+      aiConsentProvider: record.consentLog.aiConsentProvider,
+      signatureCaptured: Boolean(consentSignatureHash)
     });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
     await appendClinicalAudit(env, clientId, { user: "klien" },
       aiConsentSelected ? "client_gemini_ai_consent_accepted" : "client_gemini_ai_consent_not_granted",
-      ["aiProcessingConsent"]);
+      ["accepted","aiProcessingConsent","signatureCaptured"]);
   }
   // Affirmative counseling data is optional and accepted only with its own explicit consent.
   // Store a strict allow-list; never write sensitive free text to audit logs.
