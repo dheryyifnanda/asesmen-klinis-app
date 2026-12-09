@@ -152,7 +152,7 @@ async function verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoP
     return { status: "tampered", sequence: null };
   }
   if (!Object.prototype.hasOwnProperty.call(envelope, "integrityVersion")) {
-    return { status: classifyUnsignedOrPartialEnvelope(envelope), sequence: envelope.sequence ?? null };
+    return { status: classifyUnsignedOrPartialEnvelope(envelope), sequence: null };
   }
   let data;
   try {
