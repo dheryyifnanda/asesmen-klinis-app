@@ -21,7 +21,9 @@ test("floating assistant requires a visible, explicit privacy acknowledgement fo
   assert.match(ui, /id="gaa-privacy-ack"/);
   assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
   assert.match(ui, /Konfirmasi privasi wajib dicentang/);
-  assert.match(ui, /privacyAcknowledged: Boolean.*privacyAcknowledgment.*checked/);
+  assert.match(ui, /const privacyAcknowledged = Boolean\\(privacyAcknowledgment && privacyAcknowledgment.checked\\)/);
+  assert.match(ui, /privacyAcknowledgment.checked = false/);
+  assert.match(ui, /privacyAcknowledged,/);
   assert.equal(css.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(css, /\.gaa-toolbar\{display:none!important\}/);
 });
