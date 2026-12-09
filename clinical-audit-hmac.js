@@ -198,7 +198,7 @@ function canonicalizeLegacyAuditValue(value) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (Array.isArray(value)) return value.map(canonicalizeLegacyAuditValue);
   if (value && typeof value === "object") {
-    const result = {};
+    const result = Object.create(null);
     for (const key of Object.keys(value).sort()) {
       result[key] = canonicalizeLegacyAuditValue(value[key]);
     }
@@ -227,7 +227,7 @@ function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence
       throw new TypeError("AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT");
     }
     const normalizedEvent = normalizeEvent(entry);
-    const canonicalEntry = {};
+    const canonicalEntry = Object.create(null);
     for (const key of Object.keys(entry).sort()) {
       if (key === "sequence") canonicalEntry.sequence = sequence;
       else if (key === "fields") canonicalEntry.fields = normalizedEvent.fields;
