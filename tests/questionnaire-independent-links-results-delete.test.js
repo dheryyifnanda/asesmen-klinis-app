@@ -57,3 +57,11 @@ test("clinical workspace is moved to Rekam Klien and both client lists have dire
   assert.match(dashboard, /remove\.textContent="Hapus"/);
   assert.match(dashboard, /method:"DELETE"/);
 });
+
+test("clipboard permission failure does not cancel a successfully generated questionnaire link",()=>{
+ const block=app.slice(app.indexOf("async function createAndCopyQuestionnaireLink"),app.indexOf("async function requestCounselorLogin"));
+ assert.match(block,/try \{ await navigator\.clipboard\.writeText\(value\); copied = true; \}/);
+ assert.match(block,/catch \(_\) \{ copied = false; \}/);
+ assert.match(block,/Link tersedia di kolom/);
+ assert.match(block,/return \{url:value,message:message,type:type\}/);
+});
