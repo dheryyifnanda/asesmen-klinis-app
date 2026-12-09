@@ -65,4 +65,8 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(theme, /grid-template-columns:repeat\\(5,minmax\\(0,1fr\\)\\)/);
   assert.match(html, /theme-modern-lavender-counselor\\.css\\?v=20261209-modern-lavender-v5/);
   assert.match(html, /assistant-floating\\.css\\?v=8/);
+  const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboardUi, /@media\\(max-width:519px\\) and \\(orientation:portrait\\)[\\s\\S]*display:none !important/);
+  assert.doesNotMatch(dashboardUi, /(?<![\\w@])#counselor-bottom-nav \\.dashboard-section-tab > span:last-child:not\\(\\:first-child\\) \\{ display:none !important; \\}/, "Desktop and landscape labels must not be globally hidden.");
+  assert.match(html, /dashboard-ui\\.js\\?v=20261209-modern-lavender-v2/);
 });
