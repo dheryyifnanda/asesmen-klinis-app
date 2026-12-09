@@ -65,5 +65,5 @@ test("counselor profile stays at the top-left without an intrusive install contr
  assert.ok(index.includes("AsesmenKlinisApp v.1.13"));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
  assert.ok(app.includes('navigator.serviceWorker.register("/sw.js"'));
- assert.ok(worker.includes('version:"1.12"'));
+ assert.ok(worker.includes('version:"1.13"'));
 });
