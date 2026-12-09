@@ -24,7 +24,7 @@ const state = {
 };
 const el = (id) => document.getElementById(id);
 function normalizeAssessmentNameForUi(value){
-  return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").toLocaleLowerCase("id-ID");
+  return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ").toLocaleLowerCase("id-ID");
 }
 
 function updateConsentClientName() {
