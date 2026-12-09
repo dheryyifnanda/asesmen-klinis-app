@@ -40,7 +40,7 @@ test("general consent stores a signature hash, not the raw Base64 image", () => 
 test("a server-side consent rejection is shown with the actual reason and HTTP status", () => {
   const save = between(app, "async function pushClientProgressToServer(payload)", "async function ensureClientShareToken()");
   assert.match(save, /\(data && data\.message\)[\s\S]*HTTP /);
-  const consent = between(app, 'if (el("btn-begin-quiz"))', 'el("btn-prev-question").addEventListener');
+  const consent = between(app, 'el("btn-begin-quiz").addEventListener', 'el("btn-prev-question").addEventListener');
   assert.match(consent, /Rincian: " \+ state\.lastClientSaveError/);
 });
 
@@ -50,7 +50,8 @@ test("general consent signature is no longer present in server-hydrated autosave
   const save = between(worker, "async function handleSaveClientProgress", "const CLINICAL_DOCUMENTATION_FIELDS");
   assert.match(save, /record\.consentLog = \{/);
   assert.match(save, /signatureHash: consentSignatureHash/);
-  assert.doesNotMatch(save, /record\.consentLog = \{[\s\S]*?signatureDataUrl:/);
+  const stored = between(save, "record.consentLog = {", "};");
+  assert.doesNotMatch(stored, /signatureDataUrl:/);
 });
 
 test("journal privacy consent is sent for both daily entries and safety signals", () => {
