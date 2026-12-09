@@ -3343,9 +3343,8 @@ async function initApp() {
       state.questionnaireLinkError = error.message || "Tautan kuisioner tidak dapat diverifikasi.";
     }
   }
-  initLgbtqClientModule();
-  if (el("btn-back-from-lgbtq")) el("btn-back-from-lgbtq").addEventListener("click", function () { showView("portal"); });
-  initConsentSignaturePad();
+  // Modul formulir kuisioner lama tidak diinisialisasi selama masa penggantian.
+  // Mesin skoring tetap dimuat terpisah untuk membaca hasil historis konselor.
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
   if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
