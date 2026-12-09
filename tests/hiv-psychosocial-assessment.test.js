@@ -194,17 +194,17 @@ test("K2 community invitation displays a local QR bound to the selected client w
 
   assert.ok(index.includes('qrcodejs.js?v=20261209-local-k2-qr-v1'));
   assert.ok(index.indexOf("qrcodejs.js") < index.indexOf("hiv-psychosocial-dashboard.js"));
-  assert.doesNotMatch(index, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/qrcodejs/);
-  assert.match(dashboard, /cfg\\.instrument==="K2"\\?"Buat Tautan K2"/);
-  assert.match(dashboard, /link\\.searchParams\\.set\\("client",data\\.clientId\\)/);
-  assert.match(dashboard, /link\\.searchParams\\.set\\("instrument",data\\.instrument\\)/);
-  assert.match(dashboard, /renderK2Qr\\(qrUi,link\\.toString\\(\\),clientId,data\\.expiresAt\\)/);
-  assert.match(dashboard, /new window\\.QRCode/);
-  assert.match(dashboard, /if\\(cfg\\.instrument==="K2"\\)input\\.hidden=true/);
-  assert.match(dashboard, /if\\(cfg\\.instrument==="K2"\\)copy\\.hidden=true/);
+  assert.doesNotMatch(index, /cdnjs\.cloudflare\.com\/ajax\/libs\/qrcodejs/);
+  assert.match(dashboard, /cfg\.instrument==="K2"\?"Buat Tautan K2"/);
+  assert.match(dashboard, /link\.searchParams\.set\("client",data\.clientId\)/);
+  assert.match(dashboard, /link\.searchParams\.set\("instrument",data\.instrument\)/);
+  assert.match(dashboard, /renderK2Qr\(qrUi,link\.toString\(\),clientId,data\.expiresAt\)/);
+  assert.match(dashboard, /new window\.QRCode/);
+  assert.match(dashboard, /if\(cfg\.instrument==="K2"\)input\.hidden=true/);
+  assert.match(dashboard, /if\(cfg\.instrument==="K2"\)copy\.hidden=true/);
   const k2Flow = dashboard.split('if(cfg.instrument==="K2"){')[1].split('}else{')[0];
-  assert.doesNotMatch(k2Flow, /navigator\\.clipboard/);
-  assert.match(serviceWorker, /"\\/qrcodejs\\.js"/);
+  assert.doesNotMatch(k2Flow, /navigator\.clipboard/);
+  assert.match(serviceWorker, /"\/qrcodejs\.js"/);
   assert.match(qrSource, /Licensed under the MIT license/);
   assert.match(license, /The MIT License/);
 });
