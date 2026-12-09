@@ -78,57 +78,25 @@ jobs:
               !app.includes('hasExplicitClientLink')) {
             throw new Error("Initial route guard must show counselor login by default while preserving explicit client links.");
           }
-          if (!html.includes('id="view-lgbtq"') ||
-              !html.includes('id="lgbtq-affirmative-mount"') ||
-              !html.includes('id="clinician-lgbtq-tools"') ||
-              html.includes('id="btn-open-lgbtq-questionnaire"') ||
-              !app.includes('showView("lgbtq")') ||
-              !app.includes('launchParams.get("module") === "affirmative"') ||
-              !app.includes('showView("consent")') ||
-              !app.includes('state.affirmativeClientFlow') ||
-              !app.includes('signatureDataUrl: state.meta.consent.signatureDataUrl') ||
-              !worker.includes('clientConsent.signatureDataUrl') ||
-              !worker.includes('Persetujuan dan tanda tangan elektronik klien wajib tercatat') ||
-              !/['"]lgbtq-affirmative-questionnaire\.js\?v=[^'"]+['"]/.test(html) ||
-              html.includes('Modul independen • LGBTQ+ dan HIV Awareness') ||
-              !affirmative.includes('global.LgbtqAffirmativeModule=api') ||
-              !affirmative.includes('scoreAffirmativeQuestionnaire') ||
-              !affirmative.includes('consentConfirmed') ||
-              affirmative.includes('type="checkbox"') ||
+          if (!html.includes('id="clinician-lgbtq-tools"') ||
+              !html.includes('id="questionnaires-disabled-notice"') ||
+              !html.includes('id="retired-questionnaire-controls"') ||
+              !app.includes('function showQuestionnairesDisabled()') ||
+              !app.includes('showQuestionnairesDisabled();') ||
+              !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
+              !worker.includes('Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian') ||
+              !worker.includes('Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian') ||
+              !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
+              !dash.includes('resultsOnly:true') ||
+              dash.includes('lgbtq-hiv-awareness-menu-container') ||
+              dash.includes('btn-affirmative-ai-analysis') ||
+              !awarenessHub.includes('cfg.resultsOnly===true?resultsHtml():') ||
               !/['"]lgbtq-hiv-awareness-hub\.js\?v=[^'"]+['"]/.test(html) ||
-              !dash.includes('lgbtq-hiv-awareness-menu-container') ||
-              !dash.includes('btn-affirmative-ai-analysis') ||
-              !awarenessHub.includes('scoreResearch') ||
-              !awarenessHub.includes('buildCounselorNote') ||
-              !awarenessHub.includes('esc(cfg.clientId||"Belum dipilih")') ||
-              !dash.includes('{ clientId: state.clientId, getAffirmativeData: () => state.lgbtqAffirmative || {}') ||
-              !dash.includes('onAffirmativeSave: async (updated)') ||
-              !dash.includes('textContent="ID Klien: "+String(client.clientId||"—")') ||
-              !awarenessHub.includes('favorable') ||
-              !awarenessHub.includes('btn-affirmative-to-record') ||
-              !awarenessHub.includes('btn-affirmative-delete-client') ||
-              !worker.includes('save_lgbtq_hiv_awareness_hub') ||
-              !worker.includes('requestedSessionKey === "affirmative"') ||
-              !worker.includes('identityStigmaScores') ||
-              !worker.includes('healthStigmaScores') ||
-              !worker.includes('incoming.identityConsent === true') ||
-              !worker.includes('incoming.healthConsent === true') ||
-              worker.includes('incoming.identityConsent !== false') ||
-              worker.includes('incoming.healthConsent !== false') ||
-              !worker.includes('headers.set("Cache-Control", "no-store, max-age=0, must-revalidate")') ||
-              !app.includes('launchParams.get("module") === "research"') ||
-              !app.includes('createAndCopyQuestionnaireLink("research", true)') ||
-              !app.includes('url.searchParams.set("q", data.code)') ||
-              !app.includes('if (type === "research")') ||
-              !html.includes('id="client-research-qr"') ||
-              !html.includes('id="btn-copy-client-link"') ||
-              !awarenessHub.includes('clientMode=cfg.clientMode===true') ||
-              !awarenessHub.includes('Seluruh 30 pernyataan wajib dijawab') ||
-              !awarenessHub.includes('+o[1]+') ||
-              awarenessHub.includes('+o[0]+') ||
-              !affirmative.includes('required class="accent-indigo-600"') ||
-              affirmative.includes("'+o.value+' —")) {
-            throw new Error("Affirmative questionnaire, explicit section consent, or static-asset cache freshness validation is incomplete.");
+              !worker.includes('["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"]') ||
+              !dash.includes('createExaminerPanel()') ||
+              !readFileSync("jurnal.html", "utf8").includes("client-journaling.js")) {
+            throw new Error("Questionnaire retirement, archived result access, or independent Jurnaling Klien preservation validation is incomplete.");
           }
 
           const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
