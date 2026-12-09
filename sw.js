@@ -30,7 +30,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const current=await currentCacheName(), names=await caches.keys();
-    await Promise.all(names.filter(name=>name.startsWith(CACHE_PREFIX)&&name!==current).map(name=>caches.delete(name)));
+    await Promise.all(names.filter(name=>name.startsWith("asesmen-klinis-shell-")&&name!==current).map(name=>caches.delete(name)));
     await self.clients.claim();
   })());
 });
