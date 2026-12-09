@@ -1,6 +1,6 @@
 import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
 import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
-import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.mjs";
+import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 
 function clinicalAssessmentOpaqueToken() {
@@ -314,46 +314,6 @@ async function handleSaveClinicalAssessmentReview(request, env) {
   return jsonResponse({ok:true,review:record.review,updatedAt:now});
 }
 
-async function handleReviewClinicalAssessment(request, env) {
-  const actor = await authenticateCounselor(request,env);
-  if (!actor) return jsonResponse({ok:false,message:"Sesi login konselor tidak valid atau kedaluwarsa."},401);
-  const parsed = await readJson(request,32768);
-  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
-  const body = parsed.body || {};
-  const clientId = String(body.clientId || "").trim();
-  const assessmentId = String(body.assessmentId || "").trim();
-  const formulation = String(body.formulation || "").trim();
-  const examinerName = String(body.examinerName || actor.user || "").trim();
-  if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId) ||
-      formulation.length < 10 || formulation.length > 12000 ||
-      examinerName.length < 2 || examinerName.length > 120) {
-    return jsonResponse({ok:false,message:"ID asesmen, nama pemeriksa, atau catatan tinjauan tidak valid."},400);
-  }
-  const key = "clinical-assessment:" + clientId + ":" + assessmentId;
-  let record;
-  try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
-  catch (_) { return jsonResponse({ok:false,message:"Hasil asesmen tidak dapat dibaca."},500); }
-  if (!record || record.status !== "completed" || !record.scoringResult) {
-    return jsonResponse({ok:false,message:"Hasil asesmen selesai tidak ditemukan."},404);
-  }
-  const now = new Date().toISOString();
-  record.examinerReview = {
-    status:"reviewed_by_examiner",
-    examinerName,
-    formulation,
-    reviewedAt:now,
-    reviewedBy:String(actor.user || examinerName).slice(0,120)
-  };
-  record.updatedAt = now;
-  try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record));
-    await appendClinicalAudit(env,clientId,actor,"review_two_session_clinical_assessment",[assessmentId,"examiner_review_saved"]);
-  } catch (_) {
-    return jsonResponse({ok:false,message:"Tinjauan pemeriksa belum berhasil disimpan."},503);
-  }
-  return jsonResponse({ok:true,examinerReview:record.examinerReview,updatedAt:now});
-}
-
 async function handleClientJournal30(request, url, env, ctx) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok:false, message:"ID klien tidak valid." },400);
@@ -555,7 +515,7 @@ export default {
     if (url.pathname === "/api/clinical-assessment/claim" && request.method === "POST") return handleClaimClinicalAssessmentAccess(request, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
-    if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);\n    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleReviewClinicalAssessment(request, env);
+    if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);\n    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
