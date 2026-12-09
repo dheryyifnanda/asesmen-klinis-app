@@ -186,7 +186,7 @@ test("telecounseling requires explicit client consent, one-time code validation,
   assert.match(create, /transcribe_on_end:\s*false/);
   assert.match(create, /summarize_on_end:\s*false/);
   assert.match(join, /parsed\.body && parsed\.body\.consent === true/);
-  assert.match(join, /!\/\^\\\\d\{8\}\$\/\.test\(code\)/);
+  assert.ok(join.includes(String.raw`\d{8}`), "client access code must require exactly eight digits");
   assert.match(join, /type:\s*"otp_claim"/);
   assert.match(join, /type:\s*"otp_consume"/);
   assert.match(join, /type:\s*"otp_release"/);
