@@ -17,16 +17,48 @@ function bytesFromKey(key) {
 }
 
 function normalizeEvent(event) {
-  if (!event || typeof event !== "object" || Array.isArray(event)) throw new TypeError("AUDIT_EVENT_INVALID");
-  const fields = Array.isArray(event.fields) ? event.fields.map(value => String(value)).sort() : [];
-  return { at: String(event.at || ""), actor: String(event.actor || ""), action: String(event.action || ""), fields };
+  if (!event || typeof event !== "object" || Array.isArray(event)) {
+    throw new TypeError("AUDIT_EVENT_INVALID");
+  }
+  const prototype = Object.getPrototypeOf(event);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError("AUDIT_EVENT_INVALID");
+  }
+  const allowedKeys = ["at", "actor", "action", "fields"];
+  const ownKeys = Reflect.ownKeys(event);
+  if (ownKeys.length !== allowedKeys.length ||
+      ownKeys.some((key) => typeof key !== "string" || !allowedKeys.includes(key))) {
+    throw new TypeError("AUDIT_EVENT_INVALID");
+  }
+  if (typeof event.at !== "string" || !event.at.trim() || event.at.length > 64 ||
+      typeof event.actor !== "string" || !event.actor.trim() || event.actor.length > 120 ||
+      typeof event.action !== "string" || !event.action.trim() || event.action.length > 160 ||
+      !Array.isArray(event.fields) || Object.getPrototypeOf(event.fields) !== Array.prototype ||
+      event.fields.length > 30 || Reflect.ownKeys(event.fields).length !== event.fields.length + 1) {
+    throw new TypeError("AUDIT_EVENT_INVALID");
+  }
+  const normalizedFields = [];
+  for (let index = 0; index < event.fields.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(event.fields, String(index));
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        typeof descriptor.value !== "string" || descriptor.value.length > 500) {
+      throw new TypeError("AUDIT_EVENT_INVALID");
+    }
+    normalizedFields.push(descriptor.value);
+  }
+  return {
+    at: event.at,
+    actor: event.actor,
+    action: event.action,
+    fields: normalizedFields.sort()
+  };
 }
 
 function canonicalAuditPayload({ clientId, sequence, keyId, previousMac, event }) {
   if (typeof clientId !== "string" || !clientId.trim()) throw new TypeError("AUDIT_CLIENT_ID_INVALID");
   if (!Number.isSafeInteger(sequence) || sequence < 1) throw new TypeError("AUDIT_SEQUENCE_INVALID");
   if (typeof keyId !== "string" || !keyId.trim()) throw new TypeError("AUDIT_KEY_ID_INVALID");
-  if (typeof previousMac !== "string" || !previousMac) throw new TypeError("AUDIT_PREVIOUS_MAC_INVALID");
+  if (typeof previousMac !== "string" || !isValidAuditMac(previousMac)) throw new TypeError("AUDIT_PREVIOUS_MAC_INVALID");
   return JSON.stringify([AUDIT_DOMAIN, AUDIT_INTEGRITY_VERSION, clientId, sequence, keyId, previousMac, normalizeEvent(event)]);
 }
 
@@ -37,17 +69,49 @@ function toBase64Url(bytes) {
 }
 
 function fromBase64Url(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) throw new TypeError("AUDIT_MAC_ENCODING_INVALID");
-  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
+  if (typeof value !== "string" || value.length !== 43 || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new TypeError("AUDIT_MAC_ENCODING_INVALID");
+  }
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=";
   const binary = atob(base64);
   const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
   if (bytes.length !== 32) throw new TypeError("AUDIT_MAC_LENGTH_INVALID");
+  if (toBase64Url(bytes) !== value) throw new TypeError("AUDIT_MAC_ENCODING_INVALID");
   return bytes;
 }
 
+function isValidAuditMac(value) {
+  if (value === GENESIS_MAC) return true;
+  try {
+    fromBase64Url(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validateImportedHmacKey(key) {
+  const algorithm = key && key.algorithm;
+  const hashName = typeof algorithm?.hash === "string" ? algorithm.hash : algorithm?.hash?.name;
+  const usages = key && key.usages;
+  if (!key || key.type !== "secret" || algorithm?.name !== "HMAC" ||
+      hashName !== "SHA-256" || !Number.isSafeInteger(algorithm.length) ||
+      algorithm.length < 256 || key.extractable !== false ||
+      !usages || typeof usages.includes !== "function" ||
+      !usages.includes("sign") || !usages.includes("verify")) {
+    throw new TypeError("AUDIT_HMAC_KEY_INVALID");
+  }
+  return key;
+}
+
 async function importHmacKey(key, cryptoProvider) {
-  if (key && typeof key === "object" && key.type === "secret" && key.algorithm?.name === "HMAC") return key;
-  return cryptoProvider.subtle.importKey("raw", bytesFromKey(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  if (key && typeof key === "object" &&
+      ("type" in key || "algorithm" in key || "usages" in key)) {
+    return validateImportedHmacKey(key);
+  }
+  return cryptoProvider.subtle.importKey(
+    "raw", bytesFromKey(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]
+  );
 }
 
 async function createClinicalAuditEnvelope({ clientId, sequence, keyId, previousMac = GENESIS_MAC, event, key }, cryptoProvider = globalThis.crypto) {
@@ -60,18 +124,35 @@ async function createClinicalAuditEnvelope({ clientId, sequence, keyId, previous
 
 async function verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle) return { status: "verification_unavailable" };
-  if (!envelope || typeof envelope !== "object" || envelope.integrityVersion === undefined) return { status: "legacy_unverified" };
-  if (envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) return { status: "tampered", sequence: envelope.sequence };
+  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+    return { status: "tampered", sequence: null };
+  }
+  if (!Object.prototype.hasOwnProperty.call(envelope, "integrityVersion")) {
+    return { status: "legacy_unverified" };
+  }
+  if (envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
+    return { status: "tampered", sequence: envelope.sequence };
+  }
   try {
-    const key = keys && keys[envelope.keyId];
-    if (!key) return { status: "unverifiable_key", sequence: envelope.sequence, keyId: envelope.keyId };
+    const expectedKeys = ["integrityVersion", "sequence", "keyId", "previousMac", "event", "mac"];
+    const ownKeys = Reflect.ownKeys(envelope);
+    if (ownKeys.length !== expectedKeys.length ||
+        ownKeys.some((key) => typeof key !== "string" || !expectedKeys.includes(key))) {
+      throw new TypeError("AUDIT_ENVELOPE_INVALID");
+    }
     const payload = canonicalAuditPayload({
       clientId, sequence: envelope.sequence, keyId: envelope.keyId,
       previousMac: envelope.previousMac, event: envelope.event
     });
-    const cryptoKey = await importHmacKey(key, cryptoProvider);
+    const macBytes = fromBase64Url(envelope.mac);
+    const hasKey = keys && typeof keys === "object" &&
+      Object.prototype.hasOwnProperty.call(keys, envelope.keyId);
+    if (!hasKey) {
+      return { status: "unverifiable_key", sequence: envelope.sequence, keyId: envelope.keyId };
+    }
+    const cryptoKey = await importHmacKey(keys[envelope.keyId], cryptoProvider);
     const valid = await cryptoProvider.subtle.verify(
-      "HMAC", cryptoKey, fromBase64Url(envelope.mac), new TextEncoder().encode(payload)
+      "HMAC", cryptoKey, macBytes, new TextEncoder().encode(payload)
     );
     return { status: valid ? "verified" : "tampered", sequence: envelope.sequence, keyId: envelope.keyId };
   } catch {
@@ -90,11 +171,13 @@ async function verifyClinicalAuditChain({
   if (!Array.isArray(envelopes) || envelopes.length === 0 ||
       !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
       !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
-      typeof expectedPreviousMac !== "string" || !expectedPreviousMac) {
+      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac)) {
     return { status: "verification_unavailable", checked: 0, complete: false };
   }
   const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
-  if (envelopes.length !== expectedCount) return { status: "tampered", checked: 0, complete: false };
+  if (envelopes.length > expectedCount) {
+    return { status: "tampered", checked: 0, complete: false };
+  }
   let previousMac = expectedPreviousMac;
   let expectedSequence = expectedFirstSequence;
   let checked = 0;
@@ -110,6 +193,9 @@ async function verifyClinicalAuditChain({
     previousMac = envelope.mac;
     expectedSequence += 1;
     checked += 1;
+  }
+  if (envelopes.length < expectedCount) {
+    return { status: "verification_unavailable", checked, complete: false };
   }
   return {
     status: "verified", checked, complete: true,
@@ -130,7 +216,7 @@ async function verifyClinicalAuditHistoryPages({
   if (!Array.isArray(pages) || pages.length === 0 ||
       !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
       !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
-      typeof expectedPreviousMac !== "string" || !expectedPreviousMac) {
+      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac)) {
     return { status: "verification_unavailable", checked: 0, complete: false };
   }
   const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
@@ -141,8 +227,8 @@ async function verifyClinicalAuditHistoryPages({
     const page = pages[index];
     const entries = page?.entries;
     const pagination = page?.pagination;
-    if (!page?.ok || !Array.isArray(entries) || !pagination ||
-        !Number.isSafeInteger(pagination.totalEntries) ||
+    if (page?.ok !== true || !Array.isArray(entries) || !pagination ||
+        !Number.isSafeInteger(pagination.totalEntries) || pagination.totalEntries < 0 ||
         typeof pagination.hasMore !== "boolean") {
       return { status: "verification_unavailable", checked: 0, complete: false };
     }
@@ -230,10 +316,14 @@ function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence
     // coerce malformed fields into the same digest as a different record.
     if (typeof entry.at !== "string" || typeof entry.actor !== "string" ||
         typeof entry.action !== "string" || !Array.isArray(entry.fields) ||
-        entry.fields.some((field) => typeof field !== "string")) {
+        Object.getPrototypeOf(entry.fields) !== Array.prototype ||
+        Reflect.ownKeys(entry.fields).length !== entry.fields.length + 1 ||
+        Array.from(entry.fields).some((field) => typeof field !== "string")) {
       throw new TypeError("AUDIT_LEGACY_SNAPSHOT_EVENT_INVALID");
     }
-    const normalizedEvent = normalizeEvent(entry);
+    // Legacy snapshots include arbitrary JSON metadata; only sort the already
+    // validated field names and preserve every other property in the digest.
+    const normalizedEvent = { fields: entry.fields.slice().sort() };
     const canonicalEntry = Object.create(null);
     for (const key of Object.keys(entry).sort()) {
       if (key === "sequence") canonicalEntry.sequence = sequence;
