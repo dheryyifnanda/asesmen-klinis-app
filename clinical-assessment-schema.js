@@ -188,19 +188,16 @@ export function getClinicalAssessmentItemIds(session) {
   return (session?.domains || []).flatMap((domain) => (domain.items || []).map((item) => item.id));
 }
 
-export function getClinicalAssessmentRequiredItemIds(clientAge) {
+export function getClinicalAssessmentSessionsForAge(clientAge, sessionKey = "both") {
   const age = Number(clientAge);
   if (!Number.isInteger(age) || age < 18 || age > 50) return [];
-  const sessions = QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
-    session.session_key === "sesi1" || session.session_key === "sesi2"
+  if (!["both","sesi1","sesi2"].includes(sessionKey)) return [];
+  return QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
+    (session.session_key === "sesi1" || session.session_key === "sesi2") &&
+    (sessionKey === "both" || session.session_key === sessionKey)
   );
-  return sessions.flatMap(getClinicalAssessmentItemIds);
 }
 
-export function getClinicalAssessmentSessionsForAge(clientAge) {
-  const age = Number(clientAge);
-  if (!Number.isInteger(age) || age < 18 || age > 50) return [];
-  return QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
-    session.session_key === "sesi1" || session.session_key === "sesi2"
-  );
+export function getClinicalAssessmentRequiredItemIds(clientAge, sessionKey = "both") {
+  return getClinicalAssessmentSessionsForAge(clientAge, sessionKey).flatMap(getClinicalAssessmentItemIds);
 }
