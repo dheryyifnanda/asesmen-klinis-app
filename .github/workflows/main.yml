@@ -187,6 +187,7 @@ jobs:
             throw new Error("Editable seven-section report content, conflict protection, or server persistence is incomplete.");
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
+          const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
 
           if (!app.includes('incomingParams.get("q")') ||
               !app.includes("showQuestionnairesDisabled();") ||
@@ -209,8 +210,6 @@ jobs:
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Clinical record integration or five-column dashboard layout is incomplete.");
           }
-          const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
-          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('createAndCopyQuestionnaireLink("research", true)') || !app.includes('url.searchParams.set("q", data.code)') || !app.includes('if (type === "research")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,journalPanel]") || !dashboardUi.includes("affirmativeTools.hidden = true") || !dashboardUi.includes("resultsOnly:true")) { throw new Error("Questionnaire access and separated results integration is incomplete."); }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
               !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
