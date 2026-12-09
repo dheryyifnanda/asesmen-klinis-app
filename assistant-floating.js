@@ -297,7 +297,7 @@
     try {
       const boundedHistory = state.messages.slice(-10).map(item => ({
         role: item.role,
-        content: item.role === "assistant" ? item.content.slice(-1200) : item.content.slice(0, 3000)
+        content: item.role === "assistant" ? item.content.slice(-1200) : item.content.slice(0, 5000)
       }));
       let historyLength = boundedHistory.reduce((sum, item) => sum + item.content.length, 0);
       while (boundedHistory.length > 1 && (historyLength > 15000 || boundedHistory[0].role !== "user")) {
