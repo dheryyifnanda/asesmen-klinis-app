@@ -4494,7 +4494,7 @@ export class ClientAccessLock {
         }
         const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 100;
         const stored = await txn.list({ prefix: "audit-event:", reverse: true, limit });
-        return { ok: true, entries: Array.from(stored.values()).reverse().reverse() };
+        return { ok: true, entries: Array.from(stored.values()) };
       }
       if (body.type === "client_summary_load") {
         const entry = await txn.get("client-summary");
