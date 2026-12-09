@@ -602,5 +602,8 @@ jobs:
 
           assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=10")"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
-          echo "Production smoke test passed: HTML, counselor theme, five-item navigation, and Floating AI assets are served from asesmenklinis.my.id."
+          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261209-modern-lavender-v2")"
+          grep -Fq '@media(max-width:519px) and (orientation:portrait)' <<< "$dashboard_js"
+
+          echo "Production smoke test passed: HTML, theme, five-item navigation, responsive labels, and Floating AI assets are served from asesmenklinis.my.id."
 
