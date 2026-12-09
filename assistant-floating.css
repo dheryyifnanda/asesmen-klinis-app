@@ -158,3 +158,12 @@ body.gaa-panel-open{overflow:hidden!important}
     padding:7px 10px;
   }
 }
+
+
+/* Bounded, browser-only text attachments for the general Copilot. */
+.gaa-attachment-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 2px;font-size:11px;color:#475569}
+.gaa-attachment-row label{display:inline-flex;align-items:center;min-height:32px;padding:6px 10px;border:1px solid #d7def0;border-radius:9px;background:#f8faff;color:#34456b;font-weight:700;cursor:pointer}
+.gaa-attachment-row input{max-width:100%;min-width:0;font:inherit;font-size:11px;color:#475569}
+.gaa-attachment-row span{flex:1 1 100%;line-height:1.4;color:#64748b}
+.gaa-attachment-row input:focus-visible,.gaa-attachment-row label:focus-within{outline:2px solid #809de8;outline-offset:2px}
+@media(max-width:520px){.gaa-attachment-row input{width:100%}.gaa-attachment-row span{font-size:10px}}
