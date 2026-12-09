@@ -187,13 +187,27 @@ jobs:
             throw new Error("Editable seven-section report content, conflict protection, or server persistence is incomplete.");
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
+
           if (!app.includes('incomingParams.get("q")') ||
-              !app.includes('url.searchParams.set("q", data.code)') ||
-              !worker.includes("async function handleCreateQuestionnaireLink") ||
-              !worker.includes("async function handleResolveQuestionnaireLink") ||
-              !worker.includes('request.headers.get("X-Questionnaire-Code")') ||
-              !dashboardUi.includes("Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial")) {
-            throw new Error("Independent questionnaire links or separated LGBTQ/HIV results are incomplete.");
+              !app.includes("showQuestionnairesDisabled();") ||
+              !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
+              !worker.includes('"/api/questionnaire-link"') ||
+              !dashboardUi.includes("Arsip Hasil Klaster HIV, IMS & Sikap Sosial")) {
+            throw new Error("Questionnaire routes must be retired while existing results remain accessible to counselors.");
+          }
+          if (!html.includes('id="retired-questionnaire-controls"') ||
+              !html.includes('id="questionnaires-disabled-notice"') ||
+              !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
+              !dashboardUi.includes("affirmativeTools.hidden = true") ||
+              !dashboardUi.includes("resultsOnly:true")) {
+            throw new Error("Questionnaire user entry and generation controls must remain disabled while results and Jurnaling Klien are preserved.");
+          }
+          if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
+              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
+              !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
+              !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
+            throw new Error("Clinical record integration or five-column dashboard layout is incomplete.");
           }
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
           if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('createAndCopyQuestionnaireLink("research", true)') || !app.includes('url.searchParams.set("q", data.code)') || !app.includes('if (type === "research")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,journalPanel]") || !dashboardUi.includes("affirmativeTools.hidden = true") || !dashboardUi.includes("resultsOnly:true")) { throw new Error("Questionnaire access and separated results integration is incomplete."); }
@@ -207,7 +221,7 @@ jobs:
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
           if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
-              !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
+              !dashboardUi.includes('id:"psych-tests",label:"Jurnaling Klien"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
