@@ -63,7 +63,7 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
   assert.doesNotMatch(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Navigation must not reserve a sixth, empty column.");
   assert.match(theme, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v5/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
   const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: five icon-only"));
   assert.match(canonicalNav, /position:fixed !important/);
   assert.match(canonicalNav, /left:50% !important/);
