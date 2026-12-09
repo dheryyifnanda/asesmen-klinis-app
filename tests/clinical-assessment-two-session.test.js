@@ -198,10 +198,10 @@ test("counselor dashboard issues two independent links and client renders only t
   assert.match(dashboard,/key:"sesi1"/);
   assert.match(dashboard,/key:"sesi2"/);
   assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
-  assert.match(dashboard,/clinical-assessment-share-link-sesi1/);
-  assert.match(dashboard,/clinical-assessment-share-link-sesi2/);
-  assert.match(dashboard,/clinical-assessment-link-tools-sesi1/);
-  assert.match(dashboard,/clinical-assessment-link-tools-sesi2/);
+  assert.match(dashboard,/input\.id = "clinical-assessment-share-link-" \+ session\.key/);
+  assert.match(dashboard,/label\.htmlFor = "clinical-assessment-share-link-" \+ session\.key/);
+  assert.match(dashboard,/card\.id = "clinical-assessment-link-tools-" \+ session\.key/);
+  assert.match(dashboard,/button\.addEventListener\("click",\(\)=>issueLink\(session\.key\)\)/);
   assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 1/);
   assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 2/);
   assert.match(dashboard,/const group = document\.createElement\("div"\)/);
