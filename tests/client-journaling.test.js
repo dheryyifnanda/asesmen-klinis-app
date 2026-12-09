@@ -153,3 +153,16 @@ test("journal server emits notifications on saved entries and urgent signals",()
  assert.match(worker,/journal_urgent_signal/);
  assert.match(worker,/severity:"urgent"/);
 });
+
+test("questionnaire link survives same-client background refresh and clears only on client switch",()=>{
+ const block=app.slice(app.indexOf("function updateShareLinkUI"),app.indexOf("function applyServerRecordToState"));
+ assert.match(block,/displayedClientId !== currentClientId/);
+ assert.match(app,/dataset\.clientId = state\.clientId/);
+});
+test("first journal link remains available for the active client before the first journal entry",()=>{
+ assert.match(js,/const activeId=String\(context\.clientId\|\|""\)\.trim\(\)/);
+ assert.match(js,/activeContext:true/);
+ assert.match(js,/Belum mulai jurnal/);
+ assert.doesNotMatch(js,/selectedClientId="";el\("j30-stats"\)/);
+ assert.match(js,/Tautan aman berhasil diterbitkan/);
+});
