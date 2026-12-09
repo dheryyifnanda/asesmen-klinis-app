@@ -120,14 +120,15 @@ test("paged history rejects duplicated, missing, reordered, or inconsistent API 
     clientId, pages: valid, keys, expectedFirstSequence: 1,
     expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2
   }, webcrypto)).status, "verified");
+  const validPage = page([{ ...second }, { ...first }], false, null);
   const broken = [
     [page([{ ...second }, { ...first }], true, 1)],
     [page([{ ...second }, { ...first }, { ...first }], false, null)],
     [page([{ ...first }, { ...second }], false, null)],
     [page([{ ...second }, { ...first }], false, 1)],
     [page([{ ...second }], false, null)],
-    [ { ...page([{ ...second }, { ...first }], false, null), pagination: { ...page([{ ...second }, { ...first }], false, null).pagination, firstSequence: 2 } },
-    [ { ...page([{ ...second }, { ...first }], false, null), pagination: { ...page([{ ...second }, { ...first }], false, null).pagination, lastSequence: 1 } } ]
+    [{ ...validPage, pagination: { ...validPage.pagination, firstSequence: 2 } }],
+    [{ ...validPage, pagination: { ...validPage.pagination, lastSequence: 1 } }]
   ];
   for (const pages of broken) {
     const result = await verifyClinicalAuditHistoryPages({
