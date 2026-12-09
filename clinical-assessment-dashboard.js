@@ -208,7 +208,7 @@
     return card;
   }
   async function loadResults() {
-    const host = document.querySelector("#clinical-assessment-results");
+    const host = document.querySelector("#clinical-assessment-results-content");
     if (!host) return;
     const ctx = context();
     const clientId = String(ctx.clientId || "").trim();
