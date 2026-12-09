@@ -102,3 +102,31 @@ test("HIV and psychosocial HIV K1/K2 results remain inside the second results su
   assert.match(recovery, /clinicalResults\.parentElement !== psychological/);
   assert.match(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
 });
+
+
+test("clinical assessment results include editable score summary, intervention direction, SOAP notes, and save action", () => {
+  const dashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(dashboard, /1\. Ringkasan Skor & Hasil Instrumen/);
+  assert.match(dashboard, /2\. Rekomendasi Arah Intervensi Klinis/);
+  assert.match(dashboard, /3\. Observasi Lanjutan sesuai SOAP/);
+  assert.match(dashboard, /Subjective \(Subjektif\)/);
+  assert.match(dashboard, /Objective \(Objektif\)/);
+  assert.match(dashboard, /Assessment \(Analisis\)/);
+  assert.match(dashboard, /Plan \(Rencana\)/);
+  assert.match(dashboard, /Simpan Hasil Asesmen/);
+  assert.match(dashboard, /clinicalSummary/);
+  assert.match(worker, /readJson\(request,65536\)/);
+  assert.match(worker, /interventionRecommendations/);
+  assert.match(worker, /clinicalSummary,?/);
+  assert.match(worker, /record\.review = Object\.assign\(\{\},previousReview/);
+});
+
+test("clinical SOAP fields are stored with the individual assessment review and validated on the server", () => {
+  const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(worker, /const fields = \["S","O","A","P"\]/);
+  assert.match(worker, /source\.interventionRecommendations\.length > 10000/);
+  assert.match(worker, /soap\[field\]\.length > 6000/);
+  assert.match(worker, /clinicalSummary:incomingSummary/);
+  assert.match(worker, /"clinical_summary_and_soap_saved"/);
+});
