@@ -955,9 +955,9 @@ function safeEqual(a, b) {
 function normalizeClientIdentityName(value) {
   return String(value == null ? "" : value)
     .normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"")
-    .replace(/\\p{Cf}/gu,"")
-    .replace(/\\s+/gu," ")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"")
+    .replace(/\p{Cf}/gu,"")
+    .replace(/\s+/gu," ")
     .trim()
     .toLocaleLowerCase("id-ID")
     .slice(0,160);
@@ -966,7 +966,7 @@ function getCorroboratedClinicalAssessmentIdentityName(journalName, session1Name
   const journalNormalized = normalizeClientIdentityName(journalName);
   const session1Normalized = normalizeClientIdentityName(session1Name);
   if (!journalNormalized || journalNormalized !== session1Normalized) return "";
-  return String(journalName || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").slice(0,160);
+  return String(journalName || "").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ").slice(0,160);
 }
 async function readClinicalAssessmentIdentityEvidence(env, clientId) {
   let journalName = "";
