@@ -32,7 +32,9 @@
     dialog.style.maxHeight="min(90vh, 42rem)";
     const body=el("div","p-5 text-center sm:p-6");
     body.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-violet-700","TAUTAN AMAN KUESIONER"));
-    body.append(el("h3","mt-1 text-lg font-extrabold text-slate-900","QR Kuesioner 2 • Masyarakat"));
+    const title=el("h3","mt-1 text-lg font-extrabold text-slate-900","QR Kuesioner 2 • Masyarakat");
+    title.id="hiv-k2-qr-title";
+    body.appendChild(title);
     body.append(el("p","mt-2 text-xs leading-relaxed text-slate-600","Minta responden memindai kode ini menggunakan kamera ponsel untuk membuka halaman kuesioner pada perangkat mereka."));
     const frame=el("div","mx-auto mt-4 flex min-h-[296px] w-[296px] max-w-full items-center justify-center rounded-2xl border border-slate-200 bg-white p-2");
     const qrHost=el("div","flex items-center justify-center");
