@@ -76,7 +76,7 @@ jobs:
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/claim"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
-              !clinicalAssessmentDashboard.includes("createClinicalAssessmentLink")) {
+              !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools")) {
             throw new Error("Two-session clinical assessment API or counselor UI integration is missing.");
           }
           const app = readFileSync("app.js", "utf8");
