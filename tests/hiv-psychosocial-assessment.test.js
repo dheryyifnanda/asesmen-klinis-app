@@ -178,7 +178,7 @@ test("new API routes are independent from retired questionnaire APIs and retain 
   assert.match(moduleSource, /callClientAccessLock/);
   assert.match(moduleSource, /accessTokenHash/);
   assert.match(moduleSource, /hiv-psychosocial-link:/);
-  assert.match(moduleSource, /hiv-psychosocial:\+clientId/);
+  assert.match(moduleSource, /function recordKey\(inv\)/);
   assert.match(moduleSource, /record\.reportStatus==="final"/);
   assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(dashboard, /renderReportEditor/);
