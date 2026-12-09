@@ -21,7 +21,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261209-consent-persistence-repair1/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261209-visible-privacy-consent-v1/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -165,4 +165,22 @@ test("first journal link remains available for the active client before the firs
  assert.match(js,/Belum mulai jurnal/);
  assert.doesNotMatch(js,/selectedClientId="";el\("j30-stats"\)/);
  assert.match(js,/Tautan aman berhasil diterbitkan/);
+});
+
+test("client journal shows privacy terms directly below the reflection info card and requires fresh consent",()=>{
+ const infoAt=js.indexOf('<div class="info">');
+ const consentAt=js.indexOf('<section class="consent"');
+ const workspaceAt=js.indexOf('<div class="workspace">',infoAt);
+ assert.ok(infoAt>=0 && consentAt>infoAt && workspaceAt>consentAt,"consent must appear between the reflection card and journal form");
+ assert.doesNotMatch(js,/<div class="info"><i>i<\\/i>/);
+ assert.doesNotMatch(js,/<details class="consent"/);
+ assert.match(js,/<input type="checkbox" id="j30-consent" required/);
+ assert.match(js,/Saya telah membaca, memahami, dan menyetujui/);
+ assert.doesNotMatch(js,/if\\(store\\.privacy_consent&&store\\.privacy_consent\\.accepted===true\\)el\\("j30-consent"\\)\\.checked=true/);
+ assert.match(js,/if\\(!el\\("j30-consent"\\)\\.checked\\)/);
+});
+test("journal server rejects client saves and safe-mode signals without a valid privacy consent payload",()=>{
+ assert.match(worker,/consent\\.accepted !== true/);
+ assert.match(worker,/consent\\.version !== "journal30-privacy-2026-12-v1"/);
+ assert.ok((worker.match(/const consentError = applyJournalPrivacyConsent\\(store\\)/g)||[]).length>=2);
 });
