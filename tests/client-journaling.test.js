@@ -167,20 +167,21 @@ test("first journal link remains available for the active client before the firs
  assert.match(js,/Tautan aman berhasil diterbitkan/);
 });
 
+
 test("client journal shows privacy terms directly below the reflection info card and requires fresh consent",()=>{
  const infoAt=js.indexOf('<div class="info">');
  const consentAt=js.indexOf('<section class="consent"');
  const workspaceAt=js.indexOf('<div class="workspace">',infoAt);
  assert.ok(infoAt>=0 && consentAt>infoAt && workspaceAt>consentAt,"consent must appear between the reflection card and journal form");
- assert.doesNotMatch(js,/<div class="info"><i>i<\\/i>/);
- assert.doesNotMatch(js,/<details class="consent"/);
- assert.match(js,/<input type="checkbox" id="j30-consent" required/);
- assert.match(js,/Saya telah membaca, memahami, dan menyetujui/);
- assert.doesNotMatch(js,/if\\(store\\.privacy_consent&&store\\.privacy_consent\\.accepted===true\\)el\\("j30-consent"\\)\\.checked=true/);
- assert.match(js,/if\\(!el\\("j30-consent"\\)\\.checked\\)/);
+ assert.ok(!js.includes('<div class="info"><i>i</i>'));
+ assert.ok(!js.includes('<details class="consent"'));
+ assert.ok(js.includes('<input type="checkbox" id="j30-consent" required'));
+ assert.ok(js.includes("Saya telah membaca, memahami, dan menyetujui"));
+ assert.ok(!js.includes('if(store.privacy_consent&&store.privacy_consent.accepted===true)el("j30-consent").checked=true;'));
+ assert.ok(js.includes('if(!el("j30-consent").checked)'));
 });
 test("journal server rejects client saves and safe-mode signals without a valid privacy consent payload",()=>{
- assert.match(worker,/consent\\.accepted !== true/);
- assert.match(worker,/consent\\.version !== "journal30-privacy-2026-12-v1"/);
- assert.ok((worker.match(/const consentError = applyJournalPrivacyConsent\\(store\\)/g)||[]).length>=2);
+ assert.ok(worker.includes("consent.accepted !== true"));
+ assert.ok(worker.includes('consent.version !== "journal30-privacy-2026-12-v1"'));
+ assert.ok(worker.split("const consentError = applyJournalPrivacyConsent(store)").length-1>=2);
 });
