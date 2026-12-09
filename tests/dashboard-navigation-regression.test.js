@@ -70,3 +70,19 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.match(dashboard,/restoringDashboardHistory/);
   assert.match(recovery,/restoringFallbackHistory/);
 });
+
+
+test("login copy, generic username hint, legal footer and horizontal back gestures are explicit",()=>{
+  assert.ok(html.includes("Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda."));
+  assert.ok(html.includes('placeholder="Masukkan User"'));
+  assert.ok(!html.includes('placeholder="Dhery.Finanda"'));
+  assert.ok(html.includes("© 2026 Asesmen Klinis App"));
+  assert.ok(html.includes("Privasi &amp; hak cipta dilindungi."));
+  assert.match(html,/overscroll-behavior-x:\s*none/);
+  assert.match(html,/touch-action:\s*pan-y pinch-zoom/);
+  const app=fs.readFileSync("app.js","utf8");
+  assert.match(app,/function installAsesmenAppBackNavigation\(\)/);
+  assert.match(app,/Math\.abs\(dx\)<76/);
+  assert.match(app,/history\.back\(\)/);
+  assert.match(app,/installAsesmenAppBackNavigation\(\);/);
+});
