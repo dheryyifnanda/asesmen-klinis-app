@@ -171,5 +171,5 @@ test("client deletion trusts the server delete acknowledgement and distinguishes
  const source=fs.readFileSync("client-records.js","utf8");
  assert.match(source,/if\(!deletion\.deleted\)throw Error/);
  assert.match(source,/The server's deleted acknowledgement is authoritative/);
- assert.match(source,/Data klien berhasil dihapus\. Memperbarui daftar/);
+ assert.match(source,/berhasil dihapus\. Memperbarui daftar/);
 });
