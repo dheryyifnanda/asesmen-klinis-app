@@ -63,3 +63,6 @@ persist = true
 enabled = true
 head_sampling_rate = 0.05
 persist = true
+
+[version_metadata]
+binding = "CF_VERSION_METADATA"
