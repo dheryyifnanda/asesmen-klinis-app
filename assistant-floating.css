@@ -86,3 +86,75 @@ body.gaa-panel-open{overflow:hidden!important}
     resize:none;
   }
 }
+
+
+/* Landscape and desktop docking: keep the AI shortcut at the lower-right edge. */
+@media (min-width:520px) and (orientation:landscape) {
+  #general-ai-assistant-root {
+    right:18px !important;
+    bottom:16px !important;
+  }
+  #general-ai-assistant-toggle {
+    width:56px;
+    height:56px;
+    border:1px solid rgba(255,255,255,.82);
+    background:linear-gradient(140deg,#6495ed 0%,#8b5cf6 62%,#8f14b8 100%);
+    box-shadow:0 10px 26px rgba(103,78,177,.28);
+  }
+}
+@media (min-width:900px) {
+  #general-ai-assistant-root {
+    right:22px !important;
+    bottom:20px !important;
+  }
+  #general-ai-assistant-toggle {
+    width:60px;
+    height:60px;
+  }
+  #general-ai-assistant-panel {
+    width:min(440px,calc(100vw - 300px));
+    max-height:calc(100dvh - 112px);
+  }
+}
+/* Landscape AI panel stays compact enough to fit above the lower-right shortcut. */
+@media (min-width:520px) and (orientation:landscape) and (max-height:700px) {
+  #general-ai-assistant-panel {
+    height:calc(100dvh - 104px);
+    min-height:190px;
+    max-height:440px;
+    width:min(420px,calc(100vw - 104px));
+    bottom:70px;
+    border-radius:16px;
+  }
+  #general-ai-assistant-panel .gaa-head {
+    flex:0 0 auto;
+    padding:9px 12px;
+  }
+  #general-ai-assistant-panel .gaa-mark {
+    width:32px;
+    height:32px;
+  }
+  #general-ai-assistant-panel .gaa-messages {
+    min-height:60px;
+    padding:9px 11px;
+    gap:8px;
+  }
+  #general-ai-assistant-panel .gaa-compose {
+    flex:0 0 auto;
+    padding:8px 10px;
+  }
+  #general-ai-assistant-panel .gaa-compose textarea {
+    height:58px;
+    min-height:54px;
+    max-height:88px;
+    resize:vertical;
+    font-size:14px;
+  }
+  #general-ai-assistant-panel .gaa-actions {
+    margin-top:6px;
+  }
+  #general-ai-assistant-panel .gaa-actions button {
+    min-height:34px;
+    padding:7px 10px;
+  }
+}
