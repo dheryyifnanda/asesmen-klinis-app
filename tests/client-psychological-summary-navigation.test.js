@@ -36,7 +36,7 @@ test("psychological results include summary content in the three answer sections
 
 test("first psychological results submenu exposes the authenticated client list instead of a hidden legacy panel", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
-  assert.match(dashboard, /resultsPanel\.className="space-y-3"/);
+  assert.match(dashboard, /resultsPanel\.className="glass-panel rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"/);
   assert.doesNotMatch(dashboard, /resultsPanel\.className="hidden"/);
   assert.match(dashboard, /id="clients-results-list"/);
   assert.match(dashboard, /async function loadSubmittedClients\(\)/);
