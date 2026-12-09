@@ -173,7 +173,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   if (!invitation) return jsonResponse({ok:false,message:"Tautan asesmen tidak valid atau kedaluwarsa."},404);
   const role = await authorizeClinicalAssessmentRequest(request,invitation,env);
   if (role !== "client") return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
-  const participantName = String(body.participantName || "").trim().replace(/\s+/g," ");
+  const participantName = String(body.participantName || "").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ");
   const clientAge = Number(body.clientAge);
   const completed = body.completed === true;
   const consent = body.consent && typeof body.consent === "object" && !Array.isArray(body.consent) ? body.consent : null;
