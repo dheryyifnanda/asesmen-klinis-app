@@ -1,10 +1,10 @@
-import { QUESTIONNAIRE_SCHEMA } from "./clinical-assessment-schema.js";
+import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.mjs";
 
 export function scoreSessionsAndDraftFormulation(questionnaireSchema = QUESTIONNAIRE_SCHEMA, answersMap = {}, meta = {}) {
   const scaleMin = questionnaireSchema?.scale?.min ?? 0;
   const scaleMax = questionnaireSchema?.scale?.max ?? 3;
   const span = scaleMax - scaleMin;
-  const sessionResults = (questionnaireSchema?.sessions || []).map((session) => {
+  const selectedSessions = questionnaireSchema === QUESTIONNAIRE_SCHEMA && Number.isInteger(Number(meta.clientAge))\n    ? getClinicalAssessmentSessionsForAge(meta.clientAge)\n    : (questionnaireSchema?.sessions || []);\n  const sessionResults = selectedSessions.map((session) => {
     const domainResults = (session.domains || []).map((domain) => {
       let rawSum = 0;
       let answeredCount = 0;
@@ -120,5 +120,5 @@ function buildCaseFormulationDraft(sessionResults, alerts, meta) {
 }
 
 export function scoreClinicalAssessment(answers, meta = {}) {
-  return scoreSessionsAndDraftFormulation(QUESTIONNAIRE_SCHEMA, answers, meta);
+  const selectedSchema = { ...QUESTIONNAIRE_SCHEMA, sessions:getClinicalAssessmentSessionsForAge(meta.clientAge) };\n  return scoreSessionsAndDraftFormulation(selectedSchema, answers, meta);
 }
