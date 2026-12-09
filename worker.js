@@ -4538,7 +4538,7 @@ export class ClientAccessLock {
         // A response can be lost after the final transaction commits. Accept an
         // exact retry against the completed range, but never overwrite a mismatch.
         if (!meta.migration) {
-          if (meta.nextSequence !== body.totalEntries + 1 || !(await matchesStoredBatch())) {
+          if (meta.nextSequence < body.totalEntries + 1 || !(await matchesStoredBatch())) {
             return { ok: false, reason: "migration_state_invalid" };
           }
           return { ok: true, alreadyApplied: true, complete: true };
