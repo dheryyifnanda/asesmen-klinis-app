@@ -26,6 +26,71 @@
   let activeInstrument="K1";
   let resultsRoot=null;
 
+  function createK2QrDialog(panel) {
+    const dialog=el("dialog","m-0 w-[min(92vw,28rem)] max-w-[28rem] overflow-y-auto rounded-3xl border-0 p-0 shadow-2xl backdrop:bg-slate-950/65");
+    dialog.setAttribute("aria-labelledby","hiv-k2-qr-title");
+    dialog.style.maxHeight="min(90vh, 42rem)";
+    const body=el("div","p-5 text-center sm:p-6");
+    body.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-violet-700","TAUTAN AMAN KUESIONER"));
+    body.append(el("h3","mt-1 text-lg font-extrabold text-slate-900","QR Kuesioner 2 • Masyarakat"));
+    body.append(el("p","mt-2 text-xs leading-relaxed text-slate-600","Minta responden memindai kode ini menggunakan kamera ponsel untuk membuka halaman kuesioner pada perangkat mereka."));
+    const frame=el("div","mx-auto mt-4 flex min-h-[296px] w-[296px] max-w-full items-center justify-center rounded-2xl border border-slate-200 bg-white p-2");
+    const qrHost=el("div","flex items-center justify-center");
+    qrHost.setAttribute("aria-label","Kode QR untuk membuka Kuesioner 2 • Masyarakat");
+    frame.appendChild(qrHost);
+    body.appendChild(frame);
+    const client=el("p","mt-3 text-xs font-bold text-slate-800","");
+    const expiry=el("p","mt-1 text-[11px] text-slate-500","");
+    body.append(client,expiry);
+    body.append(el("p","mt-3 rounded-xl bg-amber-50 px-3 py-2 text-left text-[11px] leading-relaxed text-amber-900","Privasi akses: tautan berlaku 7 hari dan akan terikat pada perangkat pertama yang berhasil memindai. Pastikan kode hanya dipindai oleh responden yang dituju."));
+    const close=el("button","mt-4 w-full rounded-xl bg-violet-700 px-4 py-3 text-sm font-bold text-white","Tutup QR");
+    close.type="button";
+    close.addEventListener("click",()=>{if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");});
+    body.appendChild(close);
+    dialog.appendChild(body);
+    dialog.addEventListener("click",event=>{if(event.target===dialog){if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open");}});
+    panel.appendChild(dialog);
+    return {dialog,qrHost,client,expiry};
+  }
+
+  function renderK2Qr(qrUi,url,clientId,expiresAt) {
+    if(typeof window.QRCode!=="function")throw new Error("Pembuat QR lokal belum tersedia. Muat ulang aplikasi dan coba kembali.");
+    qrUi.qrHost.replaceChildren();
+    if(typeof qrUi.dialog.showModal==="function")qrUi.dialog.showModal();
+    else qrUi.dialog.setAttribute("open","");
+    try {
+      new window.QRCode(qrUi.qrHost,{
+        text:url,width:280,height:280,colorDark:"#111827",colorLight:"#ffffff",
+        correctLevel:window.QRCode.CorrectLevel.M
+      });
+      const canvas=qrUi.qrHost.querySelector("canvas");
+      const image=qrUi.qrHost.querySelector("img");
+      [canvas,image].filter(Boolean).forEach(node=>{
+        node.style.display="block";
+        node.style.width="280px";
+        node.style.height="280px";
+        node.style.maxWidth="100%";
+        node.style.imageRendering="pixelated";
+      });
+      qrUi.client.textContent="ID Klien: "+clientId;
+      qrUi.expiry.textContent="Berlaku sampai "+new Date(expiresAt).toLocaleString("id-ID");
+    } catch(error) {
+      if(typeof qrUi.dialog.close==="function"&&qrUi.dialog.open)qrUi.dialog.close();
+      else qrUi.dialog.removeAttribute("open");
+      throw error;
+    }
+  }
+
+  function enableLinkCopy(input,copy,status,instrument) {
+    input.hidden=false;
+    copy.hidden=false;
+    copy.disabled=false;
+    copy.onclick=async()=>{
+      try{await navigator.clipboard.writeText(input.value);status.textContent="Tautan "+instrument+" berhasil disalin.";}
+      catch(_){input.focus();input.select();status.textContent="Salin tautan dari kolom di atas.";}
+    };
+  }
+
   function mountTools(root) {
     if(!root||root.querySelector("#hiv-psychosocial-link-tools"))return;
     const shell=el("section",cardClass+" space-y-4");
@@ -45,13 +110,16 @@
       panel.append(el("h4","text-sm font-extrabold text-slate-900",cfg.title));
       panel.append(el("p","mt-1 min-h-10 text-xs leading-relaxed text-slate-600",cfg.description));
       const actions=el("div","mt-3 flex flex-wrap gap-2");
-      const create=el("button",primaryButton,"Buat tautan "+cfg.instrument);
+      const create=el("button",primaryButton,cfg.instrument==="K2"?"Buat Tautan K2":"Buat tautan K1");
       create.type="button";
       const copy=el("button",smallButton,"Salin tautan");
       copy.type="button";copy.disabled=true;
+      const qrUi=cfg.instrument==="K2"?createK2QrDialog(panel):null;
+      if(cfg.instrument==="K2")copy.hidden=true;
       actions.append(create,copy);panel.append(actions);
       const input=el("input","mt-3 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700");
       input.type="url";input.readOnly=true;input.placeholder="Tautan khusus akan tampil di sini";input.setAttribute("aria-label","Tautan kuesioner "+cfg.instrument);
+      if(cfg.instrument==="K2")input.hidden=true;
       const status=el("p","mt-2 text-xs text-slate-500","Pilih ID klien, lalu terbitkan tautan.");
       status.setAttribute("role","status");status.setAttribute("aria-live","polite");
       panel.append(input,status);grid.appendChild(panel);
@@ -62,18 +130,28 @@
         create.disabled=true;status.textContent="Menerbitkan tautan aman…";status.className="mt-2 text-xs text-slate-500";
         try{
           const data=await api("/api/hiv-psychosocial/link",{method:"POST",headers:authHeaders(true),body:JSON.stringify({clientId,instrument:cfg.instrument})});
+          if(data.clientId!==clientId||data.instrument!==cfg.instrument||!data.code||!data.accessToken)throw new Error("Respons tautan tidak cocok dengan ID klien atau kuesioner yang dipilih.");
           const link=new URL("hiv-assessment.html",window.location.href);
           link.searchParams.set("client",data.clientId);link.searchParams.set("instrument",data.instrument);link.searchParams.set("code",data.code);
           link.hash=new URLSearchParams({access:data.accessToken}).toString();
-          input.value=link.toString();copy.disabled=false;
-          status.textContent="Tautan "+cfg.instrument+" diterbitkan untuk ID "+clientId+". Berlaku sampai "+new Date(data.expiresAt).toLocaleString("id-ID")+".";
-          status.className="mt-2 text-xs text-emerald-700";
-          copy.onclick=async()=>{
-            try{await navigator.clipboard.writeText(input.value);status.textContent="Tautan "+cfg.instrument+" berhasil disalin.";}
-            catch(_){input.focus();input.select();status.textContent="Salin tautan dari kolom di atas.";}
-          };
-          try{await navigator.clipboard.writeText(input.value);status.textContent+=" Tautan sudah disalin.";}
-          catch(_){input.focus();input.select();status.textContent+=" Salin tautan dari kolom di atas.";}
+          input.value=link.toString();
+          if(cfg.instrument==="K2"){
+            try{
+              renderK2Qr(qrUi,link.toString(),clientId,data.expiresAt);
+              status.textContent="QR K2 berhasil dibuat untuk ID Klien "+clientId+". Minta responden memindai kode yang tampil di layar konselor.";
+              status.className="mt-2 text-xs text-emerald-700";
+            }catch(qrError){
+              enableLinkCopy(input,copy,status,cfg.instrument);
+              status.textContent=(qrError.message||"QR belum dapat dibuat.")+" Tautan cadangan ditampilkan di bawah.";
+              status.className="mt-2 text-xs text-amber-700";
+            }
+          }else{
+            enableLinkCopy(input,copy,status,cfg.instrument);
+            status.textContent="Tautan "+cfg.instrument+" diterbitkan untuk ID "+clientId+". Berlaku sampai "+new Date(data.expiresAt).toLocaleString("id-ID")+".";
+            status.className="mt-2 text-xs text-emerald-700";
+            try{await navigator.clipboard.writeText(input.value);status.textContent+=" Tautan sudah disalin.";}
+            catch(_){input.focus();input.select();status.textContent+=" Salin tautan dari kolom di atas.";}
+          }
         }catch(error){status.textContent=error.message||"Tautan belum berhasil diterbitkan.";status.className="mt-2 text-xs text-rose-700";}
         finally{create.disabled=false;}
       });
