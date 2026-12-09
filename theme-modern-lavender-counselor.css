@@ -146,6 +146,9 @@ body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .da
   width: 22px;
   height: 22px;
 }
+body.counselor-dashboard-active .counselor-sidebar-brand {
+  display: none;
+}
 
 /* Tablet and phone: retain a compact, thumb-friendly bottom navigation. */
 @media (max-width: 899px) {
@@ -221,19 +224,16 @@ body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .da
     margin-bottom: .35rem;
     border-bottom: 1px solid #eee9f7;
   }
-  body.counselor-dashboard-active .counselor-sidebar-brand-mark {
-    display: grid;
-    flex: 0 0 42px;
-    width: 42px;
-    height: 42px;
-    place-items: center;
-    border-radius: 14px;
-    color: #fff;
-    background: linear-gradient(140deg,var(--mlp-purple),var(--mlp-cornflower));
-    box-shadow: 0 6px 14px rgba(118,86,201,.2);
-    font-family: Georgia,serif;
-    font-size: 1.65rem;
-    line-height: 1;
+  body.counselor-dashboard-active .counselor-sidebar-brand-logo {
+    display: block;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    padding: 3px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #eee8f8;
   }
   body.counselor-dashboard-active .counselor-sidebar-brand strong {
     display: block;
