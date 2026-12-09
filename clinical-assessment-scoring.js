@@ -5,7 +5,7 @@ export function scoreSessionsAndDraftFormulation(questionnaireSchema = QUESTIONN
   const scaleMax = questionnaireSchema?.scale?.max ?? 3;
   const span = scaleMax - scaleMin;
   const selectedSessions = questionnaireSchema === QUESTIONNAIRE_SCHEMA && Number.isInteger(Number(meta.clientAge))
-    ? getClinicalAssessmentSessionsForAge(meta.clientAge)
+    ? getClinicalAssessmentSessionsForAge(meta.clientAge,meta.sessionKey || "both")
     : (questionnaireSchema?.sessions || []);
   const sessionResults = selectedSessions.map((session) => {
     const domainResults = (session.domains || []).map((domain) => {
