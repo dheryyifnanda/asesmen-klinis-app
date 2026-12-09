@@ -670,6 +670,9 @@
 
     <!-- VIEW 1: IDENTITAS KLIEN -->
     <section id="view-portal" class="space-y-6">
+      <div id="questionnaires-disabled-notice" class="hidden glass-panel rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:p-6 text-sm text-amber-950" role="status" aria-live="polite">
+        Seluruh kuisioner sedang dinonaktifkan untuk proses penggantian. Tautan kuisioner lama tidak lagi dapat digunakan. Fitur Jurnaling Klien tetap tersedia.
+      </div>
       <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="border-b border-white/70 pb-4">
           <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-cornflower-light/90 text-cornflower-deep border border-white/70 mb-1.5">Formulir Identitas Klien</span>
@@ -914,91 +917,36 @@
             </div>
           </section>
 
-        <!-- Kontrol Sesi & Share Link Klien oleh Konselor -->
+        <!-- Manajemen ID klien dan akses telekonseling. Pembuatan tautan kuisioner telah dihentikan. -->
         <div id="clinician-session-access" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/70 pb-3">
-            <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">
-                Kontrol Izin &amp; Link Klien
-              </span>
-              <h3 class="text-base font-bold text-slate-900">Pengaturan Akses Sesi 1–4</h3>
-              <p id="clinician-client-status" class="text-xs text-slate-600 mt-0.5"></p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-new-client-id" type="button" class="glass-pill-btn px-3 py-2 rounded-xl hover:bg-white/90 text-xs font-semibold text-cornflower-deep cursor-pointer">
-                ID Klien Baru
-              </button>
-              <button id="btn-reset-locks" type="button" class="glass-pill-btn px-3.5 py-2 rounded-xl hover:bg-white/90 text-xs font-semibold text-slate-700 cursor-pointer">
-                Buat Link Sesi 1
-              </button>
-              <button id="btn-open-telecounseling" type="button" class="px-3.5 py-2 rounded-xl bg-[#142B4A] hover:bg-[#203D60] text-xs font-semibold text-white cursor-pointer">
-                Telekonseling
-              </button>
-            </div>
+          <div class="border-b border-white/70 pb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">Manajemen Klien</span>
+            <h3 class="text-base font-bold text-slate-900">ID Klien &amp; Telekonseling</h3>
+            <p id="clinician-client-status" class="text-xs text-slate-600 mt-1"></p>
           </div>
-
-          <!-- Kotak Share Link Khusus Klien -->
-          <div class="glass-card rounded-xl p-3.5 space-y-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label for="client-share-link-input" class="text-xs font-bold text-cornflower-deep">
-                Link Khusus Penelitian HIV, IMS, dan Sikap Sosial
-              </label>
-              <p class="text-[10px] text-slate-500">Setiap kuesioner memiliki kode tautan sendiri. Berlaku 7 hari; bagikan tautan sesuai kuesioner yang dipilih.</p>
-              <div class="flex flex-wrap gap-2">
-                <button id="btn-copy-client-link" type="button" class="px-3 py-1.5 rounded-lg bg-cornflower hover:bg-cornflower-dark text-white text-xs font-semibold cursor-pointer">
-                  Salin Link Klien
-                </button>
-                <button id="btn-share-client-link-wa" type="button" class="glass-pill-btn px-3 py-1.5 rounded-lg hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer">
-                  Kirim Link via WA
-                </button>
-                <button id="btn-reissue-client-link" type="button" class="glass-pill-btn px-3 py-1.5 rounded-lg hover:bg-white/90 text-amber-800 text-xs font-semibold cursor-pointer">
-                  Buat Ulang Link Sesi Aktif
-                </button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input
-                id="client-id-custom-input"
-                type="text"
-                placeholder="Kode/ID Klien (mis. CLI-001)"
-                class="glass-input px-3 py-2 rounded-lg focus:outline-none text-xs font-semibold text-slate-800"
-              />
-              <input
-                id="client-share-link-input"
-                type="text"
-                readonly
-                class="glass-input sm:col-span-2 px-3 py-2 rounded-lg focus:outline-none text-xs text-slate-700"
-              />
-            </div>
-            <div id="client-research-qr" class="hidden flex justify-center p-3" aria-label="Barcode Penelitian HIV, IMS, dan Sikap Sosial"></div>
-            <p id="questionnaire-link-status" class="text-xs text-slate-500" role="status" aria-live="polite">Pilih jenis kuesioner untuk membuat tautan khusus.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="client-id-custom-input" type="text" maxlength="100" placeholder="Kode/ID Klien (mis. CLI-001)" aria-label="Kode atau ID klien" class="glass-input min-w-0 flex-1 px-3 py-2.5 rounded-lg text-xs font-semibold text-slate-800" />
+            <button id="btn-new-client-id" type="button" class="glass-pill-btn px-4 py-2.5 rounded-xl text-xs font-semibold text-cornflower-deep">ID Klien Baru</button>
+            <button id="btn-open-telecounseling" type="button" class="px-4 py-2.5 rounded-xl bg-[#142B4A] hover:bg-[#203D60] text-xs font-semibold text-white">Telekonseling</button>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <button id="btn-allow-sesi1" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 1</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">Trauma &amp; Regulasi</div>
-            </button>
-            <button id="btn-allow-sesi2" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 2</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">Perkembangan &amp; Relasi</div>
-            </button>
-            <button id="btn-allow-sesi3" type="button" class="glass-card p-3 rounded-xl hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Salin Link Kuesioner Sesi 3</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">Kondisi Emosional &amp; Kesejahteraan</div>
-            </button>
-            <button id="btn-allow-q-lgbtq" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Salin Link LGBTQ+ DAN HIV AWARENESS</div>
-              <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
-              <div class="mt-1 text-[11px] text-slate-500">Tautan mandiri • tidak mengunci sesi lain</div>
-            </button>
-            <button id="btn-allow-q-research" type="button" aria-pressed="false" class="glass-card p-3 rounded-xl border border-slate-200 hover:bg-white/80 text-left cursor-pointer transition">
-              <div class="text-xs font-bold text-cornflower-deep">Salin Link Penelitian HIV, IMS, dan Sikap Sosial</div>
-              <div class="mt-1 text-[11px] text-slate-500" data-permission-status>Dinonaktifkan</div>
-              <div class="mt-1 text-[11px] text-slate-500">Tautan mandiri • tidak mengunci sesi lain</div>
-            </button>
-          </div>
+          <p class="text-xs text-slate-500">Pembuatan dan pengisian seluruh kuisioner sedang dinonaktifkan untuk proses penggantian. Fitur Jurnaling Klien tidak terpengaruh.</p>
         </div>
+
+        <!-- Kontrol tautan kuisioner lama disimpan di template nonaktif untuk kompatibilitas skrip, tidak dirender ke pengguna. -->
+        <template id="retired-questionnaire-controls">
+          <input id="client-share-link-input" type="text" />
+          <div id="client-research-qr"></div>
+          <p id="questionnaire-link-status"></p>
+          <button id="btn-reset-locks" type="button"></button>
+          <button id="btn-copy-client-link" type="button"></button>
+          <button id="btn-share-client-link-wa" type="button"></button>
+          <button id="btn-reissue-client-link" type="button"></button>
+          <button id="btn-allow-sesi1" type="button"></button>
+          <button id="btn-allow-sesi2" type="button"></button>
+          <button id="btn-allow-sesi3" type="button"></button>
+          <button id="btn-allow-q-lgbtq" type="button"></button>
+          <button id="btn-allow-q-research" type="button"></button>
+        </template>
 
         <!-- Dokumentasi klinis terstruktur: hanya dapat diakses konselor -->
         <section id="clinician-documentation" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4" aria-labelledby="clinical-documentation-title">
