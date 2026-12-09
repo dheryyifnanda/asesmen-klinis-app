@@ -59,21 +59,244 @@
     document.head.appendChild(style);
   }
 
+  function ensureResultsSubmenus(host) {
+    const documentation = byId("clinician-documentation") || host;
+    let root = byId("assessment-results-content");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "assessment-results-content";
+      root.className = "space-y-4";
+      documentation.prepend(root);
+    }
+    let nav = byId("assessment-results-subnav");
+    let psychological = byId("assessment-results-psychological");
+    let research = byId("assessment-results-research");
+    if (!psychological) {
+      psychological = document.createElement("section");
+      psychological.id = "assessment-results-psychological";
+      psychological.className = "assessment-results-subpanel";
+      root.appendChild(psychological);
+    }
+    if (!research) {
+      research = document.createElement("section");
+      research.id = "assessment-results-research";
+      research.className = "assessment-results-subpanel";
+      root.appendChild(research);
+    }
+    if (!nav) {
+      nav = document.createElement("nav");
+      nav.id = "assessment-results-subnav";
+      nav.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
+      nav.setAttribute("aria-label", "Submenu Hasil Asesmen");
+      nav.innerHTML =
+        '<button type="button" data-results-tab="psychological" aria-pressed="true">1. Hasil Alat Test Psikologi</button>' +
+        '<button type="button" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial</button>';
+      root.prepend(nav);
+    }
+    const researchHost = byId("clinician-lgbtq-results");
+    if (researchHost && researchHost.parentElement !== research) research.appendChild(researchHost);
+    const results = byId("clients-results-panel");
+    if (results && results.parentElement !== psychological) psychological.appendChild(results);
+    psychological.hidden = false;
+    const activeButton = nav.querySelector('[data-results-tab="psychological"]');
+    const otherButton = nav.querySelector('[data-results-tab="research"]');
+    if (!nav.dataset.resultsBound) {
+      nav.addEventListener("click", event => {
+        const button = event.target.closest("[data-results-tab]");
+        if (!button) return;
+        const selected = button.dataset.resultsTab;
+        psychological.hidden = selected !== "psychological";
+        research.hidden = selected !== "research";
+        psychological.classList.toggle("is-active", selected === "psychological");
+        research.classList.toggle("is-active", selected === "research");
+        nav.querySelectorAll("[data-results-tab]").forEach(tab => tab.setAttribute("aria-pressed", tab === button ? "true" : "false"));
+        if (selected === "psychological" && typeof window.refreshSubmittedClients === "function") window.refreshSubmittedClients();
+      });
+      nav.dataset.resultsBound = "true";
+    }
+    if (activeButton) activeButton.setAttribute("aria-pressed", "true");
+    if (otherButton) otherButton.setAttribute("aria-pressed", "false");
+    psychological.hidden = false;
+    research.hidden = true;
+    return { root, nav, psychological, research };
+  }
+
   function createResultsPanel(host) {
+    const sections = ensureResultsSubmenus(host);
     let results = byId("clients-results-panel");
     if (!results) {
       results = document.createElement("section");
       results.id = "clients-results-panel";
       results.className = "glass-panel rounded-2xl p-4 space-y-3";
       results.innerHTML =
-        '<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Pilih klien untuk melihat jawaban, skor, dan tindak lanjut.</p></div>' +
-        '<div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div>' +
+        '<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Pilih klien untuk melihat hasil Kuesioner Sesi 1, 2, dan 3.</p></div>' +
+        '<div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status" aria-live="polite">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div>' +
         '<div id="clients-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>' +
         '<div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     }
-    if (results.parentElement !== host) host.appendChild(results);
+    if (results.parentElement !== sections.psychological) sections.psychological.appendChild(results);
     results.classList.remove("hidden");
     return results;
+  }
+
+  function renderFallbackClientResult(client, record) {
+    const detail = byId("client-result-detail");
+    if (!detail) return;
+    detail.replaceChildren();
+    detail.classList.remove("hidden");
+    const title = document.createElement("h4");
+    title.className = "font-bold text-sm text-slate-900";
+    title.textContent = "Hasil Alat Test Psikologi — " + (client.clientName || "Klien");
+    detail.appendChild(title);
+    const idLine = document.createElement("p");
+    idLine.className = "text-xs font-semibold text-slate-600";
+    idLine.textContent = "ID Klien: " + String(client.clientId || "—");
+    detail.appendChild(idLine);
+    const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+    ["sesi1", "sesi2", "sesi3"].forEach(sessionKey => {
+      const submission = submissions[sessionKey];
+      if (!submission || !submission.answers) return;
+      const section = document.createElement("section");
+      section.className = "rounded-xl border border-slate-200 bg-white p-3 space-y-2";
+      const heading = document.createElement("h5");
+      heading.className = "font-bold text-sm text-slate-900";
+      heading.textContent = "Kuesioner " + sessionKey.toUpperCase();
+      section.appendChild(heading);
+      const identity = document.createElement("div");
+      identity.className = "rounded-lg bg-slate-50 p-3 text-xs text-slate-700 space-y-1";
+      const identityTitle = document.createElement("p");
+      identityTitle.className = "font-bold";
+      identityTitle.textContent = "1. Identitas Klien";
+      identity.appendChild(identityTitle);
+      [ "Nama: " + (client.clientName || record.clientName || "Belum tercatat"),
+        "ID Klien: " + String(client.clientId || "—"),
+        "Waktu pengiriman: " + (submission.savedAt ? new Date(submission.savedAt).toLocaleString("id-ID") : "Tidak tersedia")
+      ].forEach(value => { const line=document.createElement("p"); line.textContent=value; identity.appendChild(line); });
+      section.appendChild(identity);
+
+      const scoring = document.createElement("div");
+      scoring.className = "rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
+      const scoringTitle = document.createElement("p");
+      scoringTitle.className = "text-xs font-bold text-teal-900";
+      scoringTitle.textContent = "2. Hasil Skoring & Hasil Instrumen";
+      scoring.appendChild(scoringTitle);
+      const ids = typeof SESSION_CONFIG !== "undefined" && SESSION_CONFIG[sessionKey] ? SESSION_CONFIG[sessionKey].instruments : [];
+      let scored = 0;
+      ids.forEach(id => {
+        const inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+        const values = submission.answers[id];
+        if (!inst || typeof inst.score !== "function" || !Array.isArray(values)) return;
+        const complete = inst.type === "dual-parent"
+          ? values.length === inst.items.length && values.every(v => v && typeof v.ibu === "number" && typeof v.ayah === "number")
+          : values.length === inst.items.length && values.every(v => typeof v === "number" && Number.isFinite(v));
+        if (!complete) return;
+        try {
+          const score = inst.type === "bullying"
+            ? inst.score(values, submission.bullyingContextAnswers || [])
+            : inst.score(values);
+          const line = document.createElement("p");
+          line.className = "text-xs text-slate-700";
+          line.textContent = (inst.title || id) + ": " + (score.display || "Skor tersedia") + " — " + (score.level || "Deskriptif");
+          scoring.appendChild(line);
+          scored++;
+          if (typeof generateInterventions === "function" && scored === 1) {
+            const generated = generateInterventions({ [id]: score });
+            (generated.recs || []).forEach(rec => {
+              const recommendation = document.createElement("p");
+              recommendation.className = "mt-1 text-xs text-slate-700";
+              recommendation.textContent = (rec.phase || "Arah tindak lanjut") + ": " + (rec.focus || "");
+              scoring.appendChild(recommendation);
+            });
+          }
+        } catch (error) { console.warn("Skoring sesi " + sessionKey + " gagal:", error); }
+      });
+      if (!scored) {
+        const empty = document.createElement("p");
+        empty.className = "text-xs text-amber-800";
+        empty.textContent = "Belum ada instrumen lengkap yang dapat diskor pada sesi ini.";
+        scoring.appendChild(empty);
+      }
+      section.appendChild(scoring);
+      const recommendation = document.createElement("div");
+      recommendation.className = "rounded-lg border border-violet-100 bg-violet-50/60 p-3";
+      const recommendationTitle = document.createElement("p");
+      recommendationTitle.className = "text-xs font-bold text-violet-900";
+      recommendationTitle.textContent = "3. Rekomendasi Arah Intervensi Klinis";
+      recommendation.appendChild(recommendationTitle);
+      const note = document.createElement("p");
+      note.className = "mt-1 text-xs text-slate-700";
+      note.textContent = "Tinjau hasil skoring bersama wawancara, observasi, fungsi sehari-hari, konteks, preferensi dan tujuan klien. Hasil ini merupakan bahan pertimbangan, bukan diagnosis atau keputusan intervensi otomatis.";
+      recommendation.appendChild(note);
+      section.appendChild(recommendation);
+      detail.appendChild(section);
+    });
+    const interim = document.createElement("section");
+    interim.className = "rounded-xl border border-violet-200 bg-violet-50/60 p-3 space-y-2";
+    const interimTitle = document.createElement("h5");
+    interimTitle.className = "font-bold text-sm";
+    interimTitle.textContent = "Akhir Hasil Sementara dan Observasi Lanjutan";
+    interim.appendChild(interimTitle);
+    const interimNote = document.createElement("p");
+    interimNote.className = "text-xs text-slate-700";
+    interimNote.textContent = "Kesimpulan sementara perlu ditriangulasi dengan wawancara, observasi langsung, riwayat, fungsi sehari-hari, konteks dan preferensi klien. Keputusan akhir berada pada pemeriksa.";
+    interim.appendChild(interimNote);
+    detail.appendChild(interim);
+  }
+
+  async function loadResultsFallback() {
+    const status = byId("clients-results-status");
+    const list = byId("clients-results-list");
+    if (!status || !list) return;
+    if (!state || !state.counselorToken) {
+      status.textContent = "Login konselor diperlukan untuk melihat hasil asesmen.";
+      return;
+    }
+    status.textContent = "Memuat daftar klien…";
+    try {
+      const response = await fetch("/api/clients", { headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok || !Array.isArray(payload.clients)) throw new Error(payload.message || "Daftar klien tidak dapat dimuat.");
+      list.replaceChildren();
+      if (!payload.clients.length) {
+        status.textContent = "Belum ada klien yang memiliki hasil kuesioner tersimpan.";
+        return;
+      }
+      status.textContent = payload.clients.length + " klien tersedia. Pilih klien untuk membuka hasil Sesi 1–3.";
+      payload.clients.forEach(client => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "w-full rounded-xl border border-slate-200 bg-white p-3 text-left";
+        const name = document.createElement("span");
+        name.className = "block text-sm font-bold text-slate-900";
+        name.textContent = client.clientName || "Klien";
+        const meta = document.createElement("span");
+        meta.className = "mt-1 block text-xs text-slate-600";
+        meta.textContent = String(client.clientId || "") + " • " + ((client.sessions || []).filter(key => ["sesi1","sesi2","sesi3"].includes(key)).map(key => key.toUpperCase()).join(", ") || "Belum ada hasil Sesi 1–3");
+        button.append(name, meta);
+        button.addEventListener("click", async () => {
+          status.textContent = "Memuat hasil asesmen klien…";
+          try {
+            const detailResponse = await fetch("/api/client-session?clientId=" + encodeURIComponent(client.clientId), { headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" } });
+            const detailPayload = await detailResponse.json().catch(() => ({}));
+            if (!detailResponse.ok || !detailPayload.ok) throw new Error(detailPayload.message || "Hasil klien tidak dapat dimuat.");
+            renderFallbackClientResult(client, detailPayload.record || {});
+            status.textContent = "Hasil asesmen " + (client.clientName || client.clientId) + " berhasil dimuat.";
+          } catch (error) { status.textContent = error.message || "Hasil asesmen gagal dimuat."; }
+        });
+        list.appendChild(button);
+      });
+    } catch (error) {
+      status.textContent = error.message || "Daftar klien gagal dimuat.";
+    }
+  }
+
+  function activateResultsFallback() {
+    if (typeof window.refreshSubmittedClients === "function") {
+      window.refreshSubmittedClients();
+      return;
+    }
+    window.refreshSubmittedClients = loadResultsFallback;
+    loadResultsFallback();
   }
 
   function mountFallback() {
