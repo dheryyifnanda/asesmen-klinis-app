@@ -65,7 +65,7 @@ test("only user-approved general assistant providers are enabled", () => {
   assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "true"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"/);
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "openai,gemini,cloudflare"/);
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
   assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
 });
