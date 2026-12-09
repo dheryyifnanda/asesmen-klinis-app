@@ -16,14 +16,14 @@ const sw = fs.readFileSync("sw.js","utf8");
 
 function loadAssessmentLogic() {
   const context = {};
-  const schemaCode = schemaSource.replace(/^export\\s+/gm,"") +
+  const schemaCode = schemaSource.replace(/^export\s+/gm,"") +
     "\nglobalThis.QUESTIONNAIRE_SCHEMA = QUESTIONNAIRE_SCHEMA;" +
     "\nglobalThis.getClinicalAssessmentRequiredItemIds = getClinicalAssessmentRequiredItemIds;" +
     "\nglobalThis.getClinicalAssessmentSessionsForAge = getClinicalAssessmentSessionsForAge;";
   vm.runInNewContext(schemaCode,context);
   const scoringCode = scoringSource
-    .replace(/^import .*;\\s*/gm,"")
-    .replace(/\\bexport\\s+function\\s+/g,"function ") +
+    .replace(/^import .*;\s*/gm,"")
+    .replace(/\bexport\s+function\s+/g,"function ") +
     "\nglobalThis.scoreClinicalAssessment = scoreClinicalAssessment;";
   vm.runInNewContext(scoringCode,context);
   return context;
@@ -46,6 +46,7 @@ test("deterministic scoring applies reverse scoring and critical safety follow-u
   const allIds = logic.getClinicalAssessmentRequiredItemIds(28);
   const answers = Object.fromEntries(allIds.map(id => [id,0]));
   answers.PA_02 = 0; // Reverse item: 0 becomes an effective score of 3.
+  answers.PA_04 = 3; // Neutralize the second reverse-scored parenting item for this check.
   answers.SI_02 = 1; // Any non-zero response to a critical item is flagged for follow-up.
   const result = logic.scoreClinicalAssessment(answers,{clientName:"Klien Uji",clientAge:28,safeModeActive:false});
   assert.equal(result.sessions.length,2);
@@ -71,7 +72,7 @@ test("new secure two-session endpoints are distinct from retired legacy question
   assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge\)/);
   assert.match(worker,/clinical-assessment-link:/);
   assert.match(worker,/X-Clinical-Assessment-Token/);
-  assert.match(worker,/clinical-assessment:\\"/);
+  assert.match(worker,/clinical-assessment:\"/);
   assert.match(worker,/Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker,/Jurnaling Klien tetap tersedia/);
 });
@@ -82,24 +83,24 @@ test("client questionnaire enforces informed consent, age-specific items, Safe M
   assert.match(client,/guardianConsent/);
   assert.match(client,/childAssent/);
   assert.match(client,/Aktifkan Safe Mode/);
-  assert.match(client,/api\\("\\/api\\/clinical-assessment"/);
-  assert.match(client,/api\\("\\/api\\/clinical-assessment\\/claim"/);
+  assert.match(client,/api\("\/api\/clinical-assessment"/);
+  assert.match(client,/api\("\/api\/clinical-assessment\/claim"/);
   assert.match(clientHtml,/id="participant-name"/);
   assert.match(clientHtml,/id="privacy-consent"/);
   assert.match(clientHtml,/id="participant-age"[^>]*max="50"/);
-  assert.match(clientHtml,/clinical-assessment-client\\.js/);
+  assert.match(clientHtml,/clinical-assessment-client\.js/);
 });
 
 test("counselor dashboard creates independent links and shows reviewable assessment results", () => {
-  assert.match(dashboard,/clinical-assessment\\/link/);
-  assert.match(dashboard,/clinical-assessment\\/results/);
-  assert.match(dashboard,/clinical-assessment\\/review/);
-  assert.match(dashboard,/Simpan &amp; Tandai Ditinjau/);
-  assert.match(dashboardUi,/1\\. Kuesioner/);
-  assert.match(dashboardUi,/2\\. Jurnaling Klien/);
-  assert.match(recoveryUi,/1\\. Kuesioner/);
-  assert.match(recoveryUi,/2\\. Jurnaling Klien/);
-  assert.match(indexHtml,/clinical-assessment-dashboard\\.js/);
-  assert.match(sw,/\\/assessment\\.html/);
+  assert.match(dashboard,/clinical-assessment\/link/);
+  assert.match(dashboard,/clinical-assessment\/results/);
+  assert.match(dashboard,/clinical-assessment\/review/);
+  assert.match(dashboard,/Simpan & Tandai Ditinjau/);
+  assert.match(dashboardUi,/1\. Kuesioner/);
+  assert.match(dashboardUi,/2\. Jurnaling Klien/);
+  assert.match(recoveryUi,/1\. Kuesioner/);
+  assert.match(recoveryUi,/2\. Jurnaling Klien/);
+  assert.match(indexHtml,/clinical-assessment-dashboard\.js/);
+  assert.match(sw,/\/assessment\.html/);
   assert.match(dashboardUi,/mountExaminer/);
 });
