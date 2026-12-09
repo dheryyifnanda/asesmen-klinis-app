@@ -35,6 +35,10 @@
       <div class="gaa-compose">
         <div id="gaa-status" class="gaa-status" role="status"></div>
         <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
+        <label class="gaa-privacy" for="gaa-privacy-ack">
+          <input id="gaa-privacy-ack" type="checkbox" />
+          <span>Saya memahami AI Copilot hanya untuk pekerjaan umum. Saya tidak akan memasukkan nama/identitas, jawaban asesmen, catatan SOAP, laporan, atau informasi kesehatan klien.</span>
+        </label>
         <div class="gaa-actions">
           <button class="gaa-clear" id="gaa-clear" type="button">Bersihkan</button>
           <button class="gaa-send" id="gaa-send" type="button">Kirim</button>
@@ -51,6 +55,7 @@
   const statusNode = byId("gaa-status");
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
+  const privacyAcknowledgment = byId("gaa-privacy-ack");
   // Anchor the floating control to the real rendered top edge of the counselor nav.
   // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
   function syncFloatingPosition() {
@@ -246,6 +251,11 @@
       setStatus(navigation.opened ? "Navigasi aplikasi: " + navigation.label + "." : "Menu tidak tersedia.", !navigation.opened);
       return;
     }
+    if (!privacyAcknowledgment || !privacyAcknowledgment.checked) {
+      setStatus("Konfirmasi privasi wajib dicentang sebelum mengirim pertanyaan ke provider AI.", true);
+      if (privacyAcknowledgment) privacyAcknowledgment.focus();
+      return;
+    }
     if (state.messages.filter(item => item.role === "user").length >= 30) {
       setStatus("Batas percakapan tercapai. Bersihkan percakapan untuk memulai sesi baru.", true);
       return;
@@ -271,7 +281,7 @@
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
         body: JSON.stringify({
           mode: "automatic",
-          privacyAcknowledged: true,
+          privacyAcknowledged: Boolean(privacyAcknowledgment && privacyAcknowledgment.checked),
           messages: boundedHistory
         }),
         cache: "no-store"
