@@ -304,7 +304,7 @@ async function handleListClinicalAssessments(request, url, env) {
 async function handleSaveClinicalAssessmentReview(request, env) {
   const actor = await authenticateCounselor(request,env);
   if (!actor) return jsonResponse({ok:false,message:"Sesi login konselor tidak valid atau kedaluwarsa."},401);
-  const parsed = await readJson(request,32768);
+  const parsed = await readJson(request,65536);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
@@ -323,6 +323,24 @@ async function handleSaveClinicalAssessmentReview(request, env) {
       body.checkedSafetyIds.some((id)=>typeof id!=="string"||!allowedChecks.has(id)))) {
     return jsonResponse({ok:false,message:"Status checklist keselamatan tidak valid."},400);
   }
+  let incomingSummary = null;
+  if (body.clinicalSummary !== undefined) {
+    if (!body.clinicalSummary || typeof body.clinicalSummary !== "object" || Array.isArray(body.clinicalSummary) ||
+        (body.clinicalSummary.soap !== undefined && (!body.clinicalSummary.soap || typeof body.clinicalSummary.soap !== "object" || Array.isArray(body.clinicalSummary.soap)))) {
+      return jsonResponse({ok:false,message:"Struktur ringkasan klinis dan SOAP tidak valid."},400);
+    }
+    const source = body.clinicalSummary;
+    const soap = source.soap || {};
+    const fields = ["S","O","A","P"];
+    if ((source.interventionRecommendations !== undefined && (typeof source.interventionRecommendations !== "string" || source.interventionRecommendations.length > 10000)) ||
+        fields.some(field=>soap[field] !== undefined && (typeof soap[field] !== "string" || soap[field].length > 6000))) {
+      return jsonResponse({ok:false,message:"Panjang rekomendasi atau catatan SOAP melebihi batas yang diizinkan."},400);
+    }
+    incomingSummary = {
+      interventionRecommendations:String(source.interventionRecommendations || ""),
+      soap:Object.fromEntries(fields.map(field=>[field,String(soap[field] || "")]))
+    };
+  }
   const key = "clinical-assessment:" + clientId + ":" + assessmentId;
   let record;
   try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
@@ -331,17 +349,22 @@ async function handleSaveClinicalAssessmentReview(request, env) {
     return jsonResponse({ok:false,message:"Hasil asesmen lengkap tidak ditemukan untuk ditinjau."},404);
   }
   const now = new Date().toISOString();
-  record.review = {
-    examinerName,reviewNotes,checkedSafetyIds,
-    status:body.markReviewed===true ? "reviewed_by_examiner" : "draft_for_examiner_review",
-    reviewedAt:body.markReviewed===true ? now : (record.review && record.review.reviewedAt || null),
+  const previousReview = record.review && typeof record.review === "object" ? record.review : {};
+  const clinicalSummary = incomingSummary ? Object.assign({},incomingSummary,{
     updatedAt:now,updatedBy:String(actor.user || "konselor").slice(0,120)
-  };
+  }) : (previousReview.clinicalSummary || null);
+  record.review = Object.assign({},previousReview,{
+    examinerName,reviewNotes,checkedSafetyIds,clinicalSummary,
+    status:body.markReviewed===true ? "reviewed_by_examiner" : "draft_for_examiner_review",
+    reviewedAt:body.markReviewed===true ? now : (previousReview.reviewedAt || null),
+    updatedAt:now,updatedBy:String(actor.user || "konselor").slice(0,120)
+  });
   record.updatedAt = now;
   try {
     await env.ASESMEN_KV.put(key,JSON.stringify(record));
     await appendClinicalAudit(env,clientId,actor,"save_two_session_clinical_assessment_review",[
-      assessmentId,record.review.status,"checklist_"+checkedSafetyIds.length
+      assessmentId,record.review.status,"checklist_"+checkedSafetyIds.length,
+      incomingSummary ? "clinical_summary_and_soap_saved" : "review_notes_saved"
     ]);
   } catch (_) {
     return jsonResponse({ok:false,message:"Tinjauan pemeriksa belum berhasil disimpan."},503);
