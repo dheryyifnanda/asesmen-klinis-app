@@ -234,7 +234,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   }
   return jsonResponse({
     ok:true,status:record.status,revision:record.revision,updatedAt:record.updatedAt,
-    submittedAt:record.submittedAt || null,safetyFollowUpRequired:completed && record.safetyPriority
+    assessmentId:record.assessmentId,submittedAt:record.submittedAt || null,safetyFollowUpRequired:completed && record.safetyPriority
   });
 }
 
@@ -264,6 +264,54 @@ async function handleListClinicalAssessments(request, url, env) {
   }
   assessments.sort((a,b)=>String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
   return jsonResponse({ok:true,clientId,assessments:assessments.slice(0,100)});
+}
+
+async function handleSaveClinicalAssessmentReview(request, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi login konselor tidak valid atau kedaluwarsa."},401);
+  const parsed = await readJson(request,32768);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const assessmentId = String(body.assessmentId || "").trim();
+  const examinerName = String(body.examinerName || "").trim();
+  const reviewNotes = String(body.reviewNotes || "").trim();
+  const allowedChecks = new Set(["SAF_01","SAF_02","SAF_03","SAF_04","SAF_05","SAF_06","SAF_07"]);
+  const checkedSafetyIds = Array.isArray(body.checkedSafetyIds) ? [...new Set(body.checkedSafetyIds.filter((id)=>allowedChecks.has(id)))] : [];
+  if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId)) {
+    return jsonResponse({ok:false,message:"Identitas asesmen tidak valid."},400);
+  }
+  if (examinerName.length < 2 || examinerName.length > 160 || reviewNotes.length > 12000) {
+    return jsonResponse({ok:false,message:"Nama pemeriksa wajib diisi (2–160 karakter) dan catatan dibatasi 12.000 karakter."},400);
+  }
+  if (body.checkedSafetyIds !== undefined && (!Array.isArray(body.checkedSafetyIds) || body.checkedSafetyIds.length > 7 ||
+      body.checkedSafetyIds.some((id)=>typeof id!=="string"||!allowedChecks.has(id)))) {
+    return jsonResponse({ok:false,message:"Status checklist keselamatan tidak valid."},400);
+  }
+  const key = "clinical-assessment:" + clientId + ":" + assessmentId;
+  let record;
+  try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Hasil asesmen tidak dapat dibaca."},500); }
+  if (!record || record.status !== "completed" || !record.scoringResult) {
+    return jsonResponse({ok:false,message:"Hasil asesmen lengkap tidak ditemukan untuk ditinjau."},404);
+  }
+  const now = new Date().toISOString();
+  record.review = {
+    examinerName,reviewNotes,checkedSafetyIds,
+    status:body.markReviewed===true ? "reviewed_by_examiner" : "draft_for_examiner_review",
+    reviewedAt:body.markReviewed===true ? now : (record.review && record.review.reviewedAt || null),
+    updatedAt:now,updatedBy:String(actor.user || "konselor").slice(0,120)
+  };
+  record.updatedAt = now;
+  try {
+    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    await appendClinicalAudit(env,clientId,actor,"save_two_session_clinical_assessment_review",[
+      assessmentId,record.review.status,"checklist_"+checkedSafetyIds.length
+    ]);
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Tinjauan pemeriksa belum berhasil disimpan."},503);
+  }
+  return jsonResponse({ok:true,review:record.review,updatedAt:now});
 }
 
 async function handleClientJournal30(request, url, env, ctx) {
@@ -468,6 +516,7 @@ export default {
     if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
+    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
