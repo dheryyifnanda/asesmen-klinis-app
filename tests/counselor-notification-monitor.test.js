@@ -29,21 +29,21 @@ test("notification fetch is uncached and ignores stale results after counselor t
 });
 
 test("live background refresh runs every 12 seconds while counselor dashboard is visible", () => {
-  const polling = block("function startCounselorNotificationPolling()", "\\nfunction stopCounselorNotificationPolling");
+  const polling = block("function startCounselorNotificationPolling()", "\nfunction stopCounselorNotificationPolling");
   assert.match(polling, /setInterval/);
-  assert.match(polling, /}, 12000\\)/);
-  assert.match(polling, /!document\\.hidden/);
-  assert.match(polling, /state\\.counselorToken/);
-  assert.doesNotMatch(polling, /panel\\.classList/);
+  assert.match(polling, /}, 12000\)/);
+  assert.match(polling, /!document.hidden/);
+  assert.match(polling, /state.counselorToken/);
+  assert.doesNotMatch(polling, /panel.classList/);
 });
 
 test("closing notification popover does not stop live polling; hidden page and logout still stop it", () => {
-  const stopping = block("function stopCounselorNotificationPolling()", "\\nasync function enableCounselorPushNotifications");
-  assert.match(stopping, /state\\.counselorToken && !document\\.hidden/);
-  assert.match(app, /panel\\.classList\\.add\\("hidden"\\);\\s*button\\.setAttribute\\("aria-expanded", "false"\\);\\s*stopCounselorNotificationPolling\\(\\)/);
-  assert.match(app, /if \\(document\\.hidden \\|\\| !state\\.counselorToken\\)/);
-  const logout = block('el("btn-counselor-logout").addEventListener', '\\n  el("btn-counselor-notifications")');
-  assert.match(logout, /stopCounselorNotificationPolling\\(\\)/);
+  const stopping = block("function stopCounselorNotificationPolling()", "\nasync function enableCounselorPushNotifications");
+  assert.match(stopping, /state.counselorToken && !document.hidden/);
+  assert.match(app, /panel.classList.add\("hidden"\);\s*button.setAttribute\("aria-expanded", "false"\);\s*stopCounselorNotificationPolling\(\)/);
+  assert.match(app, /if \(document.hidden \|\| !state.counselorToken\)/);
+  const logout = block('el("btn-counselor-logout").addEventListener', '\n  el("btn-counselor-notifications")');
+  assert.match(logout, /stopCounselorNotificationPolling\(\)/);
 });
 
 test("manual refresh works independently of push permission and no new timer is created per click", () => {
