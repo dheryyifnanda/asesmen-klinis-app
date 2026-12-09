@@ -524,7 +524,7 @@
           const name=document.createElement("div");name.className="font-bold text-sm text-slate-900";name.textContent=client.clientName||"Klien";
           const meta=document.createElement("div");meta.className="mt-1 text-xs text-slate-600";
           const resultSessions=(client.sessions||[]).filter(x=>["sesi1","sesi2","sesi3"].includes(x));
-          meta.textContent=(client.clientId||"")+" • "+(resultSessions.length?resultSessions.map(x=>x.toUpperCase()).join(", "):"Belum ada hasil Sesi 1–3")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(resultSessions.includes(client.latestSession)?client.latestSession:(resultSessions[resultSessions.length-1]||"—")).toUpperCase();
+          meta.textContent=(client.clientId||"")+" • "+(resultSessions.length?resultSessions.map(x=>x.toUpperCase()).join(", "):"Belum ada kuesioner Sesi 1–3")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(resultSessions.includes(client.latestSession)?client.latestSession:(resultSessions[resultSessions.length-1]||"—")).toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));
           const remove=document.createElement("button");remove.type="button";remove.className="shrink-0 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50";remove.textContent="Hapus";remove.setAttribute("aria-label","Hapus klien "+client.clientId);
           remove.addEventListener("click",async(event)=>{
