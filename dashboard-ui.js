@@ -198,6 +198,10 @@
     nav.className = "dashboard-section-nav no-print";
     nav.id = "counselor-bottom-nav";
     nav.setAttribute("aria-label","Navigasi utama aplikasi");
+    const navBrand=document.createElement("div");
+    navBrand.className="counselor-sidebar-brand";
+    navBrand.innerHTML='<div class="counselor-sidebar-brand-mark" aria-hidden="true">Ψ</div><div><strong>Asesmen Klinis</strong><span>Ruang kerja profesional</span></div>';
+    nav.appendChild(navBrand);
     const navPopup=document.createElement("div");
     navPopup.className="dashboard-nav-label-popup";
     navPopup.id="dashboard-nav-label-popup";
