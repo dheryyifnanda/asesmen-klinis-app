@@ -2753,6 +2753,35 @@ function formatClinicalReportSections(sections) {
   ).join("\n\n");
 }
 
+function normalizeClinicalReportWorkflowStatus(state, hasReport) {
+  const raw = String(state && state.status || "draft");
+  if (raw === "final") {
+    return state && state.finalizedAt && String(state.finalizedBy || "").trim()
+      ? "approved" : "legacy_unverified";
+  }
+  if (raw === "draft") return hasReport ? "submitted" : "draft";
+  if (raw === "reopened_draft") return "in_review";
+  if (["submitted","pending_review","in_review","approved","archived","legacy_unverified"].includes(raw)) return raw;
+  return hasReport ? "submitted" : "draft";
+}
+
+function clinicalReportTransitionTarget(status, action) {
+  const transitions = {
+    queue_review: { from: "submitted", to: "pending_review" },
+    start_review: { from: "pending_review", to: "in_review" },
+    approve: { from: "in_review", to: "approved" },
+    archive: { from: "approved", to: "archived" },
+    reopen: { from: "approved", to: "in_review" },
+    reopen_legacy: { from: "legacy_unverified", to: "in_review" }
+  };
+  const transition = transitions[action];
+  return transition && transition.from === status ? transition.to : null;
+}
+
+function isClinicalReportLocked(status) {
+  return ["approved","archived","legacy_unverified","final"].includes(String(status || ""));
+}
+
 async function readServerClinicalReportContext(env, clientId, sessionKey) {
   const [clientRaw, packetRaw, draftRaw, reportStateRaw] = await Promise.all([
     env.ASESMEN_KV.get("client:" + clientId),
@@ -2775,7 +2804,10 @@ async function readServerClinicalReportContext(env, clientId, sessionKey) {
       const generated = buildDeterministicClinicalDraftFromStoredRecord(clientId, sessionKey, record, packet);
       if (generated && generated.ok && generated.draft && generated.draft.sections) {
         const storedDraft = draft;
-        const isFinal = Boolean(reportState && reportState.status === "final");
+        const isFinal = Boolean(reportState && (
+          reportState.status === "approved" || reportState.status === "archived" ||
+          (reportState.status === "final" && reportState.finalizedAt && String(reportState.finalizedBy || "").trim())
+        ));
         if (isFinal) {
           // Legacy final reports remain immutable. Only backfill the newly introduced
           // recommendation section when it did not exist in the approved snapshot.
@@ -2852,12 +2884,13 @@ async function handleGetReportSnapshot(request, url, env) {
   const now = new Date().toISOString();
   if (!state) {
     state = {
-      clientId, sessionKey, status: "draft",
+      clientId, sessionKey, status: context.draft && context.draft.sections ? "submitted" : "draft",
       source: context.draft && context.draft.provider || "deterministic",
       createdAt: now, updatedAt: now, finalizedAt: null, finalizedBy: "",
       criticalFlagsAcknowledged: false, revisionHistory: []
     };
   }
+  state.status = normalizeClinicalReportWorkflowStatus(state, Boolean(context.draft && context.draft.sections));
   await appendClinicalAudit(env, clientId, actor, "view_report_snapshot", [sessionKey]);
   return jsonResponse({
     ok: true,
@@ -2896,10 +2929,11 @@ async function handleGetClinicalReportStatus(request, url, env) {
   try { state = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
   const context = await readServerClinicalReportContext(env, clientId, sessionKey);
   if (!state) state = {
-    clientId, sessionKey, status: "draft", source: context.draft && context.draft.provider || "deterministic",
+    clientId, sessionKey, status: context.draft && context.draft.sections ? "submitted" : "draft", source: context.draft && context.draft.provider || "deterministic",
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
   };
+  state.status = normalizeClinicalReportWorkflowStatus(state, Boolean(context.draft && context.draft.sections));
   return jsonResponse({ ok: true, state, criticalFlags: context.criticalFlags, draftAvailable: Boolean(context.draft && context.draft.sections) });
 }
 
@@ -2913,14 +2947,15 @@ async function handleUpdateClinicalReportStatus(request, env) {
   const sessionKey = String(body.sessionKey || "sesi1");
   const action = String(body.action || "");
   if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
-      !["save_draft","save_sections","finalize","reopen"].includes(action)) {
+      !["save_draft","save_sections","queue_review","start_review","approve","finalize","archive","reopen"].includes(action)) {
     return jsonResponse({ ok: false, message: "Parameter status laporan tidak valid." }, 400);
   }
   const key = "clinical-report-status:" + clientId + ":" + sessionKey;
   let current = null;
   try { current = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+  const reportContext = await readServerClinicalReportContext(env, clientId, sessionKey);
   current = current || {
-    clientId, sessionKey, status: "draft", source: "deterministic",
+    clientId, sessionKey, status: reportContext.draft && reportContext.draft.sections ? "submitted" : "draft", source: "deterministic",
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     finalizedAt: null, finalizedBy: "", criticalFlagsAcknowledged: false, revisionHistory: []
   };
@@ -2932,6 +2967,7 @@ async function handleUpdateClinicalReportStatus(request, env) {
   } catch (_) {
     return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Status revisi laporan tidak dapat diverifikasi." }, 503);
   }
+  current.status = normalizeClinicalReportWorkflowStatus(current, Boolean(reportContext.draft && reportContext.draft.sections));
   const now = new Date().toISOString();
   if (action === "save_sections") {
     const input = body.sections && typeof body.sections === "object" && !Array.isArray(body.sections) ? body.sections : null;
@@ -2973,18 +3009,71 @@ async function handleUpdateClinicalReportStatus(request, env) {
     return jsonResponse({ ok: true, state: current, sections: editResult.entry.sections, editRevision: editResult.entry.revision, editedAt: editResult.entry.updatedAt });
   }
   if (action === "save_draft") {
-    if (current.status === "final") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
-    current.status = current.status === "reopened_draft" ? "reopened_draft" : "draft";
+    if (isClinicalReportLocked(current.status)) return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan yang telah disetujui/diarsipkan terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
     current.updatedAt = now;
     current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
-    current.revisionHistory.push({ action: "DRAFT_SAVED", at: now, examiner: String(actor.user || "konselor").slice(0,120) });
+    current.revisionHistory.push({ action: "DRAFT_SAVED", at: now, examiner: String(actor.user || "konselor").slice(0,120), workflowStatus: current.status });
     await env.ASESMEN_KV.put(key, JSON.stringify(current));
     await appendClinicalAudit(env, clientId, actor, "save_report_draft", [sessionKey, current.status]);
     return jsonResponse({ ok: true, state: current });
   }
-  if (action === "finalize") {
-    if (current.status === "final") return jsonResponse({ ok: false, code: "ALREADY_FINAL", message: "Laporan sudah berstatus Final." }, 409);
-    const context = await readServerClinicalReportContext(env, clientId, sessionKey);
+  if (["queue_review","start_review","archive","reopen"].includes(action)) {
+    const reason = String(body.reason || "").trim().slice(0,1000);
+    if (action === "reopen" && !reason) {
+      return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
+    }
+    const transitionAction = action === "reopen" && current.status === "legacy_unverified" ? "reopen_legacy" : action;
+    const nextStatus = clinicalReportTransitionTarget(current.status, transitionAction);
+    if (!nextStatus) {
+      return jsonResponse({ ok: false, code: "REPORT_TRANSITION_INVALID", message: "Perubahan status tidak diizinkan dari tahap laporan saat ini.", currentStatus: current.status }, 409);
+    }
+    if (action === "queue_review" && !(reportContext.draft && reportContext.draft.sections)) {
+      return jsonResponse({ ok: false, code: "REPORT_SOURCE_UNAVAILABLE", message: "Hasil asesmen belum tersedia untuk dimasukkan ke antrean pemeriksaan." }, 409);
+    }
+    let transitionResult;
+    try {
+      transitionResult = await callReportEditLock(clientId, sessionKey, env, {
+        type: "report_edit_transition",
+        expectedStatus: current.status,
+        nextStatus,
+        action,
+        reason,
+        updatedBy: String(actor.user || "konselor").slice(0,120),
+        transitionedAt: now
+      });
+    } catch (_) {
+      return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Status laporan tidak dapat diperbarui secara aman." }, 503);
+    }
+    if (!transitionResult || !transitionResult.ok) {
+      return jsonResponse({ ok: false, code: "REPORT_TRANSITION_CONFLICT", message: "Status laporan berubah pada sesi lain. Muat ulang status lalu coba kembali." }, 409);
+    }
+    current.status = nextStatus;
+    current.updatedAt = now;
+    current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
+    current.revisionHistory.push({
+      action: action === "queue_review" ? "MOVED_TO_PENDING_REVIEW" :
+        action === "start_review" ? "REVIEW_STARTED" :
+        action === "archive" ? "ARCHIVED" : "REOPENED_FOR_REVISION",
+      at: now, examiner: String(actor.user || "konselor").slice(0,120),
+      fromStatus: transitionAction === "reopen_legacy" ? "legacy_unverified" : (action === "reopen" ? "approved" : current.status === nextStatus ? (action === "queue_review" ? "submitted" : action === "start_review" ? "pending_review" : "approved") : current.status),
+      toStatus: nextStatus, reason: reason || undefined
+    });
+    if (action === "archive") current.archivedAt = now;
+    if (action === "reopen") {
+      current.finalizedAt = null;
+      current.finalizedBy = "";
+      current.criticalFlagsAcknowledged = false;
+      current.archivedAt = null;
+    }
+    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    await appendClinicalAudit(env, clientId, actor, "transition_clinical_report", [sessionKey, action, nextStatus]);
+    return jsonResponse({ ok: true, state: current });
+  }
+  if (action === "approve" || action === "finalize") {
+    if (current.status !== "in_review") {
+      return jsonResponse({ ok: false, code: "REPORT_TRANSITION_INVALID", message: "Laporan harus berada pada tahap Sedang Ditinjau sebelum dapat disetujui.", currentStatus: current.status }, 409);
+    }
+    const context = reportContext;
     let edits = null;
     try {
       const editResult = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_load" });
@@ -3007,8 +3096,8 @@ async function handleUpdateClinicalReportStatus(request, env) {
     } catch (_) {
       return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Penguncian final tidak dapat diverifikasi." }, 503);
     }
-    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: lockResult && lockResult.reason === "already_final" ? "ALREADY_FINAL" : "REPORT_EDIT_CONFLICT", message: lockResult && lockResult.reason === "already_final" ? "Laporan sudah berstatus Final." : "Isi laporan berubah pada sesi lain. Muat ulang sebelum finalisasi." }, 409);
-    current.status = "final";
+    if (!lockResult || !lockResult.ok) return jsonResponse({ ok: false, code: lockResult && lockResult.reason === "already_final" ? "ALREADY_FINAL" : "REPORT_EDIT_CONFLICT", message: lockResult && lockResult.reason === "already_final" ? "Laporan sudah berstatus final/terkunci." : "Isi laporan berubah pada sesi lain. Muat ulang sebelum persetujuan." }, 409);
+    current.status = "approved";
     current.source = String(context.draft && context.draft.provider || current.source || "deterministic").slice(0,80);
     current.criticalFlagsAcknowledged = context.criticalFlags.length === 0 || body.flagAcknowledged === true;
     current.criticalFlags = context.criticalFlags;
@@ -3017,21 +3106,27 @@ async function handleUpdateClinicalReportStatus(request, env) {
     current.finalizedBy = examinerName;
     current.updatedAt = now;
     current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
-    current.revisionHistory.push({ action: "FINALIZED", at: now, examiner: examinerName, criticalFlagsReviewed: current.criticalFlagsAcknowledged });
+    current.revisionHistory.push({ action: "APPROVED", at: now, examiner: examinerName, criticalFlagsReviewed: current.criticalFlagsAcknowledged, fromStatus: "in_review", toStatus: "approved" });
     await env.ASESMEN_KV.put(key, JSON.stringify(current));
-    await appendClinicalAudit(env, clientId, actor, "finalize_clinical_report", [sessionKey, "six_sections", "critical_flags_reviewed"]);
+    await appendClinicalAudit(env, clientId, actor, "approve_clinical_report", [sessionKey, "seven_sections", "critical_flags_reviewed"]);
     return jsonResponse({ ok: true, state: current });
   }
-  if (current.status !== "final") return jsonResponse({ ok: false, code: "NOT_FINAL", message: "Hanya laporan Final yang dapat dibuka kembali." }, 409);
+  return jsonResponse({ ok: false, code: "REPORT_TRANSITION_INVALID", message: "Status laporan tidak dapat diubah melalui tindakan ini." }, 409);
   const reason = String(body.reason || "").trim().slice(0,1000);
   if (!reason) return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
-  try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_reopen" }); }
-  catch (_) { return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Laporan belum dapat dibuka kembali untuk revisi." }, 503); }
-  current.status = "reopened_draft";
+  try {
+    const transition = await callReportEditLock(clientId, sessionKey, env, {
+      type: "report_edit_transition", expectedStatus: current.status, nextStatus: "in_review",
+      action: "reopen", reason, updatedBy: String(actor.user || "konselor").slice(0,120), transitionedAt: now
+    });
+    if (!transition || !transition.ok) return jsonResponse({ ok: false, code: "REPORT_TRANSITION_CONFLICT", message: "Status laporan berubah. Muat ulang sebelum membuka revisi." }, 409);
+  } catch (_) {
+    return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Laporan belum dapat dibuka kembali untuk revisi." }, 503);
+  }  current.status = "in_review";
   current.updatedAt = now;
   current.criticalFlagsAcknowledged = false;
   current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
-  current.revisionHistory.push({ action: "REOPENED_FOR_REVISION", at: now, examiner: String(actor.user || "konselor").slice(0,120), reason });
+  current.revisionHistory.push({ action: "REOPENED_FOR_REVISION", at: now, examiner: String(actor.user || "konselor").slice(0,120), reason, fromStatus: "approved", toStatus: "in_review" });
   await env.ASESMEN_KV.put(key, JSON.stringify(current));
   await appendClinicalAudit(env, clientId, actor, "reopen_clinical_report", [sessionKey]);
   return jsonResponse({ ok: true, state: current });
@@ -4634,7 +4729,10 @@ export class ClientAccessLock {
       if (body.type === "report_edit_load") {
         const entry = await txn.get("report-edit");
         const meta = await txn.get("report-meta");
-        return { ok: true, entry: entry || null, meta: meta || null, isFinal: Boolean(meta && meta.status === "final") };
+        return {
+          ok: true, entry: entry || null, meta: meta || null,
+          isFinal: Boolean(meta && ["approved","archived","final"].includes(meta.status))
+        };
       }
       if (body.type === "report_edit_save") {
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
@@ -4644,7 +4742,7 @@ export class ClientAccessLock {
           if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
         }
         const meta = await txn.get("report-meta");
-        if (meta && meta.status === "final") return { ok: false, reason: "final_locked" };
+        if (meta && ["approved","archived","final"].includes(meta.status)) return { ok: false, reason: "final_locked" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
@@ -4652,17 +4750,63 @@ export class ClientAccessLock {
         await txn.put("report-edit", entry);
         return { ok: true, entry };
       }
+      if (body.type === "report_edit_transition") {
+        const allowed = {
+          queue_review: ["submitted","pending_review"],
+          start_review: ["pending_review","in_review"],
+          approve: ["in_review","approved"],
+          archive: ["approved","archived"],
+          reopen: ["approved","in_review"],
+          reopen_legacy: ["legacy_unverified","in_review"]
+        };
+        const pair = allowed[body.action];
+        if (!pair || pair[1] !== body.nextStatus ||
+            typeof body.expectedStatus !== "string" ||
+            typeof body.transitionedAt !== "string" ||
+            typeof body.updatedBy !== "string") return { ok: false, reason: "invalid_transition" };
+        const meta = await txn.get("report-meta");
+        const actual = meta && meta.status
+          ? (meta.status === "final" && ["approved","legacy_unverified"].includes(body.expectedStatus) ? body.expectedStatus : meta.status)
+          : body.expectedStatus;
+        if (actual !== body.expectedStatus || pair[0] !== body.expectedStatus) {
+          return { ok: false, reason: "status_conflict", status: actual };
+        }
+        if (body.action === "reopen" || body.action === "reopen_legacy") {
+          if (typeof body.reason !== "string" || !body.reason.trim() || body.reason.length > 1000) return { ok: false, reason: "reason_required" };
+        }
+        const nextMeta = {
+          status: body.nextStatus,
+          updatedAt: body.transitionedAt,
+          updatedBy: body.updatedBy,
+          lastAction: body.action
+        };
+        if (body.action === "approve") {
+          nextMeta.finalizedAt = body.transitionedAt;
+          nextMeta.finalizedBy = body.updatedBy;
+        }
+        if (body.action === "archive") nextMeta.archivedAt = body.transitionedAt;
+        if (body.action === "reopen" || body.action === "reopen_legacy") {
+          nextMeta.reopenedAt = body.transitionedAt;
+          nextMeta.reopenReason = body.reason.trim();
+        }
+        await txn.put("report-meta", nextMeta);
+        return { ok: true, meta: nextMeta };
+      }
       if (body.type === "report_edit_finalize") {
         const meta = await txn.get("report-meta");
-        if (meta && meta.status === "final") return { ok: false, reason: "already_final" };
+        if (!meta || meta.status !== "in_review") return { ok: false, reason: "invalid_transition" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
-        await txn.put("report-meta", { status: "final", finalizedAt: new Date().toISOString() });
+        await txn.put("report-meta", {
+          status: "approved", finalizedAt: new Date().toISOString(), finalizedBy: "legacy-finalize"
+        });
         return { ok: true, revision };
       }
       if (body.type === "report_edit_reopen") {
-        await txn.put("report-meta", { status: "reopened_draft", reopenedAt: new Date().toISOString() });
+        const meta = await txn.get("report-meta");
+        if (!meta || !["approved","final"].includes(meta.status)) return { ok: false, reason: "invalid_transition" };
+        await txn.put("report-meta", { status: "in_review", reopenedAt: new Date().toISOString() });
         return { ok: true };
       }
       if (body.type === "report_edit_delete") {
