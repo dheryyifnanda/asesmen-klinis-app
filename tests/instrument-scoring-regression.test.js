@@ -1,0 +1,143 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const context = { window:{} };
+vm.runInNewContext(
+  fs.readFileSync("instruments.js","utf8") + "\nglobalThis.__catalog = INSTRUMENTS;",
+  context
+);
+const catalog = context.__catalog;
+const scorer = context.window.InstrumentScoring;
+
+const expectedIds = [
+  "DERS-16","LEC-5","PCL-5","ACES","POLA-ASUH","BULLYING","ECR-12",
+  "WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12"
+];
+
+function boundaryAnswers(id, useMax) {
+  const instrument = catalog[id];
+  const values = instrument.scale.map(option => option.value).sort((a,b)=>a-b);
+  const value = useMax ? values[values.length-1] : values[0];
+  return instrument.type === "dual-parent"
+    ? instrument.items.map(() => ({ibu:value,ayah:value}))
+    : instrument.items.map(() => value);
+}
+
+test("all configured general instruments have an active guarded scorer and a non-empty response scale", () => {
+  assert.ok(scorer && typeof scorer.scoreInstrument === "function");
+  assert.deepEqual(Array.from(Object.keys(catalog)), expectedIds);
+  for (const id of expectedIds) {
+    assert.ok(Array.isArray(catalog[id].items) && catalog[id].items.length > 0, id + " item bank");
+    assert.ok(Array.isArray(catalog[id].scale) && catalog[id].scale.length > 1, id + " response scale");
+    assert.equal(typeof catalog[id].score, "function", id + " guarded score function");
+  }
+});
+
+test("every instrument rejects unanswered items before scoring", () => {
+  for (const id of expectedIds) {
+    const answers = boundaryAnswers(id,false);
+    if (id === "POLA-ASUH") answers[0].ibu = null;
+    else answers[0] = null;
+    const result = scorer.scoreInstrument(id,answers);
+    assert.equal(result.ok,false,id + " must reject missing response");
+    assert.equal(result.score,null,id + " must not produce partial score");
+    assert.ok(result.validation.missingCount > 0,id + " missing count");
+    const direct = catalog[id].score(answers);
+    assert.equal(direct.scoringStatus,"incomplete",id + " direct scorer is guarded");
+    assert.equal(direct.total,null,id + " direct scorer does not return partial total");
+  }
+});
+
+test("every instrument rejects fractional and out-of-scale values instead of coercing or clamping them", () => {
+  for (const id of expectedIds) {
+    const min = Math.min(...catalog[id].scale.map(option=>option.value));
+    const fractional = boundaryAnswers(id,false);
+    if (id === "POLA-ASUH") fractional[0].ayah = min + 0.5;
+    else fractional[0] = min + 0.5;
+    assert.equal(scorer.scoreInstrument(id,fractional).ok,false,id + " fractional response");
+
+    const outOfRange = boundaryAnswers(id,false);
+    if (id === "POLA-ASUH") outOfRange[0].ibu = min - 1;
+    else outOfRange[0] = min - 1;
+    const rejected = scorer.scoreInstrument(id,outOfRange);
+    assert.equal(rejected.ok,false,id + " out-of-range response");
+    assert.ok(rejected.validation.invalidCount > 0,id + " invalid count");
+  }
+});
+
+test("minimum and maximum scoring boundaries are stable for all configured instruments", () => {
+  const expected = {
+    "DERS-16": {min:16,max:80},
+    "LEC-5": {minDirect:0,maxDirect:17},
+    "PCL-5": {min:0,max:80},
+    "ACES": {min:0,max:10},
+    "POLA-ASUH": {minWarmth:0,maxWarmth:12},
+    "BULLYING": {min:0,max:15},
+    "ECR-12": {min:1,max:7},
+    "WHO-5": {min:0,max:100},
+    "PHQ-9": {min:0,max:27},
+    "GAD-7": {min:0,max:21},
+    "DASS-21": {min:0,max:42},
+    "KONDISI-TERKINI-25": {min:0,max:15},
+    "WHODAS-2-12": {min:0,max:100}
+  };
+  for (const id of expectedIds) {
+    const low = scorer.scoreInstrument(id,boundaryAnswers(id,false));
+    const high = scorer.scoreInstrument(id,boundaryAnswers(id,true));
+    assert.equal(low.ok,true,id + " minimum is scoreable");
+    assert.equal(high.ok,true,id + " maximum is scoreable");
+    const boundary = expected[id];
+    if (id === "DERS-16") {
+      assert.equal(low.score.total,boundary.min);
+      assert.equal(high.score.total,boundary.max);
+    } else if (id === "LEC-5") {
+      assert.equal(low.score.directCount,boundary.minDirect);
+      assert.equal(high.score.directCount,boundary.maxDirect);
+    } else if (id === "PCL-5" || id === "ACES" || id === "BULLYING" || id === "PHQ-9" || id === "GAD-7") {
+      assert.equal(low.score.total,boundary.min);
+      assert.equal(high.score.total,boundary.max);
+    } else if (id === "POLA-ASUH") {
+      assert.equal(low.score.warmthIbu,boundary.minWarmth);
+      assert.equal(high.score.warmthIbu,boundary.maxWarmth);
+    } else if (id === "ECR-12") {
+      assert.equal(low.score.anxAvg,boundary.min);
+      assert.equal(high.score.anxAvg,boundary.max);
+    } else if (id === "WHO-5" || id === "WHODAS-2-12") {
+      assert.equal(low.score.total,boundary.min);
+      assert.equal(high.score.total,boundary.max);
+    } else if (id === "DASS-21") {
+      assert.equal(low.score.dep,boundary.min);
+      assert.equal(high.score.dep,boundary.max);
+      assert.equal(high.score.anx,boundary.max);
+      assert.equal(high.score.str,boundary.max);
+    } else if (id === "KONDISI-TERKINI-25") {
+      assert.equal(low.score.na,boundary.min);
+      assert.equal(high.score.na,boundary.max);
+    }
+    assert.equal(low.score.scoringStatus,"scored",id + " minimum result status");
+    assert.equal(high.score.scoringStatus,"scored",id + " maximum result status");
+  }
+});
+
+test("PCL-5 cluster algorithm and WHO-5 suggested threshold are labelled as screening guidance", () => {
+  const pcl = scorer.scoreInstrument("PCL-5",Array(20).fill(2)).score;
+  assert.equal(pcl.provisionalClusterRuleMet,true);
+  assert.equal(pcl.total,40);
+  assert.equal(pcl.severity,"screen-positive");
+  const whoLow = scorer.scoreInstrument("WHO-5",Array(5).fill(2)).score;
+  const whoBoundary = scorer.scoreInstrument("WHO-5",[3,3,3,2,2]).score;
+  assert.equal(whoLow.total,40);
+  assert.equal(whoLow.severity,"screen-positive");
+  assert.equal(whoBoundary.total,52);
+  assert.equal(whoBoundary.severity,"descriptive");
+});
+
+test("extra answers are rejected and not silently ignored", () => {
+  const answers = boundaryAnswers("PHQ-9",false);
+  answers.push(0);
+  const result = scorer.scoreInstrument("PHQ-9",answers);
+  assert.equal(result.ok,false);
+  assert.equal(result.validation.extraCount,1);
+});
