@@ -2940,6 +2940,16 @@ async function loadClinicalAudit(clientId, token) {
     var data = await response.json().catch(function () { return null; });
     if (!isCurrent()) return;
     if (!response.ok || !data || !data.ok) throw new Error("Riwayat aktivitas tidak dapat dimuat.");
+    var integrityNode = el("clinical-audit-integrity-status");
+    if (integrityNode) {
+      var integrity = data.integrity || {};
+      if (integrity.status === "legacy_unverified" && integrity.signingEnabled === false &&
+          integrity.verificationComplete === false) {
+        integrityNode.textContent = "Belum diverifikasi secara kriptografis. Riwayat tersimpan secara transaksional; penandatanganan dan verifikasi HMAC belum diaktifkan.";
+      } else {
+        integrityNode.textContent = "Status integritas tidak tersedia. Jangan menganggap riwayat ini telah terverifikasi.";
+      }
+    }
     node.replaceChildren();
     if (!Array.isArray(data.entries) || !data.entries.length) {
       node.textContent = "Belum ada riwayat aktivitas.";
@@ -2953,7 +2963,11 @@ async function loadClinicalAudit(clientId, token) {
       node.appendChild(item);
     });
   } catch (error) {
-    if (isCurrent()) node.textContent = error.message || "Gagal memuat audit.";
+    if (isCurrent()) {
+      node.textContent = error.message || "Gagal memuat audit.";
+      var integrityNode = el("clinical-audit-integrity-status");
+      if (integrityNode) integrityNode.textContent = "Status integritas tidak dapat diperiksa karena riwayat audit gagal dimuat.";
+    }
   }
 }
 async function saveClinicalDocumentation() {

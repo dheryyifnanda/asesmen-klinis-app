@@ -2677,6 +2677,13 @@ async function handleGetClinicalAudit(request, url, env) {
     if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
     return jsonResponse({
       ok: true,
+      // Current storage is transactional but unsigned. Never imply cryptographic
+      // verification until the separately gated HMAC rollout is implemented.
+      integrity: {
+        status: "legacy_unverified",
+        signingEnabled: false,
+        verificationComplete: false
+      },
       entries: Array.isArray(result.entries) ? result.entries : [],
       pagination: {
         firstSequence: result.firstSequence || null,

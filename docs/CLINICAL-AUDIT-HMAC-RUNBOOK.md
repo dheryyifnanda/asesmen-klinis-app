@@ -109,3 +109,7 @@ Operator procedure before any activation proposal:
 5. Do not write the digest back into the live audit store, delete/migrate legacy events, or activate signing as part of this preparation step. Production integration requires a separate reviewed change, explicit rollout approval, and recovery test.
 
 Automated tests use synthetic events only. The helper is intentionally isolated and is not called by Worker routes or Durable Object writes.
+
+## 10. Current application disclosure before HMAC activation
+
+Until the HMAC rollout is separately implemented and approved, `GET /api/clinical-audit` explicitly returns `integrity.status: "legacy_unverified"`, `signingEnabled: false`, and `verificationComplete: false`. The counselor interface displays that cryptographic verification is not active, including when the audit history is empty. This is a disclosure of the current guarantee, not a verification result. A failed audit read must display that integrity status could not be checked; it must never fall back to a verified or empty-success state.
