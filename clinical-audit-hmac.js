@@ -16,30 +16,51 @@ function bytesFromKey(key) {
   return bytes;
 }
 
-function normalizeEvent(event) {
-  if (!event || typeof event !== "object" || Array.isArray(event)) {
-    throw new TypeError("AUDIT_EVENT_INVALID");
+function readStrictDataObject(value, allowedKeys, errorCode) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError(errorCode);
   }
-  const prototype = Object.getPrototypeOf(event);
+  const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) {
-    throw new TypeError("AUDIT_EVENT_INVALID");
+    throw new TypeError(errorCode);
   }
-  const allowedKeys = ["at", "actor", "action", "fields"];
-  const ownKeys = Reflect.ownKeys(event);
+  const ownKeys = Reflect.ownKeys(value);
   if (ownKeys.length !== allowedKeys.length ||
       ownKeys.some((key) => typeof key !== "string" || !allowedKeys.includes(key))) {
-    throw new TypeError("AUDIT_EVENT_INVALID");
+    throw new TypeError(errorCode);
   }
-  if (typeof event.at !== "string" || !event.at.trim() || event.at.length > 64 ||
-      typeof event.actor !== "string" || !event.actor.trim() || event.actor.length > 120 ||
-      typeof event.action !== "string" || !event.action.trim() || event.action.length > 160 ||
-      !Array.isArray(event.fields) || Object.getPrototypeOf(event.fields) !== Array.prototype ||
-      event.fields.length > 30 || Reflect.ownKeys(event.fields).length !== event.fields.length + 1) {
+  const result = Object.create(null);
+  for (const key of allowedKeys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+      throw new TypeError(errorCode);
+    }
+    result[key] = descriptor.value;
+  }
+  return result;
+}
+
+function classifyUnsignedOrPartialEnvelope(envelope) {
+  const hasSignedMarker = ["mac", "keyId", "previousMac"].some((key) =>
+    Object.prototype.hasOwnProperty.call(envelope, key)
+  );
+  return hasSignedMarker ? "tampered" : "legacy_unverified";
+}
+
+function normalizeEvent(event) {
+  const data = readStrictDataObject(
+    event, ["at", "actor", "action", "fields"], "AUDIT_EVENT_INVALID"
+  );
+  if (typeof data.at !== "string" || !data.at.trim() || data.at.length > 64 ||
+      typeof data.actor !== "string" || !data.actor.trim() || data.actor.length > 120 ||
+      typeof data.action !== "string" || !data.action.trim() || data.action.length > 160 ||
+      !Array.isArray(data.fields) || Object.getPrototypeOf(data.fields) !== Array.prototype ||
+      data.fields.length > 30 || Reflect.ownKeys(data.fields).length !== data.fields.length + 1) {
     throw new TypeError("AUDIT_EVENT_INVALID");
   }
   const normalizedFields = [];
-  for (let index = 0; index < event.fields.length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(event.fields, String(index));
+  for (let index = 0; index < data.fields.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(data.fields, String(index));
     if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
         typeof descriptor.value !== "string" || descriptor.value.length > 500) {
       throw new TypeError("AUDIT_EVENT_INVALID");
@@ -47,9 +68,9 @@ function normalizeEvent(event) {
     normalizedFields.push(descriptor.value);
   }
   return {
-    at: event.at,
-    actor: event.actor,
-    action: event.action,
+    at: data.at,
+    actor: data.actor,
+    action: data.action,
     fields: normalizedFields.sort()
   };
 }
@@ -131,35 +152,49 @@ async function verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoP
     return { status: "tampered", sequence: null };
   }
   if (!Object.prototype.hasOwnProperty.call(envelope, "integrityVersion")) {
-    return { status: "legacy_unverified" };
+    return { status: classifyUnsignedOrPartialEnvelope(envelope), sequence: null };
   }
-  if (envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
-    return { status: "tampered", sequence: envelope.sequence };
-  }
+  let data;
   try {
-    const expectedKeys = ["integrityVersion", "sequence", "keyId", "previousMac", "event", "mac"];
-    const ownKeys = Reflect.ownKeys(envelope);
-    if (ownKeys.length !== expectedKeys.length ||
-        ownKeys.some((key) => typeof key !== "string" || !expectedKeys.includes(key))) {
+    data = readStrictDataObject(
+      envelope,
+      ["integrityVersion", "sequence", "keyId", "previousMac", "event", "mac"],
+      "AUDIT_ENVELOPE_INVALID"
+    );
+    if (data.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
       throw new TypeError("AUDIT_ENVELOPE_INVALID");
     }
     const payload = canonicalAuditPayload({
-      clientId, sequence: envelope.sequence, keyId: envelope.keyId,
-      previousMac: envelope.previousMac, event: envelope.event
+      clientId, sequence: data.sequence, keyId: data.keyId,
+      previousMac: data.previousMac, event: data.event
     });
-    const macBytes = fromBase64Url(envelope.mac);
-    const hasKey = keys && typeof keys === "object" &&
-      Object.prototype.hasOwnProperty.call(keys, envelope.keyId);
-    if (!hasKey) {
-      return { status: "unverifiable_key", sequence: envelope.sequence, keyId: envelope.keyId };
+    const macBytes = fromBase64Url(data.mac);
+    const keyDescriptor = keys && typeof keys === "object"
+      ? Object.getOwnPropertyDescriptor(keys, data.keyId)
+      : null;
+    if (!keyDescriptor) {
+      return { status: "unverifiable_key", sequence: data.sequence, keyId: data.keyId };
     }
-    const cryptoKey = await importHmacKey(keys[envelope.keyId], cryptoProvider);
+    if (!Object.prototype.hasOwnProperty.call(keyDescriptor, "value")) {
+      throw new TypeError("AUDIT_HMAC_KEY_INVALID");
+    }
+    const cryptoKey = await importHmacKey(keyDescriptor.value, cryptoProvider);
     const valid = await cryptoProvider.subtle.verify(
       "HMAC", cryptoKey, macBytes, new TextEncoder().encode(payload)
     );
-    return { status: valid ? "verified" : "tampered", sequence: envelope.sequence, keyId: envelope.keyId };
+    return {
+      status: valid ? "verified" : "tampered",
+      sequence: data.sequence,
+      keyId: data.keyId,
+      previousMac: data.previousMac,
+      mac: data.mac
+    };
   } catch {
-    return { status: "tampered", sequence: envelope.sequence, keyId: envelope.keyId };
+    return {
+      status: "tampered",
+      sequence: data?.sequence ?? null,
+      keyId: data?.keyId ?? null
+    };
   }
 }
 
@@ -186,15 +221,15 @@ async function verifyClinicalAuditChain({
   let expectedSequence = expectedFirstSequence;
   let checked = 0;
   for (const envelope of envelopes) {
-    if (!envelope || envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
-      return { status: envelope?.integrityVersion === undefined ? "legacy_unverified" : "tampered", checked, complete: false, sequence: envelope?.sequence ?? null };
-    }
-    if (envelope.sequence !== expectedSequence || envelope.previousMac !== previousMac) {
-      return { status: "tampered", checked, complete: false, sequence: envelope.sequence };
+    if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) {
+      return { status: "tampered", checked, complete: false, sequence: null };
     }
     const result = await verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoProvider);
     if (result.status !== "verified") return { ...result, checked, complete: false };
-    previousMac = envelope.mac;
+    if (result.sequence !== expectedSequence || result.previousMac !== previousMac) {
+      return { status: "tampered", checked, complete: false, sequence: result.sequence };
+    }
+    previousMac = result.mac;
     expectedSequence += 1;
     checked += 1;
   }

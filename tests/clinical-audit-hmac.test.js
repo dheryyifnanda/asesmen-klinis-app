@@ -94,6 +94,46 @@ test("the genesis marker is valid only at the first sequence", async () => {
   }, webcrypto)).status, "tampered");
 });
 
+test("HMAC input rejects accessor properties without invoking them", async () => {
+  let eventGetterCalled = false;
+  const accessorEvent = {
+    actor: "synthetic-reviewer",
+    action: "synthetic-save",
+    fields: []
+  };
+  Object.defineProperty(accessorEvent, "at", {
+    enumerable: true,
+    get() {
+      eventGetterCalled = true;
+      return event.at;
+    }
+  });
+  await assert.rejects(
+    createClinicalAuditEnvelope({
+      clientId, sequence: 1, keyId: "test-key-v1", event: accessorEvent, key: keyV1
+    }, webcrypto),
+    { name: "TypeError", message: "AUDIT_EVENT_INVALID" }
+  );
+  assert.equal(eventGetterCalled, false);
+
+  const valid = await createClinicalAuditEnvelope({
+    clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1
+  }, webcrypto);
+  let envelopeGetterCalled = false;
+  const accessorEnvelope = { ...valid };
+  Object.defineProperty(accessorEnvelope, "mac", {
+    enumerable: true,
+    get() {
+      envelopeGetterCalled = true;
+      return valid.mac;
+    }
+  });
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: accessorEnvelope, keys
+  }, webcrypto)).status, "tampered");
+  assert.equal(envelopeGetterCalled, false);
+});
+
 test("signed events reject missing, coerced, oversized, and unbound metadata", async () => {
   const malformedEvents = [
     { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: null },
@@ -149,6 +189,9 @@ test("event, sequence, client partition, predecessor, and MAC tampering are reje
   for (const changed of variants) assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope: changed, keys }, webcrypto)).status, "tampered");
   assert.equal((await verifyClinicalAuditEnvelope({ clientId: "CLI-OTHER", envelope, keys }, webcrypto)).status, "tampered");
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope: { at: event.at }, keys }, webcrypto)).status, "legacy_unverified");
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: { sequence: 1, at: event.at, keyId: "test-key-v1", previousMac: GENESIS_MAC, mac: envelope.mac }, keys
+  }, webcrypto)).status, "tampered");
 });
 
 test("complete signed chain verifies across key rotation", async () => {
@@ -266,6 +309,14 @@ test("gaps, truncated/empty pages, unknown keys, and legacy records never pass a
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, ...boundary }, webcrypto)).status, "verification_unavailable");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys: {}, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "unverifiable_key");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [{ at: event.at }], keys, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "legacy_unverified");
+  assert.equal((await verifyClinicalAuditChain({
+    clientId,
+    envelopes: [{ sequence: 1, keyId: "test-key-v1", previousMac: GENESIS_MAC, mac: first.mac }],
+    keys,
+    expectedFirstSequence: 1,
+    expectedPreviousMac: GENESIS_MAC,
+    expectedLastSequence: 1
+  }, webcrypto)).status, "tampered");
 });
 
 
