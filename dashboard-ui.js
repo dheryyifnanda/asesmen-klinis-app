@@ -201,7 +201,7 @@
         resultsHost = document.createElement("section");
         resultsHost.id = "clinician-lgbtq-results";
         resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
-        resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS</h3><p class="mt-1 text-xs text-slate-600">Ringkasan jawaban dan skoring untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
+        resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster Penelitian HIV, IMS & Sikap Sosial</h3><p class="mt-1 text-xs text-slate-600">Hasil penelitian HIV, IMS, dan sikap sosial untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
         assessmentResultsHost.appendChild(resultsHost);
       }
       const mountLgbtqResultsOnly = (initialData) => {
@@ -314,6 +314,45 @@
     resultsPanel.className="hidden"; // legacy client-picker/results panel is replaced by the Clinical Workspace below
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     assessmentResultsHost.appendChild(resultsPanel);
+
+    // Hasil Asesmen memiliki dua submenu terpisah: hasil alat psikologi dan hasil klaster penelitian.
+    const researchResultsHost = document.getElementById("clinician-lgbtq-results");
+    const resultSubnav = document.createElement("nav");
+    resultSubnav.id = "assessment-results-subnav";
+    resultSubnav.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
+    resultSubnav.setAttribute("aria-label", "Submenu Hasil Asesmen");
+    resultSubnav.innerHTML =
+      '<button type="button" class="assessment-results-subtab is-active" data-results-tab="psychological" aria-pressed="true">1. Hasil Alat Test Psikologi</button>' +
+      '<button type="button" class="assessment-results-subtab" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial</button>';
+    const psychResultsPanel = document.createElement("section");
+    psychResultsPanel.id = "assessment-results-psychological";
+    psychResultsPanel.className = "assessment-results-subpanel is-active space-y-4";
+    const researchResultsPanel = document.createElement("section");
+    researchResultsPanel.id = "assessment-results-research";
+    researchResultsPanel.className = "assessment-results-subpanel space-y-4";
+    psychResultsPanel.appendChild(resultsPanel);
+    if (researchResultsHost) researchResultsPanel.appendChild(researchResultsHost);
+    assessmentResultsHost.prepend(resultSubnav);
+    assessmentResultsHost.append(psychResultsPanel, researchResultsPanel);
+    const resultsSubnavStyle = document.createElement("style");
+    resultsSubnavStyle.id = "assessment-results-subnav-style";
+    resultsSubnavStyle.textContent =
+      '#assessment-results-subnav .assessment-results-subtab{min-height:48px;padding:12px 14px;border:1px solid #dbe4ef;border-radius:14px;background:rgba(255,255,255,.88);color:#334155;text-align:left;font-size:12px;font-weight:800;line-height:1.45;}' +
+      '#assessment-results-subnav .assessment-results-subtab.is-active{border-color:#8b5cf6;background:linear-gradient(135deg,#eef4ff,#f4eaff);color:#312e81;box-shadow:0 5px 16px rgba(100,90,180,.12);}' +
+      '.assessment-results-subpanel{display:none;min-width:0}.assessment-results-subpanel.is-active{display:block;animation:dashboardFadeIn .18s ease-out}';
+    if (!document.getElementById(resultsSubnavStyle.id)) document.head.appendChild(resultsSubnavStyle);
+    resultSubnav.addEventListener("click", event => {
+      const button = event.target.closest("[data-results-tab]");
+      if (!button) return;
+      const selected = button.dataset.resultsTab;
+      resultSubnav.querySelectorAll("[data-results-tab]").forEach(tab => {
+        const active = tab === button;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      psychResultsPanel.classList.toggle("is-active", selected === "psychological");
+      researchResultsPanel.classList.toggle("is-active", selected === "research");
+    });
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
@@ -528,34 +567,17 @@
           const section=document.createElement("section");section.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
           const title=document.createElement("h5");title.className="font-semibold text-xs";
           title.textContent=sessionKey.toUpperCase()+" • "+(submission.savedAt?new Date(submission.savedAt).toLocaleString("id-ID"):"");section.appendChild(title);
-          const answers=document.createElement("div");answers.className="space-y-3 text-xs text-slate-700";
-          Object.entries(submission.answers||{}).forEach(([instrument,values])=>{
-            const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[instrument]:null;
-            const group=document.createElement("div");group.className="rounded-lg bg-slate-50 p-3";
-            const name=document.createElement("div");name.className="font-semibold text-slate-800";name.textContent=inst?(inst.title||instrument):instrument;group.appendChild(name);
-            if(Array.isArray(values)&&inst&&Array.isArray(inst.items)){
-              const list=document.createElement("ol");list.className="mt-2 list-decimal space-y-1 pl-4";
-              values.forEach((value,index)=>{
-                const li=document.createElement("li");const item=inst.items[index];
-                const question=typeof item==="string"?item:(item&&(item.text||item.question))||("Butir "+(index+1));
-                const option=(inst.scale||[]).find(x=>x.value===value);
-                li.textContent=question+" — "+(value&&typeof value==="object"?JSON.stringify(value):(option?option.label:String(value)));
-                list.appendChild(li);
-              });
-              group.appendChild(list);
-              try {
-                if(typeof inst.score==="function"&&values.every(v=>typeof v==="number")){
-                  const score=inst.score(values);
-                  if(score&&score.display){const summary=document.createElement("p");summary.className="mt-2 font-semibold text-slate-800";summary.textContent="Skor lokal: "+score.display;group.appendChild(summary);}
-                }
-              }catch(_){}
-            } else {
-              const raw=document.createElement("pre");raw.className="mt-2 whitespace-pre-wrap break-words";raw.textContent=JSON.stringify(values);group.appendChild(raw);
-            }
-            answers.appendChild(group);
-          });
-          if(!answers.childNodes.length)answers.textContent="Jawaban tidak tersedia";
-          section.appendChild(answers);
+          const identityBox=document.createElement("div");identityBox.className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1";
+          const identityTitle=document.createElement("p");identityTitle.className="text-xs font-bold text-slate-800";identityTitle.textContent="1. Identitas Klien";identityBox.appendChild(identityTitle);
+          const identityName=document.createElement("p");identityName.className="text-xs text-slate-700";identityName.textContent="Nama: "+(client.clientName||record.clientName||"Belum tercatat");identityBox.appendChild(identityName);
+          const identityId=document.createElement("p");identityId.className="text-xs text-slate-700";identityId.textContent="ID Klien: "+String(client.clientId||"—");identityBox.appendChild(identityId);
+          const identitySession=document.createElement("p");identitySession.className="text-xs text-slate-700";identitySession.textContent="Sesi: "+sessionKey.toUpperCase()+" • "+(submission.savedAt?new Date(submission.savedAt).toLocaleString("id-ID"):"waktu tidak tersedia");identityBox.appendChild(identitySession);
+          section.appendChild(identityBox);
+          const instrumentBox=document.createElement("div");instrumentBox.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
+          const instrumentTitle=document.createElement("p");instrumentTitle.className="text-xs font-bold text-slate-800";instrumentTitle.textContent="Instrumen yang tercatat";instrumentBox.appendChild(instrumentTitle);
+          const instrumentIds=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:Object.keys(submission.answers||{});
+          instrumentIds.forEach(id=>{const row=document.createElement("p");row.className="text-xs text-slate-700";const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;row.textContent=(inst?(inst.title||id):id)+" — "+(Array.isArray((submission.answers||{})[id])?"Jawaban tersimpan":"Belum ada jawaban");instrumentBox.appendChild(row);});
+          section.appendChild(instrumentBox);
           const scores={};
           const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
           ids.forEach(id=>{
@@ -570,17 +592,28 @@
           });
           longitudinalScores[sessionKey]=scores;
           const scoreBox=document.createElement("div");scoreBox.className="rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
-          const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="Ringkasan skor terhitung";scoreBox.appendChild(scoreTitle);
+          const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="2. Hasil Skoring & Hasil Instrumen";scoreBox.appendChild(scoreTitle);
           if(Object.keys(scores).length){
             Object.entries(scores).forEach(([id,score])=>{const line=document.createElement("p");line.className="text-xs text-slate-700";line.textContent=id+": "+(score.display||"Skor tersedia")+" — "+(score.level||"Deskriptif");scoreBox.appendChild(line);});
             if(typeof generateInterventions==="function"){
               const generated=generateInterventions(scores);
-              const recTitle=document.createElement("p");recTitle.className="pt-2 text-xs font-bold text-teal-900";recTitle.textContent="Arah tindak lanjut untuk ditinjau konselor";scoreBox.appendChild(recTitle);
+              const recTitle=document.createElement("p");recTitle.className="pt-2 text-xs font-bold text-teal-900";recTitle.textContent="3. Rekomendasi Arah Intervensi Klinis — tinjauan konselor";scoreBox.appendChild(recTitle);
               (generated.recs||[]).forEach(rec=>{const article=document.createElement("div");article.className="border-t border-teal-100 pt-2";const h=document.createElement("p");h.className="text-xs font-semibold text-slate-800";h.textContent=rec.phase;const p=document.createElement("p");p.className="mt-1 text-xs text-slate-700";p.textContent=rec.focus;article.append(h,p);(rec.actions||[]).forEach(action=>{const li=document.createElement("p");li.className="mt-1 pl-3 text-xs text-slate-600";li.textContent="• "+action;article.appendChild(li);});scoreBox.appendChild(article);});
             }
           } else {const empty=document.createElement("p");empty.className="text-xs text-amber-800";empty.textContent="Belum ada instrumen dengan jawaban lengkap yang dapat dihitung. Periksa kelengkapan data pada sesi ini.";scoreBox.appendChild(empty);}
-          section.appendChild(scoreBox);detail.appendChild(section);
+          section.appendChild(scoreBox);
+          const aiGate=document.createElement("div");aiGate.className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1";
+          const aiGateTitle=document.createElement("p");aiGateTitle.className="text-xs font-bold text-amber-900";aiGateTitle.textContent="Analisis AI multi-provider";aiGate.appendChild(aiGateTitle);
+          const aiGateText=document.createElement("p");aiGateText.className="text-xs leading-relaxed text-amber-900";aiGateText.textContent="Belum aktif untuk data klinis. Provider harus lolos verifikasi keamanan dan persetujuan klien per provider/per sesi. Saat ini sistem tidak mengirim jawaban klien ke provider AI yang belum disetujui.";aiGate.appendChild(aiGateText);
+          section.appendChild(aiGate);
+          detail.appendChild(section);
         });
+        const interim=document.createElement("section");interim.className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4 space-y-2";
+        const interimTitle=document.createElement("h4");interimTitle.className="text-sm font-bold text-slate-900";interimTitle.textContent="Akhir Hasil Sementara dan Observasi Lanjutan";interim.appendChild(interimTitle);
+        const completedForSummary=(client.completedSessions||[]).filter(key=>["sesi1","sesi2","sesi3"].includes(key));
+        const interimStatus=document.createElement("p");interimStatus.className="text-xs leading-relaxed text-slate-700";interimStatus.textContent="Sesi yang telah selesai: "+(completedForSummary.length?completedForSummary.map(key=>key.toUpperCase()).join(", "):"belum ada")+". Hasil ini bersifat sementara dan perlu ditriangulasi dengan wawancara, observasi langsung, riwayat, fungsi sehari-hari, konteks, serta preferensi klien.";interim.appendChild(interimStatus);
+        const interimNote=document.createElement("p");interimNote.className="text-xs leading-relaxed text-slate-700";interimNote.textContent="Observasi lanjutan dan kesimpulan profesional dicatat melalui Rekam Klinis setelah pemeriksa meninjau seluruh hasil sesi. Tidak ada diagnosis atau keputusan intervensi otomatis.";interim.appendChild(interimNote);
+        detail.appendChild(interim);
         const governance=window.ClinicalGovernanceSuite;
         if(governance) {
           const ordered=(client.sessions||[]).slice().sort((a,b)=>String(record.submissions[a]?.savedAt||"").localeCompare(String(record.submissions[b]?.savedAt||"")));
