@@ -195,7 +195,8 @@ test("independent scoring returns only the requested session and its own domains
 
 test("counselor dashboard issues two independent links and client renders only the invitation session", () => {
   assert.match(dashboard,/issueLink\(session\.key\)/);
-  assert.match(dashboard,/key:"sesi1"/);\n  assert.match(dashboard,/key:"sesi2"/);
+  assert.match(dashboard,/key:"sesi1"/);
+  assert.match(dashboard,/key:"sesi2"/);
   assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi1/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi2/);
