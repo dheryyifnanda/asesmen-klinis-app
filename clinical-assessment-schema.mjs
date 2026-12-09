@@ -187,3 +187,20 @@ export function getClinicalAssessmentSession(sessionKey) {
 export function getClinicalAssessmentItemIds(session) {
   return (session?.domains || []).flatMap((domain) => (domain.items || []).map((item) => item.id));
 }
+
+export function getClinicalAssessmentRequiredItemIds(clientAge) {
+  const age = Number(clientAge);
+  const sessions = QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
+    session.session_key === "sesi1" ? age >= 5 && age <= 50 :
+    session.session_key === "sesi2" ? age >= 18 && age <= 50 : false
+  );
+  return sessions.flatMap(getClinicalAssessmentItemIds);
+}
+
+export function getClinicalAssessmentSessionsForAge(clientAge) {
+  const age = Number(clientAge);
+  return QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
+    session.session_key === "sesi1" ? age >= 5 && age <= 50 :
+    session.session_key === "sesi2" ? age >= 18 && age <= 50 : false
+  );
+}
