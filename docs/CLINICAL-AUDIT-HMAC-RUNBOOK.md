@@ -92,3 +92,20 @@ HMAC implementation and activation are separate changes. Activation is blocked u
 - A controlled production rollout and rollback plan are approved.
 
 Until every gate is satisfied, the application must continue to describe audit history as transactionally stored, not cryptographically tamper-evident.
+
+
+## 9. Legacy snapshot digest preparation (non-activation)
+
+The isolated helper `createClinicalAuditLegacyCheckpoint()` creates a deterministic SHA-256 digest manifest from a complete, ascending legacy export. It requires an explicit contiguous sequence range and rejects empty, truncated, reordered, gapped, or already-signed inputs. The manifest labels its scope and always reports `legacy_unverified`.
+
+This digest is an integrity fingerprint of the snapshot observed at export time only. It is **not** an HMAC, digital signature, proof that the historical records were authentic, or a trusted checkpoint by itself. Anyone able to replace both the export and digest can recompute it. Never use this manifest alone to enable signing or to label legacy history verified.
+
+Operator procedure before any activation proposal:
+
+1. Authenticate as an authorized counselor/operator and export every API page for one client partition, preserving the API-provided sequence values. Do not include client names, questionnaire answers, report text, or other clinical content in the export beyond the existing minimal audit event fields.
+2. Confirm pagination is complete: first sequence, last sequence, total count, each exclusive cursor, and contiguous sequence coverage must agree. Stop if any page fails, sequence is missing, or storage returns an error.
+3. Run the checkpoint helper against the full ascending export with explicit first and last sequence. Retain the original export and manifest in an independently controlled, access-restricted backup location. Do not store either only in the same Durable Object/KV account being fingerprinted.
+4. Have a second authorized operator review the export boundaries and independently recompute the digest. Record reviewer, timestamp, change reference, and backup location in the external change record. Keep the manifest marked `legacy_unverified`.
+5. Do not write the digest back into the live audit store, delete/migrate legacy events, or activate signing as part of this preparation step. Production integration requires a separate reviewed change, explicit rollout approval, and recovery test.
+
+Automated tests use synthetic events only. The helper is intentionally isolated and is not called by Worker routes or Durable Object writes.
