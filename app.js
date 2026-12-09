@@ -2591,6 +2591,16 @@ async function deleteClientFromAssessment() {
     });
     var data = await response.json().catch(function() { return null; });
     if (!response.ok || !data || data.ok !== true) throw new Error(data && data.message || "Data klien gagal dihapus.");
+    // Purge this client's encrypted local clinical queues before the view reloads.
+    window.dispatchEvent(new CustomEvent("clinical:client-deleted", { detail: { clientId: clientId } }));
+    state.clientId = "";
+    state.serverRecord = null;
+    state.answers = {};
+    state.bullyingContextAnswers = [];
+    state.timingByInstrument = {};
+    state.meta.clientName = "";
+    state.meta.normalizedClientName = "";
+    state.meta.activeSessionKey = "sesi1";
     alert("Seluruh data klien berhasil dihapus.");
     window.location.reload();
   } catch (error) {
