@@ -560,7 +560,7 @@
         const record=payload.record||{};
         const resultSessionKeys=["sesi1","sesi2","sesi3"].filter(key=>record.submissions&&record.submissions[key]&&record.submissions[key].answers);
         const availableByDate=resultSessionKeys.slice().sort((a,b)=>String(record.submissions[a].savedAt||"").localeCompare(String(record.submissions[b].savedAt||"")));
-        const activeSession=resultSessionKeys.includes(client.latestSession)?client.latestSession:(availableByDate[availableByDate.length-1]||"sesi1");
+        const activeSession=availableByDate[availableByDate.length-1]||"sesi1";
         state.clientId=client.clientId; state.serverRecord=record; state.timingByInstrument=record.timingByInstrument&&typeof record.timingByInstrument==="object"?record.timingByInstrument:{}; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
         if(window.LgbtqAffirmativeModule)state.lgbtqAffirmative=window.LgbtqAffirmativeModule.applyLgbtqDataToUI(record.lgbtqAffirmative||window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA);
         state.lgbtqHivAwareness = record.lgbtqHivAwareness || (window.LgbtqHivAwarenessHub ? window.LgbtqHivAwarenessHub.getDefaultHubState() : null);
@@ -573,6 +573,12 @@
         state.bullyingContextAnswers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].bullyingContextAnswers)||[];
         if(typeof renderClinicianReport==="function")renderClinicianReport();
         const longitudinalScores={};
+        if (!resultSessionKeys.length) {
+          const empty = document.createElement("section");
+          empty.className = "rounded-xl border border-amber-200 bg-amber-50/70 p-3";
+          empty.textContent = "Belum ada hasil Alat Test Psikologi dari Kuesioner Sesi 1, 2, atau 3 yang tersimpan untuk klien ini. Data jurnaling atau klaster penelitian ditampilkan pada menu terpisah.";
+          detail.appendChild(empty);
+        }
         resultSessionKeys.forEach(sessionKey=>{
           const submission=record.submissions&&record.submissions[sessionKey];if(!submission)return;
           const section=document.createElement("section");section.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
