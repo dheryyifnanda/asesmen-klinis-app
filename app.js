@@ -436,7 +436,7 @@ async function syncClientSessionFromServer() {
             state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
               ? submission.bullyingContextAnswers : ["", "", "", ""];
             state.timingByInstrument = timingByInstrument && typeof timingByInstrument === "object" ? timingByInstrument : {};
-            state.currentIndex = 0;
+            state.currentIndex = resolveQuestionQueueResumeIndex(submission);
             renderCurrentQuestion();
           }
         });
@@ -1452,11 +1452,43 @@ async function handleSelectSession(sessionKey) {
   if (signatureCanvas && signatureCanvas._resizeSignaturePad) signatureCanvas._resizeSignaturePad();
 }
 
+function getQuestionQueueItemKey(item) {
+  if (!item) return "";
+  return [String(item.kind || "standard"), String(item.instrumentId || ""), String(item.itemIndex)].join(":");
+}
+function findFirstUnansweredQuestionIndex(queue) {
+  for (var index = 0; index < queue.length; index++) {
+    var item = queue[index];
+    if (!item || item.kind === "bullying-context") continue;
+    var values = state.answers && state.answers[item.instrumentId];
+    var answer = Array.isArray(values) ? values[item.itemIndex] : null;
+    if (item.kind === "dual-parent") {
+      if (!answer || answer.ibu === null || answer.ibu === undefined || answer.ayah === null || answer.ayah === undefined) return index;
+    } else if (answer === null || answer === undefined || answer === "") {
+      return index;
+    }
+  }
+  return Math.max(0, queue.length - 1);
+}
+function resolveQuestionQueueResumeIndex(submission) {
+  submission = submission && typeof submission === "object" ? submission : {};
+  var key = String(submission.currentQuestionKey || "");
+  if (key) {
+    var keyedIndex = state.queue.findIndex(function(item) { return getQuestionQueueItemKey(item) === key; });
+    if (keyedIndex >= 0) return keyedIndex;
+  }
+  var savedIndex = Number(submission.currentQuestionIndex);
+  if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < state.queue.length) return savedIndex;
+  return findFirstUnansweredQuestionIndex(state.queue);
+}
 function currentClientSubmission() {
+  var currentItem = state.queue[state.currentIndex];
   return {
     meta: state.meta,
     answers: state.answers,
-    bullyingContextAnswers: state.bullyingContextAnswers
+    bullyingContextAnswers: state.bullyingContextAnswers,
+    currentQuestionIndex: state.currentIndex,
+    currentQuestionKey: getQuestionQueueItemKey(currentItem)
   };
 }
 
