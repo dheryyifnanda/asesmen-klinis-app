@@ -21,14 +21,15 @@ It is not an assistant for client-specific clinical analysis and must not be use
 | Cloudflare Workers AI | Enabled | `@cf/openai/gpt-oss-20b` |
 | Anthropic | Disabled | Not used |
 
-Automatic provider order is `openai,gemini,cloudflare`. Auto mode tries only enabled/configured providers in this order and falls back after a failure. Compare mode calls all enabled/configured providers in parallel; each successful request may incur its own usage charges. The dedicated web-search mode uses `AI_ASSISTANT_WEB_SEARCH_MODEL=gpt-6.2-astra` and requires OpenAI's `OPENAI_API_KEY`.
+Automatic provider order is `gemini,openai,cloudflare` (Gemini first, OpenAI second, Cloudflare Workers AI last). Auto mode tries only enabled/configured providers in this order and falls back after a failure. Compare mode calls all enabled/configured providers in parallel; each successful request may incur its own usage charges. The dedicated web-search mode uses `AI_ASSISTANT_WEB_SEARCH_MODEL=gpt-6.2-astra` and requires OpenAI's `OPENAI_API_KEY`.
 
 Provider enablement flags in `wrangler.toml` are separate from credential configuration. OpenAI and Gemini keys are Cloudflare Worker Secrets; Cloudflare Workers AI uses the `AI` binding. Never move provider credentials into browser files, static assets, or `wrangler.toml`.
 
 ## Privacy and operational limits
 
 - Counselor authentication is required for `GET /api/assistant/status` and `POST /api/assistant/chat`.
-- Each non-navigation request requires explicit privacy acknowledgement. The server rejects several high-confidence PII patterns (email, phone, national ID patterns, app client IDs, and explicit client-record phrases), but this is not a complete DLP system.
+- Before a provider request, the counselor must actively check the privacy acknowledgement in the Copilot composer; the UI sends the checked state rather than assuming consent. Local menu navigation does not need this acknowledgement because it makes no provider request.
+- The server rejects several high-confidence PII patterns (email, phone, national ID patterns, app client IDs, and explicit client-record phrases), but this is not a complete DLP system. The acknowledgement is not permission to submit client data.
 - No client/session/report context is loaded into assistant requests. The Worker does not query client records and does not persist chat in KV.
 - Conversation history is held in browser memory only and is cleared when the UI session is cleared or the counselor session expires.
 - The Worker applies separate Durable Object rate limits: 15 auto/web-search requests and 3 comparison requests per counselor per 10 minutes.
