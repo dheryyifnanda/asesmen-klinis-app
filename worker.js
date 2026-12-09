@@ -2659,7 +2659,7 @@ async function handleGetClinicalAudit(request, url, env) {
   const cursorRaw = url.searchParams.get("beforeSequence");
   let beforeSequence = null;
   if (cursorRaw !== null) {
-    if (!/^\\d+$/.test(cursorRaw) || !Number.isSafeInteger(Number(cursorRaw)) || Number(cursorRaw) < 1) {
+    if (!/^\d+$/.test(cursorRaw) || !Number.isSafeInteger(Number(cursorRaw)) || Number(cursorRaw) < 1) {
       return jsonResponse({ ok: false, message: "Kursor riwayat audit tidak valid." }, 400);
     }
     beforeSequence = Number(cursorRaw);
