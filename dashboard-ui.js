@@ -311,11 +311,11 @@
     // Its examiner adapter resolves controls by document.getElementById().
     const resultsPanel=document.createElement("section");
     resultsPanel.id="clients-results-panel";
-    resultsPanel.className="hidden"; // legacy client-picker/results panel is replaced by the Clinical Workspace below
+    resultsPanel.className="space-y-3"; // Visible client list and per-session psychological assessment results.
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     assessmentResultsHost.appendChild(resultsPanel);
 
-    // Hasil Asesmen memiliki dua submenu terpisah: hasil alat psikologi dan hasil klaster penelitian.
+    // Hasil Alat Test Psikologi memakai daftar klien dan detail sesi yang dimuat dari /api/clients dan /api/client-session.
     const researchResultsHost = document.getElementById("clinician-lgbtq-results");
     const resultSubnav = document.createElement("nav");
     resultSubnav.id = "assessment-results-subnav";
