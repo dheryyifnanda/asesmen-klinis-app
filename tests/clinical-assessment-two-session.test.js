@@ -80,6 +80,26 @@ test("new secure two-session endpoints are distinct from retired legacy question
 test("client questionnaire enforces adult-only age, named consent, touch signature, Safe Mode and server persistence", () => {
   assert.match(client,/getClinicalAssessmentSessionsForAge/);
   assert.match(client,/getClinicalAssessmentRequiredItemIds/);
+  assert.match(client,/questionQueue = selectedSessions\.flatMap/);
+  assert.match(client,/function renderCurrentQuestion\(\)/);
+  assert.match(client,/className = "qf-question-card"/);
+  assert.match(client,/window\.QuestionnaireUI\.renderChoices/);
+  assert.match(client,/id = "next-question"/);
+  assert.match(client,/Pertanyaan " \+ current \+ " dari " \+ total/);
+  assert.doesNotMatch(client,/domain\.items\.forEach/);
+  assert.doesNotMatch(client,/wrapper\.appendChild\(block\)/);
+  assert.match(clientHtml,/questionnaire-ui\.css/);
+  assert.match(clientHtml,/questionnaire-ui\.js/);
+  assert.match(clientHtml,/id="question-progress-bar"/);
+  assert.match(clientHtml,/qf-flow-header/);
+  const questionnaireUi = fs.readFileSync("questionnaire-ui.js","utf8");
+  const questionnaireCss = fs.readFileSync("questionnaire-ui.css","utf8");
+  assert.match(questionnaireUi,/renderChoices/);
+  assert.match(questionnaireUi,/updateProgress/);
+  assert.match(questionnaireCss,/Modern Gradient Focus/);
+  assert.match(questionnaireCss,/qf-question-card/);
+  assert.match(questionnaireCss,/qf-option:has\(input:checked\)/);
+
   assert.match(client,/input\.type = "radio"/);
   assert.match(client,/choice-list/);
   assert.match(client,/choice-option/);
@@ -113,6 +133,13 @@ test("client questionnaire enforces adult-only age, named consent, touch signatu
 
 test("all client questionnaire entry flows use an adult, named and signed consent", () => {
   assert.match(indexHtml,/id="consent-client-name"/);
+  assert.match(indexHtml,/questionnaire-ui\.css/);
+  assert.match(indexHtml,/questionnaire-ui\.js/);
+  assert.match(app,/questionnaire-ui-active/);
+  assert.match(app,/window\.QuestionnaireUI\.renderChoices/);
+  assert.match(hub,/qf-flow-header/);
+  assert.match(hub,/qf-question-card/);
+
   assert.match(indexHtml,/id="consent-signature-pad"/);
   assert.doesNotMatch(indexHtml,/berusia di bawah 18 tahun|persetujuan orang tua\/wali/i);
   assert.match(app,/calculateClientAgeYears/);
