@@ -1079,6 +1079,18 @@ async function saveCounselorProfile() {
   });
 })();
 
+function showQuestionnairesDisabled() {
+  var portal = el("view-portal");
+  var formPanel = portal && portal.querySelector(".glass-panel");
+  var notice = el("questionnaires-disabled-notice");
+  if (formPanel) formPanel.classList.add("hidden");
+  if (notice) {
+    notice.classList.remove("hidden");
+    notice.textContent = "Seluruh kuisioner sedang dinonaktifkan untuk proses penggantian. Tautan kuisioner lama tidak lagi dapat digunakan. Jurnaling Klien tetap tersedia melalui menu Jurnaling Klien.";
+  }
+  showView("portal");
+}
+
 function showView(viewName) {
   var isClientQuestionnaireView = ["portal", "consent", "lgbtq", "quiz", "done"].indexOf(viewName) !== -1;
   document.body.classList.toggle("client-questionnaire-protected", isClientQuestionnaireView);
@@ -1100,7 +1112,7 @@ function showView(viewName) {
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
-    portal: "Portal Klien (" + state.clientId + ") - Pilih Kuesioner",
+    portal: "Kuisioner Dinonaktifkan",
     "questionnaire-menu": "Mode Klien - Pilih Kuesioner",
     consent: "Mode Klien - " + (cfg ? cfg.label : "Sesi"),
     lgbtq: "Mode Klien - Kuesioner Khusus LGBTQ+ & HIV/IMS",
@@ -3703,15 +3715,8 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
-  el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
-  el("btn-allow-sesi3").addEventListener("click", function () { allowSessionFromClinician("sesi3"); });
-  el("btn-allow-q-lgbtq").addEventListener("click", function () { toggleQuestionnairePermission("lgbtqHivAwareness"); });
-  el("btn-allow-q-research").addEventListener("click", function () { toggleQuestionnairePermission("hivResearch"); });
-
-  el("btn-reset-locks").addEventListener("click", function () {
-    allowSessionFromClinician("sesi1");
-  });
+  // Semua kontrol pembukaan sesi dan pembuatan tautan kuisioner telah dinonaktifkan.
+  // Tombol manajemen klien dan Telekonseling tetap berjalan terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
     buildPrintableDocument();
@@ -3744,25 +3749,13 @@ async function initApp() {
   // Require the share token as well as a client identifier. This prevents a
   // stale query string from opening the questionnaire instead of counselor login.
   var hasExplicitClientLink = Boolean((state.questionnaireLink && state.questionnaireCode) || (launchClientId && /^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken)));
-  if (state.questionnaireLinkError) {
-    showView("portal");
-    var linkError = el("portal-error");
-    if (linkError) { linkError.textContent = state.questionnaireLinkError; linkError.classList.remove("hidden"); }
+  if (state.questionnaireLinkError || state.questionnaireCode || hasExplicitClientLink ||
+      launchParams.has("module") || launchParams.has("session")) {
+    showQuestionnairesDisabled();
     return;
   }
-  if (state.questionnaireCode && !/^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken)) {
-    showView("portal");
-    var tokenError = el("portal-error");
-    if (tokenError) { tokenError.textContent = "Token akses tidak ditemukan pada tautan ini. Minta tautan baru kepada konselor."; tokenError.classList.remove("hidden"); }
-    return;
-  }
-  if (hasExplicitClientLink) {
-    showView("portal");
-    syncClientSessionFromServer();
-  } else {
-    openClinicianDashboard();
-    if (state.counselorToken) { loadCounselorNotifications(); startCounselorNotificationPolling(); }
-  }
+  openClinicianDashboard();
+  if (state.counselorToken) { loadCounselorNotifications(); startCounselorNotificationPolling(); }
 }
 
 if (document.readyState === "loading") {
