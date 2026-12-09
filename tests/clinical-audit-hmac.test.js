@@ -201,4 +201,31 @@ test("legacy checkpoint digest is deterministic, complete, and explicitly unveri
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_INCOMPLETE/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[1], entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_SEQUENCE_INVALID/);
   await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [{ ...entries[0], integrityVersion: 1 }], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT/);
+  for (const malformed of [
+    { ...entries[0], fields: null },
+    { ...entries[0], fields: [null] },
+    { ...entries[0], fields: [42] },
+    { ...entries[0], actor: 7 },
+    { ...entries[0], action: null },
+    { ...entries[0], at: {} }
+  ]) {
+    await assert.rejects(
+      createClinicalAuditLegacyCheckpoint({ clientId, entries: [malformed], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto),
+      /AUDIT_LEGACY_SNAPSHOT_EVENT_INVALID/
+    );
+  }
+  const coercionCollision = [
+    { sequence: 1, at: event.at, actor: "synthetic-reviewer", action: "legacy-one", fields: ["[object Object]"] }
+  ];
+  const malformedCollision = [
+    { sequence: 1, at: event.at, actor: "synthetic-reviewer", action: "legacy-one", fields: [{}] }
+  ];
+  await assert.rejects(
+    createClinicalAuditLegacyCheckpoint({ clientId, entries: malformedCollision, expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto),
+    /AUDIT_LEGACY_SNAPSHOT_EVENT_INVALID/
+  );
+  const validCollisionDigest = await createClinicalAuditLegacyCheckpoint({
+    clientId, entries: coercionCollision, expectedFirstSequence: 1, expectedLastSequence: 1
+  }, webcrypto);
+  assert.ok(validCollisionDigest.digest);
 });

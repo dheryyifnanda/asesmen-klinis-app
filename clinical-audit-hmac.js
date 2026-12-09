@@ -226,6 +226,13 @@ function canonicalLegacyAuditSnapshot({ clientId, entries, expectedFirstSequence
     if (entry.integrityVersion !== undefined || entry.mac !== undefined) {
       throw new TypeError("AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT");
     }
+    // A checkpoint must fingerprint a valid stored audit event, not silently
+    // coerce malformed fields into the same digest as a different record.
+    if (typeof entry.at !== "string" || typeof entry.actor !== "string" ||
+        typeof entry.action !== "string" || !Array.isArray(entry.fields) ||
+        entry.fields.some((field) => typeof field !== "string")) {
+      throw new TypeError("AUDIT_LEGACY_SNAPSHOT_EVENT_INVALID");
+    }
     const normalizedEvent = normalizeEvent(entry);
     const canonicalEntry = Object.create(null);
     for (const key of Object.keys(entry).sort()) {
