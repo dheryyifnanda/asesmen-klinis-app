@@ -522,7 +522,8 @@
           button.className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
           const name=document.createElement("div");name.className="font-bold text-sm text-slate-900";name.textContent=client.clientName||"Klien";
           const meta=document.createElement("div");meta.className="mt-1 text-xs text-slate-600";
-          meta.textContent=(client.clientId||"")+" • "+((client.sessions||[]).length?(client.sessions||[]).map(x=>x.toUpperCase()).join(", "):"Belum ada kuesioner")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(client.latestSession||"—").toUpperCase();
+          const resultSessions=(client.sessions||[]).filter(x=>["sesi1","sesi2","sesi3"].includes(x));
+          meta.textContent=(client.clientId||"")+" • "+(resultSessions.length?resultSessions.map(x=>x.toUpperCase()).join(", "):"Belum ada hasil Sesi 1–3")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(resultSessions.includes(client.latestSession)?client.latestSession:(resultSessions[resultSessions.length-1]||"—")).toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));
           const remove=document.createElement("button");remove.type="button";remove.className="shrink-0 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50";remove.textContent="Hapus";remove.setAttribute("aria-label","Hapus klien "+client.clientId);
           remove.addEventListener("click",async(event)=>{
@@ -556,8 +557,9 @@
         const payload=await response.json();
         if(!response.ok||!payload.ok)throw new Error(payload.message||"Hasil tidak dapat dimuat.");
         const record=payload.record||{};
-        const completedSessions=Array.isArray(client.completedSessions)?client.completedSessions:[];
-        const activeSession=completedSessions.includes(client.latestSession)?client.latestSession:(completedSessions[completedSessions.length-1]||"sesi1");
+        const resultSessionKeys=["sesi1","sesi2","sesi3"].filter(key=>record.submissions&&record.submissions[key]&&record.submissions[key].answers);
+        const availableByDate=resultSessionKeys.slice().sort((a,b)=>String(record.submissions[a].savedAt||"").localeCompare(String(record.submissions[b].savedAt||"")));
+        const activeSession=resultSessionKeys.includes(client.latestSession)?client.latestSession:(availableByDate[availableByDate.length-1]||"sesi1");
         state.clientId=client.clientId; state.serverRecord=record; state.timingByInstrument=record.timingByInstrument&&typeof record.timingByInstrument==="object"?record.timingByInstrument:{}; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
         if(window.LgbtqAffirmativeModule)state.lgbtqAffirmative=window.LgbtqAffirmativeModule.applyLgbtqDataToUI(record.lgbtqAffirmative||window.LgbtqAffirmativeModule.DEFAULT_LGBTQ_DATA);
         state.lgbtqHivAwareness = record.lgbtqHivAwareness || (window.LgbtqHivAwarenessHub ? window.LgbtqHivAwarenessHub.getDefaultHubState() : null);
@@ -570,7 +572,7 @@
         state.bullyingContextAnswers=(record.submissions&&record.submissions[activeSession]&&record.submissions[activeSession].bullyingContextAnswers)||[];
         if(typeof renderClinicianReport==="function")renderClinicianReport();
         const longitudinalScores={};
-        (client.sessions||[]).forEach(sessionKey=>{
+        resultSessionKeys.forEach(sessionKey=>{
           const submission=record.submissions&&record.submissions[sessionKey];if(!submission)return;
           const section=document.createElement("section");section.className="rounded-xl border border-slate-200 bg-white p-3 space-y-2";
           const title=document.createElement("h5");title.className="font-semibold text-xs";
