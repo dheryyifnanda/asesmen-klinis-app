@@ -29,11 +29,12 @@
     [hidden]{display:none!important}.small{font-size:12px;color:var(--muted)}.footer{padding:14px;text-align:center;color:#788399;font-size:11px}
     @media(max-width:600px){.shell{padding:12px 11px 40px}.hero{padding:18px}.card{padding:15px}.grid{grid-template-columns:1fr}.buttons .btn{flex:1 1 auto}.tabs .tab{padding:10px 7px;font-size:12px}}
   </style>
+  <link rel="stylesheet" href="./questionnaire-ui.css?v=20261209-gradient-focus-v1">
 </head>
-<body>
-  <main class="shell">
-    <header class="hero">
-      <div class="eyebrow">Asesmen Psikologi Klinis • Pengisian Klien</div>
+<body class="questionnaire-ui-active">
+  <main class="shell qf-flow-shell">
+    <header class="hero qf-flow-header">
+      <div class="eyebrow qf-eyebrow">Asesmen Psikologi Klinis • Pengisian Klien</div>
       <h1>Kuesioner Asesmen Klinis</h1>
       <p>Kuesioner ini ditujukan bagi klien dewasa usia 18–50 tahun. Sesi Masa Kecil diisi secara retrospektif untuk memahami riwayat pengalaman usia 5–18 tahun.</p>
     </header>
@@ -42,7 +43,7 @@
     <section id="error-panel" class="card" hidden role="alert"></section>
     <section id="completed-panel" class="card" hidden aria-live="polite"></section>
     <form id="assessment-form" hidden novalidate>
-      <section class="card" id="identity-card">
+      <section class="card qf-identity-card" id="identity-card">
         <h2>Identitas dan Persetujuan</h2>
         <div class="grid">
           <div class="field"><label for="participant-name">Nama lengkap <span style="color:#b91c1c">*</span></label><input id="participant-name" name="participantName" autocomplete="name" maxlength="160" required></div>
@@ -63,22 +64,24 @@
         <div id="identity-status" class="status" role="status"></div>
       </section>
       <section class="card">
-        <div class="progress"><span id="progress-count">Lengkapi seluruh pertanyaan sebelum mengirim.</span><span id="save-indicator">Belum tersimpan</span></div>
+        <div class="qf-progress-meta"><span id="progress-count">Pertanyaan 1</span><span id="save-indicator">Belum tersimpan</span></div>
+        <div class="qf-progress-track qf-progress-track-light" role="progressbar" aria-label="Progres pengisian"><div id="question-progress-bar" class="qf-progress-bar" style="width:0%"></div></div>
         <nav class="tabs" aria-label="Sesi kuesioner">
           <button class="tab" type="button" data-session-tab="0" aria-selected="true">1. Masa Kecil</button>
           <button class="tab" type="button" data-session-tab="1" aria-selected="false">2. Dewasa</button>
         </nav>
-        <div id="questionnaire-content"></div>
+        <div id="questionnaire-content" class="qf-question-host" aria-live="polite"></div>
         <div id="critical-note" class="critical" role="status">Terima kasih telah menjawab dengan jujur. Beberapa jawaban dapat memerlukan perhatian langsung dari pemeriksa. Kamu boleh berhenti sejenak, menghubungi orang yang dipercaya, atau meminta pendampingan. Jika saat ini kamu merasa tidak aman atau berisiko menyakiti diri, utamakan keselamatan dan cari bantuan langsung di layanan darurat atau fasilitas kesehatan terdekat.</div>
-        <div class="buttons">
+        <div class="buttons qf-questionnaire-actions">
           <button id="save-pause" class="btn btn-warning" type="button">Aktifkan Safe Mode & Simpan Jeda</button>
-          <button id="submit-assessment" class="btn btn-primary" type="submit">Kirim Jawaban Lengkap</button>
+          <button id="submit-assessment" class="btn btn-primary" type="submit" hidden>Kirim Jawaban Lengkap</button>
         </div>
         <div id="form-status" class="status" role="status" aria-live="polite"></div>
       </section>
     </form>
     <footer class="footer">Asesmen Klinis • Jawaban tersimpan pada layanan aplikasi dan hanya dapat ditinjau pemeriksa yang memiliki akses.</footer>
   </main>
-  <script type="module" src="./clinical-assessment-client.js?v=20261209-radio-options-hidden-score-v1"></script>
+  <script src="./questionnaire-ui.js?v=20261209-gradient-focus-v1"></script>
+  <script type="module" src="./clinical-assessment-client.js?v=20261209-gradient-focus-v1"></script>
 </body>
 </html>

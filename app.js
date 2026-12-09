@@ -1074,6 +1074,7 @@ function showView(viewName) {
     try { window.AndroidPrivacy.setClientScreenProtection(isClientQuestionnaireView); } catch (_) {}
   }
   document.body.classList.toggle("client-quiz-active", viewName === "quiz");
+  document.body.classList.toggle("questionnaire-ui-active", ["questionnaire-menu","consent","lgbtq","quiz","done"].indexOf(viewName)!==-1);
   document.body.classList.toggle("client-affirmative-active", state.affirmativeClientFlow && (viewName === "consent" || viewName === "lgbtq"));
   ["portal", "questionnaire-menu", "consent", "lgbtq", "quiz", "done", "clinician"].forEach(function (v) {
     var node = el("view-" + v);
@@ -1452,7 +1453,7 @@ function renderCurrentQuestion() {
   var pct = Math.round(((state.currentIndex + 1) / total) * 100);
 
   el("quiz-section-badge").textContent = item.sectionTitle;
-  el("quiz-progress-text").textContent = "Langkah " + (state.currentIndex + 1) + " dari " + total + " (" + pct + "%)";
+  window.QuestionnaireUI.updateProgress({ current:state.currentIndex+1, total:total, label:el("quiz-progress-text"), bar:el("quiz-progress-bar") });
   el("quiz-progress-bar").style.width = pct + "%";
   el("quiz-instruction").textContent = item.instruction;
   el("quiz-question-text").textContent =
@@ -1465,24 +1466,16 @@ function renderCurrentQuestion() {
 
   if (item.kind === "standard") {
     var currentAnswer = state.answers[item.instrumentId][item.itemIndex];
-    item.scale.forEach(function (opt) {
-      var isSelected = currentAnswer === opt.value;
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "w-full text-left px-4 py-3.5 rounded-xl border flex items-center justify-between gap-3 transition cursor-pointer " + (
-        isSelected
-          ? "bg-cornflower border-cornflower text-white font-semibold shadow-sm"
-          : "glass-card hover:bg-white/90 text-slate-800"
-      );
-      btn.innerHTML = '<span class="text-sm">' + escapeHtml(opt.label) + "</span>";
-
-      btn.addEventListener("click", function () {
-        state.answers[item.instrumentId][item.itemIndex] = opt.value;
+    window.QuestionnaireUI.renderChoices(optionsBox, {
+      name: "quiz-" + item.instrumentId + "-" + item.itemIndex,
+      selectedValue: currentAnswer,
+      ariaLabel: "Pilihan jawaban untuk pertanyaan " + (item.itemIndex + 1),
+      options: item.scale.map(function (opt) { return { value: opt.value, label: opt.label }; }),
+      onChange: function (value) {
+        state.answers[item.instrumentId][item.itemIndex] = value;
         scheduleClientDraftSave();
         renderCurrentQuestion();
-      });
-
-      optionsBox.appendChild(btn);
+      }
     });
     el("btn-next-question").disabled = currentAnswer === null;
   } else if (item.kind === "dual-parent") {
@@ -1490,31 +1483,23 @@ function renderCurrentQuestion() {
     ["ibu", "ayah"].forEach(function (role) {
       var roleLabel = role === "ibu" ? "Figur Ibu (atau Pengganti Ibu)" : "Figur Ayah (atau Pengganti Ayah)";
       var block = document.createElement("div");
-      block.className = "glass-card p-4 rounded-xl space-y-2.5";
-      block.innerHTML = '<div class="text-xs font-bold uppercase tracking-wider text-cornflower-deep">' + roleLabel + "</div>";
-
+      block.className = "qf-parent-card";
+      var heading = document.createElement("div");
+      heading.className = "text-xs font-bold uppercase tracking-wider text-cornflower-deep";
+      heading.textContent = roleLabel;
       var grid = document.createElement("div");
-      grid.className = "flex flex-col gap-2";
-
-      item.scale.forEach(function (opt) {
-        var selected = currentPair[role] === opt.value;
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition cursor-pointer " + (
-          selected
-            ? "bg-cornflower border-cornflower text-white font-bold shadow-sm"
-            : "bg-white/80 border-white/80 hover:border-cornflower text-slate-700"
-        );
-        b.textContent = opt.label;
-        b.addEventListener("click", function () {
-          state.answers[item.instrumentId][item.itemIndex][role] = opt.value;
+      window.QuestionnaireUI.renderChoices(grid, {
+        name: "quiz-" + item.instrumentId + "-" + item.itemIndex + "-" + role,
+        selectedValue: currentPair[role],
+        ariaLabel: roleLabel,
+        options: item.scale.map(function (opt) { return { value: opt.value, label: opt.label }; }),
+        onChange: function (value) {
+          state.answers[item.instrumentId][item.itemIndex][role] = value;
           scheduleClientDraftSave();
           renderCurrentQuestion();
-        });
-        grid.appendChild(b);
+        }
       });
-
-      block.appendChild(grid);
+      block.append(heading, grid);
       optionsBox.appendChild(block);
     });
     el("btn-next-question").disabled = currentPair.ibu === null || currentPair.ayah === null;
