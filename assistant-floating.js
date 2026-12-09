@@ -276,12 +276,16 @@
       while (boundedHistory.length > 1 && (historyLength > 15000 || boundedHistory[0].role !== "user")) {
         historyLength -= boundedHistory.shift().content.length;
       }
+      const privacyAcknowledged = Boolean(privacyAcknowledgment && privacyAcknowledgment.checked);
+      // Acknowledgement is intentionally one-use: every provider request needs
+      // a fresh explicit check; a prior send must not silently authorize the next.
+      if (privacyAcknowledgment) privacyAcknowledgment.checked = false;
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
         body: JSON.stringify({
           mode: "automatic",
-          privacyAcknowledged: Boolean(privacyAcknowledgment && privacyAcknowledgment.checked),
+          privacyAcknowledged,
           messages: boundedHistory
         }),
         cache: "no-store"
