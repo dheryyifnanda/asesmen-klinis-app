@@ -28,6 +28,8 @@ function loadAssessmentLogic() {
     .replace(/\bexport\s+function\s+/g,"function ") +
     "\nglobalThis.scoreClinicalAssessment = scoreClinicalAssessment;";
   vm.runInNewContext(scoringCode,context);
+  context.__exposeScoring = "globalThis.scoreSessionsAndDraftFormulation = scoreSessionsAndDraftFormulation;";
+  vm.runInNewContext(context.__exposeScoring,context);
   return context;
 }
 
@@ -253,4 +255,80 @@ test("Sesi 2 reconciles a stale identity lock only when journal and completed Se
   assert.match(client,/lockedIdentityName=String\(data\.identityName\|\|""\)/);
   assert.match(client,/participant-name"\)\.readOnly=Boolean/);
   assert.match(client,/consentMatchesIdentity/);
+});
+
+
+test("custom non-zero scale applies correct reverse scoring and normalized minimum/maximum percentages", () => {
+  const logic = loadAssessmentLogic();
+  const schema = {
+    scale:{min:1,max:5},
+    sessions:[{
+      session_id:"sesi_1_custom",session_key:"sesi1",age_range:{min:18,max:50},
+      domains:[{domain_id:"pola_asuh_orangtua",label:"Domain reverse",items:[
+        {id:"reverse",text:"Butir reverse",reverse:true},
+        {id:"plain",text:"Butir langsung"}
+      ]}]
+    }]
+  };
+  const minimum = logic.scoreSessionsAndDraftFormulation(schema,{reverse:5,plain:1},{clientAge:30});
+  const minDomain = minimum.sessions[0].domains[0];
+  assert.equal(minDomain.scoreEligible,true);
+  assert.equal(minDomain.rawSum,2);
+  assert.equal(minDomain.percentage,0);
+  assert.equal(minDomain.level,"Rendah");
+
+  const maximum = logic.scoreSessionsAndDraftFormulation(schema,{reverse:1,plain:5},{clientAge:30});
+  const maxDomain = maximum.sessions[0].domains[0];
+  assert.equal(maxDomain.rawSum,10);
+  assert.equal(maxDomain.percentage,100);
+  assert.equal(maxDomain.level,"Tinggi");
+});
+
+test("incomplete and out-of-range domain answers are not scored or interpreted", () => {
+  const logic = loadAssessmentLogic();
+  const schema = {
+    scale:{min:1,max:5},
+    sessions:[{
+      session_id:"sesi_1_custom",session_key:"sesi1",age_range:{min:18,max:50},
+      domains:[{domain_id:"pola_asuh_orangtua",label:"Domain contoh",items:[
+        {id:"one",text:"Satu"},{id:"two",text:"Dua"}
+      ]}]
+    }]
+  };
+  const incomplete = logic.scoreSessionsAndDraftFormulation(schema,{one:5},{clientAge:30});
+  const partial = incomplete.sessions[0].domains[0];
+  assert.equal(partial.scoreEligible,false);
+  assert.equal(partial.rawSum,null);
+  assert.equal(partial.percentage,null);
+  assert.equal(partial.level,"Belum lengkap");
+  assert.equal(partial.missingCount,1);
+  assert.equal(incomplete.sessions[0].percentage,null);
+  assert.match(incomplete.draftFormulation.summaryNarrative,/belum dapat diinterpretasikan/);
+
+  const invalid = logic.scoreSessionsAndDraftFormulation(schema,{one:6,two:2},{clientAge:30});
+  const invalidDomain = invalid.sessions[0].domains[0];
+  assert.equal(invalidDomain.scoreEligible,false);
+  assert.equal(invalidDomain.percentage,null);
+  assert.equal(invalidDomain.invalidCount,1);
+  assert.deepEqual(Array.from(invalidDomain.invalidItemIds),["one"]);
+});
+
+test("a positive critical safety response still raises a direct follow-up while its domain is incomplete", () => {
+  const logic = loadAssessmentLogic();
+  const schema = {
+    scale:{min:0,max:3},
+    sessions:[{
+      session_id:"sesi_2_custom",session_key:"sesi2",age_range:{min:18,max:50},
+      domains:[{domain_id:"risiko_keamanan_diri",label:"Keselamatan",items:[
+        {id:"SI_02",text:"Butir keselamatan",critical:true},
+        {id:"SI_03",text:"Butir keselamatan kedua",critical:true}
+      ]}]
+    }]
+  };
+  const result = logic.scoreSessionsAndDraftFormulation(schema,{SI_02:1},{clientAge:30});
+  const domain = result.sessions[0].domains[0];
+  assert.equal(domain.scoreEligible,false);
+  assert.equal(domain.percentage,null);
+  assert.equal(result.safetyPriority,true);
+  assert.ok(result.alerts.some(alert=>alert.domainId==="risiko_keamanan_diri"&&alert.severity==="kritis"));
 });
