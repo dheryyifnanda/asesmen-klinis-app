@@ -317,6 +317,22 @@
       existingPages.forEach((page, index) => {
         page.classList.toggle("is-active", page.classList.contains("is-active") || (!existingPages.some(p => p.classList.contains("is-active")) && index === 0));
       });
+      // The primary layout can stop after mounting its five tabs but before
+      // wiring the client-results loader. Reconcile the nested result panels
+      // even on this fast path; never move the psychological panel beside its tab.
+      const existingDocumentationPage = byId("dashboard-section-documentation");
+      if (existingDocumentationPage) {
+        createResultsPanel(existingDocumentationPage);
+        const refresh = byId("btn-refresh-client-results");
+        if (refresh && !refresh.dataset.resultsBound) {
+          refresh.addEventListener("click", activateResultsFallback);
+          refresh.dataset.resultsBound = "true";
+        }
+        if (typeof window.refreshSubmittedClients !== "function") {
+          window.refreshSubmittedClients = loadResultsFallback;
+        }
+        activateResultsFallback();
+      }
       recoveryMounted = true;
       window.dispatchEvent(new CustomEvent("dashboard:recovered"));
       return;
@@ -363,7 +379,14 @@
       definition.nodes.forEach(node => {
         if (node && node !== page) page.appendChild(node);
       });
-      if (definition.id === "documentation") createResultsPanel(page);
+      if (definition.id === "documentation") {
+        createResultsPanel(page);
+        const refresh = byId("btn-refresh-client-results");
+        if (refresh && !refresh.dataset.resultsBound) {
+          refresh.addEventListener("click", activateResultsFallback);
+          refresh.dataset.resultsBound = "true";
+        }
+      }
       content.appendChild(page);
 
       const button = document.createElement("button");
@@ -415,7 +438,8 @@
     nav.style.setProperty("display", "grid", "important");
     nav.style.setProperty("z-index", "2147482000", "important");
     recoveryMounted = true;
-    if (window.refreshSubmittedClients) window.refreshSubmittedClients();
+    if (typeof window.refreshSubmittedClients !== "function") window.refreshSubmittedClients = loadResultsFallback;
+    activateResultsFallback();
     window.dispatchEvent(new CustomEvent("dashboard:recovered"));
   }
 
