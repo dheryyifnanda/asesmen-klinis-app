@@ -113,9 +113,78 @@ async function verifyClinicalAuditChain({
   };
 }
 
+
+/**
+ * Verify a complete history assembled from API pages returned newest-first.
+ * Pages must be in fetch order (latest page first); no partial page set can
+ * be reported complete. The caller must supply an independently trusted
+ * predecessor MAC and the expected sequence range.
+ */
+async function verifyClinicalAuditHistoryPages({
+  clientId, pages, keys, expectedFirstSequence, expectedPreviousMac, expectedLastSequence
+}, cryptoProvider = globalThis.crypto) {
+  if (!Array.isArray(pages) || pages.length === 0 ||
+      !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
+      !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
+      typeof expectedPreviousMac !== "string" || !expectedPreviousMac) {
+    return { status: "verification_unavailable", checked: 0, complete: false };
+  }
+  const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
+  const collected = [];
+  let expectedNextLast = expectedLastSequence;
+  let declaredTotal = null;
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index];
+    const entries = page?.entries;
+    const pagination = page?.pagination;
+    if (!page?.ok || !Array.isArray(entries) || !pagination ||
+        !Number.isSafeInteger(pagination.totalEntries) ||
+        typeof pagination.hasMore !== "boolean") {
+      return { status: "verification_unavailable", checked: 0, complete: false };
+    }
+    if (declaredTotal === null) declaredTotal = pagination.totalEntries;
+    if (pagination.totalEntries !== declaredTotal ||
+        declaredTotal !== expectedLastSequence) {
+      return { status: "tampered", checked: 0, complete: false };
+    }
+    if (entries.length === 0 || entries.length > 100) {
+      return { status: "tampered", checked: 0, complete: false };
+    }
+    let expected = expectedNextLast;
+    for (const entry of entries) {
+      if (!entry || entry.sequence !== expected) {
+        return { status: "tampered", checked: 0, complete: false, sequence: entry?.sequence ?? null };
+      }
+      collected.push(entry);
+      expected -= 1;
+    }
+    const oldest = entries[entries.length - 1].sequence;
+    const shouldHaveMore = oldest > expectedFirstSequence;
+    if (pagination.hasMore !== shouldHaveMore ||
+        (shouldHaveMore && pagination.nextCursor !== oldest) ||
+        (!shouldHaveMore && pagination.nextCursor !== null)) {
+      return { status: "tampered", checked: 0, complete: false };
+    }
+    if (shouldHaveMore && index === pages.length - 1) {
+      return { status: "verification_unavailable", checked: 0, complete: false };
+    }
+    if (!shouldHaveMore && index !== pages.length - 1) {
+      return { status: "tampered", checked: 0, complete: false };
+    }
+    expectedNextLast = oldest - 1;
+  }
+  if (collected.length !== expectedCount || expectedNextLast !== expectedFirstSequence - 1) {
+    return { status: "verification_unavailable", checked: 0, complete: false };
+  }
+  return verifyClinicalAuditChain({
+    clientId, envelopes: collected.reverse(), keys,
+    expectedFirstSequence, expectedPreviousMac, expectedLastSequence
+  }, cryptoProvider);
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     AUDIT_INTEGRITY_VERSION, AUDIT_DOMAIN, GENESIS_MAC, canonicalAuditPayload,
-    createClinicalAuditEnvelope, verifyClinicalAuditEnvelope, verifyClinicalAuditChain
+    createClinicalAuditEnvelope, verifyClinicalAuditEnvelope, verifyClinicalAuditChain, verifyClinicalAuditHistoryPages
   };
 }
