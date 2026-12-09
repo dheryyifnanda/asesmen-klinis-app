@@ -180,6 +180,7 @@
       $("page-subtitle").textContent=definition.title;
       $("done-copy").textContent="Jawaban diterima. Jumlah pertanyaan terisi: "+result.answeredCount+" dari "+result.totalItems+". Hasil akan ditinjau pemeriksa.";
       $("safety-guidance").hidden=!(result.safetyPriority===true);
+      $("k2-psychoeducation").hidden=instrument!=="K2";
       showPanel("done-panel");
     }catch(error){setStatus("quiz-status",error.message||"Jawaban belum berhasil dikirim.","error");}
   }
@@ -211,6 +212,7 @@
         $("page-subtitle").textContent=definition.title;
         $("done-copy").textContent="Jawaban sebelumnya telah diterima pada "+(data.submittedAt?new Date(data.submittedAt).toLocaleString("id-ID"):"waktu yang tercatat")+". Tautan ini tidak dapat digunakan untuk mengirim ulang.";
         $("safety-guidance").hidden=!(data.safetyPriority===true);
+        $("k2-psychoeducation").hidden=instrument!=="K2";
         showPanel("done-panel");return;
       }
       if(data.draft){
