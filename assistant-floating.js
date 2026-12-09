@@ -35,6 +35,11 @@
       <div class="gaa-compose">
         <div id="gaa-status" class="gaa-status" role="status"></div>
         <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
+        <div class="gaa-attachment-row">
+          <label for="gaa-attachment-input">Lampirkan file teks</label>
+          <input id="gaa-attachment-input" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" aria-label="Pilih file teks untuk dianalisis" />
+          <span id="gaa-attachment-status" role="status">TXT, MD, CSV, JSON, LOG · maksimal 12 KB dan 3.500 karakter.</span>
+        </div>
         <label class="gaa-privacy" for="gaa-privacy-ack">
           <input id="gaa-privacy-ack" type="checkbox" />
           <span>Saya memahami AI Copilot hanya untuk pekerjaan umum. Saya tidak akan memasukkan nama/identitas, jawaban asesmen, catatan SOAP, laporan, atau informasi kesehatan klien.</span>
@@ -56,6 +61,9 @@
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
   const privacyAcknowledgment = byId("gaa-privacy-ack");
+  const attachmentInput = byId("gaa-attachment-input");
+  const attachmentStatus = byId("gaa-attachment-status");
+  let pendingAttachment = null;
   // Anchor the floating control to the real rendered top edge of the counselor nav.
   // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
   function syncFloatingPosition() {
@@ -137,7 +145,7 @@
     }
     state.messages.forEach(message => {
       if (message.role === "user") {
-        appendTextMessage("user", message.content);
+        appendTextMessage("user", message.displayContent || message.content);
       } else if (Array.isArray(message.comparison)) {
         const wrapper = document.createElement("div");
         wrapper.className = "gaa-message assistant";
@@ -191,6 +199,7 @@
     if (input) input.disabled = busy;
     const clearButton = byId("gaa-clear");
     if (clearButton) clearButton.disabled = busy;
+    if (attachmentInput) attachmentInput.disabled = busy;
   }
 
   async function loadStatus() {
@@ -237,10 +246,19 @@
 
   async function send(mode) {
     if (state.busy) return;
-    const content = input.value.trim();
-    if (!content) { setStatus("Tulis pertanyaan terlebih dahulu.", true); input.focus(); return; }
+    const typedContent = input.value.trim();
+    const attachment = pendingAttachment;
+    const prompt = typedContent || (attachment ? "Ringkas dan jelaskan isi file terlampir." : "");
+    if (!prompt) { setStatus("Tulis pertanyaan atau lampirkan file teks terlebih dahulu.", true); input.focus(); return; }
+    const content = attachment
+      ? prompt + "\n\n[File teks terlampir: " + attachment.name + "]\n" + attachment.text
+      : prompt;
+    if (content.length > 4800) {
+      setStatus("Pertanyaan dan isi file terlalu panjang. Ringkas file menjadi maksimal 3.500 karakter.", true);
+      return;
+    }
     if (!token()) { setStatus("Sesi konselor berakhir. Silakan login kembali.", true); refreshVisibility(); return; }
-    const navigation = handleAppNavigationCommand(content);
+    const navigation = attachment ? null : handleAppNavigationCommand(content);
     if (navigation) {
       state.messages.push({ role: "user", content });
       state.messages.push({ role: "assistant", content: navigation.opened
@@ -261,8 +279,17 @@
       return;
     }
 
-    state.messages.push({ role: "user", content });
+    state.messages.push({
+      role: "user",
+      content,
+      displayContent: attachment ? prompt + "\n\nLampiran: " + attachment.name : content
+    });
     input.value = "";
+    if (attachment) {
+      pendingAttachment = null;
+      attachmentInput.value = "";
+      if (attachmentStatus) attachmentStatus.textContent = "File sudah ditambahkan ke pesan; salinan sementara di memori halaman.";
+    }
     renderMessages();
     setBusy(true);
     state.requestMode = "automatic";
@@ -385,10 +412,51 @@
     }
   });
   sendButton.addEventListener("click", () => send("automatic"));
+  if (attachmentInput) {
+    attachmentInput.addEventListener("change", async () => {
+      const file = attachmentInput.files && attachmentInput.files[0];
+      pendingAttachment = null;
+      if (!file) {
+        if (attachmentStatus) attachmentStatus.textContent = "TXT, MD, CSV, JSON, LOG · maksimal 12 KB dan 3.500 karakter.";
+        return;
+      }
+      const extension = String(file.name || "").split(".").pop().toLowerCase();
+      const allowedExtensions = ["txt", "md", "csv", "json", "log"];
+      if (!allowedExtensions.includes(extension)) {
+        attachmentInput.value = "";
+        setStatus("Format belum didukung. Gunakan TXT, MD, CSV, JSON, atau LOG.", true);
+        return;
+      }
+      if (file.size > 12 * 1024) {
+        attachmentInput.value = "";
+        setStatus("Ukuran file maksimal 12 KB.", true);
+        return;
+      }
+      try {
+        const extractedText = await file.text();
+        if (!extractedText.trim() || extractedText.includes("\u0000")) {
+          throw new Error("File kosong atau bukan teks yang dapat dibaca.");
+        }
+        if (extractedText.length > 3500) {
+          throw new Error("Isi file maksimal 3.500 karakter. Ringkas file terlebih dahulu.");
+        }
+        pendingAttachment = { name: String(file.name).slice(0, 120), text: extractedText.trim() };
+        if (attachmentStatus) attachmentStatus.textContent = pendingAttachment.name + " siap dilampirkan.";
+        setStatus("File dibaca di browser dan belum dikirim. Periksa isi/privasi, lalu centang konfirmasi sebelum mengirim.");
+      } catch (error) {
+        attachmentInput.value = "";
+        if (attachmentStatus) attachmentStatus.textContent = "Tidak ada file yang dilampirkan.";
+        setStatus(error.message || "File tidak dapat dibaca.", true);
+      }
+    });
+  }
   byId("gaa-clear").addEventListener("click", () => {
     state.messages = [];
+    pendingAttachment = null;
+    if (attachmentInput) attachmentInput.value = "";
+    if (attachmentStatus) attachmentStatus.textContent = "TXT, MD, CSV, JSON, LOG · maksimal 12 KB dan 3.500 karakter.";
     renderMessages();
-    setStatus("Percakapan dihapus dari memori halaman ini.");
+    setStatus("Percakapan dan lampiran dihapus dari memori halaman ini.");
   });
   input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
