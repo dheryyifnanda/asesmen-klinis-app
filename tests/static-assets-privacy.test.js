@@ -28,5 +28,5 @@ test("public frontend bundle remains rooted at the intended Worker asset directo
   for (const file of ["app.js", "instruments.js", "assistant-floating.js", "assistant-provider-adapters.js", "sw.js", "qrcodejs.js"]) {
     assert.ok(fs.existsSync(file), "Missing public frontend asset: " + file);
   }
-  assert.match(html, /assistant-floating\.js\?v=11/);
+  assert.match(html, /assistant-floating\.js\?v=12/);
 });

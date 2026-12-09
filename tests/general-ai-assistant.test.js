@@ -96,8 +96,8 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
-  assert.match(html, /assistant-floating\.css\?v=9/);
-  assert.match(html, /assistant-floating\.js\?v=11/);
+  assert.match(html, /assistant-floating\.css\?v=10/);
+  assert.match(html, /assistant-floating\.js\?v=12/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
@@ -111,6 +111,7 @@ test("floating assistant never reads app state or includes client data in its AP
   const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
   assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(ui, /messages: boundedHistory/);
+  assert.match(ui, /const recentMessages = attachment \? state\.messages\.slice\(-2\) : state\.messages\.slice\(-10\)/);
   assert.match(ui, /historyLength > 15000/);
 });
 
@@ -195,7 +196,7 @@ test("floating assistant provider status element exists and rendering guards mis
   assert.match(ui, /<small id="gaa-provider-status"/);
   assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
   assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
-  assert.match(html, /assistant-floating\.js\?v=11/);
+  assert.match(html, /assistant-floating\.js\?v=12/);
 });
 test("Copilot normalizes raw LaTeX and math markup into readable plain text", () => {
   const source = ui.match(/function normalizeAssistantDisplayText\(value\) \{[\s\S]*?\n  \}/);
@@ -214,5 +215,25 @@ test("Copilot applies plain-text normalization to assistant, comparison and web-
   assert.match(ui, /normalizeAssistantDisplayText\(source\.title \|\| url\.hostname\)/);
   assert.match(worker, /FORMAT WAJIB UNTUK SEMUA JAWABAN/);
   assert.match(worker, /FORMAT WAJIB: Tulis jawaban sebagai teks biasa/);
-  assert.match(html, /assistant-floating\.js\?v=11/);
+  assert.match(html, /assistant-floating\.js\?v=12/);
+});
+
+
+test("Copilot accepts bounded text-file attachments in browser memory only", () => {
+  assert.match(ui, /id="gaa-attachment-input" type="file"/);
+  assert.match(ui, /\.txt,\.md,\.csv,\.json,\.log/);
+  assert.match(ui, /allowedExtensions = \["txt", "md", "csv", "json", "log"\]/);
+  assert.match(ui, /file\.size > 12 \* 1024/);
+  assert.match(ui, /await file\.text\(\)/);
+  assert.match(ui, /extractedText\.length > 3500/);
+  assert.match(ui, /displayContent: attachment \?/);
+  assert.match(ui, /pendingAttachment = null/);
+  assert.match(ui, /attachmentInput\.value = ""/);
+  assert.match(ui, /messages: boundedHistory/);
+  assert.match(worker, /body\.privacyAcknowledged !== true/);
+  assert.match(worker, /containsPotentialClientData\(messages\)/);
+  const start = worker.indexOf("async function handleGeneralAssistantChat");
+  const end = worker.indexOf("\nasync function handleAiClinicalAssistant", start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(worker.slice(start, end), /ASESMEN_KV\.(get|put)/);
 });
