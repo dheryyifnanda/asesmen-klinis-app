@@ -577,7 +577,30 @@ jobs:
           command: deploy
           wranglerVersion: "4.171.0"
 
-      - name: Report deployment credentials not configured
+      - name: Fail when production deployment credentials are missing
         if: steps.credentials.outputs.configured != 'true'
-        run: echo "Cloudflare deployment skipped. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to GitHub repository Actions secrets to enable automatic deployment."
+        run: |
+          echo "::error::Production deployment cannot be verified because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing."
+          exit 1
+
+      - name: Verify production domain serves the deployed responsive UI
+        if: steps.credentials.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://asesmenklinis.my.id"
+          html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
+          grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v5' <<< "$html"
+          grep -Fq 'assistant-floating.css?v=8' <<< "$html"
+
+          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v5")"
+          grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
+          grep -Fq 'grid-template-columns:repeat(5,minmax(0,1fr))' <<< "$theme_css"
+
+          assistant_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.css?v=8")"
+          grep -Fq '#general-ai-assistant-root' <<< "$assistant_css"
+
+          assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=10")"
+          grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
+          echo "Production smoke test passed: HTML, counselor theme, five-item navigation, and Floating AI assets are served from asesmenklinis.my.id."
 
