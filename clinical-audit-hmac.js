@@ -194,7 +194,7 @@ async function verifyClinicalAuditHistoryPages({
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    AUDIT_INTEGRITY_VERSION, AUDIT_DOMAIN, GENESIS_MAC, canonicalAuditPayload,
+    AUDIT_INTEGRITY_VERSION, AUDIT_DOMAIN, GENESIS_MAC, canonicalAuditPayload, canonicalLegacyAuditSnapshot, createClinicalAuditLegacyCheckpoint,
     createClinicalAuditEnvelope, verifyClinicalAuditEnvelope, verifyClinicalAuditChain, verifyClinicalAuditHistoryPages
   };
 }
