@@ -278,8 +278,8 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
     expiresAt:Date.now()+60000,accessTokenHash:digestK1
   }));
   const workerContext={};
-  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\\s+/gm,"");
-  vm.runInNewContext(workerSource+"\\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
+  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\s+/gm,"");
+  vm.runInNewContext(workerSource+"\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
   const api=workerContext.createHivPsychosocialApi({
     jsonResponse:(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}}),
     readJson:async request=>({body:await request.json()}),
@@ -339,8 +339,8 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
     expiresAt:Date.now()+60000,accessTokenHash:digest
   }));
   const workerContext={};
-  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\\s+/gm,"");
-  vm.runInNewContext(workerSource+"\\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
+  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\s+/gm,"");
+  vm.runInNewContext(workerSource+"\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
   const api=workerContext.createHivPsychosocialApi({
     jsonResponse:(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}}),
     readJson:async request=>({body:await request.json()}),
