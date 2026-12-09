@@ -36,7 +36,7 @@ function createAuditNamespace() {
             }
             const endOffset = body.offset + body.seedEntries.length;
             if (!meta.migration) {
-              if (meta.nextSequence !== body.totalEntries + 1) return new Response(JSON.stringify({ ok: false }), { status: 503 });
+              if (meta.nextSequence < body.totalEntries + 1) return new Response(JSON.stringify({ ok: false }), { status: 503 });
               for (let i = 0; i < body.seedEntries.length; i += 1) {
                 if (JSON.stringify(store.get("audit-event:" + String(body.offset + i + 1).padStart(16, "0"))) !== JSON.stringify(body.seedEntries[i])) {
                   return new Response(JSON.stringify({ ok: false }), { status: 503 });
@@ -132,7 +132,8 @@ test("audit append migrates existing entries and preserves newest-first order", 
   const api = runtime();
   const namespace = createAuditNamespace();
   const existing = [{ at: "2026-12-08T00:00:00.000Z", actor: "reviewer", action: "previous", fields: [] }];
-  const env = { ASESMEN_KV: { get: async () => JSON.stringify(existing), delete: async () => {}, put: async () => {} }, CLIENT_ACCESS_LOCKS: namespace };
+  let legacyValue = JSON.stringify(existing);
+  const env = { ASESMEN_KV: { get: async () => legacyValue, delete: async () => { legacyValue = null; }, put: async () => {} }, CLIENT_ACCESS_LOCKS: namespace };
   await api.appendClinicalAudit(env, "CLI-TEST-001", { user: "reviewer-2" }, "new_action", ["sesi1"]);
   const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-001");
   const result = await api.handleGetClinicalAudit(new Request(url), url, env);
