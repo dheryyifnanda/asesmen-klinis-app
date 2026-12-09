@@ -147,7 +147,7 @@ test("report edit Durable Object HTTP errors stop destructive cleanup", async ()
 });
 
 test("client deletion requires explicit acknowledgements from every report Durable Object and removes the registry key last", () => {
-  const handler = block("async function handleDeleteClient", "\\nasync function handleClientRetention");
+  const handler = block("async function handleDeleteClient", "\nasync function handleClientRetention");
   assert.match(handler, /reportDeleted\.ok !== true \|\| reportDeleted\.deleted !== true/);
   assert.match(handler, /summaryDeleted\.ok !== true \|\| summaryDeleted\.deleted !== true/);
   const registryDelete = handler.lastIndexOf('await env.ASESMEN_KV.delete("client:" + clientId)');
