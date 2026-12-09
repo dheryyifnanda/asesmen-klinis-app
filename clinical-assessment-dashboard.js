@@ -155,7 +155,7 @@
     parent.appendChild(section);
   }
   function renderResultCard(record,clientId) {
-    const card = makeCard("rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3");
+    const card = makeCard("rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4");
     const heading = document.createElement("div");
     heading.className = "flex flex-wrap items-start justify-between gap-2";
     const title = document.createElement("div");
@@ -165,9 +165,10 @@
     appendText(title,"p","text-xs text-slate-500","Usia " + record.clientAge + " tahun • Dikirim " + new Date(record.submittedAt).toLocaleString("id-ID"));
     const badge = document.createElement("span");
     badge.className = "rounded-full px-3 py-1 text-[11px] font-bold " + (record.safetyPriority ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800");
-    badge.textContent = record.safetyPriority ? "Prioritas tinjauan keselamatan" : "Menunggu tinjauan pemeriksa";
+    badge.textContent = record.safetyPriority ? "Prioritas tinjauan keselamatan" : (record.review && record.review.status === "reviewed_by_examiner" ? "Sudah ditinjau pemeriksa" : "Menunggu tinjauan pemeriksa");
     heading.append(title,badge);
     card.appendChild(heading);
+
     const consent = record.consent || {};
     const consentCard = makeCard("rounded-xl border border-slate-200 bg-slate-50 p-3");
     appendText(consentCard,"h4","text-sm font-bold text-slate-900","Persetujuan elektronik klien");
@@ -183,14 +184,12 @@
       appendText(consentCard,"p","mt-1 text-xs text-red-700","Persetujuan bernama atau tanda tangan elektronik belum tercatat.");
     }
     card.appendChild(consentCard);
+
     const score = record.scoringResult || {};
-    (score.sessions || []).forEach(session => renderDomainTable(card,session));
-    if (record.safetyPriority || score.alerts && score.alerts.some(a=>a.domainId==="risiko_keamanan_diri")) {
-      const warning = makeCard("rounded-xl border-2 border-red-200 border-l-4 border-l-red-700 bg-red-50 p-3");
-      appendText(warning,"strong","text-sm text-red-900","Sinyal keselamatan perlu ditinjau langsung");
-      appendText(warning,"p","mt-1 text-xs leading-relaxed text-red-800","Skor ini bukan penilaian risiko final. Pemeriksa perlu melakukan klarifikasi langsung, menilai keamanan saat ini, dan menetapkan tindak lanjut sesuai kondisi klien.");
-      card.appendChild(warning);
-    }
+    const scoreSection = makeCard("rounded-xl border border-indigo-100 bg-indigo-50/30 p-3 sm:p-4 space-y-3");
+    appendText(scoreSection,"h4","text-sm font-bold text-slate-900","1. Ringkasan Skor & Hasil Instrumen");
+    appendText(scoreSection,"p","text-xs leading-relaxed text-slate-600","Skor dihitung secara deterministik dari jawaban tersimpan. Kategori merupakan sinyal skrining, bukan diagnosis atau kesimpulan klinis.");
+    (score.sessions || []).forEach(session => renderDomainTable(scoreSection,session));
     if ((score.alerts || []).length) {
       const follow = makeCard("rounded-xl border border-amber-200 bg-amber-50 p-3");
       appendText(follow,"h4","text-xs font-bold text-amber-900","Sinyal tindak lanjut skrining");
@@ -203,20 +202,67 @@
         const p = document.createElement("p"); p.className = "mt-1"; p.textContent = alert.action;
         li.append(strong,p); list.appendChild(li);
       });
-      follow.appendChild(list); card.appendChild(follow);
+      follow.appendChild(list); scoreSection.appendChild(follow);
     }
+    if (record.safetyPriority || (score.alerts || []).some(a=>a.domainId==="risiko_keamanan_diri")) {
+      const warning = makeCard("rounded-xl border-2 border-red-200 border-l-4 border-l-red-700 bg-red-50 p-3");
+      appendText(warning,"strong","text-sm text-red-900","Sinyal keselamatan perlu ditinjau langsung");
+      appendText(warning,"p","mt-1 text-xs leading-relaxed text-red-800","Skor ini bukan penilaian risiko final. Pemeriksa perlu melakukan klarifikasi langsung, menilai keamanan saat ini, dan menetapkan tindak lanjut sesuai kondisi klien.");
+      scoreSection.appendChild(warning);
+    }
+    card.appendChild(scoreSection);
+
     const review = record.review || {};
-    const reviewBox = makeCard("rounded-xl border border-indigo-100 bg-indigo-50/50 p-3");
+    const savedSummary = review.clinicalSummary || {};
+    const recommendationDraft = (score.alerts || []).map(alert => alert.title + ": " + alert.action).join("\n") ||
+      "Belum ada sinyal tindak lanjut otomatis dari skor yang tersedia. Lakukan klarifikasi melalui wawancara, observasi langsung, konteks kehidupan, fungsi sehari-hari, dan preferensi klien sebelum menyusun arah intervensi.";
+    const recommendationBox = makeCard("rounded-xl border border-violet-100 bg-violet-50/30 p-3 sm:p-4 space-y-2");
+    appendText(recommendationBox,"h4","text-sm font-bold text-slate-900","2. Rekomendasi Arah Intervensi Klinis");
+    appendText(recommendationBox,"p","text-xs leading-relaxed text-slate-600","Draf awal berdasarkan sinyal skrining yang tersedia. Edit dan sesuaikan hanya setelah verifikasi wawancara serta pertimbangan pemeriksa; bukan instruksi terapi otomatis.");
+    const recommendationInput = document.createElement("textarea");
+    recommendationInput.className = "min-h-32 w-full rounded-xl border border-violet-200 bg-white px-3 py-2.5 text-sm text-slate-800";
+    recommendationInput.maxLength = 10000;
+    recommendationInput.placeholder = "Tuliskan arah intervensi, fokus sesi berikutnya, dukungan, rujukan/kolaborasi, atau alasan belum dapat ditentukan.";
+    recommendationInput.value = typeof savedSummary.interventionRecommendations === "string" ? savedSummary.interventionRecommendations : recommendationDraft;
+    recommendationBox.appendChild(recommendationInput);
+    card.appendChild(recommendationBox);
+
+    const soapBox = makeCard("rounded-xl border border-blue-100 bg-blue-50/30 p-3 sm:p-4 space-y-3");
+    appendText(soapBox,"h4","text-sm font-bold text-slate-900","3. Observasi Lanjutan sesuai SOAP");
+    appendText(soapBox,"p","text-xs leading-relaxed text-slate-600","Catat data yang benar-benar disampaikan atau diamati. Kolom kosong tidak diisi otomatis agar tidak membentuk observasi atau temuan yang belum dilakukan.");
+    const soapFields = [
+      ["S","Subjective (Subjektif)","Keluhan, pengalaman, riwayat, dan pernyataan klien dengan kata-kata yang relevan."],
+      ["O","Objective (Objektif)","Perilaku, respons, kondisi, atau temuan yang benar-benar diamati/diperiksa."],
+      ["A","Assessment (Analisis)","Formulasi sementara pemeriksa berdasarkan skor, wawancara, observasi, dan konteks."],
+      ["P","Plan (Rencana)","Rencana tindak lanjut yang disepakati/ditetapkan, termasuk pemantauan atau rujukan."]
+    ];
+    const soapInputs = {};
+    soapFields.forEach(([key,label,placeholder]) => {
+      const field = document.createElement("label");
+      field.className = "block text-xs font-semibold text-slate-700";
+      appendText(field,"span","block mb-1",key + " — " + label);
+      const input = document.createElement("textarea");
+      input.className = "min-h-20 w-full rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800";
+      input.maxLength = 6000;
+      input.placeholder = placeholder;
+      input.value = savedSummary.soap && typeof savedSummary.soap[key] === "string" ? savedSummary.soap[key] : "";
+      field.appendChild(input);
+      soapInputs[key] = input;
+      soapBox.appendChild(field);
+    });
+    card.appendChild(soapBox);
+
+    const reviewBox = makeCard("rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 sm:p-4 space-y-2");
     appendText(reviewBox,"h4","text-sm font-bold text-slate-900","Tinjauan dan keputusan pemeriksa");
-    const nameLabel = appendText(reviewBox,"label","mt-3 block text-xs font-semibold text-slate-700","Nama pemeriksa");
+    const nameLabel = appendText(reviewBox,"label","mt-2 block text-xs font-semibold text-slate-700","Nama pemeriksa");
     const nameInput = document.createElement("input");
     nameInput.className = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
     nameInput.maxLength = 160; nameInput.value = review.examinerName || context().counselorName || "";
     nameLabel.appendChild(nameInput);
-    const noteLabel = appendText(reviewBox,"label","mt-3 block text-xs font-semibold text-slate-700","Catatan tinjauan klinis / formulasi pemeriksa");
+    const noteLabel = appendText(reviewBox,"label","mt-2 block text-xs font-semibold text-slate-700","Catatan tambahan pemeriksa");
     const notes = document.createElement("textarea");
-    notes.className = "mt-1 min-h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
-    notes.maxLength = 12000; notes.placeholder = "Tuliskan hasil klarifikasi wawancara, konteks, faktor protektif, keterbatasan skrining, dan tindak lanjut yang benar-benar dilakukan.";
+    notes.className = "mt-1 min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+    notes.maxLength = 12000; notes.placeholder = "Catatan klarifikasi wawancara, konteks, faktor protektif, keterbatasan skrining, dan tindak lanjut yang benar-benar dilakukan.";
     notes.value = review.reviewNotes || "";
     noteLabel.appendChild(notes);
     const checkTitle = appendText(reviewBox,"p","mt-3 text-xs font-bold text-slate-700","Checklist tindakan keselamatan (isi sesuai tindakan yang benar-benar dilakukan)");
@@ -238,28 +284,32 @@
     buttons.className = "mt-3 flex flex-wrap gap-2";
     const save = document.createElement("button");
     save.type = "button"; save.className = "rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-xs font-bold text-indigo-800";
-    save.textContent = "Simpan Catatan Tinjauan";
+    save.textContent = "Simpan Hasil Asesmen";
     const mark = document.createElement("button");
     mark.type = "button"; mark.className = "rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white";
     mark.textContent = review.status === "reviewed_by_examiner" ? "Sudah Ditinjau" : "Simpan & Tandai Ditinjau";
     const feedback = appendText(reviewBox,"p","mt-2 text-xs text-slate-600","");
-    if (review.reviewedAt) status(feedback,"Ditinjau " + new Date(review.reviewedAt).toLocaleString("id-ID"),"success");
+    if (review.updatedAt) status(feedback,"Terakhir disimpan " + new Date(review.updatedAt).toLocaleString("id-ID"),"success");
     async function saveReview(markReviewed) {
       const activeCtx = context();
       if (!activeCtx.counselorToken) { status(feedback,"Sesi pemeriksa berakhir. Login kembali.","error"); return; }
       if (nameInput.value.trim().length < 2) { status(feedback,"Nama pemeriksa wajib diisi.","error"); return; }
       const checkedSafetyIds = Array.from(checklist.querySelectorAll("input:checked")).map(cb=>cb.value);
       save.disabled = true; mark.disabled = true;
-      status(feedback,"Menyimpan tinjauan...");
+      status(feedback,"Menyimpan hasil asesmen dan catatan SOAP...");
       try {
+        const clinicalSummary = {
+          interventionRecommendations:recommendationInput.value,
+          soap:Object.fromEntries(Object.entries(soapInputs).map(([key,input])=>[key,input.value]))
+        };
         const data = await api("/api/clinical-assessment/review",{
           method:"POST",headers:authHeaders(true),
-          body:JSON.stringify({clientId,assessmentId:record.assessmentId,examinerName:nameInput.value.trim(),reviewNotes:notes.value,checkedSafetyIds,markReviewed})
+          body:JSON.stringify({clientId,assessmentId:record.assessmentId,examinerName:nameInput.value.trim(),reviewNotes:notes.value,checkedSafetyIds,clinicalSummary,markReviewed})
         });
-        status(feedback,data.review.status === "reviewed_by_examiner" ? "Status tinjauan berhasil disahkan." : "Catatan tinjauan berhasil disimpan.", "success");
+        status(feedback,data.review.status === "reviewed_by_examiner" ? "Hasil asesmen tersimpan dan ditandai telah ditinjau." : "Hasil asesmen, rekomendasi, dan SOAP berhasil disimpan.", "success");
         mark.textContent = data.review.status === "reviewed_by_examiner" ? "Sudah Ditinjau" : "Simpan & Tandai Ditinjau";
       } catch (error) {
-        status(feedback,error.message || "Tinjauan belum berhasil disimpan.","error");
+        status(feedback,error.message || "Hasil asesmen belum berhasil disimpan.","error");
       } finally { save.disabled = false; mark.disabled = false; }
     }
     save.addEventListener("click",()=>saveReview(false));
