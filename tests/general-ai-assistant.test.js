@@ -111,6 +111,7 @@ test("floating assistant never reads app state or includes client data in its AP
   const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
   assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(ui, /messages: boundedHistory/);
+  assert.match(ui, /const recentMessages = attachment \? state\.messages\.slice\(-2\) : state\.messages\.slice\(-10\)/);
   assert.match(ui, /historyLength > 15000/);
 });
 
