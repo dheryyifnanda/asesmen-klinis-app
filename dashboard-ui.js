@@ -703,8 +703,9 @@
             const deleted=await fetch("/api/client?clientId="+encodeURIComponent(client.clientId),{method:"DELETE",headers:{Authorization:"Bearer "+state.counselorToken}});
             const result=await deleted.json();
             if(!deleted.ok||!result.ok)throw new Error(result.message||"Klien gagal dihapus.");
+            window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:client.clientId}}));
             if(state.clientId===client.clientId){
-              state.clientId="";state.serverRecord=null;state.answers={};state.bullyingContextAnswers=[];
+              state.clientId="";state.serverRecord=null;state.answers={};state.bullyingContextAnswers=[];state.timingByInstrument={};
               state.meta.clientName="";state.meta.normalizedClientName="";state.meta.activeSessionKey="sesi1";
               if(typeof renderClinicianReport==="function")renderClinicianReport();
             }
