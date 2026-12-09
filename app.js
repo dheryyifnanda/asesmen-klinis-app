@@ -1131,7 +1131,14 @@ function updateClientAgePreview() {
   var preview = el("client-age-live");
   if (!birthInput || !preview) return;
   var age = calculateClientAge(birthInput.value);
-  preview.textContent = age || (birthInput.value ? "Tanggal lahir tidak valid" : "Belum dihitung");
+  var ageYears = age ? Number(age.split("th/")[0]) : null;
+  preview.textContent = ageYears !== null && ageYears < 18
+    ? "Usia " + ageYears + " tahun — kuesioner hanya untuk klien dewasa (18+)"
+    : (age || (birthInput.value ? "Tanggal lahir tidak valid" : "Belum dihitung"));
+}
+function calculateClientAgeYears(dateValue) {
+  var formatted = calculateClientAge(dateValue);
+  return formatted ? Number(formatted.split("th/")[0]) : null;
 }
 
 function renderSessionCards() {
@@ -3329,8 +3336,11 @@ async function initApp() {
     var required = ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"];
     var invalid = required.find(function (id) { var node = el(id); return !node || !node.value.trim(); });
     var age = calculateClientAge(el("client-birth-date").value);
-    if (invalid || !age) {
-      el("portal-error").textContent = !age && el("client-birth-date").value ? "Tanggal lahir tidak valid atau berada di masa depan." : "Mohon lengkapi seluruh kolom wajib sebelum melanjutkan.";
+    var ageYears = calculateClientAgeYears(el("client-birth-date").value);
+    if (invalid || !age || ageYears === null || ageYears < 18) {
+      el("portal-error").textContent = ageYears !== null && ageYears < 18
+        ? "Kuesioner ini hanya untuk klien dewasa berusia 18 tahun ke atas. Riwayat masa kecil dijawab secara retrospektif oleh klien dewasa."
+        : (!age && el("client-birth-date").value ? "Tanggal lahir tidak valid atau berada di masa depan." : "Mohon lengkapi seluruh kolom wajib sebelum melanjutkan.");
       el("portal-error").classList.remove("hidden");
       if (invalid) el(invalid).focus();
       return;

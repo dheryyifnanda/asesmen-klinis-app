@@ -7,11 +7,13 @@ const schemaSource = fs.readFileSync("clinical-assessment-schema.js","utf8");
 const scoringSource = fs.readFileSync("clinical-assessment-scoring.js","utf8");
 const worker = fs.readFileSync("worker.js","utf8");
 const client = fs.readFileSync("clinical-assessment-client.js","utf8");
+const app = fs.readFileSync("app.js","utf8");
+const indexHtml = fs.readFileSync("index.html","utf8");
+const hub = fs.readFileSync("lgbtq-hiv-awareness-hub.js","utf8");
 const clientHtml = fs.readFileSync("assessment.html","utf8");
 const dashboard = fs.readFileSync("clinical-assessment-dashboard.js","utf8");
 const dashboardUi = fs.readFileSync("dashboard-ui.js","utf8");
 const recoveryUi = fs.readFileSync("dashboard-recovery.js","utf8");
-const indexHtml = fs.readFileSync("index.html","utf8");
 const sw = fs.readFileSync("sw.js","utf8");
 
 function loadAssessmentLogic() {
@@ -31,11 +33,12 @@ function loadAssessmentLogic() {
 
 test("age-gated clinical assessment schema returns the documented sessions", () => {
   const logic = loadAssessmentLogic();
-  const childIds = logic.getClinicalAssessmentRequiredItemIds(17);
+  const underageIds = logic.getClinicalAssessmentRequiredItemIds(17);
   const adultIds = logic.getClinicalAssessmentRequiredItemIds(18);
-  assert.equal(logic.getClinicalAssessmentSessionsForAge(17).length,1);
+  assert.equal(logic.getClinicalAssessmentSessionsForAge(17).length,0);
+  assert.equal(logic.getClinicalAssessmentRequiredItemIds(17).length,0);
   assert.equal(logic.getClinicalAssessmentSessionsForAge(18).length,2);
-  assert.equal(childIds.length,16);
+  assert.equal(underageIds.length,0);
   assert.equal(adultIds.length,67);
   assert.equal(logic.getClinicalAssessmentSessionsForAge(50).length,2);
   assert.equal(logic.getClinicalAssessmentSessionsForAge(51).length,0);
@@ -55,11 +58,7 @@ test("deterministic scoring applies reverse scoring and critical safety follow-u
   assert.equal(parenting.rawSum,3);
   assert.ok(result.alerts.some(alert => alert.domainId === "risiko_keamanan_diri" && alert.severity === "kritis"));
   assert.equal(result.safetyPriority,true);
-  const childResult = logic.scoreClinicalAssessment(
-    Object.fromEntries(logic.getClinicalAssessmentRequiredItemIds(17).map(id => [id,0])),
-    {clientName:"Klien Anak Uji",clientAge:17,safeModeActive:false}
-  );
-  assert.equal(childResult.sessions.length,1);
+  assert.equal(logic.getClinicalAssessmentSessionsForAge(18)[0].session_title,"Sesi 1: Masa Kecil (Riwayat Usia 5–18 Tahun)");
 });
 
 test("new secure two-session endpoints are distinct from retired legacy questionnaire routes", () => {
@@ -78,24 +77,45 @@ test("new secure two-session endpoints are distinct from retired legacy question
   assert.match(worker,/Jurnaling Klien tetap tersedia/);
 });
 
-test("client questionnaire enforces informed consent, age-specific items, Safe Mode and server persistence", () => {
+test("client questionnaire enforces adult-only age, named consent, touch signature, Safe Mode and server persistence", () => {
   assert.match(client,/getClinicalAssessmentSessionsForAge/);
   assert.match(client,/getClinicalAssessmentRequiredItemIds/);
-  assert.match(client,/guardianConsent/);
-  assert.match(client,/childAssent/);
+  assert.doesNotMatch(client,/guardianConsent|childAssent|guardian-name|guardian-consent|child-assent/);
+  assert.match(client,/age<18/);
+  assert.match(client,/signatureHasInk/);
+  assert.match(client,/captureSignature\(\)/);
+  assert.match(client,/clientName:el\("participant-name"\)/);
   assert.match(client,/Aktifkan Safe Mode/);
   assert.match(client,/api\("\/api\/clinical-assessment"/);
   assert.match(client,/api\("\/api\/clinical-assessment\/claim"/);
   assert.match(clientHtml,/id="participant-name"/);
   assert.match(clientHtml,/id="privacy-consent"/);
-  assert.match(clientHtml,/id="participant-age"[^>]*max="50"/);
-  assert.match(clientHtml,/clinical-assessment-client\.js/);
+  assert.match(clientHtml,/id="consent-client-name"/);
+  assert.match(clientHtml,/id="consent-signature-pad"/);
+  assert.match(clientHtml,/id="participant-age"[^>]*min="18"[^>]*max="50"/);
+  assert.doesNotMatch(clientHtml,/guardian-fields|guardian-name|guardian-consent|child-assent|pemrosesan AI/i);
+  assert.match(worker,/clinical-assessment-two-session-v2/);
+  assert.match(worker,/clientAge < 18/);
+  assert.match(worker,/signatureDataUrl/);
+});
+
+test("all client questionnaire entry flows use an adult, named and signed consent", () => {
+  assert.match(indexHtml,/id="consent-client-name"/);
+  assert.match(indexHtml,/id="consent-signature-pad"/);
+  assert.doesNotMatch(indexHtml,/berusia di bawah 18 tahun|persetujuan orang tua\/wali/i);
+  assert.match(app,/calculateClientAgeYears/);
+  assert.match(app,/ageYears < 18/);
+  assert.match(app,/signatureDataUrl: compactConsentSignature/);
+  assert.match(hub,/clientName\(\)/);
+  assert.doesNotMatch(hub,/Tidak ada rentang usia yang diminta/);
 });
 
 test("counselor dashboard creates independent links and shows reviewable assessment results", () => {
   assert.match(dashboard,/clinical-assessment\/link/);
   assert.match(dashboard,/clinical-assessment\/results/);
   assert.match(dashboard,/clinical-assessment\/review/);
+  assert.match(dashboard,/Persetujuan elektronik klien/);
+  assert.match(dashboard,/signatureDataUrl/);
   assert.match(dashboard,/Simpan & Tandai Ditinjau/);
   assert.match(dashboardUi,/1\. Kuesioner/);
   assert.match(dashboardUi,/2\. Jurnaling Klien/);

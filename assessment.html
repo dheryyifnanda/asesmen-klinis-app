@@ -30,9 +30,9 @@
     <header class="hero">
       <div class="eyebrow">Asesmen Psikologi Klinis • Pengisian Klien</div>
       <h1>Kuesioner Asesmen Klinis</h1>
-      <p>Sesi 1 untuk usia 5–17 tahun. Usia 18–50 tahun mengisi riwayat masa kecil dan pengalaman dewasa.</p>
+      <p>Kuesioner ini ditujukan bagi klien dewasa usia 18–50 tahun. Sesi Masa Kecil diisi secara retrospektif untuk memahami riwayat pengalaman usia 5–18 tahun.</p>
     </header>
-    <div class="notice"><strong>Informasi penting.</strong> Pertanyaan dan skor pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang. Tidak ada pemrosesan AI pada halaman pengisian ini.</div>
+    <div class="notice"><strong>Informasi penting.</strong> Pertanyaan dan skor pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang.</div>
     <section id="loading-panel" class="card" aria-live="polite">Memverifikasi tautan asesmen dan perangkat...</section>
     <section id="error-panel" class="card" hidden role="alert"></section>
     <section id="completed-panel" class="card" hidden aria-live="polite"></section>
@@ -41,17 +41,19 @@
         <h2>Identitas dan Persetujuan</h2>
         <div class="grid">
           <div class="field"><label for="participant-name">Nama lengkap <span style="color:#b91c1c">*</span></label><input id="participant-name" name="participantName" autocomplete="name" maxlength="160" required></div>
-          <div class="field"><label for="participant-age">Usia saat ini (tahun) <span style="color:#b91c1c">*</span></label><input id="participant-age" name="clientAge" type="number" min="5" max="50" step="1" required></div>
-        </div>
-        <div id="guardian-fields" class="grid" style="margin-top:12px" hidden>
-          <div class="field"><label for="guardian-name">Nama orang tua / wali <span style="color:#b91c1c">*</span></label><input id="guardian-name" maxlength="160"></div>
-          <div style="display:flex;flex-direction:column;gap:10px;justify-content:flex-end">
-            <label class="check"><input id="guardian-consent" type="checkbox"><span>Saya orang tua/wali dan memberikan persetujuan untuk pengisian ini.</span></label>
-            <label class="check"><input id="child-assent" type="checkbox"><span>Anak telah diberi penjelasan dan menyatakan bersedia (assent).</span></label>
-          </div>
+          <div class="field"><label for="participant-age">Usia saat ini (tahun) <span style="color:#b91c1c">*</span></label><input id="participant-age" name="clientAge" type="number" min="18" max="50" step="1" required></div>
         </div>
         <div style="margin-top:15px;padding:12px;border-radius:12px;background:#f8f9ff;border:1px solid #e8e8f7">
-          <label class="check"><input id="privacy-consent" type="checkbox" required><span>Saya telah membaca informasi di atas dan memahami bahwa jawaban disimpan secara elektronik untuk ditinjau pemeriksa yang berwenang. Saya mengisi secara sukarela, dapat meminta jeda, dan memahami bahwa hasil ini bukan diagnosis.</span></label>
+          <label class="check"><input id="privacy-consent" type="checkbox" required><span>Saya, <strong id="consent-client-name">Nama Klien</strong>, telah membaca informasi di atas dan memahami bahwa jawaban disimpan secara elektronik untuk ditinjau pemeriksa yang berwenang. Saya mengisi secara sukarela, dapat meminta jeda, dan memahami bahwa hasil ini bukan diagnosis.</span></label>
+        </div>
+        <div class="signature-card" style="margin-top:15px;padding:14px;border-radius:12px;background:#fff;border:1px solid #e3e9f4">
+          <label for="consent-signature-pad" style="display:block;font-weight:750;font-size:13px">Tanda tangan elektronik <span style="color:#b91c1c">*</span></label>
+          <p class="small" style="margin:5px 0 10px">Bubuhkan tanda tangan dengan jari atau stylus pada layar ponsel.</p>
+          <canvas id="consent-signature-pad" aria-label="Area tanda tangan elektronik" style="display:block;width:100%;height:160px;border:1px dashed #cbd5e1;border-radius:10px;background:#fff;touch-action:none"></canvas>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px">
+            <span id="signature-status" class="small" role="status" aria-live="polite">Belum ada tanda tangan.</span>
+            <button id="btn-clear-signature" class="btn btn-secondary" type="button">Hapus / Ulangi</button>
+          </div>
         </div>
         <div id="identity-status" class="status" role="status"></div>
       </section>
@@ -72,6 +74,6 @@
     </form>
     <footer class="footer">Asesmen Klinis • Jawaban tersimpan pada layanan aplikasi dan hanya dapat ditinjau pemeriksa yang memiliki akses.</footer>
   </main>
-  <script type="module" src="./clinical-assessment-client.js?v=20261209-two-session-v2"></script>
+  <script type="module" src="./clinical-assessment-client.js?v=20261209-signed-adult-consent-v1"></script>
 </body>
 </html>

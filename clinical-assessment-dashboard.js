@@ -122,6 +122,21 @@
     badge.textContent = record.safetyPriority ? "Prioritas tinjauan keselamatan" : "Menunggu tinjauan pemeriksa";
     heading.append(title,badge);
     card.appendChild(heading);
+    const consent = record.consent || {};
+    const consentCard = makeCard("rounded-xl border border-slate-200 bg-slate-50 p-3");
+    appendText(consentCard,"h4","text-sm font-bold text-slate-900","Persetujuan elektronik klien");
+    if(consent.accepted === true && consent.clientName && consent.signatureDataUrl) {
+      appendText(consentCard,"p","mt-1 text-xs text-slate-700","Disetujui oleh " + consent.clientName +
+        " • " + (consent.acceptedAt ? new Date(consent.acceptedAt).toLocaleString("id-ID") : "waktu tidak tersedia"));
+      const signature = document.createElement("img");
+      signature.src = consent.signatureDataUrl;
+      signature.alt = "Tanda tangan elektronik " + consent.clientName;
+      signature.className = "mt-2 block max-h-24 max-w-full rounded-lg border border-slate-200 bg-white p-2";
+      consentCard.appendChild(signature);
+    } else {
+      appendText(consentCard,"p","mt-1 text-xs text-red-700","Persetujuan bernama atau tanda tangan elektronik belum tercatat.");
+    }
+    card.appendChild(consentCard);
     const score = record.scoringResult || {};
     (score.sessions || []).forEach(session => renderDomainTable(card,session));
     if (record.safetyPriority || score.alerts && score.alerts.some(a=>a.domainId==="risiko_keamanan_diri")) {
