@@ -95,8 +95,18 @@
       question.options.forEach(([value,label])=>{
         host.appendChild(createOption("checkbox",question.id,value,label,selected.has(value),input=>{
           const next=new Set(Array.isArray(answers[question.id])?answers[question.id]:[]);
-          if(input.checked)next.add(value);else next.delete(value);
+          if(input.checked){
+            if(value==="tidak_ada")next.clear();
+            else next.delete("tidak_ada");
+            next.add(value);
+          }else next.delete(value);
           updateAnswer(question,Array.from(next));
+          if(value==="tidak_ada"&&input.checked){
+            host.querySelectorAll('input[type="checkbox"]').forEach(other=>{if(other!==input)other.checked=false;});
+          }else if(input.checked){
+            const noneOption=host.querySelector('input[type="checkbox"][value="tidak_ada"]');
+            if(noneOption)noneOption.checked=false;
+          }
         }));
       });
     } else if(question.type==="frequency-grid"){
