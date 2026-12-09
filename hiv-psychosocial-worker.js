@@ -141,7 +141,7 @@ export function createHivPsychosocialApi(deps) {
     const out={};
     out.hasilSkoring="ID Klien: "+clientId+"\nInstrumen: "+s.title+"\nJawaban terisi: "+s.answeredCount+"/"+s.totalItems+"\n\n"+summary+"\n\nSkor total: "+s.total.display+" — "+s.total.category+".";
     out.interpretasiNorma=instrument==="K1"
-      ?"Skor stigma diri dan distres merupakan ringkasan deskriptif. Batas kategori adalah batas operasional instrumen, bukan norma populasi atau dasar diagnosis. Stigma diri: 10–14 sedang, 15–17 cukup tinggi, 18–24 tinggi/serius. Distres: 0–3 minimal, 4–6 ringan, 7–10 sedang, 11–15 berat. Total kerentanan: (stigma diri − 6, minimum 0) + distres; 0–11 rendah, 12–21 sedang, 22–33 tinggi. Skor ARV dan proteksi seksual bukan ukuran klinis tervalidasi."
+      ?"Skor stigma diri dan distres merupakan ringkasan deskriptif. Batas kategori adalah batas operasional instrumen, bukan norma populasi atau dasar diagnosis. Stigma diri: 6–9 rendah, 10–14 sedang, 15–17 cukup tinggi, 18–24 tinggi/serius. Distres: 0–3 minimal, 4–6 ringan, 7–10 sedang, 11–15 berat. Total kerentanan: (stigma diri − 6, minimum 0) + distres; 0–11 rendah, 12–21 sedang, 22–33 tinggi. Skor ARV dan proteksi seksual bukan ukuran klinis tervalidasi."
       :"Empat dimensi 6–24 dan total 24–96 setelah reverse scoring butir genap. Batas operasional: dimensi 19–24 tinggi, 13–18 sedang, 6–12 rendah; total 73–96 tinggi, 49–72 sedang, 24–48 rendah. Skor tinggi menunjukkan arah jawaban yang lebih mendukung literasi dan penerimaan pada rubrik ini. Bukan norma populasi atau alat diagnosis; validitas dan reliabilitas perlu diuji pada sampel memadai.";
     out.validitasProtokol="Kelengkapan: "+s.answeredCount+"/"+s.totalItems+". "+(s.complete?"Seluruh butir terisi.":"Pengisian belum lengkap; skor yang belum lengkap tidak dihitung dan tidak boleh dianggap sebagai jawaban negatif.")+"\n\nKonsistensi respons, pemahaman item, kondisi pengisian, dan potensi bias perlu diklarifikasi melalui wawancara. Reliabilitas internal, validitas konstruk, dan validitas kriteria tidak dapat ditetapkan dari satu responden.";
     out.validitasSilang=instrument==="K1"
@@ -162,7 +162,7 @@ export function createHivPsychosocialApi(deps) {
       if(Array.isArray(a.q21)&&a.q21.includes("tidak_ada"))recommendations.push("Bantu klien mengidentifikasi sumber dukungan aman yang dipilih sendiri, misalnya tenaga kesehatan atau kelompok dukungan sebaya.");
       if(a.q20==="sulit_menerima"||a.q20==="menghindar")recommendations.push("Bahas penerimaan diri secara bertahap, tanpa memaksakan tahap atau target tertentu.");
       if(!recommendations.length)recommendations.push("Pertahankan dukungan yang tersedia, lakukan pemantauan berkala, dan sepakati tujuan kesehatan serta psikososial bersama klien.");
-      recommendations.push("Sesuaikan seluruh rekomendasi dengan wawancara, pemeriksaan langsung, persetujuan, kebutuhan, dan pilihan klien. Skor/flag bukan keputusan klinis otomatis.");
+      recommendations.push("Sesuaikan seluruh rekomendasi dengan wawancara, pemeriksaan langsung, persetujuan, kebutuhan, dan pilihan klien. Skor/flag bukan keputusan klinis otomatis dan bukan diagnosis.");
       out.rencanaTindakLanjut=recommendations.map((item,index)=>(index+1)+". "+item).join("\n\n");
       const q19=a.q19||{},freq=["Tidak pernah","Beberapa hari","Lebih dari separuh waktu","Hampir setiap hari"];
       const q19Text=["q19a","q19b","q19c","q19d","q19e"].map(key=>key.toUpperCase()+": "+(Number.isInteger(q19[key])?freq[q19[key]]:"Belum dijawab")).join("; ");
