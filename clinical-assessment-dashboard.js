@@ -1,0 +1,263 @@
+(() => {
+  "use strict";
+  const SAFETY_ITEMS = [
+    ["SAF_01","Aktifkan atau pertahankan Safe Mode dan bantu stabilisasi/grounding bila klien kewalahan."],
+    ["SAF_02","Evaluasi langsung pikiran, niat, dan frekuensi keinginan bunuh diri atau menyakiti diri saat ini."],
+    ["SAF_03","Periksa rencana, target waktu, dan akses terhadap sarana berbahaya."],
+    ["SAF_04","Identifikasi faktor protektif, dukungan terdekat, serta riwayat risiko."],
+    ["SAF_05","Susun rencana keamanan (safety plan) bersama klien."],
+    ["SAF_06","Libatkan pendamping tepercaya atau lakukan rujukan/pendampingan darurat bila diperlukan."],
+    ["SAF_07","Dokumentasikan tindak lanjut pada formulasi dan laporan asesmen."]
+  ];
+  const escapeHtml = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[ch]));
+  const context = () => window.getClientJournalingContext ? window.getClientJournalingContext() : {};
+  const authHeaders = (json) => {
+    const ctx = context();
+    const headers = {Authorization:"Bearer " + String(ctx.counselorToken || "")};
+    if (json) headers["Content-Type"] = "application/json";
+    return headers;
+  };
+  async function api(path,options={}) {
+    const response = await fetch(path,Object.assign({cache:"no-store"},options));
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) throw new Error(data.message || "Permintaan tidak berhasil (HTTP " + response.status + ").");
+    return data;
+  }
+  function status(node,message,type="") {
+    node.textContent = message;
+    node.dataset.state = type;
+  }
+  function makeCard(className="rounded-2xl border border-indigo-100 bg-white/90 p-4 sm:p-5") {
+    const card = document.createElement("section");
+    card.className = className;
+    return card;
+  }
+  function mountLinkControls(root) {
+    if (root.querySelector("#clinical-assessment-link-tools")) return;
+    const card = makeCard();
+    card.id = "clinical-assessment-link-tools";
+    card.innerHTML = '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">Tautan Pengisian Klien</p><h3 class="mt-1 text-base font-bold text-slate-900">Kuesioner Asesmen Klinis Dua Sesi</h3><p class="mt-1 text-xs leading-relaxed text-slate-600">Tautan khusus per ID klien, berlaku 7 hari dan dikunci pada satu perangkat saat pertama kali dibuka. Tautan ini terpisah dari akses Jurnaling Klien.</p></div><span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">Sesi 1 &amp; Sesi 2</span></div><div class="mt-4 flex flex-col gap-2 sm:flex-row"><button id="btn-issue-clinical-assessment" type="button" class="rounded-xl bg-gradient-to-r from-[#6495ED] via-[#8B5CF6] to-[#8f14b8] px-4 py-3 text-xs font-bold text-white">Buat &amp; Salin Tautan Kuesioner</button><button id="btn-refresh-clinical-assessments" type="button" class="rounded-xl border border-indigo-200 bg-white px-4 py-3 text-xs font-bold text-slate-700">Muat Ulang Hasil</button></div><div class="mt-3"><label for="clinical-assessment-share-link" class="mb-1 block text-xs font-semibold text-slate-700">Tautan khusus klien</label><input id="clinical-assessment-share-link" readonly inputmode="url" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700" placeholder="Tautan akan tampil di sini setelah diterbitkan"></div><p id="clinical-assessment-link-status" class="mt-2 text-xs text-slate-600" role="status" aria-live="polite">Pilih atau buat ID Klien terlebih dahulu.</p>';
+    root.appendChild(card);
+    card.querySelector("#btn-issue-clinical-assessment").addEventListener("click",issueLink);
+    card.querySelector("#btn-refresh-clinical-assessments").addEventListener("click",loadResults);
+  }
+  async function issueLink() {
+    const card = document.querySelector("#clinical-assessment-link-tools");
+    const button = card.querySelector("#btn-issue-clinical-assessment");
+    const linkInput = card.querySelector("#clinical-assessment-share-link");
+    const feedback = card.querySelector("#clinical-assessment-link-status");
+    const ctx = context();
+    const clientId = String(ctx.clientId || "").trim();
+    if (!ctx.counselorToken) { status(feedback,"Sesi konselor belum aktif. Silakan login kembali.","error"); return; }
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) { status(feedback,"Pilih atau buat ID Klien yang valid terlebih dahulu.","error"); return; }
+    button.disabled = true;
+    status(feedback,"Menerbitkan tautan aman...");
+    try {
+      const data = await api("/api/clinical-assessment/link",{
+        method:"POST",headers:authHeaders(true),body:JSON.stringify({clientId})
+      });
+      const url = new URL("assessment.html",window.location.href);
+      url.searchParams.set("client",data.clientId);
+      url.searchParams.set("code",data.code);
+      url.hash = new URLSearchParams({access:data.accessToken}).toString();
+      linkInput.value = url.toString();
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(linkInput.value);
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) { linkInput.focus(); linkInput.select(); }
+      status(feedback,"Tautan asesmen untuk " + clientId + " berhasil diterbitkan dan berlaku 7 hari." + (copied ? " Tautan sudah disalin." : " Salin tautan dari kolom di atas."),"success");
+      await loadResults();
+    } catch (error) {
+      status(feedback,error.message || "Tautan asesmen gagal diterbitkan.","error");
+    } finally { button.disabled = false; }
+  }
+  function appendText(parent,tag,className,textValue) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = textValue == null ? "" : String(textValue);
+    parent.appendChild(node);
+    return node;
+  }
+  function renderDomainTable(parent,session) {
+    const section = makeCard("rounded-xl border border-slate-200 bg-white p-3 sm:p-4");
+    appendText(section,"h4","text-sm font-bold text-slate-900",session.sessionKey === "sesi1" ? "Sesi 1 • Masa Kecil (5–18 Tahun)" : "Sesi 2 • Dewasa (18–50 Tahun)");
+    appendText(section,"p","mt-1 text-xs text-slate-500","Skor domain adalah hasil skoring deterministik dan harus ditafsirkan bersama wawancara serta konteks klien.");
+    const wrap = document.createElement("div");
+    wrap.className = "mt-3 overflow-x-auto";
+    const table = document.createElement("table");
+    table.className = "w-full min-w-[520px] text-left text-xs";
+    table.innerHTML = "<thead><tr class='border-b border-slate-200 text-slate-500'><th class='py-2 pr-3'>Domain</th><th class='py-2 pr-3'>Skor</th><th class='py-2 pr-3'>Persentase</th><th class='py-2'>Kategori</th></tr></thead>";
+    const tbody = document.createElement("tbody");
+    (session.domains || []).forEach(domain => {
+      const row = document.createElement("tr");
+      row.className = "border-b border-slate-100";
+      [domain.label,domain.rawSum + "/" + domain.maxScore,domain.percentage + "%",domain.level].forEach(value => {
+        const cell = document.createElement("td");
+        cell.className = "py-2 pr-3 text-slate-700";
+        cell.textContent = String(value == null ? "—" : value);
+        row.appendChild(cell);
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    section.appendChild(wrap);
+    parent.appendChild(section);
+  }
+  function renderResultCard(record,clientId) {
+    const card = makeCard("rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3");
+    const heading = document.createElement("div");
+    heading.className = "flex flex-wrap items-start justify-between gap-2";
+    const title = document.createElement("div");
+    appendText(title,"h3","text-base font-bold text-slate-900",record.participantName || "Klien");
+    appendText(title,"p","text-xs text-slate-500","Usia " + record.clientAge + " tahun • Dikirim " + new Date(record.submittedAt).toLocaleString("id-ID"));
+    const badge = document.createElement("span");
+    badge.className = "rounded-full px-3 py-1 text-[11px] font-bold " + (record.safetyPriority ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800");
+    badge.textContent = record.safetyPriority ? "Prioritas tinjauan keselamatan" : "Menunggu tinjauan pemeriksa";
+    heading.append(title,badge);
+    card.appendChild(heading);
+    const score = record.scoringResult || {};
+    (score.sessions || []).forEach(session => renderDomainTable(card,session));
+    if (record.safetyPriority || score.alerts && score.alerts.some(a=>a.domainId==="risiko_keamanan_diri")) {
+      const warning = makeCard("rounded-xl border-2 border-red-200 border-l-4 border-l-red-700 bg-red-50 p-3");
+      appendText(warning,"strong","text-sm text-red-900","Sinyal keselamatan perlu ditinjau langsung");
+      appendText(warning,"p","mt-1 text-xs leading-relaxed text-red-800","Skor ini bukan penilaian risiko final. Pemeriksa perlu melakukan klarifikasi langsung, menilai keamanan saat ini, dan menetapkan tindak lanjut sesuai kondisi klien.");
+      card.appendChild(warning);
+    }
+    if ((score.alerts || []).length) {
+      const follow = makeCard("rounded-xl border border-amber-200 bg-amber-50 p-3");
+      appendText(follow,"h4","text-xs font-bold text-amber-900","Sinyal tindak lanjut skrining");
+      const list = document.createElement("ul");
+      list.className = "mt-2 space-y-2";
+      score.alerts.forEach(alert => {
+        const li = document.createElement("li");
+        li.className = "text-xs text-amber-950";
+        const strong = document.createElement("strong"); strong.textContent = alert.title + " • " + String(alert.severity || "").toUpperCase();
+        const p = document.createElement("p"); p.className = "mt-1"; p.textContent = alert.action;
+        li.append(strong,p); list.appendChild(li);
+      });
+      follow.appendChild(list); card.appendChild(follow);
+    }
+    const review = record.review || {};
+    const reviewBox = makeCard("rounded-xl border border-indigo-100 bg-indigo-50/50 p-3");
+    appendText(reviewBox,"h4","text-sm font-bold text-slate-900","Tinjauan dan keputusan pemeriksa");
+    const nameLabel = appendText(reviewBox,"label","mt-3 block text-xs font-semibold text-slate-700","Nama pemeriksa");
+    const nameInput = document.createElement("input");
+    nameInput.className = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+    nameInput.maxLength = 160; nameInput.value = review.examinerName || context().counselorName || "";
+    nameLabel.appendChild(nameInput);
+    const noteLabel = appendText(reviewBox,"label","mt-3 block text-xs font-semibold text-slate-700","Catatan tinjauan klinis / formulasi pemeriksa");
+    const notes = document.createElement("textarea");
+    notes.className = "mt-1 min-h-28 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm";
+    notes.maxLength = 12000; notes.placeholder = "Tuliskan hasil klarifikasi wawancara, konteks, faktor protektif, keterbatasan skrining, dan tindak lanjut yang benar-benar dilakukan.";
+    notes.value = review.reviewNotes || "";
+    noteLabel.appendChild(notes);
+    const checkTitle = appendText(reviewBox,"p","mt-3 text-xs font-bold text-slate-700","Checklist tindakan keselamatan (isi sesuai tindakan yang benar-benar dilakukan)");
+    checkTitle.setAttribute("aria-label","Checklist tindakan keselamatan");
+    const checklist = document.createElement("div");
+    checklist.className = "mt-2 grid grid-cols-1 gap-2";
+    const checked = new Set(review.checkedSafetyIds || []);
+    SAFETY_ITEMS.forEach(([id,label]) => {
+      const row = document.createElement("label");
+      row.className = "flex items-start gap-2 text-xs text-slate-700";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = id; cb.checked = checked.has(id);
+      cb.className = "mt-0.5";
+      const span = document.createElement("span"); span.textContent = label;
+      row.append(cb,span); checklist.appendChild(row);
+    });
+    reviewBox.appendChild(checklist);
+    const buttons = document.createElement("div");
+    buttons.className = "mt-3 flex flex-wrap gap-2";
+    const save = document.createElement("button");
+    save.type = "button"; save.className = "rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-xs font-bold text-indigo-800";
+    save.textContent = "Simpan Catatan Tinjauan";
+    const mark = document.createElement("button");
+    mark.type = "button"; mark.className = "rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white";
+    mark.textContent = review.status === "reviewed_by_examiner" ? "Sudah Ditinjau" : "Simpan & Tandai Ditinjau";
+    const feedback = appendText(reviewBox,"p","mt-2 text-xs text-slate-600","");
+    if (review.reviewedAt) status(feedback,"Ditinjau " + new Date(review.reviewedAt).toLocaleString("id-ID"),"success");
+    async function saveReview(markReviewed) {
+      const activeCtx = context();
+      if (!activeCtx.counselorToken) { status(feedback,"Sesi pemeriksa berakhir. Login kembali.","error"); return; }
+      if (nameInput.value.trim().length < 2) { status(feedback,"Nama pemeriksa wajib diisi.","error"); return; }
+      const checkedSafetyIds = Array.from(checklist.querySelectorAll("input:checked")).map(cb=>cb.value);
+      save.disabled = true; mark.disabled = true;
+      status(feedback,"Menyimpan tinjauan...");
+      try {
+        const data = await api("/api/clinical-assessment/review",{
+          method:"POST",headers:authHeaders(true),
+          body:JSON.stringify({clientId,assessmentId:record.assessmentId,examinerName:nameInput.value.trim(),reviewNotes:notes.value,checkedSafetyIds,markReviewed})
+        });
+        status(feedback,data.review.status === "reviewed_by_examiner" ? "Status tinjauan berhasil disahkan." : "Catatan tinjauan berhasil disimpan.", "success");
+        mark.textContent = data.review.status === "reviewed_by_examiner" ? "Sudah Ditinjau" : "Simpan & Tandai Ditinjau";
+      } catch (error) {
+        status(feedback,error.message || "Tinjauan belum berhasil disimpan.","error");
+      } finally { save.disabled = false; mark.disabled = false; }
+    }
+    save.addEventListener("click",()=>saveReview(false));
+    mark.addEventListener("click",()=>saveReview(true));
+    buttons.append(save,mark); reviewBox.appendChild(buttons);
+    card.appendChild(reviewBox);
+    return card;
+  }
+  async function loadResults() {
+    const host = document.querySelector("#clinical-assessment-results-content");
+    if (!host) return;
+    const ctx = context();
+    const clientId = String(ctx.clientId || "").trim();
+    host.replaceChildren();
+    appendText(host,"p","text-xs text-slate-500","ID Klien aktif: " + (clientId || "belum dipilih"));
+    if (!clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) {
+      appendText(host,"p","mt-2 text-sm text-slate-600","Pilih ID Klien pada panel Kuesioner untuk memuat hasil asesmen.");
+      return;
+    }
+    if (!ctx.counselorToken) {
+      appendText(host,"p","mt-2 text-sm text-amber-800","Login pemeriksa diperlukan untuk melihat hasil asesmen.");
+      return;
+    }
+    appendText(host,"p","mt-2 text-xs text-slate-500","Memuat hasil dari penyimpanan aman...");
+    try {
+      const data = await api("/api/clinical-assessment/results?clientId=" + encodeURIComponent(clientId),{headers:authHeaders(false)});
+      host.replaceChildren();
+      appendText(host,"p","text-xs text-slate-500","ID Klien: " + clientId + " • " + data.assessments.length + " hasil asesmen");
+      if (!data.assessments.length) {
+        appendText(host,"p","mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-600","Belum ada pengisian kuesioner yang selesai untuk ID Klien ini.");
+        return;
+      }
+      data.assessments.forEach(record => host.appendChild(renderResultCard(record,clientId)));
+    } catch (error) {
+      host.replaceChildren();
+      appendText(host,"p","text-sm text-rose-700",error.message || "Hasil asesmen belum dapat dimuat.");
+    }
+  }
+  function mount() {
+    const questionnaire = document.querySelector("#psych-tools-questionnaire");
+    const results = document.querySelector("#assessment-results-content");
+    if (questionnaire && !questionnaire.querySelector("#clinical-assessment-link-tools")) mountLinkControls(questionnaire);
+    if (results && !results.querySelector("#clinical-assessment-results")) {
+      const shell = makeCard();
+      shell.id = "clinical-assessment-results";
+      shell.innerHTML = '<div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-bold uppercase tracking-wider text-violet-700">Hasil Asesmen</p><h2 class="mt-1 text-base font-bold text-slate-900">Hasil Kuesioner Asesmen Klinis</h2><p class="mt-1 text-xs text-slate-500">Skor dan sinyal skrining untuk verifikasi pemeriksa. Bukan diagnosis otomatis.</p></div><button id="btn-reload-assessment-results" type="button" class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-bold text-indigo-800">Muat Ulang</button></div><div id="clinical-assessment-result-list" class="mt-4 space-y-4"></div>';
+      const list = shell.querySelector("#clinical-assessment-result-list");
+      list.id = "clinical-assessment-results-content";
+      shell.id = "clinical-assessment-results";
+      results.appendChild(shell);
+      shell.querySelector("#btn-reload-assessment-results").addEventListener("click",loadResults);
+    }
+    document.addEventListener("click",event=>{
+      if (event.target.closest('[data-section="documentation"]')) window.setTimeout(loadResults,150);
+    });
+    window.addEventListener("clinical:client-changed",loadResults);
+    loadResults();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded",() => window.setTimeout(mount,0),{once:true});
+  } else window.setTimeout(mount,0);
+})();

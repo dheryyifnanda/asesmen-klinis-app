@@ -51,6 +51,10 @@ jobs:
           node --check sw.js
           node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
+          node --input-type=module --check < clinical-assessment-schema.js
+          node --input-type=module --check < clinical-assessment-scoring.js
+          node --input-type=module --check < clinical-assessment-client.js
+          node --input-type=module --check < clinical-assessment-dashboard.js
 
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: node --test tests/*.test.js tests/*.test.mjs
@@ -63,6 +67,18 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
+          for (const file of ["assessment.html", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js"]) {
+            if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
+          }
+          const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
+          const clinicalAssessmentDashboard = readFileSync("clinical-assessment-dashboard.js", "utf8");
+          if (!clinicalAssessmentWorker.includes('"/api/clinical-assessment/link"') ||
+              !clinicalAssessmentWorker.includes('"/api/clinical-assessment/claim"') ||
+              !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
+              !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
+              !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools")) {
+            throw new Error("Two-session clinical assessment API or counselor UI integration is missing.");
+          }
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
           const serviceWorker = readFileSync("sw.js", "utf8");

@@ -6,7 +6,8 @@ const code = String(params.get("code") || "").trim();
 const accessToken = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("access") || "";
 const CONSENT_VERSION = "clinical-assessment-two-session-v1";
 const SCALE_LABELS = QUESTIONNAIRE_SCHEMA.scale.labels;
-let itemIds = [];\nlet selectedSessions = [];
+let itemIds = [];
+let selectedSessions = [];
 const state = {
   deviceId:"",
   answers:{},
@@ -177,10 +178,14 @@ function updateCriticalNote() {
   el("critical-note").classList.toggle("show",Boolean(critical));
 }
 function currentPayload(completed=false) {
+  const relevantAnswers = {};
+  itemIds.forEach(id => {
+    if (Number.isInteger(state.answers[id])) relevantAnswers[id] = state.answers[id];
+  });
   return {
     clientId,code,participantName:el("participant-name").value.trim().replace(/\s+/g," "),
     clientAge:Number(el("participant-age").value),consent:getConsentPayload(),
-    safeModeActive:state.safeModeActive,answers:state.answers,completed
+    safeModeActive:state.safeModeActive,answers:relevantAnswers,completed
   };
 }
 function scheduleSave() {
@@ -249,14 +254,7 @@ async function init() {
     showError(error.message||"Tautan asesmen tidak dapat diverifikasi. Hubungi konselor untuk bantuan.");
   }
 }
-document.querySelectorAll("[data-session-tab]").forEach(button=>{
-  button.addEventListener("click",()=>{
-    state.activeSession=Number(button.dataset.sessionTab);
-    document.querySelectorAll("[data-session-panel]").forEach(panel=>panel.hidden=Number(panel.dataset.sessionPanel)!==state.activeSession);
-    document.querySelectorAll("[data-session-tab]").forEach(tab=>tab.setAttribute("aria-selected",String(tab===button)));
-  });
-});
-el("participant-age").addEventListener("input",()=>{setGuardianVisibility();scheduleSave();});
+el("participant-age").addEventListener("input",()=>{setGuardianVisibility();renderQuestionnaire();scheduleSave();});
 ["participant-name","guardian-name","guardian-consent","child-assent","privacy-consent"].forEach(id=>{
   el(id).addEventListener("change",()=>{setGuardianVisibility();scheduleSave();});
   if(id==="participant-name"||id==="guardian-name")el(id).addEventListener("input",scheduleSave);

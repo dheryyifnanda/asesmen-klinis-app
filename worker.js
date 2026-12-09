@@ -165,7 +165,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},400);
   }
   if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 50) {
-    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 120 tahun."},400);
+    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 50 tahun."},400);
   }
   if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v1") {
     return jsonResponse({ok:false,message:"Persetujuan informasi dan privasi wajib diberikan sebelum menyimpan jawaban."},400);
@@ -178,7 +178,9 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   let answerBytes = 0;
   try { answerBytes = JSON.stringify(answers).length; } catch (_) {}
   if (answerBytes > 100000) return jsonResponse({ok:false,message:"Ukuran jawaban terlalu besar."},413);
-  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge);\n  if (!requiredItemIds.length) return jsonResponse({ok:false,message:"Rentang usia ini belum memiliki instrumen yang sesuai."},400);\n  const itemIds = new Set(requiredItemIds);
+  const requiredItemIds = getClinicalAssessmentRequiredItemIds(clientAge);
+  if (!requiredItemIds.length) return jsonResponse({ok:false,message:"Rentang usia ini belum memiliki instrumen yang sesuai."},400);
+  const itemIds = new Set(requiredItemIds);
   for (const [id,value] of Object.entries(answers)) {
     if (!itemIds.has(id)) return jsonResponse({ok:false,message:"Ada butir jawaban yang tidak termasuk dalam instrumen asesmen ini."},400);
     if (!Number.isInteger(value) || value < 0 || value > 3) return jsonResponse({ok:false,message:"Nilai jawaban harus berada pada skala 0 sampai 3."},400);
@@ -193,6 +195,17 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   catch (_) { return jsonResponse({ok:false,message:"Draf asesmen sebelumnya tidak dapat dibaca."},500); }
   if (existing && existing.status === "completed") return jsonResponse({ok:false,locked:true,message:"Asesmen ini sudah dikirim dan dikunci. Hubungi konselor bila perlu koreksi."},409);
   const now = new Date().toISOString();
+  const clientKey = "client:" + clientId;
+  let clientRecord;
+  try {
+    clientRecord = JSON.parse(await env.ASESMEN_KV.get(clientKey) || "null") || defaultClientRecord(clientId);
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500);
+  }
+  if (clientRecord.clientName &&
+      normalizeClientIdentityName(clientRecord.clientName) !== normalizeClientIdentityName(participantName)) {
+    return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang telah dikunci pada ID Klien ini. Hubungi konselor untuk verifikasi."},409);
+  }
   const normalizedConsent = {
     accepted:true,version:"clinical-assessment-two-session-v1",acceptedAt:now,
     guardianConsent:clientAge < 18 ? consent.guardianConsent === true : false,
@@ -219,6 +232,15 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   }
   try {
     await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    clientRecord.clientId = clientId;
+    clientRecord.clientName = clientRecord.clientName || participantName;
+    clientRecord.lockedByName = true;
+    clientRecord.clinicalAssessmentAge = clientAge;
+    clientRecord.clinicalAssessmentUpdatedAt = now;
+    clientRecord.clinicalAssessmentStatus = record.status;
+    clientRecord.updatedAt = now;
+    await env.ASESMEN_KV.put(clientKey,JSON.stringify(clientRecord));
+    await registerClientIdentity(env,clientId,participantName,"clinical_assessment");
     await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,"two_session"]);
     if (completed && ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(notifyCounselorOfEvent(env,{
@@ -281,8 +303,8 @@ async function handleSaveClinicalAssessmentReview(request, env) {
   if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId)) {
     return jsonResponse({ok:false,message:"Identitas asesmen tidak valid."},400);
   }
-  if (examinerName.length < 2 || examinerName.length > 160 || reviewNotes.length > 12000) {
-    return jsonResponse({ok:false,message:"Nama pemeriksa wajib diisi (2–160 karakter) dan catatan dibatasi 12.000 karakter."},400);
+  if (examinerName.length < 2 || examinerName.length > 160 || reviewNotes.length > 12000 || (body.markReviewed === true && reviewNotes.length < 10)) {
+    return jsonResponse({ok:false,message:"Nama pemeriksa wajib diisi (2–160 karakter); tinjauan final memerlukan catatan minimal 10 karakter dan maksimal 12.000 karakter."},400);
   }
   if (body.checkedSafetyIds !== undefined && (!Array.isArray(body.checkedSafetyIds) || body.checkedSafetyIds.length > 7 ||
       body.checkedSafetyIds.some((id)=>typeof id!=="string"||!allowedChecks.has(id)))) {
@@ -516,7 +538,6 @@ export default {
     if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
-    if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
@@ -1333,12 +1354,12 @@ async function handleListSubmittedClients(request, env) {
         clients.push({
           clientId: record.clientId || item.name.slice(7),
           clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
-          age: String((((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
+          age: String(record.clinicalAssessmentAge || (((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
           gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),
           completedSessions: completedSessions.filter(key => sessions.includes(key)),
           sessions,
           latestSession: (completedSessions.filter(key => sessions.includes(key)).slice(-1)[0] || sessions[sessions.length-1]),
-          latestSubmissionAt: sessions.map(key => submissions[key].savedAt || "").sort().pop() || "",
+          latestSubmissionAt: [sessions.map(key => submissions[key].savedAt || "").sort().pop() || "", record.clinicalAssessmentUpdatedAt || ""].sort().pop() || "",
           sessionCount: sessions.length,
           completedSessionCount: completedSessions.filter(key => sessions.includes(key)).length,
           pendingSessionCount: sessions.filter(key => !completedSessions.includes(key)).length,
