@@ -62,6 +62,38 @@ test("HMAC envelope verifies and identifies its key version", async () => {
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope: prototypeKeyEnvelope, keys: {} }, webcrypto)).status, "unverifiable_key");
 });
 
+test("the genesis marker is valid only at the first sequence", async () => {
+  const first = await createClinicalAuditEnvelope({
+    clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1
+  }, webcrypto);
+  await assert.rejects(
+    createClinicalAuditEnvelope({
+      clientId, sequence: 2, keyId: "test-key-v1", previousMac: GENESIS_MAC, event, key: keyV1
+    }, webcrypto),
+    { name: "TypeError", message: "AUDIT_PREVIOUS_MAC_INVALID" }
+  );
+  await assert.rejects(
+    createClinicalAuditEnvelope({
+      clientId, sequence: 1, keyId: "test-key-v1", previousMac: first.mac, event, key: keyV1
+    }, webcrypto),
+    { name: "TypeError", message: "AUDIT_PREVIOUS_MAC_INVALID" }
+  );
+  const second = await createClinicalAuditEnvelope({
+    clientId, sequence: 2, keyId: "test-key-v1", previousMac: first.mac, event, key: keyV1
+  }, webcrypto);
+  assert.equal((await verifyClinicalAuditChain({
+    clientId, envelopes: [second], keys, expectedFirstSequence: 2,
+    expectedPreviousMac: first.mac, expectedLastSequence: 2
+  }, webcrypto)).status, "verified");
+  assert.equal((await verifyClinicalAuditChain({
+    clientId, envelopes: [second], keys, expectedFirstSequence: 2,
+    expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2
+  }, webcrypto)).status, "verification_unavailable");
+  assert.equal((await verifyClinicalAuditEnvelope({
+    clientId, envelope: { ...second, previousMac: GENESIS_MAC }, keys
+  }, webcrypto)).status, "tampered");
+});
+
 test("signed events reject missing, coerced, oversized, and unbound metadata", async () => {
   const malformedEvents = [
     { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: null },
@@ -120,29 +152,30 @@ test("event, sequence, client partition, predecessor, and MAC tampering are reje
 });
 
 test("complete signed chain verifies across key rotation", async () => {
-  const first = await createClinicalAuditEnvelope({ clientId, sequence: 10, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
-  const second = await createClinicalAuditEnvelope({ clientId, sequence: 11, keyId: "test-key-v2", previousMac: first.mac, event: { ...event, action: "synthetic-review" }, key: keyV2 }, webcrypto);
+  const first = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
+  const second = await createClinicalAuditEnvelope({ clientId, sequence: 2, keyId: "test-key-v2", previousMac: first.mac, event: { ...event, action: "synthetic-review" }, key: keyV2 }, webcrypto);
   const result = await verifyClinicalAuditChain({
     clientId, envelopes: [first, second], keys,
-    expectedFirstSequence: 10, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 11
+    expectedFirstSequence: 1, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2
   }, webcrypto);
-  assert.deepEqual(result, { status: "verified", checked: 2, complete: true, firstSequence: 10, lastSequence: 11 });
+  assert.deepEqual(result, { status: "verified", checked: 2, complete: true, firstSequence: 1, lastSequence: 2 });
 });
 
 test("checkpointed page requires trusted predecessor and explicit complete range", async () => {
   const predecessor = await createClinicalAuditEnvelope({
-    clientId, sequence: 9, keyId: "test-key-v1", event, key: keyV1
+    clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1
   }, webcrypto);
   const first = await createClinicalAuditEnvelope({
-    clientId, sequence: 10, keyId: "test-key-v1", previousMac: predecessor.mac, event, key: keyV1
+    clientId, sequence: 2, keyId: "test-key-v1", previousMac: predecessor.mac, event, key: keyV1
   }, webcrypto);
   const result = await verifyClinicalAuditChain({
-    clientId, envelopes: [first], keys, expectedFirstSequence: 10,
-    expectedPreviousMac: predecessor.mac, expectedLastSequence: 10
+    clientId, envelopes: [first], keys, expectedFirstSequence: 2,
+    expectedPreviousMac: predecessor.mac, expectedLastSequence: 2
   }, webcrypto);
   assert.equal(result.status, "verified");
-  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 10, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 10 }, webcrypto)).status, "tampered");
-  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 10, expectedPreviousMac: "not-a-mac", expectedLastSequence: 10 }, webcrypto)).status, "verification_unavailable");
+  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 2, expectedPreviousMac: GENESIS_MAC, expectedLastSequence: 2 }, webcrypto)).status, "verification_unavailable");
+  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [predecessor], keys, expectedFirstSequence: 1, expectedPreviousMac: first.mac, expectedLastSequence: 1 }, webcrypto)).status, "verification_unavailable");
+  assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys, expectedFirstSequence: 2, expectedPreviousMac: "not-a-mac", expectedLastSequence: 2 }, webcrypto)).status, "verification_unavailable");
 });
 
 
