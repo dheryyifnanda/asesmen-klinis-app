@@ -4729,7 +4729,10 @@ export class ClientAccessLock {
       if (body.type === "report_edit_load") {
         const entry = await txn.get("report-edit");
         const meta = await txn.get("report-meta");
-        return { ok: true, entry: entry || null, meta: meta || null, isFinal: Boolean(meta && meta.status === "final") };
+        return {
+          ok: true, entry: entry || null, meta: meta || null,
+          isFinal: Boolean(meta && ["approved","archived","final"].includes(meta.status))
+        };
       }
       if (body.type === "report_edit_save") {
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
@@ -4739,7 +4742,7 @@ export class ClientAccessLock {
           if (typeof body.sections[key] !== "string" || body.sections[key].length > 12000) return { ok: false, reason: "invalid_sections" };
         }
         const meta = await txn.get("report-meta");
-        if (meta && meta.status === "final") return { ok: false, reason: "final_locked" };
+        if (meta && ["approved","archived","final"].includes(meta.status)) return { ok: false, reason: "final_locked" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
@@ -4747,17 +4750,63 @@ export class ClientAccessLock {
         await txn.put("report-edit", entry);
         return { ok: true, entry };
       }
+      if (body.type === "report_edit_transition") {
+        const allowed = {
+          queue_review: ["submitted","pending_review"],
+          start_review: ["pending_review","in_review"],
+          approve: ["in_review","approved"],
+          archive: ["approved","archived"],
+          reopen: ["approved","in_review"],
+          reopen_legacy: ["legacy_unverified","in_review"]
+        };
+        const pair = allowed[body.action];
+        if (!pair || pair[1] !== body.nextStatus ||
+            typeof body.expectedStatus !== "string" ||
+            typeof body.transitionedAt !== "string" ||
+            typeof body.updatedBy !== "string") return { ok: false, reason: "invalid_transition" };
+        const meta = await txn.get("report-meta");
+        const actual = meta && meta.status
+          ? (meta.status === "final" && ["approved","legacy_unverified"].includes(body.expectedStatus) ? body.expectedStatus : meta.status)
+          : body.expectedStatus;
+        if (actual !== body.expectedStatus || pair[0] !== body.expectedStatus) {
+          return { ok: false, reason: "status_conflict", status: actual };
+        }
+        if (body.action === "reopen" || body.action === "reopen_legacy") {
+          if (typeof body.reason !== "string" || !body.reason.trim() || body.reason.length > 1000) return { ok: false, reason: "reason_required" };
+        }
+        const nextMeta = {
+          status: body.nextStatus,
+          updatedAt: body.transitionedAt,
+          updatedBy: body.updatedBy,
+          lastAction: body.action
+        };
+        if (body.action === "approve") {
+          nextMeta.finalizedAt = body.transitionedAt;
+          nextMeta.finalizedBy = body.updatedBy;
+        }
+        if (body.action === "archive") nextMeta.archivedAt = body.transitionedAt;
+        if (body.action === "reopen" || body.action === "reopen_legacy") {
+          nextMeta.reopenedAt = body.transitionedAt;
+          nextMeta.reopenReason = body.reason.trim();
+        }
+        await txn.put("report-meta", nextMeta);
+        return { ok: true, meta: nextMeta };
+      }
       if (body.type === "report_edit_finalize") {
         const meta = await txn.get("report-meta");
-        if (meta && meta.status === "final") return { ok: false, reason: "already_final" };
+        if (!meta || meta.status !== "in_review") return { ok: false, reason: "invalid_transition" };
         const current = await txn.get("report-edit");
         const revision = current && Number.isInteger(current.revision) ? current.revision : 0;
         if (revision !== body.expectedRevision) return { ok: false, reason: "conflict", entry: current || null };
-        await txn.put("report-meta", { status: "final", finalizedAt: new Date().toISOString() });
+        await txn.put("report-meta", {
+          status: "approved", finalizedAt: new Date().toISOString(), finalizedBy: "legacy-finalize"
+        });
         return { ok: true, revision };
       }
       if (body.type === "report_edit_reopen") {
-        await txn.put("report-meta", { status: "reopened_draft", reopenedAt: new Date().toISOString() });
+        const meta = await txn.get("report-meta");
+        if (!meta || !["approved","final"].includes(meta.status)) return { ok: false, reason: "invalid_transition" };
+        await txn.put("report-meta", { status: "in_review", reopenedAt: new Date().toISOString() });
         return { ok: true };
       }
       if (body.type === "report_edit_delete") {
