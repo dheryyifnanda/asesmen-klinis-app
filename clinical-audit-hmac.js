@@ -58,7 +58,10 @@ function canonicalAuditPayload({ clientId, sequence, keyId, previousMac, event }
   if (typeof clientId !== "string" || !clientId.trim()) throw new TypeError("AUDIT_CLIENT_ID_INVALID");
   if (!Number.isSafeInteger(sequence) || sequence < 1) throw new TypeError("AUDIT_SEQUENCE_INVALID");
   if (typeof keyId !== "string" || !keyId.trim()) throw new TypeError("AUDIT_KEY_ID_INVALID");
-  if (typeof previousMac !== "string" || !isValidAuditMac(previousMac)) throw new TypeError("AUDIT_PREVIOUS_MAC_INVALID");
+  if (typeof previousMac !== "string" || !isValidAuditMac(previousMac) ||
+      ((sequence === 1) !== (previousMac === GENESIS_MAC))) {
+    throw new TypeError("AUDIT_PREVIOUS_MAC_INVALID");
+  }
   return JSON.stringify([AUDIT_DOMAIN, AUDIT_INTEGRITY_VERSION, clientId, sequence, keyId, previousMac, normalizeEvent(event)]);
 }
 
@@ -171,7 +174,8 @@ async function verifyClinicalAuditChain({
   if (!Array.isArray(envelopes) || envelopes.length === 0 ||
       !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
       !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
-      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac)) {
+      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac) ||
+      ((expectedFirstSequence === 1) !== (expectedPreviousMac === GENESIS_MAC))) {
     return { status: "verification_unavailable", checked: 0, complete: false };
   }
   const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
@@ -216,7 +220,8 @@ async function verifyClinicalAuditHistoryPages({
   if (!Array.isArray(pages) || pages.length === 0 ||
       !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
       !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
-      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac)) {
+      typeof expectedPreviousMac !== "string" || !isValidAuditMac(expectedPreviousMac) ||
+      ((expectedFirstSequence === 1) !== (expectedPreviousMac === GENESIS_MAC))) {
     return { status: "verification_unavailable", checked: 0, complete: false };
   }
   const expectedCount = expectedLastSequence - expectedFirstSequence + 1;

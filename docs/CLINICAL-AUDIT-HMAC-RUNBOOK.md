@@ -187,7 +187,7 @@ The helper's current technical checks include:
 - Strict rejection of missing, coerced, sparse, oversized, or unexpected event/envelope fields so the MAC cannot silently omit extra metadata.
 - Raw key input of at least 32 bytes, or a non-extractable `CryptoKey` configured for HMAC/SHA-256 with at least 256 bits and both sign/verify usages.
 - Canonical unpadded base64url encoding for 32-byte MACs.
-- Exact sequence and predecessor-link checks. A missing page or truncated chain returns `verification_unavailable`; a present but inconsistent sequence/link or invalid MAC is not reported as verified.
+- Exact sequence and predecessor-link checks. The `GENESIS` marker is valid only for sequence 1; a later signed range must be anchored to its independently trusted predecessor MAC (for example, the reviewed legacy checkpoint boundary). A missing page or truncated chain returns `verification_unavailable`; a present but inconsistent sequence/link or invalid MAC is not reported as verified.
 - Explicit expected first/last sequence and independently trusted predecessor MAC for a complete chain check. Unknown key IDs remain `unverifiable_key`.
 
 These checks validate only the integrity of the minimal audit metadata envelope supplied to the helper. They do not authenticate old unsigned history, establish the provenance of an export, provision or recover production secrets, verify the live Durable Object store, or prove that all production events were read. The legacy SHA-256 snapshot fingerprint remains `legacy_unverified`; it is not a signature or proof of historical authenticity.
