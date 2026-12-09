@@ -63,14 +63,14 @@ test("counselor profile stays at the top-left without an intrusive install contr
  const index = fs.readFileSync("index.html","utf8");
  assert.ok(index.indexOf('id="counselor-profile-avatar"') < index.indexOf('id="btn-counselor-notifications"'));
  assert.match(index,/w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3/);
- assert.ok(index.includes("AsesmenKlinisApp v.1.22"));
- assert.ok(app.includes("AsesmenKlinisApp v.1.22"));
+ assert.ok(index.includes("AsesmenKlinisApp v.1.23"));
+ assert.ok(app.includes("AsesmenKlinisApp v.1.23"));
  assert.ok(app.includes('replace(/^v\\.?/i,"")'));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
  assert.ok(app.includes('navigator.serviceWorker.register("/sw.js"'));
- assert.ok(worker.includes('version:"1.22"'));
- assert.match(androidBuild,/versionCode 4/);
- assert.match(androidBuild,/versionName '1.22'/);
+ assert.ok(worker.includes('version:"1.23"'));
+ assert.match(androidBuild,/versionCode 5/);
+ assert.match(androidBuild,/versionName '1.23'/);
 });
 
 test("push is delivered once: foreground uses app refresh, background uses a non-renotifying OS alert",()=>{
