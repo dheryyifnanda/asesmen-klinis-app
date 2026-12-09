@@ -713,12 +713,6 @@ var counselorNotificationLoadInFlight = false;
 
 var counselorNotificationSeenIds = null;
 var counselorNotificationAudioContext = null;
-var deferredAsesmenInstallPrompt = null;
-window.addEventListener("beforeinstallprompt", function(event) {
-  event.preventDefault(); deferredAsesmenInstallPrompt = event;
-  var button = document.getElementById("btn-install-asesmen-pwa");
-  if (button) button.textContent = "Install Aplikasi";
-});
 function announceCounselorNotification(item) {
   var urgent = item && (item.urgency === true || item.severity === "urgent");
   var toast = document.getElementById("counselor-live-toast");
@@ -750,27 +744,9 @@ function announceCounselorNotification(item) {
 }
 function mountAsesmenPwaControls() {
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
-  var actions=document.getElementById("counselor-top-actions");
-  if(actions&&!document.getElementById("btn-install-asesmen-pwa")){
-    var install=document.createElement("button"); install.type="button"; install.id="btn-install-asesmen-pwa";
-    install.className="top-icon-button"; install.textContent="Install"; install.title="Pasang aplikasi Asesmen Klinis";
-    install.setAttribute("aria-label","Install aplikasi Asesmen Klinis");
-    install.addEventListener("click",async function(){
-      if(deferredAsesmenInstallPrompt){deferredAsesmenInstallPrompt.prompt();try{await deferredAsesmenInstallPrompt.userChoice;}catch(_){}deferredAsesmenInstallPrompt=null;install.textContent="Install";return;}
-      var ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-      if(ios&&!navigator.standalone) alert("Untuk memasang di iPhone/iPad: buka aplikasi ini melalui Safari, ketuk Bagikan, lalu pilih Tambahkan ke Layar Utama.");
-      else if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches) alert("Aplikasi sudah terpasang pada perangkat ini.");
-      else alert("Gunakan menu browser lalu pilih Install app / Tambahkan ke layar utama. Pastikan aplikasi dibuka melalui HTTPS.");
-    });
-    actions.insertBefore(install,actions.firstChild);
-  }
-  if(!document.getElementById("app-version-label")){
-    var host=document.getElementById("app-topbar")||document.querySelector("#view-clinician");
-    if(host){var version=document.createElement("span");version.id="app-version-label";version.textContent="Versi memuat…";version.style.cssText="display:inline-block;margin:4px 8px;color:#64748b;font-size:10px;font-weight:700";host.appendChild(version);}
-  }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
-    var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="Versi "+data.version;if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="Versi lokal";});
+    var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.11";});
 }
 
 async function loadCounselorNotifications() {
