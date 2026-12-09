@@ -2,7 +2,7 @@
 
 ## Aplikasi konselor
 
-Aplikasi utama dipublikasikan sebagai PWA melalui `/manifest.webmanifest` dengan mode `standalone`. Buka aplikasi melalui HTTPS. Pada Android, gunakan tombol **Install** di bagian atas dashboard atau menu browser **Install app**. Pada iPhone/iPad, buka tautan melalui Safari, pilih **Bagikan**, lalu **Tambahkan ke Layar Utama**.
+Aplikasi utama dipublikasikan sebagai PWA melalui `/manifest.webmanifest` dengan mode `standalone`. Buka aplikasi melalui HTTPS. Pada Android, gunakan menu browser **Install app** atau **Tambahkan ke layar utama** bila tersedia. Aplikasi tidak menampilkan tombol/notifikasi instalasi yang mengganggu dashboard. Pada iPhone/iPad, buka tautan melalui Safari, pilih **Bagikan**, lalu **Tambahkan ke Layar Utama**.
 
 Setelah konselor masuk, aktifkan **Notifikasi Konselor** dan izinkan notifikasi pada browser/perangkat. Worker mengirim Web Push untuk penyelesaian Sesi 1–4, LGBTQ+ dan HIV Awareness, Penelitian HIV/IMS/Sikap Sosial, entri jurnal harian, dan sinyal urgensi jurnal. Dashboard juga memeriksa aktivitas baru setiap 12 detik saat tab terlihat. Notifikasi foreground dapat menampilkan toast, bunyi singkat dan getar; PWA dapat menampilkan badge jika platform mendukungnya.
 
