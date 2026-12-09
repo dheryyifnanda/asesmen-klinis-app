@@ -1,7 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const js=fs.readFileSync("client-journaling.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
 test("journaling module has valid JavaScript syntax",()=>{assert.doesNotThrow(()=>new Function(js))});
-test("jurnaling panel is included in Alat Test Psikologi",()=>{assert.match(dash,/id:"psych-tests"[\s\S]*?nodes:\[sessionTools,affirmativeTools,journalPanel\]/);assert.match(dash,/createExaminerPanel\(\)/)});
+test("jurnaling panel is included in Alat Test Psikologi without the LGBTQ/HIV questionnaire card",()=>{assert.match(dash,/id:"psych-tests"[\s\S]*?nodes:\[sessionTools,journalPanel\]/);assert.match(dash,/createExaminerPanel\(\)/);assert.match(dash,/affirmativeTools\.hidden = true/)});
 test("client link uses existing share token and device claim",()=>{assert.match(js,/X-Client-Share-Token/);assert.match(js,/X-Client-Device-ID/);assert.match(js,/\/api\/client-access\/claim/)});
 test("journal API endpoints are routed and protected",()=>{assert.match(worker,/\/api\/journal\/30days/);assert.match(worker,/authorizeClientRequest/);});
 test("standalone client journal does not load questionnaire app",()=>{assert.match(html,/client-journal-root/);assert.doesNotMatch(html,/app\.js/)});
@@ -21,7 +21,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/client-journaling\.js\?v=5/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261209-pwa-journal3/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -139,4 +139,17 @@ test("safe-mode feature keeps existing journal design and increments only its sc
  assert.match(js,/id="j30-moods"/);
  assert.match(js,/id="j30-safe-modal"/);
  assert.ok(html.includes("client-journaling.js?v=5"));
+});
+
+test("standalone journal PWA restores saved client ID and access token",()=>{
+ assert.match(js,/asesmen_journal_last_link/);
+ assert.match(js,/localStorage\.setItem\("asesmen_journal_last_link"/);
+ assert.match(js,/saved\.clientId/);
+ assert.match(js,/saved\.share/);
+ assert.match(js,/j30-install-pwa/);
+});
+test("journal server emits notifications on saved entries and urgent signals",()=>{
+ assert.match(worker,/journal_entry_completed/);
+ assert.match(worker,/journal_urgent_signal/);
+ assert.match(worker,/severity:"urgent"/);
 });
