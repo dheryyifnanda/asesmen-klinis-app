@@ -812,10 +812,7 @@ async function loadCounselorNotifications() {
 function startCounselorNotificationPolling() {
   if (counselorNotificationRefreshTimer !== null) return;
   counselorNotificationRefreshTimer = window.setInterval(function () {
-    var panel = el("counselor-notification-panel");
-    if (!document.hidden && panel && !panel.classList.contains("hidden") && state.counselorToken) {
-      loadCounselorNotifications();
-    }
+    if (!document.hidden && state.counselorToken) loadCounselorNotifications();
   }, 12000);
 }
 
