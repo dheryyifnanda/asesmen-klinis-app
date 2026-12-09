@@ -1,10 +1,7 @@
 "use strict";
 
-// HMAC primitives for the future clinical-audit integrity rollout.
-// This module is deliberately not wired into Worker routes or Durable Object writes.
-// Production activation requires the secret, checkpoint, and rollout gates in
-// docs/CLINICAL-AUDIT-HMAC-RUNBOOK.md.
-
+// Isolated HMAC primitives for the future clinical-audit integrity rollout.
+// Deliberately not wired into Worker routes or Durable Object writes.
 const AUDIT_INTEGRITY_VERSION = 1;
 const AUDIT_DOMAIN = "asesmen-klinis-app:clinical-audit";
 const GENESIS_MAC = "GENESIS";
@@ -16,63 +13,37 @@ function bytesFromKey(key) {
 }
 
 function normalizeEvent(event) {
-  if (!event || typeof event !== "object" || Array.isArray(event)) {
-    throw new TypeError("AUDIT_EVENT_INVALID");
-  }
-  const fields = Array.isArray(event.fields)
-    ? event.fields.map(value => String(value)).sort()
-    : [];
-  return {
-    at: String(event.at || ""),
-    actor: String(event.actor || ""),
-    action: String(event.action || ""),
-    fields
-  };
+  if (!event || typeof event !== "object" || Array.isArray(event)) throw new TypeError("AUDIT_EVENT_INVALID");
+  const fields = Array.isArray(event.fields) ? event.fields.map(value => String(value)).sort() : [];
+  return { at: String(event.at || ""), actor: String(event.actor || ""), action: String(event.action || ""), fields };
 }
 
-// Explicit array serialization makes canonicalization independent of object-key order.
 function canonicalAuditPayload({ clientId, sequence, keyId, previousMac, event }) {
   if (typeof clientId !== "string" || !clientId.trim()) throw new TypeError("AUDIT_CLIENT_ID_INVALID");
   if (!Number.isSafeInteger(sequence) || sequence < 1) throw new TypeError("AUDIT_SEQUENCE_INVALID");
   if (typeof keyId !== "string" || !keyId.trim()) throw new TypeError("AUDIT_KEY_ID_INVALID");
   if (typeof previousMac !== "string" || !previousMac) throw new TypeError("AUDIT_PREVIOUS_MAC_INVALID");
-  return JSON.stringify([
-    AUDIT_DOMAIN,
-    AUDIT_INTEGRITY_VERSION,
-    clientId,
-    sequence,
-    keyId,
-    previousMac,
-    normalizeEvent(event)
-  ]);
+  return JSON.stringify([AUDIT_DOMAIN, AUDIT_INTEGRITY_VERSION, clientId, sequence, keyId, previousMac, normalizeEvent(event)]);
 }
 
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
 }
 
 function fromBase64Url(value) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
-    throw new TypeError("AUDIT_MAC_ENCODING_INVALID");
-  }
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) throw new TypeError("AUDIT_MAC_ENCODING_INVALID");
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
   const binary = atob(base64);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  if (bytes.length !== 32) throw new TypeError("AUDIT_MAC_LENGTH_INVALID");
+  return bytes;
 }
 
 async function importHmacKey(key, cryptoProvider) {
-  if (key && typeof key === "object" && key.type === "secret" && key.algorithm?.name === "HMAC") {
-    return key;
-  }
-  return cryptoProvider.subtle.importKey(
-    "raw",
-    bytesFromKey(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"]
-  );
+  if (key && typeof key === "object" && key.type === "secret" && key.algorithm?.name === "HMAC") return key;
+  return cryptoProvider.subtle.importKey("raw", bytesFromKey(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
 async function createClinicalAuditEnvelope({ clientId, sequence, keyId, previousMac = GENESIS_MAC, event, key }, cryptoProvider = globalThis.crypto) {
@@ -80,37 +51,23 @@ async function createClinicalAuditEnvelope({ clientId, sequence, keyId, previous
   const payload = canonicalAuditPayload({ clientId, sequence, keyId, previousMac, event });
   const cryptoKey = await importHmacKey(key, cryptoProvider);
   const signature = await cryptoProvider.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(payload));
-  return {
-    integrityVersion: AUDIT_INTEGRITY_VERSION,
-    sequence,
-    keyId,
-    previousMac,
-    event: normalizeEvent(event),
-    mac: toBase64Url(new Uint8Array(signature))
-  };
+  return { integrityVersion: AUDIT_INTEGRITY_VERSION, sequence, keyId, previousMac, event: normalizeEvent(event), mac: toBase64Url(new Uint8Array(signature)) };
 }
 
 async function verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoProvider = globalThis.crypto) {
   if (!cryptoProvider?.subtle) return { status: "verification_unavailable" };
-  if (!envelope || envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
-    return { status: "legacy_unverified" };
-  }
-  const key = keys && keys[envelope.keyId];
-  if (!key) return { status: "unverifiable_key", sequence: envelope.sequence, keyId: envelope.keyId };
+  if (!envelope || typeof envelope !== "object" || envelope.integrityVersion === undefined) return { status: "legacy_unverified" };
+  if (envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) return { status: "tampered", sequence: envelope.sequence };
   try {
+    const key = keys && keys[envelope.keyId];
+    if (!key) return { status: "unverifiable_key", sequence: envelope.sequence, keyId: envelope.keyId };
     const payload = canonicalAuditPayload({
-      clientId,
-      sequence: envelope.sequence,
-      keyId: envelope.keyId,
-      previousMac: envelope.previousMac,
-      event: envelope.event
+      clientId, sequence: envelope.sequence, keyId: envelope.keyId,
+      previousMac: envelope.previousMac, event: envelope.event
     });
     const cryptoKey = await importHmacKey(key, cryptoProvider);
     const valid = await cryptoProvider.subtle.verify(
-      "HMAC",
-      cryptoKey,
-      fromBase64Url(envelope.mac),
-      new TextEncoder().encode(payload)
+      "HMAC", cryptoKey, fromBase64Url(envelope.mac), new TextEncoder().encode(payload)
     );
     return { status: valid ? "verified" : "tampered", sequence: envelope.sequence, keyId: envelope.keyId };
   } catch {
@@ -118,16 +75,29 @@ async function verifyClinicalAuditEnvelope({ clientId, envelope, keys }, cryptoP
   }
 }
 
-async function verifyClinicalAuditChain({ clientId, envelopes, keys, expectedFirstSequence }, cryptoProvider = globalThis.crypto) {
-  if (!Array.isArray(envelopes)) return { status: "verification_unavailable", checked: 0, complete: false };
-  let previousMac = GENESIS_MAC;
-  let expectedSequence = Number.isSafeInteger(expectedFirstSequence) ? expectedFirstSequence : null;
+// A chain is called complete only when the caller supplies a trusted boundary:
+// the first sequence, its independently known predecessor MAC, and the last
+// expected sequence. This supports checkpointed pages without claiming that a
+// page fragment is the entire history.
+async function verifyClinicalAuditChain({
+  clientId, envelopes, keys, expectedFirstSequence, expectedPreviousMac, expectedLastSequence
+}, cryptoProvider = globalThis.crypto) {
+  if (!cryptoProvider?.subtle) return { status: "verification_unavailable", checked: 0, complete: false };
+  if (!Array.isArray(envelopes) || envelopes.length === 0 ||
+      !Number.isSafeInteger(expectedFirstSequence) || expectedFirstSequence < 1 ||
+      !Number.isSafeInteger(expectedLastSequence) || expectedLastSequence < expectedFirstSequence ||
+      typeof expectedPreviousMac !== "string" || !expectedPreviousMac) {
+    return { status: "verification_unavailable", checked: 0, complete: false };
+  }
+  const expectedCount = expectedLastSequence - expectedFirstSequence + 1;
+  if (envelopes.length !== expectedCount) return { status: "tampered", checked: 0, complete: false };
+  let previousMac = expectedPreviousMac;
+  let expectedSequence = expectedFirstSequence;
   let checked = 0;
   for (const envelope of envelopes) {
     if (!envelope || envelope.integrityVersion !== AUDIT_INTEGRITY_VERSION) {
-      return { status: "legacy_unverified", checked, complete: false, sequence: envelope?.sequence ?? null };
+      return { status: envelope?.integrityVersion === undefined ? "legacy_unverified" : "tampered", checked, complete: false, sequence: envelope?.sequence ?? null };
     }
-    if (expectedSequence === null) expectedSequence = envelope.sequence;
     if (envelope.sequence !== expectedSequence || envelope.previousMac !== previousMac) {
       return { status: "tampered", checked, complete: false, sequence: envelope.sequence };
     }
@@ -137,17 +107,15 @@ async function verifyClinicalAuditChain({ clientId, envelopes, keys, expectedFir
     expectedSequence += 1;
     checked += 1;
   }
-  return { status: "verified", checked, complete: true, firstSequence: envelopes[0]?.sequence ?? null, lastSequence: envelopes.at(-1)?.sequence ?? null };
+  return {
+    status: "verified", checked, complete: true,
+    firstSequence: expectedFirstSequence, lastSequence: expectedLastSequence
+  };
 }
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    AUDIT_INTEGRITY_VERSION,
-    AUDIT_DOMAIN,
-    GENESIS_MAC,
-    canonicalAuditPayload,
-    createClinicalAuditEnvelope,
-    verifyClinicalAuditEnvelope,
-    verifyClinicalAuditChain
+    AUDIT_INTEGRITY_VERSION, AUDIT_DOMAIN, GENESIS_MAC, canonicalAuditPayload,
+    createClinicalAuditEnvelope, verifyClinicalAuditEnvelope, verifyClinicalAuditChain
   };
 }
