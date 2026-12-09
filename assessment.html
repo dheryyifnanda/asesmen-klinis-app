@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#142B4A">
+  <title>Kuesioner Asesmen Klinis</title>
+  <style>
+    :root{color-scheme:light;--ink:#172033;--muted:#64748b;--blue:#6495ED;--violet:#8B5CF6;--deep:#8f14b8;--line:#e3e9f4;--paper:#fff}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f7faff,#f9f5ff);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .shell{width:min(920px,100%);margin:0 auto;padding:20px 16px 56px}.hero{padding:22px;border:1px solid #fff;border-radius:22px;background:rgba(255,255,255,.86);box-shadow:0 14px 42px rgba(54,62,112,.09)}
+    .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:800;color:#6c5ac6}.hero h1{font-size:clamp(23px,5vw,34px);line-height:1.15;margin:8px 0;color:#172033}.hero p{margin:8px 0 0;color:var(--muted)}
+    .notice{border:1px solid #dbe4fa;border-left:4px solid var(--blue);border-radius:14px;background:#f8fbff;padding:13px 15px;margin:16px 0;font-size:13px;color:#334155}
+    .card{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 8px 26px rgba(39,48,92,.045)}
+    .card h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field label,.field-label{font-weight:700;font-size:13px}.field input,.field select,.field textarea{width:100%;min-height:44px;border:1px solid #cfd9eb;border-radius:11px;background:white;padding:10px 12px;font:inherit;color:inherit}
+    .check{display:flex;gap:10px;align-items:flex-start;font-size:13px}.check input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--deep)}
+    .buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.btn{min-height:43px;border:1px solid transparent;border-radius:12px;padding:10px 15px;font-weight:750;cursor:pointer;background:white;color:#334155}.btn-primary{background:linear-gradient(120deg,var(--blue),var(--violet),var(--deep));color:white}.btn-secondary{border-color:#d8def1;background:#f7f8ff}.btn-warning{border-color:#efc3c3;background:#fff7f7;color:#991b1b}.btn:disabled{opacity:.55;cursor:not-allowed}
+    .status{min-height:22px;margin-top:10px;font-size:13px;color:#475569}.status.error{color:#9f1239}.status.success{color:#166534}.progress{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin:0 0 12px}
+    .tabs{display:flex;gap:8px;margin-bottom:14px}.tab{flex:1;text-align:center;border:1px solid #d9def0;background:white;border-radius:999px;padding:10px 12px;font-weight:800;font-size:13px;color:#4b4b72}.tab[aria-selected=true]{background:linear-gradient(120deg,#e8f0ff,#f1e8ff);border-color:#b8adf0;color:#61258d}
+    .domain{padding:15px 0;border-top:1px solid #edf0f7}.domain:first-child{border-top:0;padding-top:0}.domain h3{font-size:15px;margin:0 0 10px;color:#572e82}
+    .question{padding:12px 0;border-top:1px dashed #e6eaf3}.question:first-child{border-top:0}.question-text{margin:0 0 9px;font-size:13px}.question label{display:block;font-size:11px;color:#65728a;margin-bottom:5px;font-weight:700}
+    .question select{width:100%;max-width:380px;min-height:42px;border:1px solid #d1d9ea;border-radius:10px;padding:8px 10px;background:white;font:inherit;font-size:13px}
+    .critical{display:none;margin-top:12px;padding:13px;border:1px solid #f3b5b5;border-left:4px solid #b91c1c;border-radius:12px;background:#fff6f6;color:#7f1d1d;font-size:13px}.critical.show{display:block}
+    [hidden]{display:none!important}.small{font-size:12px;color:var(--muted)}.footer{padding:14px;text-align:center;color:#788399;font-size:11px}
+    @media(max-width:600px){.shell{padding:12px 11px 40px}.hero{padding:18px}.card{padding:15px}.grid{grid-template-columns:1fr}.buttons .btn{flex:1 1 auto}.question select{max-width:none}.tabs .tab{padding:10px 7px;font-size:12px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="eyebrow">Asesmen Psikologi Klinis • Pengisian Klien</div>
+      <h1>Kuesioner Asesmen Klinis</h1>
+      <p>Sesi 1 untuk usia 5–17 tahun. Usia 18–50 tahun mengisi riwayat masa kecil dan pengalaman dewasa.</p>
+    </header>
+    <div class="notice"><strong>Informasi penting.</strong> Pertanyaan dan skor pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang. Tidak ada pemrosesan AI pada halaman pengisian ini.</div>
+    <section id="loading-panel" class="card" aria-live="polite">Memverifikasi tautan asesmen dan perangkat...</section>
+    <section id="error-panel" class="card" hidden role="alert"></section>
+    <section id="completed-panel" class="card" hidden aria-live="polite"></section>
+    <form id="assessment-form" hidden novalidate>
+      <section class="card" id="identity-card">
+        <h2>Identitas dan Persetujuan</h2>
+        <div class="grid">
+          <div class="field"><label for="participant-name">Nama lengkap <span style="color:#b91c1c">*</span></label><input id="participant-name" name="participantName" autocomplete="name" maxlength="160" required></div>
+          <div class="field"><label for="participant-age">Usia saat ini (tahun) <span style="color:#b91c1c">*</span></label><input id="participant-age" name="clientAge" type="number" min="5" max="50" step="1" required></div>
+        </div>
+        <div id="guardian-fields" class="grid" style="margin-top:12px" hidden>
+          <div class="field"><label for="guardian-name">Nama orang tua / wali <span style="color:#b91c1c">*</span></label><input id="guardian-name" maxlength="160"></div>
+          <div style="display:flex;flex-direction:column;gap:10px;justify-content:flex-end">
+            <label class="check"><input id="guardian-consent" type="checkbox"><span>Saya orang tua/wali dan memberikan persetujuan untuk pengisian ini.</span></label>
+            <label class="check"><input id="child-assent" type="checkbox"><span>Anak telah diberi penjelasan dan menyatakan bersedia (assent).</span></label>
+          </div>
+        </div>
+        <div style="margin-top:15px;padding:12px;border-radius:12px;background:#f8f9ff;border:1px solid #e8e8f7">
+          <label class="check"><input id="privacy-consent" type="checkbox" required><span>Saya telah membaca informasi di atas dan memahami bahwa jawaban disimpan secara elektronik untuk ditinjau pemeriksa yang berwenang. Saya mengisi secara sukarela, dapat meminta jeda, dan memahami bahwa hasil ini bukan diagnosis.</span></label>
+        </div>
+        <div id="identity-status" class="status" role="status"></div>
+      </section>
+      <section class="card">
+        <div class="progress"><span id="progress-count">0 dari jumlah butir yang sesuai usia</span><span id="save-indicator">Belum tersimpan</span></div>
+        <nav class="tabs" aria-label="Sesi kuesioner">
+          <button class="tab" type="button" data-session-tab="0" aria-selected="true">1. Masa Kecil</button>
+          <button class="tab" type="button" data-session-tab="1" aria-selected="false">2. Dewasa</button>
+        </nav>
+        <div id="questionnaire-content"></div>
+        <div id="critical-note" class="critical" role="status">Terima kasih telah menjawab dengan jujur. Beberapa jawaban dapat memerlukan perhatian langsung dari pemeriksa. Kamu boleh berhenti sejenak, menghubungi orang yang dipercaya, atau meminta pendampingan. Jika saat ini kamu merasa tidak aman atau berisiko menyakiti diri, utamakan keselamatan dan cari bantuan langsung di layanan darurat atau fasilitas kesehatan terdekat.</div>
+        <div class="buttons">
+          <button id="save-pause" class="btn btn-warning" type="button">Aktifkan Safe Mode & Simpan Jeda</button>
+          <button id="submit-assessment" class="btn btn-primary" type="submit">Kirim Jawaban Lengkap</button>
+        </div>
+        <div id="form-status" class="status" role="status" aria-live="polite"></div>
+      </section>
+    </form>
+    <footer class="footer">Asesmen Klinis • Jawaban tersimpan pada layanan aplikasi dan hanya dapat ditinjau pemeriksa yang memiliki akses.</footer>
+  </main>
+  <script type="module" src="./clinical-assessment-client.js?v=20261209-two-session-v2"></script>
+</body>
+</html>
