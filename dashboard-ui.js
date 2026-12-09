@@ -257,7 +257,7 @@
     // Its examiner adapter resolves controls by document.getElementById().
     const resultsPanel=document.createElement("section");
     resultsPanel.id="clients-results-panel";
-    resultsPanel.className="space-y-3"; // Visible client list and per-session psychological assessment results.
+    resultsPanel.className="glass-panel rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"; // Keep heading, description, controls, client list, and detail inside one complete card.
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
     assessmentResultsHost.appendChild(resultsPanel);
 
