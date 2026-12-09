@@ -81,6 +81,14 @@ jobs:
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: node --test tests/*.test.js tests/*.test.mjs
 
+      - name: Run synthetic-only clinical provider validation
+        env:
+          VALIDATION_DRY_RUN: "1"
+        run: |
+          node --check run-openai-validation.mjs
+          node run-validation.mjs
+          node run-openai-validation.mjs
+
       - name: Check DOM references, API routes, and local assets
         run: |
           node --input-type=module <<'NODE'
