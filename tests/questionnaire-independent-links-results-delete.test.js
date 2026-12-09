@@ -9,14 +9,14 @@ const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const hub = fs.readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
 const records = fs.readFileSync("client-records.js", "utf8");
 
-test("each questionnaire receives an opaque code instead of exposing the client ID in its URL", () => {
+test("each questionnaire link retains client identity and receives its own opaque code", () => {
   assert.match(worker, /async function handleCreateQuestionnaireLink/);
   assert.match(worker, /async function handleResolveQuestionnaireLink/);
   assert.match(worker, /questionnaire-link:/);
   assert.match(app, /incomingParams\.get\("q"\)/);
   assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
   assert.match(app, /X-Questionnaire-Code/);
-  assert.doesNotMatch(app, /url\.searchParams\.set\("client", state\.clientId\)/);
+  assert.match(app, /url\.searchParams\.set\("client", state\.clientId\)/);\n  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);\n  assert.match(worker, /questionnaire-link:" \+ codeHash/);
 });
 
 test("session links bypass sequential completion and global single-session locking", () => {
