@@ -126,7 +126,8 @@ test("K2 reverses every even-numbered item and applies the 24-96 total bands", (
 
 test("incomplete K1 and K2 domains stay unscored instead of treating missing answers as negative", () => {
   const k1 = core.score("K1", { q19: { q19e: 0 } });
-  assert.equal(k1.answeredCount, 1);
+  assert.equal(k1.answeredCount, 0);
+  assert.equal(k1.complete, false);
   assert.equal(k1.dimensions[2].score, null);
   assert.equal(k1.dimensions[3].score, null);
   assert.equal(k1.total.score, null);
