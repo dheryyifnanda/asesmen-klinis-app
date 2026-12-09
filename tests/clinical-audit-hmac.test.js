@@ -19,6 +19,17 @@ test("canonical audit payload is stable across object key order and field order"
   assert.equal(a, b);
 });
 
+test("HMAC key material must contain at least 256 bits", async () => {
+  await assert.rejects(
+    createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-short", event, key: new Uint8Array(31) }, webcrypto),
+    { name: "TypeError", message: "AUDIT_HMAC_KEY_TOO_SHORT" }
+  );
+  await assert.rejects(
+    createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-short", event, key: "short" }, webcrypto),
+    { name: "TypeError", message: "AUDIT_HMAC_KEY_TOO_SHORT" }
+  );
+});
+
 test("HMAC envelope verifies and identifies its key version", async () => {
   const envelope = await createClinicalAuditEnvelope({ clientId, sequence: 1, keyId: "test-key-v1", event, key: keyV1 }, webcrypto);
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope, keys }, webcrypto)).status, "verified");

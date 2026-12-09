@@ -7,9 +7,13 @@ const AUDIT_DOMAIN = "asesmen-klinis-app:clinical-audit";
 const GENESIS_MAC = "GENESIS";
 
 function bytesFromKey(key) {
-  if (key instanceof Uint8Array) return key;
-  if (typeof key === "string" && key.length) return new TextEncoder().encode(key);
-  throw new TypeError("AUDIT_HMAC_KEY_INVALID");
+  let bytes;
+  if (key instanceof Uint8Array) bytes = key;
+  else if (typeof key === "string" && key.length) bytes = new TextEncoder().encode(key);
+  else throw new TypeError("AUDIT_HMAC_KEY_INVALID");
+  // Require at least 256 bits of key material before importing any signing key.
+  if (bytes.byteLength < 32) throw new TypeError("AUDIT_HMAC_KEY_TOO_SHORT");
+  return bytes;
 }
 
 function normalizeEvent(event) {
