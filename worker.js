@@ -23,18 +23,40 @@ async function handleClientJournal30(request, url, env, ctx) {
     await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
     const clientRecordRaw = await env.ASESMEN_KV.get("client:" + clientId);
     let clientName = ""; try { clientName = String((clientRecordRaw && JSON.parse(clientRecordRaw).clientName) || store.client_name || ""); } catch (_) {}
-    const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,entries,overwhelm_signals:overwhelmSignals});
+    const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,privacy_consent:store.privacy_consent||null,entries,overwhelm_signals:overwhelmSignals});
   }
   if (request.method !== "POST" && !(request.method === "PUT" && url.pathname.endsWith("/signal"))) return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 65000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
+  const applyJournalPrivacyConsent = (store) => {
+    if (role === "counselor") return null;
+    const consent = body.privacyConsent;
+    const acknowledgedAt = Date.parse(consent && consent.acknowledgedAt || "");
+    if (!consent || consent.accepted !== true ||
+        consent.version !== "journal30-privacy-2026-12-v1" ||
+        !Number.isFinite(acknowledgedAt) || acknowledgedAt > Date.now() + 5 * 60 * 1000) {
+      return jsonResponse({ok:false,message:"Persetujuan privasi Jurnaling belum tercatat. Buka Panduan, Privasi & Batas Layanan, lalu setujui sebelum menyimpan."},422);
+    }
+    const now = new Date().toISOString();
+    const previous = store.privacy_consent && store.privacy_consent.version === consent.version
+      ? store.privacy_consent : null;
+    store.privacy_consent = {
+      accepted: true, version: consent.version,
+      acknowledgedAt: new Date(acknowledgedAt).toISOString(),
+      recordedAt: previous && previous.recordedAt || now,
+      lastAcknowledgedAt: now
+    };
+    return null;
+  };
   if (url.pathname.endsWith("/signal")) {
     let store = {};
     try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
     catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
     store.overwhelm_signals = Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : [];
     if (request.method === "POST") {
+      const consentError = applyJournalPrivacyConsent(store);
+      if (consentError) return consentError;
       if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
       const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
       if (submittedName.length < 3 || submittedName.length > 160) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
@@ -104,6 +126,10 @@ async function handleClientJournal30(request, url, env, ctx) {
   try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
   catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
   if (!store.client_id) store = {schema_version:"1.1.0",client_id:clientId,program_name:"Jurnaling Klien 30 Hari",start_date:new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),duration_days:30,entries:{}};
+  if (role !== "counselor") {
+    const consentError = applyJournalPrivacyConsent(store);
+    if (consentError) return consentError;
+  }
   const old = store.entries[String(day)] || {};
   if (url.pathname.endsWith("/feedback") && role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
   if (url.pathname.endsWith("/feedback") || role === "counselor" && body.clientReplyNote !== undefined) {
