@@ -265,7 +265,14 @@ function updateShareLinkUI() {
     idInput.value = state.clientId;
   }
   if (linkInput) {
-    linkInput.value = "";
+    // Preserve a generated link during same-client background refreshes.
+    // Clear it only when the counselor switches to a different Client ID.
+    var currentClientId = String(state.clientId || "");
+    var displayedClientId = String(linkInput.dataset.clientId || "");
+    if (displayedClientId !== currentClientId) {
+      linkInput.value = "";
+      linkInput.dataset.clientId = currentClientId;
+    }
   }
 }
 
@@ -565,7 +572,10 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   url.searchParams.set("q", data.code);
   url.hash = "access=" + encodeURIComponent(shareToken);
   const value = url.toString();
-  if (el("client-share-link-input")) el("client-share-link-input").value = value;
+  if (el("client-share-link-input")) {
+    el("client-share-link-input").value = value;
+    el("client-share-link-input").dataset.clientId = state.clientId;
+  }
   const qrHost = el("client-research-qr");
   if (qrHost) {
     if (type === "research") { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", value); }
@@ -3358,7 +3368,7 @@ async function initApp() {
     el("btn-copy-client-link").addEventListener("click", async function () {
       try {
         const result = await createAndCopyQuestionnaireLink("research", true);
-        if (el("client-share-link-input")) el("client-share-link-input").value = result.url;
+        if (el("client-share-link-input")) { el("client-share-link-input").value = result.url; el("client-share-link-input").dataset.clientId = state.clientId; }
         el("btn-copy-client-link").textContent = "Link Penelitian Tersalin";
         setTimeout(function(){ el("btn-copy-client-link").textContent = "Salin Link Klien"; }, 1600);
       } catch (error) { alert(error.message || "Gagal membuat link penelitian."); }
