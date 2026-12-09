@@ -46,7 +46,7 @@ test("only the HIV research link generates the research barcode", () => {
 test("LGBTQ and HIV results are separated from questionnaire menu and have results-only rendering", () => {
   assert.doesNotMatch(hub, /data-open-tab="results"/);
   assert.match(hub, /cfg\.resultsOnly===true\?resultsHtml\(\)/);
-  assert.match(dashboard, /Hasil Asesmen Klaster LGBTQ\+ DAN HIV AWARENESS/);
+  assert.match(dashboard, /Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial/);
   assert.match(dashboard, /resultsOnly:true/);
 });
 
