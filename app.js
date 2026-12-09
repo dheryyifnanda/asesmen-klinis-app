@@ -561,6 +561,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   if (!response.ok || !data.ok || !data.code) throw new Error(data.message || "Kode tautan khusus gagal dibuat.");
   const url = new URL(window.location.href);
   url.search = "";
+  url.searchParams.set("client", state.clientId);
   url.searchParams.set("q", data.code);
   url.hash = "access=" + encodeURIComponent(shareToken);
   const value = url.toString();
@@ -3272,6 +3273,8 @@ async function initApp() {
       const response = await fetch("/api/questionnaire-link?code=" + encodeURIComponent(incomingCode), {headers:{Accept:"application/json"},cache:"no-store"});
       const resolved = await response.json().catch(function(){return {};});
       if (!response.ok || !resolved.ok || !resolved.clientId) throw new Error(resolved.message || "Tautan kuisioner tidak valid.");
+      const linkedClientId = (incomingParams.get("client") || "").trim();
+      if (linkedClientId && linkedClientId !== resolved.clientId) throw new Error("ID Klien pada tautan tidak sesuai dengan kode kuesioner.");
       state.clientId = resolved.clientId;
       state.clientDeviceId = getClientDeviceId(resolved.clientId);
       state.clientShareToken = getInitialClientShareToken(resolved.clientId);
