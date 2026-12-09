@@ -104,7 +104,9 @@ test("floating assistant never reads app state or includes client data in its AP
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
   assert.match(ui, /id="gaa-privacy-ack"/);
   assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
-  assert.match(ui, /privacyAcknowledged: Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /const privacyAcknowledged = Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /privacyAcknowledgment.checked = false/);
+  assert.match(ui, /privacyAcknowledged,/);
   assert.match(ui, /Konfirmasi privasi wajib dicentang/);
   const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
   assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
