@@ -216,3 +216,23 @@ test("Copilot applies plain-text normalization to assistant, comparison and web-
   assert.match(worker, /FORMAT WAJIB: Tulis jawaban sebagai teks biasa/);
   assert.match(html, /assistant-floating\.js\?v=11/);
 });
+
+
+test("Copilot accepts bounded text-file attachments in browser memory only", () => {
+  assert.match(ui, /id="gaa-attachment-input" type="file"/);
+  assert.match(ui, /\.txt,\.md,\.csv,\.json,\.log/);
+  assert.match(ui, /allowedExtensions = \["txt", "md", "csv", "json", "log"\]/);
+  assert.match(ui, /file\.size > 12 \* 1024/);
+  assert.match(ui, /await file\.text\(\)/);
+  assert.match(ui, /extractedText\.length > 3500/);
+  assert.match(ui, /displayContent: attachment \?/);
+  assert.match(ui, /pendingAttachment = null/);
+  assert.match(ui, /attachmentInput\.value = ""/);
+  assert.match(ui, /messages: boundedHistory/);
+  assert.match(worker, /body\.privacyAcknowledged !== true/);
+  assert.match(worker, /containsPotentialClientData\(messages\)/);
+  const start = worker.indexOf("async function handleGeneralAssistantChat");
+  const end = worker.indexOf("\nasync function handleAiClinicalAssistant", start);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(worker.slice(start, end), /ASESMEN_KV\.(get|put)/);
+});
