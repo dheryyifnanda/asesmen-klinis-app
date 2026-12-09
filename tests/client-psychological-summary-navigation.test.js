@@ -63,3 +63,10 @@ test("psychological results only include the three requested questionnaire sessi
   assert.match(dashboard, /resultSessionKeys\.forEach\(sessionKey/);
   assert.match(dashboard, /resultSessions=\(client\.sessions\|\|\[\]\)\.filter\(x=>\["sesi1","sesi2","sesi3"\]\.includes\(x\)\)/);
 });
+
+test("recovered result details show no-data and multi-provider safety states instead of blank panels", () => {
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(recovery, /Belum ada hasil Alat Test Psikologi/);
+  assert.match(recovery, /Analisis AI multi-provider belum diaktifkan untuk data klinis/);
+  assert.match(recovery, /Persetujuan klien dan verifikasi keamanan/);
+});
