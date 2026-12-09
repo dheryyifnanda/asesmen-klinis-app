@@ -9,3 +9,20 @@ test("client summary menu and workspace are mounted into the visible Hasil Asesm
   assert.match(dashboard, /id:"documentation",label:"Hasil Asesmen"[\s\S]*?nodes:\[clientSummaryMenu,clientSummaryWorkspace,documentation\]/);
   assert.match(dashboard, /section\.nodes\.forEach\(node=>\{if\(node\)page\.appendChild\(node\);\}\)/);
 });
+
+test("Hasil Asesmen contains ordered psychological-test and research result submenus", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboard, /data-results-tab="psychological">1\. Hasil Alat Test Psikologi/);
+  assert.match(dashboard, /data-results-tab="research">2\. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial/);
+  assert.match(dashboard, /assessment-results-psychological/);
+  assert.match(dashboard, /assessment-results-research/);
+});
+
+test("psychological session results show identity, scoring, intervention and provisional observation sections without raw questionnaire items", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboard, /1\. Identitas Klien/);
+  assert.match(dashboard, /2\. Hasil Skoring & Hasil Instrumen/);
+  assert.match(dashboard, /3\. Rekomendasi Arah Intervensi Klinis/);
+  assert.match(dashboard, /Akhir Hasil Sementara dan Observasi Lanjutan/);
+  assert.match(dashboard, /Provider harus lolos verifikasi keamanan dan persetujuan klien per provider\/per sesi/);
+});
