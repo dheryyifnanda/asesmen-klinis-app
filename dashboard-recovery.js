@@ -160,7 +160,7 @@
     return results;
   }
 
-  function renderFallbackClientResult(client, record) {
+  async function renderFallbackClientResult(client, record) {
     const detail = byId("client-result-detail");
     if (!detail) return;
     detail.replaceChildren();
@@ -173,11 +173,35 @@
     idLine.className = "text-xs font-semibold text-slate-600";
     idLine.textContent = "ID Klien: " + String(client.clientId || "—");
     detail.appendChild(idLine);
+
     const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+    const resultSessionKeys = ["sesi1", "sesi2", "sesi3"].filter(key => submissions[key] && submissions[key].answers);
+    let clientSummary = {};
+    const reportSnapshots = {};
+    try {
+      const response = await fetch("/api/client-psychological-summary?clientId=" + encodeURIComponent(client.clientId), {
+        headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }, cache: "no-store"
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok && payload.ok) clientSummary = payload.client_summary || {};
+    } catch (error) { console.warn("Ringkasan psikologis tidak dapat dimuat pada mode pemulihan.", error); }
+    await Promise.all(resultSessionKeys.map(async sessionKey => {
+      try {
+        const response = await fetch("/api/report?clientId=" + encodeURIComponent(client.clientId) + "&sessionKey=" + encodeURIComponent(sessionKey), {
+          headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" }, cache: "no-store"
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (response.ok && payload.ok) reportSnapshots[sessionKey] = payload.record || {};
+      } catch (error) { console.warn("Revisi hasil asesmen gagal dimuat untuk " + sessionKey, error); }
+    }));
+
+    const summaryForm = clientSummary.clinical_formulation_client_view || {};
+    const summaryProgress = clientSummary.progress_tracking || {};
+    const summaryPlan = clientSummary.action_plan || {};
     let renderedSessions = 0;
-    ["sesi1", "sesi2", "sesi3"].forEach(sessionKey => {
+    for (const sessionKey of ["sesi1", "sesi2", "sesi3"]) {
       const submission = submissions[sessionKey];
-      if (!submission || !submission.answers) return;
+      if (!submission || !submission.answers) continue;
       renderedSessions++;
       const section = document.createElement("section");
       section.className = "rounded-xl border border-slate-200 bg-white p-3 space-y-2";
@@ -194,16 +218,25 @@
       [ "Nama: " + (client.clientName || record.clientName || "Belum tercatat"),
         "ID Klien: " + String(client.clientId || "—"),
         "Waktu pengiriman: " + (submission.savedAt ? new Date(submission.savedAt).toLocaleString("id-ID") : "Tidak tersedia")
-      ].forEach(value => { const line=document.createElement("p"); line.textContent=value; identity.appendChild(line); });
+      ].forEach(value => { const line = document.createElement("p"); line.textContent = value; identity.appendChild(line); });
       section.appendChild(identity);
 
-      const scoring = document.createElement("div");
-      scoring.className = "rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
-      const scoringTitle = document.createElement("p");
-      scoringTitle.className = "text-xs font-bold text-teal-900";
-      scoringTitle.textContent = "2. Hasil Skoring & Hasil Instrumen";
-      scoring.appendChild(scoringTitle);
       const ids = typeof SESSION_CONFIG !== "undefined" && SESSION_CONFIG[sessionKey] ? SESSION_CONFIG[sessionKey].instruments : [];
+      const instrumentBox = document.createElement("div");
+      instrumentBox.className = "rounded-lg border border-slate-200 p-3 space-y-1";
+      const instrumentTitle = document.createElement("p");
+      instrumentTitle.className = "text-xs font-bold";
+      instrumentTitle.textContent = "Instrumen yang tercatat";
+      instrumentBox.appendChild(instrumentTitle);
+      ids.forEach(id => {
+        const inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+        const row = document.createElement("p");
+        row.className = "text-xs text-slate-700";
+        row.textContent = (inst && (inst.title || id) || id) + " — " + (Array.isArray(submission.answers[id]) ? "Jawaban tersimpan" : "Belum ada jawaban");
+        instrumentBox.appendChild(row);
+      });
+      section.appendChild(instrumentBox);
+
       const scores = {};
       ids.forEach(id => {
         const inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
@@ -213,66 +246,147 @@
           ? values.length === inst.items.length && values.every(v => v && typeof v.ibu === "number" && typeof v.ayah === "number")
           : values.length === inst.items.length && values.every(v => typeof v === "number" && Number.isFinite(v));
         if (!complete) return;
-        try {
-          scores[id] = inst.type === "bullying"
-            ? inst.score(values, submission.bullyingContextAnswers || [])
-            : inst.score(values);
+        try { scores[id] = inst.type === "bullying" ? inst.score(values, submission.bullyingContextAnswers || []) : inst.score(values); }
+        catch (error) { console.warn("Skoring sesi " + sessionKey + " gagal:", error); }
+      });
+
+      const scoring = document.createElement("div");
+      scoring.className = "rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
+      const scoringTitle = document.createElement("p");
+      scoringTitle.className = "text-xs font-bold text-teal-900";
+      scoringTitle.textContent = "1. Ringkasan Hasil Skor & Hasil Instrumen";
+      scoring.appendChild(scoringTitle);
+      if (Object.keys(scores).length) {
+        Object.entries(scores).forEach(([id, score]) => {
           const line = document.createElement("p");
           line.className = "text-xs text-slate-700";
-          line.textContent = (inst.title || id) + ": " + (scores[id].display || "Skor tersedia") + " — " + (scores[id].level || "Deskriptif");
+          line.textContent = id + ": " + (score.display || "Skor tersedia") + " — " + (score.level || "Deskriptif");
           scoring.appendChild(line);
-        } catch (error) { console.warn("Skoring sesi " + sessionKey + " gagal:", error); }
-      });
-      if (!Object.keys(scores).length) {
+        });
+      } else {
         const empty = document.createElement("p");
         empty.className = "text-xs text-amber-800";
         empty.textContent = "Belum ada instrumen lengkap yang dapat diskor pada sesi ini.";
         scoring.appendChild(empty);
       }
-      if (Object.keys(scores).length && typeof generateInterventions === "function") {
-        const generated = generateInterventions(scores);
-        (generated.recs || []).forEach(rec => {
-          const recommendation = document.createElement("p");
-          recommendation.className = "mt-1 text-xs text-slate-700";
-          recommendation.textContent = (rec.phase || "Arah tindak lanjut") + ": " + (rec.focus || "");
-          scoring.appendChild(recommendation);
+      const highlightList = Array.isArray(summaryForm.assessment_highlights) ? summaryForm.assessment_highlights : [];
+      const sessionCodes = ids.map(id => String(id).toUpperCase());
+      const highlights = highlightList.filter(item => {
+        const code = String(item && item.instrument_code || "").toUpperCase();
+        return !code || sessionCodes.includes(code) || sessionKey === resultSessionKeys[resultSessionKeys.length - 1];
+      });
+      if (highlights.length) {
+        const sourceTitle = document.createElement("p");
+        sourceTitle.className = "pt-2 border-t border-teal-100 text-xs font-bold text-teal-900";
+        sourceTitle.textContent = "Makna hasil dari Menu Ringkasan";
+        scoring.appendChild(sourceTitle);
+        highlights.forEach(item => {
+          const line = document.createElement("p");
+          line.className = "text-xs leading-relaxed text-slate-700";
+          line.textContent = [item.client_friendly_title, item.functional_meaning].filter(Boolean).join(": ");
+          scoring.appendChild(line);
         });
       }
       section.appendChild(scoring);
+
+      const reportRecord = reportSnapshots[sessionKey] || {};
+      const reportSections = reportRecord.sections || reportRecord.draft && reportRecord.draft.sections || {};
+      const requiredKeys = ["scoringResult", "recommendationDirection", "normAndCutoffInterpretation", "protocolValidityEvaluation", "crossValidationTriangulation", "caseConceptualization", "clinicalIssuesAndFollowUp"];
+      const hasReportSections = requiredKeys.every(key => typeof reportSections[key] === "string");
+      const practice = (Array.isArray(summaryPlan.home_practice) ? summaryPlan.home_practice : [])
+        .map(item => typeof item === "string" ? item : [item && item.task, item && item.safety_note].filter(Boolean).join(" — ")).filter(Boolean);
       const recommendation = document.createElement("div");
-      recommendation.className = "rounded-lg border border-violet-100 bg-violet-50/60 p-3";
+      recommendation.className = "rounded-xl border border-violet-100 bg-violet-50/60 p-3 space-y-2";
       const recommendationTitle = document.createElement("p");
       recommendationTitle.className = "text-xs font-bold text-violet-900";
-      recommendationTitle.textContent = "3. Rekomendasi Arah Intervensi Klinis";
+      recommendationTitle.textContent = "2. Rekomendasi Arah Intervensi Klinis";
       recommendation.appendChild(recommendationTitle);
-      const note = document.createElement("p");
-      note.className = "mt-1 text-xs text-slate-700";
-      note.textContent = "Tinjau hasil skoring bersama wawancara, observasi, fungsi sehari-hari, konteks, preferensi dan tujuan klien. Hasil ini merupakan bahan pertimbangan, bukan diagnosis atau keputusan intervensi otomatis.";
-      recommendation.appendChild(note);
+      const planLines = [summaryPlan.next_session_focus ? "Fokus sesi berikutnya: " + summaryPlan.next_session_focus : "", practice.length ? "Latihan mandiri: " + practice.join("; ") : "", summaryPlan.referral_or_collaboration ? "Rujukan/kolaborasi: " + summaryPlan.referral_or_collaboration : ""].filter(Boolean);
+      const planText = document.createElement("p");
+      planText.className = "text-xs leading-relaxed text-slate-700";
+      planText.textContent = planLines.length ? "Dari Menu Ringkasan — " + planLines.join(" • ") : "Belum ada rencana tindak lanjut pada Menu Ringkasan.";
+      recommendation.appendChild(planText);
+      if (typeof generateInterventions === "function") {
+        (generateInterventions(scores).recs || []).forEach(rec => {
+          const line = document.createElement("p");
+          line.className = "text-xs leading-relaxed text-slate-700";
+          line.textContent = [rec.phase, rec.focus, (rec.actions || []).join("; ")].filter(Boolean).join(" — ");
+          recommendation.appendChild(line);
+        });
+      }
+      const recommendationEditor = document.createElement("textarea");
+      recommendationEditor.className = "w-full min-h-24 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700";
+      recommendationEditor.maxLength = 12000;
+      recommendationEditor.setAttribute("aria-label", "Edit rekomendasi arah intervensi klinis");
+      const savedRecommendation = String(reportSections.recommendationDirection || "");
+      recommendationEditor.value = savedRecommendation && !/^Belum tersedia dari aturan skoring deterministik/i.test(savedRecommendation) ? savedRecommendation : planLines.join("\n") || savedRecommendation;
+      recommendationEditor.placeholder = "Tambahkan atau sesuaikan arah intervensi berdasarkan hasil asesmen dan pertimbangan klinis.";
+      recommendation.appendChild(recommendationEditor);
       section.appendChild(recommendation);
+
+      const interim = document.createElement("div");
+      interim.className = "rounded-xl border border-blue-100 bg-blue-50/60 p-3 space-y-2";
+      const interimTitle = document.createElement("p");
+      interimTitle.className = "text-xs font-bold text-blue-900";
+      interimTitle.textContent = "3. Hasil Akhir Sementara dan Observasi Lanjutan";
+      interim.appendChild(interimTitle);
+      const interimLines = [summaryForm.diagnostic_or_working_statement,
+        summaryProgress.improvements && summaryProgress.improvements.length ? "Kemajuan yang teramati: " + summaryProgress.improvements.join("; ") : "",
+        summaryProgress.focus_areas && summaryProgress.focus_areas.length ? "Area yang masih perlu diperhatikan: " + summaryProgress.focus_areas.join("; ") : "",
+        summaryProgress.session_engagement_note].filter(Boolean);
+      const interimSource = document.createElement("p");
+      interimSource.className = "text-xs leading-relaxed text-slate-700 whitespace-pre-line";
+      interimSource.textContent = interimLines.join("\n") || "Belum ada kesimpulan sementara atau catatan perkembangan dari Menu Ringkasan.";
+      interim.appendChild(interimSource);
+      const observationLabel = document.createElement("label");
+      observationLabel.className = "block text-xs font-semibold text-slate-800";
+      observationLabel.textContent = "Observasi lanjutan / catatan pemeriksa";
+      const observationEditor = document.createElement("textarea");
+      observationEditor.className = "mt-1 w-full min-h-32 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700";
+      observationEditor.maxLength = 12000;
+      observationEditor.setAttribute("aria-label", "Edit hasil akhir sementara dan observasi lanjutan");
+      observationEditor.placeholder = "Tambahkan hasil observasi langsung, wawancara, perubahan fungsi, faktor kontekstual, respons intervensi, atau informasi lanjutan yang sudah diverifikasi.";
+      observationEditor.value = String(reportSections.clinicalIssuesAndFollowUp || "");
+      observationLabel.appendChild(observationEditor);
+      interim.appendChild(observationLabel);
+
+      const saveButton = document.createElement("button");
+      saveButton.type = "button";
+      saveButton.className = "rounded-lg bg-[#142B4A] px-4 py-2 text-xs font-bold text-white disabled:opacity-50";
+      saveButton.textContent = "Simpan Rekomendasi & Observasi";
+      saveButton.disabled = !hasReportSections || reportRecord.status === "final" || !window.ClinicalReportStatusManager;
+      const saveStatus = document.createElement("p");
+      saveStatus.className = "text-xs text-slate-600";
+      saveStatus.setAttribute("role", "status");
+      saveStatus.textContent = hasReportSections ? "Perubahan tersimpan dengan revisi laporan per sesi." : "Sumber laporan belum siap. Lengkapi dan simpan sesi asesmen terlebih dahulu.";
+      saveButton.addEventListener("click", async () => {
+        if (!window.ClinicalReportStatusManager || !hasReportSections) return;
+        saveButton.disabled = true;
+        saveStatus.textContent = "Menyimpan perubahan…";
+        const nextSections = Object.assign({}, reportSections, {
+          recommendationDirection: recommendationEditor.value,
+          clinicalIssuesAndFollowUp: observationEditor.value
+        });
+        try {
+          const saved = await window.ClinicalReportStatusManager.saveSections(client.clientId, sessionKey, state.counselorToken, nextSections, Number(reportRecord.editRevision) || 0);
+          reportSnapshots[sessionKey] = Object.assign({}, reportRecord, { sections: saved.sections || nextSections, editRevision: Number(saved.editRevision) || 0 });
+          saveStatus.textContent = "Rekomendasi dan observasi tersimpan. Revisi " + String(saved.editRevision || 0) + ".";
+        } catch (error) {
+          saveStatus.textContent = error.message || "Gagal menyimpan. Muat ulang hasil sesi untuk menghindari perubahan tertimpa.";
+        } finally { saveButton.disabled = reportRecord.status === "final"; }
+      });
+      interim.appendChild(saveButton);
+      interim.appendChild(saveStatus);
+      section.appendChild(interim);
       detail.appendChild(section);
-    });
+    }
+
     if (!renderedSessions) {
       const empty = document.createElement("section");
       empty.className = "rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900";
       empty.textContent = "Belum ada hasil Alat Test Psikologi dari Kuesioner Sesi 1, 2, atau 3 yang tersimpan untuk klien ini.";
       detail.appendChild(empty);
     }
-    const interim = document.createElement("section");
-    interim.className = "rounded-xl border border-violet-200 bg-violet-50/60 p-3 space-y-2";
-    const interimTitle = document.createElement("h5");
-    interimTitle.className = "font-bold text-sm";
-    interimTitle.textContent = "Akhir Hasil Sementara dan Observasi Lanjutan";
-    interim.appendChild(interimTitle);
-    const interimNote = document.createElement("p");
-    interimNote.className = "text-xs text-slate-700";
-    interimNote.textContent = "Kesimpulan sementara perlu ditriangulasi dengan wawancara, observasi langsung, riwayat, fungsi sehari-hari, konteks dan preferensi klien. Keputusan akhir berada pada pemeriksa.";
-    interim.appendChild(interimNote);
-    detail.appendChild(interim);
-    const aiNotice = document.createElement("p");
-    aiNotice.className = "rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900";
-    aiNotice.textContent = "Analisis AI multi-provider belum diaktifkan untuk data klinis. Pemrosesan hanya boleh berjalan setelah persetujuan klien dan verifikasi keamanan serta aktivasi provider oleh pemilik aplikasi.";
-    detail.appendChild(aiNotice);
   }
 
   async function loadResultsFallback() {
@@ -311,7 +425,7 @@
             const detailResponse = await fetch("/api/client-session?clientId=" + encodeURIComponent(client.clientId), { headers: { Authorization: "Bearer " + state.counselorToken, Accept: "application/json" } });
             const detailPayload = await detailResponse.json().catch(() => ({}));
             if (!detailResponse.ok || !detailPayload.ok) throw new Error(detailPayload.message || "Hasil klien tidak dapat dimuat.");
-            renderFallbackClientResult(client, detailPayload.record || {});
+            await renderFallbackClientResult(client, detailPayload.record || {});
             status.textContent = "Hasil asesmen " + (client.clientName || client.clientId) + " berhasil dimuat.";
           } catch (error) { status.textContent = error.message || "Hasil asesmen gagal dimuat."; }
         });
