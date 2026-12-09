@@ -98,7 +98,7 @@ export function createHivPsychosocialApi(deps) {
   function score(instrument,a) {
     const has=key=>a[key]!==undefined&&a[key]!==null&&a[key]!=="";
     if(instrument==="K2"){
-      const labels=["Pengetahuan HIV","Literasi ARV","Stigma terhadap ODHIV","Sikap terhadap LGBTQ+"];
+      const labels=["Pengetahuan Dasar HIV","Literasi Pengobatan ARV","Stigma Sosial terhadap ODHIV","Sikap terhadap Komunitas LGBTQ+"];
       const dimensions=labels.map((label,g)=>{
         let sum=0,complete=true;
         for(let i=g*6;i<g*6+6;i++){
@@ -106,11 +106,11 @@ export function createHivPsychosocialApi(deps) {
           if(!Number.isInteger(value)||value<1||value>4){complete=false;break;}
           sum+=n%2===0?5-value:value;
         }
-        return {id:["knowledge","arv","stigma","lgbtq"][g],label,score:complete?sum:null,max:24,display:complete?sum+" / 24":"Belum lengkap",category:!complete?"Belum lengkap":sum>=19?"Tinggi / lebih mendukung":sum>=13?"Sedang / ambivalen":"Rendah / perlu klarifikasi"};
+        return {id:["knowledge","arv","stigma","lgbtq"][g],label,score:complete?sum:null,max:24,display:complete?sum+" / 24":"Belum lengkap",category:!complete?"Belum lengkap":sum>=19?"Tinggi (Literasi & Penerimaan Baik)":sum>=13?"Sedang (Cukup / Ambivalen)":"Rendah (Miskonsepsi / Stigma Tinggi)"};
       });
       const answeredCount=Object.keys(a).length,totalReady=dimensions.every(d=>d.score!==null);
       const total=totalReady?dimensions.reduce((sum,d)=>sum+d.score,0):null;
-      return {instrument:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial & Sikap LGBTQ+",answeredCount,totalItems:24,complete:answeredCount===24,dimensions,total:{score:total,max:96,display:total===null?"Belum lengkap":total+" / 96",category:total===null?"Belum lengkap":total>=73?"Pengetahuan/literasi tinggi dan sikap lebih mendukung":total>=49?"Sedang":"Rendah; perlu klarifikasi pemahaman dan sikap"},flags:[]};
+      return {instrument:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial, & Sikap terhadap Komunitas LGBTQ+",answeredCount,totalItems:24,complete:answeredCount===24,dimensions,total:{score:total,max:96,display:total===null?"Belum lengkap":total+" / 96",category:total===null?"Belum lengkap":total>=73?"Tinggi (Literasi Baik & Stigma Rendah)":total>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[]};
     }
     const answeredCount=Object.keys(a).filter(key=>key!=="q19").length+(a.q19&&typeof a.q19==="object"&&Object.keys(a.q19).length?1:0);
     const arvMap={rutin:3,tidak_teratur:2,putus_obat:0,belum_mulai:1},missedMap={"0":3,"1_2":2,"3_5":1,lebih_5:0},vlMap={tersupresi:3,terdeteksi:1,lebih_1_tahun:1,belum_pernah:0};
