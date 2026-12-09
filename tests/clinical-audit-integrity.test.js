@@ -58,10 +58,10 @@ function createAuditNamespace() {
   };
 }
 
-function runtime() {
+function runtime(authenticateCounselor = async () => ({ user: "reviewer-1", role: "counselor" })) {
   const sandbox = {
     jsonResponse: (body, status = 200) => ({ body, status }),
-    authenticateCounselor: async () => ({ user: "reviewer-1", role: "counselor" }),
+    authenticateCounselor,
     validClientId: (value) => /^CLI-[A-Z0-9-]{3,80}$/.test(value || "")
   };
   vm.runInNewContext(
@@ -150,4 +150,37 @@ test("concurrent audit appends retain every event with unique sequence slots", a
   const result = await api.handleGetClinicalAudit(new Request(url), url, env);
   assert.equal(result.body.entries.length, 25);
   assert.equal(new Set(result.body.entries.map((entry) => entry.action)).size, 25);
+});
+
+
+test("audit read fails closed when the Durable Object is unavailable", async () => {
+  const api = runtime();
+  const env = {
+    ASESMEN_KV: { get: async () => null, delete: async () => {} },
+    CLIENT_ACCESS_LOCKS: {
+      idFromName: (name) => name,
+      get: () => ({ fetch: async () => new Response(JSON.stringify({ ok: false }), { status: 503 }) })
+    }
+  };
+  const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-008");
+  const result = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(result.status, 503);
+  assert.equal(result.body.code, "CLINICAL_AUDIT_STORE_UNAVAILABLE");
+  assert.match(result.body.message, /tidak ditampilkan sebagai riwayat kosong/i);
+});
+
+test("audit read rejects unauthenticated requests before accessing storage", async () => {
+  const api = runtime(async () => null);
+  let storageReads = 0;
+  const env = {
+    ASESMEN_KV: { get: async () => { storageReads += 1; return null; }, delete: async () => {} },
+    CLIENT_ACCESS_LOCKS: {
+      idFromName: (name) => name,
+      get: () => ({ fetch: async () => { storageReads += 1; return new Response(JSON.stringify({ ok: true, entries: [] })); } })
+    }
+  };
+  const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-009");
+  const result = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(result.status, 401);
+  assert.equal(storageReads, 0);
 });
