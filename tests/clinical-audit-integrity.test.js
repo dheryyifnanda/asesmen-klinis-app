@@ -17,6 +17,7 @@ function runtime(extra = {}) {
   const sandbox = {
     jsonResponse: (body, status = 200) => ({ body, status }),
     authenticateCounselor: async () => ({ user: "reviewer-1", role: "counselor" }),
+    validClientId: (value) => /^CLI-[A-Z0-9-]{3,80}$/.test(value || ""),
     ...extra
   };
   vm.runInNewContext(extractFunction("appendClinicalAudit") + "\n" + extractFunction("handleGetClinicalAudit"), sandbox);
@@ -46,7 +47,7 @@ test("audit append fails closed and never overwrites malformed audit storage", a
   }};
   await assert.rejects(
     runtime().appendClinicalAudit(env, "CLI-TEST-002", { user: "reviewer" }, "new_action", []),
-    SyntaxError
+    (error) => error && error.name === "SyntaxError"
   );
   assert.equal(writes, 0);
 });
