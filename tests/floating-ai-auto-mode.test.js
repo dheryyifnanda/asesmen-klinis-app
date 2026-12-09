@@ -64,6 +64,14 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.doesNotMatch(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Navigation must not reserve a sixth, empty column.");
   assert.match(theme, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v5/);
+  const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: five icon-only"));
+  assert.match(canonicalNav, /position:fixed !important/);
+  assert.match(canonicalNav, /left:50% !important/);
+  assert.match(canonicalNav, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\) !important/);
+  assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
+  assert.match(canonicalNav, /\.dashboard-nav-label \{[\s\S]*display:none !important/);
+  assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
   assert.match(html, /assistant-floating\.css\?v=8/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
