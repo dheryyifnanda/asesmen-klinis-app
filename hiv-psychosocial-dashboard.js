@@ -401,8 +401,9 @@
     const resultsHost=document.querySelector("#hiv-psychosocial-results");
     if(toolsRoot)mountTools(toolsRoot);
     if(resultsHost){
-      createResultsShell(resultsHost);
       const resultsPanel=document.querySelector("#assessment-results-research");
+      if(resultsPanel&&resultsHost.parentElement!==resultsPanel)resultsPanel.appendChild(resultsHost);
+      createResultsShell(resultsHost);
       if(resultsPanel&&!resultsPanel.dataset.hivPsychosocialBound){
         resultsPanel.dataset.hivPsychosocialBound="true";
         const refresh=()=>loadResults();
