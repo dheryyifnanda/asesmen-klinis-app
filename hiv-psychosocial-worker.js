@@ -217,7 +217,7 @@ export function createHivPsychosocialApi(deps) {
     let record=null;
     try{record=JSON.parse(await env.ASESMEN_KV.get(recordKey(inv))||"null");}catch(_){return jsonResponse({ok:false,message:"Data kuesioner tidak dapat dibaca."},500);}
     if(role==="client"){
-      if(record&&record.status==="completed")return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,instrument});
+      if(record&&record.status==="completed")return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,instrument,safetyPriority:Boolean(record.scoringResult&&record.scoringResult.flags&&record.scoringResult.flags.some(flag=>flag.id==="suicide_risk_protocol"))});
       return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,updatedAt:record.updatedAt}:null});
     }
     return jsonResponse({ok:true,status:record?record.status:"not_started",instrument,record});
