@@ -103,8 +103,6 @@
     const results = byId("clients-results-panel");
     if (results && results.parentElement !== psychological) psychological.appendChild(results);
     psychological.hidden = false;
-    const activeButton = nav.querySelector('[data-results-tab="psychological"]');
-    const otherButton = nav.querySelector('[data-results-tab="research"]');
     if (!nav.dataset.resultsBound) {
       nav.addEventListener("click", event => {
         const button = event.target.closest("[data-results-tab]");
@@ -119,12 +117,17 @@
       });
       nav.dataset.resultsBound = "true";
     }
-    if (activeButton) activeButton.setAttribute("aria-pressed", "true");
-    if (otherButton) otherButton.setAttribute("aria-pressed", "false");
-    psychological.classList.add("is-active");
-    research.classList.remove("is-active");
-    psychological.hidden = false;
-    research.hidden = true;
+    const selectedButton = nav.querySelector('[aria-pressed="true"]') || nav.querySelector('[data-results-tab="psychological"]');
+    const activeTab = selectedButton && selectedButton.dataset.resultsTab === "research"
+      ? "research"
+      : (research.classList.contains("is-active") && !psychological.classList.contains("is-active") ? "research" : "psychological");
+    nav.querySelectorAll("[data-results-tab]").forEach(tab => {
+      tab.setAttribute("aria-pressed", tab.dataset.resultsTab === activeTab ? "true" : "false");
+    });
+    psychological.classList.toggle("is-active", activeTab === "psychological");
+    research.classList.toggle("is-active", activeTab === "research");
+    psychological.hidden = activeTab !== "psychological";
+    research.hidden = activeTab !== "research";
     if (!byId("assessment-results-recovery-style")) {
       const style = document.createElement("style");
       style.id = "assessment-results-recovery-style";
