@@ -224,7 +224,7 @@ jobs:
               !worker.includes("async function handleCreateQuestionnaireLink") ||
               !worker.includes("async function handleResolveQuestionnaireLink") ||
               !worker.includes('request.headers.get("X-Questionnaire-Code")') ||
-              !dashboardUi.includes("Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS")) {
+              !dashboardUi.includes("Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial")) {
             throw new Error("Independent questionnaire links or separated LGBTQ/HIV results are incomplete.");
           }
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
