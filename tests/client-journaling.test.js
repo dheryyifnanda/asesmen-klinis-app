@@ -205,11 +205,18 @@ test("re-importing journal summary replaces the previous participation line inst
  assert.match(importer,/indexOf\("partisipasi jurnaling:"\) !== 0/);
 });
 
-test("counselor journal feedback normalizes legacy entry maps and repairs a missing day index",()=>{
- assert.match(worker,/if \(!store\.entries \|\| typeof store\.entries !== "object" \|\| Array\.isArray\(store\.entries\)\) store\.entries = \{\}/);
- assert.match(worker,/if \(store\.entries\[String\(day\)\] && Object\.keys\(old\)\.length\) old\.day_number = day/);
- assert.match(js,/Pilih hari yang sudah memiliki entri jurnal dari klien/);
- assert.match(js,/Server belum mengonfirmasi penyimpanan balasan/);
+test("counselor feedback preserves legacy journal entries when store metadata is missing",()=>{
+ assert.match(worker,/if \(!store\.client_id\) \{/);
+ assert.match(worker,/Add missing metadata without replacing or discarding the legacy journal data/);
+ assert.match(worker,/Object\.assign\(\{schema_version:"1\.1\.0"[\s\S]*?\},store,\{client_id:clientId\}\)/);
+ assert.match(worker,/const existingEntry = store\.entries\[String\(day\)\]/);
+ assert.match(worker,/isFeedbackWrite && \(!existingEntry \|\| typeof existingEntry !== "object" \|\| Array\.isArray\(existingEntry\)\)/);
+ assert.match(worker,/old\.day_number = day/);
+ assert.match(worker,/JOURNAL_FEEDBACK_SAVE_FAILED/);
+ assert.match(js,/result\.client_id!==clientId/);
+ assert.match(js,/Number\(result\.day_number\)!==dayNumber/);
+ assert.match(js,/Balasan sudah tersimpan di server, tetapi daftar jurnal gagal dimuat ulang/);
+ assert.match(js,/Server memberi respons yang tidak dapat dibaca \(HTTP /);
  assert.match(js,/finally\s*\{\s*button\.disabled=false;\s*button\.textContent="Simpan Balasan & Observasi"/);
 });
 
@@ -226,4 +233,12 @@ test("overwhelm signal review requires server confirmation and does not misrepor
  assert.match(js,/result\.signal\.examinerReview\.reviewStatus!=="reviewed"/);
  assert.match(js,/Tinjauan berhasil disimpan dan dikonfirmasi server/);
  assert.match(js,/Tinjauan sudah tersimpan di server, tetapi daftar terbaru gagal dimuat/);
+});
+
+
+test("legacy journal metadata migration preserves entries, feedback, and overwhelm signals",()=>{
+ const init=worker.slice(worker.indexOf("if (!store.client_id)"),worker.indexOf("if (role !== \"counselor\") {",worker.indexOf("if (!store.client_id)")));
+ assert.match(init,/Object\.assign\(/);
+ assert.match(init,/store,\{client_id:clientId\}/);
+ assert.doesNotMatch(init,/entries:\{\}\s*\};/);
 });
