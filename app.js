@@ -581,9 +581,14 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
     if (type === "research") { qrHost.classList.remove("hidden"); renderQuestionnaireQr("client-research-qr", value); }
     else { qrHost.classList.add("hidden"); qrHost.innerHTML = ""; }
   }
-  if (shouldCopy !== false && navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(value);
+  let copied = false;
+  if (shouldCopy !== false && navigator.clipboard && navigator.clipboard.writeText) {
+    try { await navigator.clipboard.writeText(value); copied = true; }
+    catch (_) { copied = false; }
+  }
   const labels = {sesi1:"Sesi 1",sesi2:"Sesi 2",sesi3:"Sesi 3",sesi4:"Sesi 4",affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial"};
-  const message = "Link khusus " + (labels[type] || "kuisioner") + " berhasil dibuat. Berlaku 7 hari.";
+  const message = "Link khusus " + (labels[type] || "kuisioner") + " berhasil dibuat. Berlaku 7 hari." +
+    (shouldCopy === false ? "" : copied ? " Link sudah disalin." : " Link tersedia di kolom; silakan salin secara manual jika clipboard diblokir.");
   const status = el("questionnaire-link-status");
   if (status) status.textContent = message;
   return {url:value,message:message,type:type};
