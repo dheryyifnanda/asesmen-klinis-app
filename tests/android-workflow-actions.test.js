@@ -9,6 +9,8 @@ test("Android APK workflow uses maintained Node 24-compatible GitHub Actions", (
   assert.ok(workflow.includes("actions/setup-java@v6"));
   assert.ok(workflow.includes("gradle/actions/setup-gradle@v6"));
   assert.ok(workflow.includes("actions/upload-artifact@v7"));
-  assert.doesNotMatch(workflow, /actions\\/(?:checkout|setup-java|upload-artifact)@v4/);
-  assert.doesNotMatch(workflow, /gradle\\/actions\\/setup-gradle@v4/);
+  assert.equal(workflow.includes("actions/checkout@v4"), false);
+  assert.equal(workflow.includes("actions/setup-java@v4"), false);
+  assert.equal(workflow.includes("actions/upload-artifact@v4"), false);
+  assert.equal(workflow.includes("gradle/actions/setup-gradle@v4"), false);
 });
