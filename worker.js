@@ -2,6 +2,14 @@ import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic
 import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
 import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
+import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
+
+
+const hivPsychosocialApi = createHivPsychosocialApi({
+  jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
+  clinicalAssessmentOpaqueToken, callClientAccessLock, appendClinicalAudit,
+  defaultClientRecord
+});
 
 function clinicalAssessmentOpaqueToken() {
   const bytes = new Uint8Array(32);
@@ -541,6 +549,12 @@ export default {
     if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
+    if (url.pathname === "/api/hiv-psychosocial/link" && request.method === "POST") return hivPsychosocialApi.createLink(request, env);
+    if (url.pathname === "/api/hiv-psychosocial/claim" && request.method === "POST") return hivPsychosocialApi.claim(request, env);
+    if (url.pathname === "/api/hiv-psychosocial" && request.method === "GET") return hivPsychosocialApi.get(request, url, env);
+    if (url.pathname === "/api/hiv-psychosocial" && request.method === "POST") return hivPsychosocialApi.save(request, env);
+    if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
+    if (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") return hivPsychosocialApi.review(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
@@ -1352,7 +1366,8 @@ async function handleListSubmittedClients(request, env) {
         let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + (record.clientId || item.name.slice(7))) || "{}"); } catch (_) {}
         const journalEntries = Object.keys(journalStore.entries || {}).length;
         const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
-        if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName) continue;
+        const hasHivPsychosocial=Array.isArray(record.hivPsychosocialAssessmentIds)&&record.hivPsychosocialAssessmentIds.length>0;
+        if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName && !hasHivPsychosocial) continue;
         clients.push({
           clientId: record.clientId || item.name.slice(7),
           clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
@@ -1368,6 +1383,8 @@ async function handleListSubmittedClients(request, env) {
           journalEntries,
           hasJournal: journalEntries > 0,
           overwhelmSignalCount, hasOverwhelmSignal: overwhelmSignalCount > 0,
+          hasHivPsychosocial,
+          hivPsychosocialAssessmentCount:hasHivPsychosocial?record.hivPsychosocialAssessmentIds.length:0,
           hasAwarenessHub: Boolean(record.lgbtqHivAwareness && (
             (record.lgbtqHivAwareness.affirmative && record.lgbtqHivAwareness.affirmative.consent === true) ||
             (record.lgbtqHivAwareness.research && record.lgbtqHivAwareness.research.consent === "ya")
@@ -1466,6 +1483,8 @@ async function handleDeleteClient(request, url, env) {
       }
       linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
     } while (linkCursor);
+
+    await hivPsychosocialApi.deleteClientRecords(clientId,env);
 
     let identityCursor;
     do {
