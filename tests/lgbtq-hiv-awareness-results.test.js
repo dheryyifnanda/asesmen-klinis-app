@@ -135,4 +135,4 @@ test("LGBTQ/HIV questionnaire card is removed from Alat Test Psikologi and resul
   assert.match(source, /data-open-tab="affirmative"/);
   assert.match(source, /data-open-tab="research"/);
   assert.doesNotMatch(source, /data-link-slot="affirmative"|data-link-slot="research"/);
-});;
+});
