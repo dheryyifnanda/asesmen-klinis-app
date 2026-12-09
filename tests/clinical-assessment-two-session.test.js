@@ -199,6 +199,11 @@ test("counselor dashboard issues two independent links and client renders only t
   assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi1/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi2/);
+  assert.match(dashboard,/clinical-assessment-link-tools-sesi1/);
+  assert.match(dashboard,/clinical-assessment-link-tools-sesi2/);
+  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 1/);
+  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 2/);
+  assert.match(dashboard,/const group = document\.createElement\("div"\)/);
   assert.match(client,/state\.sessionKey=\["sesi1","sesi2"\]\.includes\(data\.sessionKey\)/);
   assert.match(client,/getClinicalAssessmentSessionsForAge\(age,state\.sessionKey\)/);
   assert.match(client,/getClinicalAssessmentRequiredItemIds\(age,state\.sessionKey\)/);
