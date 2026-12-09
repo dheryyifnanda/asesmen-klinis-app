@@ -16,7 +16,9 @@ test("each questionnaire link retains client identity and receives its own opaqu
   assert.match(app, /incomingParams\.get\("q"\)/);
   assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
   assert.match(app, /X-Questionnaire-Code/);
-  assert.match(app, /url\.searchParams\.set\("client", state\.clientId\)/);\n  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);\n  assert.match(worker, /questionnaire-link:" \+ codeHash/);
+  assert.match(app, /url\.searchParams\.set\("client", state\.clientId\)/);
+  assert.match(app, /url\.searchParams\.set\("q", data\.code\)/);
+  assert.match(worker, /questionnaire-link:" \+ codeHash/);
 });
 
 test("session links bypass sequential completion and global single-session locking", () => {
