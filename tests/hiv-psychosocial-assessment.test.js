@@ -180,7 +180,7 @@ test("new API routes are independent from retired questionnaire APIs and retain 
   assert.match(moduleSource, /hiv-psychosocial-link:/);
   assert.match(moduleSource, /hiv-psychosocial:\+clientId/);
   assert.match(moduleSource, /record\.reportStatus==="final"/);
-  assert.match(dashboard, /createLink/);
+  assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(dashboard, /renderReportEditor/);
   assert.match(dashboard, /checkedSafetyIds/);
 });
