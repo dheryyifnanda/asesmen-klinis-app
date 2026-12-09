@@ -559,6 +559,25 @@
         if(!response.ok||!payload.ok)throw new Error(payload.message||"Hasil tidak dapat dimuat.");
         const record=payload.record||{};
         const resultSessionKeys=["sesi1","sesi2","sesi3"].filter(key=>record.submissions&&record.submissions[key]&&record.submissions[key].answers);
+        const summaryPayload = await fetch("/api/client-psychological-summary?clientId="+encodeURIComponent(client.clientId), {
+          headers:{Authorization:"Bearer "+state.counselorToken,Accept:"application/json"}, cache:"no-store"
+        }).then(async response => {
+          const data=await response.json().catch(()=>({}));
+          return response.ok&&data.ok ? (data.client_summary||{}) : {};
+        }).catch(()=>({}));
+        const summaryForm=summaryPayload.clinical_formulation_client_view||{};
+        const summaryProgress=summaryPayload.progress_tracking||{};
+        const summaryPlan=summaryPayload.action_plan||{};
+        const reportSnapshots={};
+        await Promise.all(resultSessionKeys.map(async sessionKey=>{
+          try {
+            const response=await fetch("/api/report?clientId="+encodeURIComponent(client.clientId)+"&sessionKey="+encodeURIComponent(sessionKey), {
+              headers:{Authorization:"Bearer "+state.counselorToken,Accept:"application/json"}, cache:"no-store"
+            });
+            const payload=await response.json().catch(()=>({}));
+            if(response.ok&&payload.ok) reportSnapshots[sessionKey]=payload.record||{};
+          } catch(error) { console.warn("Revisi hasil asesmen tidak dapat dimuat untuk "+sessionKey,error); }
+        }));
         const availableByDate=resultSessionKeys.slice().sort((a,b)=>String(record.submissions[a].savedAt||"").localeCompare(String(record.submissions[b].savedAt||"")));
         const activeSession=availableByDate[availableByDate.length-1]||"sesi1";
         state.clientId=client.clientId; state.serverRecord=record; state.timingByInstrument=record.timingByInstrument&&typeof record.timingByInstrument==="object"?record.timingByInstrument:{}; state.meta.clientName=client.clientName||""; state.meta.normalizedClientName=String(client.clientName||"").trim().toLowerCase().replace(/\s+/g," ");
@@ -609,28 +628,75 @@
           });
           longitudinalScores[sessionKey]=scores;
           const scoreBox=document.createElement("div");scoreBox.className="rounded-lg border border-teal-100 bg-teal-50/60 p-3 space-y-2";
-          const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="2. Hasil Skoring & Hasil Instrumen";scoreBox.appendChild(scoreTitle);
+          const scoreTitle=document.createElement("p");scoreTitle.className="text-xs font-bold text-teal-900";scoreTitle.textContent="1. Ringkasan Hasil Skor & Hasil Instrumen";scoreBox.appendChild(scoreTitle);
           if(Object.keys(scores).length){
             Object.entries(scores).forEach(([id,score])=>{const line=document.createElement("p");line.className="text-xs text-slate-700";line.textContent=id+": "+(score.display||"Skor tersedia")+" — "+(score.level||"Deskriptif");scoreBox.appendChild(line);});
-            if(typeof generateInterventions==="function"){
-              const generated=generateInterventions(scores);
-              const recTitle=document.createElement("p");recTitle.className="pt-2 text-xs font-bold text-teal-900";recTitle.textContent="3. Rekomendasi Arah Intervensi Klinis — tinjauan konselor";scoreBox.appendChild(recTitle);
-              (generated.recs||[]).forEach(rec=>{const article=document.createElement("div");article.className="border-t border-teal-100 pt-2";const h=document.createElement("p");h.className="text-xs font-semibold text-slate-800";h.textContent=rec.phase;const p=document.createElement("p");p.className="mt-1 text-xs text-slate-700";p.textContent=rec.focus;article.append(h,p);(rec.actions||[]).forEach(action=>{const li=document.createElement("p");li.className="mt-1 pl-3 text-xs text-slate-600";li.textContent="• "+action;article.appendChild(li);});scoreBox.appendChild(article);});
-            }
-          } else {const empty=document.createElement("p");empty.className="text-xs text-amber-800";empty.textContent="Belum ada instrumen dengan jawaban lengkap yang dapat dihitung. Periksa kelengkapan data pada sesi ini.";scoreBox.appendChild(empty);}
+          } else {
+            const empty=document.createElement("p");empty.className="text-xs text-amber-800";empty.textContent="Belum ada instrumen dengan jawaban lengkap yang dapat dihitung. Periksa kelengkapan data pada sesi ini.";scoreBox.appendChild(empty);
+          }
+          const sessionInstrumentCodes=ids.map(id=>String(id).toUpperCase());
+          const summaryHighlights=(Array.isArray(summaryForm.assessment_highlights)?summaryForm.assessment_highlights:[]).filter(item=>{
+            const code=String(item&&item.instrument_code||"").toUpperCase();
+            return !code || sessionInstrumentCodes.includes(code) || sessionKey===activeSession;
+          });
+          if(summaryHighlights.length){
+            const sourceTitle=document.createElement("p");sourceTitle.className="pt-2 border-t border-teal-100 text-xs font-bold text-teal-900";sourceTitle.textContent="Makna hasil dari Menu Ringkasan";scoreBox.appendChild(sourceTitle);
+            summaryHighlights.forEach(item=>{
+              const line=document.createElement("p");line.className="text-xs leading-relaxed text-slate-700";
+              line.textContent=[item.client_friendly_title,item.functional_meaning].filter(Boolean).join(": ");scoreBox.appendChild(line);
+            });
+          }
           section.appendChild(scoreBox);
-          const aiGate=document.createElement("div");aiGate.className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1";
-          const aiGateTitle=document.createElement("p");aiGateTitle.className="text-xs font-bold text-amber-900";aiGateTitle.textContent="Analisis AI multi-provider";aiGate.appendChild(aiGateTitle);
-          const aiGateText=document.createElement("p");aiGateText.className="text-xs leading-relaxed text-amber-900";aiGateText.textContent="Belum aktif untuk data klinis. Provider harus lolos verifikasi keamanan dan persetujuan klien per provider/per sesi. Saat ini sistem tidak mengirim jawaban klien ke provider AI yang belum disetujui.";aiGate.appendChild(aiGateText);
-          section.appendChild(aiGate);
+
+          const reportRecord=reportSnapshots[sessionKey]||{};
+          const reportSections=reportRecord.sections||reportRecord.draft&&reportRecord.draft.sections||{};
+          const hasReportSections=["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"].every(key=>typeof reportSections[key]==="string");
+          const summaryPractice=(Array.isArray(summaryPlan.home_practice)?summaryPlan.home_practice:[]).map(item=>typeof item==="string"?item:[item&&item.task,item&&item.safety_note].filter(Boolean).join(" — ")).filter(Boolean);
+          const recommendationBox=document.createElement("div");recommendationBox.className="rounded-xl border border-violet-100 bg-violet-50/50 p-3 space-y-2";
+          const recommendationTitle=document.createElement("p");recommendationTitle.className="text-xs font-bold text-violet-900";recommendationTitle.textContent="2. Rekomendasi Arah Intervensi Klinis";recommendationBox.appendChild(recommendationTitle);
+          const summaryPlanLines=[summaryPlan.next_session_focus?"Fokus sesi berikutnya: "+summaryPlan.next_session_focus:"",summaryPractice.length?"Latihan mandiri: "+summaryPractice.join("; "):"",summaryPlan.referral_or_collaboration?"Rujukan/kolaborasi: "+summaryPlan.referral_or_collaboration:""].filter(Boolean);
+          const summaryPlanText=document.createElement("p");summaryPlanText.className="text-xs leading-relaxed text-slate-700";summaryPlanText.textContent=summaryPlanLines.length?"Dari Menu Ringkasan — "+summaryPlanLines.join(" • "):"Belum ada rencana tindak lanjut yang diisi pada Menu Ringkasan.";recommendationBox.appendChild(summaryPlanText);
+          if(typeof generateInterventions==="function"){
+            const generated=generateInterventions(scores);
+            (generated.recs||[]).forEach(rec=>{const line=document.createElement("p");line.className="text-xs leading-relaxed text-slate-700";line.textContent=[rec.phase,rec.focus,(rec.actions||[]).join("; ")].filter(Boolean).join(" — ");recommendationBox.appendChild(line);});
+          }
+          const recommendationEditor=document.createElement("textarea");recommendationEditor.className="w-full min-h-24 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700";recommendationEditor.maxLength=12000;recommendationEditor.setAttribute("aria-label","Edit rekomendasi arah intervensi klinis");
+          const savedRecommendation=String(reportSections.recommendationDirection||"");
+          recommendationEditor.value=savedRecommendation&& !/^Belum tersedia dari aturan skoring deterministik/i.test(savedRecommendation)
+            ? savedRecommendation : summaryPlanLines.join("\n") || savedRecommendation;
+          recommendationEditor.placeholder="Tambahkan atau sesuaikan arah intervensi berdasarkan hasil asesmen dan pertimbangan klinis.";
+          recommendationBox.appendChild(recommendationEditor);section.appendChild(recommendationBox);
+
+          const interim=document.createElement("div");interim.className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-2";
+          const interimTitle=document.createElement("p");interimTitle.className="text-xs font-bold text-blue-900";interimTitle.textContent="3. Hasil Akhir Sementara dan Observasi Lanjutan";interim.appendChild(interimTitle);
+          const interimSummary=[summaryForm.diagnostic_or_working_statement,summaryProgress.improvements&&summaryProgress.improvements.length?"Kemajuan yang teramati: "+summaryProgress.improvements.join("; "):"",summaryProgress.focus_areas&&summaryProgress.focus_areas.length?"Area yang masih perlu diperhatikan: "+summaryProgress.focus_areas.join("; "):"",summaryProgress.session_engagement_note].filter(Boolean).join("\n");
+          const interimSource=document.createElement("p");interimSource.className="text-xs leading-relaxed text-slate-700 whitespace-pre-line";interimSource.textContent=interimSummary||"Belum ada kesimpulan sementara atau catatan perkembangan dari Menu Ringkasan.";interim.appendChild(interimSource);
+          const observationLabel=document.createElement("label");observationLabel.className="block text-xs font-semibold text-slate-800";observationLabel.textContent="Observasi lanjutan / catatan pemeriksa";
+          const observationEditor=document.createElement("textarea");observationEditor.className="mt-1 w-full min-h-32 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700";observationEditor.maxLength=12000;observationEditor.setAttribute("aria-label","Edit hasil akhir sementara dan observasi lanjutan");observationEditor.placeholder="Tambahkan hasil observasi langsung, wawancara, perubahan fungsi, faktor kontekstual, respons intervensi, atau informasi lanjutan yang sudah diverifikasi.";
+          observationEditor.value=String(reportSections.clinicalIssuesAndFollowUp||"");
+          observationLabel.appendChild(observationEditor);interim.appendChild(observationLabel);
+          const saveRow=document.createElement("div");saveRow.className="flex flex-wrap items-center gap-2";
+          const saveButton=document.createElement("button");saveButton.type="button";saveButton.className="rounded-lg bg-[#142B4A] px-4 py-2 text-xs font-bold text-white disabled:opacity-50";saveButton.textContent="Simpan Rekomendasi & Observasi";
+          const saveStatus=document.createElement("p");saveStatus.className="text-xs text-slate-600";saveStatus.setAttribute("role","status");saveStatus.textContent=hasReportSections?"Perubahan tersimpan dengan revisi laporan per sesi.":"Sumber laporan belum siap. Lengkapi dan simpan sesi asesmen terlebih dahulu.";
+          saveButton.disabled=!hasReportSections||reportRecord.status==="final"||!window.ClinicalReportStatusManager;
+          saveButton.addEventListener("click",async()=>{
+            if(!window.ClinicalReportStatusManager||!hasReportSections)return;
+            saveButton.disabled=true;saveStatus.textContent="Menyimpan perubahan…";
+            const nextSections=Object.assign({},reportSections,{
+              recommendationDirection:recommendationEditor.value,
+              clinicalIssuesAndFollowUp:observationEditor.value
+            });
+            try{
+              const saved=await window.ClinicalReportStatusManager.saveSections(client.clientId,sessionKey,state.counselorToken,nextSections,Number(reportRecord.editRevision)||0);
+              reportSnapshots[sessionKey]=Object.assign({},reportRecord,{sections:saved.sections||nextSections,editRevision:Number(saved.editRevision)||0});
+              saveStatus.textContent="Rekomendasi dan observasi tersimpan. Revisi "+String(saved.editRevision||0)+".";
+            }catch(error){saveStatus.textContent=error.message||"Gagal menyimpan. Muat ulang hasil sesi untuk menghindari perubahan tertimpa.";}
+            finally{saveButton.disabled=reportRecord.status==="final";}
+          });
+          saveRow.append(saveButton,saveStatus);interim.appendChild(saveRow);section.appendChild(interim);
           detail.appendChild(section);
         });
-        const interim=document.createElement("section");interim.className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4 space-y-2";
-        const interimTitle=document.createElement("h4");interimTitle.className="text-sm font-bold text-slate-900";interimTitle.textContent="Akhir Hasil Sementara dan Observasi Lanjutan";interim.appendChild(interimTitle);
-        const completedForSummary=(client.completedSessions||[]).filter(key=>["sesi1","sesi2","sesi3"].includes(key));
-        const interimStatus=document.createElement("p");interimStatus.className="text-xs leading-relaxed text-slate-700";interimStatus.textContent="Sesi yang telah selesai: "+(completedForSummary.length?completedForSummary.map(key=>key.toUpperCase()).join(", "):"belum ada")+". Hasil ini bersifat sementara dan perlu ditriangulasi dengan wawancara, observasi langsung, riwayat, fungsi sehari-hari, konteks, serta preferensi klien.";interim.appendChild(interimStatus);
-        const interimNote=document.createElement("p");interimNote.className="text-xs leading-relaxed text-slate-700";interimNote.textContent="Observasi lanjutan dan kesimpulan profesional dicatat melalui Rekam Klinis setelah pemeriksa meninjau seluruh hasil sesi. Tidak ada diagnosis atau keputusan intervensi otomatis.";interim.appendChild(interimNote);
-        detail.appendChild(interim);
+
         const governance=window.ClinicalGovernanceSuite;
         if(governance) {
           const ordered=(client.sessions||[]).slice().sort((a,b)=>String(record.submissions[a]?.savedAt||"").localeCompare(String(record.submissions[b]?.savedAt||"")));
