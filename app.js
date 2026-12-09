@@ -3322,15 +3322,18 @@ window.importJournal30Summary = async function (journalStore) {
     functional_meaning: descriptive
   });
   const progress = summary.progress_tracking || (summary.progress_tracking = {});
-  progress.session_engagement_note = [String(progress.session_engagement_note || "").trim(),
-    "Partisipasi jurnaling: " + entries.length + " dari 30 hari; data bersifat laporan diri dan deskriptif."]
-    .filter(Boolean).join("\n");
+  const priorEngagementNotes = String(progress.session_engagement_note || "").split(/\r?\n/)
+    .filter(function (line) { return !/^Partisipasi jurnaling:\\s*/i.test(line.trim()); });
+  progress.session_engagement_note = priorEngagementNotes.concat(
+    "Partisipasi jurnaling: " + entries.length + " dari 30 hari; data bersifat laporan diri dan deskriptif."
+  ).filter(Boolean).join("\n");
   summary.release_control = Object.assign({}, summary.release_control || {}, {
     release_status: "draft", reviewed_by_practitioner: false, released_at: null
   });
   clientSummaryState.summary = summary;
-  clientSummaryState.dirty = true;
   clientSummaryLoadIntoForm(summary);
+  // Loading the generated draft populates the form and resets dirty; restore the unsaved state afterwards.
+  clientSummaryState.dirty = true;
   clientSummarySetFeedback("Rekap jurnaling dimasukkan sebagai draf. Tinjau, edit, lalu simpan secara manual; belum diterbitkan kepada klien.", false);
   const workspace = clientSummaryElement("client-summary-workspace");
   if (workspace) workspace.classList.remove("hidden");
