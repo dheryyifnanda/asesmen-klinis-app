@@ -96,7 +96,7 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
-  assert.match(html, /assistant-floating\.css\?v=7/);
+  assert.match(html, /assistant-floating\.css\?v=8/);
   assert.match(html, /assistant-floating\.js\?v=10/);
 });
 
