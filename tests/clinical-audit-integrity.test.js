@@ -188,12 +188,12 @@ test("audit read rejects unauthenticated requests before accessing storage", asy
 
 function loadClientAccessLock() {
   const start = worker.indexOf("export class ClientAccessLock {");
-  const end = worker.indexOf("\\n}\\n\\n\\nfunction clientSummaryCleanText", start);
+  const end = worker.indexOf("\n}\n\n\nfunction clientSummaryCleanText", start);
   assert.notEqual(start, -1, "missing ClientAccessLock");
   assert.notEqual(end, -1, "unterminated ClientAccessLock");
   const source = worker.slice(start, end + 2).replace("export class ClientAccessLock", "class ClientAccessLock");
   const sandbox = { Response, Date, Number, String, Array, JSON };
-  vm.runInNewContext(source + "\\nthis.ClientAccessLock = ClientAccessLock;", sandbox);
+  vm.runInNewContext(source + "\nthis.ClientAccessLock = ClientAccessLock;", sandbox);
   return sandbox.ClientAccessLock;
 }
 
