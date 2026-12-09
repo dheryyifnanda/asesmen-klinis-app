@@ -34,10 +34,19 @@ function createAuditNamespace() {
               meta = { nextSequence: 1, migration: { totalEntries: body.totalEntries, nextOffset: 0 } };
               store.set("audit-meta", meta);
             }
-            if (!meta.migration || meta.migration.totalEntries !== body.totalEntries) {
+            const endOffset = body.offset + body.seedEntries.length;
+            if (!meta.migration) {
+              if (meta.nextSequence !== body.totalEntries + 1) return new Response(JSON.stringify({ ok: false }), { status: 503 });
+              for (let i = 0; i < body.seedEntries.length; i += 1) {
+                if (JSON.stringify(store.get("audit-event:" + String(body.offset + i + 1).padStart(16, "0"))) !== JSON.stringify(body.seedEntries[i])) {
+                  return new Response(JSON.stringify({ ok: false }), { status: 503 });
+                }
+              }
+              return new Response(JSON.stringify({ ok: true, alreadyApplied: true, complete: true }), { status: 200 });
+            }
+            if (meta.migration.totalEntries !== body.totalEntries) {
               return new Response(JSON.stringify({ ok: false, reason: "migration_state_invalid" }), { status: 503 });
             }
-            const endOffset = body.offset + body.seedEntries.length;
             if (body.offset < meta.migration.nextOffset) {
               if (endOffset > meta.migration.nextOffset) return new Response(JSON.stringify({ ok: false }), { status: 503 });
               for (let i = 0; i < body.seedEntries.length; i += 1) {
@@ -162,6 +171,46 @@ test("legacy audit migration imports every entry across batches and deletes KV o
   assert.equal(result.body.entries[99].action, "legacy_137");
   assert.equal(deletes, 1);
   assert.equal(kvValue, null);
+});
+
+test("legacy audit migration safely retries after final commit response loss", async () => {
+  const api = runtime();
+  const legacy = Array.from({ length: 150 }, (_, index) => ({
+    at: "2026-12-08T00:00:00.000Z", actor: "synthetic-reviewer", action: "retry_" + index, fields: []
+  })).reverse();
+  const original = JSON.stringify(legacy);
+  let deletes = 0;
+  let failFinalResponse = true;
+  const namespace = createAuditNamespace();
+  const flakyNamespace = {
+    idFromName: namespace.idFromName,
+    get: (id) => {
+      const stub = namespace.get(id);
+      return { fetch: async (url, init) => {
+        const body = JSON.parse(init.body);
+        const response = await stub.fetch(url, init);
+        if (body.type === "audit_migrate_batch" && body.offset === 100 && failFinalResponse) {
+          failFinalResponse = false;
+          return new Response(JSON.stringify({ ok: false }), { status: 503 });
+        }
+        return response;
+      }};
+    }
+  };
+  const env = {
+    ASESMEN_KV: { get: async () => original, delete: async () => { deletes += 1; } },
+    CLIENT_ACCESS_LOCKS: flakyNamespace
+  };
+  const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-150&limit=100");
+  const interrupted = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(interrupted.status, 503);
+  assert.equal(deletes, 0);
+  const recovered = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(recovered.status, 200);
+  assert.equal(recovered.body.pagination.totalEntries, 150);
+  assert.equal(recovered.body.entries[0].action, "retry_149");
+  assert.equal(recovered.body.entries[99].action, "retry_50");
+  assert.equal(deletes, 1);
 });
 
 test("legacy audit migration retains KV when a later batch fails", async () => {
