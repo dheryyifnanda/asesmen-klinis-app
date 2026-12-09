@@ -20,8 +20,8 @@ test("deleted client notifications are not returned to the counselor dashboard",
   assert.match(handler, /visibleNotifications\.push\(item\)/);
 });
 
-test("completion notifications check client existence before and after the global history write", () => {
-  const handler = block("async function notifyCounselorOfCompletion", "\nfunction base64UrlToBytes");
+test("event notifications check client existence before and after the global history write", () => {
+  const handler = block("async function notifyCounselorOfEvent", "\nasync function notifyCounselorOfCompletion");
   const beforeWrite = handler.indexOf('await env.ASESMEN_KV.get("client:" + details.clientId)');
   const historyWrite = handler.indexOf('await env.ASESMEN_KV.put("notifications:recent"');
   const afterWrite = handler.indexOf('if (!await env.ASESMEN_KV.get("client:" + details.clientId))');
