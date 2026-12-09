@@ -58,15 +58,17 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
-  const sections = [...dashboard.matchAll(/\\{id:"[a-z-]+",label:"[^"]+"/g)];
+  const sections = [...dashboard.matchAll(/\{id:"[a-z-]+",label:"[^"]+"/g)];
   assert.equal(sections.length, 5, "Dashboard must retain its five defined navigation sections.");
-  assert.match(dashboard, /document\\.body\\.classList\\.toggle\\("counselor-dashboard-active",authenticated && dashboardVisible\\)/);
-  assert.doesNotMatch(theme, /grid-template-columns:\\s*repeat\\(6,minmax\\(0,1fr\\)\\)/, "Navigation must not reserve a sixth, empty column.");
-  assert.match(theme, /grid-template-columns:repeat\\(5,minmax\\(0,1fr\\)\\)/);
-  assert.match(html, /theme-modern-lavender-counselor\\.css\\?v=20261209-modern-lavender-v5/);
-  assert.match(html, /assistant-floating\\.css\\?v=8/);
+  assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
+  assert.doesNotMatch(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Navigation must not reserve a sixth, empty column.");
+  assert.match(theme, /grid-template-columns:repeat\(5,minmax\(0,1fr\))/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v5/);
+  assert.match(html, /assistant-floating\.css\?v=8/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
-  assert.match(dashboardUi, /@media\\(max-width:519px\\) and \\(orientation:portrait\\)[\\s\\S]*display:none !important/);
-  assert.doesNotMatch(dashboardUi, /(?<![\\w@])#counselor-bottom-nav \\.dashboard-section-tab > span:last-child:not\\(\\:first-child\\) \\{ display:none !important; \\}/, "Desktop and landscape labels must not be globally hidden.");
-  assert.match(html, /dashboard-ui\\.js\\?v=20261209-modern-lavender-v2/);
+  const scopedIconOnlyRule = String.raw\`@media(max-width:519px) and (orientation:portrait) {
+        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }
+      }\`;
+  assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
+  assert.match(html, /dashboard-ui\.js\?v=20261209-modern-lavender-v2/);
 });
