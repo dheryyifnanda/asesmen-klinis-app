@@ -58,6 +58,7 @@ jobs:
           node --input-type=module --check < clinical-assessment-dashboard.js
           node --check hiv-psychosocial-core.js
           node --check hiv-psychosocial-client.js
+          node --check qrcodejs.js
           node --check hiv-psychosocial-dashboard.js
           node --input-type=module --check < hiv-psychosocial-worker.js
 
@@ -93,8 +94,16 @@ jobs:
           const hivDashboard = readFileSync("hiv-psychosocial-dashboard.js", "utf8");
           const hivWorkerModule = readFileSync("hiv-psychosocial-worker.js", "utf8");
           const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
+          const qrSource = readFileSync("qrcodejs.js", "utf8");
 
-          if (!html.includes('id="initial-view-guard"') ||
+          if (!html.includes('qrcodejs.js?v=20261209-local-k2-qr-v1') ||
+              html.includes("cdnjs.cloudflare.com/ajax/libs/qrcodejs") ||
+              html.indexOf("qrcodejs.js") > html.indexOf("hiv-psychosocial-dashboard.js") ||
+              !hivDashboard.includes("Buat Tautan K2") ||
+              !hivDashboard.includes("new window.QRCode") ||
+              !serviceWorker.includes('"/qrcodejs.js"') ||
+              !qrSource.includes("Licensed under the MIT license") ||
+              !html.includes('id="initial-view-guard"') ||
               !html.includes('html:not(.app-view-ready) #view-portal') ||
               !html.includes('html:not(.app-view-ready):not(.client-entry) #view-clinician') ||
               !html.includes('params.get("client") || params.get("clientId")') ||
@@ -143,7 +152,8 @@ jobs:
             "assets/logo-asesmen-klinis.png",
             "assets/wallpaper-login.jpg",
             "assistant-floating.js",
-            "assistant-floating.css"
+            "assistant-floating.css",
+            "qrcodejs.js"
           ];
           const missingAssets = localAssets.filter((path) => !existsSync(path));
           if (missingAssets.length) {
@@ -632,11 +642,14 @@ jobs:
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           # Verify the same-origin API that the app and service worker rely on.
           api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/api/version?_deploy=${GITHUB_SHA}")"
-          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.12", d' "$api_version"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.14", d' "$api_version"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
           www_api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/api/version?_deploy=${GITHUB_SHA}")"
           python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.12", d' "$www_api_version"
+          grep -Fq 'qrcodejs.js?v=20261209-local-k2-qr-v1' <<< "$html"
+          qr_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/qrcodejs.js?v=20261209-local-k2-qr-v1")"
+          grep -Fq 'QRCode = function' <<< "$qr_js"
           grep -Fq 'assistant-floating.css?v=8' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
