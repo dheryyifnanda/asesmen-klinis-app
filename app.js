@@ -778,8 +778,18 @@ async function loadCounselorNotifications() {
       freshItems.reverse().forEach(announceCounselorNotification);
     }
     var notificationButton=el("btn-counselor-notifications");
-    if(notificationButton)notificationButton.setAttribute("aria-label","Pemberitahuan konselor, "+freshItems.length+" baru");
-    if("setAppBadge" in navigator && items.length){try{navigator.setAppBadge(items.length);}catch(_){}}
+    var notificationPanel=el("counselor-notification-panel");
+    var panelClosed=!notificationPanel||notificationPanel.classList.contains("hidden");
+    if(notificationButton){
+      notificationButton.setAttribute("aria-label","Pemberitahuan konselor, "+items.length+" aktivitas terbaru");
+      notificationButton.style.position=notificationButton.style.position||"relative";
+      var iconBadge=notificationButton.querySelector(".counselor-live-badge");
+      if(!iconBadge){iconBadge=document.createElement("span");iconBadge.className="counselor-live-badge";iconBadge.style.cssText="position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#dc2626;color:#fff;border:2px solid #fff;font:800 10px/14px system-ui,sans-serif;text-align:center";notificationButton.appendChild(iconBadge);}
+      iconBadge.textContent=items.length>9?"9+":String(items.length);
+      iconBadge.hidden=!(panelClosed&&items.length);
+    }
+    if(typeof navigator.setAppBadge==="function"&&panelClosed&&items.length){try{navigator.setAppBadge(items.length);}catch(_){}}
+    else if(typeof navigator.clearAppBadge==="function"){try{navigator.clearAppBadge();}catch(_){}}
     var list = el("counselor-notification-list");
     var count = el("counselor-notification-count");
     var updated = el("counselor-notification-updated");
