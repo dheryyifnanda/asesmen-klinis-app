@@ -27,11 +27,15 @@
   content:"";position:absolute;width:190px;height:190px;border-radius:50%;
   right:-72px;top:-98px;background:rgba(255,255,255,.10);pointer-events:none;
 }
+.qf-flow-header .eyebrow,
+.qf-flow-header span,
 .qf-flow-header .qf-eyebrow,
 .qf-flow-header .qf-subtitle { color:rgba(255,255,255,.86) !important; }
 .qf-flow-header h1,.qf-flow-header h2,.qf-flow-header p { color:#fff !important; position:relative;z-index:1; }
 .qf-progress-meta { display:flex;align-items:center;justify-content:space-between;gap:10px;color:inherit;font-size:12px;font-weight:700; }
 .qf-progress-track { height:8px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.25); }
+.qf-progress-track-light { background:#ebe8f5; }
+.qf-progress-track-light .qf-progress-bar { background:linear-gradient(110deg,#6479dc,#7560d0,#963fc3); }
 .qf-progress-bar { width:0;height:100%;border-radius:inherit;background:#fff;transition:width .28s ease; }
 .qf-question-card {
   width:100%;background:rgba(255,255,255,.97);border:1px solid var(--qf-border);
@@ -88,6 +92,7 @@
 .qf-status { color:var(--qf-muted);font-size:12px; }
 .qf-questionnaire-actions { display:flex;gap:10px;flex-wrap:wrap;align-items:center; }
 .qf-questionnaire-actions > button { flex:1 1 180px; }
+.qf-parent-card { padding:14px;border:1px solid var(--qf-border);border-radius:17px;background:#fff;display:grid;gap:10px; }
 .qf-questionnaire-menu-card {
   background:#fff;border:1px solid var(--qf-border);border-radius:20px;
   box-shadow:0 9px 25px rgba(66,57,123,.06);transition:transform .16s ease,box-shadow .16s ease;
