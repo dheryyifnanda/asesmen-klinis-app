@@ -436,7 +436,7 @@ async function syncClientSessionFromServer() {
             state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
               ? submission.bullyingContextAnswers : ["", "", "", ""];
             state.timingByInstrument = timingByInstrument && typeof timingByInstrument === "object" ? timingByInstrument : {};
-            state.currentIndex = 0;
+            state.currentIndex = resolveQuestionQueueResumeIndex(submission);
             renderCurrentQuestion();
           }
         });
@@ -1452,11 +1452,43 @@ async function handleSelectSession(sessionKey) {
   if (signatureCanvas && signatureCanvas._resizeSignaturePad) signatureCanvas._resizeSignaturePad();
 }
 
+function getQuestionQueueItemKey(item) {
+  if (!item) return "";
+  return [String(item.kind || "standard"), String(item.instrumentId || ""), String(item.itemIndex)].join(":");
+}
+function findFirstUnansweredQuestionIndex(queue) {
+  for (var index = 0; index < queue.length; index++) {
+    var item = queue[index];
+    if (!item || item.kind === "bullying-context") continue;
+    var values = state.answers && state.answers[item.instrumentId];
+    var answer = Array.isArray(values) ? values[item.itemIndex] : null;
+    if (item.kind === "dual-parent") {
+      if (!answer || answer.ibu === null || answer.ibu === undefined || answer.ayah === null || answer.ayah === undefined) return index;
+    } else if (answer === null || answer === undefined || answer === "") {
+      return index;
+    }
+  }
+  return Math.max(0, queue.length - 1);
+}
+function resolveQuestionQueueResumeIndex(submission) {
+  submission = submission && typeof submission === "object" ? submission : {};
+  var key = String(submission.currentQuestionKey || "");
+  if (key) {
+    var keyedIndex = state.queue.findIndex(function(item) { return getQuestionQueueItemKey(item) === key; });
+    if (keyedIndex >= 0) return keyedIndex;
+  }
+  var savedIndex = Number(submission.currentQuestionIndex);
+  if (Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < state.queue.length) return savedIndex;
+  return findFirstUnansweredQuestionIndex(state.queue);
+}
 function currentClientSubmission() {
+  var currentItem = state.queue[state.currentIndex];
   return {
     meta: state.meta,
     answers: state.answers,
-    bullyingContextAnswers: state.bullyingContextAnswers
+    bullyingContextAnswers: state.bullyingContextAnswers,
+    currentQuestionIndex: state.currentIndex,
+    currentQuestionKey: getQuestionQueueItemKey(currentItem)
   };
 }
 
@@ -2583,31 +2615,58 @@ function renderClinicalReportStatus(data, message) {
   var badge = el("clinical-report-status-badge");
   var contentSaveBtn = el("btn-report-save-content");
   var finalBtn = el("btn-report-finalize");
+  var archiveBtn = el("btn-report-archive");
   var reopenBtn = el("btn-report-reopen");
   var statusNode = el("clinical-report-status-message");
   if (!data || !data.state) return;
   var report = data.state;
+  var status = String(report.status || "draft");
+  var labels = {
+    draft: "DRAF",
+    submitted: "DIKIRIM",
+    pending_review: "MENUNGGU PEMERIKSAAN",
+    in_review: "SEDANG DITINJAU",
+    approved: "DISETUJUI",
+    archived: "DIARSIPKAN",
+    legacy_unverified: "STATUS PERSETUJUAN LAMA BELUM TERVERIFIKASI",
+    reopened_draft: "SEDANG DITINJAU"
+  };
+  var locked = ["approved","archived","legacy_unverified","final"].includes(status);
   renderCriticalFlagsUI(data.criticalFlags || report.criticalFlags || []);
-  var isFinal = report.status === "final";
   if (badge) {
-    var labels = { draft: "DRAF", reopened_draft: "DRAF REVISI", final: "LAPORAN FINAL" };
-    badge.textContent = labels[report.status] || "DRAF";
-    badge.dataset.status = report.status || "draft";
-    badge.classList.toggle("bg-emerald-50", isFinal);
-    badge.classList.toggle("text-emerald-800", isFinal);
-    badge.classList.toggle("border-emerald-200", isFinal);
+    badge.textContent = labels[status] || "STATUS TIDAK DIKENAL";
+    badge.dataset.status = status;
+    badge.classList.toggle("bg-emerald-50", status === "approved" || status === "archived");
+    badge.classList.toggle("text-emerald-800", status === "approved" || status === "archived");
+    badge.classList.toggle("border-emerald-200", status === "approved" || status === "archived");
   }
-  if (contentSaveBtn) contentSaveBtn.disabled = isFinal;
-  document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) { editor.readOnly = isFinal; });
-  if (finalBtn) finalBtn.disabled = isFinal || !data.draftAvailable;
-  if (reopenBtn) reopenBtn.disabled = !isFinal;
-  if (statusNode) {
-    var detail = isFinal
-      ? "Disahkan " + (report.finalizedAt ? new Date(report.finalizedAt).toLocaleString("id-ID") : "") +
-        (report.finalizedBy ? " oleh " + report.finalizedBy : "") + "."
-      : "Draf belum disahkan. Hasil analisis dan skoring tetap memerlukan pemeriksaan manusia.";
-    statusNode.textContent = message || detail;
+  if (contentSaveBtn) contentSaveBtn.disabled = locked;
+  document.querySelectorAll(".clinical-report-section-editor").forEach(function(editor) { editor.readOnly = locked; });
+  if (finalBtn) {
+    finalBtn.disabled = !data.draftAvailable || !["submitted","pending_review","in_review"].includes(status);
+    finalBtn.textContent = status === "submitted" ? "Kirim ke Antrean Pemeriksaan" :
+      status === "pending_review" ? "Mulai Pemeriksaan" :
+      status === "in_review" ? "Setujui Laporan" : "Tahap Pemeriksaan Selesai";
   }
+  if (archiveBtn) {
+    archiveBtn.hidden = status !== "approved";
+    archiveBtn.disabled = status !== "approved";
+  }
+  if (reopenBtn) {
+    reopenBtn.hidden = !["approved","legacy_unverified"].includes(status);
+    reopenBtn.disabled = !["approved","legacy_unverified"].includes(status);
+  }
+  var details = {
+    draft: "Sumber hasil asesmen belum tersedia. Laporan tidak dapat diproses.",
+    submitted: "Hasil asesmen telah dikirim dan siap dimasukkan ke antrean pemeriksaan.",
+    pending_review: "Laporan berada di antrean pemeriksa dan belum boleh dianggap final.",
+    in_review: "Pemeriksa sedang meninjau isi, bukti, dan flag keselamatan. Persetujuan tetap keputusan manusia.",
+    approved: "Disetujui " + (report.finalizedAt ? new Date(report.finalizedAt).toLocaleString("id-ID") : "") +
+      (report.finalizedBy ? " oleh " + report.finalizedBy : "") + ".",
+    archived: "Laporan telah diarsipkan " + (report.archivedAt ? new Date(report.archivedAt).toLocaleString("id-ID") : "") + ".",
+    legacy_unverified: "Status final historis tidak memiliki metadata pemeriksa yang cukup. Buka kembali dan tinjau ulang sebelum persetujuan baru."
+  };
+  if (statusNode) statusNode.textContent = message || details[status] || "Status laporan tidak dikenal. Perlu pemeriksaan administrator.";
 }
 async function refreshClinicalReportStatus() {
   if (!window.ClinicalReportStatusManager || !state.counselorToken || !state.clientId) return null;
@@ -2745,6 +2804,26 @@ async function finalizeClinicalReportStatus() {
   if (!isClinicalReportContextCurrent(requestContext)) return;
   var loaded = await refreshClinicalReportStatus();
   if (!isClinicalReportContextCurrent(requestContext) || !loaded) return;
+  var status = String(loaded.state && loaded.state.status || "draft");
+  if (status === "submitted" || status === "pending_review") {
+    var manager = window.ClinicalReportStatusManager;
+    var message = status === "submitted" ? "Laporan berhasil dikirim ke antrean pemeriksaan." : "Pemeriksaan dimulai. Laporan kini berstatus Sedang Ditinjau.";
+    try {
+      var result = status === "submitted"
+        ? await manager.queueReview(requestContext.clientId, requestContext.sessionKey, requestContext.token)
+        : await manager.startReview(requestContext.clientId, requestContext.sessionKey, requestContext.token);
+      if (!isClinicalReportContextCurrent(requestContext)) return;
+      renderClinicalReportStatus({state:result.state,draftAvailable:true,criticalFlags:loaded.criticalFlags||[]},message);
+      return;
+    } catch(error) {
+      if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Perubahan status laporan gagal.");
+      return;
+    }
+  }
+  if (status !== "in_review") {
+    alert("Laporan hanya dapat disetujui setelah masuk tahap Sedang Ditinjau.");
+    return;
+  }
   var flags = Array.isArray(loaded.criticalFlags) ? loaded.criticalFlags : [];
   openClinicalFinalizeModal(flags, requestContext);
 }
@@ -2754,7 +2833,7 @@ async function submitClinicalReportFinalization() {
   if (!modal) return;
   if (!isClinicalReportContextCurrent(requestContext)) {
     closeClinicalFinalizeModal();
-    alert("Konteks klien atau sesi berubah. Muat ulang status laporan sebelum finalisasi.");
+    alert("Konteks klien atau sesi berubah. Muat ulang status laporan sebelum persetujuan.");
     return;
   }
   var contentSaved = await saveClinicalReportContent(false, requestContext);
@@ -2762,7 +2841,7 @@ async function submitClinicalReportFinalization() {
     closeClinicalFinalizeModal();
     return;
   }
-  if (!contentSaved) { alert("Simpan atau sinkronkan perubahan isi laporan terlebih dahulu sebelum finalisasi."); return; }
+  if (!contentSaved) { alert("Simpan atau sinkronkan perubahan isi laporan terlebih dahulu sebelum persetujuan."); return; }
   var flags = await refreshClinicalReportStatus();
   if (!isClinicalReportContextCurrent(requestContext) || !flags) {
     closeClinicalFinalizeModal();
@@ -2784,31 +2863,48 @@ async function submitClinicalReportFinalization() {
   var submit = modal.querySelector("[data-confirm-submit]");
   if (submit) submit.disabled = true;
   try {
-    var result = await window.ClinicalReportStatusManager.finalize(
+    var result = await window.ClinicalReportStatusManager.approve(
       requestContext.clientId, requestContext.sessionKey, requestContext.token,
       examiner.value.trim(), criticalFlags.length === 0 || ack.checked
     );
     closeClinicalFinalizeModal();
     if (!isClinicalReportContextCurrent(requestContext)) return;
     renderClinicalReportStatus({ state: result.state, criticalFlags: result.state.criticalFlags || criticalFlags, draftAvailable: true },
-      "Laporan Final tersimpan dan dikunci di server.");
+      "Laporan disetujui pemeriksa dan dikunci di server.");
   } catch (error) {
     var details = error.details || {};
     var extra = Array.isArray(details.emptySections) ? "\nBagian kosong: " + details.emptySections.join(", ") : "";
     if (isClinicalReportContextCurrent(requestContext)) {
-      alert((error.message || "Finalisasi gagal.") + extra);
+      alert((error.message || "Persetujuan gagal.") + extra);
       await refreshClinicalReportStatus();
     } else {
       closeClinicalFinalizeModal();
     }
   } finally { if (submit) submit.disabled = false; }
 }
+async function archiveClinicalReportStatus() {
+  var requestContext = captureClinicalReportContext();
+  if (!isClinicalReportContextCurrent(requestContext)) return false;
+  var loaded = await refreshClinicalReportStatus();
+  if (!isClinicalReportContextCurrent(requestContext) || !loaded || !loaded.state || loaded.state.status !== "approved") return false;
+  if (!window.confirm("Arsipkan laporan yang telah disetujui? Laporan akan dikunci dan tidak dapat diedit.")) return false;
+  try {
+    var result = await window.ClinicalReportStatusManager.archive(requestContext.clientId, requestContext.sessionKey, requestContext.token);
+    if (!isClinicalReportContextCurrent(requestContext)) return false;
+    renderClinicalReportStatus({state:result.state,criticalFlags:loaded.criticalFlags||[],draftAvailable:true},"Laporan berhasil diarsipkan.");
+    return true;
+  } catch(error) {
+    if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Laporan gagal diarsipkan.");
+    return false;
+  }
+}
+
 async function reopenClinicalReportStatus() {
   var requestContext = captureClinicalReportContext();
   if (!isClinicalReportContextCurrent(requestContext)) return false;
-  var reason = window.prompt("Tuliskan alasan membuka kembali laporan final untuk revisi:");
+  var reason = window.prompt("Tuliskan alasan membuka kembali laporan yang disetujui/status lama untuk ditinjau ulang:");
   if (!reason || !reason.trim()) return false;
-  if (!window.confirm("Buka kembali laporan final? Status akan menjadi Draf Revisi dan perlu disahkan ulang.")) return false;
+  if (!window.confirm("Buka kembali laporan untuk pemeriksaan ulang? Status akan menjadi Sedang Ditinjau.")) return false;
   if (!isClinicalReportContextCurrent(requestContext)) {
     alert("Konteks klien atau sesi berubah. Muat ulang status laporan sebelum membuka kembali.");
     return false;
@@ -2818,7 +2914,7 @@ async function reopenClinicalReportStatus() {
       requestContext.clientId, requestContext.sessionKey, requestContext.token, reason.trim()
     );
     if (!isClinicalReportContextCurrent(requestContext)) return false;
-    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan dibuka kembali. Revisi harus disahkan ulang.");
+    renderClinicalReportStatus({ state: result.state, draftAvailable: true }, "Laporan dibuka kembali dan harus ditinjau serta disetujui ulang.");
     return true;
   } catch (error) {
     if (isClinicalReportContextCurrent(requestContext)) alert(error.message || "Laporan tidak dapat dibuka kembali.");
@@ -3833,6 +3929,7 @@ async function initApp() {
   if (el("btn-assessment-continue-record")) el("btn-assessment-continue-record").addEventListener("click", continueClinicalRecordFromAssessment);
   if (el("btn-assessment-delete-client")) el("btn-assessment-delete-client").addEventListener("click", deleteClientFromAssessment);
   if (el("btn-report-finalize")) el("btn-report-finalize").addEventListener("click", finalizeClinicalReportStatus);
+  if (el("btn-report-archive")) el("btn-report-archive").addEventListener("click", archiveClinicalReportStatus);
   if (el("btn-report-reopen")) el("btn-report-reopen").addEventListener("click", reopenClinicalReportStatus);
   if (el("chk-ack-critical-flags")) el("chk-ack-critical-flags").addEventListener("change", function () {
     var list = el("critical-flags-list");

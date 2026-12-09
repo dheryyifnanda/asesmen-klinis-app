@@ -33,8 +33,13 @@
     saveDraft: (clientId, sessionKey, token) => update(clientId, sessionKey, token, { action: "save_draft" }),
     saveSections: (clientId, sessionKey, token, sections, expectedRevision) =>
       update(clientId, sessionKey, token, { action: "save_sections", sections, expectedRevision }),
+    queueReview: (clientId, sessionKey, token) => update(clientId, sessionKey, token, { action: "queue_review" }),
+    startReview: (clientId, sessionKey, token) => update(clientId, sessionKey, token, { action: "start_review" }),
+    approve: (clientId, sessionKey, token, examinerName, flagAcknowledged) =>
+      update(clientId, sessionKey, token, { action: "approve", examinerName, flagAcknowledged: flagAcknowledged === true }),
     finalize: (clientId, sessionKey, token, examinerName, flagAcknowledged) =>
-      update(clientId, sessionKey, token, { action: "finalize", examinerName, flagAcknowledged: flagAcknowledged === true }),
+      update(clientId, sessionKey, token, { action: "approve", examinerName, flagAcknowledged: flagAcknowledged === true }),
+    archive: (clientId, sessionKey, token) => update(clientId, sessionKey, token, { action: "archive" }),
     reopen: (clientId, sessionKey, token, reason) =>
       update(clientId, sessionKey, token, { action: "reopen", reason })
   };

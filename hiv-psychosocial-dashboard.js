@@ -265,6 +265,25 @@
     return section;
   }
 
+  function getHivReportWorkflowStatus(record) {
+    const raw=String(record&&record.reportStatus||"draft");
+    if(raw==="final")return record&&record.finalizedAt&&String(record.review&&record.review.examinerName||"").trim()?"approved":"legacy_unverified";
+    if(raw==="draft"&&record&&record.status==="completed")return "submitted";
+    return ["draft","submitted","pending_review","in_review","approved","archived","legacy_unverified"].includes(raw)?raw:"draft";
+  }
+
+  function reportWorkflowLabel(status) {
+    return ({
+      draft:"DRAF",
+      submitted:"DIKIRIM",
+      pending_review:"MENUNGGU PEMERIKSAAN",
+      in_review:"SEDANG DITINJAU",
+      approved:"DISETUJUI",
+      archived:"DIARSIPKAN",
+      legacy_unverified:"STATUS LAMA BELUM TERVERIFIKASI"
+    })[status]||"STATUS TIDAK DIKENAL";
+  }
+
   function escapeReportHtml(value) {
     return String(value==null?"":value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[char]));
   }
@@ -286,7 +305,7 @@
     const flags=(score.flags||[]).map(flag=>"<li><strong>"+escapeReportHtml(flag.severity)+" — "+escapeReportHtml(flag.title)+"</strong><br>"+escapeReportHtml(flag.message)+"</li>").join("");
     const html="<!doctype html><html lang=\"id\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Laporan HIV & Psikososial — "+escapeReportHtml(clientId)+"</title><style>"+
       "body{font:12px/1.55 Arial,sans-serif;color:#172033;margin:28px}h1{font-size:22px;margin:0}h2{font-size:15px;border-bottom:1px solid #dbe2ee;padding-bottom:6px;margin:0 0 8px;color:#312e81}p{margin:5px 0}.meta{color:#526079;margin:8px 0 18px}.total{background:#f1f5ff;border:1px solid #d8e2ff;padding:12px;border-radius:10px;margin:12px 0}table{border-collapse:collapse;width:100%;margin:8px 0 16px}td,th{border:1px solid #dbe2ee;padding:7px;text-align:left}th{background:#f7f8fc}section{margin:18px 0;break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Arial,sans-serif;margin:0}.flags{background:#fff4f3;border:1px solid #f2c7c3;padding:10px;border-radius:8px}footer{margin-top:24px;border-top:1px solid #dbe2ee;padding-top:10px;color:#59657a;font-size:10px}@media print{body{margin:16mm}button{display:none}}</style></head><body>"+
-      "<h1>Hasil Asesmen HIV & Psikososial</h1><p class=\"meta\">"+escapeReportHtml(score.title||record.instrument)+" • "+escapeReportHtml(record.instrument)+"<br>ID Klien: "+escapeReportHtml(clientId)+(clientName?" • "+escapeReportHtml(clientName):"")+"<br>Tanggal pengiriman: "+escapeReportHtml(record.submittedAt?new Date(record.submittedAt).toLocaleString("id-ID"):"Tidak tercatat")+"<br>Status laporan: "+escapeReportHtml(record.reportStatus==="final"?"FINAL":"DRAF TINJAUAN")+"</p>"+
+      "<h1>Hasil Asesmen HIV & Psikososial</h1><p class=\"meta\">"+escapeReportHtml(score.title||record.instrument)+" • "+escapeReportHtml(record.instrument)+"<br>ID Klien: "+escapeReportHtml(clientId)+(clientName?" • "+escapeReportHtml(clientName):"")+"<br>Tanggal pengiriman: "+escapeReportHtml(record.submittedAt?new Date(record.submittedAt).toLocaleString("id-ID"):"Tidak tercatat")+"<br>Status laporan: "+escapeReportHtml((["approved","archived"].includes(getHivReportWorkflowStatus(record))?"DISETUJUI / DIARSIPKAN":getHivReportWorkflowStatus(record)==="legacy_unverified"?"STATUS LAMA BELUM TERVERIFIKASI":reportWorkflowLabel(getHivReportWorkflowStatus(record))))+"</p>"+
       "<div class=\"total\"><strong>Skor total: "+escapeReportHtml(score.total&&score.total.display||"Belum dapat dihitung")+"</strong><br>"+escapeReportHtml(score.total&&score.total.category||"Belum tersedia")+"<br>Jawaban terisi: "+escapeReportHtml(score.answeredCount||0)+"/"+escapeReportHtml(score.totalItems||0)+"</div>"+
       "<h2>Ringkasan per dimensi</h2><table><thead><tr><th>Dimensi</th><th>Skor</th><th>Kategori</th></tr></thead><tbody>"+dimensions+"</tbody></table>"+
       (flags?"<div class=\"flags\"><strong>Sinyal untuk ditinjau pemeriksa</strong><ul>"+flags+"</ul></div>":"")+
@@ -299,7 +318,9 @@
 
   function renderReportEditor(record,clientId,clientName) {
     const wrapper=el("section","rounded-xl border border-indigo-100 bg-white p-3 sm:p-4 space-y-3");
-    const reportFinal=record.reportStatus==="final",review=record.review||{},core=CORE();
+    const reportStatus=getHivReportWorkflowStatus(record);
+    const reportFinal=["approved","archived","legacy_unverified"].includes(reportStatus);
+    const review=record.review||{},core=CORE();
     const generated=core.buildSections(record.instrument,record.answers||{},clientId,record.scoringResult||undefined);
     const savedSections=record.sections||{};
     const hasExaminerEdits=Boolean(review.updatedAt)||reportFinal;
@@ -308,7 +329,7 @@
     const titleText=el("div");
     titleText.append(el("h4","text-sm font-extrabold text-slate-900","Laporan Asesmen • Tinjauan Pemeriksa"));
     titleText.append(el("p","mt-1 text-[11px] text-slate-500",record.instrument==="K1"?"Asesmen klinis dan psikososial ODHIV.":"Profil literasi HIV, stigma sosial, dan sikap masyarakat."));
-    const badge=el("span","rounded-full px-3 py-1 text-[10px] font-extrabold "+(reportFinal?"bg-emerald-50 text-emerald-800":"bg-amber-50 text-amber-800"),reportFinal?"FINAL • DIKUNCI":"DRAF • PERLU TINJAUAN");
+    const badge=el("span","rounded-full px-3 py-1 text-[10px] font-extrabold "+(["approved","archived"].includes(reportStatus)?"bg-emerald-50 text-emerald-800":"bg-amber-50 text-amber-800"),reportWorkflowLabel(reportStatus));
     title.append(titleText,badge);wrapper.appendChild(title);
     const meta=el("div","rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600");
     meta.textContent="ID Klien: "+clientId+(clientName?" • "+clientName:"")+"\nTanggal pengiriman: "+(record.submittedAt?new Date(record.submittedAt).toLocaleString("id-ID"):"Belum dikirim")+"\nSumber data: jawaban kuesioner independen "+record.instrument+".";
@@ -363,49 +384,69 @@
     wrapper.appendChild(checklist);
     const actions=el("div","flex flex-wrap gap-2");
     const feedback=el("p","w-full text-xs text-slate-500","Periksa isi laporan, sesuaikan dengan wawancara dan observasi, lalu simpan draf atau finalisasi.");
-    const save=el("button",smallButton,"Simpan Draf");save.type="button";save.disabled=reportFinal;
-    const finalize=el("button",primaryButton,"Simpan & Kunci Laporan Final");finalize.type="button";finalize.disabled=reportFinal;
-    const reopen=el("button",smallButton,"Buka Kembali Draf");reopen.type="button";reopen.hidden=!reportFinal;
-    actions.append(save,finalize,reopen);wrapper.append(actions,feedback);
-    async function persist(markFinal,reopenDraft) {
+    const save=el("button",smallButton,"Simpan Perubahan");save.type="button";save.disabled=reportFinal;
+    const finalize=el("button",primaryButton,
+      reportStatus==="submitted"?"Kirim ke Antrean Pemeriksaan":
+      reportStatus==="pending_review"?"Mulai Pemeriksaan":
+      reportStatus==="in_review"?"Setujui Laporan":"Tahap Pemeriksaan Selesai");
+    finalize.type="button";finalize.disabled=!["submitted","pending_review","in_review"].includes(reportStatus);
+    const archive=el("button",smallButton,"Arsipkan Laporan");archive.type="button";archive.hidden=reportStatus!=="approved";archive.disabled=reportStatus!=="approved";
+    const reopen=el("button",smallButton,"Buka Kembali untuk Ditinjau");reopen.type="button";reopen.hidden=!["approved","legacy_unverified"].includes(reportStatus);
+    reopen.disabled=!["approved","legacy_unverified"].includes(reportStatus);
+    actions.append(save,finalize,archive,reopen);wrapper.append(actions,feedback);
+    async function persist(action,reason) {
       const ctx=context();
       if(!ctx.counselorToken){feedback.textContent="Sesi pemeriksa berakhir. Login kembali.";feedback.className="w-full text-xs text-rose-700";return;}
       if(examiner.value.trim().length<2){feedback.textContent="Nama pemeriksa wajib diisi minimal 2 karakter.";feedback.className="w-full text-xs text-rose-700";return;}
-      if(markFinal&&notes.value.trim().length<10){feedback.textContent="Catatan pemeriksa minimal 10 karakter untuk finalisasi.";feedback.className="w-full text-xs text-rose-700";return;}
+      if(action==="approve"&&notes.value.trim().length<10){feedback.textContent="Catatan pemeriksa minimal 10 karakter untuk persetujuan.";feedback.className="w-full text-xs text-rose-700";return;}
       const sections={};Object.entries(editors).forEach(([key,input])=>sections[key]=input.value);
-      if(Object.values(sections).some(value=>!value.trim())){feedback.textContent="Semua tujuh bagian laporan harus terisi. Lengkapi bagian yang masih kosong.";feedback.className="w-full text-xs text-rose-700";return;}
+      if(action==="approve"&&Object.values(sections).some(value=>!value.trim())){feedback.textContent="Semua tujuh bagian laporan harus terisi sebelum persetujuan.";feedback.className="w-full text-xs text-rose-700";return;}
       const checkedSafetyIds=Object.values(checks).filter(input=>input.checked).map(input=>input.dataset.safetyId);
-      save.disabled=true;finalize.disabled=true;reopen.disabled=true;feedback.textContent="Menyimpan laporan…";
+      save.disabled=true;finalize.disabled=true;archive.disabled=true;reopen.disabled=true;feedback.textContent="Menyimpan laporan…";
       try{
         const result=await api("/api/hiv-psychosocial/review",{
           method:"POST",headers:authHeaders(true),
-          body:JSON.stringify({clientId,instrument:record.instrument,assessmentId:record.assessmentId,examinerName:examiner.value.trim(),reviewNotes:notes.value,sections,checkedSafetyIds,markFinal:Boolean(markFinal),reopen:Boolean(reopenDraft)})
+          body:JSON.stringify({clientId,instrument:record.instrument,assessmentId:record.assessmentId,examinerName:examiner.value.trim(),reviewNotes:notes.value,sections,checkedSafetyIds,action,reason:reason||""})
         });
-        feedback.textContent=result.reportStatus==="final"?"Laporan berhasil dikunci sebagai FINAL.":"Draf tinjauan berhasil disimpan.";
+        feedback.textContent="Status laporan: "+reportWorkflowLabel(result.reportStatus)+".";
         feedback.className="w-full text-xs text-emerald-700";
         await loadResults();
       }catch(error){
         feedback.textContent=error.message||"Laporan belum berhasil disimpan.";
         feedback.className="w-full text-xs text-rose-700";
       }finally{
-        save.disabled=reportFinal;finalize.disabled=reportFinal;reopen.disabled=false;
+        save.disabled=reportFinal;
+        finalize.disabled=!["submitted","pending_review","in_review"].includes(reportStatus);
+        archive.disabled=reportStatus!=="approved";
+        reopen.disabled=!["approved","legacy_unverified"].includes(reportStatus);
       }
     }
-    save.addEventListener("click",()=>persist(false,false));
+    save.addEventListener("click",()=>persist("save",""));
     finalize.addEventListener("click",()=>{
+      if(reportStatus==="submitted"){persist("queue_review","");return;}
+      if(reportStatus==="pending_review"){persist("start_review","");return;}
       const required=(record.scoringResult&&record.scoringResult.flags||[]).map(flag=>flag.id);
       const checked=Object.values(checks).filter(input=>input.checked).map(input=>input.dataset.safetyId);
       const missing=required.filter(id=>!checked.includes(id));
-      if(missing.length){feedback.textContent="Checklist tindakan yang relevan perlu diselesaikan sebelum finalisasi.";feedback.className="w-full text-xs text-rose-700";return;}
-      if(!window.confirm("Kunci laporan sebagai FINAL setelah seluruh isi dan tindakan keselamatan diperiksa?"))return;
-      persist(true,false);
+      if(missing.length){feedback.textContent="Checklist tindakan yang relevan harus diselesaikan sebelum persetujuan.";feedback.className="w-full text-xs text-rose-700";return;}
+      if(!window.confirm("Setujui laporan setelah seluruh isi, hasil, dan tindakan keselamatan diperiksa?"))return;
+      persist("approve","");
+    });
+    archive.addEventListener("click",()=>{
+      if(!window.confirm("Arsipkan laporan yang telah disetujui? Laporan akan terkunci."))return;
+      persist("archive","");
     });
     reopen.addEventListener("click",()=>{
-      if(!window.confirm("Buka kembali laporan final menjadi draf yang dapat disunting?"))return;
-      persist(false,true);
+      const reason=window.prompt("Tuliskan alasan membuka kembali laporan untuk ditinjau:");
+      if(!reason||!reason.trim())return;
+      if(!window.confirm("Buka kembali laporan menjadi Sedang Ditinjau? Persetujuan harus dilakukan ulang."))return;
+      persist("reopen",reason.trim());
     });
     if(reportFinal){
-      const lock=el("p","rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800","Laporan telah dikunci pada "+(record.finalizedAt?new Date(record.finalizedAt).toLocaleString("id-ID"):"waktu tersimpan")+". Gunakan “Buka Kembali Draf” untuk revisi.");
+      const lock=el("p","rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800",
+        reportStatus==="archived"?"Laporan telah diarsipkan dan dikunci.":
+        reportStatus==="legacy_unverified"?"Status final historis belum terverifikasi. Buka kembali untuk pemeriksaan dan persetujuan ulang.":
+        "Laporan telah disetujui pemeriksa pada "+(record.finalizedAt?new Date(record.finalizedAt).toLocaleString("id-ID"):"waktu tersimpan")+".");
       wrapper.insertBefore(lock,actions);
     }
     if(record.status!=="completed"){
