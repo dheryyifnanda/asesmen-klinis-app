@@ -58,7 +58,7 @@ test("dashboard recovery loads client list and renders session 1–3 results eve
   assert.match(recovery, /async function loadResultsFallback\(\)/);
   assert.match(recovery, /fetch\("\/api\/clients"/);
   assert.match(recovery, /fetch\("\/api\/client-session\?clientId="/);
-  assert.match(recovery, /renderFallbackClientResult\(client, detailPayload\.record \|\| \{\}\)/);
+  assert.match(recovery, /await renderFallbackClientResult\(client, detailPayload\.record \|\| \{\}\)/);
   assert.match(recovery, /window\.refreshSubmittedClients = loadResultsFallback/);
   assert.match(recovery, /createResultsPanel\(existingDocumentationPage\)/);
   assert.match(recovery, /activateResultsFallback\(\)/);
