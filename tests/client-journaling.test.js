@@ -185,3 +185,22 @@ test("journal server rejects client saves and safe-mode signals without a valid 
  assert.ok(worker.includes('consent.version !== "journal30-privacy-2026-12-v1"'));
  assert.ok(worker.split("const consentError = applyJournalPrivacyConsent(store)").length-1>=2);
 });
+
+test("journal summary import remains an unsaved draft after loading the form",()=>{
+ const start=app.indexOf("window.importJournal30Summary = async function");
+ const end=app.indexOf("async function saveClientSummary",start);
+ assert.ok(start>=0 && end>start,"journal summary importer must exist");
+ const importer=app.slice(start,end);
+ assert.match(importer,/String\(journalStore\.client_id \|\| ""\) !== clientId/);
+ assert.match(importer,/item\.instrument_code !== "JURNAL-30"/);
+ assert.match(importer,/release_status: "draft", reviewed_by_practitioner: false, released_at: null/);
+ assert.match(importer,/clientSummaryLoadIntoForm\(summary\);\s*\/\/ Loading the generated draft populates the form and resets dirty; restore the unsaved state afterwards\.\s*clientSummaryState\.dirty = true;/);
+ assert.match(importer,/^\s*\.filter\(function \(line\) \{ return !\/\^Partisipasi jurnaling:/m);
+});
+test("re-importing journal summary replaces the previous participation line instead of duplicating it",()=>{
+ const start=app.indexOf("window.importJournal30Summary = async function");
+ const end=app.indexOf("async function saveClientSummary",start);
+ const importer=app.slice(start,end);
+ assert.match(importer,/priorEngagementNotes/);
+ assert.match(importer,/!\/\^Partisipasi jurnaling:\\s\*\/i\.test/);
+});
