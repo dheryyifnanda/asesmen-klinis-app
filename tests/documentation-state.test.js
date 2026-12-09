@@ -16,7 +16,7 @@ test("README documents the complete current assessment sessions and guarded clin
 });
 
 test("general AI documentation matches production provider order and current models", () => {
-  assert.match(assistantDocs, /openai,gemini,cloudflare/);
+  assert.match(assistantDocs, /gemini,openai,cloudflare/);
   assert.match(assistantDocs, /gpt-4\.1-mini/);
   assert.match(assistantDocs, /gemini-3\.5-flash-lite/);
   assert.match(assistantDocs, /gpt-6\.2-astra/);

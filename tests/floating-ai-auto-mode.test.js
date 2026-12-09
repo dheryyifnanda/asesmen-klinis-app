@@ -11,15 +11,20 @@ test("floating assistant exposes only automatic send and clear actions", () => {
   assert.match(ui, /id="gaa-clear"/);
   assert.match(ui, /id="gaa-send"/);
   assert.doesNotMatch(ui, /Bandingkan|Cari Web|gaa-mode-compare|gaa-compare-send|gaa-web-search-send/);
-  assert.doesNotMatch(ui, /gaa-privacy-ack|gaa-privacy/);
+  assert.match(ui, /id="gaa-privacy-ack"/);
   assert.match(ui, /mode: "automatic"/);
-  assert.match(ui, /privacyAcknowledged: true/);
+  assert.match(ui, /const privacyAcknowledged = Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
   assert.match(ui, /send\("automatic"\)/);
 });
 
-test("floating assistant privacy acknowledgement remains automatic without taking screen space", () => {
-  assert.match(ui, /privacyAcknowledged: true/);
-  assert.match(css, /\.gaa-privacy\{display:none!important\}/);
+test("floating assistant requires a visible, explicit privacy acknowledgement for every provider request", () => {
+  assert.match(ui, /id="gaa-privacy-ack"/);
+  assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
+  assert.match(ui, /Konfirmasi privasi wajib dicentang/);
+  assert.match(ui, /const privacyAcknowledged = Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /privacyAcknowledgment.checked = false/);
+  assert.match(ui, /privacyAcknowledged,/);
+  assert.equal(css.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(css, /\.gaa-toolbar\{display:none!important\}/);
 });
 
@@ -72,7 +77,7 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
-  assert.match(html, /assistant-floating\.css\?v=8/);
+  assert.match(html, /assistant-floating\.css\?v=9/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +

@@ -9,7 +9,7 @@ This document defines the approved-by-configuration provider shortlist. It does 
 - Routing mode: `hybrid`
 - Budget target: free tiers only; availability and quotas are not guaranteed.
 - Strict privacy: fail closed. No provider receives clinical data unless its provider-specific approval gate is enabled after documented review.
-- Intended primary: Cloudflare Workers AI, through the Worker binding `env.AI`.
+- Evaluation assumption only: Cloudflare Workers AI through `env.AI` was listed as a candidate, not a provider approval or production selection. Current runtime keeps clinical inference disabled and Cloudflare clinical inference unapproved.
 - External providers: Google Gemini, Groq, and OpenRouter remain disabled for clinical payloads by default. They are not automatic fallbacks.
 
 ## Provider decision matrix

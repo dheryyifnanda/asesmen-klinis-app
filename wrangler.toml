@@ -66,3 +66,43 @@ persist = false
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"
+
+# Cloudflare Worker Previews are intentionally isolated from production.
+# They use a dedicated empty KV namespace and per-preview Durable Object storage.
+# No production secrets, client records, Cron triggers, or domains are inherited.
+[previews.vars]
+AI_CLINICAL_ROUTING_MODE = "hybrid"
+AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"
+AI_ANTHROPIC_CLINICAL_APPROVED = "false"
+AI_ANTHROPIC_MODEL_VALIDATED = "false"
+ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+AI_CLINICAL_PRIMARY_PROVIDER = "cloudflare-workers-ai"
+AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"
+AI_ASSISTANT_OPENAI_ENABLED = "false"
+AI_ASSISTANT_ANTHROPIC_ENABLED = "false"
+AI_ASSISTANT_GEMINI_ENABLED = "false"
+AI_ASSISTANT_CLOUDFLARE_ENABLED = "false"
+AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"
+AI_ASSISTANT_OPENAI_MODEL = "gpt-4.1-mini"
+AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6.2-astra"
+AI_ASSISTANT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+AI_ASSISTANT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
+CLOUDFLARE_ACCOUNT_ID = "preview-disabled"
+REALTIMEKIT_APP_ID = "preview-disabled"
+REALTIMEKIT_HOST_PRESET = "preview-disabled"
+REALTIMEKIT_CLIENT_PRESET = "preview-disabled"
+
+[[previews.kv_namespaces]]
+binding = "ASESMEN_KV"
+id = "7d0bd1b2f7fa4d19a3fcf76ee59a82dd"
+
+[[previews.durable_objects.bindings]]
+name = "CLIENT_ACCESS_LOCKS"
+class_name = "ClientAccessLock"
+
+[previews.ai]
+binding = "AI"
+
+[previews.version_metadata]
+binding = "CF_VERSION_METADATA"

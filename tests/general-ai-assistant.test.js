@@ -96,13 +96,20 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
-  assert.match(html, /assistant-floating\.css\?v=8/);
-  assert.match(html, /assistant-floating\.js\?v=10/);
+  assert.match(html, /assistant-floating\.css\?v=9/);
+  assert.match(html, /assistant-floating\.js\?v=11/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
-  assert.match(ui, /privacyAcknowledged: true/);
+  assert.match(ui, /id="gaa-privacy-ack"/);
+  assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
+  assert.match(ui, /const privacyAcknowledged = Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
+  assert.match(ui, /privacyAcknowledgment.checked = false/);
+  assert.match(ui, /privacyAcknowledged,/);
+  assert.match(ui, /Konfirmasi privasi wajib dicentang/);
+  const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
+  assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(ui, /messages: boundedHistory/);
   assert.match(ui, /historyLength > 15000/);
 });
@@ -188,7 +195,7 @@ test("floating assistant provider status element exists and rendering guards mis
   assert.match(ui, /<small id="gaa-provider-status"/);
   assert.match(ui, /function renderProviderStatus\(\) \{[\s\S]*?if \(!node\) return;/);
   assert.match(ui, /function setStatus\(message, isError\) \{[\s\S]*?if \(!statusNode\) return;/);
-  assert.match(html, /assistant-floating\.js\?v=10/);
+  assert.match(html, /assistant-floating\.js\?v=11/);
 });
 test("Copilot normalizes raw LaTeX and math markup into readable plain text", () => {
   const source = ui.match(/function normalizeAssistantDisplayText\(value\) \{[\s\S]*?\n  \}/);
@@ -207,5 +214,5 @@ test("Copilot applies plain-text normalization to assistant, comparison and web-
   assert.match(ui, /normalizeAssistantDisplayText\(source\.title \|\| url\.hostname\)/);
   assert.match(worker, /FORMAT WAJIB UNTUK SEMUA JAWABAN/);
   assert.match(worker, /FORMAT WAJIB: Tulis jawaban sebagai teks biasa/);
-  assert.match(html, /assistant-floating\.js\?v=10/);
+  assert.match(html, /assistant-floating\.js\?v=11/);
 });
