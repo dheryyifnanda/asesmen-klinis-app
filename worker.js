@@ -187,15 +187,9 @@ async function handleClientJournal30(request, url, env, ctx) {
 function appVersionInfo(env) {
   const metadata = env.CF_VERSION_METADATA || {};
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
-  const parsed = deployedAt ? Date.parse(deployedAt) : NaN;
-  const buildDate = Number.isFinite(parsed) ? new Date(parsed) : new Date();
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone:"Asia/Jakarta", year:"numeric", month:"2-digit", day:"2-digit",
-    hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
-  }).formatToParts(buildDate).reduce((out,part) => { out[part.type]=part.value; return out; }, {});
-  const buildId=String(metadata.id || "local").slice(0,8);
-  return { ok:true, version:"v" + parts.year + "." + parts.month + "." + parts.day + "." + parts.hour + parts.minute + parts.second + "-" + buildId,
-    buildId, deployedAt };
+  const buildId = String(metadata.id || "local").slice(0,8);
+  // Semantic application release. The service worker uses this value for cache rotation.
+  return { ok:true, version:"1.11", buildId, deployedAt };
 }
 
 export default {
