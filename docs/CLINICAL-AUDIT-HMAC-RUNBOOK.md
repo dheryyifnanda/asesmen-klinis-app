@@ -174,3 +174,38 @@ Minimum non-secret evidence to record in the organization's change-management sy
 - Do not reduce or bypass access controls to obtain an export.
 
 This fallback intentionally leaves the cryptographic integrity feature inactive until the governance prerequisite exists. Maintaining an honest `legacy_unverified` status is safer than manufacturing assurance.
+
+
+
+## 14. Isolated HMAC helper status — not production activation
+
+The repository now contains `clinical-audit-hmac.js`, an isolated cryptographic helper with synthetic-only regression tests. It remains deliberately **disconnected** from Worker routes, Durable Object audit appends, and the counselor UI. Its presence does not change the production disclosure or the status of any existing audit event.
+
+The helper's current technical checks include:
+
+- HMAC-SHA-256 envelopes with an explicit integrity version, application/audit domain, client partition, sequence, key ID, predecessor MAC, and the four-field audit event (`at`, `actor`, `action`, and `fields`).
+- Strict rejection of missing, coerced, sparse, oversized, or unexpected event/envelope fields so the MAC cannot silently omit extra metadata.
+- Raw key input of at least 32 bytes, or a non-extractable `CryptoKey` configured for HMAC/SHA-256 with at least 256 bits and both sign/verify usages.
+- Canonical unpadded base64url encoding for 32-byte MACs.
+- Exact sequence and predecessor-link checks. A missing page or truncated chain returns `verification_unavailable`; a present but inconsistent sequence/link or invalid MAC is not reported as verified.
+- Explicit expected first/last sequence and independently trusted predecessor MAC for a complete chain check. Unknown key IDs remain `unverifiable_key`.
+
+These checks validate only the integrity of the minimal audit metadata envelope supplied to the helper. They do not authenticate old unsigned history, establish the provenance of an export, provision or recover production secrets, verify the live Durable Object store, or prove that all production events were read. The legacy SHA-256 snapshot fingerprint remains `legacy_unverified`; it is not a signature or proof of historical authenticity.
+
+Automated tests use synthetic client IDs, synthetic event metadata, and local mock keys only. CI does not receive production HMAC secrets. The helper's passing tests are software evidence for the isolated module, not evidence of production activation or an independent production checkpoint.
+
+### Separation from clinical decisions
+
+Audit-integrity verification is not a clinical assessment. It must never generate a diagnosis, change deterministic instrument scores or safety flags, approve an intervention, finalize a report, or replace a clinician's review. Clinical interpretation and approval of the final report remain decisions of the authorized human examiner. The technical helper may only provide integrity metadata to an authorized workflow after a separately reviewed production integration.
+
+### Production boundary remains unchanged
+
+Until every gate in sections 8 and 13 is satisfied and a separate production integration/rollout is reviewed and approved:
+
+- Do not import this helper into Worker or Durable Object production paths.
+- Keep API/UI values at `legacy_unverified`, `signingEnabled: false`, and `verificationComplete: false`.
+- Do not create signatures retroactively for legacy entries or describe a checkpoint digest as HMAC verification.
+- Do not infer production key strength, recovery, or custody from the existence of a Cloudflare secret binding.
+- Do not treat passing unit tests or successful CI as a substitute for an independent human reviewer, distinct recovery custodian, independently controlled backup, and approved rollout/rollback plan.
+
+A later production integration must be a distinct change with its own design review, negative tests, backup/recovery rehearsal, API/UI state coverage, operational approval, and rollback plan. It must preserve the human clinical review and final-approval boundary above.
