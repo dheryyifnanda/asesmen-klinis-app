@@ -131,7 +131,7 @@ test("LGBTQ/HIV questionnaire card is removed from Alat Test Psikologi and resul
   assert.match(dashboard, /affirmativeTools\.hidden = true/);
   assert.match(dashboard, /clinician-lgbtq-results-content/);
   assert.match(dashboard, /resultsOnly:true/);
-  assert.match(dashboard, /Hasil Asesmen Klaster LGBTQ\+ DAN HIV AWARENESS/);
+  assert.match(dashboard, /Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial/);
   assert.match(source, /data-open-tab="affirmative"/);
   assert.match(source, /data-open-tab="research"/);
   assert.doesNotMatch(source, /data-link-slot="affirmative"|data-link-slot="research"/);
