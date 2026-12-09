@@ -46,7 +46,7 @@ test("deterministic scoring applies reverse scoring and critical safety follow-u
   const allIds = logic.getClinicalAssessmentRequiredItemIds(28);
   const answers = Object.fromEntries(allIds.map(id => [id,0]));
   answers.PA_02 = 0; // Reverse item: 0 becomes an effective score of 3.
-  answers.PA_04 = 3; // Neutralize the second reverse-scored parenting item for this check.
+  answers.PA_04 = 3; // Neutralize the second reverse-scored parenting item.\n  answers.PA_06 = 3; // Neutralize the third reverse-scored parenting item.
   answers.SI_02 = 1; // Any non-zero response to a critical item is flagged for follow-up.
   const result = logic.scoreClinicalAssessment(answers,{clientName:"Klien Uji",clientAge:28,safeModeActive:false});
   assert.equal(result.sessions.length,2);
