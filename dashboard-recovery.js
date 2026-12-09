@@ -506,7 +506,7 @@
 
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary] },
-      { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, affirmative, journal] },
+      { id:"psych-tests", label:"Jurnaling Klien", icon:"☷", nodes:[sessionTools, journal] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
     ];
@@ -562,7 +562,7 @@
     });
 
     // Keep any unrecognized original dashboard block reachable rather than discarding it.
-    const known = new Set([summary, sessionTools, affirmative, documentation, summaryMenu, summaryWorkspace, adultRecord, journal].filter(Boolean));
+    const known = new Set([summary, sessionTools, documentation, summaryMenu, summaryWorkspace, adultRecord, journal].filter(Boolean));
     Array.from(main.children).forEach(node => {
       if (node === content || node.id === "dashboard-recovery-content") return;
       if (known.has(node) || Array.from(known).some(item => node.contains && node.contains(item))) return;
