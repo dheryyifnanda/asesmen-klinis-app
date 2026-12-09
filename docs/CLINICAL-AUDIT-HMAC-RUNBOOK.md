@@ -113,3 +113,30 @@ Automated tests use synthetic events only. The helper is intentionally isolated 
 ## 10. Current application disclosure before HMAC activation
 
 Until the HMAC rollout is separately implemented and approved, `GET /api/clinical-audit` explicitly returns `integrity.status: "legacy_unverified"`, `signingEnabled: false`, and `verificationComplete: false`. The counselor interface displays that cryptographic verification is not active, including when the audit history is empty. This is a disclosure of the current guarantee, not a verification result. A failed audit read must display that integrity status could not be checked; it must never fall back to a verified or empty-success state.
+
+## 11. Offline checkpoint utility
+
+The repository includes `scripts/clinical-audit-checkpoint.js` for the operator's offline fingerprinting step. It reads a local JSON export and writes only the manifest to standard output. It performs no network requests, does not read Worker secrets, and does not write to KV or Durable Object storage.
+
+Expected input shape (synthetic example only):
+
+```json
+{
+  "clientId": "CLI-SYNTHETIC-001",
+  "firstSequence": 1,
+  "lastSequence": 2,
+  "entries": [
+    { "sequence": 1, "at": "2026-12-10T00:00:00.000Z", "actor": "synthetic-reviewer", "action": "synthetic-read", "fields": ["status"] },
+    { "sequence": 2, "at": "2026-12-10T00:01:00.000Z", "actor": "synthetic-reviewer", "action": "synthetic-update", "fields": ["score"] }
+  ]
+}
+```
+
+Run locally with Node.js 22:
+
+```sh
+umask 077
+node scripts/clinical-audit-checkpoint.js /secure/path/audit-export.json > /secure/path/audit-checkpoint-manifest.json
+```
+
+The utility rejects missing boundaries, partial exports, non-ascending or duplicate sequences, and signed records. Its output remains `legacy_unverified`. The operator must still retain the original export and manifest in an independently controlled backup and obtain second-operator review. The CLI does not perform the export, authenticate to the production API, establish trust in the source, or activate HMAC. Treat the input export as sensitive audit metadata and keep it outside Git, CI artifacts, tickets, and chat.
