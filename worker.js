@@ -522,14 +522,24 @@ async function handleClientJournal30(request, url, env, ctx) {
     const consentError = applyJournalPrivacyConsent(store);
     if (consentError) return consentError;
   }
-  const old = store.entries[String(day)] || {};
+  // Normalize legacy/partially migrated journal stores before reading the selected day.
+  // A counselor reply must be writable even when an older store omitted the entries map
+  // or the day_number field while retaining the entry under its numeric day key.
+  if (!store.entries || typeof store.entries !== "object" || Array.isArray(store.entries)) store.entries = {};
+  const old = store.entries[String(day)] && typeof store.entries[String(day)] === "object"
+    ? store.entries[String(day)] : {};
   if (url.pathname.endsWith("/feedback") && role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
   if (url.pathname.endsWith("/feedback") || role === "counselor" && body.clientReplyNote !== undefined) {
     if (role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
     const reply = String(body.clientReplyNote ?? old.practitioner_feedback?.client_reply_note ?? "").trim().slice(0,1500);
     old.practitioner_feedback = {has_feedback:Boolean(reply),responded_at:reply?new Date().toISOString():old.practitioner_feedback?.responded_at||null,client_reply_note:reply};
     old.private_examiner_observation = {behavioral_note:String(body.behavioralNote ?? old.private_examiner_observation?.behavioral_note ?? "").trim().slice(0,1500),clinical_tag:String(body.clinicalTag ?? old.private_examiner_observation?.clinical_tag ?? "").trim().slice(0,80)};
-    if (!old.day_number) return jsonResponse({ok:false,message:"Entri hari tersebut belum dikirim klien."},404);
+    if (!old.day_number) {
+      // Legacy records may be keyed by day without carrying day_number internally.
+      // Preserve their content and repair only the missing index metadata.
+      if (store.entries[String(day)] && Object.keys(old).length) old.day_number = day;
+      else return jsonResponse({ok:false,message:"Entri Hari " + day + " belum dikirim klien. Pilih hari yang sudah memiliki jurnal."},404);
+    }
   } else {
     const obs = body.observationMetrics || {}, ref = body.counselingReflection || {};
     const scale = v => Number.isInteger(Number(v)) && Number(v)>=1 && Number(v)<=10 ? Number(v) : null;
