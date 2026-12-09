@@ -159,6 +159,12 @@ async function verifyClinicalAuditHistoryPages({
       expected -= 1;
     }
     const oldest = entries[entries.length - 1].sequence;
+    const newest = entries[0].sequence;
+    // Cross-check the API's declared page boundaries against the actual
+    // records; cursor continuity alone must not hide inconsistent metadata.
+    if (pagination.firstSequence !== oldest || pagination.lastSequence !== newest) {
+      return { status: "tampered", checked: 0, complete: false };
+    }
     const shouldHaveMore = oldest > expectedFirstSequence;
     if (pagination.hasMore !== shouldHaveMore ||
         (shouldHaveMore && pagination.nextCursor !== oldest) ||
