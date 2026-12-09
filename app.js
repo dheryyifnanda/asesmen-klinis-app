@@ -756,8 +756,11 @@ function mountAsesmenPwaControls() {
   if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
     navigator.serviceWorker.addEventListener("message",function(event){
-      if(event.data&&event.data.type==="asesmen-push-notification"&&state.counselorToken){
+      if(!event.data||!state.counselorToken)return;
+      if(event.data.type==="asesmen-push-notification"){
         window.setTimeout(loadCounselorNotifications,250);
+      } else if(event.data.type==="asesmen-notification-opened"&&event.data.notificationId){
+        markCounselorNotificationRead(event.data.notificationId);
       }
     });
   }
@@ -771,6 +774,22 @@ async function loadCounselorNotifications() {
   counselorNotificationLoadInFlight = true;
   var requestToken = state.counselorToken;
   try {
+    var openedNotificationId=new URLSearchParams(window.location.search).get("notificationId")||"";
+    if(openedNotificationId&&state.lastOpenedNotificationId!==openedNotificationId){
+      state.lastOpenedNotificationId=openedNotificationId;
+      const readResponse=await fetch("/api/notifications/read",{
+        method:"POST",cache:"no-store",
+        headers:{Authorization:"Bearer "+requestToken,"Content-Type":"application/json",Accept:"application/json"},
+        body:JSON.stringify({ids:[openedNotificationId]})
+      });
+      if(readResponse.ok){
+        counselorNotificationSeenIds.add(openedNotificationId);
+        persistCounselorNotificationSeenIds();
+        const cleanUrl=new URL(window.location.href);
+        cleanUrl.searchParams.delete("notificationId");
+        history.replaceState(history.state,"",cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+      }
+    }
     var response = await fetch("/api/notifications", {
       cache: "no-store",
       headers: { Authorization: "Bearer " + requestToken, Accept: "application/json" }
