@@ -12,6 +12,9 @@
   let consent = null;
   let step = 0;
   let saving = false;
+  let savePromise = null;
+  let saveTimer = null;
+  let lastSavedAt = null;
 
   function showPanel(id) {
     ["consent-panel","quiz-panel","done-panel","paused-panel"].forEach(name => $(name).hidden = name !== id);
@@ -75,17 +78,54 @@
     row.append(input,text);return row;
   }
   function updateAnswer(question,value) {
-    if(!isAnswered(value)){delete answers[question.id];return;}
+    if(!isAnswered(value)){delete answers[question.id];scheduleDraftSave();return;}
     answers[question.id]=value;
+    scheduleDraftSave();
+  }
+  function isQuestionAnswered(question) {
+    if(!question)return false;
+    if(question.type==="frequency-grid"){
+      const group=answers.q19&&typeof answers.q19==="object"?answers.q19:{};
+      return Array.isArray(question.rows)&&question.rows.every(row=>
+        Number.isInteger(group[row[0]])&&group[row[0]]>=0&&group[row[0]]<=3
+      );
+    }
+    const value=answers[question.id];
+    if(question.type==="multi")return Array.isArray(value)&&value.length>0;
+    return isAnswered(value);
+  }
+  function firstUnansweredQuestionIndex() {
+    const index=definition.questions.findIndex(question=>!isQuestionAnswered(question));
+    return index<0?Math.max(0,questionCount()-1):index;
+  }
+  function setSaveIndicator(message) {
+    const node=$("save-indicator");
+    if(node)node.textContent=message||"Belum tersimpan";
+  }
+  function scheduleDraftSave() {
+    if(!consent||consent.accepted!==true||saving)return;
+    if(saveTimer)clearTimeout(saveTimer);
+    setSaveIndicator("Menyimpan…");
+    saveTimer=setTimeout(()=>{
+      saveTimer=null;
+      saveDraft(false).catch(error=>{
+        setSaveIndicator("Belum tersimpan");
+        setStatus("quiz-status",error.message||"Jawaban belum tersimpan. Periksa koneksi.","error");
+      });
+    },700);
   }
   function renderCurrentQuestion() {
     const question=definition.questions[step];
     const total=questionCount();
     const current=step+1;
-    const percent=Math.round(current/total*100);
-    $("progress-label").textContent="Pertanyaan "+current+" dari "+total;
+    const percent=window.QuestionnaireUI
+      ?window.QuestionnaireUI.updateProgress({current,total,label:$("progress-label"),bar:$("progress-fill")})
+      :Math.round(current/total*100);
     $("progress-percent").textContent=percent+"%";
-    $("progress-fill").style.width=percent+"%";
+    if(!saving&&$("save-indicator")&&$("save-indicator").textContent!=="Menyimpan…"){
+      const savedLabel=lastSavedAt?"Tersimpan "+new Date(lastSavedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"Belum tersimpan";
+      setSaveIndicator(savedLabel);
+    }
     $("question-section").textContent=question.section||"Pertanyaan";
     $("question-title").textContent=question.text;
     const host=$("question-content");host.replaceChildren();
@@ -122,6 +162,7 @@
             const next=Object.assign({},answers.q19||{});
             next[key]=Number(value);
             if(Object.keys(next).length)answers.q19=next;
+            scheduleDraftSave();
           });
           const text=document.createElement("span");text.textContent=optionLabel;
           labelNode.append(input,text);options.appendChild(labelNode);
@@ -140,50 +181,86 @@
     $("back-btn").disabled=step===0;
     $("next-btn").hidden=step===total-1;
     $("finish-btn").hidden=step!==total-1;
-    $("skip-btn").textContent=step===total-1?"Lewati dan kirim":"Lewati pertanyaan";
+    $("skip-btn").hidden=true;
+    $("next-btn").disabled=step<total-1&&!isQuestionAnswered(question);
+    $("finish-btn").disabled=step===total-1&&!isQuestionAnswered(question);
+    if($("next-btn"))$("next-btn").setAttribute("aria-disabled",String($("next-btn").disabled));
     setStatus("quiz-status","");
   }
   async function saveDraft(completed) {
-    if(saving)return null;
-    saving=true;
-    ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>$(id).disabled=true);
-    setStatus("quiz-status",completed?"Mengirim jawaban…":"Menyimpan draf…");
-    try {
-      const data=await api("/api/hiv-psychosocial",{
-        method:"POST",headers:headers(true),
-        body:JSON.stringify({clientId,instrument,code,answers,consent,completed:Boolean(completed)})
-      });
-      setStatus("quiz-status",completed?"Jawaban berhasil dikirim.":"Draf berhasil disimpan.","success");
-      return data;
-    } finally {
-      saving=false;
-      ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>$(id).disabled=false);
+    if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+    if(savePromise){
+      const pending=await savePromise;
+      return completed?saveDraft(true):pending;
     }
+    const snapshot={
+      clientId,instrument,code,
+      answers:JSON.parse(JSON.stringify(answers)),
+      consent:consent?Object.assign({},consent):null,
+      completed:Boolean(completed),
+      currentQuestionIndex:completed?questionCount()-1:step
+    };
+    saving=true;
+    ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>{if($(id))$(id).disabled=true;});
+    setSaveIndicator(completed?"Mengirim…":"Menyimpan…");
+    setStatus("quiz-status",completed?"Mengirim jawaban…":"Menyimpan draf…");
+    savePromise=(async()=>{
+      try {
+        const data=await api("/api/hiv-psychosocial",{
+          method:"POST",headers:headers(true),body:JSON.stringify(snapshot)
+        });
+        lastSavedAt=new Date().toISOString();
+        setSaveIndicator("Tersimpan "+new Date(lastSavedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}));
+        setStatus("quiz-status",completed?"Jawaban berhasil dikirim.":"Jawaban tersimpan otomatis dan dapat dilanjutkan kembali.","success");
+        return data;
+      } finally {
+        saving=false;
+        ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>{if($(id))$(id).disabled=false;});
+      }
+    })();
+    try{return await savePromise;}
+    finally{savePromise=null;}
   }
   async function begin() {
     if(!$("accept-consent").checked){setStatus("consent-status","Persetujuan perlu dicentang sebelum melanjutkan.","error");return;}
     consent={accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:new Date().toISOString()};
-    showPanel("quiz-panel");renderCurrentQuestion();
+    try{
+      await saveDraft(false);
+      showPanel("quiz-panel");renderCurrentQuestion();
+    }catch(error){setStatus("consent-status",error.message||"Persetujuan dan draf belum tersimpan. Coba kembali.","error");}
   }
   async function next() {
-    try { await saveDraft(false); step=Math.min(step+1,questionCount()-1);renderCurrentQuestion(); }
-    catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
+    const question=definition.questions[step];
+    if(!isQuestionAnswered(question)){
+      setStatus("quiz-status","Jawab pertanyaan ini terlebih dahulu. Jawaban tersimpan otomatis setelah dipilih.","error");
+      return;
+    }
+    if(step>=questionCount()-1)return finish();
+    const previousStep=step;
+    step=Math.min(step+1,questionCount()-1);
+    renderCurrentQuestion();
+    try{await saveDraft(false);}
+    catch(error){step=previousStep;renderCurrentQuestion();setStatus("quiz-status",error.message||"Posisi pengisian belum tersimpan. Coba kembali.","error");}
   }
   async function previous() {
-    try { await saveDraft(false); step=Math.max(0,step-1);renderCurrentQuestion(); }
-    catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
+    if(step===0)return;
+    const previousStep=step;
+    step=Math.max(0,step-1);
+    renderCurrentQuestion();
+    try{await saveDraft(false);}
+    catch(error){step=previousStep;renderCurrentQuestion();setStatus("quiz-status",error.message||"Posisi pengisian belum tersimpan. Coba kembali.","error");}
   }
   async function skip() {
-    const question=definition.questions[step];
-    if(question.type==="frequency-grid"){
-      delete answers.q19;
-    }else delete answers[question.id];
-    if(step===questionCount()-1){await finish();return;}
-    try{await saveDraft(false);step=Math.min(step+1,questionCount()-1);renderCurrentQuestion();}
-    catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan.","error");}
+    setStatus("quiz-status","Butir ini wajib untuk menghitung hasil. Anda dapat menyimpan jeda tanpa mengirim jawaban.","error");
   }
-  async function finish() {
-    if(!window.confirm("Kirim jawaban yang telah diisi? Pertanyaan yang dilewati akan tetap kosong dan tidak dianggap sebagai jawaban negatif."))return;
+    async function finish() {
+    const missing=definition.questions.findIndex(question=>!isQuestionAnswered(question));
+    if(missing!==-1){
+      step=missing;renderCurrentQuestion();
+      setStatus("quiz-status","Masih ada butir yang wajib dijawab. Lengkapi butir yang ditampilkan sebelum mengirim.","error");
+      return;
+    }
+    if(!window.confirm("Kirim seluruh jawaban yang telah diisi untuk ditinjau pemeriksa? Setelah dikirim, jawaban dikunci."))return;
     try{
       const result=await saveDraft(true);
       $("page-title").textContent="Pengisian selesai";
@@ -202,7 +279,7 @@
     $("page-title").textContent=definition.title;
     $("page-subtitle").textContent=definition.description;
     $("instrument-pill").textContent=instrument==="K1"?"Kuesioner independen • 21 item":"Kuesioner independen • 24 butir";
-    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Tidak semua pertanyaan wajib dijawab; Anda dapat melewati pertanyaan. Jawaban yang tersimpan akan ditautkan ke ID klien pada tautan ini.";
+    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Seluruh butir diperlukan untuk menghitung hasil instrumen ini. Anda dapat menyimpan jeda dan melanjutkan dari halaman terakhir yang tersimpan; hentikan pengisian dan hubungi konselor bila merasa tidak nyaman.";
   }
   async function init() {
     if(!definition||!clientId||!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)){
@@ -228,6 +305,10 @@
       if(data.draft){
         answers=data.draft.answers||{};
         consent=data.draft.consent||null;
+        const restoredIndex=Number(data.draft.currentQuestionIndex);
+        step=Number.isInteger(restoredIndex)&&restoredIndex>=0&&restoredIndex<questionCount()
+          ?restoredIndex:firstUnansweredQuestionIndex();
+        lastSavedAt=data.draft.updatedAt||null;
       }
       if(consent&&consent.accepted===true){showPanel("quiz-panel");renderCurrentQuestion();}
       else showPanel("consent-panel");
