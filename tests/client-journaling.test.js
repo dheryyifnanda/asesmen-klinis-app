@@ -195,7 +195,7 @@ test("journal summary import remains an unsaved draft after loading the form",()
  assert.match(importer,/item\.instrument_code !== "JURNAL-30"/);
  assert.match(importer,/release_status: "draft", reviewed_by_practitioner: false, released_at: null/);
  assert.match(importer,/clientSummaryLoadIntoForm\(summary\);\s*\/\/ Loading the generated draft populates the form and resets dirty; restore the unsaved state afterwards\.\s*clientSummaryState\.dirty = true;/);
- assert.match(importer,/^\s*\.filter\(function \(line\) \{ return !\/\^Partisipasi jurnaling:/m);
+ assert.match(importer,/indexOf\("partisipasi jurnaling:"\) !== 0/);
 });
 test("re-importing journal summary replaces the previous participation line instead of duplicating it",()=>{
  const start=app.indexOf("window.importJournal30Summary = async function");
