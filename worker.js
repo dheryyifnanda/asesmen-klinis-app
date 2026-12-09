@@ -254,7 +254,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     clientRecord.updatedAt = now;
     await env.ASESMEN_KV.put(clientKey,JSON.stringify(clientRecord));
     await registerClientIdentity(env,clientId,participantName,"clinical_assessment");
-    await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,"two_session"]);
+    await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,sessionKey]);
     if (completed && ctx && typeof ctx.waitUntil === "function") {
       ctx.waitUntil(notifyCounselorOfEvent(env,{
         clientId,clientName:participantName,eventType:"clinical_assessment_completed",
