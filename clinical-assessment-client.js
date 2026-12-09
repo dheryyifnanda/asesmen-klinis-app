@@ -4,7 +4,7 @@ const params = new URLSearchParams(location.search);
 const clientId = String(params.get("client") || "").trim();
 const code = String(params.get("code") || "").trim();
 const accessToken = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("access") || "";
-const CONSENT_VERSION = "clinical-assessment-two-session-v1";
+const CONSENT_VERSION = "clinical-assessment-two-session-v2";
 const SCALE_LABELS = QUESTIONNAIRE_SCHEMA.scale.labels;
 let itemIds = [];
 let selectedSessions = [];
@@ -16,9 +16,102 @@ const state = {
   busy:false,
   completed:false,
   saveTimer:0,
-  lastSavedAt:null
+  lastSavedAt:null,
+  signatureHasInk:false
 };
 const el = (id) => document.getElementById(id);
+
+function updateConsentClientName() {
+  const name=el("participant-name").value.trim().replace(/\s+/g," ");
+  el("consent-client-name").textContent=name||"Nama Klien";
+}
+function resizeSignatureCanvas() {
+  const canvas=el("consent-signature-pad");
+  if(!canvas)return;
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width)return;
+  const previous=state.signatureHasInk?canvas.toDataURL("image/png"):"";
+  const ratio=Math.max(1,window.devicePixelRatio||1);
+  canvas.width=Math.round(rect.width*ratio);
+  canvas.height=Math.round(160*ratio);
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.lineWidth=2.4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#142B4A";ctx.fillStyle="#142B4A";
+  if(previous){
+    const img=new Image();
+    img.onload=()=>ctx.drawImage(img,0,0,rect.width,160);
+    img.src=previous;
+  }
+}
+function initializeSignaturePad() {
+  const canvas=el("consent-signature-pad");
+  if(!canvas||canvas.dataset.initialized==="true")return;
+  canvas.dataset.initialized="true";
+  const ctx=canvas.getContext("2d");
+  let drawing=false;
+  const point=event=>{
+    const rect=canvas.getBoundingClientRect();
+    return {x:event.clientX-rect.left,y:event.clientY-rect.top};
+  };
+  canvas.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    const p=point(event);
+    drawing=true;
+    if(canvas.setPointerCapture)canvas.setPointerCapture(event.pointerId);
+    ctx.beginPath();ctx.arc(p.x,p.y,1.2,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(p.x,p.y);
+    state.signatureHasInk=true;
+    el("signature-status").textContent="Tanda tangan sudah dibuat.";
+  });
+  canvas.addEventListener("pointermove",event=>{
+    if(!drawing)return;
+    event.preventDefault();
+    const p=point(event);ctx.lineTo(p.x,p.y);ctx.stroke();
+    state.signatureHasInk=true;
+    el("signature-status").textContent="Tanda tangan sudah dibuat.";
+  });
+  const stop=()=>{drawing=false;};
+  canvas.addEventListener("pointerup",stop);
+  canvas.addEventListener("pointercancel",stop);
+  canvas.addEventListener("lostpointercapture",stop);
+  const clear=el("btn-clear-signature");
+  if(clear)clear.addEventListener("click",()=>{
+    const rect=canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,rect.width,160);
+    state.signatureHasInk=false;
+    el("signature-status").textContent="Belum ada tanda tangan.";
+    scheduleSave();
+  });
+  canvas._resizeSignaturePad=resizeSignatureCanvas;
+  resizeSignatureCanvas();
+  window.addEventListener("resize",resizeSignatureCanvas);
+}
+function restoreSignature(dataUrl) {
+  if(!dataUrl||typeof dataUrl!=="string"||!dataUrl.startsWith("data:image/png;base64,"))return;
+  const canvas=el("consent-signature-pad");
+  if(!canvas)return;
+  const img=new Image();
+  img.onload=()=>{
+    const ctx=canvas.getContext("2d");
+    ctx.drawImage(img,0,0,canvas.getBoundingClientRect().width,160);
+    state.signatureHasInk=true;
+    el("signature-status").textContent="Tanda tangan tersimpan.";
+  };
+  img.src=dataUrl;
+}
+function captureSignature() {
+  if(!state.signatureHasInk)throw new Error("Tanda tangan elektronik wajib dibubuhkan sebelum melanjutkan.");
+  const source=el("consent-signature-pad");
+  const target=document.createElement("canvas");
+  target.width=512;target.height=128;
+  const ctx=target.getContext("2d");
+  if(!ctx)throw new Error("Tanda tangan elektronik belum dapat diproses.");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,target.width,target.height);
+  ctx.drawImage(source,0,0,target.width,target.height);
+  const dataUrl=target.toDataURL("image/png");
+  if(dataUrl.length>120000)throw new Error("Tanda tangan terlalu besar. Hapus lalu bubuhkan ulang.");
+  return dataUrl;
+}
 
 function setStatus(id,message,type="") {
   const node=el(id); if(!node)return;
@@ -51,32 +144,24 @@ async function api(path,method="GET",body=null) {
   return data;
 }
 function getConsentPayload() {
-  const age=Number(el("participant-age").value);
-  const minor=Number.isInteger(age)&&age<18;
   return {
     accepted:el("privacy-consent").checked,
     version:CONSENT_VERSION,
     acceptedAt:new Date().toISOString(),
-    guardianConsent:minor&&el("guardian-consent").checked,
-    guardianName:minor?el("guardian-name").value.trim():"",
-    childAssent:minor&&el("child-assent").checked
+    clientName:el("participant-name").value.trim().replace(/\s+/g," "),
+    signatureMethod:"touchscreen-or-pointer",
+    signatureDataUrl:captureSignature()
   };
 }
 function identityIsValid(showFeedback=true) {
   const name=el("participant-name").value.trim().replace(/\s+/g," ");
   const age=Number(el("participant-age").value);
   if(name.length<3||name.length>160){if(showFeedback)setStatus("identity-status","Nama lengkap wajib diisi (3–160 karakter).","error");return false;}
-  if(!Number.isInteger(age)||age<5||age>50){if(showFeedback)setStatus("identity-status","Instrumen ini dirancang untuk rentang usia 5–50 tahun.","error");return false;}
-  if(!el("privacy-consent").checked){if(showFeedback)setStatus("identity-status","Persetujuan informasi dan privasi wajib diberikan sebelum mengisi.","error");return false;}
-  if(age<18&&(el("guardian-name").value.trim().length<3||!el("guardian-consent").checked||!el("child-assent").checked)){
-    if(showFeedback)setStatus("identity-status","Lengkapi nama dan persetujuan orang tua/wali serta assent anak.","error");return false;
-  }
+  if(!Number.isInteger(age)||age<18||age>50){if(showFeedback)setStatus("identity-status","Kuesioner ini hanya untuk klien dewasa berusia 18–50 tahun. Riwayat masa kecil diisi secara retrospektif.","error");return false;}
+  if(!el("privacy-consent").checked){if(showFeedback)setStatus("identity-status","Centang persetujuan yang mencantumkan nama Anda sebelum mengisi.","error");return false;}
+  if(!state.signatureHasInk){if(showFeedback)setStatus("identity-status","Tanda tangan elektronik wajib dibubuhkan sebelum mengisi.","error");return false;}
   setStatus("identity-status","Persetujuan tercatat pada sesi ini.","success");
   return true;
-}
-function setGuardianVisibility() {
-  const age=Number(el("participant-age").value);
-  el("guardian-fields").hidden=!(Number.isInteger(age)&&age<18);
 }
 function renderQuestionnaire() {
   const age = Number(el("participant-age").value);
@@ -89,7 +174,7 @@ function renderQuestionnaire() {
   if (!selectedSessions.length) {
     const note = document.createElement("p");
     note.className = "small";
-    note.textContent = "Masukkan usia 5–50 tahun untuk menampilkan sesi asesmen yang sesuai.";
+    note.textContent = "Masukkan usia 18–50 tahun untuk menampilkan sesi asesmen yang sesuai.";
     host.appendChild(note);
     tabs.hidden = true;
     updateProgress();
@@ -240,25 +325,23 @@ async function init() {
     if(data.draft){
       el("participant-name").value=data.draft.participantName||"";
       el("participant-age").value=data.draft.clientAge||"";
-      el("privacy-consent").checked=Boolean(data.draft.consent&&data.draft.consent.accepted);
-      el("guardian-name").value=data.draft.consent&&data.draft.consent.guardianName||"";
-      el("guardian-consent").checked=Boolean(data.draft.consent&&data.draft.consent.guardianConsent);
-      el("child-assent").checked=Boolean(data.draft.consent&&data.draft.consent.childAssent);
+      const savedConsent=data.draft.consent||null;
+      const currentConsent=Boolean(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true);
+      el("privacy-consent").checked=currentConsent;
+      if(currentConsent)restoreSignature(savedConsent.signatureDataUrl);
       state.answers=data.draft.answers||{};state.safeModeActive=Boolean(data.draft.safeModeActive);
       state.lastSavedAt=data.draft.updatedAt||null;
     }
-    setGuardianVisibility();renderQuestionnaire();setSafeModeButton();
+    updateConsentClientName();renderQuestionnaire();setSafeModeButton();
     el("assessment-form").hidden=false;
     if(data.status==="draft")setStatus("form-status","Draf sebelumnya berhasil dimuat. Jawaban tersimpan akan tetap tersedia pada tautan/perangkat terverifikasi ini.","success");
   } catch(error) {
     showError(error.message||"Tautan asesmen tidak dapat diverifikasi. Hubungi konselor untuk bantuan.");
   }
 }
-el("participant-age").addEventListener("input",()=>{setGuardianVisibility();renderQuestionnaire();scheduleSave();});
-["participant-name","guardian-name","guardian-consent","child-assent","privacy-consent"].forEach(id=>{
-  el(id).addEventListener("change",()=>{setGuardianVisibility();scheduleSave();});
-  if(id==="participant-name"||id==="guardian-name")el(id).addEventListener("input",scheduleSave);
-});
+el("participant-age").addEventListener("input",()=>{renderQuestionnaire();scheduleSave();});
+el("participant-name").addEventListener("input",()=>{updateConsentClientName();scheduleSave();});
+el("privacy-consent").addEventListener("change",scheduleSave);
 el("save-pause").addEventListener("click",async()=>{
   state.safeModeActive=!state.safeModeActive;setSafeModeButton();
   if(!identityIsValid(true)){state.safeModeActive=false;setSafeModeButton();return;}
@@ -281,4 +364,6 @@ el("assessment-form").addEventListener("submit",async event=>{
     state.busy=false;el("submit-assessment").textContent="Kirim Jawaban Lengkap";updateProgress();
   }
 });
+updateConsentClientName();
+initializeSignaturePad();
 init();
