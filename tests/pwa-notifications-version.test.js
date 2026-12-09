@@ -7,6 +7,7 @@ const sw = fs.readFileSync("sw.js","utf8");
 const worker = fs.readFileSync("worker.js","utf8");
 const app = fs.readFileSync("app.js","utf8");
 const wrangler = fs.readFileSync("wrangler.toml","utf8");
+const androidBuild = fs.readFileSync("android/app/build.gradle","utf8");
 
 test("main and client journaling have separate installable PWA identities",()=>{
  assert.equal(mainManifest.start_url,"/");
@@ -62,10 +63,14 @@ test("counselor profile stays at the top-left without an intrusive install contr
  const index = fs.readFileSync("index.html","utf8");
  assert.ok(index.indexOf('id="counselor-profile-avatar"') < index.indexOf('id="btn-counselor-notifications"'));
  assert.match(index,/w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3/);
- assert.ok(index.includes("AsesmenKlinisApp v.1.19"));
+ assert.ok(index.includes("AsesmenKlinisApp v.1.20"));
+ assert.ok(app.includes("AsesmenKlinisApp v.1.20"));
+ assert.ok(app.includes('replace(/^v\\.?/i,"")'));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
  assert.ok(app.includes('navigator.serviceWorker.register("/sw.js"'));
- assert.ok(worker.includes('version:"1.19"'));
+ assert.ok(worker.includes('version:"1.20"'));
+ assert.match(androidBuild,/versionCode 2/);
+ assert.match(androidBuild,/versionName '1.20'/);
 });
 
 test("push is delivered once: foreground uses app refresh, background uses a non-renotifying OS alert",()=>{
