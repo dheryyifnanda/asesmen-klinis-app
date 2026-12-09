@@ -55,14 +55,14 @@ redact_query_string = true
 
 [observability.logs]
 enabled = true
-invocation_logs = true
+invocation_logs = false
 head_sampling_rate = 0.2
-persist = true
+persist = false
 
 [observability.traces]
 enabled = true
 head_sampling_rate = 0.05
-persist = true
+persist = false
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"
