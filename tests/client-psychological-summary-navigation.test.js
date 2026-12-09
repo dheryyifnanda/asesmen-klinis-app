@@ -26,3 +26,12 @@ test("psychological session results show identity, scoring, intervention and pro
   assert.match(dashboard, /Akhir Hasil Sementara dan Observasi Lanjutan/);
   assert.match(dashboard, /Provider harus lolos verifikasi keamanan dan persetujuan klien per provider\/per sesi/);
 });
+
+test("first psychological results submenu exposes the authenticated client list instead of a hidden legacy panel", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboard, /resultsPanel\.className="space-y-3"/);
+  assert.doesNotMatch(dashboard, /resultsPanel\.className="hidden"/);
+  assert.match(dashboard, /id="clients-results-list"/);
+  assert.match(dashboard, /async function loadSubmittedClients\(\)/);
+  assert.match(dashboard, /if\(selected==="documentation" \|\| selected==="overview"\)loadSubmittedClients\(\)/);
+});
