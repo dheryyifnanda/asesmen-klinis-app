@@ -6,7 +6,8 @@ const code = String(params.get("code") || "").trim();
 const accessToken = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("access") || "";
 const CONSENT_VERSION = "clinical-assessment-two-session-v1";
 const SCALE_LABELS = QUESTIONNAIRE_SCHEMA.scale.labels;
-let itemIds = [];\nlet selectedSessions = [];
+let itemIds = [];
+let selectedSessions = [];
 const state = {
   deviceId:"",
   answers:{},
