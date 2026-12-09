@@ -95,15 +95,13 @@ test("client questionnaire enforces adult-only age, named consent, touch signatu
   const questionnaireUi = fs.readFileSync("questionnaire-ui.js","utf8");
   const questionnaireCss = fs.readFileSync("questionnaire-ui.css","utf8");
   assert.match(questionnaireUi,/renderChoices/);
+  assert.match(questionnaireUi,/input\.type = "radio"/);
+  assert.match(questionnaireUi,/qf-option-list/);
   assert.match(questionnaireUi,/updateProgress/);
   assert.match(questionnaireCss,/Modern Gradient Focus/);
   assert.match(questionnaireCss,/qf-question-card/);
   assert.match(questionnaireCss,/qf-option:has\(input:checked\)/);
 
-  assert.match(client,/input\.type = "radio"/);
-  assert.match(client,/choice-list/);
-  assert.match(client,/choice-option/);
-  assert.match(client,/optionText\.textContent = SCALE_LABELS\[String\(value\)\]/);
   assert.doesNotMatch(client,/document\.createElement\("select"\)/);
   assert.doesNotMatch(client,/value \+ " — " \+ SCALE_LABELS/);
   assert.doesNotMatch(client,/count\+" dari "\+itemIds\.length/);
@@ -139,6 +137,7 @@ test("all client questionnaire entry flows use an adult, named and signed consen
   assert.match(app,/window\.QuestionnaireUI\.renderChoices/);
   assert.match(hub,/qf-flow-header/);
   assert.match(hub,/qf-question-card/);
+  assert.doesNotMatch(hub,/id="hub-prev-research"[^>]*class=.*class=/);
 
   assert.match(indexHtml,/id="consent-signature-pad"/);
   assert.doesNotMatch(indexHtml,/berusia di bawah 18 tahun|persetujuan orang tua\/wali/i);
