@@ -69,7 +69,7 @@ test("new secure two-session endpoints are distinct from retired legacy question
   assert.match(worker,/handleCreateClinicalAssessmentLink/);
   assert.match(worker,/handleClaimClinicalAssessmentAccess/);
   assert.match(worker,/handleSaveClinicalAssessmentReview/);
-  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge\)/);
+  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
   assert.match(worker,/clinical-assessment-link:/);
   assert.match(worker,/X-Clinical-Assessment-Token/);
   assert.match(worker,/clinical-assessment:\"/);
@@ -194,8 +194,8 @@ test("independent scoring returns only the requested session and its own domains
 });
 
 test("counselor dashboard issues two independent links and client renders only the invitation session", () => {
-  assert.match(dashboard,/issueLink\("sesi1"\)/);
-  assert.match(dashboard,/issueLink\("sesi2"\)/);
+  assert.match(dashboard,/issueLink\(session\.key\)/);
+  assert.match(dashboard,/key:"sesi1"/);\n  assert.match(dashboard,/key:"sesi2"/);
   assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi1/);
   assert.match(dashboard,/clinical-assessment-share-link-sesi2/);
