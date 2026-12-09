@@ -501,7 +501,7 @@ async function pushClientProgressToServer(payload) {
     var data = await res.json().catch(function () { return null; });
     if (!isCurrent()) return null;
     if (!res.ok || !data || !data.ok || !data.record) {
-      state.lastClientSaveError = (data && data.message) || ("Server menolak penyimpanan (HTTP " + res.status + ").");
+      state.lastClientSaveError = ((data && data.message) || "Server menolak penyimpanan.") + " (HTTP " + res.status + ").";
       return null;
     }
     if (String(data.record.clientId || "") !== requestContext.clientId) {
@@ -2961,6 +2961,25 @@ function initConsentSignaturePad() {
   var clear = el("btn-clear-signature");
   if (clear) clear.addEventListener("click", resetConsentSignature);
 }
+function captureCompactConsentSignature() {
+  var source = el("consent-signature-pad");
+  if (!source || !signaturePadHasInk) throw new Error("Tanda tangan elektronik belum tersedia.");
+  var sizes = [{ width: 512, height: 128 }, { width: 384, height: 96 }, { width: 256, height: 64 }];
+  for (var i = 0; i < sizes.length; i++) {
+    var target = document.createElement("canvas");
+    target.width = sizes[i].width;
+    target.height = sizes[i].height;
+    var context = target.getContext("2d");
+    if (!context) continue;
+    context.drawImage(source, 0, 0, target.width, target.height);
+    var dataUrl = target.toDataURL("image/png");
+    // The Worker stores only a cryptographic hash for general consent and
+    // retains this compact image only for the separately consented affirmative module.
+    if (dataUrl.length <= 120000) return dataUrl;
+  }
+  throw new Error("Tanda tangan terlalu besar untuk dikirim. Hapus tanda tangan lalu bubuhkan ulang dengan lebih ringkas.");
+}
+
 function resetConsentSignature() {
   var canvas = el("consent-signature-pad");
   if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
@@ -3453,7 +3472,7 @@ async function initApp() {
       accepted: true, version: state.affirmativeClientFlow ? "lgbtq-hiv-awareness-consent-2026-12-v1" : "consent-2026-12-05-v1",
       acceptedAt: new Date().toISOString(), clientName: state.meta.clientName,
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
-      signatureDataUrl: el("consent-signature-pad").toDataURL("image/png")
+      signatureDataUrl: captureCompactConsentSignature()
     };
     var baseConsentLog = state.affirmativeClientFlow
       ? { accepted: true, version: "lgbtq-hiv-awareness-consent-2026-12-v1", acceptedAt: state.meta.consent.acceptedAt, clientNameAtConsent: state.meta.clientName }
@@ -3462,6 +3481,7 @@ async function initApp() {
         : { accepted: true, version: "consent-2026-12-07-v2", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName });
     state.consentLog = Object.assign({}, baseConsentLog, {
       aiProcessingConsent: false,
+      signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: state.meta.consent.signatureDataUrl
     });
     var consentSaved = await pushClientProgressToServer({
@@ -3469,7 +3489,8 @@ async function initApp() {
       completed: false, consentLog: state.consentLog
     });
     if (!consentSaved) {
-      el("consent-error").textContent = "Persetujuan belum berhasil dicatat ke server. Periksa koneksi dan coba kembali.";
+      el("consent-error").textContent = "Persetujuan belum berhasil dicatat ke server. " +
+        (state.lastClientSaveError ? "Rincian: " + state.lastClientSaveError : "Periksa koneksi dan coba kembali.");
       el("consent-error").classList.remove("hidden");
       return;
     }
