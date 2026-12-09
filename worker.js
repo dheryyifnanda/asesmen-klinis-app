@@ -6,7 +6,7 @@ import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 function clinicalAssessmentOpaqueToken() {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
 function clinicalAssessmentInvitationKey(code) {
@@ -156,7 +156,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   if (!invitation) return jsonResponse({ok:false,message:"Tautan asesmen tidak valid atau kedaluwarsa."},404);
   const role = await authorizeClinicalAssessmentRequest(request,invitation,env);
   if (role !== "client") return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
-  const participantName = String(body.participantName || "").trim().replace(/\\s+/g," ");
+  const participantName = String(body.participantName || "").trim().replace(/\s+/g," ");
   const clientAge = Number(body.clientAge);
   const completed = body.completed === true;
   const consent = body.consent && typeof body.consent === "object" && !Array.isArray(body.consent) ? body.consent : null;
