@@ -116,8 +116,21 @@
     }
     if (activeButton) activeButton.setAttribute("aria-pressed", "true");
     if (otherButton) otherButton.setAttribute("aria-pressed", "false");
+    psychological.classList.add("is-active");
+    research.classList.remove("is-active");
     psychological.hidden = false;
     research.hidden = true;
+    if (!byId("assessment-results-recovery-style")) {
+      const style = document.createElement("style");
+      style.id = "assessment-results-recovery-style";
+      style.textContent =
+        "#assessment-results-subnav{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:.5rem;margin-bottom:1rem}" +
+        "#assessment-results-subnav button{min-height:48px;padding:12px 14px;border:1px solid #dbe4ef;border-radius:14px;background:#fff;color:#334155;text-align:left;font-size:12px;font-weight:800;line-height:1.45}" +
+        "#assessment-results-subnav button[aria-pressed=true]{border-color:#8b5cf6;background:linear-gradient(135deg,#eef4ff,#f4eaff);color:#312e81}" +
+        ".assessment-results-subpanel[hidden]{display:none!important}" +
+        "@media(min-width:640px){#assessment-results-subnav{grid-template-columns:repeat(2,minmax(0,1fr))}}";
+      document.head.appendChild(style);
+    }
     return { root, nav, psychological, research };
   }
 
