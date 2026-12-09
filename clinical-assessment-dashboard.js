@@ -131,17 +131,21 @@
   function renderDomainTable(parent,session) {
     const section = makeCard("rounded-xl border border-slate-200 bg-white p-3 sm:p-4");
     appendText(section,"h4","text-sm font-bold text-slate-900",session.sessionKey === "sesi1" ? "Sesi 1 • Masa Kecil (5–18 Tahun)" : "Sesi 2 • Dewasa (18–50 Tahun)");
-    appendText(section,"p","mt-1 text-xs text-slate-500","Skor domain adalah hasil skoring deterministik dan harus ditafsirkan bersama wawancara serta konteks klien.");
+    appendText(section,"p","mt-1 text-xs text-slate-500","Skor domain hanya dihitung pada butir yang lengkap dan valid; tafsirkan bersama wawancara serta konteks klien.");
     const wrap = document.createElement("div");
     wrap.className = "mt-3 overflow-x-auto";
     const table = document.createElement("table");
-    table.className = "w-full min-w-[520px] text-left text-xs";
-    table.innerHTML = "<thead><tr class='border-b border-slate-200 text-slate-500'><th class='py-2 pr-3'>Domain</th><th class='py-2 pr-3'>Skor</th><th class='py-2 pr-3'>Persentase</th><th class='py-2'>Kategori</th></tr></thead>";
+    table.className = "w-full min-w-[620px] text-left text-xs";
+    table.innerHTML = "<thead><tr class='border-b border-slate-200 text-slate-500'><th class='py-2 pr-3'>Domain</th><th class='py-2 pr-3'>Kelengkapan</th><th class='py-2 pr-3'>Skor</th><th class='py-2 pr-3'>Persentase</th><th class='py-2'>Kategori</th></tr></thead>";
     const tbody = document.createElement("tbody");
     (session.domains || []).forEach(domain => {
       const row = document.createElement("tr");
       row.className = "border-b border-slate-100";
-      [domain.label,domain.rawSum + "/" + domain.maxScore,domain.percentage + "%",domain.level].forEach(value => {
+      const complete = domain.scoreEligible === true;
+      const scoreText = complete && Number.isFinite(domain.rawSum) ? domain.rawSum + "/" + domain.maxScore : "Belum dihitung";
+      const percentageText = complete && Number.isFinite(domain.percentage) ? domain.percentage + "%" : "—";
+      [(domain.label || "Domain"),(domain.answeredCount || 0) + "/" + (domain.totalItems || 0) + " butir",
+        scoreText,percentageText,complete ? domain.level : "Belum lengkap"].forEach(value => {
         const cell = document.createElement("td");
         cell.className = "py-2 pr-3 text-slate-700";
         cell.textContent = String(value == null ? "—" : value);
@@ -152,6 +156,10 @@
     table.appendChild(tbody);
     wrap.appendChild(table);
     section.appendChild(wrap);
+    if (session.scoreEligible === false) {
+      appendText(section,"p","mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900",
+        "Sebagian jawaban belum lengkap atau tidak valid. Skor sesi, persentase, dan kategori tidak dihitung. Jawaban kosong tidak dianggap sebagai skor nol.");
+    }
     parent.appendChild(section);
   }
   function renderResultCard(record,clientId) {
@@ -188,7 +196,7 @@
     const score = record.scoringResult || {};
     const scoreSection = makeCard("rounded-xl border border-indigo-100 bg-indigo-50/30 p-3 sm:p-4 space-y-3");
     appendText(scoreSection,"h4","text-sm font-bold text-slate-900","1. Ringkasan Skor & Hasil Instrumen");
-    appendText(scoreSection,"p","text-xs leading-relaxed text-slate-600","Skor dihitung secara deterministik dari jawaban tersimpan. Kategori merupakan sinyal skrining, bukan diagnosis atau kesimpulan klinis.");
+    appendText(scoreSection,"p","text-xs leading-relaxed text-slate-600","Skor dihitung secara deterministik hanya bila seluruh butir domain lengkap dan valid. Kategori merupakan sinyal skrining, bukan diagnosis atau kesimpulan klinis.");
     (score.sessions || []).forEach(session => renderDomainTable(scoreSection,session));
     if ((score.alerts || []).length) {
       const follow = makeCard("rounded-xl border border-amber-200 bg-amber-50 p-3");
