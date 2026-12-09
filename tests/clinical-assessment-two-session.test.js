@@ -105,7 +105,7 @@ test("client questionnaire enforces adult-only age, named consent, touch signatu
   assert.doesNotMatch(client,/document\.createElement\("select"\)/);
   assert.doesNotMatch(client,/value \+ " — " \+ SCALE_LABELS/);
   assert.doesNotMatch(client,/count\+" dari "\+itemIds\.length/);
-  assert.match(client,/Seluruh pertanyaan sudah dijawab/);
+  assert.match(client,/window\.QuestionnaireUI\.updateProgress/);
 
   assert.doesNotMatch(client,/guardianConsent|childAssent|guardian-name|guardian-consent|child-assent/);
   assert.match(client,/age<18/);
@@ -137,7 +137,7 @@ test("all client questionnaire entry flows use an adult, named and signed consen
   assert.match(app,/window\.QuestionnaireUI\.renderChoices/);
   assert.match(hub,/qf-flow-header/);
   assert.match(hub,/qf-question-card/);
-  assert.doesNotMatch(hub,/id="hub-prev-research"[^>]*class=.*class=/);
+  assert.doesNotMatch(hub,/<button id="hub-prev-research"[^>]*class="[^"]*"[^>]*class=/);
 
   assert.match(indexHtml,/id="consent-signature-pad"/);
   assert.doesNotMatch(indexHtml,/berusia di bawah 18 tahun|persetujuan orang tua\/wali/i);
