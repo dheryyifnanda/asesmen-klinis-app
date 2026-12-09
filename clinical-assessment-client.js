@@ -8,11 +8,13 @@ const CONSENT_VERSION = "clinical-assessment-two-session-v2";
 const SCALE_LABELS = QUESTIONNAIRE_SCHEMA.scale.labels;
 let itemIds = [];
 let selectedSessions = [];
+let questionQueue = [];
 const state = {
   deviceId:"",
   answers:{},
   safeModeActive:false,
   activeSession:0,
+  currentQuestionIndex:0,
   busy:false,
   completed:false,
   saveTimer:0,
@@ -171,97 +173,125 @@ function renderQuestionnaire() {
   itemIds = Number.isInteger(age) ? getClinicalAssessmentRequiredItemIds(age) : [];
   const tabs = document.querySelector(".tabs");
   tabs.replaceChildren();
-  if (!selectedSessions.length) {
+  tabs.hidden = true;
+  questionQueue = selectedSessions.flatMap(session =>
+    session.domains.flatMap(domain =>
+      domain.items.map(item => ({ session, domain, item }))
+    )
+  );
+  itemIds = questionQueue.map(entry => entry.item.id);
+
+  if (!questionQueue.length) {
     const note = document.createElement("p");
     note.className = "small";
     note.textContent = "Masukkan usia 18–50 tahun untuk menampilkan sesi asesmen yang sesuai.";
     host.appendChild(note);
-    tabs.hidden = true;
     updateProgress();
     updateCriticalNote();
     return;
   }
-  tabs.hidden = false;
-  state.activeSession = Math.max(0,Math.min(state.activeSession,selectedSessions.length-1));
-  selectedSessions.forEach((session,index) => {
-    const tab = document.createElement("button");
-    tab.type = "button";
-    tab.className = "tab";
-    tab.dataset.sessionTab = String(index);
-    tab.setAttribute("aria-selected",String(index === state.activeSession));
-    tab.textContent = session.session_key === "sesi1" ? "1. Masa Kecil" : "2. Dewasa";
-    tab.addEventListener("click",() => {
-      state.activeSession = index;
-      host.querySelectorAll("[data-session-panel]").forEach(panel => {
-        panel.hidden = Number(panel.dataset.sessionPanel) !== state.activeSession;
-      });
-      tabs.querySelectorAll("[data-session-tab]").forEach(button => {
-        button.setAttribute("aria-selected",String(button === tab));
-      });
-    });
-    tabs.appendChild(tab);
-    const wrapper = document.createElement("section");
-    wrapper.hidden = index !== state.activeSession;
-    wrapper.dataset.sessionPanel = String(index);
-    const sessionHeading = document.createElement("h2");
-    sessionHeading.textContent = session.session_title;
-    wrapper.appendChild(sessionHeading);
-    session.domains.forEach(domain => {
-      const block = document.createElement("section");
-      block.className = "domain";
-      const heading = document.createElement("h3");
-      heading.textContent = domain.label;
-      block.appendChild(heading);
-      domain.items.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "question";
-        const question = document.createElement("p");
-        question.className = "question-text";
-        question.textContent = item.text;
-        const prompt = document.createElement("p");
-        prompt.className = "answer-prompt";
-        prompt.textContent = "Pilih satu jawaban";
-        const choices = document.createElement("div");
-        choices.className = "choice-list";
-        choices.setAttribute("role","radiogroup");
-        choices.setAttribute("aria-label","Pilihan jawaban untuk " + item.text);
-        for (let value = 0; value <= 3; value += 1) {
-          const optionLabel = document.createElement("label");
-          optionLabel.className = "choice-option";
-          const input = document.createElement("input");
-          input.type = "radio";
-          input.name = "answer-" + item.id;
-          input.id = "answer-" + item.id + "-" + value;
-          input.value = String(value);
-          input.checked = Number.isInteger(state.answers[item.id]) && state.answers[item.id] === value;
-          const optionText = document.createElement("span");
-          optionText.textContent = SCALE_LABELS[String(value)];
-          input.addEventListener("change",() => {
-            state.answers[item.id] = Number(input.value);
-            updateProgress();
-            updateCriticalNote();
-            scheduleSave();
-          });
-          optionLabel.append(input,optionText);
-          choices.appendChild(optionLabel);
-        }
-        row.append(question,prompt,choices);
-        block.appendChild(row);
-      });
-      wrapper.appendChild(block);
-    });
-    host.appendChild(wrapper);
+
+  state.currentQuestionIndex = Math.max(0, Math.min(state.currentQuestionIndex, questionQueue.length - 1));
+  renderCurrentQuestion();
+}
+
+function renderCurrentQuestion() {
+  const host = el("questionnaire-content");
+  host.replaceChildren();
+  const entry = questionQueue[state.currentQuestionIndex];
+  if (!entry) return;
+  const { session, domain, item } = entry;
+  const current = state.currentQuestionIndex + 1;
+  const total = questionQueue.length;
+  const card = document.createElement("article");
+  card.className = "qf-question-card";
+  const meta = document.createElement("div");
+  meta.className = "qf-question-meta";
+  const sessionPill = document.createElement("span");
+  sessionPill.className = "qf-step-pill";
+  sessionPill.textContent = session.session_key === "sesi1" ? "Sesi 1 • Masa Kecil" : "Sesi 2 • Dewasa";
+  const domainLabel = document.createElement("span");
+  domainLabel.className = "qf-domain-label";
+  domainLabel.textContent = domain.label;
+  meta.append(sessionPill, domainLabel);
+
+  const title = document.createElement("h2");
+  title.className = "qf-question-title";
+  title.textContent = item.text;
+  const hint = document.createElement("p");
+  hint.className = "qf-question-hint";
+  hint.textContent = "Pilih satu jawaban yang paling menggambarkan pengalaman Anda.";
+  const choices = document.createElement("div");
+  window.QuestionnaireUI.renderChoices(choices, {
+    name: "answer-" + item.id,
+    ariaLabel: "Pilihan jawaban untuk " + item.text,
+    selectedValue: state.answers[item.id],
+    options: Object.keys(SCALE_LABELS).map(value => ({ value: Number(value), label: SCALE_LABELS[value] })),
+    onChange: value => {
+      state.answers[item.id] = Number(value);
+      updateProgress();
+      updateCriticalNote();
+      scheduleSave();
+    }
   });
+
+  const navigation = document.createElement("div");
+  navigation.className = "qf-navigation";
+  const previous = document.createElement("button");
+  previous.type = "button";
+  previous.className = "qf-button qf-button-secondary";
+  previous.textContent = "← Sebelumnya";
+  previous.disabled = state.currentQuestionIndex === 0;
+  previous.addEventListener("click", () => {
+    if (state.currentQuestionIndex <= 0) return;
+    state.currentQuestionIndex -= 1;
+    renderCurrentQuestion();
+  });
+
+  const next = document.createElement("button");
+  next.type = current === total ? "submit" : "button";
+  next.className = "qf-button qf-button-primary";
+  next.textContent = current === total ? "Kirim Jawaban Lengkap →" : "Berikutnya →";
+  next.id = "next-question";
+  next.addEventListener("click", event => {
+    if (current === total) return;
+    event.preventDefault();
+    if (!Number.isInteger(state.answers[item.id])) {
+      setStatus("form-status", "Pilih satu jawaban sebelum melanjutkan.", "error");
+      return;
+    }
+    state.currentQuestionIndex += 1;
+    setStatus("form-status", "");
+    renderCurrentQuestion();
+  });
+  navigation.append(previous, next);
+  card.append(meta, title, hint, choices, navigation);
+  host.appendChild(card);
   updateProgress();
   updateCriticalNote();
 }
+
 function updateProgress() {
-  const count=Object.keys(state.answers).filter(id=>itemIds.includes(id)).length;
-  el("progress-count").textContent=itemIds.length>0 && count===itemIds.length
-    ? "Seluruh pertanyaan sudah dijawab."
-    : "Lengkapi seluruh pertanyaan sebelum mengirim.";
-  el("save-indicator").textContent=state.lastSavedAt?"Tersimpan "+new Date(state.lastSavedAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"Belum tersimpan";
-  el("submit-assessment").disabled=state.busy||count!==itemIds.length;
+  const count = Object.keys(state.answers).filter(id => itemIds.includes(id)).length;
+  const total = questionQueue.length;
+  const current = total ? state.currentQuestionIndex + 1 : 1;
+  const label = el("progress-count");
+  const bar = el("question-progress-bar");
+  if (window.QuestionnaireUI) {
+    window.QuestionnaireUI.updateProgress({ current, total, label, bar });
+  } else {
+    label.textContent = total ? "Pertanyaan " + current + " dari " + total : "Lengkapi identitas untuk memulai.";
+  }
+  el("save-indicator").textContent = state.lastSavedAt
+    ? "Tersimpan " + new Date(state.lastSavedAt).toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit" })
+    : "Belum tersimpan";
+  const next = el("next-question");
+  if (next) {
+    const entry = questionQueue[state.currentQuestionIndex];
+    const currentAnswered = Boolean(entry && Number.isInteger(state.answers[entry.item.id]));
+    next.disabled = state.busy || !currentAnswered || (current === total && count !== total);
+  }
+  el("submit-assessment").disabled = state.busy || count !== total;
 }
 function updateCriticalNote() {
   const critical=["SH_01","SI_01","SI_02","SI_03"].some(id=>itemIds.includes(id)&&state.answers[id]>=1);
@@ -337,7 +367,12 @@ async function init() {
       state.answers=data.draft.answers||{};state.safeModeActive=Boolean(data.draft.safeModeActive);
       state.lastSavedAt=data.draft.updatedAt||null;
     }
-    updateConsentClientName();renderQuestionnaire();setSafeModeButton();
+    updateConsentClientName();
+    const restoredQueue = getClinicalAssessmentSessionsForAge(Number(el("participant-age").value))
+      .flatMap(session => session.domains.flatMap(domain => domain.items.map(item => item.id)));
+    const firstUnanswered = restoredQueue.findIndex(id => !Number.isInteger(state.answers[id]));
+    state.currentQuestionIndex = firstUnanswered === -1 ? Math.max(0, restoredQueue.length - 1) : firstUnanswered;
+    renderQuestionnaire();setSafeModeButton();
     el("assessment-form").hidden=false;
     if(el("consent-signature-pad")._resizeSignaturePad)el("consent-signature-pad")._resizeSignaturePad();
     if(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true)restoreSignature(savedConsent.signatureDataUrl);
@@ -346,7 +381,7 @@ async function init() {
     showError(error.message||"Tautan asesmen tidak dapat diverifikasi. Hubungi konselor untuk bantuan.");
   }
 }
-el("participant-age").addEventListener("input",()=>{renderQuestionnaire();scheduleSave();});
+el("participant-age").addEventListener("input",()=>{state.currentQuestionIndex=0;renderQuestionnaire();scheduleSave();});
 el("participant-name").addEventListener("input",()=>{updateConsentClientName();scheduleSave();});
 el("privacy-consent").addEventListener("change",scheduleSave);
 el("save-pause").addEventListener("click",async()=>{
@@ -359,7 +394,13 @@ el("assessment-form").addEventListener("submit",async event=>{
   if(state.busy||state.completed)return;
   if(!identityIsValid(true)){setStatus("form-status","Lengkapi identitas dan persetujuan sebelum mengirim.","error");el("identity-card").scrollIntoView({behavior:"smooth"});return;}
   const missing=itemIds.filter(id=>!Number.isInteger(state.answers[id]));
-  if(missing.length){setStatus("form-status","Masih ada "+missing.length+" butir yang belum dijawab. Lengkapi seluruh sesi terlebih dahulu.","error");return;}
+  if(missing.length){
+    const firstMissing=questionQueue.findIndex(entry=>!Number.isInteger(state.answers[entry.item.id]));
+    state.currentQuestionIndex=Math.max(0,firstMissing);
+    renderCurrentQuestion();
+    setStatus("form-status","Masih ada pertanyaan yang belum dijawab. Lengkapi sebelum mengirim.","error");
+    return;
+  }
   state.busy=true;updateProgress();el("submit-assessment").textContent="Mengirim...";
   try {
     if(state.saveTimer)clearTimeout(state.saveTimer);
