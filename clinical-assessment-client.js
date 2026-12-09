@@ -1,4 +1,4 @@
-import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentItemIds } from "./clinical-assessment-schema.js";
+import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 
 const params = new URLSearchParams(location.search);
 const clientId = String(params.get("client") || "").trim();
@@ -6,7 +6,7 @@ const code = String(params.get("code") || "").trim();
 const accessToken = new URLSearchParams((location.hash || "").replace(/^#/, "")).get("access") || "";
 const CONSENT_VERSION = "clinical-assessment-two-session-v1";
 const SCALE_LABELS = QUESTIONNAIRE_SCHEMA.scale.labels;
-const itemIds = getClinicalAssessmentItemIds(QUESTIONNAIRE_SCHEMA);
+let itemIds = [];\nlet selectedSessions = [];
 const state = {
   deviceId:"",
   answers:{},
@@ -65,7 +65,7 @@ function identityIsValid(showFeedback=true) {
   const name=el("participant-name").value.trim().replace(/\s+/g," ");
   const age=Number(el("participant-age").value);
   if(name.length<3||name.length>160){if(showFeedback)setStatus("identity-status","Nama lengkap wajib diisi (3–160 karakter).","error");return false;}
-  if(!Number.isInteger(age)||age<5||age>120){if(showFeedback)setStatus("identity-status","Masukkan usia saat ini berupa bilangan bulat 5–120 tahun.","error");return false;}
+  if(!Number.isInteger(age)||age<5||age>50){if(showFeedback)setStatus("identity-status","Instrumen ini dirancang untuk rentang usia 5–50 tahun.","error");return false;}
   if(!el("privacy-consent").checked){if(showFeedback)setStatus("identity-status","Persetujuan informasi dan privasi wajib diberikan sebelum mengisi.","error");return false;}
   if(age<18&&(el("guardian-name").value.trim().length<3||!el("guardian-consent").checked||!el("child-assent").checked)){
     if(showFeedback)setStatus("identity-status","Lengkapi nama dan persetujuan orang tua/wali serta assent anak.","error");return false;
@@ -78,41 +78,93 @@ function setGuardianVisibility() {
   el("guardian-fields").hidden=!(Number.isInteger(age)&&age<18);
 }
 function renderQuestionnaire() {
-  const host=el("questionnaire-content"); host.replaceChildren();
-  QUESTIONNAIRE_SCHEMA.sessions.forEach((session,index)=>{
-    const wrapper=document.createElement("section");
-    wrapper.hidden=index!==state.activeSession;
-    wrapper.dataset.sessionPanel=String(index);
-    session.domains.forEach(domain=>{
-      const block=document.createElement("section"); block.className="domain";
-      const heading=document.createElement("h3"); heading.textContent=domain.label; block.appendChild(heading);
-      domain.items.forEach(item=>{
-        const row=document.createElement("div"); row.className="question";
-        const question=document.createElement("p"); question.className="question-text";
-        question.textContent=item.text+(item.reverse?" (butir dibalik dalam skoring)":"");
-        const label=document.createElement("label"); label.htmlFor="answer-"+item.id; label.textContent=item.id+" • Pilih satu jawaban";
-        const select=document.createElement("select"); select.id="answer-"+item.id; select.dataset.itemId=item.id;
-        const placeholder=document.createElement("option"); placeholder.value=""; placeholder.textContent="Pilih jawaban"; select.appendChild(placeholder);
-        for(let value=0;value<=3;value++){
-          const option=document.createElement("option"); option.value=String(value);
-          option.textContent=value+" — "+SCALE_LABELS[String(value)]; select.appendChild(option);
+  const age = Number(el("participant-age").value);
+  const host = el("questionnaire-content");
+  host.replaceChildren();
+  selectedSessions = Number.isInteger(age) ? getClinicalAssessmentSessionsForAge(age) : [];
+  itemIds = Number.isInteger(age) ? getClinicalAssessmentRequiredItemIds(age) : [];
+  const tabs = document.querySelector(".tabs");
+  tabs.replaceChildren();
+  if (!selectedSessions.length) {
+    const note = document.createElement("p");
+    note.className = "small";
+    note.textContent = "Masukkan usia 5–50 tahun untuk menampilkan sesi asesmen yang sesuai.";
+    host.appendChild(note);
+    tabs.hidden = true;
+    updateProgress();
+    updateCriticalNote();
+    return;
+  }
+  tabs.hidden = false;
+  state.activeSession = Math.max(0,Math.min(state.activeSession,selectedSessions.length-1));
+  selectedSessions.forEach((session,index) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.className = "tab";
+    tab.dataset.sessionTab = String(index);
+    tab.setAttribute("aria-selected",String(index === state.activeSession));
+    tab.textContent = session.session_key === "sesi1" ? "1. Masa Kecil" : "2. Dewasa";
+    tab.addEventListener("click",() => {
+      state.activeSession = index;
+      host.querySelectorAll("[data-session-panel]").forEach(panel => {
+        panel.hidden = Number(panel.dataset.sessionPanel) !== state.activeSession;
+      });
+      tabs.querySelectorAll("[data-session-tab]").forEach(button => {
+        button.setAttribute("aria-selected",String(button === tab));
+      });
+    });
+    tabs.appendChild(tab);
+    const wrapper = document.createElement("section");
+    wrapper.hidden = index !== state.activeSession;
+    wrapper.dataset.sessionPanel = String(index);
+    const sessionHeading = document.createElement("h2");
+    sessionHeading.textContent = session.session_title;
+    wrapper.appendChild(sessionHeading);
+    session.domains.forEach(domain => {
+      const block = document.createElement("section");
+      block.className = "domain";
+      const heading = document.createElement("h3");
+      heading.textContent = domain.label;
+      block.appendChild(heading);
+      domain.items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "question";
+        const question = document.createElement("p");
+        question.className = "question-text";
+        question.textContent = item.text;
+        const label = document.createElement("label");
+        label.htmlFor = "answer-" + item.id;
+        label.textContent = item.id + " • Pilih satu jawaban";
+        const select = document.createElement("select");
+        select.id = "answer-" + item.id;
+        select.dataset.itemId = item.id;
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Pilih jawaban";
+        select.appendChild(placeholder);
+        for (let value = 0; value <= 3; value += 1) {
+          const option = document.createElement("option");
+          option.value = String(value);
+          option.textContent = value + " — " + SCALE_LABELS[String(value)];
+          select.appendChild(option);
         }
-        if(Number.isInteger(state.answers[item.id]))select.value=String(state.answers[item.id]);
-        select.addEventListener("change",()=>{
-          if(select.value==="")delete state.answers[item.id];
-          else state.answers[item.id]=Number(select.value);
-          updateProgress(); updateCriticalNote(); scheduleSave();
+        if (Number.isInteger(state.answers[item.id])) select.value = String(state.answers[item.id]);
+        select.addEventListener("change",() => {
+          if (select.value === "") delete state.answers[item.id];
+          else state.answers[item.id] = Number(select.value);
+          updateProgress();
+          updateCriticalNote();
+          scheduleSave();
         });
-        row.append(question,label,select); block.appendChild(row);
+        row.append(question,label,select);
+        block.appendChild(row);
       });
       wrapper.appendChild(block);
     });
     host.appendChild(wrapper);
   });
-  document.querySelectorAll("[data-session-tab]").forEach(button=>{
-    button.setAttribute("aria-selected",String(Number(button.dataset.sessionTab)===state.activeSession));
-  });
-  updateProgress(); updateCriticalNote();
+  updateProgress();
+  updateCriticalNote();
 }
 function updateProgress() {
   const count=Object.keys(state.answers).filter(id=>itemIds.includes(id)).length;
@@ -121,7 +173,7 @@ function updateProgress() {
   el("submit-assessment").disabled=state.busy||count!==itemIds.length;
 }
 function updateCriticalNote() {
-  const critical=state.answers.SH_01>=1||state.answers.SI_01>=1||state.answers.SI_02>=1||state.answers.SI_03>=1;
+  const critical=["SH_01","SI_01","SI_02","SI_03"].some(id=>itemIds.includes(id)&&state.answers[id]>=1);
   el("critical-note").classList.toggle("show",Boolean(critical));
 }
 function currentPayload(completed=false) {
