@@ -35,3 +35,31 @@ test("first psychological results submenu exposes the authenticated client list 
   assert.match(dashboard, /async function loadSubmittedClients\(\)/);
   assert.match(dashboard, /if\(selected==="documentation" \|\| selected==="overview"\)loadSubmittedClients\(\)/);
 });
+
+test("dashboard recovery never moves the psychological results list outside its first submenu", () => {
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(recovery, /function ensureResultsSubmenus\(host\)/);
+  assert.match(recovery, /results\.parentElement !== sections\.psychological\) sections\.psychological\.appendChild\(results\)/);
+  assert.match(recovery, /assessment-results-psychological/);
+  assert.match(recovery, /assessment-results-research/);
+  assert.match(recovery, /data-results-tab="psychological"/);
+  assert.match(recovery, /data-results-tab="research"/);
+});
+
+test("dashboard recovery loads client list and renders session 1–3 results even when the primary dashboard wiring is absent", () => {
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(recovery, /async function loadResultsFallback\(\)/);
+  assert.match(recovery, /fetch\("\/api\/clients"/);
+  assert.match(recovery, /fetch\("\/api\/client-session\?clientId="/);
+  assert.match(recovery, /renderFallbackClientResult\(client, detailPayload\.record \|\| \{\}\)/);
+  assert.match(recovery, /window\.refreshSubmittedClients = loadResultsFallback/);
+  assert.match(recovery, /createResultsPanel\(existingDocumentationPage\)/);
+  assert.match(recovery, /activateResultsFallback\(\)/);
+});
+
+test("psychological results only include the three requested questionnaire sessions", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboard, /const resultSessionKeys=\["sesi1","sesi2","sesi3"\]/);
+  assert.match(dashboard, /resultSessionKeys\.forEach\(sessionKey/);
+  assert.match(dashboard, /resultSessions=\(client\.sessions\|\|\[\]\)\.filter\(x=>\["sesi1","sesi2","sesi3"\]\.includes\(x\)\)/);
+});
