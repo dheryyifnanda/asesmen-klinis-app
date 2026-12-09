@@ -184,3 +184,68 @@ test("audit read rejects unauthenticated requests before accessing storage", asy
   assert.equal(result.status, 401);
   assert.equal(storageReads, 0);
 });
+
+
+function loadClientAccessLock() {
+  const start = worker.indexOf("export class ClientAccessLock {");
+  const end = worker.indexOf("\n}\n\n\nfunction clientSummaryCleanText", start);
+  assert.notEqual(start, -1, "missing ClientAccessLock");
+  assert.notEqual(end, -1, "unterminated ClientAccessLock");
+  const source = worker.slice(start, end + 2).replace("export class ClientAccessLock", "class ClientAccessLock");
+  const sandbox = { Response, Date, Number, String, Array, JSON };
+  vm.runInNewContext(source + "\nthis.ClientAccessLock = ClientAccessLock;", sandbox);
+  return sandbox.ClientAccessLock;
+}
+
+function createDurableStorage(initialEntries = []) {
+  const values = new Map(initialEntries);
+  return {
+    values,
+    transaction: async (callback) => callback({
+      get: async (key) => values.get(key),
+      put: async (key, value) => { values.set(key, value); },
+      delete: async (key) => { values.delete(key); },
+      list: async ({ prefix = "", reverse = false, limit = Infinity } = {}) => {
+        let entries = Array.from(values.entries()).filter(([key]) => key.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b));
+        if (reverse) entries.reverse();
+        return new Map(entries.slice(0, limit));
+      }
+    })
+  };
+}
+
+test("Durable Object refuses to restart audit sequence when metadata is missing", async () => {
+  const storage = createDurableStorage([
+    ["audit-event:0000000000000001", { at: "2026-12-09T00:00:00.000Z", actor: "reviewer", action: "preserve_me", fields: [] }]
+  ]);
+  const DurableObject = loadClientAccessLock();
+  const instance = new DurableObject({ storage }, {});
+  const response = await instance.fetch(new Request("https://do.test", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "audit_append", seedEntries: [], event: { at: "2026-12-10T00:00:00.000Z", actor: "reviewer", action: "new_event", fields: [] } })
+  }));
+  const result = await response.json();
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "metadata_missing");
+  assert.equal(storage.values.get("audit-event:0000000000000001").action, "preserve_me");
+  assert.equal(storage.values.has("audit-meta"), false);
+});
+
+test("Durable Object refuses audit reads and writes when sequence metadata is malformed", async () => {
+  const storage = createDurableStorage([
+    ["audit-meta", { nextSequence: "not-a-sequence" }],
+    ["audit-event:0000000000000001", { at: "2026-12-09T00:00:00.000Z", actor: "reviewer", action: "preserve_me", fields: [] }]
+  ]);
+  const DurableObject = loadClientAccessLock();
+  const instance = new DurableObject({ storage }, {});
+  for (const type of ["audit_list", "audit_append"]) {
+    const response = await instance.fetch(new Request("https://do.test", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, seedEntries: [], event: { at: "2026-12-10T00:00:00.000Z", actor: "reviewer", action: "new_event", fields: [] } })
+    }));
+    const result = await response.json();
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "invalid_metadata");
+  }
+  assert.equal(storage.values.get("audit-event:0000000000000001").action, "preserve_me");
+});
