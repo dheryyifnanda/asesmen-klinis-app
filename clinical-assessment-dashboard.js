@@ -141,7 +141,9 @@
     (session.domains || []).forEach(domain => {
       const row = document.createElement("tr");
       row.className = "border-b border-slate-100";
-      const complete = domain.scoreEligible === true;
+      const complete = domain.scoreEligible === true || (domain.scoreEligible === undefined &&
+        domain.answeredCount === domain.totalItems && Number.isFinite(domain.rawSum) &&
+        Number.isFinite(domain.percentage) && (domain.missingCount || 0) === 0);
       const scoreText = complete && Number.isFinite(domain.rawSum) ? domain.rawSum + "/" + domain.maxScore : "Belum dihitung";
       const percentageText = complete && Number.isFinite(domain.percentage) ? domain.percentage + "%" : "—";
       [(domain.label || "Domain"),(domain.answeredCount || 0) + "/" + (domain.totalItems || 0) + " butir",
