@@ -521,7 +521,8 @@
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, journal] },
-      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[summaryMenu, summaryWorkspace, documentation] },
+      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[documentation] },
+      { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
     ];
 
