@@ -484,3 +484,24 @@ body.counselor-dashboard-active #client-result-detail > section {
 @media (min-width: 900px) {
   body.counselor-dashboard-active { padding-bottom: 0 !important; }
 }
+
+
+/* Preserve clinical risk/status semantics above the decorative workspace theme. */
+body.counselor-dashboard-active #clinician-report-panel .critical-panel {
+  border-color: rgba(220,38,38,.38) !important;
+}
+body.counselor-dashboard-active #clinician-report-panel .critical-panel .panel-title,
+body.counselor-dashboard-active #clinician-report-panel .critical-panel .count-pill,
+body.counselor-dashboard-active #clinician-report-panel .critical-item {
+  color: #991b1b;
+}
+body.counselor-dashboard-active #clinician-report-panel .warning-box {
+  border-color: rgba(245,158,11,.42);
+  background: rgba(255,247,237,.9);
+  color: #92400e;
+}
+body.counselor-dashboard-active #clinician-report-panel .report-modal-card {
+  border: 1px solid var(--mlp-border) !important;
+  background: #fff !important;
+  box-shadow: 0 18px 46px rgba(53,42,92,.18) !important;
+}
