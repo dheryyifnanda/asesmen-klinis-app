@@ -160,3 +160,22 @@ test("gaps, truncated/empty pages, unknown keys, and legacy records never pass a
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [first], keys: {}, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "unverifiable_key");
   assert.equal((await verifyClinicalAuditChain({ clientId, envelopes: [{ at: event.at }], keys, ...boundary, expectedLastSequence: 1 }, webcrypto)).status, "legacy_unverified");
 });
+
+
+test("legacy checkpoint digest is deterministic, complete, and explicitly unverified", async () => {
+  const { createClinicalAuditLegacyCheckpoint } = require("../clinical-audit-hmac.js");
+  const entries = [
+    { sequence: 1, at: event.at, actor: "synthetic-reviewer", action: "legacy-one", fields: ["b", "a"] },
+    { sequence: 2, at: event.at, actor: "synthetic-reviewer", action: "legacy-two", fields: ["score"] }
+  ];
+  const first = await createClinicalAuditLegacyCheckpoint({ clientId, entries, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
+  const reordered = await createClinicalAuditLegacyCheckpoint({ clientId, entries: entries.map(item => ({ ...item, fields: item.fields.slice().reverse() })), expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto);
+  assert.equal(first.digest, reordered.digest);
+  assert.equal(first.algorithm, "SHA-256");
+  assert.equal(first.integrityStatus, "legacy_unverified");
+  assert.equal(first.totalEntries, 2);
+  assert.notEqual(first.digest, (await createClinicalAuditLegacyCheckpoint({ clientId: "CLI-OTHER", entries, expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto)).digest);
+  await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_INCOMPLETE/);
+  await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [entries[1], entries[0]], expectedFirstSequence: 1, expectedLastSequence: 2 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_SEQUENCE_INVALID/);
+  await assert.rejects(createClinicalAuditLegacyCheckpoint({ clientId, entries: [{ ...entries[0], integrityVersion: 1 }], expectedFirstSequence: 1, expectedLastSequence: 1 }, webcrypto), /AUDIT_LEGACY_SNAPSHOT_CONTAINS_SIGNED_EVENT/);
+});
