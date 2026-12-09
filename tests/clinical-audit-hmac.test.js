@@ -69,7 +69,8 @@ test("signed events reject missing, coerced, oversized, and unbound metadata", a
     { at: event.at, actor: 7, action: "synthetic-save", fields: [] },
     { at: event.at, actor: "synthetic-reviewer", action: "", fields: [] },
     { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: [], metadata: { revision: 1 } },
-    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: Array(31).fill("field") }
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: Array(31).fill("field") },
+    { at: event.at, actor: "synthetic-reviewer", action: "synthetic-save", fields: new Array(1) }
   ];
   for (const malformed of malformedEvents) {
     await assert.rejects(
@@ -278,6 +279,7 @@ test("legacy checkpoint digest is deterministic, complete, and explicitly unveri
     { ...entries[0], fields: null },
     { ...entries[0], fields: [null] },
     { ...entries[0], fields: [42] },
+    { ...entries[0], fields: new Array(1) },
     { ...entries[0], actor: 7 },
     { ...entries[0], action: null },
     { ...entries[0], at: {} }
