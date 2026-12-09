@@ -13,6 +13,11 @@
     const affirmativeTools = document.getElementById("clinician-lgbtq-tools");
     const clientSummaryMenu = document.getElementById("client-summary-menu");
     const clientSummaryWorkspace = document.getElementById("client-summary-workspace");
+    // Keep actual assessment results in Hasil Asesmen while moving documentation forms to their own menu.
+    const assessmentResultsHost = document.createElement("div");
+    assessmentResultsHost.id = "assessment-results-content";
+    assessmentResultsHost.className = "space-y-4";
+    documentation.prepend(assessmentResultsHost);
     const journalPanel = window.ClientJournaling ? window.ClientJournaling.createExaminerPanel() : null;
     if (!sessionTools || !documentation || !summary || !adultRecord) {
       console.error("Dashboard layout: required sections are missing.");
@@ -197,7 +202,7 @@
         resultsHost.id = "clinician-lgbtq-results";
         resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
         resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Asesmen Klaster LGBTQ+ DAN HIV AWARENESS</h3><p class="mt-1 text-xs text-slate-600">Ringkasan jawaban dan skoring untuk tinjauan konselor. Formulir kuesioner tidak ditampilkan di bagian ini.</p></div><div id="clinician-lgbtq-results-content"></div>';
-        documentation.appendChild(resultsHost);
+        assessmentResultsHost.appendChild(resultsHost);
       }
       const mountLgbtqResultsOnly = (initialData) => {
         if (!window.LgbtqHivAwarenessHub) return;
@@ -279,7 +284,8 @@
     const sections = [
       {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary]},
       {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 4.5V3.8A1.8 1.8 0 0 1 10.8 2h2.4A1.8 1.8 0 0 1 15 3.8v.7"/><path d="M12 8v8M7.5 9.5c0 2.1 1.9 3.7 4.5 3.7s4.5-1.6 4.5-3.7M9.5 18h5"/></svg>',nodes:[sessionTools,journalPanel]},
-      {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
+      {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[assessmentResultsHost]},
+      {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
       {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]}
     ];
     sections.forEach((section,index) => {
@@ -307,7 +313,7 @@
     resultsPanel.id="clients-results-panel";
     resultsPanel.className="hidden"; // legacy client-picker/results panel is replaced by the Clinical Workspace below
     resultsPanel.innerHTML='<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Daftar klien yang telah mengirim jawaban kuesioner.</p></div><div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div><div id="clients-results-list" class="space-y-2"></div><div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
-    content.querySelector("#dashboard-section-documentation").appendChild(resultsPanel);
+    assessmentResultsHost.appendChild(resultsPanel);
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
