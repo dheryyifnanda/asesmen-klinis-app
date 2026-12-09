@@ -232,3 +232,25 @@ test("session 2 full answer payload is isolated to adult-session items",()=>{
   assert.ok(ids.every(id=>/^(TR_|ST_|KC_|KP_|HR_|PK_|SH_|SI_|BP_|PTSD_|PSY_|ASPD_)/.test(id)));
   assert.equal(logic.getClinicalAssessmentRequiredItemIds(28,"sesi1").some(id=>ids.includes(id)),false);
 });
+
+
+test("Sesi 2 reconciles a stale identity lock only when journal and completed Sesi 1 agree",()=>{
+  const normalizer=worker.match(/function normalizeClientIdentityName\(value\) \{[\s\S]*?\n\}/);
+  const corroborator=worker.match(/function getCorroboratedClinicalAssessmentIdentityName\(journalName, session1Name\) \{[\s\S]*?\n\}/);
+  assert.ok(normalizer,"worker exposes the identity normalizer");
+  assert.ok(corroborator,"worker exposes the two-source identity corroborator");
+  const context={};
+  vm.runInNewContext(normalizer[0]+"\n"+corroborator[0]+"\nglobalThis.normalizeClientIdentityName=normalizeClientIdentityName;globalThis.getCorroboratedClinicalAssessmentIdentityName=getCorroboratedClinicalAssessmentIdentityName;",context);
+  assert.equal(context.normalizeClientIdentityName("Dheryy\\u200B  Ifnanda"),"dheryy ifnanda");
+  assert.equal(context.normalizeClientIdentityName("DHERYY\\u00A0IFNANDA"),"dheryy ifnanda");
+  assert.equal(context.getCorroboratedClinicalAssessmentIdentityName("Dheryy Ifnanda","DHERYY  IFNANDA"),"Dheryy Ifnanda");
+  assert.equal(context.getCorroboratedClinicalAssessmentIdentityName("Dheryy Ifnanda","Nama Lain"),"");
+  assert.match(worker,/journal30:" \\+ clientId/);
+  assert.match(worker,/candidate\\.status !== "completed" \\|\\| candidate\\.sessionKey !== "sesi1"/);
+  assert.match(worker,/sessionKey === "sesi2"/);
+  assert.match(worker,/reconcile_client_identity_from_journal_and_sesi1/);
+  assert.match(worker,/identityName,identityLocked/);
+  assert.match(client,/lockedIdentityName=String\\(data\\.identityName\\|\\|""\\)/);
+  assert.match(client,/participant-name"\\)\\.readOnly=Boolean/);
+  assert.match(client,/consentMatchesIdentity/);
+});
