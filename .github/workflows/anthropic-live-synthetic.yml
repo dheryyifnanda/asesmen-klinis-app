@@ -16,9 +16,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify API key is configured
@@ -37,7 +37,7 @@ jobs:
         run: node --experimental-default-type=module run-validation.mjs
       - name: Upload synthetic validation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anthropic-live-synthetic-validation
           path: |
