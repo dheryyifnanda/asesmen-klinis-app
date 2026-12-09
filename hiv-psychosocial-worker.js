@@ -261,7 +261,7 @@ export function createHivPsychosocialApi(deps) {
     try{record=JSON.parse(await env.ASESMEN_KV.get(recordKey(inv))||"null");}catch(_){return jsonResponse({ok:false,message:"Data kuesioner tidak dapat dibaca."},500);}
     if(role==="client"){
       if(record&&record.status==="completed")return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,instrument,safetyPriority:Boolean(record.scoringResult&&record.scoringResult.flags&&record.scoringResult.flags.some(flag=>flag.id==="suicide_risk_protocol"))});
-      return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,currentStep:Number.isInteger(record.currentStep)?record.currentStep:0,updatedAt:record.updatedAt}:null});
+      return jsonResponse({ok:true,status:record?"draft":"not_started",instrument,draft:record?{answers:record.answers||{},consent:record.consent||null,updatedAt:record.updatedAt,currentQuestionIndex:Number.isInteger(record.currentQuestionIndex)?record.currentQuestionIndex:0}:null});
     }
     return jsonResponse({ok:true,status:record?record.status:"not_started",instrument,record});
   }
@@ -275,15 +275,18 @@ export function createHivPsychosocialApi(deps) {
     const consent=body.consent;
     if(!consent||consent.accepted!==true||consent.version!=="hiv-psychosocial-consent-2026-12-v1")return jsonResponse({ok:false,message:"Persetujuan partisipasi wajib tercatat."},422);
     if(typeof body.completed!=="boolean")return jsonResponse({ok:false,message:"Status pengiriman tidak valid."},400);
-    const maxStep=instrument==="K1"?20:23;
-    const currentStep=body.currentStep===undefined?0:Number(body.currentStep);
-    if(!Number.isInteger(currentStep)||currentStep<0||currentStep>maxStep)return jsonResponse({ok:false,code:"QUESTIONNAIRE_STEP_INVALID",message:"Posisi pertanyaan tidak valid."},400);
     const validation=validateAnswers(instrument,body.answers);
     if(!validation.ok)return jsonResponse({ok:false,message:validation.message},400);
     const key=recordKey(inv);
     let existing=null;
     try{existing=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Draf sebelumnya tidak dapat dibaca."},500);}
     if(existing&&existing.status==="completed")return jsonResponse({ok:false,locked:true,message:"Jawaban telah dikirim dan dikunci. Hubungi konselor untuk koreksi."},409);
+    const questionTotal=instrument==="K1"?21:instrument==="K2"?24:0;
+    const currentQuestionIndex=body.currentQuestionIndex===undefined
+      ?(Number.isInteger(existing&&existing.currentQuestionIndex)?existing.currentQuestionIndex:0)
+      :body.currentQuestionIndex;
+    if(!Number.isInteger(currentQuestionIndex)||currentQuestionIndex<0||currentQuestionIndex>=questionTotal)
+      return jsonResponse({ok:false,message:"Posisi pertanyaan tidak valid."},400);
     const scoringResult=score(instrument,validation.answers);
     if(body.completed&&!scoringResult.complete){
       const missing=getMissingAnswerFields(instrument,validation.answers);
@@ -292,10 +295,13 @@ export function createHivPsychosocialApi(deps) {
     const now=new Date().toISOString();
     const record={
       schemaVersion:"1.0.0",clientId,instrument,assessmentId:inv.assessmentId,
-      status:body.completed?"completed":"draft",currentStep:body.completed?maxStep:currentStep,answers:validation.answers,scoringResult,
+      status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,
+      currentQuestionIndex:body.completed?questionTotal-1:currentQuestionIndex,
       sections:buildSections(instrument,validation.answers,clientId,scoringResult),
       consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
-      reportStatus:existing?.reportStatus==="final"?"final":"draft",
+      reportStatus:body.completed
+        ?(existing?.reportStatus&&existing.reportStatus!=="draft"?existing.reportStatus:"submitted")
+        :(existing?.reportStatus||"draft"),
       review:existing?.review||{examinerName:"",reviewNotes:"",checkedSafetyIds:[],status:"draft_for_examiner_review"},
       createdAt:existing?.createdAt||now,updatedAt:now,submittedAt:body.completed?(existing?.submittedAt||now):null
     };
@@ -342,16 +348,53 @@ export function createHivPsychosocialApi(deps) {
     const key="hiv-psychosocial:"+clientId+":"+instrument+":"+assessmentId;
     let record;try{record=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Hasil asesmen tidak dapat dibaca."},500);}
     if(!record||record.status!=="completed"||!record.scoringResult)return jsonResponse({ok:false,message:"Jawaban lengkap belum dikirim atau hasil tidak ditemukan."},404);
-    if(record.reportStatus==="final"&&body.reopen!==true)return jsonResponse({ok:false,locked:true,message:"Laporan sudah dikunci final. Buka kembali draf sebelum mengubahnya."},409);
-    const checked=[...new Set(body.checkedSafetyIds)],required=record.scoringResult.flags.map(flag=>flag.id).filter(id=>SAFETY_IDS.includes(id)),markFinal=body.markFinal===true;
-    if(markFinal&&reviewNotes.length<10)return jsonResponse({ok:false,message:"Finalisasi memerlukan catatan pemeriksa minimal 10 karakter."},422);
-    if(markFinal&&required.some(id=>!checked.includes(id)))return jsonResponse({ok:false,message:"Tinjau dan centang seluruh tindakan keselamatan yang relevan sebelum finalisasi."},422);
+    const rawStatus=String(record.reportStatus||"draft");
+    let currentStatus=rawStatus;
+    if(rawStatus==="draft"&&record.status==="completed")currentStatus="submitted";
+    if(rawStatus==="final")currentStatus=record.finalizedAt&&String(record.review?.examinerName||"").trim()?"approved":"legacy_unverified";
+    const action=String(body.action|| (body.reopen===true?"reopen":body.markFinal===true?"approve":"save"));
+    const checked=[...new Set(body.checkedSafetyIds)],required=record.scoringResult.flags.map(flag=>flag.id).filter(id=>SAFETY_IDS.includes(id));
+    const nextByAction={
+      queue_review:{from:"submitted",to:"pending_review"},
+      start_review:{from:"pending_review",to:"in_review"},
+      approve:{from:"in_review",to:"approved"},
+      archive:{from:"approved",to:"archived"},
+      reopen:{from:"approved",to:"in_review"},
+      reopen_legacy:{from:"legacy_unverified",to:"in_review"}
+    };
+    const transition=nextByAction[action];
+    if(action==="save"){
+      if(["approved","archived","legacy_unverified"].includes(currentStatus))return jsonResponse({ok:false,locked:true,message:"Laporan yang disetujui/diarsipkan terkunci. Buka kembali untuk ditinjau sebelum mengubahnya."},409);
+    }else{
+      const actualAction=action==="reopen"&&currentStatus==="legacy_unverified"?"reopen_legacy":action;
+      const actualTransition=nextByAction[actualAction];
+      if(!actualTransition||currentStatus!==actualTransition.from)return jsonResponse({ok:false,code:"REPORT_TRANSITION_INVALID",message:"Transisi status laporan tidak diizinkan dari tahap saat ini.",currentStatus},409);
+      if(action==="reopen"&&(!String(body.reason||"").trim()||String(body.reason).length>1000))return jsonResponse({ok:false,code:"REOPEN_REASON_REQUIRED",message:"Alasan pembukaan kembali wajib dicatat."},400);
+    }
+    const markApproved=action==="approve"||body.markFinal===true;
+    if(markApproved&&reviewNotes.length<10)return jsonResponse({ok:false,message:"Persetujuan memerlukan catatan pemeriksa minimal 10 karakter."},422);
+    if(markApproved&&required.some(id=>!checked.includes(id)))return jsonResponse({ok:false,message:"Tinjau dan centang seluruh tindakan keselamatan yang relevan sebelum persetujuan."},422);
+    if(markApproved&&REPORT_KEYS.some(key=>!sections[key].trim()))return jsonResponse({ok:false,code:"REPORT_INCOMPLETE",message:"Tujuh bagian laporan wajib terisi sebelum persetujuan.",emptySections:REPORT_KEYS.filter(key=>!sections[key].trim())},422);
     const now=new Date().toISOString();
-    record.sections=sections;record.review={examinerName,reviewNotes,checkedSafetyIds:checked,status:markFinal?"reviewed_by_examiner":"draft_for_examiner_review",reviewedAt:markFinal?now:null,updatedAt:now,updatedBy:String(actor.user||"konselor").slice(0,120)};
-    record.reportStatus=markFinal?"final":"draft";record.finalizedAt=markFinal?now:null;record.updatedAt=now;
-    try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"save_hiv_psychosocial_report",[instrument,assessmentId,record.reportStatus]);}
+    record.sections=sections;
+    record.review={
+      examinerName,reviewNotes,checkedSafetyIds:checked,
+      status:markApproved?"reviewed_by_examiner":"draft_for_examiner_review",
+      reviewedAt:markApproved?now:(record.review&&record.review.reviewedAt||null),
+      updatedAt:now,updatedBy:String(actor.user||"konselor").slice(0,120),
+      reopenReason:action==="reopen"?String(body.reason||"").trim():record.review&&record.review.reopenReason||""
+    };
+    if(action==="save")record.reportStatus=currentStatus;
+    else if(action==="reopen")record.reportStatus="in_review";
+    else if(action==="reopen_legacy")record.reportStatus="in_review";
+    else record.reportStatus=transition.to;
+    if(markApproved){record.finalizedAt=now;record.finalizedBy=examinerName;}
+    if(action==="reopen"||action==="reopen_legacy"){record.finalizedAt=null;record.finalizedBy="";record.archivedAt=null;}
+    if(action==="archive")record.archivedAt=now;
+    record.updatedAt=now;
+    try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"transition_hiv_psychosocial_report",[instrument,assessmentId,action,record.reportStatus]);}
     catch(_){return jsonResponse({ok:false,message:"Laporan pemeriksa belum berhasil disimpan."},503);}
-    return jsonResponse({ok:true,reportStatus:record.reportStatus,review:record.review,updatedAt:now});
+    return jsonResponse({ok:true,reportStatus:record.reportStatus,review:record.review,updatedAt:now,finalizedAt:record.finalizedAt||null,archivedAt:record.archivedAt||null});
   }
   async function deleteClientRecords(clientId,env) {
     let cursor;
