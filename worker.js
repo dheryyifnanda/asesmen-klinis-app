@@ -167,8 +167,9 @@ function appVersionInfo(env) {
     timeZone:"Asia/Jakarta", year:"numeric", month:"2-digit", day:"2-digit",
     hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
   }).formatToParts(buildDate).reduce((out,part) => { out[part.type]=part.value; return out; }, {});
-  return { ok:true, version:"v" + parts.year + "." + parts.month + "." + parts.day + "." + parts.hour + parts.minute + parts.second,
-    buildId:String(metadata.id || "local").slice(0,12), deployedAt };
+  const buildId=String(metadata.id || "local").slice(0,8);
+  return { ok:true, version:"v" + parts.year + "." + parts.month + "." + parts.day + "." + parts.hour + parts.minute + parts.second + "-" + buildId,
+    buildId, deployedAt };
 }
 
 export default {
