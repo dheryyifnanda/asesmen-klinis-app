@@ -310,8 +310,10 @@ jobs:
               !app.includes("state.clinicalDocumentation") || !app.includes("clinicalRows")) {
             throw new Error("Clinical documentation persistence or printable report integration is incomplete.");
           }
-          if (!html.includes("bukan alat diagnosis otomatis") || !app.includes("consent-2026-12-05-v1")) {
-            throw new Error("Informed consent disclosure or consent version capture is missing.");
+          if (!html.includes("tidak dapat digunakan sebagai penetapan diagnosis") ||
+              !app.includes("consent-2026-12-05-v1") ||
+              !app.includes("signatureDataUrl: compactConsentSignature")) {
+            throw new Error("Adult client informed-consent disclosure, consent version, or electronic signature capture is missing.");
           }
           if (app.includes("Psikopatologi Luas & Gangguan Kepribadian Klinis") ||
               html.includes("Psikopatologi Luas &amp; Gangguan Kepribadian Klinis") ||
