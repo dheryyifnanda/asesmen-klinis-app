@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_PREFIX = "asesmen-klinis-shell-v5-";
+const CACHE_PREFIX = "asesmen-klinis-shell-v6-";
 let cacheNamePromise = null;
 const SHELL_URLS = ["/","/assessment.html","/hiv-assessment.html","/dashboard-ui.js","/dashboard-recovery.js","/hiv-psychosocial-core.js","/hiv-psychosocial-client.js","/hiv-psychosocial-dashboard.js","/qrcodejs.js","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-client.js","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
 async function currentCacheName() {
