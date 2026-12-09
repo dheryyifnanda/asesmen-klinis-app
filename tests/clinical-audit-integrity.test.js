@@ -28,14 +28,37 @@ function createAuditNamespace() {
         try {
           const store = stores.get(id) || new Map();
           stores.set(id, store);
-          if (!store.has("audit-meta")) {
-            let sequence = 0;
-            for (const entry of (body.seedEntries || []).slice().reverse()) {
-              sequence += 1;
-              store.set("audit-event:" + String(sequence).padStart(16, "0"), entry);
+          if (body.type === "audit_migrate_batch") {
+            let meta = store.get("audit-meta");
+            if (!meta) {
+              meta = { nextSequence: 1, migration: { totalEntries: body.totalEntries, nextOffset: 0 } };
+              store.set("audit-meta", meta);
             }
-            store.set("audit-meta", { nextSequence: sequence + 1 });
+            if (!meta.migration || meta.migration.totalEntries !== body.totalEntries) {
+              return new Response(JSON.stringify({ ok: false, reason: "migration_state_invalid" }), { status: 503 });
+            }
+            const endOffset = body.offset + body.seedEntries.length;
+            if (body.offset < meta.migration.nextOffset) {
+              if (endOffset > meta.migration.nextOffset) return new Response(JSON.stringify({ ok: false }), { status: 503 });
+              for (let i = 0; i < body.seedEntries.length; i += 1) {
+                if (JSON.stringify(store.get("audit-event:" + String(body.offset + i + 1).padStart(16, "0"))) !== JSON.stringify(body.seedEntries[i])) {
+                  return new Response(JSON.stringify({ ok: false }), { status: 503 });
+                }
+              }
+              return new Response(JSON.stringify({ ok: true, alreadyApplied: true }), { status: 200 });
+            }
+            if (body.offset !== meta.migration.nextOffset) return new Response(JSON.stringify({ ok: false }), { status: 503 });
+            body.seedEntries.forEach((entry, i) => store.set("audit-event:" + String(body.offset + i + 1).padStart(16, "0"), entry));
+            meta.migration.nextOffset = endOffset;
+            if (endOffset === body.totalEntries) {
+              delete meta.migration;
+              meta.nextSequence = body.totalEntries + 1;
+            }
+            store.set("audit-meta", meta);
+            return new Response(JSON.stringify({ ok: true, complete: !meta.migration }), { status: 200 });
           }
+          if (!store.has("audit-meta")) store.set("audit-meta", { nextSequence: 1 });
+          if (store.get("audit-meta").migration) return new Response(JSON.stringify({ ok: false }), { status: 503 });
           if (body.type === "audit_append") {
             const meta = store.get("audit-meta");
             const sequence = meta.nextSequence;
@@ -81,6 +104,7 @@ function runtime(authenticateCounselor = async () => ({ user: "reviewer-1", role
   vm.runInNewContext(
     extractFunction("callClinicalAuditLock") + "\n" +
     extractFunction("readLegacyClinicalAuditSeed") + "\n" +
+    extractFunction("migrateLegacyClinicalAuditSeed") + "\n" +
     extractFunction("appendClinicalAudit") + "\n" +
     extractFunction("handleGetClinicalAudit"),
     sandbox
@@ -110,6 +134,64 @@ test("audit append migrates existing entries and preserves newest-first order", 
   assert.equal(result.body.entries.length, 2);
   assert.equal(result.body.entries[0].action, "new_action");
   assert.equal(result.body.entries[1].action, "previous");
+});
+
+test("legacy audit migration imports every entry across batches and deletes KV only after completion", async () => {
+  const api = runtime();
+  const legacy = Array.from({ length: 237 }, (_, index) => ({
+    at: "2026-12-08T00:" + String(Math.floor(index / 60)).padStart(2, "0") + ":" + String(index % 60).padStart(2, "0") + ".000Z",
+    actor: "synthetic-reviewer",
+    action: "legacy_" + index,
+    fields: ["synthetic"]
+  })).reverse();
+  let kvValue = JSON.stringify(legacy);
+  let deletes = 0;
+  const env = {
+    ASESMEN_KV: {
+      get: async () => kvValue,
+      delete: async () => { deletes += 1; kvValue = null; }
+    },
+    CLIENT_ACCESS_LOCKS: createAuditNamespace()
+  };
+  const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-237&limit=100");
+  const result = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.pagination.totalEntries, 237);
+  assert.equal(result.body.entries.length, 100);
+  assert.equal(result.body.entries[0].action, "legacy_236");
+  assert.equal(result.body.entries[99].action, "legacy_137");
+  assert.equal(deletes, 1);
+  assert.equal(kvValue, null);
+});
+
+test("legacy audit migration retains KV when a later batch fails", async () => {
+  const api = runtime();
+  const legacy = Array.from({ length: 205 }, (_, index) => ({
+    at: "2026-12-08T00:00:00.000Z", actor: "synthetic-reviewer", action: "legacy_" + index, fields: []
+  })).reverse();
+  const original = JSON.stringify(legacy);
+  let deletes = 0;
+  let calls = 0;
+  const namespace = createAuditNamespace();
+  const failingNamespace = {
+    idFromName: namespace.idFromName,
+    get: (id) => {
+      const stub = namespace.get(id);
+      return { fetch: async (url, init) => {
+        calls += 1;
+        if (calls === 2) return new Response(JSON.stringify({ ok: false }), { status: 503 });
+        return stub.fetch(url, init);
+      }};
+    }
+  };
+  const env = {
+    ASESMEN_KV: { get: async () => original, delete: async () => { deletes += 1; } },
+    CLIENT_ACCESS_LOCKS: failingNamespace
+  };
+  const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-205");
+  const result = await api.handleGetClinicalAudit(new Request(url), url, env);
+  assert.equal(result.status, 503);
+  assert.equal(deletes, 0);
 });
 
 test("audit append fails closed and never overwrites malformed audit JSON", async () => {
