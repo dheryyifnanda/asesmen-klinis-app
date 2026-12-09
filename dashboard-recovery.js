@@ -83,6 +83,11 @@
       research.className = "assessment-results-subpanel";
       root.appendChild(research);
     }
+    // Reparent pre-existing nodes as well as newly created nodes into one
+    // stable results root; recovery must not leave a submenu orphaned.
+    if (psychological.parentElement !== root) root.appendChild(psychological);
+    if (research.parentElement !== root) root.appendChild(research);
+    if (nav && nav.parentElement !== root) root.prepend(nav);
     if (!nav) {
       nav = document.createElement("nav");
       nav.id = "assessment-results-subnav";
