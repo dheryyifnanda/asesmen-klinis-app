@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const app = fs.readFileSync("app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const worker = fs.readFileSync("worker.js", "utf8");
 
 function block(startMarker, endMarker) {
   const start = app.indexOf(startMarker);
@@ -50,4 +51,17 @@ test("manual refresh works independently of push permission and no new timer is 
   assert.match(app, /refreshNotificationsButton\.addEventListener\("click", loadCounselorNotifications\)/);
   const start = block("function startCounselorNotificationPolling()", "\nfunction stopCounselorNotificationPolling");
   assert.match(start, /if \(counselorNotificationRefreshTimer !== null\) return/);
+});
+
+test("notification items can be marked read once and the server persists read IDs",()=>{
+  const loader=block("async function loadCounselorNotifications()","\nfunction startCounselorNotificationPolling");
+  assert.match(loader,/persistCounselorNotificationSeenIds/);
+  assert.match(loader,/counselorNotificationInitialLoadComplete/);
+  assert.match(loader,/data-notification-read/);
+  assert.match(app,/async function markCounselorNotificationRead/);
+  assert.match(app,/fetch\("\/api\/notifications\/read"/);
+  assert.match(app,/localStorage\.setItem\(counselorNotificationSeenStorageKey/);
+  assert.match(worker,/async function handleMarkNotificationsRead/);
+  assert.match(worker,/notifications:read:/);
+  assert.match(worker,/readIds\.has\(item\.id\)/);
 });
