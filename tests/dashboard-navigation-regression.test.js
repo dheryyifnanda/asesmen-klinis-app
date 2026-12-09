@@ -36,7 +36,7 @@ test("counselor dashboard retains all four primary workspaces", () => {
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
-  assert.match(html, /dashboard-recovery\.js\?v=20261209-questionnaires-retired1/);
+  assert.match(html, /dashboard-recovery\\.js\\?v=20261209-questionnaire-journal-tabs1/);
   assert.match(html, /assistant-floating\.js\?v=10/);
   assert.match(html, /assistant-floating\.css\?v=8/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
@@ -50,7 +50,7 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
-  assert.ok(recovery.includes('id:"psych-tests", label:"Jurnaling Klien"'));
+
   assert.ok(recovery.includes("nodes:[sessionTools, journal]"));
   assert.ok(recovery.includes('data-psych-tools-tab="questionnaire"'));
   assert.ok(recovery.includes('data-psych-tools-tab="journal"'));
