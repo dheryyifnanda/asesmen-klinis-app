@@ -83,10 +83,13 @@ test("K1 q19e positive response sets a safety flag even when the q19 group is in
   const score = core.score("K1", answers);
   assert.equal(score.dimensions[3].score, null);
   assert.equal(score.total.score, null);
+  assert.equal(score.answeredCount, 20);
+  assert.equal(score.complete, false);
   assert.equal(score.safetyStatus, "perlu_tinjauan_langsung");
   assert.equal(score.flags[0].id, "suicide_risk_protocol");
   assert.equal(score.flags[0].severity, "CRITICAL");
   const report = core.buildSections("K1", answers, "CLI-TEST", score);
+  assert.match(report.validitasProtokol, /20\/21/);
   assert.match(report.rencanaTindakLanjut, /PRIORITAS KESELAMATAN/);
   assert.match(report.rencanaTindakLanjut, /bukan diagnosis/);
 });
@@ -263,4 +266,107 @@ test("main menu loads the new dashboard while the Jurnaling Klien workflow remai
   assert.match(dashboardUi, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.match(journal, /window\.ClientJournaling=/);
   assert.match(serviceWorker, /hiv-assessment\.html/);
+});
+
+
+test("K1 server endpoint refuses completion until all five grouped q19 answers exist", async () => {
+  const codeK1="A".repeat(48), tokenK1="T".repeat(48), deviceId="c".repeat(64);
+  const digestK1="a".repeat(64), deviceHash="c".repeat(64);
+  const storage=new Map();
+  storage.set("hiv-psychosocial-link:"+digestK1,JSON.stringify({
+    clientId:"CLI-TEST-001",instrument:"K1",assessmentId:"ASSESS-K1-001",
+    expiresAt:Date.now()+60000,accessTokenHash:digestK1
+  }));
+  const workerContext={};
+  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\\s+/gm,"");
+  vm.runInNewContext(workerSource+"\\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
+  const api=workerContext.createHivPsychosocialApi({
+    jsonResponse:(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}}),
+    readJson:async request=>({body:await request.json()}),
+    validClientId:value=>/^CLI-[A-Za-z0-9-]+$/.test(value),
+    sha256Hex:async value=>value===codeK1||value===tokenK1?digestK1:deviceHash,
+    authenticateCounselor:async()=>null,
+    clinicalAssessmentOpaqueToken:async()=>"opaque",
+    callClientAccessLock:async()=>({ok:true}),
+    appendClinicalAudit:async()=>true,
+    defaultClientRecord:()=>({})
+  });
+  const env={ASESMEN_KV:{
+    get:async key=>storage.get(key)||null,
+    put:async(key,value)=>storage.set(key,value),
+    delete:async key=>storage.delete(key),
+    list:async()=>({keys:[],list_complete:true})
+  }};
+  const send=async(answers,completed)=>{
+    const request=new Request("https://example.test/api/hiv-psychosocial/submit",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId},
+      body:JSON.stringify({clientId:"CLI-TEST-001",code:codeK1,instrument:"K1",completed,
+        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},answers})
+    });
+    return api.save(request,env);
+  };
+
+  const partial=completeK1({q19:{q19e:1}});
+  const draftResponse=await send(partial,false);
+  assert.equal(draftResponse.status,200);
+  const draftBody=await draftResponse.json();
+  assert.equal(draftBody.status,"draft");
+  assert.equal(draftBody.answeredCount,20);
+  assert.equal(draftBody.safetyPriority,true);
+  const key="hiv-psychosocial:CLI-TEST-001:K1:ASSESS-K1-001";
+  const draftRecord=JSON.parse(storage.get(key));
+  assert.equal(draftRecord.scoringResult.complete,false);
+  assert.equal(draftRecord.scoringResult.dimensions[3].score,null);
+
+  const blocked=await send(partial,true);
+  assert.equal(blocked.status,422);
+  assert.equal((await blocked.json()).code,"ASSESSMENT_INCOMPLETE");
+  assert.equal(JSON.parse(storage.get(key)).status,"draft");
+
+  const complete=await send(completeK1(),true);
+  assert.equal(complete.status,200);
+  assert.equal((await complete.json()).status,"completed");
+  assert.equal(JSON.parse(storage.get(key)).scoringResult.complete,true);
+});
+
+test("K2 server endpoint refuses a partial set of answers marked as completed", async () => {
+  const code="B".repeat(48), token="U".repeat(48), deviceId="d".repeat(64);
+  const digest="b".repeat(64), deviceHash="d".repeat(64);
+  const storage=new Map();
+  storage.set("hiv-psychosocial-link:"+digest,JSON.stringify({
+    clientId:"CLI-TEST-002",instrument:"K2",assessmentId:"ASSESS-K2-001",
+    expiresAt:Date.now()+60000,accessTokenHash:digest
+  }));
+  const workerContext={};
+  const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\\s+/gm,"");
+  vm.runInNewContext(workerSource+"\\nglobalThis.createHivPsychosocialApi=createHivPsychosocialApi;",workerContext);
+  const api=workerContext.createHivPsychosocialApi({
+    jsonResponse:(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}}),
+    readJson:async request=>({body:await request.json()}),
+    validClientId:value=>/^CLI-[A-Za-z0-9-]+$/.test(value),
+    sha256Hex:async value=>value===code||value===token?digest:deviceHash,
+    authenticateCounselor:async()=>null,
+    clinicalAssessmentOpaqueToken:async()=>"opaque",
+    callClientAccessLock:async()=>({ok:true}),
+    appendClinicalAudit:async()=>true,
+    defaultClientRecord:()=>({})
+  });
+  const env={ASESMEN_KV:{
+    get:async key=>storage.get(key)||null,
+    put:async(key,value)=>storage.set(key,value),
+    delete:async key=>storage.delete(key),
+    list:async()=>({keys:[],list_complete:true})
+  }};
+  const request=new Request("https://example.test/api/hiv-psychosocial/submit",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":token,"X-Client-Device-ID":deviceId},
+    body:JSON.stringify({clientId:"CLI-TEST-002",code,instrument:"K2",completed:true,
+      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},
+      answers:{k2_01:1,k2_02:4}})
+  });
+  const response=await api.save(request,env);
+  assert.equal(response.status,422);
+  assert.equal((await response.json()).code,"ASSESSMENT_INCOMPLETE");
+  assert.equal(storage.has("hiv-psychosocial:CLI-TEST-002:K2:ASSESS-K2-001"),false);
 });
