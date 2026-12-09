@@ -276,7 +276,7 @@ body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .da
     place-items: center;
     color: var(--mlp-cornflower-deep) !important;
   }
-  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-section-text {
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label {
     display: block !important;
     color: inherit !important;
     width: auto !important;
