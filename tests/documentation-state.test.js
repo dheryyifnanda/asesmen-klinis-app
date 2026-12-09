@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const readme = fs.readFileSync("README.md", "utf8");
 const assistantDocs = fs.readFileSync("docs/GENERAL-AI-ASSISTANT.md", "utf8");
 const teleDocs = fs.readFileSync("TELEKONSELING-IMPLEMENTASI.md", "utf8");
+const providerValidationDocs = fs.readFileSync("docs/PROVIDER-SYNTHETIC-VALIDATION.md", "utf8");
 
 test("README documents the complete current assessment sessions and guarded clinical AI state", () => {
   assert.match(readme, /WHODAS 2\.0/);
@@ -32,4 +33,12 @@ test("telecounseling docs describe Android WebView media permission boundaries a
   assert.match(teleDocs, /RESOURCE_VIDEO_CAPTURE/);
   assert.match(teleDocs, /Android fisik/);
   assert.match(teleDocs, /belum diverifikasi pada perangkat nyata/);
+});
+
+test("provider validation instructions separate offline synthetic checks from clinical approval", () => {
+  assert.match(providerValidationDocs, /VALIDATION_DRY_RUN=1/);
+  assert.match(providerValidationDocs, /VALIDATION_LIVE_SYNTHETIC=1/);
+  assert.match(providerValidationDocs, /bukan uji klinis/i);
+  assert.match(providerValidationDocs, /data klien nyata tidak digunakan/i);
+  assert.match(providerValidationDocs, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false/);
 });
