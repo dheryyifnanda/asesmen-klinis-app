@@ -65,12 +65,13 @@ function runtime(extra = {}) {
     CLIENT_ACCESS_LOCKS: createAuditNamespace(),
     ...extra
   };
-  vm.runInNewContext(extractFunction("appendClinicalAudit") + "\n" + extractFunction("handleGetClinicalAudit"), sandbox);
+  vm.runInNewContext(extractFunction("callClinicalAuditLock") + "\n" + extractFunction("readLegacyClinicalAuditSeed") + "\n" + extractFunction("appendClinicalAudit") + "\n" + extractFunction("handleGetClinicalAudit"), sandbox);
   return sandbox;
 }
 
 test("audit append preserves existing entries and appends the newest event", async () => {
   const writes = [];
+  const api = runtime();
   const existing = [{ at: "2026-12-08T00:00:00.000Z", actor: "reviewer", action: "previous", fields: [] }];
   const env = { ASESMEN_KV: {
     get: async () => JSON.stringify(existing),
