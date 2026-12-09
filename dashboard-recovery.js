@@ -596,10 +596,15 @@
       nav.appendChild(button);
     });
 
+    let restoringFallbackHistory=false;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
       if (!button) return;
       const selected = button.dataset.section;
+      const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
+      if(!restoringFallbackHistory&&currentTab!==button){
+        try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
+      }
       nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
       content.querySelectorAll(".dashboard-section-panel").forEach(page => page.classList.toggle("is-active", page.id === "dashboard-section-" + selected));
       if (selected === "documentation" && window.refreshSubmittedClients) window.refreshSubmittedClients();
@@ -608,6 +613,16 @@
         if (typeof window.openAdultClinicalRecord === "function") window.requestAnimationFrame(() => window.openAdultClinicalRecord());
       }
       window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail:{ section:selected } }));
+    });
+
+    window.addEventListener("popstate",event=>{
+      const selected=event.state&&event.state.dashboardSection;
+      if(!selected)return;
+      const target=nav.querySelector('[data-section="'+selected+'"]');
+      if(!target||target.getAttribute("aria-selected")==="true")return;
+      restoringFallbackHistory=true;
+      target.click();
+      restoringFallbackHistory=false;
     });
 
     // Keep any unrecognized original dashboard block reachable rather than discarding it.
