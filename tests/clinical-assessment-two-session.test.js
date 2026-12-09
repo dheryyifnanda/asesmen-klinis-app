@@ -221,7 +221,7 @@ test("final question submits the completed session through the form explicitly",
   assert.match(client,/form\.dispatchEvent\(new Event\("submit", \{ bubbles:true, cancelable:true \}\)\)/);
   assert.match(client,/const missing=itemIds\.filter\(id=>!Number\.isInteger\(state\.answers\[id\]\)\)/);
   assert.match(client,/currentPayload\(true\)/);
-  assert.match(client,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
+  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
 });
 test("session 2 full answer payload is isolated to adult-session items",()=>{
   const logic=loadAssessmentLogic();
