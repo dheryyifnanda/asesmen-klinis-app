@@ -127,6 +127,6 @@ test("clinical SOAP fields are stored with the individual assessment review and 
   assert.match(worker, /const fields = \["S","O","A","P"\]/);
   assert.match(worker, /source\.interventionRecommendations\.length > 10000/);
   assert.match(worker, /soap\[field\]\.length > 6000/);
-  assert.match(worker, /clinicalSummary:incomingSummary/);
+  assert.match(worker, /clinicalSummary,/);
   assert.match(worker, /"clinical_summary_and_soap_saved"/);
 });
