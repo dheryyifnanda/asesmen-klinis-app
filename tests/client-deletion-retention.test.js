@@ -99,3 +99,67 @@ test("Gemini clinical network implementation and obsolete model identifier are a
   assert.doesNotMatch(worker, /generativelanguage\.googleapis\.com/);
   assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
 });
+
+test("report edit Durable Object stub is awaited before fetch and its HTTP response is validated", async () => {
+  const helper = block("async function getReportEditLock", "\\nasync function authorizeClientRequest");
+  const calls = [];
+  const sandbox = {
+    Response,
+    CLIENT_ACCESS_LOCKS: null
+  };
+  const env = {
+    CLIENT_ACCESS_LOCKS: {
+      idFromName(name) { calls.push({ idName: name }); return "do:" + name; },
+      get(id) {
+        calls.push({ id });
+        return {
+          async fetch(url, options) {
+            calls.push({ url, options });
+            return new Response(JSON.stringify({ ok: true, deleted: true }), { status: 200 });
+          }
+        };
+      }
+    }
+  };
+  vm.runInNewContext(helper + "\\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
+  const result = await sandbox.invokeReportLock("CLI-TEST", "sesi1", env, { type: "report_edit_delete" });
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), { ok: true, deleted: true });
+  assert.equal(calls.find(x => x.idName)?.idName, "report-edit:CLI-TEST:sesi1");
+  assert.equal(calls.find(x => x.url)?.url, "https://report-edit-lock/report_edit_delete");
+});
+
+test("report edit Durable Object HTTP errors stop destructive cleanup", async () => {
+  const helper = block("async function getReportEditLock", "\\nasync function authorizeClientRequest");
+  const sandbox = { Response };
+  const env = {
+    CLIENT_ACCESS_LOCKS: {
+      idFromName() { return "report-lock"; },
+      get() {
+        return { async fetch() { return new Response("unavailable", { status: 503 }); } };
+      }
+    }
+  };
+  vm.runInNewContext(helper + "\\nglobalThis.invokeReportLock = callReportEditLock;", sandbox);
+  await assert.rejects(
+    sandbox.invokeReportLock("CLI-TEST", "sesi1", env, { type: "report_edit_delete" }),
+    /Report edit lock unavailable/
+  );
+});
+
+test("client deletion requires explicit acknowledgements from every report Durable Object and removes the registry key last", () => {
+  const handler = block("async function handleDeleteClient", "\\nasync function handleClientRetention");
+  assert.match(handler, /reportDeleted\.ok !== true \|\| reportDeleted\.deleted !== true/);
+  assert.match(handler, /summaryDeleted\.ok !== true \|\| summaryDeleted\.deleted !== true/);
+  const registryDelete = handler.lastIndexOf('await env.ASESMEN_KV.delete("client:" + clientId)');
+  const earlierCleanup = handler.indexOf('await env.ASESMEN_KV.put("notifications:recent"');
+  assert.ok(registryDelete > earlierCleanup, "Client registry must remain available until cleanup succeeds.");
+  assert.match(handler, /Klien tetap tercatat agar proses Hapus dapat dicoba kembali/);
+});
+
+test("all client deletion entry points clear client-scoped local encrypted drafts", () => {
+  assert.match(dashboard, /clinical:client-deleted/);
+  const assessmentDelete = fs.readFileSync("app.js", "utf8");
+  assert.match(assessmentDelete, /window\.dispatchEvent\(new CustomEvent\("clinical:client-deleted", \{ detail: \{ clientId: clientId \} \}\)\)/);
+  const records = fs.readFileSync("client-records.js", "utf8");
+  assert.match(records, /clinical:client-deleted/);
+});
