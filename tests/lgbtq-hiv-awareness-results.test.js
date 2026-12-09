@@ -125,11 +125,14 @@ test("client access is checked before opening and saving sensitive questionnaire
   assert.match(worker, /Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan/);
   assert.match(worker, /Kuesioner LGBTQ\+ dan HIV Awareness belum diizinkan/);
 });
-test("existing questionnaire workspace is moved into Alat Test Psikologi", () => {
+test("LGBTQ/HIV questionnaire card is removed from Alat Test Psikologi and results are separate", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
-  assert.match(dashboard, /nodes:\[sessionTools,affirmativeTools,journalPanel\]/);
-  assert.doesNotMatch(dashboard, /id:"affirmative",label:"LGBTQ\+ dan HIV/);
+  assert.match(dashboard, /nodes:\[sessionTools,journalPanel\]/);
+  assert.match(dashboard, /affirmativeTools\.hidden = true/);
+  assert.match(dashboard, /clinician-lgbtq-results-content/);
+  assert.match(dashboard, /resultsOnly:true/);
+  assert.match(dashboard, /Hasil Asesmen Klaster LGBTQ\+ DAN HIV AWARENESS/);
   assert.match(source, /data-open-tab="affirmative"/);
   assert.match(source, /data-open-tab="research"/);
   assert.doesNotMatch(source, /data-link-slot="affirmative"|data-link-slot="research"/);
-});
+});;
