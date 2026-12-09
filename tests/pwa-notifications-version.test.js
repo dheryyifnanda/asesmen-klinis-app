@@ -57,3 +57,13 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
  assert.match(app,/updateViaCache:"none"/);
 });
+
+test("counselor profile stays at the top-left without an intrusive install control",()=>{
+ const index = fs.readFileSync("index.html","utf8");
+ assert.ok(index.indexOf('id="counselor-profile-avatar"') < index.indexOf('id="btn-counselor-notifications"'));
+ assert.match(index,/w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3/);
+ assert.match(index,/AsesmenKlinisApp v\\.1\\.11/);
+ assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
+ assert.match(app,/navigator\\.serviceWorker\\.register\\("\\/sw\\.js"/);
+ assert.match(worker,/version:"1\\.11"/);
+});
