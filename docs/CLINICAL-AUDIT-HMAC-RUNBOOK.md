@@ -147,3 +147,30 @@ The utility rejects missing boundaries, partial exports, non-ascending or duplic
 Legacy audit arrays in KV are stored newest-first and may contain more than one 100-event page. The Worker migrates them oldest-first into Durable Object storage in batches of at most 100 events. The Durable Object records a migration cursor transactionally and blocks audit reads/appends while a migration is incomplete. Exact retries are idempotent, including a retry after the final commit response is lost; mismatched retries fail closed.
 
 The source KV value is deleted only after every batch has been acknowledged. If any batch fails, the source remains available and subsequent authorized audit access or append resumes from the committed offset. Automated tests use synthetic histories larger than two batches and assert preserved order, complete counts, retry safety, and retention of the KV source after an interrupted migration.
+
+
+
+## 13. Mandatory fallback when no second operator is available
+
+**A missing second operator is a hard activation blocker, not an exception to be waived by the sole operator.** If the deployment currently has only one available authorized operator, do not self-approve the legacy checkpoint, do not mark the checkpoint trusted, and do not enable HMAC signing or verification claims in production.
+
+Use this bounded fallback:
+
+1. Keep the current API/UI disclosure unchanged: `legacy_unverified`, `signingEnabled: false`, and `verificationComplete: false`. Do not create a production checkpoint and then treat it as independently reviewed.
+2. Seek an independent reviewer outside the immediate application operator role. Acceptable candidates may include an organization security/privacy officer, an appointed internal auditor, or a contracted qualified auditor, provided they have authorized access, are organizationally independent of the export/preparation, and can retain an auditable review record. A second account controlled by the same person is not independent.
+3. If no reviewer can be appointed, record an operational risk acceptance through the organization's established governance process. Risk acceptance is **not** a substitute for independent checkpoint review and does not authorize HMAC activation. The audit trail remains unsigned and legacy-unverified.
+4. Preserve the export and digest only in an approved encrypted, access-restricted backup location. Keep the original export and manifest together with a non-secret inventory record. Do not place them in Git, CI artifacts, tickets, chat, or the same mutable audit store. Apply the organization's retention and deletion rules.
+5. For key custody, have the organization designate a recovery custodian distinct from the day-to-day deploy operator. If no distinct custodian exists, keep the current key configuration unchanged; do not rotate, delete, overwrite, or claim recoverability. A secret's presence in Cloudflare is not evidence of backup or successful recovery.
+6. Revisit activation only when an independent reviewer and recovery custodian are formally assigned, the backup is verified, the checkpoint is independently recomputed and approved, and the separate implementation/rollout gates in section 8 pass.
+
+Minimum non-secret evidence to record in the organization's change-management system: blocker date, responsible owner, reviewer/custodian assignment status, approved backup location identifier (not its contents), risk owner, next review date, and explicit statement that production HMAC activation remains disabled. Do not record secret values, client identifiers, audit events, or checkpoint exports in that record.
+
+### Prohibited workarounds
+
+- The sole operator cannot sign their own review or describe a self-check as a two-person control.
+- A synthetic-data test, CI success, Cloudflare secret metadata, or this runbook is not evidence that production history has been independently checkpointed.
+- Do not use an AI assistant, service account, second login, or automated job as the independent human reviewer.
+- Do not disable the UI warning, alter the API integrity status, or silently treat legacy records as signed.
+- Do not reduce or bypass access controls to obtain an export.
+
+This fallback intentionally leaves the cryptographic integrity feature inactive until the governance prerequisite exists. Maintaining an honest `legacy_unverified` status is safer than manufacturing assurance.
