@@ -23,6 +23,9 @@ const state = {
   signatureHasInk:false
 };
 const el = (id) => document.getElementById(id);
+function normalizeAssessmentNameForUi(value){
+  return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").toLocaleLowerCase("id-ID");
+}
 
 function updateConsentClientName() {
   const name=el("participant-name").value.trim().replace(/\s+/g," ");
@@ -373,12 +376,16 @@ async function init() {
       :"Sesi 2 berfokus pada pengalaman dan kondisi dewasa usia 18–50 tahun.";
     if(data.status==="completed"){showCompleted({submittedAt:data.submittedAt,assessmentId:data.assessmentId});return;}
     let savedConsent=null;
+    const lockedIdentityName=String(data.identityName||"").normalize("NFKC").trim();
+    if(lockedIdentityName)el("participant-name").value=lockedIdentityName;
+    el("participant-name").readOnly=Boolean(lockedIdentityName&&data.identityLocked===true);
     if(data.draft){
-      el("participant-name").value=data.draft.participantName||"";
+      if(!lockedIdentityName)el("participant-name").value=data.draft.participantName||"";
       el("participant-age").value=data.draft.clientAge||"";
       savedConsent=data.draft.consent||null;
       const currentConsent=Boolean(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true);
-      el("privacy-consent").checked=currentConsent;
+      const consentMatchesIdentity=!lockedIdentityName||normalizeAssessmentNameForUi(savedConsent&&savedConsent.clientName)===normalizeAssessmentNameForUi(lockedIdentityName);
+      el("privacy-consent").checked=currentConsent&&consentMatchesIdentity;
       state.answers=data.draft.answers||{};state.safeModeActive=Boolean(data.draft.safeModeActive);
       state.lastSavedAt=data.draft.updatedAt||null;
     }
@@ -390,7 +397,7 @@ async function init() {
     renderQuestionnaire();setSafeModeButton();
     el("assessment-form").hidden=false;
     if(el("consent-signature-pad")._resizeSignaturePad)el("consent-signature-pad")._resizeSignaturePad();
-    if(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true)restoreSignature(savedConsent.signatureDataUrl);
+    if(el("privacy-consent").checked&&savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true)restoreSignature(savedConsent.signatureDataUrl);
     if(data.status==="draft")setStatus("form-status","Draf sebelumnya berhasil dimuat. Jawaban tersimpan akan tetap tersedia pada tautan/perangkat terverifikasi ini.","success");
   } catch(error) {
     showError(error.message||"Tautan asesmen tidak dapat diverifikasi. Hubungi konselor untuk bantuan.");
