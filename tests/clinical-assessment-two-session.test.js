@@ -14,7 +14,6 @@ const clientHtml = fs.readFileSync("assessment.html","utf8");
 const dashboard = fs.readFileSync("clinical-assessment-dashboard.js","utf8");
 const dashboardUi = fs.readFileSync("dashboard-ui.js","utf8");
 const recoveryUi = fs.readFileSync("dashboard-recovery.js","utf8");
-const indexHtml = fs.readFileSync("index.html","utf8");
 const sw = fs.readFileSync("sw.js","utf8");
 
 function loadAssessmentLogic() {
@@ -115,6 +114,8 @@ test("counselor dashboard creates independent links and shows reviewable assessm
   assert.match(dashboard,/clinical-assessment\/link/);
   assert.match(dashboard,/clinical-assessment\/results/);
   assert.match(dashboard,/clinical-assessment\/review/);
+  assert.match(dashboard,/Persetujuan elektronik klien/);
+  assert.match(dashboard,/signatureDataUrl/);
   assert.match(dashboard,/Simpan & Tandai Ditinjau/);
   assert.match(dashboardUi,/1\. Kuesioner/);
   assert.match(dashboardUi,/2\. Jurnaling Klien/);
