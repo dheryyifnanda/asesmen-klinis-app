@@ -154,7 +154,7 @@ const INSTRUMENTS = {
       var level = "Di bawah cut-off skrining yang sering digunakan";
       var severity = "descriptive";
       if (total >= 31) {
-        level = "Mencapai cut-off skrining yang sering digunakan (31–33); perlu evaluasi klinis";
+        level = "Mencapai atau melampaui rentang cut-off skrining yang sering digunakan (31–33); perlu evaluasi klinis";
         severity = "screen-positive";
       }
 
@@ -171,7 +171,8 @@ const INSTRUMENTS = {
         provisionalClusterRuleMet: bMetCount >= 1 && cMetCount >= 1 && dMetCount >= 2 && eMetCount >= 2,
         display: total + " / 80 (B:" + clusterB + " | C:" + clusterC + " | D:" + clusterD + " | E:" + clusterE + ") | Aturan gejala DSM: " + (bMetCount >= 1 && cMetCount >= 1 && dMetCount >= 2 && eMetCount >= 2 ? "terpenuhi (provisional)" : "belum terpenuhi"),
         level: level,
-        severity: severity
+        severity: severity,
+        interpretationNote: "Rentang 31–33 adalah cut-off skrining yang sering diteliti, bukan batas universal; pemilihan nilai bergantung populasi dan tujuan asesmen. Tidak ada rentang keparahan empiris universal untuk PCL-5. Aturan klaster bersifat provisional dan tidak menetapkan diagnosis. Verifikasi versi, peristiwa indeks, adaptasi bahasa, dan wawancara klinis."
       };
     }
   },
