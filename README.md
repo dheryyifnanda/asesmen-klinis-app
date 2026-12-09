@@ -95,7 +95,7 @@ AI Assistant umum di dashboard konselor terpisah dari mesin analisis klinis. Kon
 
 Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cloudflare diakses melalui binding `AI`. Status provider di `GET /api/assistant/status` hanya menampilkan status konfigurasi tanpa mengembalikan nilai secret.
 
-**Jangan mengirim identitas klien, jawaban asesmen, laporan, rekam klinis, catatan konseling, atau data kesehatan ke AI Assistant umum maupun mode Cari Web.** Fitur ini memerlukan autentikasi konselor dan konfirmasi privasi, melakukan pemeriksaan pola data sensitif yang tidak sempurna, tidak membaca data klien dari database, dan tidak menyimpan percakapan pada server. Riwayat hanya berada dalam memori halaman browser.
+**Jangan mengirim identitas klien, jawaban asesmen, laporan, rekam klinis, catatan konseling, atau data kesehatan ke AI Assistant umum maupun mode Cari Web.** Fitur ini memerlukan autentikasi konselor dan konfirmasi privasi, melakukan pemeriksaan pola data sensitif yang tidak sempurna, tidak membaca data klien dari database, dan tidak menyimpan percakapan pada server. Riwayat chat dan lampiran teks hanya berada dalam memori halaman browser. Copilot menerima file TXT, MD, CSV, JSON, dan LOG hingga 12 KB/3.500 karakter; PDF, DOCX, spreadsheet, dan gambar belum didukung. Lampiran tidak boleh berisi data klien atau informasi klinis dan tetap memerlukan konfirmasi privasi per pengiriman.
 
 ### Pemrosesan AI klinis tetap diblokir
 
