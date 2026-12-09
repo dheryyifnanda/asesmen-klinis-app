@@ -62,8 +62,8 @@ test("counselor profile stays at the top-left without an intrusive install contr
  const index = fs.readFileSync("index.html","utf8");
  assert.ok(index.indexOf('id="counselor-profile-avatar"') < index.indexOf('id="btn-counselor-notifications"'));
  assert.match(index,/w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3/);
- assert.match(index,/AsesmenKlinisApp v\\.1\\.11/);
+ assert.ok(index.includes("AsesmenKlinisApp v.1.11"));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
- assert.match(app,/navigator\\.serviceWorker\\.register\\("\\/sw\\.js"/);
- assert.match(worker,/version:"1\\.11"/);
+ assert.ok(app.includes('navigator.serviceWorker.register("/sw.js"'));
+ assert.ok(worker.includes('version:"1.11"'));
 });
