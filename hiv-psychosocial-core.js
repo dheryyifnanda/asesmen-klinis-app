@@ -89,7 +89,12 @@
     return value !== undefined && value !== null && value !== "";
   }
   function answeredCount(instrument,answers) {
-    return DEFINITIONS[instrument].questions.filter(q=>hasValue(answers && answers[q.id])).length;
+    return DEFINITIONS[instrument].questions.filter(q=>{
+      if(q.type==="frequency-grid"&&Array.isArray(q.rows)){
+        return q.rows.every(row=>hasValue(answers&&answers[row[0]]));
+      }
+      return hasValue(answers&&answers[q.id]);
+    }).length;
   }
   function category(value,levels) {
     if (value === null || value === undefined) return "Belum dapat dihitung";
