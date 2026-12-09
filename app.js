@@ -695,6 +695,68 @@ function setNotificationStatus(message, isError) {
 var counselorNotificationRefreshTimer = null;
 var counselorNotificationLoadInFlight = false;
 
+var counselorNotificationSeenIds = null;
+var counselorNotificationAudioContext = null;
+var deferredAsesmenInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", function(event) {
+  event.preventDefault(); deferredAsesmenInstallPrompt = event;
+  var button = document.getElementById("btn-install-asesmen-pwa");
+  if (button) button.textContent = "Install Aplikasi";
+});
+function announceCounselorNotification(item) {
+  var urgent = item && (item.urgency === true || item.severity === "urgent");
+  var toast = document.getElementById("counselor-live-toast");
+  if (!toast) {
+    toast = document.createElement("div"); toast.id = "counselor-live-toast";
+    toast.setAttribute("role","status"); toast.setAttribute("aria-live","assertive");
+    toast.style.cssText = "position:fixed;z-index:12000;top:calc(14px + env(safe-area-inset-top));right:12px;left:12px;max-width:440px;margin-left:auto;padding:14px 16px;border:1px solid #d7e4ef;border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 16px 40px rgba(15,23,42,.2);color:#172b4d;font:600 13px/1.5 system-ui,sans-serif;display:none";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = (urgent ? "⚠️ " : "🔔 ") + String(item.title || "Pemberitahuan baru") + " — " + String(item.body || "");
+  toast.style.display = "block"; toast.style.borderColor = urgent ? "#f59e0b" : "#d7e4ef";
+  window.clearTimeout(toast._hideTimer);
+  toast._hideTimer = window.setTimeout(function(){ toast.style.display = "none"; }, urgent ? 12000 : 7000);
+  if ("vibrate" in navigator) { try { navigator.vibrate(urgent ? [220,90,220,90,360] : [100,50,100]); } catch (_) {} }
+  if (counselorNotificationAudioContext && counselorNotificationAudioContext.state === "running") {
+    try {
+      var ctx = counselorNotificationAudioContext;
+      [0, urgent ? 0.2 : 0.12].forEach(function(delay,index) {
+        var oscillator=ctx.createOscillator(), gain=ctx.createGain();
+        oscillator.type="sine"; oscillator.frequency.value=urgent?(index?660:880):740;
+        gain.gain.setValueAtTime(0.0001,ctx.currentTime+delay);
+        gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+delay+0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+delay+0.16);
+        oscillator.connect(gain); gain.connect(ctx.destination);
+        oscillator.start(ctx.currentTime+delay); oscillator.stop(ctx.currentTime+delay+0.18);
+      });
+    } catch (_) {}
+  }
+}
+function mountAsesmenPwaControls() {
+  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
+  var actions=document.getElementById("counselor-top-actions");
+  if(actions&&!document.getElementById("btn-install-asesmen-pwa")){
+    var install=document.createElement("button"); install.type="button"; install.id="btn-install-asesmen-pwa";
+    install.className="top-icon-button"; install.textContent="Install"; install.title="Pasang aplikasi Asesmen Klinis";
+    install.setAttribute("aria-label","Install aplikasi Asesmen Klinis");
+    install.addEventListener("click",async function(){
+      if(deferredAsesmenInstallPrompt){deferredAsesmenInstallPrompt.prompt();try{await deferredAsesmenInstallPrompt.userChoice;}catch(_){}deferredAsesmenInstallPrompt=null;install.textContent="Install";return;}
+      var ua=navigator.userAgent||"", ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+      if(ios&&!navigator.standalone) alert("Untuk memasang di iPhone/iPad: buka aplikasi ini melalui Safari, ketuk Bagikan, lalu pilih Tambahkan ke Layar Utama.");
+      else if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches) alert("Aplikasi sudah terpasang pada perangkat ini.");
+      else alert("Gunakan menu browser lalu pilih Install app / Tambahkan ke layar utama. Pastikan aplikasi dibuka melalui HTTPS.");
+    });
+    actions.insertBefore(install,actions.firstChild);
+  }
+  if(!document.getElementById("app-version-label")){
+    var host=document.getElementById("app-topbar")||document.querySelector("#view-clinician");
+    if(host){var version=document.createElement("span");version.id="app-version-label";version.textContent="Versi memuat…";version.style.cssText="display:inline-block;margin:4px 8px;color:#64748b;font-size:10px;font-weight:700";host.appendChild(version);}
+  }
+  fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
+    var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="Versi "+data.version;if(data.version)document.documentElement.dataset.appVersion=data.version;
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="Versi lokal";});
+}
+
 async function loadCounselorNotifications() {
   if (!state.counselorToken || counselorNotificationLoadInFlight) return;
   counselorNotificationLoadInFlight = true;
@@ -709,6 +771,15 @@ async function loadCounselorNotifications() {
     var data = await response.json();
     if (requestToken !== state.counselorToken) return;
     var items = Array.isArray(data.notifications) ? data.notifications : [];
+    var freshItems = [];
+    if (counselorNotificationSeenIds === null) counselorNotificationSeenIds = new Set(items.map(function(item){return item.id;}).filter(Boolean));
+    else {
+      items.forEach(function(item){if(item.id&&!counselorNotificationSeenIds.has(item.id)){counselorNotificationSeenIds.add(item.id);freshItems.push(item);}});
+      freshItems.reverse().forEach(announceCounselorNotification);
+    }
+    var notificationButton=el("btn-counselor-notifications");
+    if(notificationButton)notificationButton.setAttribute("aria-label","Pemberitahuan konselor, "+freshItems.length+" baru");
+    if("setAppBadge" in navigator && items.length){try{navigator.setAppBadge(items.length);}catch(_){}}
     var list = el("counselor-notification-list");
     var count = el("counselor-notification-count");
     var updated = el("counselor-notification-updated");
@@ -745,10 +816,11 @@ function startCounselorNotificationPolling() {
     if (!document.hidden && panel && !panel.classList.contains("hidden") && state.counselorToken) {
       loadCounselorNotifications();
     }
-  }, 60000);
+  }, 12000);
 }
 
 function stopCounselorNotificationPolling() {
+  if (state.counselorToken && !document.hidden) return;
   if (counselorNotificationRefreshTimer === null) return;
   window.clearInterval(counselorNotificationRefreshTimer);
   counselorNotificationRefreshTimer = null;
@@ -768,6 +840,7 @@ async function enableCounselorPushNotifications() {
     return;
   }
   try {
+    try { var AudioCtor=window.AudioContext||window.webkitAudioContext;if(AudioCtor){counselorNotificationAudioContext=counselorNotificationAudioContext||new AudioCtor();if(counselorNotificationAudioContext.state==="suspended")await counselorNotificationAudioContext.resume();} } catch (_) {}
     var permission = Notification.permission;
     if (permission !== "granted") permission = await Notification.requestPermission();
     if (permission !== "granted") {
@@ -796,7 +869,7 @@ async function enableCounselorPushNotifications() {
     });
     var data = await response.json();
     if (!response.ok || !data.ok) throw new Error(data.message || "Pendaftaran notifikasi gagal.");
-    setNotificationStatus("Notifikasi aktif di perangkat ini. Ponsel akan memberi tahu saat klien menyelesaikan kuesioner.");
+    setNotificationStatus("Notifikasi aktif untuk kuesioner, jurnal, dan sinyal urgensi. Suara/getar mengikuti izin dan pengaturan perangkat.");
     var button = el("btn-enable-counselor-notifications");
     if (button) button.textContent = "Notifikasi aktif";
     await loadCounselorNotifications();
@@ -3171,6 +3244,7 @@ function bindClientSummaryActions() {
 }
 
 async function initApp() {
+  mountAsesmenPwaControls();
   window.addEventListener("clinical:client-deleted", function(event) {
     const deletedId = event && event.detail && event.detail.clientId;
     if (!deletedId || String(state.clientId) !== String(deletedId)) return;
@@ -3506,14 +3580,8 @@ async function initApp() {
   var refreshNotificationsButton = el("btn-refresh-counselor-notifications");
   if (refreshNotificationsButton) refreshNotificationsButton.addEventListener("click", loadCounselorNotifications);
   document.addEventListener("visibilitychange", function () {
-    var panel = el("counselor-notification-panel");
-    var open = Boolean(panel && !panel.classList.contains("hidden") && state.counselorToken);
-    if (document.hidden || !open) {
-      stopCounselorNotificationPolling();
-      return;
-    }
-    loadCounselorNotifications();
-    startCounselorNotificationPolling();
+    if (document.hidden || !state.counselorToken) { stopCounselorNotificationPolling(); return; }
+    loadCounselorNotifications(); startCounselorNotificationPolling();
   });
 
   el("btn-verify-pin").addEventListener("click", async function () {
@@ -3537,6 +3605,9 @@ async function initApp() {
       updateCounselorHeader();
       await syncClientSessionFromServer();
       await loadClinicalDocumentation();
+      counselorNotificationSeenIds = null;
+      await loadCounselorNotifications();
+      startCounselorNotificationPolling();
       renderClinicianReport();
     } catch (err) {
       state.clinicianUnlocked = false;
@@ -3626,6 +3697,7 @@ async function initApp() {
     syncClientSessionFromServer();
   } else {
     openClinicianDashboard();
+    if (state.counselorToken) { loadCounselorNotifications(); startCounselorNotificationPolling(); }
   }
 }
 
