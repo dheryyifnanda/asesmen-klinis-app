@@ -220,3 +220,18 @@ test("Gemini provider error message is retained in bounded diagnostics", async (
     );
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("provider status and default automatic order keep Gemini first, OpenAI second", () => {
+  const env = {
+    AI_ASSISTANT_GEMINI_ENABLED: "true",
+    GEMINI_API_KEY: "gemini-test",
+    AI_ASSISTANT_OPENAI_ENABLED: "true",
+    OPENAI_API_KEY: "openai-test",
+    AI_ASSISTANT_CLOUDFLARE_ENABLED: "true",
+    AI_ASSISTANT_CLOUDFLARE_MODEL: "@cf/test/model",
+    AI: { run: async () => ({ response: "ok" }) }
+  };
+  const status = assistantProviderStatus(env);
+  assert.deepEqual(status.order, ["gemini", "openai", "cloudflare", "anthropic"]);
+  assert.deepEqual(getGeneralAssistantProviderOrder(env), ["gemini", "openai", "cloudflare"]);
+});
