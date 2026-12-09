@@ -104,6 +104,9 @@ test("audit append migrates existing entries and preserves newest-first order", 
   const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-001");
   const result = await api.handleGetClinicalAudit(new Request(url), url, env);
   assert.equal(result.status, 200);
+  assert.equal(result.body.integrity.status, "legacy_unverified");
+  assert.equal(result.body.integrity.signingEnabled, false);
+  assert.equal(result.body.integrity.verificationComplete, false);
   assert.equal(result.body.entries.length, 2);
   assert.equal(result.body.entries[0].action, "new_action");
   assert.equal(result.body.entries[1].action, "previous");
@@ -140,6 +143,8 @@ test("audit read returns empty history only when no legacy record exists", async
   const url = new URL("https://example.test/api/clinical-audit?clientId=CLI-TEST-005");
   const result = await api.handleGetClinicalAudit(new Request(url), url, env);
   assert.equal(result.status, 200);
+  assert.equal(result.body.integrity.status, "legacy_unverified");
+  assert.equal(result.body.integrity.verificationComplete, false);
   assert.equal(result.body.entries.length, 0);
 });
 
