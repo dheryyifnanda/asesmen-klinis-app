@@ -190,9 +190,9 @@ export function getClinicalAssessmentItemIds(session) {
 
 export function getClinicalAssessmentRequiredItemIds(clientAge) {
   const age = Number(clientAge);
+  if (!Number.isInteger(age) || age < 18 || age > 50) return [];
   const sessions = QUESTIONNAIRE_SCHEMA.sessions.filter((session) =>
-    session.session_key === "sesi1" ? age >= 5 && age <= 50 :
-    session.session_key === "sesi2" ? age >= 18 && age <= 50 : false
+    session.session_key === "sesi1" || session.session_key === "sesi2"
   );
   return sessions.flatMap(getClinicalAssessmentItemIds);
 }
