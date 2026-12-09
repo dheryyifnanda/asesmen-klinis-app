@@ -73,7 +73,7 @@
     id:"k2_"+String(index+1).padStart(2,"0"),
     no:index+1,
     type:"likert",
-    section:index<6?"Pengetahuan HIV":index<12?"Literasi ARV":index<18?"Stigma terhadap ODHIV":"Sikap terhadap LGBTQ+",
+    section:index<6?"Pengetahuan Dasar HIV":index<12?"Literasi Pengobatan ARV":index<18?"Stigma Sosial terhadap ODHIV":"Sikap terhadap Komunitas LGBTQ+",
     text,
     options:SCALE4,
     reverse:(index+1)%2===0
@@ -81,7 +81,7 @@
 
   const DEFINITIONS = {
     K1:{code:"K1",title:"Asesmen Klinis & Psikososial ODHIV",shortTitle:"ODHIV • 21 item",description:"Profil klinis, kepatuhan ARV, proteksi seksual, stigma diri, distres psikologis, dan dukungan sosial.",questions:K1},
-    K2:{code:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial & Sikap LGBTQ+",shortTitle:"Masyarakat • 24 butir",description:"Pengetahuan HIV, literasi ARV, stigma terhadap ODHIV, dan sikap sosial terhadap LGBTQ+.",questions:K2}
+    K2:{code:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial, & Sikap terhadap Komunitas LGBTQ+",shortTitle:"Masyarakat • 24 butir",description:"Pengetahuan dasar HIV, literasi pengobatan ARV, stigma sosial terhadap ODHIV, dan sikap terhadap komunitas LGBTQ+.",questions:K2}
   };
 
   function hasValue(value) {
@@ -128,20 +128,20 @@
   function scoreK2(a) {
     const answered=answeredCount("K2",a);
     const groups=[
-      {id:"knowledge",label:"Pengetahuan HIV",items:K2.slice(0,6)},
-      {id:"arv",label:"Literasi ARV",items:K2.slice(6,12)},
-      {id:"stigma",label:"Stigma terhadap ODHIV",items:K2.slice(12,18)},
-      {id:"lgbtq",label:"Sikap terhadap LGBTQ+",items:K2.slice(18,24)}
+      {id:"knowledge",label:"Pengetahuan Dasar HIV",items:K2.slice(0,6)},
+      {id:"arv",label:"Literasi Pengobatan ARV",items:K2.slice(6,12)},
+      {id:"stigma",label:"Stigma Sosial terhadap ODHIV",items:K2.slice(12,18)},
+      {id:"lgbtq",label:"Sikap terhadap Komunitas LGBTQ+",items:K2.slice(18,24)}
     ];
     const dimensions=groups.map(group=>{
       const values=group.items.map(item=>a[item.id]);
       const ready=values.every(v=>Number.isInteger(v)&&v>=1&&v<=4);
       const sum=ready?group.items.reduce((total,item)=>total+(item.reverse?5-a[item.id]:a[item.id]),0):null;
-      return {id:group.id,label:group.label,score:sum,max:24,display:sum===null?"Belum lengkap":sum+" / 24",category:sum===null?"Belum lengkap":sum>=19?"Tinggi / lebih mendukung":sum>=13?"Sedang / ambivalen":"Rendah / perlu klarifikasi"};
+      return {id:group.id,label:group.label,score:sum,max:24,display:sum===null?"Belum lengkap":sum+" / 24",category:sum===null?"Belum lengkap":sum>=19?"Tinggi (Literasi & Penerimaan Baik)":sum>=13?"Sedang (Cukup / Ambivalen)":"Rendah (Miskonsepsi / Stigma Tinggi)"};
     });
     const totalReady=dimensions.every(d=>d.score!==null);
     const totalScore=totalReady?dimensions.reduce((s,d)=>s+d.score,0):null;
-    return {instrument:"K2",title:DEFINITIONS.K2.title,answeredCount:answered,totalItems:24,complete:answered===24,dimensions,total:{score:totalScore,max:96,display:totalScore===null?"Belum lengkap":totalScore+" / 96",category:totalScore===null?"Belum lengkap":totalScore>=73?"Pengetahuan/literasi tinggi dan sikap lebih mendukung":totalScore>=49?"Sedang":"Rendah; perlu klarifikasi pemahaman dan sikap"},flags:[],safetyStatus:"tidak_ada_item_keselamatan_khusus"};
+    return {instrument:"K2",title:DEFINITIONS.K2.title,answeredCount:answered,totalItems:24,complete:answered===24,dimensions,total:{score:totalScore,max:96,display:totalScore===null?"Belum lengkap":totalScore+" / 96",category:totalScore===null?"Belum lengkap":totalScore>=73?"Tinggi (Literasi Baik & Stigma Rendah)":totalScore>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[],safetyStatus:"tidak_ada_item_keselamatan_khusus"};
   }
   function score(instrument,answers) {
     if(!DEFINITIONS[instrument])throw new Error("Instrumen HIV/psikososial tidak dikenal.");
