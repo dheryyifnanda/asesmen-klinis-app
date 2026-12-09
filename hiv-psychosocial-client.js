@@ -143,7 +143,7 @@
     $("skip-btn").textContent=step===total-1?"Lewati dan kirim":"Lewati pertanyaan";
     setStatus("quiz-status","");
   }
-  async function saveDraft(completed) {
+  async function saveDraft(completed,stepToPersist) {
     if(saving)return null;
     saving=true;
     ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>$(id).disabled=true);
@@ -151,7 +151,7 @@
     try {
       const data=await api("/api/hiv-psychosocial",{
         method:"POST",headers:headers(true),
-        body:JSON.stringify({clientId,instrument,code,answers,consent,completed:Boolean(completed)})
+        body:JSON.stringify({clientId,instrument,code,answers,consent,completed:Boolean(completed),currentStep:Number.isInteger(stepToPersist)?stepToPersist:step})
       });
       setStatus("quiz-status",completed?"Jawaban berhasil dikirim.":"Draf berhasil disimpan.","success");
       return data;
@@ -166,11 +166,11 @@
     showPanel("quiz-panel");renderCurrentQuestion();
   }
   async function next() {
-    try { await saveDraft(false); step=Math.min(step+1,questionCount()-1);renderCurrentQuestion(); }
+    try { const nextStep=Math.min(step+1,questionCount()-1);await saveDraft(false,nextStep);step=nextStep;renderCurrentQuestion(); }
     catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
   }
   async function previous() {
-    try { await saveDraft(false); step=Math.max(0,step-1);renderCurrentQuestion(); }
+    try { const previousStep=Math.max(0,step-1);await saveDraft(false,previousStep);step=previousStep;renderCurrentQuestion(); }
     catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
   }
   async function skip() {
@@ -179,7 +179,7 @@
       delete answers.q19;
     }else delete answers[question.id];
     if(step===questionCount()-1){await finish();return;}
-    try{await saveDraft(false);step=Math.min(step+1,questionCount()-1);renderCurrentQuestion();}
+    try{const nextStep=Math.min(step+1,questionCount()-1);await saveDraft(false,nextStep);step=nextStep;renderCurrentQuestion();}
     catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan.","error");}
   }
   async function finish() {
@@ -228,6 +228,7 @@
       if(data.draft){
         answers=data.draft.answers||{};
         consent=data.draft.consent||null;
+        step=Number.isInteger(data.draft.currentStep)?Math.max(0,Math.min(data.draft.currentStep,questionCount()-1)):0;
       }
       if(consent&&consent.accepted===true){showPanel("quiz-panel");renderCurrentQuestion();}
       else showPanel("consent-panel");

@@ -202,7 +202,7 @@ test("client page has consent, one-question navigation, partial saves and automa
   assert.match(page, /id="k2-psychoeducation"/);
   assert.match(page, /hiv-psychosocial-core\.js/);
   assert.match(client, /function renderCurrentQuestion\(\)/);
-  assert.match(client, /async function saveDraft\(completed\)/);
+  assert.match(client, /async function saveDraft\(completed(?:,stepToPersist)?\)/);
   assert.match(client, /saveAndExit/);
   assert.match(client, /Pertanyaan yang dilewati akan tetap kosong/);
   assert.equal((client.match(/\$\("k2-psychoeducation"\)\.hidden=instrument!=="K2"/g) || []).length, 2);
