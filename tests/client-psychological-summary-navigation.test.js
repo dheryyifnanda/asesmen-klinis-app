@@ -80,3 +80,25 @@ test("recovered results also load the summary and persist counselor observations
   assert.match(recovery, /clinicalIssuesAndFollowUp: observationEditor\.value/);
   assert.match(recovery, /3\. Hasil Akhir Sementara dan Observasi Lanjutan/);
 });
+
+
+test("clinical Sesi 1 and Sesi 2 results are rendered inside Hasil Alat Test Psikologi", () => {
+  const clinical = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
+  assert.match(clinical, /document\.querySelector\("#assessment-results-psychological"\)\s*\|\|\s*document\.querySelector\("#assessment-results-content"\)/);
+  assert.match(clinical, /document\.querySelector\("#clinical-assessment-results"\)/);
+  assert.match(clinical, /results\.appendChild\(shell\)/);
+  assert.match(clinical, /Hasil Sesi 1 dan Sesi 2 ditampilkan terpisah/);
+  assert.match(clinical, /\[data-results-tab="psychological"\]/);
+});
+
+test("HIV and psychosocial HIV K1/K2 results remain inside the second results submenu", () => {
+  const hiv = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(hiv, /document\.querySelector\("#assessment-results-research"\)/);
+  assert.match(hiv, /resultsHost\.parentElement!==resultsPanel/);
+  assert.match(recovery, /const researchHost = byId\("hiv-psychosocial-results"\)/);
+  assert.match(recovery, /researchHost\.parentElement !== research/);
+  assert.match(recovery, /const clinicalResults = byId\("clinical-assessment-results"\)/);
+  assert.match(recovery, /clinicalResults\.parentElement !== psychological/);
+  assert.match(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
+});
