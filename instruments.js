@@ -613,3 +613,118 @@ const OPTIONAL_CLINICAL_MODULES = {
   }
 };
 ;
+
+
+// Shared validation boundary for every generic assessment instrument.
+// Scoring is unavailable unless every required response is present and belongs
+// to the exact response option set defined by that instrument.
+function validateInstrumentAnswers(instrumentId, answers) {
+  var instrument = INSTRUMENTS[instrumentId];
+  if (!instrument || !Array.isArray(instrument.items) || !Array.isArray(instrument.scale)) {
+    return { ok:false, instrumentId:instrumentId, answeredCount:0, totalItems:0,
+      missingCount:0, invalidCount:1, missingItems:[], invalidItems:[],
+      message:"Definisi instrumen atau skala tidak tersedia." };
+  }
+  if (!Array.isArray(answers)) {
+    return { ok:false, instrumentId:instrumentId, answeredCount:0, totalItems:instrument.items.length,
+      missingCount:instrument.items.length, invalidCount:0,
+      missingItems:instrument.items.map(function(_, index){return index+1;}), invalidItems:[],
+      message:"Jawaban belum tersedia dalam format daftar." };
+  }
+  var allowed = instrument.scale.map(function(option){ return option.value; });
+  var missingItems = [], invalidItems = [], answeredCount = 0, issues = [];
+  instrument.items.forEach(function(_, index) {
+    var value = answers[index];
+    if (instrument.type === "dual-parent") {
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        if (value === null || value === undefined) {
+          missingItems.push(index+1);
+          issues.push({item:index+1, field:"ibu/ayah", reason:"missing"});
+        } else {
+          invalidItems.push(index+1);
+          issues.push({item:index+1, field:"ibu/ayah", reason:"invalid"});
+        }
+        return;
+      }
+      var pairValid = true;
+      ["ibu","ayah"].forEach(function(role) {
+        var response = value[role];
+        if (response === null || response === undefined || response === "") {
+          pairValid = false;
+          issues.push({item:index+1, field:role, reason:"missing"});
+        } else if (!Number.isInteger(response) || allowed.indexOf(response) === -1) {
+          pairValid = false;
+          issues.push({item:index+1, field:role, reason:"invalid"});
+        }
+      });
+      if (pairValid) answeredCount++;
+      else {
+        var hasInvalid = issues.some(function(issue){return issue.item===index+1 && issue.reason==="invalid";});
+        (hasInvalid ? invalidItems : missingItems).push(index+1);
+      }
+      return;
+    }
+    if (value === null || value === undefined || value === "") {
+      missingItems.push(index+1);
+      issues.push({item:index+1, reason:"missing"});
+    } else if (!Number.isInteger(value) || allowed.indexOf(value) === -1) {
+      invalidItems.push(index+1);
+      issues.push({item:index+1, reason:"invalid"});
+    } else {
+      answeredCount++;
+    }
+  });
+  var extraCount = Math.max(0, answers.length - instrument.items.length);
+  if (extraCount) issues.push({item:null, reason:"unexpected_extra_answers", count:extraCount});
+  var invalidCount = invalidItems.length + (extraCount ? 1 : 0);
+  var missingCount = missingItems.length;
+  var ok = missingCount === 0 && invalidCount === 0 && answers.length === instrument.items.length;
+  return {
+    ok:ok, instrumentId:instrumentId, answeredCount:answeredCount, totalItems:instrument.items.length,
+    missingCount:missingCount, invalidCount:invalidCount, extraCount:extraCount,
+    missingItems:missingItems, invalidItems:invalidItems, issues:issues,
+    message:ok ? "Seluruh butir memiliki jawaban valid." :
+      "Skor tidak dihitung: " + missingCount + " butir belum lengkap dan " + invalidCount + " butir tidak valid."
+  };
+}
+
+function scoreInstrument(instrumentId, answers, contextAnswers) {
+  var instrument = INSTRUMENTS[instrumentId];
+  var validation = validateInstrumentAnswers(instrumentId, answers);
+  if (!instrument || !validation.ok) return {ok:false, score:null, validation:validation};
+  try {
+    return {ok:true, score:instrument.score(answers, contextAnswers), validation:validation};
+  } catch (error) {
+    return {ok:false, score:null, validation:Object.assign({}, validation, {
+      ok:false, scoringError:true, message:"Skor tidak dapat dihitung karena terjadi kesalahan pada fungsi skoring."
+    })};
+  }
+}
+
+// Keep direct calls safe too: an incomplete or invalid answer set can never be
+// silently converted to zeros by an individual instrument's legacy scorer.
+Object.keys(INSTRUMENTS).forEach(function(instrumentId) {
+  var instrument = INSTRUMENTS[instrumentId];
+  var calculate = instrument.score;
+  if (typeof calculate !== "function") return;
+  instrument.score = function(answers, contextAnswers) {
+    var validation = validateInstrumentAnswers(instrumentId, answers);
+    if (!validation.ok) {
+      return {
+        total:null, display:"Belum dapat dihitung — " + validation.message,
+        level:"Belum dapat diinterpretasikan", severity:"incomplete",
+        scoringStatus:"incomplete", validation:validation
+      };
+    }
+    return Object.assign({}, calculate(answers, contextAnswers), {
+      scoringStatus:"scored", validation:validation
+    });
+  };
+});
+
+if (typeof window !== "undefined") {
+  window.InstrumentScoring = {
+    validateAnswers:validateInstrumentAnswers,
+    scoreInstrument:scoreInstrument
+  };
+}
