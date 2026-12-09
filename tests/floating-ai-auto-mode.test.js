@@ -66,8 +66,9 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v5/);
   assert.match(html, /assistant-floating\.css\?v=8/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
-  const scopedIconOnlyRule = String.raw\`@media(max-width:519px) and (orientation:portrait) {
-        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }
+  const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\\n" +
+    "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\\n" +
+    "      }"; }
       }\`;
   assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
   assert.match(html, /dashboard-ui\.js\?v=20261209-modern-lavender-v2/);
