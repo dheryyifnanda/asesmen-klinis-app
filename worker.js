@@ -517,7 +517,19 @@ async function handleClientJournal30(request, url, env, ctx) {
   let store = {};
   try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
   catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
-  if (!store.client_id) store = {schema_version:"1.1.0",client_id:clientId,program_name:"Jurnaling Klien 30 Hari",start_date:new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),duration_days:30,entries:{}};
+  // Upgrade legacy journal metadata in place. Older records may contain valid entries
+  // without client_id; replacing the whole object here would silently discard those entries
+  // exactly when a counselor tries to save a reply or private observation.
+  if (!store || typeof store !== "object" || Array.isArray(store)) store = {};
+  if (store.client_id && store.client_id !== clientId) {
+    return jsonResponse({ok:false,message:"Data jurnal tidak cocok dengan klien yang dipilih. Penyimpanan dihentikan untuk melindungi data."},409);
+  }
+  if (!store.client_id) store.client_id = clientId;
+  if (!store.schema_version) store.schema_version = "1.1.0";
+  if (!store.program_name) store.program_name = "Jurnaling Klien 30 Hari";
+  if (!store.start_date) store.start_date = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
+  if (!Number.isInteger(Number(store.duration_days)) || Number(store.duration_days) < 1) store.duration_days = 30;
+  if (!store.entries || typeof store.entries !== "object" || Array.isArray(store.entries)) store.entries = {};
   if (role !== "counselor") {
     const consentError = applyJournalPrivacyConsent(store);
     if (consentError) return consentError;
