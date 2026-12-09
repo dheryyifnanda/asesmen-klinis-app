@@ -57,7 +57,7 @@ test("HMAC envelope verifies and identifies its key version", async () => {
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope, keys }, webcrypto)).status, "verified");
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope, keys: {} }, webcrypto)).status, "unverifiable_key");
   const prototypeKeyEnvelope = await createClinicalAuditEnvelope({
-    clientId, sequence: 2, keyId: "__proto__", event, key: keyV1
+    clientId, sequence: 1, keyId: "__proto__", event, key: keyV1
   }, webcrypto);
   assert.equal((await verifyClinicalAuditEnvelope({ clientId, envelope: prototypeKeyEnvelope, keys: {} }, webcrypto)).status, "unverifiable_key");
 });
