@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const js=fs.readFileSync("client-journaling.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
+const js=fs.readFileSync("client-journaling.js","utf8"),app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
 test("journaling module has valid JavaScript syntax",()=>{assert.doesNotThrow(()=>new Function(js))});
 test("jurnaling panel is included in Alat Test Psikologi without the LGBTQ/HIV questionnaire card",()=>{assert.match(dash,/id:"psych-tests"[\s\S]*?nodes:\[sessionTools,journalPanel\]/);assert.match(dash,/createExaminerPanel\(\)/);assert.match(dash,/affirmativeTools\.hidden = true/)});
 test("client link uses existing share token and device claim",()=>{assert.match(js,/X-Client-Share-Token/);assert.match(js,/X-Client-Device-ID/);assert.match(js,/\/api\/client-access\/claim/)});
