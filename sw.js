@@ -69,27 +69,52 @@ self.addEventListener("fetch", event => {
     })());
   }
 });
-self.addEventListener("push", event => {
+self.addEventListener("push",event=>{
   let payload={};
   try{payload=event.data?event.data.json():{};}catch(_){}
   const urgent=payload.urgency===true||payload.severity==="urgent";
-  const options={
-    body:urgent?"Ada sinyal yang memerlukan perhatian. Buka aplikasi untuk meninjau dengan aman.":"Ada aktivitas baru dari klien. Buka aplikasi untuk meninjau dengan aman.",
-    icon:"/assets/logo-asesmen-klinis.png",badge:"/assets/logo-asesmen-klinis.png",
-    tag:payload.id||(urgent?"asesmen-klinis-urgent":"asesmen-klinis-update"),
-    data:{url:payload.url||"/?notification=1",eventType:payload.eventType||"client_update"},
-    renotify:true,silent:false,
-    vibrate:urgent?[250,100,250,100,400]:[120,60,120],
-    requireInteraction:urgent
-  };
-  event.waitUntil(self.registration.showNotification(urgent?"Pemberitahuan Penting — Asesmen Klinis":"Asesmen Klinis",options));
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    const visibleWindows=windows.filter(client=>client.visibilityState==="visible");
+    if(visibleWindows.length){
+      visibleWindows.forEach(client=>{
+        try{client.postMessage({type:"asesmen-push-notification",notificationId:payload.id||""});}catch(_){}
+      });
+      return;
+    }
+    const options={
+      body:urgent?"Ada sinyal yang memerlukan perhatian. Buka aplikasi untuk meninjau dengan aman.":"Ada aktivitas baru dari klien. Buka aplikasi untuk meninjau dengan aman.",
+      icon:"/assets/logo-asesmen-klinis.png",badge:"/assets/logo-asesmen-klinis.png",
+      tag:payload.id||(urgent?"asesmen-klinis-urgent":"asesmen-klinis-update"),
+      data:{url:payload.url||"/?notification=1",eventType:payload.eventType||"client_update",notificationId:payload.id||""},
+      renotify:false,silent:false,
+      vibrate:urgent?[250,100,250,100,400]:[120,60,120],
+      requireInteraction:urgent
+    };
+    await self.registration.showNotification(urgent?"Pemberitahuan Penting — Asesmen Klinis":"Asesmen Klinis",options);
+  })());
 });
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
-  const target=new URL(event.notification.data&&event.notification.data.url||"/",self.location.origin).href;
+  const data=event.notification.data||{};
+  const targetUrl=new URL(data.url||"/",self.location.origin);
+  if(data.notificationId)targetUrl.searchParams.set("notificationId",data.notificationId);
+  const target=targetUrl.href;
   event.waitUntil((async()=>{
     const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
-    for(const client of windows){if("focus" in client){await client.focus();if("navigate" in client)await client.navigate(target);return;}}
-    if(self.clients.openWindow)await self.clients.openWindow(target);
+    for(const client of windows){
+      if("focus" in client){
+        await client.focus();
+        if("navigate" in client)await client.navigate(target);
+        try{client.postMessage({type:"asesmen-notification-opened",notificationId:data.notificationId||""});}catch(_){}
+        return;
+      }
+    }
+    if(self.clients.openWindow){
+      const opened=await self.clients.openWindow(target);
+      if(opened&&data.notificationId){
+        try{opened.postMessage({type:"asesmen-notification-opened",notificationId:data.notificationId});}catch(_){}
+      }
+    }
   })());
 });
