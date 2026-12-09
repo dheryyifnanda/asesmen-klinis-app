@@ -18,11 +18,16 @@
     .status{min-height:22px;margin-top:10px;font-size:13px;color:#475569}.status.error{color:#9f1239}.status.success{color:#166534}.progress{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin:0 0 12px}
     .tabs{display:flex;gap:8px;margin-bottom:14px}.tab{flex:1;text-align:center;border:1px solid #d9def0;background:white;border-radius:999px;padding:10px 12px;font-weight:800;font-size:13px;color:#4b4b72}.tab[aria-selected=true]{background:linear-gradient(120deg,#e8f0ff,#f1e8ff);border-color:#b8adf0;color:#61258d}
     .domain{padding:15px 0;border-top:1px solid #edf0f7}.domain:first-child{border-top:0;padding-top:0}.domain h3{font-size:15px;margin:0 0 10px;color:#572e82}
-    .question{padding:12px 0;border-top:1px dashed #e6eaf3}.question:first-child{border-top:0}.question-text{margin:0 0 9px;font-size:13px}.question label{display:block;font-size:11px;color:#65728a;margin-bottom:5px;font-weight:700}
-    .question select{width:100%;max-width:380px;min-height:42px;border:1px solid #d1d9ea;border-radius:10px;padding:8px 10px;background:white;font:inherit;font-size:13px}
+    .question{padding:12px 0;border-top:1px dashed #e6eaf3}.question:first-child{border-top:0}.question-text{margin:0 0 9px;font-size:13px}.answer-prompt{margin:0 0 8px;font-size:12px;font-weight:750;color:#65728a}
+    .choice-list{display:grid;grid-template-columns:1fr;gap:8px}
+    .choice-option{display:flex;align-items:flex-start;gap:11px;min-height:48px;padding:12px 13px;border:1px solid #dce3f0;border-radius:12px;background:#fff;color:#344054;font-size:13px;line-height:1.45;font-weight:600;cursor:pointer;transition:border-color .15s ease,background .15s ease,box-shadow .15s ease}
+    .choice-option input{width:18px;height:18px;flex:0 0 18px;margin:1px 0 0;accent-color:#7656c9}
+    .choice-option:has(input:checked){border-color:#9377df;background:#f5f1ff;color:#4d327f;box-shadow:0 0 0 2px rgba(118,86,201,.08)}
+    .choice-option:focus-within{outline:3px solid rgba(100,149,237,.24);outline-offset:2px}
+    .choice-option span{display:block;flex:1}
     .critical{display:none;margin-top:12px;padding:13px;border:1px solid #f3b5b5;border-left:4px solid #b91c1c;border-radius:12px;background:#fff6f6;color:#7f1d1d;font-size:13px}.critical.show{display:block}
     [hidden]{display:none!important}.small{font-size:12px;color:var(--muted)}.footer{padding:14px;text-align:center;color:#788399;font-size:11px}
-    @media(max-width:600px){.shell{padding:12px 11px 40px}.hero{padding:18px}.card{padding:15px}.grid{grid-template-columns:1fr}.buttons .btn{flex:1 1 auto}.question select{max-width:none}.tabs .tab{padding:10px 7px;font-size:12px}}
+    @media(max-width:600px){.shell{padding:12px 11px 40px}.hero{padding:18px}.card{padding:15px}.grid{grid-template-columns:1fr}.buttons .btn{flex:1 1 auto}.tabs .tab{padding:10px 7px;font-size:12px}}
   </style>
 </head>
 <body>
@@ -32,7 +37,7 @@
       <h1>Kuesioner Asesmen Klinis</h1>
       <p>Kuesioner ini ditujukan bagi klien dewasa usia 18–50 tahun. Sesi Masa Kecil diisi secara retrospektif untuk memahami riwayat pengalaman usia 5–18 tahun.</p>
     </header>
-    <div class="notice"><strong>Informasi penting.</strong> Pertanyaan dan skor pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang.</div>
+    <div class="notice"><strong>Informasi penting.</strong> Pertanyaan pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang.</div>
     <section id="loading-panel" class="card" aria-live="polite">Memverifikasi tautan asesmen dan perangkat...</section>
     <section id="error-panel" class="card" hidden role="alert"></section>
     <section id="completed-panel" class="card" hidden aria-live="polite"></section>
@@ -58,7 +63,7 @@
         <div id="identity-status" class="status" role="status"></div>
       </section>
       <section class="card">
-        <div class="progress"><span id="progress-count">0 dari jumlah butir yang sesuai usia</span><span id="save-indicator">Belum tersimpan</span></div>
+        <div class="progress"><span id="progress-count">Lengkapi seluruh pertanyaan sebelum mengirim.</span><span id="save-indicator">Belum tersimpan</span></div>
         <nav class="tabs" aria-label="Sesi kuesioner">
           <button class="tab" type="button" data-session-tab="0" aria-selected="true">1. Masa Kecil</button>
           <button class="tab" type="button" data-session-tab="1" aria-selected="false">2. Dewasa</button>
@@ -74,6 +79,6 @@
     </form>
     <footer class="footer">Asesmen Klinis • Jawaban tersimpan pada layanan aplikasi dan hanya dapat ditinjau pemeriksa yang memiliki akses.</footer>
   </main>
-  <script type="module" src="./clinical-assessment-client.js?v=20261209-signed-adult-consent-v1"></script>
+  <script type="module" src="./clinical-assessment-client.js?v=20261209-radio-options-hidden-score-v1"></script>
 </body>
 </html>

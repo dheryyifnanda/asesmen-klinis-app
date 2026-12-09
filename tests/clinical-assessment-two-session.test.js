@@ -80,6 +80,15 @@ test("new secure two-session endpoints are distinct from retired legacy question
 test("client questionnaire enforces adult-only age, named consent, touch signature, Safe Mode and server persistence", () => {
   assert.match(client,/getClinicalAssessmentSessionsForAge/);
   assert.match(client,/getClinicalAssessmentRequiredItemIds/);
+  assert.match(client,/input\.type = "radio"/);
+  assert.match(client,/choice-list/);
+  assert.match(client,/choice-option/);
+  assert.match(client,/optionText\.textContent = SCALE_LABELS\[String\(value\)\]/);
+  assert.doesNotMatch(client,/document\.createElement\("select"\)/);
+  assert.doesNotMatch(client,/value \+ " — " \+ SCALE_LABELS/);
+  assert.doesNotMatch(client,/count\+" dari "\+itemIds\.length/);
+  assert.match(client,/Seluruh pertanyaan sudah dijawab/);
+
   assert.doesNotMatch(client,/guardianConsent|childAssent|guardian-name|guardian-consent|child-assent/);
   assert.match(client,/age<18/);
   assert.match(client,/signatureHasInk/);
@@ -92,6 +101,9 @@ test("client questionnaire enforces adult-only age, named consent, touch signatu
   assert.match(clientHtml,/id="privacy-consent"/);
   assert.match(clientHtml,/id="consent-client-name"/);
   assert.match(clientHtml,/id="consent-signature-pad"/);
+  assert.match(clientHtml,/\.choice-option/);
+  assert.doesNotMatch(clientHtml,/\.question select/);
+  assert.doesNotMatch(clientHtml,/butir yang dijawab|dari [0-9]+ butir/i);
   assert.match(clientHtml,/id="participant-age"[^>]*min="18"[^>]*max="50"/);
   assert.doesNotMatch(clientHtml,/guardian-fields|guardian-name|guardian-consent|child-assent|pemrosesan AI/i);
   assert.match(worker,/clinical-assessment-two-session-v2/);
