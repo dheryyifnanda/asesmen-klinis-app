@@ -228,9 +228,9 @@ jobs:
             throw new Error("Independent questionnaire links or separated LGBTQ/HIV results are incomplete.");
           }
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
-          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('createAndCopyQuestionnaireLink("research", true)') || !app.includes('url.searchParams.set("q", data.code)') || !app.includes('if (type === "research")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]")) { throw new Error("Questionnaire access integration is incomplete."); }
+          if (!html.includes('id="btn-allow-q-lgbtq"') || !html.includes('id="btn-allow-q-research"') || !html.includes('id="client-research-qr"') || !html.includes('id="view-questionnaire-menu"') || !app.includes("/api/allow-questionnaire") || !app.includes('createAndCopyQuestionnaireLink("research", true)') || !app.includes('url.searchParams.set("q", data.code)') || !app.includes('if (type === "research")') || !worker.includes("async function handleAllowQuestionnaire") || !worker.includes("record.allowedQuestionnaires[questionnaireKey] = enabled") || !dashboardUi.includes("nodes:[sessionTools,journalPanel]") || !dashboardUi.includes("affirmativeTools.hidden = true") || !dashboardUi.includes("resultsOnly:true")) { throw new Error("Questionnaire access and separated results integration is incomplete."); }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !dashboardUi.includes("nodes:[sessionTools,affirmativeTools,journalPanel]") ||
+              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
