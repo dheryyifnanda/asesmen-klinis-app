@@ -43,12 +43,6 @@ function validateClientConsent(consent) {
     consent.aiOpenAIConsentNotes.trim());
 }
 
-function safeProviderMessage(value) {
-  return String(value || "")
-    .replace(/(?:sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{12,})/gi, "[redacted]")
-    .replace(/[\r\n\t]+/g, " ")
-    .slice(0, 160);
-}
 
 export async function callOpenAiClinicalModel(env, systemInstruction, userContent, consent, options = {}) {
   const status = openAiClinicalProviderStatus(env);
@@ -133,7 +127,6 @@ export async function callOpenAiClinicalModel(env, systemInstruction, userConten
       );
       error.httpStatus = response.status;
       error.providerCode = providerCode;
-      error.providerMessage = safeProviderMessage(providerError.message);
       throw error;
     }
 
