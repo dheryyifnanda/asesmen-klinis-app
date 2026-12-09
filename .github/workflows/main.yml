@@ -590,12 +590,16 @@ jobs:
           set -euo pipefail
           base="https://asesmenklinis.my.id"
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
-          grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v5' <<< "$html"
+          grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           grep -Fq 'assistant-floating.css?v=8' <<< "$html"
 
-          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v5")"
+          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
           grep -Fq 'grid-template-columns:repeat(5,minmax(0,1fr))' <<< "$theme_css"
+          grep -Fq 'Canonical counselor navigation: five icon-only' <<< "$theme_css"
+          grep -Fq 'position:fixed !important' <<< "$theme_css"
+          grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
+          grep -Fq 'display:none !important' <<< "$theme_css"
 
           assistant_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.css?v=8")"
           grep -Fq '#general-ai-assistant-root' <<< "$assistant_css"
