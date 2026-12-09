@@ -79,12 +79,16 @@
       if(!clientId||!unlocked())return;
       if(!window.confirm("Hapus permanen seluruh data klien "+clientId+", termasuk jawaban, hasil asesmen, dan rekam klinis? Tindakan ini tidak dapat dibatalkan."))return;
       try{
-        status("Menghapus data klien…");
-        await request("/api/client?clientId="+encodeURIComponent(clientId),{method:"DELETE"});
+        status("Menghapus data klien dan seluruh data terkait…");
+        const deletion=await request("/api/client?clientId="+encodeURIComponent(clientId),{method:"DELETE"});
+        if(!deletion.deleted)throw Error("Server belum mengonfirmasi penghapusan. Data klien tetap dipertahankan.");
+        // The server's deleted acknowledgement is authoritative. A later list refresh
+        // failure must not be misreported as a failed deletion or prompt a risky retry.
         window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:clientId}}));
         if(selected&&selected.clientId===clientId){selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
+        status("Klien "+clientId+" berhasil dihapus. Memperbarui daftar…");
         await loadList();
-        status("Klien "+clientId+" berhasil dihapus.");
+        status("Klien "+clientId+" berhasil dihapus. Daftar klien telah diperbarui.");
       }catch(error){
         status(error.message||"Penghapusan klien gagal. Data tetap dipertahankan.");
         window.alert(error.message||"Penghapusan klien gagal.");
