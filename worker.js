@@ -2638,8 +2638,10 @@ async function readLegacyClinicalAuditSeed(env, clientId) {
 async function migrateLegacyClinicalAuditSeed(env, clientId, entries) {
   if (!entries.length) return false;
   const batchSize = 100;
-  for (let offset = 0; offset < entries.length; offset += batchSize) {
-    const seedEntries = entries.slice(offset, offset + batchSize);
+  // Legacy KV arrays are newest-first; sequence numbers must be assigned oldest-first.
+  const orderedEntries = entries.slice().reverse();
+  for (let offset = 0; offset < orderedEntries.length; offset += batchSize) {
+    const seedEntries = orderedEntries.slice(offset, offset + batchSize);
     await callClinicalAuditLock(clientId, env, {
       type: "audit_migrate_batch",
       seedEntries,
@@ -4514,7 +4516,18 @@ export class ClientAccessLock {
         if (!Array.isArray(body.seedEntries) || body.seedEntries.length < 1 || body.seedEntries.length > 100 ||
             !Number.isSafeInteger(body.offset) || body.offset < 0 ||
             !Number.isSafeInteger(body.totalEntries) || body.totalEntries < 1 ||
-            body.offset + body.seedEntries.length > body.totalEntries) return { ok: false, reason: "invalid_migration_batch" };
+            body.offset + body.seedEntries.length > body.totalEntries ||
+            body.seedEntries.some((entry) => !entry || typeof entry !== "object" || Array.isArray(entry) || typeof entry.action !== "string")) {
+          return { ok: false, reason: "invalid_migration_batch" };
+        }
+        const endOffset = body.offset + body.seedEntries.length;
+        const matchesStoredBatch = async () => {
+          for (let index = 0; index < body.seedEntries.length; index += 1) {
+            const stored = await txn.get("audit-event:" + String(body.offset + index + 1).padStart(16, "0"));
+            if (JSON.stringify(stored) !== JSON.stringify(body.seedEntries[index])) return false;
+          }
+          return true;
+        };
         let meta = await txn.get("audit-meta");
         if (!meta) {
           const existingEvents = await txn.list({ prefix: "audit-event:", limit: 1 });
@@ -4522,24 +4535,25 @@ export class ClientAccessLock {
           meta = { nextSequence: 1, migration: { totalEntries: body.totalEntries, nextOffset: 0 }, initializedAt: new Date().toISOString() };
           await txn.put("audit-meta", meta);
         }
-        if (!meta.migration || meta.migration.totalEntries !== body.totalEntries ||
+        // A response can be lost after the final transaction commits. Accept an
+        // exact retry against the completed range, but never overwrite a mismatch.
+        if (!meta.migration) {
+          if (meta.nextSequence !== body.totalEntries + 1 || !(await matchesStoredBatch())) {
+            return { ok: false, reason: "migration_state_invalid" };
+          }
+          return { ok: true, alreadyApplied: true, complete: true };
+        }
+        if (meta.migration.totalEntries !== body.totalEntries ||
             !Number.isSafeInteger(meta.migration.nextOffset)) return { ok: false, reason: "migration_state_invalid" };
-        const endOffset = body.offset + body.seedEntries.length;
         if (body.offset < meta.migration.nextOffset) {
-          if (endOffset > meta.migration.nextOffset) return { ok: false, reason: "migration_overlap" };
-          for (let index = 0; index < body.seedEntries.length; index += 1) {
-            const stored = await txn.get("audit-event:" + String(body.offset + index + 1).padStart(16, "0"));
-            if (JSON.stringify(stored) !== JSON.stringify(body.seedEntries[index])) return { ok: false, reason: "migration_retry_mismatch" };
+          if (endOffset > meta.migration.nextOffset || !(await matchesStoredBatch())) {
+            return { ok: false, reason: "migration_retry_mismatch" };
           }
           return { ok: true, alreadyApplied: true, nextOffset: meta.migration.nextOffset };
         }
         if (body.offset !== meta.migration.nextOffset) return { ok: false, reason: "migration_offset_mismatch" };
         for (let index = 0; index < body.seedEntries.length; index += 1) {
-          const entry = body.seedEntries[index];
-          if (!entry || typeof entry !== "object" || Array.isArray(entry) || typeof entry.action !== "string") {
-            return { ok: false, reason: "invalid_seed" };
-          }
-          await txn.put("audit-event:" + String(body.offset + index + 1).padStart(16, "0"), entry);
+          await txn.put("audit-event:" + String(body.offset + index + 1).padStart(16, "0"), body.seedEntries[index]);
         }
         meta.migration.nextOffset = endOffset;
         if (endOffset === body.totalEntries) {
