@@ -11,6 +11,7 @@ let selectedSessions = [];
 let questionQueue = [];
 const state = {
   deviceId:"",
+  sessionKey:"both",
   answers:{},
   safeModeActive:false,
   activeSession:0,
@@ -169,8 +170,8 @@ function renderQuestionnaire() {
   const age = Number(el("participant-age").value);
   const host = el("questionnaire-content");
   host.replaceChildren();
-  selectedSessions = Number.isInteger(age) ? getClinicalAssessmentSessionsForAge(age) : [];
-  itemIds = Number.isInteger(age) ? getClinicalAssessmentRequiredItemIds(age) : [];
+  selectedSessions = Number.isInteger(age) ? getClinicalAssessmentSessionsForAge(age,state.sessionKey) : [];
+  itemIds = Number.isInteger(age) ? getClinicalAssessmentRequiredItemIds(age,state.sessionKey) : [];
   const tabs = document.querySelector(".tabs");
   tabs.replaceChildren();
   tabs.hidden = true;
@@ -184,7 +185,7 @@ function renderQuestionnaire() {
   if (!questionQueue.length) {
     const note = document.createElement("p");
     note.className = "small";
-    note.textContent = "Masukkan usia 18–50 tahun untuk menampilkan sesi asesmen yang sesuai.";
+    note.textContent = "Masukkan usia 18–50 tahun untuk menampilkan kuesioner sesi ini.";
     host.appendChild(note);
     updateProgress();
     updateCriticalNote();
@@ -337,7 +338,8 @@ function showCompleted(data) {
   state.completed=true; el("loading-panel").hidden=true; el("assessment-form").hidden=true;
   const panel=el("completed-panel"); panel.hidden=false; panel.replaceChildren();
   const heading=document.createElement("h2"); heading.textContent="Jawaban berhasil dikirim";
-  const message=document.createElement("p"); message.textContent="Terima kasih. Jawaban dua sesi telah diterima dan dikunci untuk ditinjau oleh pemeriksa.";
+  const sessionTitle=state.sessionKey==="sesi1"?"Sesi 1 — Masa Kecil":state.sessionKey==="sesi2"?"Sesi 2 — Dewasa":"Kedua sesi";
+  const message=document.createElement("p"); message.textContent="Terima kasih. Jawaban "+sessionTitle+" telah diterima dan dikunci untuk ditinjau oleh pemeriksa.";
   const date=document.createElement("p"); date.className="small"; date.textContent="Waktu pengiriman: "+(data.submittedAt?new Date(data.submittedAt).toLocaleString("id-ID"):"tercatat oleh server");
   panel.append(heading,message,date);
   if(data.safetyFollowUpRequired){
@@ -356,6 +358,15 @@ async function init() {
     await api("/api/clinical-assessment/claim","POST",{clientId,code,deviceId:state.deviceId});
     const data=await api("/api/clinical-assessment?clientId="+encodeURIComponent(clientId)+"&code="+encodeURIComponent(code));
     el("loading-panel").hidden=true;
+    state.sessionKey=["sesi1","sesi2"].includes(data.sessionKey)?data.sessionKey:"both";
+    const sessionTitle=state.sessionKey==="sesi1"?"Sesi 1 — Masa Kecil":state.sessionKey==="sesi2"?"Sesi 2 — Dewasa":"Kedua Sesi";
+    document.title="Kuesioner Asesmen Klinis — "+sessionTitle;
+    const heading=document.querySelector(".hero h1");
+    if(heading)heading.textContent="Kuesioner Asesmen Klinis — "+sessionTitle;
+    const intro=document.querySelector(".hero p");
+    if(intro&&state.sessionKey!=="both")intro.textContent=state.sessionKey==="sesi1"
+      ?"Sesi 1 berfokus pada riwayat pengalaman masa kecil usia 5–18 tahun, diisi secara retrospektif oleh klien dewasa usia 18–50 tahun."
+      :"Sesi 2 berfokus pada pengalaman dan kondisi dewasa usia 18–50 tahun.";
     if(data.status==="completed"){showCompleted({submittedAt:data.submittedAt,assessmentId:data.assessmentId});return;}
     let savedConsent=null;
     if(data.draft){
@@ -368,7 +379,7 @@ async function init() {
       state.lastSavedAt=data.draft.updatedAt||null;
     }
     updateConsentClientName();
-    const restoredQueue = getClinicalAssessmentSessionsForAge(Number(el("participant-age").value))
+    const restoredQueue = getClinicalAssessmentSessionsForAge(Number(el("participant-age").value),state.sessionKey)
       .flatMap(session => session.domains.flatMap(domain => domain.items.map(item => item.id)));
     const firstUnanswered = restoredQueue.findIndex(id => !Number.isInteger(state.answers[id]));
     state.currentQuestionIndex = firstUnanswered === -1 ? Math.max(0, restoredQueue.length - 1) : firstUnanswered;
