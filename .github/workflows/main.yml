@@ -30,6 +30,9 @@ jobs:
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
           grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"' wrangler.toml
+          grep -q 'invocation_logs = false' wrangler.toml
+          grep -A4 '\[observability.logs\]' wrangler.toml | grep -q 'persist = false'
+          grep -A3 '\[observability.traces\]' wrangler.toml | grep -q 'persist = false'
           grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "true"' wrangler.toml
           grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
