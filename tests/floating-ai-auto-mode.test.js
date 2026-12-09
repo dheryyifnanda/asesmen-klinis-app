@@ -56,4 +56,13 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
   assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
   assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  const sections = [...dashboard.matchAll(/\\{id:"[a-z-]+",label:"[^"]+"/g)];
+  assert.equal(sections.length, 5, "Dashboard must retain its five defined navigation sections.");
+  assert.match(dashboard, /document\\.body\\.classList\\.toggle\\("counselor-dashboard-active",authenticated && dashboardVisible\\)/);
+  assert.doesNotMatch(theme, /grid-template-columns:\\s*repeat\\(6,minmax\\(0,1fr\\)\\)/, "Navigation must not reserve a sixth, empty column.");
+  assert.match(theme, /grid-template-columns:repeat\\(5,minmax\\(0,1fr\\)\\)/);
+  assert.match(html, /theme-modern-lavender-counselor\\.css\\?v=20261209-modern-lavender-v5/);
+  assert.match(html, /assistant-floating\\.css\\?v=8/);
 });
