@@ -95,6 +95,26 @@ export function createHivPsychosocialApi(deps) {
     return {ok:true,answers:clean};
   }
 
+  function getMissingAnswerFields(instrument,answers) {
+    const source=answers&&typeof answers==="object"&&!Array.isArray(answers)?answers:{};
+    const own=key=>Object.prototype.hasOwnProperty.call(source,key);
+    if(instrument==="K1"){
+      const missing=[...Object.keys(K1_SINGLE),...Object.keys(K1_MULTI),...K1_LIKERT].filter(key=>!own(key));
+      const group=source.q19&&typeof source.q19==="object"&&!Array.isArray(source.q19)?source.q19:{};
+      for(const key of ["q19a","q19b","q19c","q19d","q19e"])if(!Object.prototype.hasOwnProperty.call(group,key))missing.push(key);
+      return missing;
+    }
+    if(instrument==="K2"){
+      const missing=[];
+      for(let n=1;n<=24;n++){
+        const key="k2_"+String(n).padStart(2,"0");
+        if(!own(key))missing.push(key);
+      }
+      return missing;
+    }
+    return ["instrumen"];
+  }
+
   function score(instrument,a) {
     const has=key=>a[key]!==undefined&&a[key]!==null&&a[key]!=="";
     if(instrument==="K2"){
@@ -110,9 +130,8 @@ export function createHivPsychosocialApi(deps) {
       });
       const answeredCount=Object.keys(a).length,totalReady=dimensions.every(d=>d.score!==null);
       const total=totalReady?dimensions.reduce((sum,d)=>sum+d.score,0):null;
-      return {instrument:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial, & Sikap terhadap Komunitas LGBTQ+",answeredCount,totalItems:24,complete:answeredCount===24,dimensions,total:{score:total,max:96,display:total===null?"Belum lengkap":total+" / 96",category:total===null?"Belum lengkap":total>=73?"Tinggi (Literasi Baik & Stigma Rendah)":total>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[]};
+      return {instrument:"K2",title:"Pengetahuan HIV, Literasi ARV, Stigma Sosial, & Sikap terhadap Komunitas LGBTQ+",answeredCount,totalItems:24,complete:answeredCount===24&&totalReady,dimensions,total:{score:total,max:96,display:total===null?"Belum lengkap":total+" / 96",category:total===null?"Belum lengkap":total>=73?"Tinggi (Literasi Baik & Stigma Rendah)":total>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[]};
     }
-    const answeredCount=Object.keys(a).filter(key=>key!=="q19").length+(a.q19&&typeof a.q19==="object"&&Object.keys(a.q19).length?1:0);
     const arvMap={rutin:3,tidak_teratur:2,putus_obat:0,belum_mulai:1},missedMap={"0":3,"1_2":2,"3_5":1,lebih_5:0},vlMap={tersupresi:3,terdeteksi:1,lebih_1_tahun:1,belum_pernah:0};
     const arvReady=has("q04")&&has("q05")&&has("q07"),arv=arvReady?arvMap[a.q04]+missedMap[a.q05]+vlMap[a.q07]:null;
     const sexReady=has("q08")&&(a.q08==="tidak_aktif"||has("q09")),sexual=sexReady?(a.q08==="tidak_aktif"?3:({selalu:3,sering:2,kadang:1,tidak_pernah:0}[a.q09]??null)):null;
@@ -121,6 +140,8 @@ export function createHivPsychosocialApi(deps) {
     const q19=a.q19&&typeof a.q19==="object"?a.q19:{},distressKeys=["q19a","q19b","q19c","q19d","q19e"];
     const distressReady=distressKeys.every(key=>Number.isInteger(q19[key])&&q19[key]>=0&&q19[key]<=3);
     const distress=distressReady?distressKeys.reduce((sum,key)=>sum+q19[key],0):null;
+    const requiredK1Keys=[...Object.keys(K1_SINGLE),...Object.keys(K1_MULTI),...K1_LIKERT];
+    const answeredCount=requiredK1Keys.filter(key=>Object.prototype.hasOwnProperty.call(a,key)).length+(distressReady?1:0);
     const cat=(value,levels)=>value===null?"Belum lengkap":levels.find(x=>value>=x.min).label;
     const dimensions=[
       {id:"arv",label:"Kepatuhan Terapi ARV",score:arv,max:9,display:arv===null?"Belum lengkap":arv+" / 9",category:arv===null?"Belum lengkap":a.q04==="putus_obat"?"Putus obat (LTFU)":arv>=7?"Kepatuhan optimal":arv>=4?"Perlu penguatan kepatuhan":"Kepatuhan rendah"},
@@ -133,7 +154,7 @@ export function createHivPsychosocialApi(deps) {
     if(a.q04==="putus_obat"||a.q04==="belum_mulai")flags.push({id:"arv_pdp_referral",severity:"HIGH",title:"Tindak lanjut terapi ARV",message:"Status putus obat atau belum memulai ARV perlu diklarifikasi dan dikoordinasikan dengan layanan PDP."});
     if(a.q11==="belum_diperiksa")flags.push({id:"sti_medical_consult",severity:"MODERATE",title:"Pemeriksaan gejala IMS",message:"Gejala IMS yang belum diperiksa memerlukan konsultasi medis."});
     const totalReady=stigma!==null&&distress!==null,total=totalReady?Math.max(0,stigma-6)+distress:null;
-    return {instrument:"K1",title:"Asesmen Klinis & Psikososial ODHIV",answeredCount,totalItems:21,complete:answeredCount===21,dimensions,total:{score:total,max:33,display:total===null?"Belum lengkap":total+" / 33",category:total===null?"Belum lengkap":total>=22?"Kerentanan tinggi":total>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
+    return {instrument:"K1",title:"Asesmen Klinis & Psikososial ODHIV",answeredCount,totalItems:21,complete:answeredCount===21&&distressReady,dimensions,total:{score:total,max:33,display:total===null?"Belum lengkap":total+" / 33",category:total===null?"Belum lengkap":total>=22?"Kerentanan tinggi":total>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
   }
   function buildSections(instrument,answers,clientId,result) {
     const s=result||score(instrument,answers),a=answers||{},dim=id=>s.dimensions.find(item=>item.id===id)||{score:null,category:"Belum lengkap",display:"Belum lengkap",label:id};
@@ -260,7 +281,12 @@ export function createHivPsychosocialApi(deps) {
     let existing=null;
     try{existing=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}catch(_){return jsonResponse({ok:false,message:"Draf sebelumnya tidak dapat dibaca."},500);}
     if(existing&&existing.status==="completed")return jsonResponse({ok:false,locked:true,message:"Jawaban telah dikirim dan dikunci. Hubungi konselor untuk koreksi."},409);
-    const scoringResult=score(instrument,validation.answers),now=new Date().toISOString();
+    const scoringResult=score(instrument,validation.answers);
+    if(body.completed&&!scoringResult.complete){
+      const missing=getMissingAnswerFields(instrument,validation.answers);
+      return jsonResponse({ok:false,code:"ASSESSMENT_INCOMPLETE",message:"Pengisian belum lengkap. Lengkapi seluruh butir wajib sebelum mengirim hasil.",missingCount:missing.length},422);
+    }
+    const now=new Date().toISOString();
     const record={
       schemaVersion:"1.0.0",clientId,instrument,assessmentId:inv.assessmentId,
       status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,

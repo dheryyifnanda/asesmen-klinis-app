@@ -89,7 +89,13 @@
     return value !== undefined && value !== null && value !== "";
   }
   function answeredCount(instrument,answers) {
-    return DEFINITIONS[instrument].questions.filter(q=>hasValue(answers && answers[q.id])).length;
+    return DEFINITIONS[instrument].questions.filter(q=>{
+      if(q.type==="frequency-grid"&&Array.isArray(q.rows)){
+        const groupAnswers=answers&&answers[q.id];
+        return q.rows.every(row=>hasValue(groupAnswers&&groupAnswers[row[0]]));
+      }
+      return hasValue(answers&&answers[q.id]);
+    }).length;
   }
   function category(value,levels) {
     if (value === null || value === undefined) return "Belum dapat dihitung";
@@ -123,7 +129,7 @@
     if(a.q11==="belum_diperiksa") flags.push({id:"sti_medical_consult",severity:"MODERATE",title:"Pemeriksaan gejala IMS",message:"Klien melaporkan gejala IMS yang belum diperiksa; anjurkan konsultasi medis."});
     const totalReady=stigmaScore!==null&&distressScore!==null;
     const totalScore=totalReady?Math.max(0,stigmaScore-6)+distressScore:null;
-    return {instrument:"K1",title:DEFINITIONS.K1.title,answeredCount:answered,totalItems:21,complete:answered===21,dimensions,total:{score:totalScore,max:33,display:totalScore===null?"Belum lengkap":totalScore+" / 33",category:totalScore===null?"Belum lengkap":totalScore>=22?"Kerentanan tinggi":totalScore>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
+    return {instrument:"K1",title:DEFINITIONS.K1.title,answeredCount:answered,totalItems:21,complete:answered===21&&Number.isFinite(arvScore)&&Number.isFinite(sexScore)&&stigmaScore!==null&&distressScore!==null,dimensions,total:{score:totalScore,max:33,display:totalScore===null?"Belum lengkap":totalScore+" / 33",category:totalScore===null?"Belum lengkap":totalScore>=22?"Kerentanan tinggi":totalScore>=12?"Kerentanan sedang":"Kerentanan rendah"},flags,safetyStatus:!Number.isInteger(q19e)?"belum_dijawab":q19e>=1?"perlu_tinjauan_langsung":"tidak_ada_pemicu_dari_item_ini"};
   }
   function scoreK2(a) {
     const answered=answeredCount("K2",a);
@@ -141,7 +147,7 @@
     });
     const totalReady=dimensions.every(d=>d.score!==null);
     const totalScore=totalReady?dimensions.reduce((s,d)=>s+d.score,0):null;
-    return {instrument:"K2",title:DEFINITIONS.K2.title,answeredCount:answered,totalItems:24,complete:answered===24,dimensions,total:{score:totalScore,max:96,display:totalScore===null?"Belum lengkap":totalScore+" / 96",category:totalScore===null?"Belum lengkap":totalScore>=73?"Tinggi (Literasi Baik & Stigma Rendah)":totalScore>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[],safetyStatus:"tidak_ada_item_keselamatan_khusus"};
+    return {instrument:"K2",title:DEFINITIONS.K2.title,answeredCount:answered,totalItems:24,complete:answered===24&&totalReady,dimensions,total:{score:totalScore,max:96,display:totalScore===null?"Belum lengkap":totalScore+" / 96",category:totalScore===null?"Belum lengkap":totalScore>=73?"Tinggi (Literasi Baik & Stigma Rendah)":totalScore>=49?"Sedang":"Rendah (Stigma Tinggi)"},flags:[],safetyStatus:"tidak_ada_item_keselamatan_khusus"};
   }
   function score(instrument,answers) {
     if(!DEFINITIONS[instrument])throw new Error("Instrumen HIV/psikososial tidak dikenal.");

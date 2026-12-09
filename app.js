@@ -1705,34 +1705,25 @@ function updateClientCompletionScreen() {
 
 function computeScores() {
   var results = {};
+  var validationByInstrument = {};
   var activeSession = state.meta.activeSessionKey || "sesi1";
   var serverSubmission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[activeSession];
-  var answerSource = serverSubmission && serverSubmission.answers ? serverSubmission.answers : state.answers;
+  var answerSource = serverSubmission && serverSubmission.answers ? serverSubmission.answers : (state.answers || {});
   var bullyingContext = serverSubmission && Array.isArray(serverSubmission.bullyingContextAnswers)
     ? serverSubmission.bullyingContextAnswers : state.bullyingContextAnswers;
   state.selectedIds.forEach(function (id) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst || typeof inst.score !== "function") return;
-    var savedAnswers = answerSource[id];
-    if (!Array.isArray(savedAnswers)) return;
-    var complete = inst.type === "dual-parent"
-      ? savedAnswers.length === inst.items.length && savedAnswers.every(function (pair) {
-          return pair && typeof pair.ibu === "number" && typeof pair.ayah === "number";
-        })
-      : savedAnswers.length === inst.items.length && savedAnswers.every(function (value) {
-          return typeof value === "number" && Number.isFinite(value);
-        });
-    if (!complete) return;
-    if (inst.type === "dual-parent") {
-      results[id] = inst.score(answerSource[id] || []);
-    } else if (inst.type === "bullying") {
-      var ansB = (answerSource[id] || []).map(function (v) { return v === null ? 0 : v; });
-      results[id] = inst.score(ansB, bullyingContext);
-    } else {
-      var ans = (answerSource[id] || []).map(function (v) { return v === null ? 0 : v; });
-      results[id] = inst.score(ans);
-    }
+    var savedAnswers = Array.isArray(answerSource[id]) ? answerSource[id] : [];
+    var scored = window.InstrumentScoring && typeof window.InstrumentScoring.scoreInstrument === "function"
+      ? window.InstrumentScoring.scoreInstrument(id, savedAnswers, inst.type === "bullying" ? bullyingContext : undefined)
+      : { ok:false, score:null, validation:{ok:false,answeredCount:0,totalItems:inst.items.length,
+          missingCount:inst.items.length,invalidCount:0,message:"Validator instrumen belum tersedia."} };
+    validationByInstrument[id] = scored.validation || {ok:false,answeredCount:0,totalItems:inst.items.length,
+      missingCount:inst.items.length,invalidCount:0,message:"Hasil validasi tidak tersedia."};
+    if (scored.ok && scored.score) results[id] = scored.score;
   });
+  state.lastInstrumentValidation = validationByInstrument;
   return results;
 }
 
@@ -1914,6 +1905,14 @@ function generateAPAClinicalNote(scores, alerts, recs) {
     var inst = INSTRUMENTS[id];
     lines.push("- " + (inst ? inst.shortName : id) + ": " + sc.display + " -> Interpretasi: " + sc.level + ".");
   });
+  Object.keys(state.lastInstrumentValidation || {}).filter(function(id) {
+    return !state.lastInstrumentValidation[id].ok;
+  }).forEach(function(id) {
+    var validation = state.lastInstrumentValidation[id];
+    lines.push("- " + id + ": skor tidak dihitung (" + (validation.answeredCount || 0) + "/" +
+      (validation.totalItems || 0) + " butir lengkap; " + (validation.missingCount || 0) +
+      " kosong; " + (validation.invalidCount || 0) + " tidak valid).");
+  });
   lines.push("");
 
   var validityRes = state.lastComputed && state.lastComputed.validity;
@@ -1993,6 +1992,7 @@ function renderClinicianReport() {
     alerts: gen.alerts,
     recs: gen.recs,
     validity: validityRes,
+    instrumentValidation: state.lastInstrumentValidation || {},
     timestamp: new Date().toLocaleString("id-ID")
   };
 
@@ -2038,10 +2038,13 @@ function renderClinicianReport() {
 
   var grid = el("score-cards-grid");
   grid.innerHTML = "";
-  if (!Object.keys(scores).length) {
+  var incompleteInstrumentIds = Object.keys(state.lastInstrumentValidation || {}).filter(function(id) {
+    return !state.lastInstrumentValidation[id].ok;
+  });
+  if (!Object.keys(scores).length && !incompleteInstrumentIds.length) {
     var emptyScore = document.createElement("p");
     emptyScore.className = "rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600";
-    emptyScore.textContent = "Belum ada skor yang dapat ditampilkan untuk sesi aktif. Buka menu Hasil Asesmen, pilih klien yang telah mengirim kuesioner, lalu periksa sesi yang sudah lengkap.";
+    emptyScore.textContent = "Belum ada hasil asesmen yang tersedia untuk sesi aktif.";
     grid.appendChild(emptyScore);
   }
   Object.keys(scores).forEach(function (id) {
@@ -2058,6 +2061,26 @@ function renderClinicianReport() {
         '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ' + severityBadgeClass(sc.severity) + '">' + escapeHtml(sc.level) + "</span>" +
       "</div>" +
       '<p class="text-xs font-semibold text-slate-700 pt-1">Hasil: ' + escapeHtml(sc.display) + "</p>";
+    grid.appendChild(card);
+  });
+
+  incompleteInstrumentIds.forEach(function(id) {
+    var validation = state.lastInstrumentValidation[id] || {};
+    var inst = INSTRUMENTS[id] || {};
+    var card = document.createElement("div");
+    card.className = "glass-card rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-2";
+    var badge = document.createElement("span");
+    badge.className = "inline-flex rounded-full border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900";
+    badge.textContent = "Belum dapat dihitung";
+    var title = document.createElement("h4");
+    title.className = "text-sm font-bold text-slate-900";
+    title.textContent = inst.shortName || id;
+    var detail = document.createElement("p");
+    detail.className = "text-xs leading-relaxed text-slate-700";
+    detail.textContent = (validation.answeredCount || 0) + "/" + (validation.totalItems || inst.items.length || 0) +
+      " butir lengkap. " + (validation.missingCount || 0) + " belum dijawab; " +
+      (validation.invalidCount || 0) + " tidak valid. Skor dan interpretasi tidak ditampilkan sampai seluruh butir wajib valid.";
+    card.append(badge,title,detail);
     grid.appendChild(card);
   });
 
