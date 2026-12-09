@@ -1,0 +1,94 @@
+# Clinical Audit Integrity — HMAC Design and Operations Runbook
+
+Status: **DESIGN ONLY — HMAC signing is not enabled**
+
+Last reviewed: 10 December 2026
+
+## 1. Current guarantees and limitations
+
+The clinical audit log is stored in a Durable Object using transactional sequence allocation. The API authenticates counselor access and fails closed when the audit store is unavailable or its sequence metadata is malformed.
+
+These controls provide concurrency consistency and resistance to accidental overwrite. They do **not** prove that an event was not modified by an actor who can rewrite Durable Object storage. Existing events are unsigned and must never be represented as cryptographically verified.
+
+## 2. Intended signed event envelope
+
+A future signed event should include, at minimum:
+
+- `integrityVersion`: integer version of the envelope and canonicalization rules.
+- `sequence`: monotonically increasing per-client event sequence.
+- `keyId`: non-secret identifier for the HMAC key version.
+- `previousMac`: MAC of the immediately preceding signed event, or a fixed genesis marker for the first signed event.
+- `event`: the existing minimal audit metadata (timestamp, actor, action, field names).
+- `mac`: HMAC-SHA-256 over a domain-separated canonical representation of all preceding fields.
+
+The canonical representation must be deterministic, versioned, and tested against fixed test vectors. It must not depend on incidental JavaScript object property order. Domain separation must bind the signature to this application, the clinical-audit purpose, the client partition identifier, and the envelope version. Do not include client names, answers, report text, prompts, or other clinical content in audit events.
+
+## 3. Secret requirements
+
+- Use a dedicated Cloudflare Worker Secret, not `TOKEN_SECRET`, provider API keys, or any credential used for authentication.
+- Secret material must be generated outside Git and entered only through Cloudflare's secret-management interface or an approved secret deployment workflow.
+- Never place secret values in `wrangler.toml`, `[vars]`, source files, test fixtures, GitHub issues, CI output, logs, or chat.
+- Use a non-secret `keyId` to identify a key version. Keep verification keys available for the full retention period of events signed with them.
+- Rotation must support a bounded overlap: one active signing key and one or more verification-only prior keys. New events use only the active key.
+- If the active key is missing, signing mode must fail closed and must not silently append unsigned events while claiming integrity protection is enabled.
+- A missing historical verification key must produce an explicit `unverifiable_key` result, never a successful verification.
+
+Suggested secret naming convention (names only; values are never committed): `CLINICAL_AUDIT_HMAC_KEY_V1`, followed by versioned successors. The implementation must define a safe way to expose multiple verification keys to the Worker without logging or returning their values.
+
+## 4. Legacy history and migration
+
+- All events written before HMAC activation are `legacy_unverified`.
+- Do not backfill legacy events with a newly generated MAC and describe them as historically authenticated. Such a MAC would only attest to the data as observed during migration, not to its authenticity before migration.
+- Establish a signed-chain genesis boundary at activation. The first signed event records the activation boundary and references a separately stored, reviewed checkpoint of the last legacy sequence and a digest of the legacy snapshot.
+- The checkpoint itself must be retained outside the mutable event store in an independently controlled location before activation.
+- Migration must be rehearsed on a copy of synthetic data, then on a verified backup. No destructive rewrite or in-place replacement of legacy events is permitted.
+
+## 5. Verification behavior
+
+Verification must cover the complete signed chain, not only the latest 100 entries shown in the UI.
+
+Required outcomes:
+- `verified`: every event in the requested signed range has a valid MAC, expected sequence, and correct predecessor link.
+- `legacy_unverified`: event predates the signed-chain activation boundary.
+- `tampered`: MAC mismatch, altered event, broken predecessor link, duplicate sequence, or unexpected gap.
+- `unverifiable_key`: the required key version is unavailable.
+- `verification_unavailable`: storage or verifier could not complete the check.
+
+A partial page must not be labeled as a fully verified history. Verification should use bounded pagination internally and expose an explicit coverage range and completion flag. A mismatch must not be repaired automatically; preserve evidence and fail closed.
+
+## 6. Key rotation and incident response
+
+1. Generate a new key version and configure it as active without removing old verification keys.
+2. Verify the new key using a synthetic test vector before enabling signing.
+3. Record the activation time, key ID, operator, change reference, and expected sequence boundary in a non-secret change record.
+4. Confirm new events verify under the new key and older events remain verifiable under their original key.
+5. Retain prior verification keys until all events signed with them have reached approved retention expiry and any legal hold is cleared.
+6. If a key is suspected compromised, stop signing with it, preserve the event store and deployment evidence, activate a new key only after incident review, and mark the affected interval for investigation. Do not rewrite prior MACs.
+
+## 7. Required tests before implementation can be enabled
+
+- Stable canonicalization and HMAC test vectors.
+- Valid single-event and multi-event chain verification.
+- Altered event, altered sequence, altered client partition, altered predecessor, and altered MAC rejection.
+- Missing key and unknown key ID fail-closed behavior.
+- Rotation with old verification keys and new signing key.
+- Legacy-to-signed boundary behavior without claiming legacy verification.
+- Full-chain verification over multiple pages, including empty, truncated, and interrupted reads.
+- Concurrent appends preserve unique sequence and chain order.
+- Storage outage or malformed metadata never returns a successful or empty verification result.
+- No key material or clinical content appears in logs, traces, errors, or API responses.
+
+All automated tests must use synthetic data and local/mock cryptographic keys. CI must not receive production HMAC secrets.
+
+## 8. Activation gate
+
+HMAC implementation and activation are separate changes. Activation is blocked until:
+
+- A dedicated production secret has been configured and its presence verified without exposing its value.
+- Key rotation, backup, recovery, and incident procedures have an accountable operator.
+- The legacy checkpoint and independent backup have been reviewed.
+- Full-chain verification and all negative tests pass.
+- UI/API clearly distinguish signed, legacy-unverified, and unverifiable ranges.
+- A controlled production rollout and rollback plan are approved.
+
+Until every gate is satisfied, the application must continue to describe audit history as transactionally stored, not cryptographically tamper-evident.
