@@ -8,7 +8,7 @@ const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 test("counselor dashboard retains all four primary workspaces", () => {
   for (const label of [
     "Ringkasan",
-    "Jurnaling Klien",
+    "Alat Test Psikologi",
     "Hasil Asesmen",
     "Rekam Klien"
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
@@ -49,9 +49,15 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(assistant.includes('id="general-ai-assistant-toggle"'));
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
-  assert.ok(recovery.includes('id:"psych-tests", label:"Jurnaling Klien"'));
+  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Jurnaling Klien"'));
   assert.ok(recovery.includes("nodes:[sessionTools, journal]"));
+  assert.ok(recovery.includes('data-psych-tools-tab="questionnaire"'));
+  assert.ok(recovery.includes('data-psych-tools-tab="journal"'));
+  assert.ok(dashboard.includes('data-psych-tools-tab="questionnaire"'));
+  assert.ok(dashboard.includes('data-psych-tools-tab="journal"'));
+  assert.ok(dashboard.includes("1. Kuesioner"));
+  assert.ok(dashboard.includes("2. Jurnaling Klien"));
   assert.ok(recovery.includes('id:"documentation", label:"Hasil Asesmen"'));
   assert.ok(recovery.includes('id:"adult-record", label:"Rekam Klien"'));
 });
