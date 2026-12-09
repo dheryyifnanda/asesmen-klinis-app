@@ -164,15 +164,19 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   if (participantName.length < 3 || participantName.length > 160) {
     return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},400);
   }
-  if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 50) {
-    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 50 tahun."},400);
+  if (!Number.isInteger(clientAge) || clientAge < 18 || clientAge > 50) {
+    return jsonResponse({ok:false,message:"Kuesioner ini hanya untuk klien dewasa berusia 18 sampai 50 tahun."},400);
   }
-  if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v1") {
-    return jsonResponse({ok:false,message:"Persetujuan informasi dan privasi wajib diberikan sebelum menyimpan jawaban."},400);
+  if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v2" ||
+      normalizeClientIdentityName(String(consent.clientName || "")) !== normalizeClientIdentityName(participantName)) {
+    return jsonResponse({ok:false,message:"Centang persetujuan dengan nama klien yang benar sebelum menyimpan jawaban."},400);
   }
-  if (clientAge < 18 && (consent.guardianConsent !== true ||
-      String(consent.guardianName || "").trim().length < 3 || consent.childAssent !== true)) {
-    return jsonResponse({ok:false,message:"Untuk klien di bawah 18 tahun, persetujuan orang tua/wali dan assent anak wajib dicatat."},400);
+  const signatureDataUrl = consent.signatureDataUrl;
+  if (consent.signatureMethod !== "touchscreen-or-pointer" ||
+      typeof signatureDataUrl !== "string" ||
+      !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
+      signatureDataUrl.length > 120000) {
+    return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan dan harus berupa gambar yang valid."},400);
   }
   if (!answers) return jsonResponse({ok:false,message:"Format jawaban tidak valid."},400);
   let answerBytes = 0;
@@ -207,10 +211,8 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang telah dikunci pada ID Klien ini. Hubungi konselor untuk verifikasi."},409);
   }
   const normalizedConsent = {
-    accepted:true,version:"clinical-assessment-two-session-v1",acceptedAt:now,
-    guardianConsent:clientAge < 18 ? consent.guardianConsent === true : false,
-    guardianName:clientAge < 18 ? String(consent.guardianName || "").trim().slice(0,160) : "",
-    childAssent:clientAge < 18 ? consent.childAssent === true : false
+    accepted:true,version:"clinical-assessment-two-session-v2",acceptedAt:now,
+    clientName:participantName,signatureMethod:"touchscreen-or-pointer",signatureDataUrl
   };
   const record = {
     schemaVersion:"1.0.0",assessmentId:invitation.assessmentId,clientId,
