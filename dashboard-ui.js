@@ -160,43 +160,20 @@
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
 
-    // Seluruh formulir kuisioner dinonaktifkan. Hanya pembacaan hasil lama
-    // yang dipertahankan agar rekam asesmen terdahulu tetap dapat ditinjau.
+    // Arsip klaster lama tetap berada di penyimpanan dan tidak dihapus.
+    // Panel hasil baru hanya menampilkan dua instrumen HIV/psikososial independen.
     if (affirmativeTools) {
       affirmativeTools.hidden = true;
       affirmativeTools.setAttribute("aria-hidden", "true");
     }
-    let resultsHost = document.getElementById("clinician-lgbtq-results");
+    let resultsHost = document.getElementById("hiv-psychosocial-results");
     if (!resultsHost) {
       resultsHost = document.createElement("section");
-      resultsHost.id = "clinician-lgbtq-results";
+      resultsHost.id = "hiv-psychosocial-results";
       resultsHost.className = "glass-panel rounded-2xl p-4 sm:p-5 space-y-3";
-      resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN LAMA</span><h3 class="mt-1 text-base font-bold text-slate-900">Arsip Hasil Klaster HIV, IMS & Sikap Sosial</h3><p class="mt-1 text-xs text-slate-600">Hasil pengisian terdahulu tetap disimpan untuk tinjauan konselor. Tidak ada formulir atau tautan kuisioner yang tersedia.</p></div><div id="clinician-lgbtq-results-content"></div>';
+      resultsHost.innerHTML = '<div class="border-b border-slate-200 pb-3"><span class="text-xs font-bold uppercase tracking-wider text-violet-700">HASIL ASESMEN HIV & PSIKOSOSIAL</span><h3 class="mt-1 text-base font-bold text-slate-900">Hasil Kuesioner Independen</h3><p class="mt-1 text-xs text-slate-600">Hasil Kuesioner 1 (ODHIV) dan Kuesioner 2 (Masyarakat) ditampilkan terpisah dan ditinjau oleh pemeriksa.</p></div><div id="hiv-psychosocial-results-content"></div>';
       assessmentResultsHost.appendChild(resultsHost);
     }
-    const mountLgbtqResultsOnly = (initialData) => {
-      if (!window.LgbtqHivAwarenessHub) return;
-      window.LgbtqHivAwarenessHub.mountHub(
-        "clinician-lgbtq-results-content",
-        initialData || state.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState(),
-        async (updatedHub) => {
-          state.lgbtqHivAwareness = updatedHub;
-          const saved = await pushClientProgressToServer({ completed:false, lgbtqHivAwareness:updatedHub });
-          if (!saved) throw new Error("Catatan arsip hasil asesmen belum tersimpan.");
-          state.lgbtqHivAwareness = saved.lgbtqHivAwareness || updatedHub;
-        },
-        { clientId:state.clientId, getAffirmativeData:() => state.lgbtqAffirmative || {},
-          getClientName:() => state.meta.clientName || "", initialTab:"results", resultsOnly:true }
-      );
-    };
-    window.refreshLgbtqHivResultsOnly = mountLgbtqResultsOnly;
-    mountLgbtqResultsOnly(state.lgbtqHivAwareness);
-    window.addEventListener("clinical:client-selected", () => {
-      const record = state.serverRecord || {};
-      if (window.refreshLgbtqHivResultsOnly) {
-        window.refreshLgbtqHivResultsOnly(record.lgbtqHivAwareness || window.LgbtqHivAwarenessHub.getDefaultHubState());
-      }
-    });
     const nav = document.createElement("nav");
     nav.className = "dashboard-section-nav no-print";
     nav.id = "counselor-bottom-nav";
@@ -250,7 +227,7 @@
         questionnairePanel.setAttribute("aria-label","1. Kuesioner");
         const intro=document.createElement("div");
         intro.className="rounded-2xl border border-indigo-100 bg-white/80 p-4 mb-4";
-        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner dua sesi dengan skoring otomatis, penyimpanan aman, Safe Mode, dan tautan pengisian klien.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah dan tidak mengubah Jurnaling Klien.</p>';
+        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner utama per sesi serta modul HIV/psikososial independen dengan skoring otomatis, tautan khusus, dan hasil terpisah.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah dan tidak mengubah Jurnaling Klien.</p>';
         questionnairePanel.appendChild(intro);
         if(section.nodes[0]) questionnairePanel.appendChild(section.nodes[0]);
         const journalPanelWrap=document.createElement("section");
@@ -285,14 +262,14 @@
     assessmentResultsHost.appendChild(resultsPanel);
 
     // Hasil Alat Test Psikologi memakai daftar klien dan detail sesi yang dimuat dari /api/clients dan /api/client-session.
-    const researchResultsHost = document.getElementById("clinician-lgbtq-results");
+    const researchResultsHost = document.getElementById("hiv-psychosocial-results");
     const resultSubnav = document.createElement("nav");
     resultSubnav.id = "assessment-results-subnav";
     resultSubnav.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
     resultSubnav.setAttribute("aria-label", "Submenu Hasil Asesmen");
     resultSubnav.innerHTML =
       '<button type="button" class="assessment-results-subtab is-active" data-results-tab="psychological" aria-pressed="true">1. Hasil Alat Test Psikologi</button>' +
-      '<button type="button" class="assessment-results-subtab" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klaster Penelitian HIV, IMS &amp; Sikap Sosial</button>';
+      '<button type="button" class="assessment-results-subtab" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klinis &amp; Psikososial HIV</button>';
     const psychResultsPanel = document.createElement("section");
     psychResultsPanel.id = "assessment-results-psychological";
     psychResultsPanel.className = "assessment-results-subpanel is-active space-y-4";
