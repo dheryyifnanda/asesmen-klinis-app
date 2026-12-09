@@ -2633,23 +2633,37 @@ async function readLegacyClinicalAuditSeed(env, clientId) {
   if (raw === null || raw === undefined) return [];
   const entries = JSON.parse(raw);
   if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
-  return entries.slice(0, 100);
+  return entries;
+}
+async function migrateLegacyClinicalAuditSeed(env, clientId, entries) {
+  if (!entries.length) return false;
+  const batchSize = 100;
+  // Legacy KV arrays are newest-first; sequence numbers must be assigned oldest-first.
+  const orderedEntries = entries.slice().reverse();
+  for (let offset = 0; offset < orderedEntries.length; offset += batchSize) {
+    const seedEntries = orderedEntries.slice(offset, offset + batchSize);
+    await callClinicalAuditLock(clientId, env, {
+      type: "audit_migrate_batch",
+      seedEntries,
+      offset,
+      totalEntries: entries.length
+    });
+  }
+  // Retain the source KV value unless every batch has been committed successfully.
+  await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
+  return true;
 }
 async function appendClinicalAudit(env, clientId, actor, action, fields) {
-  // KV is only a one-time migration source. Durable Object transactions serialize
-  // concurrent appends and preserve every event beyond the former 100-entry cap.
+  // Complete the resumable legacy migration before accepting a new event.
   const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
+  await migrateLegacyClinicalAuditSeed(env, clientId, seedEntries);
   const event = {
     at: new Date().toISOString(),
     actor: String(actor && actor.user || "konselor").slice(0, 120),
     action: String(action || "").slice(0, 160),
     fields: Array.isArray(fields) ? fields.slice(0, 30).map((value) => String(value).slice(0, 500)) : []
   };
-  const result = await callClinicalAuditLock(clientId, env, { type: "audit_append", seedEntries, event });
-  // The Durable Object has committed the migration and new event; stale KV copy
-  // is no longer authoritative and can be removed without affecting the audit log.
-  if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
-  return result;
+  return callClinicalAuditLock(clientId, env, { type: "audit_append", seedEntries: [], event });
 }
 async function handleGetClinicalAudit(request, url, env) {
   const actor = await authenticateCounselor(request, env);
@@ -2671,10 +2685,10 @@ async function handleGetClinicalAudit(request, url, env) {
   }
   try {
     const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
+    await migrateLegacyClinicalAuditSeed(env, clientId, seedEntries);
     const result = await callClinicalAuditLock(clientId, env, {
-      type: "audit_list", seedEntries, limit: requestedLimit, beforeSequence
+      type: "audit_list", seedEntries: [], limit: requestedLimit, beforeSequence
     });
-    if (seedEntries.length) await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
     return jsonResponse({
       ok: true,
       // Current storage is transactional but unsigned. Never imply cryptographic
@@ -4498,24 +4512,67 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
-      if (body.type === "audit_append" || body.type === "audit_list") {
-        if (!Array.isArray(body.seedEntries) || body.seedEntries.length > 100) return { ok: false, reason: "invalid_seed" };
+      if (body.type === "audit_migrate_batch") {
+        if (!Array.isArray(body.seedEntries) || body.seedEntries.length < 1 || body.seedEntries.length > 100 ||
+            !Number.isSafeInteger(body.offset) || body.offset < 0 ||
+            !Number.isSafeInteger(body.totalEntries) || body.totalEntries < 1 ||
+            body.offset + body.seedEntries.length > body.totalEntries ||
+            body.seedEntries.some((entry) => !entry || typeof entry !== "object" || Array.isArray(entry) || typeof entry.action !== "string")) {
+          return { ok: false, reason: "invalid_migration_batch" };
+        }
+        const endOffset = body.offset + body.seedEntries.length;
+        const matchesStoredBatch = async () => {
+          for (let index = 0; index < body.seedEntries.length; index += 1) {
+            const stored = await txn.get("audit-event:" + String(body.offset + index + 1).padStart(16, "0"));
+            if (JSON.stringify(stored) !== JSON.stringify(body.seedEntries[index])) return false;
+          }
+          return true;
+        };
         let meta = await txn.get("audit-meta");
         if (!meta) {
-          // Never restart sequence numbering when event records already exist.
-          // Doing so could overwrite the earliest retained event after metadata loss.
           const existingEvents = await txn.list({ prefix: "audit-event:", limit: 1 });
           if (existingEvents.size > 0) return { ok: false, reason: "metadata_missing" };
-          let sequence = 0;
-          // Legacy KV stores newest-first. Seed oldest-first so sequence order is stable.
-          for (const entry of body.seedEntries.slice().reverse()) {
-            if (!entry || typeof entry !== "object" || typeof entry.action !== "string") return { ok: false, reason: "invalid_seed" };
-            sequence += 1;
-            await txn.put("audit-event:" + String(sequence).padStart(16, "0"), entry);
-          }
-          meta = { nextSequence: sequence + 1, initializedAt: new Date().toISOString() };
+          meta = { nextSequence: 1, migration: { totalEntries: body.totalEntries, nextOffset: 0 }, initializedAt: new Date().toISOString() };
           await txn.put("audit-meta", meta);
         }
+        // A response can be lost after the final transaction commits. Accept an
+        // exact retry against the completed range, but never overwrite a mismatch.
+        if (!meta.migration) {
+          if (meta.nextSequence < body.totalEntries + 1 || !(await matchesStoredBatch())) {
+            return { ok: false, reason: "migration_state_invalid" };
+          }
+          return { ok: true, alreadyApplied: true, complete: true };
+        }
+        if (meta.migration.totalEntries !== body.totalEntries ||
+            !Number.isSafeInteger(meta.migration.nextOffset)) return { ok: false, reason: "migration_state_invalid" };
+        if (body.offset < meta.migration.nextOffset) {
+          if (endOffset > meta.migration.nextOffset || !(await matchesStoredBatch())) {
+            return { ok: false, reason: "migration_retry_mismatch" };
+          }
+          return { ok: true, alreadyApplied: true, nextOffset: meta.migration.nextOffset };
+        }
+        if (body.offset !== meta.migration.nextOffset) return { ok: false, reason: "migration_offset_mismatch" };
+        for (let index = 0; index < body.seedEntries.length; index += 1) {
+          await txn.put("audit-event:" + String(body.offset + index + 1).padStart(16, "0"), body.seedEntries[index]);
+        }
+        meta.migration.nextOffset = endOffset;
+        if (endOffset === body.totalEntries) {
+          delete meta.migration;
+          meta.nextSequence = body.totalEntries + 1;
+        }
+        await txn.put("audit-meta", meta);
+        return { ok: true, alreadyApplied: false, nextOffset: endOffset, complete: !meta.migration };
+      }
+      if (body.type === "audit_append" || body.type === "audit_list") {
+        if (!Array.isArray(body.seedEntries) || body.seedEntries.length !== 0) return { ok: false, reason: "unexpected_seed" };
+        let meta = await txn.get("audit-meta");
+        if (!meta) {
+          const existingEvents = await txn.list({ prefix: "audit-event:", limit: 1 });
+          if (existingEvents.size > 0) return { ok: false, reason: "metadata_missing" };
+          meta = { nextSequence: 1, initializedAt: new Date().toISOString() };
+          await txn.put("audit-meta", meta);
+        }
+        if (meta.migration) return { ok: false, reason: "migration_in_progress" };
         if (!Number.isSafeInteger(meta.nextSequence) || meta.nextSequence < 1) {
           return { ok: false, reason: "invalid_metadata" };
         }

@@ -140,3 +140,10 @@ node scripts/clinical-audit-checkpoint.js /secure/path/audit-export.json > /secu
 ```
 
 The utility rejects missing boundaries, partial exports, non-ascending or duplicate sequences, and signed records. Its output remains `legacy_unverified`. The operator must still retain the original export and manifest in an independently controlled backup and obtain second-operator review. The CLI does not perform the export, authenticate to the production API, establish trust in the source, or activate HMAC. Treat the input export as sensitive audit metadata and keep it outside Git, CI artifacts, tickets, and chat.
+
+
+## 12. Resumable migration of legacy KV audit histories
+
+Legacy audit arrays in KV are stored newest-first and may contain more than one 100-event page. The Worker migrates them oldest-first into Durable Object storage in batches of at most 100 events. The Durable Object records a migration cursor transactionally and blocks audit reads/appends while a migration is incomplete. Exact retries are idempotent, including a retry after the final commit response is lost; mismatched retries fail closed.
+
+The source KV value is deleted only after every batch has been acknowledged. If any batch fails, the source remains available and subsequent authorized audit access or append resumes from the committed offset. Automated tests use synthetic histories larger than two batches and assert preserved order, complete counts, retry safety, and retention of the KV source after an interrupted migration.
