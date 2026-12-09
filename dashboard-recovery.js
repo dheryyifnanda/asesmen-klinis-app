@@ -259,7 +259,7 @@
     const status = byId("clients-results-status");
     const list = byId("clients-results-list");
     if (!status || !list) return;
-    if (!state || !state.counselorToken) {
+    if (typeof state === "undefined" || !state.counselorToken) {
       status.textContent = "Login konselor diperlukan untuk melihat hasil asesmen.";
       return;
     }
@@ -336,7 +336,7 @@
       if (existingDocumentationPage) {
         createResultsPanel(existingDocumentationPage);
         const refresh = byId("btn-refresh-client-results");
-        if (refresh && !refresh.dataset.resultsBound) {
+        if (refresh && typeof window.refreshSubmittedClients !== "function" && !refresh.dataset.resultsBound) {
           refresh.addEventListener("click", activateResultsFallback);
           refresh.dataset.resultsBound = "true";
         }
