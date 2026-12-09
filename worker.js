@@ -1,5 +1,270 @@
 import { anthropicProviderStatus, callAnthropicClinicalModel } from "./anthropic-adapter.js";
 import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssistantProviderOrder } from "./assistant-provider-adapters.js";
+import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentItemIds } from "./clinical-assessment-schema.js";
+import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
+
+function clinicalAssessmentOpaqueToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+
+function clinicalAssessmentInvitationKey(code) {
+  return "clinical-assessment-link:" + code;
+}
+
+async function readClinicalAssessmentInvitation(code, clientId, env) {
+  if (!/^[A-Za-z0-9_-]{40,80}$/.test(code || "")) return null;
+  const codeHash = await sha256Hex(code);
+  const raw = await env.ASESMEN_KV.get(clinicalAssessmentInvitationKey(codeHash));
+  if (!raw) return null;
+  let invitation;
+  try { invitation = JSON.parse(raw); } catch (_) { return null; }
+  if (!validClientId(invitation.clientId) || invitation.clientId !== clientId ||
+      typeof invitation.assessmentId !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(invitation.assessmentId) ||
+      !Number.isFinite(invitation.expiresAt) || Date.now() > invitation.expiresAt) return null;
+  return invitation;
+}
+
+function clinicalAssessmentLockName(invitation) {
+  return "clinical-assessment:" + invitation.clientId + ":" + invitation.assessmentId;
+}
+
+async function authorizeClinicalAssessmentRequest(request, invitation, env) {
+  if (await authenticateCounselor(request, env)) return "counselor";
+  const token = request.headers.get("X-Clinical-Assessment-Token") || "";
+  const deviceId = request.headers.get("X-Client-Device-ID") || "";
+  if (!token || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
+      !deviceId || !/^[A-Fa-f0-9]{64}$/.test(deviceId)) return null;
+  const tokenHash = await sha256Hex(token);
+  if (tokenHash !== invitation.accessTokenHash) return null;
+  try {
+    const result = await callClientAccessLock(clinicalAssessmentLockName(invitation), env, {
+      type:"authorize", tokenHash, deviceHash:await sha256Hex(deviceId), now:Date.now()
+    });
+    return result && result.ok ? "client" : null;
+  } catch (_) { return null; }
+}
+
+async function handleCreateClinicalAssessmentLink(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi login konselor tidak valid atau kedaluwarsa."},401);
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const clientId = String((parsed.body || {}).clientId || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"Pilih atau buat ID klien yang valid terlebih dahulu."},400);
+  if (!env.CLIENT_ACCESS_LOCKS) return jsonResponse({ok:false,message:"Pengunci akses asesmen belum dikonfigurasi."},503);
+
+  const assessmentId = clinicalAssessmentOpaqueToken().slice(0,32);
+  const code = clinicalAssessmentOpaqueToken();
+  const accessToken = clinicalAssessmentOpaqueToken();
+  const codeHash = await sha256Hex(code);
+  const accessTokenHash = await sha256Hex(accessToken);
+  const now = Date.now();
+  const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
+  const invitation = {
+    clientId, assessmentId, accessTokenHash, issuedBy:String(actor.user || "konselor").slice(0,120),
+    createdAt:new Date(now).toISOString(), expiresAt
+  };
+  try {
+    const lock = await callClientAccessLock(clinicalAssessmentLockName(invitation),env,{
+      type:"issue",tokenHash:accessTokenHash,expiresAt
+    });
+    if (!lock || !lock.ok) throw new Error("Pengunci perangkat tidak berhasil dibuat.");
+    await env.ASESMEN_KV.put(clinicalAssessmentInvitationKey(codeHash),JSON.stringify(invitation),{
+      expirationTtl:7*24*60*60
+    });
+    await appendClinicalAudit(env,clientId,actor,"issue_two_session_clinical_assessment_link",["two_session","7_days"]);
+  } catch (_) {
+    try { await callClientAccessLock(clinicalAssessmentLockName(invitation),env,{type:"revoke"}); } catch (ignored) {}
+    await env.ASESMEN_KV.delete(clinicalAssessmentInvitationKey(codeHash)).catch(() => {});
+    return jsonResponse({ok:false,message:"Tautan asesmen belum berhasil diterbitkan. Periksa konfigurasi pengunci akses lalu coba kembali."},503);
+  }
+  return jsonResponse({
+    ok:true,clientId,assessmentId,code,accessToken,
+    expiresAt:new Date(expiresAt).toISOString(),expiresInDays:7
+  });
+}
+
+async function handleClaimClinicalAssessmentAccess(request, env) {
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const code = String(body.code || "").trim();
+  const deviceId = String(body.deviceId || "");
+  const token = request.headers.get("X-Clinical-Assessment-Token") || "";
+  if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
+      !/^[A-Fa-f0-9]{64}$/.test(deviceId)) {
+    return jsonResponse({ok:false,message:"Tautan atau identitas perangkat asesmen tidak valid."},401);
+  }
+  const invitation = await readClinicalAssessmentInvitation(code,clientId,env);
+  if (!invitation || await sha256Hex(token) !== invitation.accessTokenHash) {
+    return jsonResponse({ok:false,message:"Tautan asesmen tidak valid atau telah kedaluwarsa. Hubungi konselor untuk tautan baru."},401);
+  }
+  try {
+    const result = await callClientAccessLock(clinicalAssessmentLockName(invitation),env,{
+      type:"claim",tokenHash:invitation.accessTokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()
+    });
+    if (!result || !result.ok) {
+      const claimed = result && result.reason === "claimed";
+      return jsonResponse({ok:false,message:claimed
+        ? "Tautan asesmen ini telah terikat ke perangkat lain. Hubungi konselor untuk bantuan."
+        : "Tautan asesmen tidak valid atau kedaluwarsa."},claimed?409:401);
+    }
+    return jsonResponse({ok:true,claimed:true,resumed:result.resumed===true,expiresAt:new Date(invitation.expiresAt).toISOString()});
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Verifikasi perangkat belum tersedia. Coba kembali."},503);
+  }
+}
+
+async function handleGetClinicalAssessment(request, url, env) {
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  const code = String(url.searchParams.get("code") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const invitation = await readClinicalAssessmentInvitation(code,clientId,env);
+  if (!invitation) return jsonResponse({ok:false,message:"Tautan asesmen tidak ditemukan atau kedaluwarsa."},404);
+  const role = await authorizeClinicalAssessmentRequest(request,invitation,env);
+  if (!role) return jsonResponse({ok:false,message:"Perangkat belum diverifikasi untuk tautan asesmen ini."},401);
+  const key = "clinical-assessment:" + clientId + ":" + invitation.assessmentId;
+  let record = null;
+  try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Data asesmen tidak dapat dibaca."},500); }
+  if (role === "client") {
+    if (record && record.status === "completed") {
+      return jsonResponse({ok:true,status:"completed",submittedAt:record.submittedAt,assessmentId:invitation.assessmentId});
+    }
+    return jsonResponse({ok:true,status:record ? "draft" : "not_started",assessmentId:invitation.assessmentId,
+      draft:record ? {
+        participantName:record.participantName,clientAge:record.clientAge,
+        answers:record.answers || {},safeModeActive:Boolean(record.safeModeActive),
+        consent:record.consent || null,updatedAt:record.updatedAt
+      } : null
+    });
+  }
+  return jsonResponse({ok:true,status:record ? record.status : "not_started",assessmentId:invitation.assessmentId,record});
+}
+
+async function handleSaveClinicalAssessment(request, env, ctx) {
+  const parsed = await readJson(request,524288);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const code = String(body.code || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const invitation = await readClinicalAssessmentInvitation(code,clientId,env);
+  if (!invitation) return jsonResponse({ok:false,message:"Tautan asesmen tidak valid atau kedaluwarsa."},404);
+  const role = await authorizeClinicalAssessmentRequest(request,invitation,env);
+  if (role !== "client") return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
+  const participantName = String(body.participantName || "").trim().replace(/\\s+/g," ");
+  const clientAge = Number(body.clientAge);
+  const completed = body.completed === true;
+  const consent = body.consent && typeof body.consent === "object" && !Array.isArray(body.consent) ? body.consent : null;
+  const answers = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : null;
+  if (participantName.length < 3 || participantName.length > 160) {
+    return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},400);
+  }
+  if (!Number.isInteger(clientAge) || clientAge < 5 || clientAge > 120) {
+    return jsonResponse({ok:false,message:"Usia klien harus berupa angka bulat antara 5 dan 120 tahun."},400);
+  }
+  if (!consent || consent.accepted !== true || consent.version !== "clinical-assessment-two-session-v1") {
+    return jsonResponse({ok:false,message:"Persetujuan informasi dan privasi wajib diberikan sebelum menyimpan jawaban."},400);
+  }
+  if (clientAge < 18 && (consent.guardianConsent !== true ||
+      String(consent.guardianName || "").trim().length < 3 || consent.childAssent !== true)) {
+    return jsonResponse({ok:false,message:"Untuk klien di bawah 18 tahun, persetujuan orang tua/wali dan assent anak wajib dicatat."},400);
+  }
+  if (!answers) return jsonResponse({ok:false,message:"Format jawaban tidak valid."},400);
+  let answerBytes = 0;
+  try { answerBytes = JSON.stringify(answers).length; } catch (_) {}
+  if (answerBytes > 100000) return jsonResponse({ok:false,message:"Ukuran jawaban terlalu besar."},413);
+  const itemIds = new Set(getClinicalAssessmentItemIds(QUESTIONNAIRE_SCHEMA));
+  for (const [id,value] of Object.entries(answers)) {
+    if (!itemIds.has(id)) return jsonResponse({ok:false,message:"Ada butir jawaban yang tidak termasuk dalam instrumen asesmen ini."},400);
+    if (!Number.isInteger(value) || value < 0 || value > 3) return jsonResponse({ok:false,message:"Nilai jawaban harus berada pada skala 0 sampai 3."},400);
+  }
+  if (completed) {
+    const missing = [...itemIds].filter((id) => !Object.prototype.hasOwnProperty.call(answers,id));
+    if (missing.length) return jsonResponse({ok:false,message:"Pengisian belum lengkap. Masih ada " + missing.length + " butir yang belum dijawab."},400);
+  }
+  const key = "clinical-assessment:" + clientId + ":" + invitation.assessmentId;
+  let existing = null;
+  try { existing = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Draf asesmen sebelumnya tidak dapat dibaca."},500); }
+  if (existing && existing.status === "completed") return jsonResponse({ok:false,locked:true,message:"Asesmen ini sudah dikirim dan dikunci. Hubungi konselor bila perlu koreksi."},409);
+  const now = new Date().toISOString();
+  const normalizedConsent = {
+    accepted:true,version:"clinical-assessment-two-session-v1",acceptedAt:now,
+    guardianConsent:clientAge < 18 ? consent.guardianConsent === true : false,
+    guardianName:clientAge < 18 ? String(consent.guardianName || "").trim().slice(0,160) : "",
+    childAssent:clientAge < 18 ? consent.childAssent === true : false
+  };
+  const record = {
+    schemaVersion:"1.0.0",assessmentId:invitation.assessmentId,clientId,
+    status:completed ? "completed" : "draft",
+    participantName,clientAge,safeModeActive:body.safeModeActive === true,
+    consent:normalizedConsent,answers,
+    revision:Number(existing && existing.revision || 0) + 1,
+    createdAt:existing && existing.createdAt || now,updatedAt:now
+  };
+  if (completed) {
+    const scoringResult = scoreClinicalAssessment(answers,{
+      clientName:participantName,clientAge,safeModeActive:record.safeModeActive
+    });
+    record.scoringResult = scoringResult;
+    record.safetyPriority = Boolean(scoringResult.safetyPriority || record.safeModeActive);
+    record.submittedAt = now;
+  } else {
+    record.safetyPriority = Boolean(record.safeModeActive);
+  }
+  try {
+    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    await appendClinicalAudit(env,clientId,{user:"klien"},"clinical_assessment_" + record.status,[invitation.assessmentId,"two_session"]);
+    if (completed && ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(notifyCounselorOfEvent(env,{
+        clientId,clientName:participantName,eventType:"clinical_assessment_completed",
+        severity:record.safetyPriority ? "urgent" : "normal",
+        title:record.safetyPriority ? "Asesmen klinis selesai — perlu tinjauan keselamatan" : "Asesmen klinis dua sesi selesai",
+        body:participantName + " telah menyelesaikan kuesioner asesmen klinis dua sesi.",
+        sessionKey:"Asesmen Klinis (2 Sesi)"
+      }));
+    }
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Periksa koneksi lalu coba kembali."},503);
+  }
+  return jsonResponse({
+    ok:true,status:record.status,revision:record.revision,updatedAt:record.updatedAt,
+    submittedAt:record.submittedAt || null,safetyFollowUpRequired:completed && record.safetyPriority
+  });
+}
+
+async function handleListClinicalAssessments(request, url, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi login konselor tidak valid atau kedaluwarsa."},401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"Pilih ID klien yang valid terlebih dahulu."},400);
+  const prefix = "clinical-assessment:" + clientId + ":";
+  const assessments = [];
+  let cursor;
+  try {
+    do {
+      const page = await env.ASESMEN_KV.list({prefix,limit:100,cursor});
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        try {
+          const record = JSON.parse(raw);
+          if (record && record.status === "completed") assessments.push(record);
+        } catch (_) {}
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Hasil asesmen belum dapat dimuat dari penyimpanan."},503);
+  }
+  assessments.sort((a,b)=>String(b.submittedAt || "").localeCompare(String(a.submittedAt || "")));
+  return jsonResponse({ok:true,clientId,assessments:assessments.slice(0,100)});
+}
 
 async function handleClientJournal30(request, url, env, ctx) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
@@ -198,6 +463,11 @@ export default {
     if (["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"].includes(url.pathname)) {
       return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
     }
+    if (url.pathname === "/api/clinical-assessment/link" && request.method === "POST") return handleCreateClinicalAssessmentLink(request, env);
+    if (url.pathname === "/api/clinical-assessment/claim" && request.method === "POST") return handleClaimClinicalAssessmentAccess(request, env);
+    if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
+    if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
+    if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
