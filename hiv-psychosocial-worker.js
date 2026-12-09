@@ -64,7 +64,7 @@ export function createHivPsychosocialApi(deps) {
       }
       for(const [key,options]of Object.entries(K1_MULTI))if(own(key)){
         const value=raw[key];
-        if(!Array.isArray(value)||value.length>options.length||value.some(v=>typeof v!=="string"||!options.includes(v))||new Set(value).size!==value.length)
+        if(!Array.isArray(value)||value.length===0||value.length>options.length||value.some(v=>typeof v!=="string"||!options.includes(v))||new Set(value).size!==value.length)
           return {ok:false,message:"Pilihan jawaban "+key+" tidak valid."};
         if((key==="q06"||key==="q21")&&value.includes("tidak_ada")&&value.length>1)
           return {ok:false,message:"Pilihan tidak ada hambatan/dukungan tidak dapat digabung dengan pilihan lain."};
@@ -76,7 +76,7 @@ export function createHivPsychosocialApi(deps) {
       }
       if(own("q19")){
         const value=raw.q19;
-        if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).some(k=>!["q19a","q19b","q19c","q19d","q19e"].includes(k)))
+        if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).length===0||Object.keys(value).some(k=>!["q19a","q19b","q19c","q19d","q19e"].includes(k)))
           return {ok:false,message:"Kelompok jawaban q19 tidak valid."};
         const q19={};
         for(const sub of ["q19a","q19b","q19c","q19d","q19e"])if(Object.prototype.hasOwnProperty.call(value,sub)){
