@@ -711,8 +711,18 @@ function setNotificationStatus(message, isError) {
 var counselorNotificationRefreshTimer = null;
 var counselorNotificationLoadInFlight = false;
 
-var counselorNotificationSeenIds = null;
+var counselorNotificationSeenStorageKey = "asesmen-klinis:notification-seen:v1";
+var counselorNotificationSeenIds = (function(){
+  try {
+    var saved = JSON.parse(localStorage.getItem(counselorNotificationSeenStorageKey) || "[]");
+    return new Set(Array.isArray(saved) ? saved.filter(function(id){return typeof id==="string";}) : []);
+  } catch (_) { return new Set(); }
+})();
+var counselorNotificationInitialLoadComplete = false;
 var counselorNotificationAudioContext = null;
+function persistCounselorNotificationSeenIds() {
+  try { localStorage.setItem(counselorNotificationSeenStorageKey,JSON.stringify(Array.from(counselorNotificationSeenIds).slice(-300))); } catch (_) {}
+}
 function announceCounselorNotification(item) {
   var urgent = item && (item.urgency === true || item.severity === "urgent");
   var toast = document.getElementById("counselor-live-toast");
@@ -743,10 +753,17 @@ function announceCounselorNotification(item) {
   }
 }
 function mountAsesmenPwaControls() {
-  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
+    navigator.serviceWorker.addEventListener("message",function(event){
+      if(event.data&&event.data.type==="asesmen-push-notification"&&state.counselorToken){
+        window.setTimeout(loadCounselorNotifications,250);
+      }
+    });
+  }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.16";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.17";});
 }
 
 async function loadCounselorNotifications() {
@@ -764,9 +781,19 @@ async function loadCounselorNotifications() {
     if (requestToken !== state.counselorToken) return;
     var items = Array.isArray(data.notifications) ? data.notifications : [];
     var freshItems = [];
-    if (counselorNotificationSeenIds === null) counselorNotificationSeenIds = new Set(items.map(function(item){return item.id;}).filter(Boolean));
-    else {
-      items.forEach(function(item){if(item.id&&!counselorNotificationSeenIds.has(item.id)){counselorNotificationSeenIds.add(item.id);freshItems.push(item);}});
+    if (!counselorNotificationInitialLoadComplete) {
+      // Treat existing unread history as already announced after a fresh install.
+      items.forEach(function(item){if(item.id)counselorNotificationSeenIds.add(item.id);});
+      counselorNotificationInitialLoadComplete = true;
+      persistCounselorNotificationSeenIds();
+    } else {
+      items.forEach(function(item){
+        if(item.id&&!counselorNotificationSeenIds.has(item.id)){
+          counselorNotificationSeenIds.add(item.id);
+          freshItems.push(item);
+        }
+      });
+      if(freshItems.length)persistCounselorNotificationSeenIds();
       freshItems.reverse().forEach(announceCounselorNotification);
     }
     var notificationButton=el("btn-counselor-notifications");
@@ -789,15 +816,16 @@ async function loadCounselorNotifications() {
     if (updated) updated.textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     if (!list) return;
     if (!items.length) {
-      list.innerHTML = '<p class="text-xs text-slate-500">Belum ada klien yang menyelesaikan kuesioner.</p>';
+      list.innerHTML = '<p class="text-xs text-slate-500">Tidak ada pemberitahuan baru. Semua aktivitas sebelumnya sudah dibaca.</p>';
       return;
     }
     list.innerHTML = items.map(function (item) {
       var date = item.createdAt ? new Date(item.createdAt).toLocaleString("id-ID") : "";
-      return '<article class="rounded-xl bg-slate-50 p-3">' +
-        '<p class="text-xs font-bold text-slate-800">' + escapeHtml(item.title || "Kuesioner selesai") + '</p>' +
+      return '<article class="rounded-xl border border-slate-100 bg-slate-50 p-3">' +
+        '<p class="text-xs font-bold text-slate-800">' + escapeHtml(item.title || "Pembaruan") + '</p>' +
         '<p class="mt-1 text-xs text-slate-600">' + escapeHtml(item.body || "") + '</p>' +
         '<p class="mt-1 text-[10px] text-slate-400">' + escapeHtml(date) + '</p>' +
+        '<button type="button" data-notification-read="' + escapeHtml(item.id || "") + '" class="mt-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100">Tandai dibaca</button>' +
       '</article>';
     }).join("");
   } catch (error) {
@@ -808,6 +836,24 @@ async function loadCounselorNotifications() {
     }
   } finally {
     counselorNotificationLoadInFlight = false;
+  }
+}
+
+async function markCounselorNotificationRead(notificationId) {
+  if(!state.counselorToken||!notificationId)return;
+  try {
+    const response=await fetch("/api/notifications/read",{
+      method:"POST",cache:"no-store",
+      headers:{Authorization:"Bearer "+state.counselorToken,"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify({ids:[notificationId]})
+    });
+    const data=await response.json().catch(function(){return {};});
+    if(!response.ok||!data.ok)throw new Error(data.message||"Status baca pemberitahuan gagal disimpan.");
+    counselorNotificationSeenIds.add(notificationId);
+    persistCounselorNotificationSeenIds();
+    await loadCounselorNotifications();
+  } catch(error) {
+    setNotificationStatus(error.message||"Pemberitahuan belum dapat ditandai dibaca.",true);
   }
 }
 
@@ -3624,6 +3670,14 @@ async function initApp() {
     }
   });
 
+  var notificationList = el("counselor-notification-list");
+  if(notificationList)notificationList.addEventListener("click",function(event){
+    var button=event.target.closest("[data-notification-read]");
+    if(!button)return;
+    button.disabled=true;
+    button.textContent="Menyimpan…";
+    markCounselorNotificationRead(button.dataset.notificationRead);
+  });
   var refreshNotificationsButton = el("btn-refresh-counselor-notifications");
   if (refreshNotificationsButton) refreshNotificationsButton.addEventListener("click", loadCounselorNotifications);
   document.addEventListener("visibilitychange", function () {
