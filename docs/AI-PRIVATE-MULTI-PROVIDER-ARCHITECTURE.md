@@ -65,7 +65,7 @@ Persetujuan pemilik aplikasi untuk mengembangkan fitur bukan pengganti persetuju
 
 ## 5. Observability dan penyimpanan
 
-Konfigurasi saat audit masih mengaktifkan invocation logs serta persistent logs/traces. Sebelum pemrosesan klinis apa pun diaktifkan, perlu pembuktian bahwa request body, prompt, jawaban, dokumen, token, dan output tidak direkam oleh Worker, middleware, exception handler, maupun provider. Audit keamanan yang tidak mengandung konten klinis tetap dapat dipertahankan.
+Konfigurasi observability kini menonaktifkan invocation logs dan persistent logs/traces. Sampling observability non-persisten tetap dapat digunakan untuk diagnosis operasional, tetapi bukan bukti bahwa seluruh jalur bebas konten sensitif. Sebelum pemrosesan klinis apa pun diaktifkan, tetap perlu pembuktian bahwa request body, prompt, jawaban, dokumen, token, dan output tidak direkam oleh Worker, middleware, exception handler, maupun provider. Audit keamanan yang tidak mengandung konten klinis tetap dapat dipertahankan.
 
 File dokumen untuk fitur analisis mendatang harus diproses sementara di memori, tidak disimpan ke KV/R2 atau arsip permanen, dan dibersihkan setelah pemrosesan. Hasil hanya disimpan jika konselor secara eksplisit memilih menyimpannya.
 
@@ -76,6 +76,8 @@ File dokumen untuk fitur analisis mendatang harus diproses sementara di memori, 
 - Tempatkan OpenAI sebagai alternatif berikutnya.
 - Pertahankan Cloudflare Workers AI sebagai fallback umum terakhir.
 - Tambahkan regression guard agar urutan dan pemisahan jalur tidak berubah tanpa disengaja.
+- Samakan urutan provider pada status adapter dengan urutan eksekusi Copilot.
+- Nonaktifkan invocation logs dan retensi persisten logs/traces untuk mengurangi jejak operasional yang tersimpan.
 
 ### Tahap B — evaluasi klinis terisolasi
 - Audit adapter Anthropic dan lengkapi test menggunakan fixture sintetis.
