@@ -71,7 +71,7 @@ function initializeSignaturePad() {
     el("signature-status").textContent="Tanda tangan sudah dibuat.";
   });
   const stop=()=>{drawing=false;};
-  canvas.addEventListener("pointerup",stop);
+  canvas.addEventListener("pointerup",()=>{stop();scheduleSave();});
   canvas.addEventListener("pointercancel",stop);
   canvas.addEventListener("lostpointercapture",stop);
   const clear=el("btn-clear-signature");
@@ -322,18 +322,20 @@ async function init() {
     const data=await api("/api/clinical-assessment?clientId="+encodeURIComponent(clientId)+"&code="+encodeURIComponent(code));
     el("loading-panel").hidden=true;
     if(data.status==="completed"){showCompleted({submittedAt:data.submittedAt,assessmentId:data.assessmentId});return;}
+    let savedConsent=null;
     if(data.draft){
       el("participant-name").value=data.draft.participantName||"";
       el("participant-age").value=data.draft.clientAge||"";
-      const savedConsent=data.draft.consent||null;
+      savedConsent=data.draft.consent||null;
       const currentConsent=Boolean(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true);
       el("privacy-consent").checked=currentConsent;
-      if(currentConsent)restoreSignature(savedConsent.signatureDataUrl);
       state.answers=data.draft.answers||{};state.safeModeActive=Boolean(data.draft.safeModeActive);
       state.lastSavedAt=data.draft.updatedAt||null;
     }
     updateConsentClientName();renderQuestionnaire();setSafeModeButton();
     el("assessment-form").hidden=false;
+    if(el("consent-signature-pad")._resizeSignaturePad)el("consent-signature-pad")._resizeSignaturePad();
+    if(savedConsent&&savedConsent.version===CONSENT_VERSION&&savedConsent.accepted===true)restoreSignature(savedConsent.signatureDataUrl);
     if(data.status==="draft")setStatus("form-status","Draf sebelumnya berhasil dimuat. Jawaban tersimpan akan tetap tersedia pada tautan/perangkat terverifikasi ini.","success");
   } catch(error) {
     showError(error.message||"Tautan asesmen tidak dapat diverifikasi. Hubungi konselor untuk bantuan.");
