@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const mainManifest = JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
+const journalManifest = JSON.parse(fs.readFileSync("journal.webmanifest","utf8"));
+const sw = fs.readFileSync("sw.js","utf8");
+const worker = fs.readFileSync("worker.js","utf8");
+const app = fs.readFileSync("app.js","utf8");
+const wrangler = fs.readFileSync("wrangler.toml","utf8");
+
+test("main and client journaling have separate installable PWA identities",()=>{
+ assert.equal(mainManifest.start_url,"/");
+ assert.equal(mainManifest.display,"standalone");
+ assert.equal(journalManifest.start_url,"/jurnal.html");
+ assert.equal(journalManifest.display,"standalone");
+ assert.notEqual(mainManifest.id,journalManifest.id);
+});
+test("PWA service worker caches the app shell and displays urgent web push",()=>{
+ assert.match(sw,/addEventListener\("install"/);
+ assert.match(sw,/SHELL_URLS/);
+ assert.match(sw,/event\.data\.json/);
+ assert.match(sw,/requireInteraction: urgent/);
+ assert.match(sw,/vibrate: urgent/);
+});
+test("questionnaire links keep client identity and generate independent opaque access codes",()=>{
+ assert.match(app,/body:JSON\.stringify\(\{clientId:state\.clientId,type:type\}\)/);
+ assert.match(app,/url\.searchParams\.set\("q", data\.code\)/);
+ assert.match(worker,/questionnaire-link:" \+ codeHash/);
+ assert.match(worker,/clientId, type, module:/);
+});
+test("all questionnaire and journal completion events use shared push pipeline",()=>{
+ assert.match(worker,/lgbtq_hiv_awareness_completed/);
+ assert.match(worker,/hiv_ims_social_research_completed/);
+ assert.match(worker,/questionnaire_completion/);
+ assert.match(worker,/journal_entry_completed/);
+ assert.match(worker,/journal_urgent_signal/);
+ assert.match(worker,/notifyCounselorOfEvent/);
+});
+test("automatic Worker version metadata is enabled and exposed",()=>{
+ assert.match(wrangler,/\[version_metadata\]/);
+ assert.match(wrangler,/binding = "CF_VERSION_METADATA"/);
+ assert.match(worker,/url\.pathname === "\/api\/version"/);
+ assert.match(worker,/function appVersionInfo\(env\)/);
+ assert.match(app,/fetch\("\/api\/version"/);
+});
+test("live notifications have polling, foreground toast, badge, sound and vibration",()=>{
+ assert.match(app,/12000/);
+ assert.match(app,/counselor-live-toast/);
+ assert.match(app,/setAppBadge/);
+ assert.match(app,/AudioContext/);
+ assert.match(app,/navigator\.vibrate/);
+});
