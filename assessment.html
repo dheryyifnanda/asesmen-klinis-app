@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#142B4A">
-  <title>Kuesioner Asesmen Klinis Dua Sesi</title>
+  <title>Kuesioner Asesmen Klinis</title>
   <style>
     :root{color-scheme:light;--ink:#172033;--muted:#64748b;--blue:#6495ED;--violet:#8B5CF6;--deep:#8f14b8;--line:#e3e9f4;--paper:#fff}
     *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f7faff,#f9f5ff);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -30,7 +30,7 @@
     <header class="hero">
       <div class="eyebrow">Asesmen Psikologi Klinis • Pengisian Klien</div>
       <h1>Kuesioner Asesmen Klinis</h1>
-      <p>Dua sesi: masa kecil (5–18 tahun) dan dewasa (18–50 tahun).</p>
+      <p>Sesi 1 untuk usia 5–17 tahun. Usia 18–50 tahun mengisi riwayat masa kecil dan pengalaman dewasa.</p>
     </header>
     <div class="notice"><strong>Informasi penting.</strong> Pertanyaan dan skor pada halaman ini merupakan skrining awal sesuai rancangan dokumentasi aplikasi, bukan diagnosis dan bukan pengganti wawancara atau pemeriksaan profesional. Jawaban akan disimpan untuk ditinjau oleh pemeriksa yang berwenang. Tidak ada pemrosesan AI pada halaman pengisian ini.</div>
     <section id="loading-panel" class="card" aria-live="polite">Memverifikasi tautan asesmen dan perangkat...</section>
@@ -41,7 +41,7 @@
         <h2>Identitas dan Persetujuan</h2>
         <div class="grid">
           <div class="field"><label for="participant-name">Nama lengkap <span style="color:#b91c1c">*</span></label><input id="participant-name" name="participantName" autocomplete="name" maxlength="160" required></div>
-          <div class="field"><label for="participant-age">Usia saat ini (tahun) <span style="color:#b91c1c">*</span></label><input id="participant-age" name="clientAge" type="number" min="5" max="120" step="1" required></div>
+          <div class="field"><label for="participant-age">Usia saat ini (tahun) <span style="color:#b91c1c">*</span></label><input id="participant-age" name="clientAge" type="number" min="5" max="50" step="1" required></div>
         </div>
         <div id="guardian-fields" class="grid" style="margin-top:12px" hidden>
           <div class="field"><label for="guardian-name">Nama orang tua / wali <span style="color:#b91c1c">*</span></label><input id="guardian-name" maxlength="160"></div>
@@ -56,7 +56,7 @@
         <div id="identity-status" class="status" role="status"></div>
       </section>
       <section class="card">
-        <div class="progress"><span id="progress-count">0 dari 63 butir dijawab</span><span id="save-indicator">Belum tersimpan</span></div>
+        <div class="progress"><span id="progress-count">0 dari jumlah butir yang sesuai usia</span><span id="save-indicator">Belum tersimpan</span></div>
         <nav class="tabs" aria-label="Sesi kuesioner">
           <button class="tab" type="button" data-session-tab="0" aria-selected="true">1. Masa Kecil</button>
           <button class="tab" type="button" data-session-tab="1" aria-selected="false">2. Dewasa</button>
@@ -72,6 +72,6 @@
     </form>
     <footer class="footer">Asesmen Klinis • Jawaban tersimpan pada layanan aplikasi dan hanya dapat ditinjau pemeriksa yang memiliki akses.</footer>
   </main>
-  <script type="module" src="./clinical-assessment-client.js?v=20261209-two-session-v1"></script>
+  <script type="module" src="./clinical-assessment-client.js?v=20261209-two-session-v2"></script>
 </body>
 </html>
