@@ -1,74 +1,105 @@
-# Fondasi Multi-AI Privat — Asesmen Klinis
+# Evaluasi Multi-Provider AI — Asesmen Klinis
 
-Tanggal audit: 7 Desember 2026  
-Branch: feat/private-multi-ai-foundation  
-Status: fondasi arsitektur dan kontrol; **belum ada inferensi klinis yang diaktifkan**.
+Tanggal pembaruan: 9 Desember 2026  
+Status: keputusan arsitektur disetujui; perubahan routing Copilot umum diusulkan; **inferensi klinis tetap nonaktif dan fail-closed**.
 
-## Keputusan arsitektur
-- OpenAI: provider utama yang direncanakan, tetapi tetap diblokir sampai penggunaan klinis, kontrak pemrosesan, retensi, lokasi, keamanan, dan persetujuan klien diverifikasi.
-- Hugging Face: model pendamping yang dijalankan sendiri (mis. vLLM atau Text Generation Inference/TGI), bukan Hugging Face Inference Providers/router.
-- NVIDIA: model pembanding melalui NVIDIA NIM yang dijalankan sendiri pada GPU/infrastruktur organisasi.
-- Cloudflare Workers AI: fallback terakhir, hanya setelah penilaian dan persetujuan khusus.
-- Gemini: dikeluarkan dari jalur klinis.
+## 1. Keputusan provider
 
-## Temuan audit kode
-1. worker.js memiliki endpoint /api/ai-clinical-assistant, status provider, pembacaan dan penyimpanan draf, serta guard cloudflareInferenceImplemented = false. Jalur pembuatan draf masih fail-closed.
-2. Status Worker saat ini masih menyebut Cloudflare sebagai primary dan daftar provider tidak merepresentasikan target OpenAI/Hugging Face/NVIDIA.
-3. wrangler.toml saat ini menyetel AI_CLINICAL_PRIMARY_PROVIDER = cloudflare-workers-ai, AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = false, dan AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = true.
-4. Binding Workers AI tersedia pada konfigurasi, tetapi belum ada pemanggilan env.AI.run().
-5. Secret HUGGINGFACE_API_KEY dan NVIDIA_API_KEY sebelumnya terdaftar, tetapi nilai secret tidak dapat dibaca melalui audit dan tidak membuktikan adanya server model privat. Secret tersebut tidak boleh dipakai sebagai bukti endpoint privat.
-6. app.js memiliki pemicu otomatis setelah sesi selesai, tetapi memeriksa status provider dan tidak menghasilkan draf ketika layanan tidak tersedia.
-7. Field persetujuan AI yang ada masih mengandung label/struktur lama terkait Gemini dan Cloudflare. Ini belum merupakan persetujuan multi-provider yang memadai.
-8. wrangler.toml mengaktifkan invocation logs dan persistent traces/logs. Sebelum data klinis diproses, observability perlu ditinjau agar payload, prompt, jawaban, dan output tidak masuk log/trace. Jangan menonaktifkan audit keamanan yang tidak memuat konten klinis.
+### AI Copilot umum
+- **Gemini** tetap menjadi provider pertama dan perilaku default Copilot umum.
+- **OpenAI** menjadi alternatif berikutnya untuk fallback umum dan bahan evaluasi kualitas.
+- **Cloudflare Workers AI** tetap menjadi fallback umum terakhir selama flag dan binding tersedia.
+- Urutan otomatis ditetapkan melalui `AI_ASSISTANT_AUTO_ORDER="gemini,openai,cloudflare"`.
+- Anthropic tidak diaktifkan untuk Copilot umum pada tahap ini.
+- Mode Bandingkan merupakan pengujian terpisah yang dapat mengirim prompt yang sama ke beberapa provider dan menimbulkan biaya pada masing-masing provider.
+- Copilot umum tidak boleh membaca database klien atau menerima identitas, hasil psikotes, catatan SOAP, rekam klinis, maupun data kesehatan.
 
-## Makna infrastruktur privat
-### Hugging Face
-Untuk benar-benar self-hosted, gunakan model berlisensi sesuai dan inference server seperti vLLM atau Text Generation Inference (TGI) di cluster/VM GPU organisasi. Aplikasi harus memanggil endpoint internal organisasi. Jangan memakai Hugging Face Inference Providers/router untuk data klinis karena permintaan dapat dirutekan ke provider inferensi eksternal.
-Hugging Face Inference Endpoints adalah layanan dedicated/managed, bukan otomatis self-hosted. PrivateLink dapat memperketat koneksi tetapi tetap memerlukan penilaian perjanjian dan lokasi pemrosesan.
+### Jalur AI klinis
+- **Anthropic**: kandidat evaluasi pertama karena adapter klinis sudah tersedia, tetapi belum mendapat persetujuan klinis dan validasi model.
+- **OpenAI**: kandidat evaluasi kedua; adapter klinis belum diimplementasikan pada kode saat ini.
+- Kedua provider diuji dan dinilai secara terpisah. Belum ada provider klinis yang dipilih atau disetujui.
+- **Gemini tidak digunakan pada jalur klinis.**
+- Cloudflare Workers AI tetap nonaktif untuk inferensi klinis sampai ada penilaian dan persetujuan tersendiri.
+- Tidak ada fallback klinis otomatis. Kegagalan atau tidak tersedianya provider harus menghentikan pemrosesan AI, bukan mengirim ulang data ke provider lain.
 
-### NVIDIA
-Gunakan NVIDIA NIM pada Kubernetes/VM GPU yang dikelola organisasi. Simpan NGC credential hanya untuk menarik image/model saat provisioning. Jalur inference runtime harus berada pada jaringan privat. Jika diperlukan, gunakan deployment air-gapped setelah artefak model dipindahkan melalui proses yang disetujui.
+## 2. Status konfigurasi dan implementasi yang teramati
 
-### Konektivitas Worker
-Cloudflare Worker tidak boleh mengakses alamat privat yang belum terhubung secara eksplisit. Sediakan koneksi privat yang diautentikasi (mis. Cloudflare Tunnel + Cloudflare Access service token atau jaringan privat yang disetujui), batasi egress ke host/port yang di-allowlist, gunakan TLS, dan jangan membuat endpoint inference terbuka ke internet.
+| Komponen | Status |
+|---|---|
+| Gemini Copilot umum | Diaktifkan; ditetapkan urutan pertama |
+| OpenAI Copilot umum | Diaktifkan; alternatif setelah Gemini |
+| Cloudflare Workers AI umum | Diaktifkan jika binding tersedia; urutan terakhir |
+| Anthropic Copilot umum | Dinonaktifkan |
+| Anthropic adapter klinis | Tersedia; approval dan validasi model tetap false |
+| OpenAI adapter klinis | Belum diimplementasikan |
+| Gemini klinis | Diblokir |
+| External clinical providers | Dinonaktifkan |
+| Clinical provider approval required | true |
+| Clinical automatic fallback | Nonaktif |
 
-## Kebijakan provider dan fallback
-Default untuk semua provider adalah disabled/unapproved. Status configured atau keberadaan API key tidak sama dengan persetujuan. Provider hanya dapat dipakai jika semua kondisi berikut terpenuhi:
-- pemrosesan klinis untuk use case spesifik diizinkan oleh syarat provider dan kontrak;
-- DPA/ketentuan pemrosesan, retensi, lokasi/wilayah, subprosesor, dan penggunaan untuk pelatihan sudah ditinjau;
-- endpoint privat/host terverifikasi, autentikasi dan TLS aktif, egress dibatasi;
-- persetujuan klien yang eksplisit dan spesifik untuk provider tersebut masih berlaku untuk sesi itu;
-- persetujuan organisasi dan peninjauan hukum/privasi/keamanan telah dicatat;
-- model, versi, lisensi, batas konteks, dan evaluasi kualitas sudah disetujui.
-Fallback tidak boleh berarti kirim ulang ke provider lain. Fallback hanya boleh ke provider yang secara independen telah lolos seluruh gate di atas. Bila tidak ada provider yang memenuhi syarat, hentikan AI dengan aman dan lanjutkan asesmen/skoring deterministik.
+Status konfigurasi atau keberadaan API key bukan bukti persetujuan pemrosesan data klinis.
 
-## Tahapan implementasi
-### Tahap 1 — fondasi aman (branch ini)
-- Dokumentasikan pemetaan provider, syarat self-hosting, dan gate.
-- Pertahankan semua jalur inferensi dalam keadaan nonaktif.
-- Jangan ubah secret, jangan mengirim data klinis, dan jangan mengaktifkan flag approval.
+## 3. Gerbang sebelum provider klinis dapat diuji
 
-### Tahap 2 — registry dan persetujuan provider
-- Ganti field Gemini yang lama dengan persetujuan provider terpisah: OpenAI, Hugging Face private, NVIDIA private, Cloudflare.
-- Simpan versi notice, tujuan, kategori data, provider/model, waktu, sesi, status setuju/tolak/cabut, dan aktor verifikasi.
-- Server memvalidasi persetujuan per sesi; persetujuan umum layanan tidak cukup.
-- Tambahkan status provider berbasis konfigurasi yang fail-closed dan tanpa mengungkap secret.
+Setiap provider harus lolos penilaian terpisah dan terdokumentasi:
 
-### Tahap 3 — adapter privat dengan data sintetis
-- Definisikan adapter OpenAI-compatible untuk endpoint internal Hugging Face dan NVIDIA NIM.
-- Allowlist origin/host; larang URL yang dikirim pengguna; validasi TLS; timeout, batas payload, dan batas token.
-- Kirim hanya fixture sintetis. Uji bahwa egress hanya menuju endpoint internal yang dikonfigurasi.
-- Catat metadata audit (provider/model/versi/request ID/status/durasi) tanpa prompt, jawaban, token, atau output klinis.
+1. Ketentuan penggunaan provider secara eksplisit mengizinkan use case klinis yang dimaksud.
+2. DPA/BAA bila relevan, retensi, lokasi pemrosesan, subprosesor, penghapusan, dan penggunaan data untuk pelatihan ditinjau.
+3. Peninjauan hukum, privasi, keamanan, dan tata kelola organisasi diselesaikan sesuai hukum yang berlaku, termasuk ketentuan pelindungan data pribadi Indonesia.
+4. Persetujuan klien yang eksplisit, spesifik, terinformasi, dapat dicabut, dan terikat pada provider, model, tujuan, serta sesi sudah tersedia. Persetujuan layanan umum tidak cukup.
+5. Endpoint, autentikasi, TLS, egress allowlist, batas ukuran, timeout, dan kontrol akses diverifikasi.
+6. Versi model, lisensi, batas konteks, evaluasi kualitas, bias, dan keselamatan diuji menggunakan data sintetis atau data yang telah dianonimkan secara memadai.
+7. Audit hanya mencatat metadata operasional minimum; prompt, isi dokumen, jawaban, dan output klinis tidak boleh masuk log atau trace.
 
-### Tahap 4 — integrasi dan validasi klinis
-- Terapkan scoring instrumen secara deterministik di server.
-- AI hanya menyusun draf enam bagian; jangan menghitung ulang skor mentah atau mendiagnosis otomatis.
-- Simpan provenance, versi input, versi model, dan revisi; draf selalu membutuhkan tinjauan konselor.
-- Jalankan uji keamanan, uji bias, validasi klinis terkontrol, dan peninjauan hukum/privasi sebelum aktivasi produksi.
+Persetujuan pemilik aplikasi untuk mengembangkan fitur bukan pengganti persetujuan klien, persetujuan organisasi, atau peninjauan provider.
 
-## Definition of Done untuk tahap 1
-- Dokumen arsitektur berada pada branch terpisah.
-- Tidak ada secret/API key ditambahkan atau diubah.
-- Tidak ada permintaan inference yang dilakukan.
-- Tidak ada perubahan produksi atau deployment.
-- Provider tetap belum disetujui sampai seluruh bukti tahap berikutnya tersedia.
+## 4. Batas keselamatan yang tidak berubah
+
+- Skoring instrumen tetap dihitung secara deterministik di server.
+- Penanda keselamatan kritis tidak boleh dibuat, dihapus, atau ditimpa model generatif.
+- AI hanya dapat membantu menyusun draf yang dapat diedit.
+- Setiap draf harus menunjukkan provider/model dan versi, waktu, serta provenance input.
+- Pemeriksa manusia tetap memegang keputusan klinis dan persetujuan laporan final.
+- Jika semua provider yang disetujui gagal atau tidak tersedia, aplikasi harus tetap dapat menyelesaikan alur deterministik dan menyatakan bahwa AI tidak tersedia.
+- File klinis tidak boleh masuk ke AI Copilot umum.
+
+## 5. Observability dan penyimpanan
+
+Konfigurasi saat audit masih mengaktifkan invocation logs serta persistent logs/traces. Sebelum pemrosesan klinis apa pun diaktifkan, perlu pembuktian bahwa request body, prompt, jawaban, dokumen, token, dan output tidak direkam oleh Worker, middleware, exception handler, maupun provider. Audit keamanan yang tidak mengandung konten klinis tetap dapat dipertahankan.
+
+File dokumen untuk fitur analisis mendatang harus diproses sementara di memori, tidak disimpan ke KV/R2 atau arsip permanen, dan dibersihkan setelah pemrosesan. Hasil hanya disimpan jika konselor secara eksplisit memilih menyimpannya.
+
+## 6. Tahapan kerja
+
+### Tahap A — routing Copilot umum
+- Pertahankan Gemini sebagai urutan pertama.
+- Tempatkan OpenAI sebagai alternatif berikutnya.
+- Pertahankan Cloudflare Workers AI sebagai fallback umum terakhir.
+- Tambahkan regression guard agar urutan dan pemisahan jalur tidak berubah tanpa disengaja.
+
+### Tahap B — evaluasi klinis terisolasi
+- Audit adapter Anthropic dan lengkapi test menggunakan fixture sintetis.
+- Rancang dan implementasikan adapter OpenAI klinis secara terpisah, tetap dinonaktifkan.
+- Bandingkan kualitas, keselamatan, latensi, biaya, retensi, dan persyaratan pemrosesan secara terpisah.
+- Jangan mengirim data klien nyata selama tahap evaluasi teknis.
+
+### Tahap C — consent dan pengamanan dokumen
+- Buat persetujuan pemrosesan AI per provider, tujuan, model, dan sesi.
+- Terapkan validasi consent di server, bukan hanya UI.
+- Implementasikan parser/OCR dengan batas ukuran, validasi MIME, sanitasi, dan cleanup.
+- Pastikan observability tidak merekam konten klinis.
+- Tambahkan uji negatif untuk membuktikan bahwa jalur klinis menolak request tanpa seluruh gate.
+
+### Tahap D — validasi dan aktivasi terkontrol
+- Lakukan tinjauan hukum/privasi/keamanan dan validasi klinis.
+- Aktivasi hanya setelah seluruh bukti persetujuan dan pengujian tersedia.
+- Perubahan flag approval harus menjadi perubahan terpisah yang dapat diaudit; tidak boleh diaktifkan sebagai efek samping deployment fitur umum.
+
+## 7. Definition of Done tahap routing aman
+
+- Gemini berada di urutan pertama Copilot umum dan OpenAI di urutan kedua.
+- Regression checks memverifikasi urutan provider umum dan flag klinis fail-closed.
+- Tidak ada secret/API key yang ditambahkan atau diubah.
+- Tidak ada permintaan inferensi klinis yang dilakukan.
+- Tidak ada flag persetujuan klinis yang diaktifkan.
+- Tidak ada deployment produksi dari branch perubahan ini.
