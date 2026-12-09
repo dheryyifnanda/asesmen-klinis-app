@@ -18,13 +18,20 @@ test("Hasil Asesmen contains ordered psychological-test and research result subm
   assert.match(dashboard, /assessment-results-research/);
 });
 
-test("psychological session results show identity, scoring, intervention and provisional observation sections without raw questionnaire items", () => {
+test("psychological results include summary content in the three answer sections and editable observation fields", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   assert.match(dashboard, /1\. Identitas Klien/);
-  assert.match(dashboard, /2\. Hasil Skoring & Hasil Instrumen/);
-  assert.match(dashboard, /3\. Rekomendasi Arah Intervensi Klinis/);
-  assert.match(dashboard, /Akhir Hasil Sementara dan Observasi Lanjutan/);
-  assert.match(dashboard, /Provider harus lolos verifikasi keamanan dan persetujuan klien per provider\/per sesi/);
+  assert.match(dashboard, /1\. Ringkasan Hasil Skor & Hasil Instrumen/);
+  assert.match(dashboard, /2\. Rekomendasi Arah Intervensi Klinis/);
+  assert.match(dashboard, /3\. Hasil Akhir Sementara dan Observasi Lanjutan/);
+  assert.match(dashboard, /api\/client-psychological-summary\?clientId=/);
+  assert.match(dashboard, /summaryForm\.assessment_highlights/);
+  assert.match(dashboard, /summaryPlan\.next_session_focus/);
+  assert.match(dashboard, /summaryForm\.diagnostic_or_working_statement/);
+  assert.match(dashboard, /ClinicalReportStatusManager\.saveSections/);
+  assert.match(dashboard, /clinicalIssuesAndFollowUp:observationEditor\.value/);
+  assert.match(dashboard, /Number\(reportRecord\.editRevision\)\|\|0/);
+  assert.match(dashboard, /scoringResult/);
 });
 
 test("first psychological results submenu exposes the authenticated client list instead of a hidden legacy panel", () => {
@@ -64,9 +71,12 @@ test("psychological results only include the three requested questionnaire sessi
   assert.match(dashboard, /resultSessions=\(client\.sessions\|\|\[\]\)\.filter\(x=>\["sesi1","sesi2","sesi3"\]\.includes\(x\)\)/);
 });
 
-test("recovered result details show no-data and multi-provider safety states instead of blank panels", () => {
+test("recovered results also load the summary and persist counselor observations", () => {
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(recovery, /Belum ada hasil Alat Test Psikologi/);
-  assert.match(recovery, /Analisis AI multi-provider belum diaktifkan untuk data klinis/);
-  assert.match(recovery, /persetujuan klien dan verifikasi keamanan/);
+  assert.match(recovery, /api\/client-psychological-summary\?clientId=/);
+  assert.match(recovery, /summaryForm\.assessment_highlights/);
+  assert.match(recovery, /ClinicalReportStatusManager\.saveSections/);
+  assert.match(recovery, /clinicalIssuesAndFollowUp: observationEditor\.value/);
+  assert.match(recovery, /3\. Hasil Akhir Sementara dan Observasi Lanjutan/);
 });
