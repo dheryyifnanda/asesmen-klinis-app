@@ -1,6 +1,6 @@
 // General-purpose assistant adapters. These providers are isolated from all clinical AI routes.
 // Each provider is disabled unless its dedicated AI_ASSISTANT_*_ENABLED flag is true.
-const PROVIDER_ORDER = ["openai", "anthropic", "gemini", "cloudflare"];
+const PROVIDER_ORDER = ["gemini", "openai", "cloudflare", "anthropic"];
 
 function enabled(value) {
   return String(value || "false").toLowerCase() === "true";
