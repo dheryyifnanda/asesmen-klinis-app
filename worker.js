@@ -581,7 +581,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.16", buildId, deployedAt };
+  return { ok:true, version:"1.17", buildId, deployedAt };
 }
 
 export default {
@@ -613,6 +613,7 @@ export default {
     if (url.pathname === "/api/telecounseling/revoke" && request.method === "POST") return handleRevokeTelecounselingInvitation(request, env);
     if (url.pathname === "/api/push-subscription" && request.method === "POST") return handleSavePushSubscription(request, env);
     if (url.pathname === "/api/notifications" && request.method === "GET") return handleGetNotifications(request, env);
+    if (url.pathname === "/api/notifications/read" && request.method === "POST") return handleMarkNotificationsRead(request, env);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
@@ -710,25 +711,57 @@ async function handleSavePushSubscription(request, env) {
   return jsonResponse({ ok: true, subscribed: true, count: subscriptions.length });
 }
 
+async function counselorNotificationReadKey(actor) {
+  const username = String(actor && actor.user || "counselor").trim().toLocaleLowerCase("id-ID").slice(0,150) || "counselor";
+  return "notifications:read:" + await sha256Hex(username);
+}
+async function readCounselorNotificationIds(env, actor) {
+  let saved = [];
+  try { saved = JSON.parse(await env.ASESMEN_KV.get(await counselorNotificationReadKey(actor)) || "[]"); } catch (_) {}
+  return new Set(Array.isArray(saved) ? saved.filter(id => typeof id === "string" && id.length <= 100) : []);
+}
 async function handleGetNotifications(request, env) {
-  if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const raw = await env.ASESMEN_KV.get("notifications:recent");
   let notifications = [];
   try { notifications = raw ? JSON.parse(raw) : []; } catch (_) {}
   if (!Array.isArray(notifications)) notifications = [];
+  const readIds = await readCounselorNotificationIds(env,actor);
 
-  // Notifications are stored in one bounded global history. Do not expose any
-  // notification whose client record has been deleted, even if an in-flight
-  // background completion task raced with the delete/cleanup operation.
+  // Only unread activity is returned. Read IDs are persisted per counselor so
+  // reopening the app or polling cannot make an already-read item reappear.
   const visibleNotifications = [];
   for (const item of notifications) {
-    if (!item || !validClientId(String(item.clientId || ""))) continue;
+    if (!item || typeof item.id !== "string" || readIds.has(item.id) ||
+        !validClientId(String(item.clientId || ""))) continue;
     if (await env.ASESMEN_KV.get("client:" + item.clientId)) {
       visibleNotifications.push(item);
       if (visibleNotifications.length >= 30) break;
     }
   }
-  return jsonResponse({ ok: true, notifications: visibleNotifications });
+  return jsonResponse({ ok: true, notifications: visibleNotifications, unreadCount: visibleNotifications.length });
+}
+async function handleMarkNotificationsRead(request, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const parsed = await readJson(request,16384);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const requested = Array.isArray(parsed.body && parsed.body.ids)
+    ? [...new Set(parsed.body.ids.filter(id => typeof id === "string" && /^[A-Fa-f0-9-]{8,100}$/.test(id)))].slice(0,30)
+    : [];
+  if (!requested.length) return jsonResponse({ok:false,message:"Pilih pemberitahuan yang akan ditandai telah dibaca."},400);
+  let history = [];
+  try { history = JSON.parse(await env.ASESMEN_KV.get("notifications:recent") || "[]"); } catch (_) {}
+  if (!Array.isArray(history)) history = [];
+  const available = new Set(history.filter(item => item && typeof item.id === "string").map(item => item.id));
+  const confirmed = requested.filter(id => available.has(id));
+  if (!confirmed.length) return jsonResponse({ok:true,markedCount:0});
+  const readIds = await readCounselorNotificationIds(env,actor);
+  confirmed.forEach(id => readIds.add(id));
+  const key = await counselorNotificationReadKey(actor);
+  await env.ASESMEN_KV.put(key,JSON.stringify([...readIds].slice(-2000)));
+  return jsonResponse({ok:true,markedCount:confirmed.length});
 }
 
 async function notifyCounselorOfEvent(env, details) {
@@ -750,6 +783,16 @@ async function notifyCounselorOfEvent(env, details) {
   let history = [];
   try { history = raw ? JSON.parse(raw) : []; } catch (_) {}
   if (!Array.isArray(history)) history = [];
+  const duplicateWindowMs = 90 * 1000;
+  const duplicate = history.find(item => item &&
+    item.clientId === notification.clientId &&
+    item.eventType === notification.eventType &&
+    item.sessionKey === notification.sessionKey &&
+    item.title === notification.title &&
+    item.body === notification.body &&
+    Number.isFinite(Date.parse(item.createdAt || "")) &&
+    Date.now() - Date.parse(item.createdAt) <= duplicateWindowMs);
+  if (duplicate) return;
   history.unshift(notification);
   await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(history.slice(0, 50)));
   if (!await env.ASESMEN_KV.get("client:" + details.clientId)) {
@@ -1150,7 +1193,7 @@ async function handleLogin(request, env) {
 
 
 function defaultCounselorProfile() {
-  return { name: "Dhery.Finanda", photoDataUrl: "", updatedAt: null };
+  return { name: "Konselor", photoDataUrl: "", updatedAt: null };
 }
 
 async function handleGetCounselorProfile(request, env) {
