@@ -3323,7 +3323,7 @@ window.importJournal30Summary = async function (journalStore) {
   });
   const progress = summary.progress_tracking || (summary.progress_tracking = {});
   const priorEngagementNotes = String(progress.session_engagement_note || "").split(/\r?\n/)
-    .filter(function (line) { return !/^Partisipasi jurnaling:\\s*/i.test(line.trim()); });
+    .filter(function (line) { return line.trim().toLowerCase().indexOf("partisipasi jurnaling:") !== 0; });
   progress.session_engagement_note = priorEngagementNotes.concat(
     "Partisipasi jurnaling: " + entries.length + " dari 30 hari; data bersifat laporan diri dan deskriptif."
   ).filter(Boolean).join("\n");
