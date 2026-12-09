@@ -161,7 +161,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/hiv-psychosocial/link", "/api/hiv-psychosocial/claim", "/api/hiv-psychosocial", "/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/hiv-psychosocial/link", "/api/hiv-psychosocial/claim", "/api/hiv-psychosocial", "/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -643,16 +643,24 @@ jobs:
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           # Verify the same-origin API that the app and service worker rely on.
           api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/api/version?_deploy=${GITHUB_SHA}")"
-          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.16", d' "$api_version"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.17", d' "$api_version"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
           www_api_version="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/api/version?_deploy=${GITHUB_SHA}")"
-          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.16", d' "$www_api_version"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == "1.17", d' "$www_api_version"
           grep -Fq 'qrcodejs.js?v=20261209-local-k2-qr-v1' <<< "$html"
           qr_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/qrcodejs.js?v=20261209-local-k2-qr-v1")"
           grep -Fq 'QRCode = function' <<< "$qr_js"
           grep -Fq 'assistant-floating.css?v=8' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
+          grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
+          grep -Fq 'placeholder="Masukkan User"' <<< "$html"
+          grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
+          grep -Fq 'Privasi &amp; hak cipta dilindungi.' <<< "$html"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app.js?v=20261209-notifications-back-v1")"
+          grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
+          grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
+          grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$assessment_html"
           grep -Fq 'questionnaire-ui.js?v=20261209-gradient-focus-v1' <<< "$assessment_html"
@@ -679,10 +687,15 @@ jobs:
 
           assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=10")"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
-          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261209-separated-results-v1")"
+          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261209-summary-alignment-v1")"
           grep -Fq '@media(max-width:519px) and (orientation:portrait)' <<< "$dashboard_js"
           grep -Fq 'Hasil Asesmen Klinis &amp; Psikososial HIV' <<< "$dashboard_js"
-          recovery_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-recovery.js?v=20261209-separated-results-v1")"
+          grep -Fq 'data-overview-section="worksheets"' <<< "$dashboard_js"
+          if grep -Fq 'Agenda konseling' <<< "$dashboard_js" || grep -Fq 'overview-awareness-count' <<< "$dashboard_js"; then
+            echo "::error::Ringkasan still references unavailable modules."
+            exit 1
+          fi
+          recovery_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-recovery.js?v=20261209-summary-alignment-v1")"
           grep -Fq 'hiv-psychosocial-results' <<< "$recovery_js"
           grep -Fq 'clinical-assessment-results' <<< "$recovery_js"
           clinical_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-assessment-dashboard.js?v=20261209-summary-soap-v1")"
@@ -690,5 +703,5 @@ jobs:
           hiv_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-dashboard.js?v=20261209-results-placement-v1")"
           grep -Fq '#assessment-results-research' <<< "$hiv_results_js"
 
-          echo "Production smoke test passed: app v1.16, both result categories, clinical session results, HIV K1/K2 results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.17, login and notification updates, five dashboard menus, both result categories, clinical session results, HIV K1/K2 results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
