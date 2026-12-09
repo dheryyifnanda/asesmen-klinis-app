@@ -148,34 +148,69 @@
     return instrument==="K1"?scoreK1(answers||{}):scoreK2(answers||{});
   }
   function buildSections(instrument,answers,clientId,scoring) {
-    const s=scoring||score(instrument,answers||{}),a=answers||{};
+    const s=scoring||score(instrument,answers||{}),a=answers||{},definitions=DEFINITIONS[instrument];
+    const questionById=new Map(definitions.questions.map(q=>[q.id,q]));
+    const answerLabel=(id,value)=>{
+      const question=questionById.get(id);
+      if(!question||!hasValue(value))return "Belum diisi";
+      if(question.type==="multi")return Array.isArray(value)?value.map(item=>optionLabel(question,item)).join("; "):"Belum diisi";
+      return optionLabel(question,value);
+    };
+    const dimension=id=>s.dimensions.find(item=>item.id===id)||{score:null,category:"Belum lengkap",display:"Belum lengkap",label:id};
+    const dimensionSummary=s.dimensions.map(item=>item.label+": "+item.display+" — "+item.category).join("\n");
     const section={};
-    section.hasilSkoring=instrument==="K1"
-      ? "ID Klien: "+clientId+". Instrumen: "+s.title+". Jawaban terisi: "+s.answeredCount+"/21. "+s.dimensions.map(d=>d.label+": "+d.display+" ("+d.category+").").join(" ")+" Skor total kerentanan: "+s.total.display+" ("+s.total.category+")."
-      : "ID Klien: "+clientId+". Instrumen: "+s.title+". Jawaban terisi: "+s.answeredCount+"/24. "+s.dimensions.map(d=>d.label+": "+d.display+" ("+d.category+").").join(" ")+" Skor total: "+s.total.display+" ("+s.total.category+").";
+    section.hasilSkoring="ID Klien: "+clientId+"\nInstrumen: "+s.title+"\nJawaban terisi: "+s.answeredCount+"/"+s.totalItems+"\n\n"+dimensionSummary+"\n\nSkor total: "+s.total.display+" — "+s.total.category+".";
     section.interpretasiNorma=instrument==="K1"
-      ? "Stigma diri diinterpretasikan terhadap batas operasional dokumen: skor ≥15 menunjukkan stigma diri cukup tinggi; skor ≥18 menunjukkan tingkat tinggi/serius. Distres psikologis: 0–3 minimal, 4–6 ringan, 7–10 sedang, dan 11–15 berat. Total kerentanan dihitung dari (skor stigma diri − 6, minimum 0) + distres psikologis; ≥22 tinggi, 12–21 sedang, dan <12 rendah. "+(s.answeredCount===21?"Interpretasi tetap merupakan panduan deskriptif dan harus diperiksa bersama konteks klinis.":"Respons belum lengkap; kategori yang membutuhkan butir belum terjawab tidak diberikan dan tidak boleh ditafsirkan sebagai ketiadaan gejala atau risiko.")
-      : "Total 24–96: ≥73 tinggi, 49–72 sedang, dan ≤48 rendah menurut batas operasional dokumen. Setiap dimensi memiliki rentang 6–24; skor ≥19 tinggi, 13–18 sedang, dan ≤12 rendah. Butir genap diberi reverse scoring (5 − skor mentah). "+(s.answeredCount===24?"Interpretasi bersifat deskriptif dan bukan ukuran diagnosis.":"Pengisian belum lengkap; kategori total/dimensi yang tidak lengkap tidak dihitung dan tidak boleh diperlakukan sebagai kesimpulan.");
-    section.validitasProtokol=instrument==="K1"
-      ? "Protokol terdiri dari 21 item. Jawaban terisi "+s.answeredCount+"/21. Periksa kelengkapan serta konsistensi laporan kepatuhan ARV (q04–q05) dengan riwayat Viral Load (q07). q17 dibalik skornya. Subskala q12–q17 dan q19a–q19e dapat dievaluasi reliabilitas internalnya setelah data memadai. Skor ini tidak otomatis menentukan validitas respons."
-      : "Protokol terdiri dari 24 butir skala Likert 4 poin. Jawaban terisi "+s.answeredCount+"/24. Evaluasi pola item favorable (ganjil) dan unfavorable (genap); butir genap dibalik skornya. Cronbach's Alpha dan corrected item-total correlation (r_it) perlu dihitung dari sampel yang memadai; data satu orang tidak cukup untuk menetapkan reliabilitas instrumen.";
+      ? "Skor stigma diri dan distres adalah ringkasan deskriptif berdasarkan jawaban responden. Batas kategori merupakan batas operasional instrumen, bukan norma populasi atau dasar diagnosis. Stigma diri: 10–14 sedang, 15–17 cukup tinggi, 18–24 tinggi/serius. Distres psikologis: 0–3 minimal, 4–6 ringan, 7–10 sedang, 11–15 berat. Skor kerentanan total dihitung dari (stigma diri − 6, minimum 0) + distres; 0–11 rendah, 12–21 sedang, 22–33 tinggi. Skor ARV dan proteksi seksual merupakan ringkasan respons, bukan ukuran klinis tervalidasi."
+      : "Skor 4 dimensi berada pada rentang 6–24 dan total 24–96 setelah reverse scoring butir genap. Batas kategori adalah rubrik operasional internal: dimensi 19–24 tinggi, 13–18 sedang, 6–12 rendah; total 73–96 tinggi, 49–72 sedang, 24–48 rendah. Skor tinggi mencerminkan arah jawaban yang lebih mendukung literasi dan penerimaan pada rubrik ini. Batas tersebut bukan norma populasi atau alat diagnosis; evaluasi psikometrik pada sampel memadai tetap diperlukan.";
+    section.validitasProtokol="Kelengkapan: "+s.answeredCount+"/"+s.totalItems+". "+(s.complete?"Seluruh butir terisi.":"Pengisian belum lengkap; skor dimensi yang belum lengkap tidak dihitung dan tidak boleh dianggap sebagai jawaban negatif.")+"\n\nInstrumen ini menggunakan skoring deterministik. Konsistensi respons, pemahaman item, kondisi pengisian, dan potensi bias perlu diklarifikasi melalui wawancara. Reliabilitas internal, validitas konstruk, dan validitas kriteria tidak dapat ditetapkan dari satu responden; diperlukan evaluasi psikometrik pada sampel memadai.";
     section.validitasSilang=instrument==="K1"
-      ? "Triangulasikan hambatan minum ARV, riwayat Viral Load, stigma internal, dukungan pasangan/keluarga/KDS, serta distres dua minggu terakhir. Klarifikasi kesesuaian dan perbedaan melalui wawancara; jangan menyimpulkan hubungan sebab-akibat dari skor saja."
-      : "Analisis hubungan antara pemahaman faktual tentang HIV/IMS dan ARV/U=U dengan stigma sosial terhadap ODHIV serta sikap penerimaan terhadap LGBTQ+. Perbedaan antar-dimensi merupakan bahan klarifikasi, bukan bukti prasangka atau karakteristik tetap responden.";
-    section.formulasiKasus=instrument==="K1"
-      ? "Draf hipotesis kerja: penyesuaian psikososial setelah diagnosis HIV dapat dipengaruhi oleh internalisasi stigma, kekhawatiran terhadap penolakan sosial, hambatan menjalani ARV, dan ketersediaan dukungan. Formulasi final harus didasarkan pada wawancara, observasi, konteks, faktor protektif, dan preferensi klien; jangan menyimpulkan diagnosis dari kuesioner."
-      : "Draf interpretasi deskriptif: profil respons dapat menggambarkan keterkaitan antara pemahaman jalur penularan HIV/U=U dengan stigma sosial dan jarak interpersonal. Tinjau konteks sosial-budaya serta pengalaman responden sebelum menyusun formulasi; skor bukan diagnosis atau ukuran identitas.";
+      ? "Bandingkan laporan kepatuhan ARV (q04–q06) dengan riwayat Viral Load (q07), hambatan akses layanan, dukungan sosial (q21), penerimaan diri (q20), stigma internal (q12–q17), serta distres dua minggu terakhir (q19a–q19e). Klarifikasi ketidaksesuaian melalui wawancara dan, dengan persetujuan klien, koordinasi dengan layanan PDP. Jangan menyimpulkan hubungan sebab-akibat dari skor."
+      : "Tinjau kesesuaian antara pengetahuan dasar HIV, literasi ARV/U=U, stigma sosial terhadap ODHIV, dan sikap terhadap LGBTQ+. Dimensi yang tidak sejalan menjadi fokus klarifikasi dan psikoedukasi. Hindari menggeneralisasi skor menjadi karakter, identitas, atau perilaku tetap responden.";
     if(instrument==="K1"){
-      const follow=[];
-      if(s.flags.some(f=>f.id==="suicide_risk_protocol"))follow.push("PRIORITAS KESELAMATAN: terdapat respons positif q19e. Lakukan asesmen langsung mengenai kondisi saat ini, ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Checklist keselamatan harus diisi berdasarkan tindakan yang benar-benar dilakukan.");
-      else if(!Number.isInteger(a.q19&&a.q19.q19e))follow.push("q19e belum dijawab. Status risiko belum dapat ditentukan dari item ini; jangan menganggapnya negatif. Klarifikasi secara langsung sesuai konteks.");
-      if(s.flags.some(f=>f.id==="arv_pdp_referral"))follow.push("Koordinasikan tindak lanjut terapi ARV dengan layanan PDP dan dukungan sebaya (KDS) sesuai pilihan serta kebutuhan klien.");
-      if(s.flags.some(f=>f.id==="sti_medical_consult"))follow.push("Sarankan pemeriksaan medis untuk gejala IMS yang belum diperiksa.");
-      if(!s.flags.length)follow.push("Pertahankan dukungan yang tersedia, bahas strategi regulasi emosi dan penerimaan diri, serta lakukan pemantauan berkala bersama klien.");
-      follow.push("Pilih tindak lanjut secara kolaboratif setelah wawancara dan pemeriksaan konteks. Skor dan flag adalah sinyal untuk ditinjau, bukan diagnosis atau penetapan tingkat risiko.");
-      section.rencanaTindakLanjut=follow.join("\n");
+      const stigma=dimension("stigma"),distress=dimension("distress"),arv=dimension("arv");
+      section.formulasiKasus="Draf formulasi psikososial non-diagnostik. Stigma diri: "+stigma.category+" ("+stigma.display+"); distres psikologis: "+distress.category+" ("+distress.display+"); kepatuhan ARV: "+arv.category+" ("+arv.display+").\n\nPenerimaan diri: "+answerLabel("q20",a.q20)+". Dukungan yang dilaporkan: "+answerLabel("q21",a.q21)+". Hambatan terapi: "+answerLabel("q06",a.q06)+".\n\nHipotesis kerja harus diuji melalui wawancara, observasi langsung, konteks sosial-budaya, riwayat layanan, faktor pelindung, dan preferensi klien. Kuesioner ini tidak menetapkan diagnosis, status klinis medis, atau tingkat risiko individual.";
+      const recommendations=[];
+      if(s.flags.some(f=>f.id==="suicide_risk_protocol"))recommendations.push("PRIORITAS KESELAMATAN: q19e menunjukkan respons positif. Lakukan asesmen keselamatan langsung pada hari yang sama sesuai protokol layanan; klarifikasi kondisi saat ini, ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Jangan menunda tindak lanjut hanya karena skor total.");
+      else if(s.safetyStatus==="belum_dijawab")recommendations.push("Klarifikasi q19e secara langsung karena belum dijawab. Data kosong tidak boleh ditafsirkan sebagai tidak adanya pikiran menyakiti diri atau mengakhiri hidup.");
+      if(s.flags.some(f=>f.id==="arv_pdp_referral"))recommendations.push("Koordinasikan tindak lanjut dengan layanan PDP/klinik HIV untuk meninjau status belum memulai atau putus ARV. Identifikasi hambatan tanpa menghakimi dan susun dukungan kepatuhan bersama klien; jangan mengubah regimen obat berdasarkan kuesioner.");
+      if(s.flags.some(f=>f.id==="sti_medical_consult"))recommendations.push("Anjurkan konsultasi medis untuk gejala IMS yang dilaporkan dan belum diperiksa.");
+      if(arv.score!==null&&arv.score<7&&!s.flags.some(f=>f.id==="arv_pdp_referral"))recommendations.push("Tinjau strategi pengingat, efek samping, kejenuhan, kerahasiaan, dan akses layanan terkait ARV. Koordinasi dengan tenaga kesehatan dilakukan berdasarkan persetujuan klien.");
+      if(stigma.score!==null&&stigma.score>=15)recommendations.push("Prioritaskan konseling suportif afirmatif untuk mengolah stigma internal, rasa bersalah/malu, harga diri, dan kekhawatiran penolakan. Bangun tujuan perubahan bersama klien.");
+      if(distress.score!==null&&distress.score>=7)recommendations.push("Dalami gejala distres, durasi, dampak fungsi, pola tidur, dan kebutuhan dukungan psikologis. Pertimbangkan rujukan ke psikolog/psikiater sesuai pemeriksaan langsung dan kompetensi layanan.");
+      if(a.q10==="belum_takut")recommendations.push("Eksplorasi kekhawatiran disclosure dan keselamatan relasional. Jangan mendorong pengungkapan status HIV sebelum risiko penolakan, kekerasan, dan kesiapan klien dinilai.");
+      if(Array.isArray(a.q21)&&a.q21.includes("tidak_ada"))recommendations.push("Bantu klien mengidentifikasi satu sumber dukungan yang aman dan dipilih sendiri, misalnya tenaga kesehatan, konselor, atau kelompok dukungan sebaya.");
+      if(a.q20==="sulit_menerima"||a.q20==="menghindar")recommendations.push("Bahas penerimaan diri secara bertahap tanpa memaksakan tahap atau target tertentu; gunakan pendekatan berpusat pada klien.");
+      if(!recommendations.length)recommendations.push("Pertahankan dukungan yang tersedia, lakukan pemantauan berkala, dan sepakati tujuan kesehatan serta psikososial bersama klien.");
+      recommendations.push("Semua rekomendasi disesuaikan dengan wawancara, pemeriksaan langsung, persetujuan, kebutuhan, dan pilihan klien. Skor/flag adalah penanda untuk ditinjau, bukan keputusan klinis otomatis.");
+      section.rencanaTindakLanjut=recommendations.map((item,index)=>(index+1)+". "+item).join("\n\n");
+      const q19=a.q19&&typeof a.q19==="object"?a.q19:{};
+      const frequencyText=["q19a","q19b","q19c","q19d","q19e"].map(id=>id.toUpperCase()+": "+(FREQ.find(item=>item[0]===String(q19[id]))||["","Belum dijawab"])[1]).join("; ");
+      section.observasiSOAP=[
+        "S — SUBJEKTIF (laporan responden)\nStatus HIV: "+answerLabel("q01",a.q01)+". Terapi ARV: "+answerLabel("q04",a.q04)+". Penerimaan diri: "+answerLabel("q20",a.q20)+". Dukungan sosial: "+answerLabel("q21",a.q21)+". Distres q19a–q19e: "+frequencyText+".",
+        "O — OBJEKTIF (observasi langsung)\nBelum tersedia dari kuesioner mandiri. Pemeriksa mengisi hanya berdasarkan observasi langsung saat wawancara/sesi: penampilan, perilaku, afek, komunikasi, orientasi, dan fungsi yang benar-benar teramati. Jangan mengubah jawaban mandiri menjadi temuan objektif.",
+        "A — ASESMEN / ANALISIS SEMENTARA\nStigma diri: "+stigma.category+". Distres psikologis: "+distress.category+". Kepatuhan ARV: "+arv.category+". Temuan adalah gambaran respons skrining dan perlu dikonfirmasi melalui wawancara serta data pendukung; bukan diagnosis atau penilaian risiko final.",
+        "P — RENCANA\n"+recommendations.join(" ")+"\n\nCatatan pemeriksa: lengkapi tanggal tindak lanjut, pihak yang dikoordinasikan, persetujuan klien, dan respons setelah intervensi."
+      ].join("\n\n");
     }else{
-      section.rencanaTindakLanjut="Berikan psikoedukasi berbasis bukti mengenai jalur penularan HIV, pencegahan HIV/IMS, manfaat terapi ARV, prinsip U=U, serta pengurangan stigma terhadap ODHIV dan LGBTQ+. Klarifikasi pengetahuan yang keliru melalui diskusi nonmenghakimi dan tinjau perubahan pemahaman setelah edukasi. Hasil ini bukan diagnosis atau penilaian klinis individual.";
+      const lowDimensions=s.dimensions.filter(item=>item.score!==null&&item.score<19);
+      section.formulasiKasus="Ringkasan profil literasi dan sikap masyarakat (bukan formulasi klinis individual).\n"+dimensionSummary+"\n\nInterpretasikan pola jawaban dalam konteks pengetahuan dan sikap yang diukur. Skor tidak digunakan untuk memberi label moral, identitas, atau diagnosis pada responden.";
+      const recommendations=[],guidance={
+        knowledge:"Perkuat edukasi dasar tentang jalur penularan dan pencegahan HIV/IMS; koreksi miskonsepsi melalui contoh praktis.",
+        arv:"Berikan psikoedukasi tentang terapi ARV, manfaat pengobatan berkelanjutan, dan prinsip U=U dengan sumber informasi kesehatan tepercaya.",
+        stigma:"Gunakan edukasi anti-stigma berbasis hak dan contoh bahwa HIV tidak menular melalui interaksi sehari-hari.",
+        lgbtq:"Perkuat edukasi tentang penghormatan, hak, layanan ramah, serta komunikasi tanpa diskriminasi terhadap komunitas LGBTQ+."
+      };
+      lowDimensions.forEach(item=>recommendations.push(item.label+": "+guidance[item.id]));
+      if(!recommendations.length)recommendations.push("Pertahankan pemahaman dan sikap yang mendukung; bagikan informasi HIV akurat dan dorong lingkungan sosial inklusif.");
+      recommendations.push("Evaluasi perubahan pemahaman setelah psikoedukasi. Rekomendasi bersifat edukatif untuk kelompok/masyarakat, bukan intervensi klinis atau diagnosis individual.");
+      section.rencanaTindakLanjut=recommendations.map((item,index)=>(index+1)+". "+item).join("\n\n");
+      section.observasiSOAP=[
+        "S — SUBJEKTIF\nRespons pengetahuan dan sikap berdasarkan 24 butir kuesioner. Jawaban terisi "+s.answeredCount+"/24.",
+        "O — OBJEKTIF\nKuesioner tidak merekam observasi perilaku atau wawancara. Tambahkan hanya data observasi langsung bila memang dilakukan; jika tidak, tulis “Belum ada observasi langsung”.",
+        "A — ANALISIS DESKRIPTIF\n"+dimensionSummary+"\nSkor menunjukkan pola jawaban pada instrumen ini, bukan karakteristik tetap, diagnosis, atau ukuran identitas responden.",
+        "P — RENCANA EDUKASI\n"+recommendations.join(" ")+"\n\nCatat materi edukasi, tanggal, dan evaluasi pemahaman berikutnya bila kegiatan dilakukan."
+      ].join("\n\n");
     }
     return section;
   }
