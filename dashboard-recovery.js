@@ -174,9 +174,11 @@
     idLine.textContent = "ID Klien: " + String(client.clientId || "—");
     detail.appendChild(idLine);
     const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+    let renderedSessions = 0;
     ["sesi1", "sesi2", "sesi3"].forEach(sessionKey => {
       const submission = submissions[sessionKey];
       if (!submission || !submission.answers) return;
+      renderedSessions++;
       const section = document.createElement("section");
       section.className = "rounded-xl border border-slate-200 bg-white p-3 space-y-2";
       const heading = document.createElement("h5");
@@ -250,6 +252,12 @@
       section.appendChild(recommendation);
       detail.appendChild(section);
     });
+    if (!renderedSessions) {
+      const empty = document.createElement("section");
+      empty.className = "rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900";
+      empty.textContent = "Belum ada hasil Alat Test Psikologi dari Kuesioner Sesi 1, 2, atau 3 yang tersimpan untuk klien ini.";
+      detail.appendChild(empty);
+    }
     const interim = document.createElement("section");
     interim.className = "rounded-xl border border-violet-200 bg-violet-50/60 p-3 space-y-2";
     const interimTitle = document.createElement("h5");
@@ -261,6 +269,10 @@
     interimNote.textContent = "Kesimpulan sementara perlu ditriangulasi dengan wawancara, observasi langsung, riwayat, fungsi sehari-hari, konteks dan preferensi klien. Keputusan akhir berada pada pemeriksa.";
     interim.appendChild(interimNote);
     detail.appendChild(interim);
+    const aiNotice = document.createElement("p");
+    aiNotice.className = "rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900";
+    aiNotice.textContent = "Analisis AI multi-provider belum diaktifkan untuk data klinis. Pemrosesan hanya boleh berjalan setelah persetujuan klien dan verifikasi keamanan serta aktivasi provider oleh pemilik aplikasi.";
+    detail.appendChild(aiNotice);
   }
 
   async function loadResultsFallback() {
