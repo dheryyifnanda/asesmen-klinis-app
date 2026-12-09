@@ -117,3 +117,7 @@ Dokumen arsitektur untuk rencana AI privat multi-provider adalah rancangan berta
 ## Fondasi Multi-AI Privat
 
 Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, termasuk gate persetujuan, privasi, retensi, audit, dan pengujian data sintetis, tersedia di [docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md](./docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md). Dokumen ini tidak mengaktifkan inferensi klinis; seluruh provider tetap fail-closed sampai persetujuan dan verifikasi teknis selesai.
+
+## Pengujian kandidat provider klinis (sintetis)
+
+CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, bukan validasi klinis atau izin aktivasi provider. Lihat [panduan pengujian kandidat provider](./docs/PROVIDER-SYNTHETIC-VALIDATION.md).
