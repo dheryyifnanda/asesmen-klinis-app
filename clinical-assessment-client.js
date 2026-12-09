@@ -249,15 +249,20 @@ function renderCurrentQuestion() {
   });
 
   const next = document.createElement("button");
-  next.type = current === total ? "submit" : "button";
+  next.type = "button";
   next.className = "qf-button qf-button-primary";
   next.textContent = current === total ? "Kirim Jawaban Lengkap →" : "Berikutnya →";
   next.id = "next-question";
   next.addEventListener("click", event => {
-    if (current === total) return;
     event.preventDefault();
     if (!Number.isInteger(state.answers[item.id])) {
       setStatus("form-status", "Pilih satu jawaban sebelum melanjutkan.", "error");
+      return;
+    }
+    if (current === total) {
+      const form = el("assessment-form");
+      if (typeof form.requestSubmit === "function") form.requestSubmit();
+      else form.dispatchEvent(new Event("submit", { bubbles:true, cancelable:true }));
       return;
     }
     state.currentQuestionIndex += 1;
