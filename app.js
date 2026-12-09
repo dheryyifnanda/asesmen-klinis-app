@@ -749,7 +749,7 @@ function announceCounselorNotification(item) {
   }
 }
 function mountAsesmenPwaControls() {
-  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
+  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
   var actions=document.getElementById("counselor-top-actions");
   if(actions&&!document.getElementById("btn-install-asesmen-pwa")){
     var install=document.createElement("button"); install.type="button"; install.id="btn-install-asesmen-pwa";
