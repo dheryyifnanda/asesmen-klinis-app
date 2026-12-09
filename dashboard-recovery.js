@@ -506,7 +506,7 @@
 
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary] },
-      { id:"psych-tests", label:"Jurnaling Klien", icon:"☷", nodes:[sessionTools, journal] },
+      { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, journal] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
     ];
@@ -522,9 +522,43 @@
       page.className = "dashboard-section-panel" + (index === 0 ? " is-active" : "");
       page.setAttribute("role", "tabpanel");
       page.setAttribute("aria-label", definition.label);
-      definition.nodes.forEach(node => {
-        if (node && node !== page) page.appendChild(node);
-      });
+      if (definition.id === "psych-tests") {
+        const subnav = document.createElement("nav");
+        subnav.id = "psych-tools-subnav";
+        subnav.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
+        subnav.setAttribute("aria-label", "Pilihan Alat Test Psikologi");
+        subnav.innerHTML = '<button type="button" data-psych-tools-tab="questionnaire" aria-pressed="true">1. Kuesioner</button><button type="button" data-psych-tools-tab="journal" aria-pressed="false">2. Jurnaling Klien</button>';
+        const questionnairePanel = document.createElement("section");
+        questionnairePanel.id = "psych-tools-questionnaire";
+        questionnairePanel.className = "psych-tools-subpanel";
+        questionnairePanel.setAttribute("aria-label", "1. Kuesioner");
+        const intro = document.createElement("div");
+        intro.className = "rounded-2xl border border-indigo-100 bg-white/80 p-4 mb-4";
+        intro.innerHTML = '<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Ruang pengisian kuesioner dua sesi sesuai dokumentasi Asesmen Psikologi Klinis.</p><p class="mt-2 text-xs text-amber-800" role="status">Integrasi instrumen, skoring, penyimpanan aman, dan tautan pengisian masih dalam tahap pemasangan. Kuesioner belum dapat dibagikan atau diisi dari panel ini.</p>';
+        questionnairePanel.appendChild(intro);
+        if (definition.nodes[0]) questionnairePanel.appendChild(definition.nodes[0]);
+        const journalPanel = document.createElement("section");
+        journalPanel.id = "psych-tools-journal";
+        journalPanel.className = "psych-tools-subpanel";
+        journalPanel.setAttribute("aria-label", "2. Jurnaling Klien");
+        if (definition.nodes[1]) journalPanel.appendChild(definition.nodes[1]);
+        page.appendChild(subnav);
+        page.appendChild(questionnairePanel);
+        page.appendChild(journalPanel);
+        journalPanel.hidden = true;
+        subnav.addEventListener("click", event => {
+          const tab = event.target.closest("[data-psych-tools-tab]");
+          if (!tab) return;
+          const selected = tab.dataset.psychToolsTab;
+          questionnairePanel.hidden = selected !== "questionnaire";
+          journalPanel.hidden = selected !== "journal";
+          subnav.querySelectorAll("[data-psych-tools-tab]").forEach(item => item.setAttribute("aria-pressed", String(item === tab)));
+        });
+      } else {
+        definition.nodes.forEach(node => {
+          if (node && node !== page) page.appendChild(node);
+        });
+      }
       if (definition.id === "documentation") {
         createResultsPanel(page);
         const refresh = byId("btn-refresh-client-results");
