@@ -202,5 +202,5 @@ test("re-importing journal summary replaces the previous participation line inst
  const end=app.indexOf("async function saveClientSummary",start);
  const importer=app.slice(start,end);
  assert.match(importer,/priorEngagementNotes/);
- assert.match(importer,/!\/\^Partisipasi jurnaling:\\s\*\/i\.test/);
+ assert.match(importer,/indexOf\("partisipasi jurnaling:"\) !== 0/);
 });
