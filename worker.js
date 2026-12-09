@@ -585,12 +585,16 @@ async function getReportEditLock(clientId, sessionKey, env) {
   return env.CLIENT_ACCESS_LOCKS.get(id);
 }
 async function callReportEditLock(clientId, sessionKey, env, operation) {
-  const stub = getReportEditLock(clientId, sessionKey, env);
+  // getReportEditLock is async. Await the Durable Object stub before calling fetch;
+  // otherwise every report operation fails with "stub.fetch is not a function".
+  const stub = await getReportEditLock(clientId, sessionKey, env);
   const response = await stub.fetch("https://report-edit-lock/" + operation.type, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(operation)
   });
-  if (!response.ok) throw new Error("Report edit lock unavailable");
-  return response.json();
+  if (!response || !response.ok) throw new Error("Report edit lock unavailable");
+  const result = await response.json().catch(() => null);
+  if (!result || typeof result !== "object") throw new Error("Report edit lock returned an invalid response");
+  return result;
 }
 
 function getClientAccessLock(clientId, env) {
@@ -1017,15 +1021,17 @@ async function handleDeleteClient(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+
+  // Every stage is idempotent. Keep client:<id> as the final delete so a failed
+  // cleanup remains visible in the counselor registry and can safely be retried.
   try {
     const revoked = await callClientAccessLock(clientId, env, { type: "revoke" });
-    if (!revoked || revoked.ok !== true) throw new Error("Client access revoke was not acknowledged.");
-  } catch (_) {
-    return jsonResponse({ ok: false, message: "Akses klien belum dapat dicabut. Tidak ada data yang dihapus; coba lagi." }, 503);
+    if (!revoked || revoked.ok !== true) throw new Error("CLIENT_ACCESS_REVOKE_FAILED");
+  } catch (error) {
+    console.error("Client deletion stopped at access revocation", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Akses klien belum berhasil dicabut. Data belum dihapus; periksa pengunci akses dan coba lagi." }, 503);
   }
-  // Stop and revoke every RealtimeKit invitation before deleting the client's
-  // clinical data. A failed remote revocation aborts deletion so an active room
-  // cannot remain orphaned after its clinical record is removed.
+
   try {
     let inviteCursor;
     do {
@@ -1034,83 +1040,135 @@ async function handleDeleteClient(request, url, env) {
         const inviteRaw = await env.ASESMEN_KV.get(item.name);
         if (!inviteRaw) continue;
         let invitation;
-        try { invitation = JSON.parse(inviteRaw); } catch (_) { continue; }
+        try { invitation = JSON.parse(inviteRaw); }
+        catch (_) { continue; }
         if (invitation.clientId !== clientId) continue;
         if (invitation.status === "active" && invitation.meetingId) {
           await realtimeKitRequest(env, "/meetings/" + encodeURIComponent(invitation.meetingId), "PATCH", { status: "INACTIVE" });
         }
-        if (invitation.id) {
-          const otpRevoked = await callClientAccessLock(invitation.id, env, { type: "otp_revoke" });
-          if (!otpRevoked || otpRevoked.ok !== true) throw new Error("Telecounseling OTP revoke was not acknowledged.");
+        const invitationId = String(invitation.id || item.name.slice("telecounseling:invitation:".length));
+        if (invitationId) {
+          const otpRevoked = await callClientAccessLock(invitationId, env, { type: "otp_revoke" });
+          if (!otpRevoked || otpRevoked.ok !== true) throw new Error("TELECOUNSELING_OTP_REVOKE_FAILED");
         }
         await env.ASESMEN_KV.delete(item.name);
       }
       inviteCursor = invitePage.list_complete ? undefined : invitePage.cursor;
     } while (inviteCursor);
-  } catch (_) {
-    return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klinis tidak dihapus; coba ulangi setelah koneksi RealtimeKit pulih." }, 502);
-  }
-  // Clear Durable Object report state before deleting clinical KV data. If any
-  // authoritative report lock cannot be cleared, stop before removing the
-  // client's KV record so the report is not left in a partially deleted state.
-  for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
-    try { await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" }); }
-    catch (_) { return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
+  } catch (error) {
+    console.error("Client deletion stopped at telecounseling cleanup", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Undangan telekonseling belum berhasil dicabut. Data klien tetap tercatat dan dapat dicoba hapus kembali setelah layanan telekonseling pulih." }, 502);
   }
 
-  try { await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_delete" }); }
-  catch (_) { return jsonResponse({ ok: false, message: "Lembar Ringkasan Klien belum berhasil dihapus; penghapusan klien dihentikan." }, 503); }
-  let linkCursor;
-  do {
-    const linkPage = await env.ASESMEN_KV.list({ prefix:"questionnaire-link:", limit:1000, cursor:linkCursor });
-    for (const item of linkPage.keys || []) {
-      const linkRaw = await env.ASESMEN_KV.get(item.name);
-      if (!linkRaw) continue;
-      try { const link = JSON.parse(linkRaw); if (link.clientId === clientId) await env.ASESMEN_KV.delete(item.name); } catch (_) {}
+  // Clear each report-edit Durable Object explicitly. A successful HTTP response
+  // is not enough: its JSON acknowledgement must confirm that the state was deleted.
+  try {
+    for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
+      const reportDeleted = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" });
+      if (!reportDeleted || reportDeleted.ok !== true || reportDeleted.deleted !== true) {
+        throw new Error("REPORT_EDIT_DELETE_NOT_ACKNOWLEDGED");
+      }
     }
-    linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
-  } while (linkCursor);
-  let identityCursor;
-  do {
-    const identityPage = await env.ASESMEN_KV.list({ prefix:"client-identity-name:", limit:1000, cursor:identityCursor });
-    for (const item of identityPage.keys || []) {
-      const rawIndex = await env.ASESMEN_KV.get(item.name);
-      if (!rawIndex) continue;
-      try {
-        const index = JSON.parse(rawIndex);
-        const ids = Array.isArray(index.clientIds) ? index.clientIds.filter(id => id !== clientId) : [];
-        if (ids.length) await env.ASESMEN_KV.put(item.name, JSON.stringify(Object.assign({},index,{clientIds:ids})));
-        else await env.ASESMEN_KV.delete(item.name);
-      } catch (_) { await env.ASESMEN_KV.delete(item.name); }
-    }
-    identityCursor = identityPage.list_complete ? undefined : identityPage.cursor;
-  } while (identityCursor);
-  const fixedKeys = ["client-psychological-summary:" + clientId, "client:" + clientId, "client-share:" + clientId, "clinical-documentation:" + clientId, "clinical-audit:" + clientId, "clinical-packet:" + clientId, "consent-audit:" + clientId, "clinical-profile:" + clientId, "clinical-sessions:" + clientId, "clinical-photo:" + clientId, "adult-clinical-record:" + clientId, "ai-clinical-draft:" + clientId, "journal30:" + clientId];
-  for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
-  for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
-    await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
-    await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
-    await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
-    await env.ASESMEN_KV.delete("clinical-report-content:" + clientId + ":" + sessionKey);
+  } catch (error) {
+    console.error("Client deletion stopped at report Durable Object cleanup", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Metadata revisi laporan belum berhasil dihapus. Data klien tetap tercatat; coba kembali setelah pengunci laporan pulih." }, 503);
   }
-  let cursor;
-  do {
-    const page = await env.ASESMEN_KV.list({ prefix: "submission:" + clientId + ":", limit: 1000, cursor });
-    for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
 
-  // Completion notifications are held in a global bounded list; remove every
-  // entry for the deleted client without disturbing other clients' notifications.
-  const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
-  let notificationHistory = [];
-  try { notificationHistory = notificationRaw ? JSON.parse(notificationRaw) : []; } catch (_) {}
-  if (Array.isArray(notificationHistory)) {
-    const remaining = notificationHistory.filter(item => !item || item.clientId !== clientId);
-    if (remaining.length !== notificationHistory.length) {
-      await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
+  try {
+    const summaryDeleted = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_delete" });
+    if (!summaryDeleted || summaryDeleted.ok !== true || summaryDeleted.deleted !== true) {
+      throw new Error("CLIENT_SUMMARY_DELETE_NOT_ACKNOWLEDGED");
     }
+  } catch (error) {
+    console.error("Client deletion stopped at summary Durable Object cleanup", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Lembar Ringkasan Klien belum berhasil dihapus. Data klien tetap tercatat; coba kembali." }, 503);
   }
+
+  try {
+    let linkCursor;
+    do {
+      const linkPage = await env.ASESMEN_KV.list({ prefix: "questionnaire-link:", limit: 1000, cursor: linkCursor });
+      for (const item of linkPage.keys || []) {
+        const linkRaw = await env.ASESMEN_KV.get(item.name);
+        if (!linkRaw) continue;
+        try {
+          const link = JSON.parse(linkRaw);
+          if (link.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
+        } catch (_) {
+          // An unreadable opaque link cannot be attributed to a client safely.
+        }
+      }
+      linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
+    } while (linkCursor);
+
+    let identityCursor;
+    do {
+      const identityPage = await env.ASESMEN_KV.list({ prefix: "client-identity-name:", limit: 1000, cursor: identityCursor });
+      for (const item of identityPage.keys || []) {
+        const rawIndex = await env.ASESMEN_KV.get(item.name);
+        if (!rawIndex) continue;
+        try {
+          const index = JSON.parse(rawIndex);
+          const ids = Array.isArray(index.clientIds) ? index.clientIds.filter(id => id !== clientId) : [];
+          if (ids.length) await env.ASESMEN_KV.put(item.name, JSON.stringify(Object.assign({}, index, { clientIds: ids })));
+          else await env.ASESMEN_KV.delete(item.name);
+        } catch (_) {
+          throw new Error("CLIENT_IDENTITY_INDEX_UNREADABLE");
+        }
+      }
+      identityCursor = identityPage.list_complete ? undefined : identityPage.cursor;
+    } while (identityCursor);
+
+    const fixedKeys = [
+      "client-psychological-summary:" + clientId,
+      "client-share:" + clientId,
+      "clinical-documentation:" + clientId,
+      "clinical-audit:" + clientId,
+      "clinical-packet:" + clientId,
+      "consent-audit:" + clientId,
+      "clinical-profile:" + clientId,
+      "clinical-sessions:" + clientId,
+      "clinical-photo:" + clientId,
+      "adult-clinical-record:" + clientId,
+      "ai-clinical-draft:" + clientId,
+      "journal30:" + clientId
+    ];
+    for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
+
+    for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
+      await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
+      await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
+      await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
+      await env.ASESMEN_KV.delete("clinical-report-content:" + clientId + ":" + sessionKey);
+    }
+
+    let submissionCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "submission:" + clientId + ":", limit: 1000, cursor: submissionCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      submissionCursor = page.list_complete ? undefined : page.cursor;
+    } while (submissionCursor);
+
+    const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
+    if (notificationRaw) {
+      let notificationHistory;
+      try { notificationHistory = JSON.parse(notificationRaw); }
+      catch (_) { throw new Error("NOTIFICATION_HISTORY_UNREADABLE"); }
+      if (!Array.isArray(notificationHistory)) throw new Error("NOTIFICATION_HISTORY_INVALID");
+      const remaining = notificationHistory.filter(item => !item || item.clientId !== clientId);
+      if (remaining.length !== notificationHistory.length) {
+        await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
+      }
+    }
+
+    // This is intentionally last: the registry remains visible until every
+    // client-specific KV key, index, link, invitation and report has been cleaned.
+    await env.ASESMEN_KV.delete("client:" + clientId);
+  } catch (error) {
+    console.error("Client deletion stopped during KV cleanup", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Penghapusan belum selesai karena sebagian data pendukung belum berhasil dibersihkan. Klien tetap tercatat agar proses Hapus dapat dicoba kembali." }, 503);
+  }
+
   return jsonResponse({ ok: true, deleted: true, clientId });
 }
 
