@@ -102,7 +102,12 @@ test("floating assistant tracks the rendered counselor navigation position", () 
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
-  assert.match(ui, /privacyAcknowledged: true/);
+  assert.match(ui, /id="gaa-privacy-ack"/);
+  assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
+  assert.match(ui, /privacyAcknowledged: Boolean\\(privacyAcknowledgment && privacyAcknowledgment.checked\\)/);
+  assert.match(ui, /Konfirmasi privasi wajib dicentang/);
+  const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
+  assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
   assert.match(ui, /messages: boundedHistory/);
   assert.match(ui, /historyLength > 15000/);
 });
