@@ -2618,9 +2618,14 @@ const CLINICAL_DOCUMENTATION_FIELDS = {
 
 async function appendClinicalAudit(env, clientId, actor, action, fields) {
   const key = "clinical-audit:" + clientId;
+  const raw = await env.ASESMEN_KV.get(key);
   let entries = [];
-  try { entries = JSON.parse(await env.ASESMEN_KV.get(key) || "[]"); } catch (_) {}
-  if (!Array.isArray(entries)) entries = [];
+  if (raw !== null && raw !== undefined) {
+    // Never replace an unreadable audit trail with a fresh array: that would
+    // silently erase the evidence needed to investigate prior clinical actions.
+    entries = JSON.parse(raw);
+    if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
+  }
   entries.unshift({ at: new Date().toISOString(), actor: String(actor && actor.user || "konselor").slice(0, 120), action, fields: Array.isArray(fields) ? fields.slice(0, 30) : [] });
   await env.ASESMEN_KV.put(key, JSON.stringify(entries.slice(0, 100)));
 }
@@ -2630,8 +2635,14 @@ async function handleGetClinicalAudit(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   let entries = [];
-  try { entries = JSON.parse(await env.ASESMEN_KV.get("clinical-audit:" + clientId) || "[]"); } catch (_) {}
-  return jsonResponse({ ok: true, entries: Array.isArray(entries) ? entries.slice(0, 100) : [] });
+  try {
+    const raw = await env.ASESMEN_KV.get("clinical-audit:" + clientId);
+    entries = raw === null || raw === undefined ? [] : JSON.parse(raw);
+    if (!Array.isArray(entries)) throw new Error("CLINICAL_AUDIT_STORE_INVALID");
+  } catch (_) {
+    return jsonResponse({ ok: false, code: "CLINICAL_AUDIT_STORE_UNAVAILABLE", message: "Riwayat audit tidak dapat diverifikasi. Data audit tidak ditampilkan sebagai riwayat kosong." }, 503);
+  }
+  return jsonResponse({ ok: true, entries: entries.slice(0, 100) });
 }
 
 
