@@ -3666,7 +3666,6 @@ async function initApp() {
   el("btn-allow-sesi1").addEventListener("click", function () { allowSessionFromClinician("sesi1"); });
   el("btn-allow-sesi2").addEventListener("click", function () { allowSessionFromClinician("sesi2"); });
   el("btn-allow-sesi3").addEventListener("click", function () { allowSessionFromClinician("sesi3"); });
-  el("btn-allow-sesi4").addEventListener("click", function () { allowSessionFromClinician("sesi4"); });
   el("btn-allow-q-lgbtq").addEventListener("click", function () { toggleQuestionnairePermission("lgbtqHivAwareness"); });
   el("btn-allow-q-research").addEventListener("click", function () { toggleQuestionnairePermission("hivResearch"); });
 
