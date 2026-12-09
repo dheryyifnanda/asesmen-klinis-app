@@ -3468,11 +3468,20 @@ async function initApp() {
       return;
     }
     el("consent-error").classList.add("hidden");
+    var compactConsentSignature = "";
+    try {
+      compactConsentSignature = captureCompactConsentSignature();
+    } catch (signatureError) {
+      el("consent-error").textContent = signatureError && signatureError.message
+        ? signatureError.message : "Tanda tangan elektronik belum dapat diproses. Coba bubuhkan ulang.";
+      el("consent-error").classList.remove("hidden");
+      return;
+    }
     state.meta.consent = {
       accepted: true, version: state.affirmativeClientFlow ? "lgbtq-hiv-awareness-consent-2026-12-v1" : "consent-2026-12-05-v1",
       acceptedAt: new Date().toISOString(), clientName: state.meta.clientName,
       sessionKey: state.meta.activeSessionKey, signatureMethod: "touchscreen-or-pointer",
-      signatureDataUrl: captureCompactConsentSignature()
+      signatureDataUrl: compactConsentSignature
     };
     var baseConsentLog = state.affirmativeClientFlow
       ? { accepted: true, version: "lgbtq-hiv-awareness-consent-2026-12-v1", acceptedAt: state.meta.consent.acceptedAt, clientNameAtConsent: state.meta.clientName }
