@@ -237,17 +237,18 @@ jobs:
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 4 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
+              !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
               !dashboardUi.includes("rgba(255,255,255,.72)") ||
               !dashboardUi.includes("#6495ED") ||
               !dashboardUi.includes("#8B5CF6") ||
               !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Four clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
