@@ -33,10 +33,10 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
     assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
     assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
-  assert.ok(index.includes("client-records.js?v=20261210-results-mount7"));
-  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount7"));
-  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
-  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
+  assert.ok(index.includes("client-records.js?v=20261210-results-mount8"));
+  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount8"));
+  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v4"));
+  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v4"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
