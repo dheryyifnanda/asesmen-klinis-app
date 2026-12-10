@@ -38,6 +38,7 @@
       "#psych-tools-workflow-root .ptw-instrument small{display:block;margin-top:3px;color:#718096;font-size:10px;line-height:1.4}",
       "#psych-tools-workflow-root .ptw-tag{flex:none;border-radius:999px;padding:4px 8px;background:#fef3c7;color:#92400e;font-size:9px;font-weight:800}",
       "#psych-tools-workflow-root .ptw-tag.paused{background:#fff1f0;color:#a12b24}",
+      "#psych-tools-workflow-root .ptw-tag.ready{background:#dcfce7;color:#166534}",
       "#psych-tools-workflow-root .ptw-lock-note{border-radius:10px;background:#f2f4f7;padding:9px 10px;color:#68778c;font-size:11px}",
       "#client-journaling-panel[data-ptw-managed=true]{margin-top:12px}",
       "@media(max-width:700px){#psych-tools-workflow-root .ptw-grid{grid-template-columns:minmax(0,1fr)}#psych-tools-workflow-root .ptw-card{padding:14px}}"
@@ -244,7 +245,7 @@
       const details = element("div", "");
       details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
-      const tag = element("span", "ptw-tag paused", item.statusLabel || "Belum dapat diluncurkan");
+      const tag = element("span", "ptw-tag " + (item.enabled ? "ready" : "paused"), item.statusLabel || "Belum dapat diluncurkan");
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
