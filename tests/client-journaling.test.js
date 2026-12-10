@@ -9,14 +9,15 @@ test("PDF report includes a 30-day SVG trend visualization",()=>{assert.match(js
 
 test("client journal presents the refreshed client-only mood and responsive reflection UI",()=>{
  assert.match(js,/Mood Kamu Hari Ini/);
- assert.match(js,/Sangat Baik/);
- assert.match(js,/data-mood=/);
+ for(const emotion of ["happiness","sadness","anger","fear","disgust","anxiety"]) assert.match(js,new RegExp('data-emotion="'+emotion+'"'));
+ assert.match(js,/Bahagia \/ Senang/);assert.match(js,/Sedih/);assert.match(js,/Marah/);assert.match(js,/Takut/);assert.match(js,/Jijik/);assert.match(js,/Cemas/);
  assert.match(js,/data-sleep=/);
+ assert.match(js,/sleepEmojis/);
  assert.match(js,/Apa yang paling mempengaruhi perasaanku hari ini/);
  assert.match(js,/Apa yang aku sadari tentang diriku/);
  assert.match(js,/Cara yang kupakai untuk menenangkan diri/);
  assert.match(js,/function grow\(node\)/);
- assert.match(js,/11-selectedMood/);
+ assert.match(js,/emotionIntensityScores/);
  assert.doesNotMatch(js,/id="j30-t"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
@@ -136,7 +137,7 @@ test("examiner panel filters, reads and reviews safe-mode signals",()=>{
 });
 test("safe-mode feature keeps existing journal design and increments only its script cache key",()=>{
  assert.match(js,/#client-journal-root \.card\{/);
- assert.match(js,/id="j30-moods"/);
+ assert.match(js,/id="j30-emotions"/);
  assert.match(js,/id="j30-safe-modal"/);
  assert.match(html, /client-journaling\.js\?v=[^"]+/);
 });
