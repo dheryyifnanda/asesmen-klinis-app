@@ -17,10 +17,11 @@
         { id: "DERS-18", items: 18 }
       ],
       reviewFlags: [
-        "PHQ-9 berada di domain publik, tetapi versi Indonesia dan model pengukuran perlu ditetapkan: studi Indonesia dengan 1.310 respons melaporkan model dua faktor lebih sesuai daripada model satu faktor.",
+        "PHQ-9 dinyatakan domain publik, tetapi versi dan format respons Indonesia harus ditetapkan. Studi UGM pada 1.310 respons mendapati struktur dua faktor lebih sesuai; respons kategori tertinggi pada item 5 dan 9 berfungsi kurang optimal. Jangan mengubah kategori atau cut-off tanpa validasi versi.",
         "PHQ-9 item 9 harus memicu klarifikasi keselamatan langsung oleh pemeriksa; jangan membuat klasifikasi risiko otomatis dari jawaban tunggal.",
-        "MDQ memiliki pemberitahuan hak cipta dan metadata penggunaan dengan izin; izin untuk integrasi digital aplikasi ini belum dibuktikan.",
-        "I-PANAS-SF dan PANAS harus memakai versi yang tepat dan dilaporkan terpisah; hak penggunaan, adaptasi Indonesia, dan skoring DERS-18/PANAS masih perlu diverifikasi."
+        "MDQ terdiri dari 13 butir gejala dan dua tindak lanjut (ko-kemunculan dan gangguan fungsi); skrining positif mensyaratkan >=7 gejala, ko-kemunculan, dan gangguan fungsi sedang/berat. Jangan menjumlahkan 15 butir sebagai skor tunggal. Pemegang hak/publisher perlu mengonfirmasi izin integrasi digital.",
+        "DERS-SF Indonesia diteliti pada 738 pelajar/mahasiswa nonklinis. Studi tersebut membandingkan versi 18, 17 (menghapus item 6), dan 15 butir (menghapus subskala awareness); model 17/15 butir lebih sesuai pada CFA. Jangan menganggap hasil tersebut memvalidasi bentuk 18 butir untuk populasi klinis atau mengganti versi tanpa persetujuan.",
+        "I-PANAS-SF dan PANAS harus memakai versi yang tepat dan dilaporkan terpisah; bukti adaptasi Indonesia, izin penggunaan digital, dan skoring versi yang persis dipakai masih harus diverifikasi."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -34,9 +35,10 @@
         { id: "BRUMS", items: 24 }, { id: "DERS-18", items: 18 }
       ],
       reviewFlags: [
-        "BDI-II: kebijakan Pearson meminta proses Global Rights Licensing untuk adaptasi, reproduksi, atau penerjemahan seluruh produk; izin tertulis penggunaan digital perlu dibuktikan.",
-        "MDQ memiliki pemberitahuan hak cipta; bukti izin yang mencakup penggunaan dalam aplikasi belum tersedia.",
-        "MDQ dan DERS-18 juga muncul pada sesi lain; tetapkan alasan retest, interval, dan interpretasi perubahan. Hak penggunaan BRUMS serta versi adaptasi Indonesianya juga belum diverifikasi."
+        "BDI-II memiliki administrasi on-screen/remote dan skoring digital melalui produk Pearson berlisensi (Qualification Level B); ini tidak memberikan hak untuk menyalin item ke aplikasi sendiri. Adaptasi/penerjemahan memerlukan izin Pearson sesuai Global Rights Licensing.",
+        "MDQ terdiri dari 13 gejala plus ko-kemunculan dan gangguan fungsi; gunakan algoritma tiga komponen, bukan jumlah sederhana 15 item. Pastikan izin publisher untuk integrasi digital.",
+        "DERS-18 mempunyai catatan bukti versi Indonesia yang berasal dari sampel pelajar/mahasiswa nonklinis; kecocokan struktur 18-butir dan penerapannya pada populasi klinis belum terkonfirmasi.",
+        "MDQ dan DERS-18 juga muncul pada sesi lain; tetapkan alasan retest, interval, kondisi pembanding, dan interpretasi perubahan. Hak penggunaan BRUMS serta versi adaptasi Indonesianya juga belum diverifikasi."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
