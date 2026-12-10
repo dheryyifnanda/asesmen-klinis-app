@@ -11,28 +11,35 @@ const records = fs.readFileSync("client-records.js", "utf8");
 const journalPage = fs.readFileSync("jurnal/index.html", "utf8");
 const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
-test("all old questionnaire link-generation and permission APIs are retired", () => {
-  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]\.includes\(url\.pathname\)/);
-  assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(worker, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
-  assert.match(worker, /Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian/);
+test("questionnaire link issuance is restricted to the original exploratory Sesi 4", () => {
+  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]\.includes\(url\.pathname\)/);
+  assert.match(worker, /const sessionKeys = \["sesi4"\]/);
+  assert.match(worker, /link\.sessionKey !== "sesi4"/);
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
-  assert.match(app, /showQuestionnairesDisabled\(\);/);
+  assert.match(app, /available_exploratory/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
-  assert.match(html, /id="retired-questionnaire-controls"/);
   assert.doesNotMatch(html, /Salin Link Kuesioner Sesi [123]/);
   assert.doesNotMatch(html, /Salin Link LGBTQ\+ DAN HIV AWARENESS/);
   assert.doesNotMatch(html, /Salin Link Penelitian HIV, IMS, dan Sikap Sosial/);
 });
 
-test("old questionnaire submissions are blocked while counselor access to saved records remains", () => {
-  const readGate = worker.match(/if \(accessRole !== "counselor"\) return jsonResponse\(\{ ok:false, disabled:true, message:"Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian\. Jurnaling Klien tetap tersedia\." \}, 410\);/g) || [];
-  const writeGate = worker.match(/if \(accessRole !== "counselor"\) return jsonResponse\(\{ ok:false, disabled:true, message:"Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian\. Jurnaling Klien tetap tersedia\." \}, 410\);/g) || [];
-  assert.equal(readGate.length, 1);
-  assert.equal(writeGate.length, 1);
-  assert.match(worker, /if \(accessRole !== "counselor"\) \{/);
+
+test("client questionnaire reads and writes require valid share and Sesi 4 tokens", () => {
+  const readStart = worker.indexOf("async function handleGetClientSession");
+  const readEnd = worker.indexOf("function validateSessionSubmission", readStart);
+  const readFn = worker.slice(readStart, readEnd);
+  assert.match(readFn, /authorizeClientRequest\(request, clientId, env\)/);
+  assert.match(readFn, /delete safeRecord\.submissions/);
+  assert.doesNotMatch(readFn, /accessRole !== "counselor".*410/);
+  const writeStart = worker.indexOf("async function handleSaveClientProgress");
+  const writeEnd = worker.indexOf("async function handleGetClientPsychologicalSummary", writeStart);
+  const writeFn = worker.slice(writeStart, writeEnd);
+  assert.match(writeFn, /Kode tautan khusus wajib disertakan/);
+  assert.match(writeFn, /questionnaireLink\.sessionKey !== "sesi4"/);
+  assert.match(writeFn, /X-Questionnaire-Code/);
   assert.match(worker, /const packetRaw = await env\.ASESMEN_KV\.get\("clinical-packet:" \+ clientId\)/);
 });
+
 
 test("new HIV/psychosocial result panel replaces the cluster archive UI and retains the legacy data module", () => {
   const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
