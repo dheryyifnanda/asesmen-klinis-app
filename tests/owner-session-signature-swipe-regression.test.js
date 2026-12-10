@@ -22,6 +22,8 @@ test("horizontal swipe maps left to previous and right to next history", () => {
   const start = app.indexOf("var touchStartPoint=null");
   const end = app.indexOf("function showView", start);
   const gesture = app.slice(start, end);
+  assert.match(gesture, /var targetIndex = activeIndex \+ \(dx < 0 \? -1 : 1\)/);
+  assert.match(gesture, /tabs\[targetIndex\]\.click\(\)/);
   assert.match(gesture, /if \(dx < 0\) history\.back\(\)/);
   assert.match(gesture, /else history\.forward\(\)/);
   assert.doesNotMatch(gesture, /Both horizontal directions represent Back/);
