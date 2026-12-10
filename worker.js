@@ -31,6 +31,15 @@ async function readClinicalAssessmentInvitation(code, clientId, env) {
   if (!validClientId(invitation.clientId) || invitation.clientId !== clientId ||
       typeof invitation.assessmentId !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(invitation.assessmentId) ||
       !Number.isFinite(invitation.expiresAt) || Date.now() > invitation.expiresAt) return null;
+
+  // Revalidate persisted invitations at every read boundary, not only when issuing
+  // them. This prevents malformed/stale KV records from claiming, reading, or
+  // saving sessions that are not part of the currently supported questionnaire.
+  let sessionKey = invitation.sessionKey;
+  if (sessionKey === undefined || sessionKey === null || sessionKey === "") sessionKey = "both";
+  if (typeof sessionKey !== "string" || !["both","sesi1","sesi2"].includes(sessionKey)) return null;
+  invitation.sessionKey = sessionKey;
+  if (typeof invitation.accessTokenHash !== "string" || !/^[a-f0-9]{64}$/i.test(invitation.accessTokenHash)) return null;
   return invitation;
 }
 

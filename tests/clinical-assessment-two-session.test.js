@@ -79,6 +79,42 @@ test("new secure two-session endpoints are distinct from retired legacy question
   assert.match(worker,/Jurnaling Klien tetap tersedia/);
 });
 
+test("persisted clinical assessment invitations revalidate session allowlist and token hash", async () => {
+  const start = worker.indexOf("async function readClinicalAssessmentInvitation(");
+  assert.ok(start >= 0, "invitation reader exists");
+  const next = worker.indexOf("\nasync function ", start + 1);
+  assert.ok(next > start, "invitation reader boundary exists");
+  const fn = worker.slice(start, next);
+  async function read(record) {
+    const context = {
+      validClientId: value => /^[A-Za-z0-9_-]{1,100}$/.test(value),
+      sha256Hex: async value => "test-hash-" + value,
+      clinicalAssessmentInvitationKey: hash => "invitation:" + hash
+    };
+    vm.runInNewContext(fn + "\nglobalThis.readInvitation = readClinicalAssessmentInvitation;", context);
+    const env = { ASESMEN_KV: { get: async key => key === "invitation:test-hash-" + "c".repeat(40) ? JSON.stringify(record) : null } };
+    return context.readInvitation("c".repeat(40), "CLIENT_001", env);
+  }
+
+  const base = {
+    clientId:"CLIENT_001", assessmentId:"ASSESSMENT_01",
+    accessTokenHash:"a".repeat(64), expiresAt:Date.now()+60000
+  };
+  for (const sessionKey of ["both","sesi1","sesi2"]) {
+    const accepted = await read({...base,sessionKey});
+    assert.ok(accepted, "supported session should be accepted: " + sessionKey);
+    assert.equal(accepted.sessionKey,sessionKey);
+  }
+  const legacy = await read({...base});
+  assert.ok(legacy, "legacy invitation without a session key should retain the both-session default");
+  assert.equal(legacy.sessionKey,"both");
+
+  for (const sessionKey of ["sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","unknown",0,false,[]]) {
+    assert.equal(await read({...base,sessionKey}),null,"unsupported persisted session must fail closed: " + String(sessionKey));
+  }
+  assert.equal(await read({...base,accessTokenHash:"not-a-hash"}),null);
+});
+
 test("client questionnaire enforces adult-only age, named consent, touch signature, Safe Mode and server persistence", () => {
   assert.match(client,/getClinicalAssessmentSessionsForAge/);
   assert.match(client,/getClinicalAssessmentRequiredItemIds/);
