@@ -236,17 +236,31 @@ test("first journal link remains available for the active client before the firs
 });
 
 
-test("client journal shows privacy terms directly below the reflection info card and requires fresh consent",()=>{
- const infoAt=js.indexOf('<div class="info">');
- const consentAt=js.indexOf('<section class="consent"');
- const workspaceAt=js.indexOf('<div class="workspace">',infoAt);
- assert.ok(infoAt>=0 && consentAt>infoAt && workspaceAt>consentAt,"consent must appear between the reflection card and journal form");
- assert.ok(!js.includes('<div class="info"><i>i</i>'));
- assert.ok(!js.includes('<details class="consent"'));
+test("client PWA hides already accepted privacy guidance without auto-checking fresh consent",()=>{
  assert.ok(js.includes('<input type="checkbox" id="j30-consent" required'));
  assert.ok(js.includes("Saya telah membaca, memahami, dan menyetujui"));
- assert.ok(!js.includes('if(store.privacy_consent&&store.privacy_consent.accepted===true)el("j30-consent").checked=true;'));
- assert.ok(js.includes('if(!el("j30-consent").checked)'));
+ assert.match(js,/function hasPersistedJournalConsent\(\)/);
+ assert.match(js,/return standaloneMode&&!!\(consent&&consent\.accepted===true/);
+ assert.match(js,/consentPanel\.hidden=hasPersistedJournalConsent\(\)/);
+ assert.match(js,/!el\("j30-consent"\)\.checked&&!hasPersistedJournalConsent\(\)/);
+ assert.match(js,/function journalPrivacyConsentPayload\(\)/);
+ assert.match(js,/acknowledgedAt:consent\.acknowledgedAt/);
+ assert.ok(worker.includes("consent.accepted !== true"));
+ assert.ok(worker.includes('consent.version !== "journal30-privacy-2026-12-v1"'));
+});
+test("installed PWA header hides install prompt and aligns client room with version",()=>{
+ assert.match(js,/if\(standaloneMode&&installButton\)installButton\.hidden=true/);
+ assert.match(js,/<div class="pill"><span>⌂ &nbsp; Ruang Jurnal Klien<\/span>/);
+ assert.match(js,/#client-journal-root \.pill\{display:flex;align-items:center/);
+});
+test("active reminder card is hidden while missing push subscription remains recoverable",()=>{
+ assert.match(js,/journalNotificationPanel\.hidden=journalReminderEnabled&&!journalPushNeedsRepair/);
+ assert.match(js,/journalPushNeedsRepair\?"Pulihkan"/);
+});
+test("counselor message card is spaced from save controls and hidden in preview mode",()=>{
+ assert.match(js,/card\.style\.cssText="margin:22px 0 18px/);
+ assert.match(js,/card\.hidden=journalPreviewEnabled/);
+ assert.match(js,/card\.hidden=journalPreviewEnabled/);
 });
 test("journal server rejects client saves and safe-mode signals without a valid privacy consent payload",()=>{
  assert.ok(worker.includes("consent.accepted !== true"));
@@ -331,9 +345,9 @@ test("counselor session expiry invalidates pending journal loads and clears priv
 
  
 test("client journal asset cache is synchronized across standalone page and service worker",()=>{
- assert.ok(html.includes("client-journaling-v20261210.js"));
+ assert.ok(html.includes("client-journaling-v20261211.js"));
  const sw=fs.readFileSync("sw-v10.js","utf8");
- assert.ok(sw.includes("/client-journaling-v20261210.js"));
+ assert.ok(sw.includes("/client-journaling-v20261211.js"));
 });
 
  
