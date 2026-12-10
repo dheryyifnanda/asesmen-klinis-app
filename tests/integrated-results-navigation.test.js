@@ -8,6 +8,7 @@ const dashboard = readFileSync("dashboard-ui.js", "utf8");
 const recovery = readFileSync("dashboard-recovery.js", "utf8");
 const index = readFileSync("index.html", "utf8");
 const serviceWorker = readFileSync("sw.js", "utf8");
+const worker = readFileSync("worker.js", "utf8");
 
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
   assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
@@ -83,4 +84,18 @@ test("PDF generation fails closed when clinical assessment results cannot be loa
   assert.doesNotMatch(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)\.catch/);
   assert.match(report, /if\(!Array\.isArray\(clinical\.assessments\)\)/);
   assert.match(report, /String\(client\.record\.clientId\|\|""\)!==String\(clientId\)/);
+});
+
+ 
+test("clinical and journal source failures are visible in the integrated report instead of silently omitted", () => {
+  assert.match(clientRecords, /Status Kelengkapan Sumber Data/);
+  assert.match(clientRecords, /Hasil asesmen klinis:/);
+  assert.match(clientRecords, /Jurnaling klien:/);
+});
+
+test("examiner-corrected identity is preserved when questionnaire metadata contains blank or default values", () => {
+  assert.match(worker, /const identity = Object\.assign\(\{\}, profile\.identity/);
+  assert.match(worker, /!\/^klien\(\?: tanpa nama\)\?\$\/i\.test\(value\)/);
+  assert.match(worker, /if \(\(!profileName \|\| \/\^klien/);
+  assert.match(worker, /if \(!existing && value\) identity\[field\] = value/);
 });
