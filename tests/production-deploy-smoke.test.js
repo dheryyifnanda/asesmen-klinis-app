@@ -17,6 +17,7 @@ test("production smoke test waits for the new Worker API release on both custom 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
   assert.match(workflow, /dashboard-ui\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
+  assert.match(workflow, /summary-journaling-card\.js\?v=20261210-summary-journal-v5/);
   assert.match(workflow, /client-records\.js\?v=20261210-results-mount9/);
   assert.match(workflow, /sw_js=.*sw\.js/);
   assert.match(workflow, /client-journaling\.js\\?v=20261210-emotion-scale3/);
