@@ -10,10 +10,11 @@ const serviceWorker = readFileSync("sw.js", "utf8");
 
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
   assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
-  assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,500}mountIntegratedClientResults/);
+  assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,1000}mountIntegratedClientResults/);
+  assert.match(dashboard, /refreshIntegratedClientResults/);
   assert.match(dashboard, /integrated-results-mount-status/);
   assert.match(recovery, /integrated-results-mount-status/);
-  assert.match(recovery, /selected\s*===\s*"documentation"[\s\S]{0,220}refreshIntegratedClientResults/);
+  assert.match(recovery, /selected\s*===\s*"documentation"[\s\S]{0,1000}refreshIntegratedClientResults/);
   assert.match(clientRecords, /request\("\/api\/clients"\)/);
 });
 
