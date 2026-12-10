@@ -2,7 +2,7 @@
   "use strict";
 
   const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
-  const $ = (id, root) => (root || document).getElementById(id);
+  const $ = (id, root) => root && root !== document ? root.querySelector("#" + id) : document.getElementById(id);
   const getState = () => (typeof state !== "undefined" ? state : null);
   let mountedRoot = null;
   let clients = [];
@@ -101,7 +101,9 @@
 
     const grid = element("div", "ptw-grid");
     const idCard = createCard("psych-tools-id-card", "1. Buat ID Klien", "ID Klien digunakan untuk menghubungkan data asesmen, tautan yang dibagikan, dan jurnaling pada satu identitas klien.", "ptw-primary");
-    idCard.append(element("label", "text-xs font-bold text-slate-700", "Pilih klien yang sudah tersimpan"));
+    const selectLabel = element("label", "text-xs font-bold text-slate-700", "Pilih klien yang sudah tersimpan");
+    selectLabel.htmlFor = "psych-tools-client-select";
+    idCard.append(selectLabel);
     const select = document.createElement("select");
     select.id = "psych-tools-client-select";
     select.className = "ptw-select";
@@ -277,15 +279,7 @@
       if (card) card.classList.toggle("opacity-60", !ready);
     });
     const hivAction = $("psych-tools-hiv-archive", root);
-    if (hivAction) {
-      hivAction.disabled = !ready;
-      hivAction.addEventListener("click", () => {
-        const nav = document.querySelector('#counselor-bottom-nav [data-section="documentation"]');
-        if (nav) nav.click();
-        const researchTab = document.querySelector('[data-results-tab="research"]');
-        if (researchTab) researchTab.click();
-      }, { once:true });
-    }
+    if (hivAction) hivAction.disabled = !ready;
   }
 
   function bind(root) {
@@ -309,6 +303,17 @@
       });
     }
 
+    const hivAction = $("psych-tools-hiv-archive", root);
+    if (hivAction && hivAction.dataset.bound !== "true") {
+      hivAction.dataset.bound = "true";
+      hivAction.addEventListener("click", () => {
+        const nav = document.querySelector('#counselor-bottom-nav [data-section="documentation"]');
+        if (nav) nav.click();
+        const researchTab = document.querySelector('[data-results-tab="research"]');
+        if (researchTab) researchTab.click();
+      });
+    }
+
     const journalButton = $("psych-tools-share-journal", root);
     if (journalButton) {
       journalButton.addEventListener("click", async () => {
@@ -328,7 +333,7 @@
           const result = await window.ClientJournaling.createAndCopyShareLink();
           setStatus("psych-tools-journal-status",
             result.copied
-              ? "Tautan jurnal untuk " + result.clientId + " berhasil disalin otomatis. Berlaku 30 hari."
+              ? "Tautan aman berhasil diterbitkan untuk ID " + result.clientId + " dan otomatis disalin. Berlaku 30 hari."
               : "Tautan berhasil dibuat untuk " + result.clientId + ", tetapi clipboard tidak tersedia. Buka kolom tautan di panel jurnal untuk menyalin manual.",
             result.copied ? "success" : "error");
           const journalPanel = $("client-journaling-panel");
