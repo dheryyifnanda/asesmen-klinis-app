@@ -51,7 +51,7 @@ test("Sesi 5–13 have complete original exploratory forms and descriptive-only 
     assert.equal(result.scoringStatus,"scored",id+" complete answers should be accepted");
     assert.ok(Array.isArray(result.domains)&&result.domains.length>=4,id+" should report descriptive domains");
     assert.equal(result.total,undefined,id+" must not invent a clinical total score");
-    assert.match(result.interpretationNote,/belum tervalidasi secara psikometrik/);
+    assert.match(result.interpretationNote,/Formulir eksploratif buatan aplikasi/);
   }
   const family=instruments["EKSPLORASI-KELUARGA-16"];
   assert.equal(family.score(Array(16).fill(0)).safetyFollowUp,false);
