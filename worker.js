@@ -1562,13 +1562,14 @@ async function handleLogin(request, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Login valid, tetapi status pembatasan keamanan belum dapat direset. Coba kembali." }, 503);
   }
-  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 43200000 }, env.TOKEN_SECRET);
+  // Owner session persists across browser restarts; explicit logout remains the normal exit path.
+  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 365 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
   return jsonResponse({ ok: true, token, user: expectedUser });
 }
 
 
 function defaultCounselorProfile() {
-  return { name: "Konselor", photoDataUrl: "", updatedAt: null };
+  return { name: "Konselor", photoDataUrl: "", profession: "", updatedAt: null };
 }
 
 async function handleGetCounselorProfile(request, env) {
@@ -1605,6 +1606,11 @@ async function handleSaveCounselorProfile(request, env) {
     return jsonResponse({ ok: false, message: "Data profil konselor tidak dapat dibaca." }, 500);
   }
 
+  const profession = String(body.profession !== undefined ? body.profession : current.profession || "").trim();
+  if (["Peer Counselor", "Psikolog Klinis", "Psikiatri"].indexOf(profession) === -1) {
+    return jsonResponse({ ok: false, message: "Pilih pekerjaan yang tersedia pada profil." }, 400);
+  }
+
   let photoDataUrl = current.photoDataUrl || "";
   if (body.photoDataUrl !== undefined && body.photoDataUrl !== null && body.photoDataUrl !== "") {
     const validPhoto = typeof body.photoDataUrl === "string" &&
@@ -1616,7 +1622,7 @@ async function handleSaveCounselorProfile(request, env) {
     photoDataUrl = body.photoDataUrl;
   }
 
-  const profile = { name, photoDataUrl, updatedAt: new Date().toISOString() };
+  const profile = { name, photoDataUrl, profession, updatedAt: new Date().toISOString() };
   await env.ASESMEN_KV.put("counselor:profile", JSON.stringify(profile));
   return jsonResponse({ ok: true, profile });
 }
