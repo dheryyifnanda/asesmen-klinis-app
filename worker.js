@@ -2640,6 +2640,12 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (!questionnaireLink || questionnaireLink.module !== "session" || questionnaireLink.sessionKey !== "sesi4" || sessionKey !== "sesi4") {
       return jsonResponse({ ok:false, message:"Tautan ini tidak diizinkan untuk sesi tersebut." }, 403);
     }
+    if (Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey)) {
+      return jsonResponse({
+        ok:false, completed:true,
+        message:"Sesi ini sudah selesai dan tidak dapat diubah melalui tautan klien. Hubungi konselor untuk meninjau hasil."
+      }, 409);
+    }
   }
   if (clientName) {
     if (record.lockedByName && record.clientName && record.clientName.toLowerCase() !== clientName.toLowerCase()) {
@@ -3657,6 +3663,12 @@ async function handleCreateQuestionnaireLink(request, env) {
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok:false, message:"Data klien tidak dapat dibaca." }, 500); }
+  if (Array.isArray(record.completedSessions) && record.completedSessions.includes("sesi4")) {
+    return jsonResponse({
+      ok:false, completed:true,
+      message:"Sesi 4 sudah selesai. Hasil yang ada tetap tersimpan; tautan baru tidak diterbitkan agar jawaban lama tidak tertimpa."
+    }, 409);
+  }
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   const code = btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
