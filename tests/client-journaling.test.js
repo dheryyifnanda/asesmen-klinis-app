@@ -1,10 +1,56 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const js=fs.readFileSync("client-journaling.js","utf8"),app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("jurnal.html","utf8"),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
+const js=fs.readFileSync("client-journaling.js","utf8"),app=fs.readFileSync("app.js","utf8"),html=fs.readFileSync("jurnal/index.html","utf8"),legacyHtml=fs.readFileSync("jurnal.html","utf8"),journalSw=fs.readFileSync("jurnal/sw.js","utf8"),journalManifest=JSON.parse(fs.readFileSync("jurnal/journal.webmanifest","utf8")),dash=fs.readFileSync("dashboard-ui.js","utf8"),worker=fs.readFileSync("worker.js","utf8"),records=fs.readFileSync("client-records.js","utf8");
 test("journaling module has valid JavaScript syntax",()=>{assert.doesNotThrow(()=>new Function(js))});
 test("jurnaling examiner panel is included in Ringkasan, separate from Alat Test Psikologi",()=>{assert.match(dash,/id:"overview"[\s\S]*?nodes:\[summary,journalPanel\]/);assert.match(dash,/id:"psych-tests"[\s\S]*?nodes:\[sessionTools\]/);assert.match(dash,/createExaminerPanel\(\)/);assert.match(dash,/affirmativeTools\.hidden = true/)});
 test("client link uses existing share token and device claim",()=>{assert.match(js,/X-Client-Share-Token/);assert.match(js,/X-Client-Device-ID/);assert.match(js,/\/api\/client-access\/claim/)});
 test("journal API endpoints are routed and protected",()=>{assert.match(worker,/\/api\/journal\/30days/);assert.match(worker,/authorizeClientRequest/);});
 test("standalone client journal does not load questionnaire app",()=>{assert.match(html,/client-journal-root/);assert.doesNotMatch(html,/app\.js/)});
+
+test("client journal PWA is isolated from the counselor root service worker",()=>{
+ assert.equal(journalManifest.id,"/jurnal/");
+ assert.equal(journalManifest.start_url,"/jurnal/");
+ assert.equal(journalManifest.scope,"/jurnal/");
+ assert.match(html,/\\/jurnal\\/journal\\.webmanifest/);
+ assert.match(html,/\\/client-journaling\\.js\\?v=20261210-pwa-isolation1/);
+ assert.match(js,/register\\(\"\\/jurnal\\/sw\\.js\",\\{scope:\"\\/jurnal\\/\"/);
+ assert.doesNotMatch(js,/register\\(\"\\/sw\\.js\"/);
+ assert.match(journalSw,/jurnaling-harianku-shell-v1-/);
+ assert.match(journalSw,/self\\.registration\\.showNotification/);
+ assert.match(legacyHtml,/location\\.replace\\(\"\\/jurnal\\/\" \\+ window\\.location\\.search \\+ window\\.location\\.hash\\)/);
+});
+test("client invite handoff supports Home Screen cookie and manual recovery",()=>{
+ assert.match(js,/j30_access=/);
+ assert.match(js,/Path=\\/jurnal\\//);
+ assert.match(js,/SameSite=Lax; Secure/);
+ assert.match(js,/readJournalCookie/);
+ assert.match(js,/j30-invite-url/);
+ assert.match(js,/if\\(standaloneMode\\)activateClientAccess\\(\\)/);
+ assert.match(js,/register\\(\"\\/jurnal\\/sw\\.js\"/);
+});
+test("client push permission is user-initiated and protected by the active share token",()=>{
+ assert.match(js,/Notification\\.requestPermission\\(\\)/);
+ assert.match(js,/applicationServerKey:decodeJournalPushKey/);
+ assert.match(js,/\\/api\\/journal\\/push-subscription/);
+ assert.match(worker,/\\/api\\/journal\\/push-public-key/);
+ assert.match(worker,/\\/api\\/journal\\/push-subscription/);
+ assert.match(worker,/authorizeClientRequest\\(request, clientId, env\\)/);
+ assert.match(worker,/saved\\.tokenHash !== activeShare\\.tokenHash/);
+ assert.match(worker,/notifyClientOfJournalReply\\(env, clientId\\)/);
+ assert.match(journalSw,/Konselormu telah mengirim pembaruan/);
+});
+test("journal push endpoint rejects untrusted HTTPS destinations",()=>{
+ const start=worker.indexOf("function isAllowedJournalPushEndpoint");
+ const end=worker.indexOf("async function handleJournalPushPublicKey",start);
+ assert.ok(start>=0&&end>start);
+ const checker=new Function(worker.slice(start,end)+"; return isAllowedJournalPushEndpoint;")();
+ assert.equal(checker("https://fcm.googleapis.com/fcm/send/example"),true);
+ assert.equal(checker("https://web.push.apple.com/example"),true);
+ assert.equal(checker("https://updates.push.services.mozilla.com/example"),true);
+ assert.equal(checker("https://evil.example/path"),false);
+ assert.equal(checker("http://fcm.googleapis.com/path"),false);
+ assert.equal(checker("https://127.0.0.1/path"),false);
+});
+
 test("PDF report includes a 30-day SVG trend visualization",()=>{assert.match(js,/Grafik tren harian/);assert.match(js,/polyline/)});
 
 test("client journal presents the refreshed client-only mood and responsive reflection UI",()=>{
@@ -23,7 +69,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale3/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-pwa-isolation1/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
