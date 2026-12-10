@@ -1,7 +1,7 @@
 # Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.24** (web/PWA dan Android WebView).  
-**Status operasional 10 Desember 2026:** seluruh alur pengisian kuesioner klien sedang dijeda sampai persetujuan, izin, validasi, dan pemeriksaan keselamatan selesai. Ini mencakup sesi legacy, asesmen klinis dua sesi, serta kuesioner HIV/psikososial K1/K2. Endpoint pengisian dan penerbitan tautan ditolak server dengan HTTP 410; arsip hasil lama tetap dapat ditinjau pemeriksa. Fitur Jurnaling Klien tetap tersedia.
+**Status operasional 11 Desember 2026:** K2 — Masyarakat (24 butir) telah dipulihkan sebagai alur pengisian terbatas dengan persetujuan responden, tautan tujuh hari, penguncian satu perangkat, validasi jawaban dan skoring di server, serta tinjauan pemeriksa. K1 — ODHIV tetap ditahan sampai protokol tindak lanjut manusia untuk respons q19e positif siap. Asesmen klinis dua sesi dan instrumen pihak ketiga yang belum disetujui tetap tidak dapat diterbitkan/digunakan. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Namun, pengisian kuesioner klien saat ini dijeda secara global; arsitektur/fungsi yang masih tampak di source code tidak berarti tautan atau pengisian klien sedang tersedia.
+Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Ketersediaan bersifat per instrumen: K2 dapat digunakan melalui tautan khusus, sedangkan K1, asesmen klinis dua sesi, dan instrumen pihak ketiga yang belum memenuhi persyaratan tetap ditolak oleh server.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 4 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -10,7 +10,7 @@ Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, d
 - `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk instrumen Sesi 1–3 serta check-in eksploratif Sesi 4.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 4 Sesi Kuesioner (pengisian saat ini dijeda)
+## Rancangan Pembagian 4 Sesi Kuesioner (status tiap instrumen mengikuti allowlist)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -37,9 +37,9 @@ Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama
 3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
 
 ## Panduan Penggunaan
-1. **Portal Klien:** pengisian kuesioner saat ini tidak tersedia. Tautan sesi lama tidak dapat digunakan dan jangan dibagikan ulang.
+1. **Portal Klien:** K2 — Masyarakat dapat diisi melalui tautan baru yang diterbitkan konselor. K1, asesmen klinis dua sesi, dan tautan lama tidak dapat digunakan.
 2. **Dashboard Konselor:** autentikasi dan fungsi dokumentasi/jurnaling mengikuti status endpoint yang aktif. Jangan menganggap tombol, komponen, atau konfigurasi sesi lama sebagai bukti bahwa alur pengisian sudah dipulihkan.
-3. **Pemulihan kuesioner:** hanya dilakukan setelah persetujuan eksplisit pemilik proyek dan klien yang relevan, audit izin, versi Bahasa Indonesia, validasi, skoring, keselamatan, pengujian end-to-end, serta allowlist server selesai. Endpoint legacy dan endpoint asesmen dua sesi/HIV-psikososial untuk penerbitan link, claim, pembacaan formulir, serta penyimpanan jawaban mengembalikan HTTP 410. Endpoint arsip hasil dan tinjauan pemeriksa tetap dipertahankan.
+3. **Pemulihan kuesioner:** allowlist diterapkan per instrumen. K2 memiliki jalur penerbitan, claim perangkat, pembacaan formulir, penyimpanan jawaban, skoring server, dan tinjauan pemeriksa. K1 tetap HTTP 410 sampai protokol q19e siap; asesmen klinis dua sesi dan instrumen pihak ketiga yang belum memenuhi syarat tetap diblokir. Endpoint arsip hasil historis tetap dipertahankan.
 
 
 ## Status Keamanan Akses Klien
