@@ -278,6 +278,8 @@
     if (newButton) newButton.disabled = !isCounselorReady() || newButton.dataset.creating === "true";
     if (teleButton) teleButton.disabled = !ready;
     if (journalButton) journalButton.disabled = !ready;
+    const journalReviewButton = $("psych-tools-open-journal-review", root);
+    if (journalReviewButton) journalReviewButton.disabled = !ready;
     [questionnaireCard, hivCard, journalCard].forEach(card => {
       if (card) card.classList.toggle("opacity-60", !ready);
     });
