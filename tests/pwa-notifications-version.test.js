@@ -6,6 +6,7 @@ const journalManifest = JSON.parse(fs.readFileSync("journal.webmanifest","utf8")
 const sw = fs.readFileSync("sw-v10.js","utf8");
 const worker = fs.readFileSync("worker.js","utf8");
 const app = fs.readFileSync("app.js","utf8");
+const journalApp = fs.readFileSync("client-journaling.js","utf8");
 const wrangler = fs.readFileSync("wrangler.toml","utf8");
 const androidBuild = fs.readFileSync("android/app/build.gradle","utf8");
 
@@ -88,4 +89,5 @@ test("PWA uses a path-versioned service worker and rotates its offline cache",()
  assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v10-"'));
  assert.ok(sw.includes('client-journaling.js?v=20261210-emotion-scale4'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v10.js"'));
+ assert.ok(journalApp.includes('navigator.serviceWorker.register("/sw-v10.js"'));
 });
