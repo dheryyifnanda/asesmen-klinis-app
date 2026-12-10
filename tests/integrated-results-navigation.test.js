@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const clientRecords = readFileSync("client-records.js", "utf8");
+const dashboard = readFileSync("dashboard-ui.js", "utf8");
+const recovery = readFileSync("dashboard-recovery.js", "utf8");
+const index = readFileSync("index.html", "utf8");
+const serviceWorker = readFileSync("sw.js", "utf8");
+
+test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
+  assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
+  assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,180}refreshIntegratedClientResults/);
+  assert.match(recovery, /selected\s*===\s*"documentation"[\s\S]{0,220}refreshIntegratedClientResults/);
+  assert.match(clientRecords, /request\("\/api\/clients"\)/);
+});
+
+test("integrated results keep counselor access and the explicit workspace lock", () => {
+  assert.match(clientRecords, /const counselorToken\s*=\s*\(\)=>[\s\S]{0,140}asesmen_counselor_token/);
+  assert.match(clientRecords, /async function openWorkspace\(\)\s*\{if\(!counselorToken\(\)\)/);
+  assert.match(clientRecords, /document\.addEventListener\("visibilitychange",[\s\S]{0,120}lock\(\)/);
+});
+
+test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
+  for (const path of ["dashboard-ui.js", "dashboard-recovery.js", "client-records.js"]) {
+    assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-integrated-results-refresh2"));
+    assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-integrated-results-refresh2"));
+  }
+});
+
+test("client detail errors are visible instead of looking like an empty report", () => {
+  assert.match(clientRecords, /Detail klien belum dapat dimuat:/);
+  assert.match(clientRecords, /Belum ada data klien tersimpan pada akun ini\./);
+});
