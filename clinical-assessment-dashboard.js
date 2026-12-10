@@ -43,82 +43,6 @@
     appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1–4 masih tercatat dalam skema lama, tetapi tautan klien belum tersedia. Pengaktifan kembali dilakukan per instrumen setelah hak penggunaan digital, versi Bahasa Indonesia, skoring, persetujuan, dan protokol keselamatan diverifikasi. Arsip hasil lama tetap dapat ditinjau pada panel Hasil. K1 dan K2 memiliki alur terpisah pada menu HIV/Psikososial.");
     root.appendChild(notice);
   }
-  function formatCatalogInstrument(instrument) {
-    if (!instrument || typeof instrument !== "object") return "";
-    const name = String(instrument.id || "Instrumen");
-    const count = Number(instrument.items);
-    return name + (Number.isInteger(count) && count > 0 ? " (" + count + " butir)" : "");
-  }
-  function mountAdditionalAssessmentCatalog(root) {
-    if (!root || root.querySelector("#additional-assessment-catalog")) return;
-    const plans = Array.isArray(window.ADDITIONAL_SESSION_CATALOG)
-      ? window.ADDITIONAL_SESSION_CATALOG : [];
-    if (!plans.length) return;
-
-    const catalog = makeCard("mt-4 rounded-2xl border border-slate-200 bg-white/90 p-4 sm:p-5");
-    catalog.id = "additional-assessment-catalog";
-    catalog.setAttribute("aria-labelledby","additional-assessment-catalog-title");
-    appendText(catalog,"p","text-xs font-bold uppercase tracking-wider text-indigo-700","PERENCANAAN ASESMEN");
-    const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–12)");
-    catalogTitle.id = "additional-assessment-catalog-title";
-    appendText(catalog,"p","mt-1 text-xs leading-relaxed text-slate-600",
-      "Katalog ini berisi rencana sesi tambahan, bukan sesi yang siap diluncurkan. Setiap instrumen harus lolos verifikasi sebelum tautan klien dapat diterbitkan.");
-    const gate = makeCard("mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3");
-    appendText(gate,"strong","block text-xs font-bold text-amber-950","Status sesi: nonaktif");
-    appendText(gate,"p","mt-1 text-xs leading-relaxed text-amber-900",
-      "Sesi tambahan ini menunggu verifikasi hak penggunaan digital, versi bahasa, skoring, persetujuan, dan keselamatan. Tautan klien tetap terkunci sampai persyaratan instrumen dipenuhi.");
-    catalog.appendChild(gate);
-
-    const grid = document.createElement("div");
-    grid.className = "mt-3 grid grid-cols-1 gap-3";
-    plans.forEach(plan => {
-      if (!plan || typeof plan !== "object") return;
-      const key = String(plan.key || "").replace(/[^A-Za-z0-9_-]/g,"");
-      const card = makeCard("rounded-xl border border-slate-200 bg-white p-3 sm:p-4");
-      if (key) card.id = "additional-assessment-plan-" + key;
-      card.dataset.launchable = "false";
-      appendText(card,"p","text-[11px] font-bold uppercase tracking-wider text-slate-500",String(plan.label || key || "Sesi tambahan"));
-      appendText(card,"h4","mt-1 text-sm font-bold text-slate-900",String(plan.title || "Rencana asesmen"));
-      appendText(card,"p","mt-1 text-xs leading-relaxed text-slate-600",String(plan.subtitle || "Rincian instrumen sedang ditinjau."));
-      const stateLabel = "Nonaktif — verifikasi belum selesai";
-      appendText(card,"p","mt-2 inline-block rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900",stateLabel);
-
-      const instrumentLines = [];
-      if (Array.isArray(plan.instruments)) {
-        plan.instruments.forEach(item => {
-          const line = formatCatalogInstrument(item);
-          if (line) instrumentLines.push(line);
-        });
-      }
-      if (Array.isArray(plan.alternatives)) {
-        plan.alternatives.forEach((group,index) => {
-          const options = Array.isArray(group) ? group : [group];
-          const names = options.map(formatCatalogInstrument).filter(Boolean);
-          if (names.length) instrumentLines.push((Array.isArray(group) ? "Pilihan " + (index + 1) + ": " : "") + names.join(" atau "));
-        });
-      }
-      if (instrumentLines.length) {
-        appendText(card,"p","mt-3 text-xs font-semibold text-slate-700","Instrumen yang direncanakan");
-        const list = document.createElement("ul");
-        list.className = "mt-1 list-disc space-y-1 pl-5 text-xs text-slate-700";
-        instrumentLines.forEach(line => appendText(list,"li","leading-relaxed",line));
-        card.appendChild(list);
-      }
-      if (plan.totalItemsLabel) {
-        appendText(card,"p","mt-2 text-xs font-semibold text-slate-700","Jumlah: " + String(plan.totalItemsLabel));
-      }
-      if (Array.isArray(plan.reviewFlags) && plan.reviewFlags.length) {
-        appendText(card,"p","mt-3 text-xs font-semibold text-slate-700","Catatan validasi");
-        const flags = document.createElement("ul");
-        flags.className = "mt-1 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-600";
-        plan.reviewFlags.forEach(flag => appendText(flags,"li","",String(flag)));
-        card.appendChild(flags);
-      }
-      grid.appendChild(card);
-    });
-    catalog.appendChild(grid);
-    root.appendChild(catalog);
-  }
   function appendText(parent,tag,className,textValue) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -364,7 +288,6 @@
     const results = document.querySelector("#assessment-results-psychological") ||
       document.querySelector("#assessment-results-content");
     if (questionnaire && !questionnaire.querySelector("#clinical-assessment-link-tools")) mountLinkControls(questionnaire);
-    if (questionnaire) mountAdditionalAssessmentCatalog(questionnaire);
 
     let shell = document.querySelector("#clinical-assessment-results");
     if (results && !shell) {

@@ -38,7 +38,8 @@ test("historical archives and authorized examiner reviews remain routed",()=>{
 test("Sesi 4 respondent writes require a signed link while clinical two-session intake remains blocked",()=>{
  const fn=worker.slice(worker.indexOf("async function handleSaveClientProgress"),worker.indexOf("async function handleGetClientPsychologicalSummary"));
  assert.ok(fn.includes("Kode tautan khusus wajib disertakan"));
- assert.ok(fn.includes("questionnaireLink.sessionKey !== \"sesi4\""));
+ assert.ok(fn.includes("questionnaireLink.sessionKey !== sessionKey"));
+ assert.ok(fn.includes("QUESTIONNAIRE_SESSION_KEYS.includes(questionnaireLink.sessionKey)"));
  assert.ok(fn.includes("validateSessionSubmission(sessionKey, body.submission, true)"));
  assert.ok(fn.includes("ASESMEN_KV.put(\"client:\" + clientId"));
  assert.ok(worker.includes("Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan"));
@@ -73,7 +74,7 @@ test("counselor dashboard issues K1 only after human coverage confirmation and r
 });
 
 test("PWA refreshes the K1/K2 respondent assets without reintroducing blocked clinical client or QR modules",()=>{
- assert.ok(sw.includes("asesmen-klinis-shell-v11-"));
+ assert.ok(sw.includes("asesmen-klinis-shell-v12-"));
  assert.ok(sw.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
  assert.ok(sw.includes("hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1"));
  assert.ok(!sw.includes("clinical-assessment-client.js"));

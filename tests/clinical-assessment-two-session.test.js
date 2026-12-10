@@ -116,13 +116,13 @@ test("two-session client entry page is replaced by a non-interactive pause notic
   assert.doesNotMatch(clientHtml,/id="participant-name"|id="privacy-consent"|id="consent-signature-pad"/);
   assert.match(worker,/clinical-assessment-client\.js/);
   assert.match(worker,/status:410/);
-  assert.match(sw,/asesmen-klinis-shell-v11-/);
+  assert.match(sw,/asesmen-klinis-shell-v12-/);
   assert.doesNotMatch(sw,/clinical-assessment-client\.js/);
 });
 
-test("legacy clinical assessment links stay fail-closed while Sesi 4 respondent links are routed", () => {
+test("legacy clinical assessment links stay fail-closed while Sesi 1–4 respondent links are routed", () => {
   assert.match(app,/function showQuestionnairesDisabled\(\)/);
-  assert.match(app,/state\.questionnaireLink\.sessionKey !== "sesi4"/);
+  assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
   assert.match(app,/showView\("portal"\)/);
   assert.match(app,/launchParams\.has\("module"\) \|\| launchParams\.has\("session"\)/);
   assert.match(indexHtml,/id="questionnaires-disabled-notice"/);

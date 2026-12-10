@@ -8,8 +8,8 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /wait_for_api_release\(\)/);
   assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
   assert.match(workflow, /sleep 2/);
-  assert.match(workflow, /wait_for_api_release "\$base" "1\.24" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.24" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "\$base" "1\.25" "apex domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.25" "www domain"/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -19,8 +19,8 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi/);
-  assert.match(workflow, /createAndCopyQuestionnaireLink\("sesi4", true\)/);
+  assert.match(workflow, /Empat sesi kuesioner \(Sesi 1–4\) dapat dibagikan/);
+  assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
   assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
