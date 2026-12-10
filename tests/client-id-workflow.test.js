@@ -35,7 +35,8 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\("sesi4", true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
-  assert.match(workflow, /Status katalog: terdaftar, belum siap diluncurkan/);
+  assert.match(workflow, /Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi/);
+  assert.match(workflow, /Sesi 1–3 dan Sesi 5–13 tetap terkunci/);
   assert.match(workflow, /item\.statusLabel \|\| "Belum dapat diluncurkan"/);
   assert.doesNotMatch(workflow, /legacyPaused|Sesi 1–4: DIJEDA|Sesi 5–12: PERSIAPAN/);
 });
