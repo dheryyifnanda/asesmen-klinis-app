@@ -3695,7 +3695,7 @@ async function initApp() {
         if (status) status.textContent = "Login konselor diperlukan untuk membuat ID Klien.";
         return;
       }
-      if (button) { button.disabled = true; button.textContent = "Membuat ID..."; }
+      if (button) { button.dataset.creating = "true"; button.disabled = true; button.textContent = "Membuat ID..."; }
       if (status) status.textContent = "Menyimpan ID Klien baru ke server...";
       try {
         var response = await fetch("/api/client-register", {
@@ -3713,7 +3713,7 @@ async function initApp() {
       } catch (error) {
         if (status) status.textContent = error.message || "Pembuatan ID Klien gagal. Data lama tetap aman.";
       } finally {
-        if (button) { button.disabled = false; button.textContent = "Buat ID Klien Baru"; }
+        if (button) { delete button.dataset.creating; button.disabled = false; button.textContent = "Buat ID Klien Baru"; }
       }
     });
   }
