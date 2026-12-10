@@ -95,7 +95,7 @@
     host.appendChild(root);
     document.getElementById("integrated-results-mount-status")?.remove();
     const $=id=>root.querySelector("#"+id);
-    let clients=[], selected=null, workspaceOpen=true, filter="";
+    let clients=[], selected=null, workspaceOpen=true, filter="", activeClientRequest=0;
     const inFlightRequests=new Map();
     const counselorToken=getCounselorToken;
     const headers=()=>({"Authorization":"Bearer "+counselorToken()});
@@ -106,7 +106,7 @@
       window.dispatchEvent(new CustomEvent("asesmen:counselor-session-expired"));
     }
     const status=(s)=>$("cw-status").textContent=s;
-    function lock(){workspaceOpen=false;selected=null;clients=[];$("cw-detail").textContent="Akses terkunci. Buka ruang kerja setelah login untuk melihat data.";renderList();status("Akses rekam klinis terkunci.");}
+    function lock(){activeClientRequest++;workspaceOpen=false;selected=null;clients=[];$("cw-detail").textContent="Akses terkunci. Buka ruang kerja setelah login untuk melihat data.";renderList();status("Akses rekam klinis terkunci.");}
     async function openWorkspace(){if(!counselorToken()){status("Login konselor diperlukan. Silakan masuk kembali.");return;}workspaceOpen=true;await loadList();}
     async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===401){expireCounselorSession();throw Error("Sesi login konselor berakhir atau tidak lagi valid. Silakan login kembali.");}if(r.status===423||d.locked){lock();throw Error(d.message||"Akses terkunci.");}if(!r.ok||!d.ok)throw Error(d.message||"Permintaan gagal.");return d;}
     async function loadList(){if(!unlocked()){clients=[];renderList();status("Daftar klien terkunci. Buka ruang kerja setelah login untuk memuat identitas klien.");return;}try{const d=await request("/api/clients");clients=d.clients||[];renderList();status("Menampilkan "+clients.length+" klien.");}catch(e){status(e.message);}}
@@ -120,7 +120,7 @@
         // The server's deleted acknowledgement is authoritative. A later list refresh
         // failure must not be misreported as a failed deletion or prompt a risky retry.
         window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:clientId}}));
-        if(selected&&selected.clientId===clientId){selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
+        if(selected&&selected.clientId===clientId){activeClientRequest++;selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
         status("Klien "+clientId+" berhasil dihapus. Memperbarui daftar…");
         await loadList();
         status("Klien "+clientId+" berhasil dihapus. Daftar klien telah diperbarui.");
@@ -149,12 +149,20 @@
     const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
     function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);}
     async function openClient(id){
+      const requestId=++activeClientRequest;
+      selected=null;
+      renderList();
+      $("cw-detail").replaceChildren(el("p",{class:"cw-muted",role:"status",text:"Memuat data klien…"}));
+      status("Memuat rekam klien "+String(id)+"…");
       try {
         const d=await request("/api/clients/"+encodeURIComponent(id));
+        if(requestId!==activeClientRequest)return;
+        if(!d.record||String(d.record.clientId||"")!==String(id))throw Error("Respons server tidak cocok dengan Client ID yang dipilih.");
         selected=d.record;
         selected.aiAssessments=selected.aiAssessments||{};
         selected.aiAssessmentErrors={};
         for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
+          if(requestId!==activeClientRequest)return;
           if(!submission||submission.completed!==true)continue;
           const requestKey=selected.clientId+":"+sessionKey;
           try{
@@ -166,18 +174,28 @@
                 body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
               });
               inFlightRequests.set(requestKey,pending);
-              pending.finally(()=>{if(inFlightRequests.get(requestKey)===pending)inFlightRequests.delete(requestKey);});
+              const cleanup=()=>{if(inFlightRequests.get(requestKey)===pending)inFlightRequests.delete(requestKey);};
+              pending.then(cleanup,cleanup);
             }
             const result=await pending;
+            if(requestId!==activeClientRequest)return;
             if(result.draft && selected && selected.clientId===d.record.clientId)selected.aiAssessments[sessionKey]=result.draft;
           }catch(error){
+            if(requestId!==activeClientRequest)return;
             if(selected && selected.clientId===d.record.clientId)selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
           }
         }
+        if(requestId!==activeClientRequest)return;
         renderDetail();
         window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:selected.clientId}}));
         status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
-      }catch(e){const detail=$("cw-detail");detail.replaceChildren(el("p",{class:"cw-report-muted-box",text:"Detail klien belum dapat dimuat: "+(e.message||"Terjadi kesalahan saat membaca data.")}));status(e.message||"Detail klien gagal dimuat.");}
+      }catch(e){
+        if(requestId!==activeClientRequest)return;
+        selected=null;
+        const detail=$("cw-detail");
+        detail.replaceChildren(el("p",{class:"cw-report-muted-box",text:"Detail klien belum dapat dimuat: "+(e.message||"Terjadi kesalahan saat membaca data.")}));
+        status(e.message||"Detail klien gagal dimuat.");
+      }
     }
     function assessmentContext(sessionKey){
       const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
@@ -218,7 +236,7 @@
       const shell=el("section",{class:"cw-integrated-report"});
       const head=el("div",{class:"cw-integrated-head"});
       const back=el("button",{type:"button",class:"cw-back-list",text:"← Daftar Klien"});
-      back.addEventListener("click",()=>{selected=null;renderList();box.replaceChildren(el("p",{class:"cw-muted",text:"Pilih nama klien untuk membuka laporan terintegrasi."}));});
+      back.addEventListener("click",()=>{activeClientRequest++;selected=null;renderList();box.replaceChildren(el("p",{class:"cw-muted",text:"Pilih nama klien untuk membuka laporan terintegrasi."}));});
       const heading=el("div",{class:"cw-integrated-title"});
       heading.append(el("span",{class:"cw-muted",text:"HASIL ASESMEN TERINTEGRASI"}),el("h2",{text:r.identity.fullName||"Klien"}),el("p",{class:"cw-muted",text:"Client ID: "+r.clientId+" • Seluruh sumber data ditampilkan dalam satu laporan."}));
       head.append(back,heading);shell.append(head);
