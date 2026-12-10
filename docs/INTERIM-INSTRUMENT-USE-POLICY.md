@@ -22,11 +22,15 @@ Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi d
 
 1. **Jangan mengganti instrumen yang belum berizin dengan instrumen lain secara otomatis.** Penggantian harus mempertahankan konstruk, tujuan, populasi, dan interpretasi yang tepat; tidak boleh menganggap dua skala saling setara.
 2. **Jangan mengaktifkan kandidat bersyarat** hanya karena ada pernyataan gratis/nonkomersial. Status baru berubah setelah seluruh syarat pada matriks memiliki bukti tertulis atau sumber primer yang berlaku untuk konteks penggunaan ini.
-3. **Sesi 1–4 yang saat ini tersedia tidak diubah oleh kebijakan ini.** Status aktifnya bukan bukti bahwa semua instrumen di dalamnya telah diaudit ulang atau mendapat lisensi baru. Audit hak dan validasi untuk sesi yang sudah berjalan tetap menjadi pekerjaan terpisah; jangan memperluas distribusi atau mengubah item tanpa pemeriksaan.
+3. **Sesi 1–4 masih tercantum dalam skema/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global.** Endpoint legacy ditolak oleh Worker; sesi tersebut tidak boleh disebut aktif untuk pengisian. Kebijakan ini tidak mengaktifkannya kembali. Audit hak, validasi, dan pemulihan alur Sesi 1–4 merupakan pekerjaan terpisah.
 4. Sesi 5–12 dan katalog legacy tetap nonaktif. PAI tidak boleh ditambahkan kembali tanpa keputusan baru dari pemilik aplikasi.
 5. Instrumen yang telah lolos hak tetap belum boleh diluncurkan sebelum skoring deterministik, data hilang, versi/locale, allowlist sisi server, keamanan data, persetujuan klien, dan alur keselamatan diuji.
 6. Skor adalah informasi asesmen, bukan diagnosis otomatis. Pemicu keselamatan harus ditindaklanjuti pemeriksa manusia yang kompeten; psikolog klinis/psikiater mitra memegang keputusan profesional dan persetujuan laporan final.
 7. Tidak boleh mengirim data identitas, jawaban, atau catatan klinis ke provider AI umum. Setiap pemrosesan AI klinis tetap tunduk pada persetujuan, minimisasi data, dan gate teknis yang terpisah.
+
+## Status pengisian aplikasi saat audit
+
+Pengisian kuesioner klien dijeda secara global pada aplikasi saat ini. Fungsi `showQuestionnairesDisabled()` di `app.js` menampilkan pemberitahuan penonaktifan; Worker menolak endpoint legacy dengan HTTP 410 dan menolak penyimpanan jawaban dari klien. Sesi 1–4 masih ada dalam skema lama, tetapi tidak sedang tersedia untuk pengisian. Perubahan kebijakan instrumen tambahan ini tidak membuka kembali endpoint atau tautan klien.
 
 ## Kriteria selesai untuk tiap instrumen
 
