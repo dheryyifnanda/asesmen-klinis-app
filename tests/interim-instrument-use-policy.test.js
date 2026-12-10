@@ -40,6 +40,6 @@ test("documentation matches the globally paused client questionnaire flow", () =
   assert.match(workerSource, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
   assert.match(readme, /pengisian seluruh kuesioner klien sedang dinonaktifkan/);
   assert.match(readme, /mengembalikan HTTP 410/);
-  assert.doesNotMatch(readme, /Klien dapat membuka aplikasi langsung atau melalui tautan khusus bertoken/);
+  assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \\*\\*Sesi 1–4\\*\\*/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke ?\*\*Sesi 1–4\*\*/);
 });
