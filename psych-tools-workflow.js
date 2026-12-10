@@ -291,7 +291,7 @@
     }
     if (createdId) {
       createdId.hidden = !id;
-      createdId.textContent = id ? "ID Klien aktif: " + id : "";
+      createdId.textContent = id ? "ID Klien dipilih: " + id : "";
     }
     if (select) {
       select.disabled = !isCounselorReady() || loadingClients;
