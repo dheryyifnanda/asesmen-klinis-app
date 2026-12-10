@@ -8,7 +8,7 @@ const hivDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
-const sw = fs.readFileSync("sw.js", "utf8");
+const sw = fs.readFileSync("sw-v10.js", "utf8");
 
 test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(app));
@@ -102,7 +102,7 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
   assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
-  assert.match(index, /client-journaling\.js\?v=20261210-emotion-scale3/);
+  assert.match(index, /client-journaling\.js\?v=20261210-emotion-scale4/);
   assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
   assert.match(sw, /\/jurnal\.html/);
 });
