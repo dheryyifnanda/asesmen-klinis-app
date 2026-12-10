@@ -1038,6 +1038,8 @@ function updateCounselorHeader() {
   state.meta.examiner = name;
   var nameNode = el("counselor-display-name");
   if (nameNode) nameNode.textContent = name;
+  var professionNode = el("counselor-display-profession");
+  if (professionNode) professionNode.textContent = String(profile.profession || "Pekerjaan belum dipilih");
   renderCounselorAvatar("counselor-profile-photo", "counselor-profile-initials", name, profile.photoDataUrl || "");
   renderCounselorAvatar("counselor-profile-preview-photo", "counselor-profile-preview-initials", name,
     state.counselorProfileDraftPhoto || profile.photoDataUrl || "");
@@ -3912,6 +3914,18 @@ async function initApp() {
     updateWallpaperBackground();
     updateCounselorHeader();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  if (el("btn-counselor-settings")) el("btn-counselor-settings").addEventListener("click", function () {
+    var panel = el("counselor-settings-modal");
+    if (panel) panel.classList.remove("hidden");
+  });
+  if (el("btn-close-counselor-settings")) el("btn-close-counselor-settings").addEventListener("click", function () {
+    var panel = el("counselor-settings-modal");
+    if (panel) panel.classList.add("hidden");
+  });
+  if (el("counselor-settings-modal")) el("counselor-settings-modal").addEventListener("click", function (event) {
+    if (event.target === this) this.classList.add("hidden");
   });
 
   el("btn-counselor-notifications").addEventListener("click", function (event) {
