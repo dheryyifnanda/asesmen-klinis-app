@@ -601,7 +601,7 @@ async function handleClientJournal30(request, url, env, ctx) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
   if (role === "counselor" && isFeedbackWrite && counselorReplyChanged && ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(notifyClientOfJournalReply(env, clientId, day, counselorReplyForNotification));
+    ctx.waitUntil(notifyClientOfJournalReply(env, clientId));
   }
   if (role !== "counselor" && ctx && typeof ctx.waitUntil === "function") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -956,9 +956,17 @@ async function dispatchJournalReminders(env) {
   } while (cursor);
 }
 
-async function notifyClientOfJournalReply(env, clientId, dayNumber, replyText) {
+async function notifyClientOfJournalReply(env, clientId) {
   if (!validClientId(String(clientId || ""))) return;
-  const reply = String(replyText || "").trim().slice(0,1500);
+  let journalStore = {};
+  try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
+  const latestReply = Object.entries(journalStore.entries || {})
+    .map(([day,entry]) => ({day:Number(day)||Number(entry && entry.day_number)||null,entry,feedback:entry && entry.practitioner_feedback || {}}))
+    .filter(item => String(item.feedback.client_reply_note || "").trim() && item.feedback.responded_at)
+    .sort((a,b)=>Date.parse(b.feedback.responded_at)-Date.parse(a.feedback.responded_at))[0];
+  if (!latestReply) return;
+  const dayNumber = latestReply.day;
+  const reply = String(latestReply.feedback.client_reply_note || "").trim().slice(0,1500);
   if (!reply) return;
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
