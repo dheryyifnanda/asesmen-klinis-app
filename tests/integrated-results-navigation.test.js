@@ -96,6 +96,6 @@ test("clinical and journal source failures are visible in the integrated report 
 test("examiner-corrected identity is preserved when questionnaire metadata contains blank or default values", () => {
   assert.match(worker, /const identity = Object\.assign\(\{\}, profile\.identity/);
   assert.ok(worker.includes("!/^klien(?: tanpa nama)?$/i.test(value)"));
-  assert.match(worker, /if \(\(!profileName \|\| \/\^klien/);
-  assert.match(worker, /if \(!existing && value\) identity\[field\] = value/);
+  assert.ok(worker.includes("if ((!profileName || /^klien(?: tanpa nama)?$/i.test(profileName)) && questionnaireName) identity.fullName = questionnaireName;"));
+  assert.ok(worker.includes("if (!existing && value) identity[field] = value;"));
 });
