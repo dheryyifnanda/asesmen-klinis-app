@@ -653,6 +653,7 @@ export default {
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
+    if (url.pathname === "/api/client-register" && request.method === "POST") return handleRegisterClient(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
     const clinicalClientMatch = url.pathname.match(/^\/api\/clients\/([^/]+)$/);
@@ -1292,6 +1293,44 @@ function defaultClientRecord(clientId) {
   return { clientId, clientName: "", allowedSession: "sesi1", allowedQuestionnaires: { lgbtqHivAwareness: false, hivResearch: false }, completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
 }
 
+async function handleRegisterClient(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok:false, message:"Autentikasi konselor diperlukan." }, 401);
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
+
+  // The server is the source of truth for new IDs. Random IDs are checked
+  // against KV before insertion; an existing client record is never replaced.
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    const clientId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const key = "client:" + clientId;
+    if (await env.ASESMEN_KV.get(key)) continue;
+    const now = new Date().toISOString();
+    const record = Object.assign(defaultClientRecord(clientId), {
+      createdAt: now,
+      createdByCounselor: true,
+      updatedAt: now
+    });
+    try {
+      await env.ASESMEN_KV.put(key, JSON.stringify(record));
+      let auditRecorded = false;
+      try {
+        await appendClinicalAudit(env, clientId, actor, "register_client_id", []);
+        auditRecorded = true;
+      } catch (_) {
+        // The identity is already durable. Do not tell the counselor creation
+        // failed or invite a duplicate retry solely because the audit service
+        // is temporarily unavailable; expose the audit status in the response.
+      }
+      return jsonResponse({ ok:true, auditRecorded, client:{ clientId, clientName:"", createdAt:now, updatedAt:now } }, 201);
+    } catch (_) {
+      return jsonResponse({ ok:false, message:"ID Klien belum berhasil disimpan. Data lama tidak diubah; silakan coba kembali." }, 503);
+    }
+  }
+  return jsonResponse({ ok:false, message:"Sistem belum dapat menghasilkan ID unik. Silakan coba kembali." }, 503);
+}
+
 async function handleCreateClientShare(request, env) {
   if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const parsed = await readJson(request, 8192);
@@ -1544,14 +1583,17 @@ async function handleListSubmittedClients(request, env) {
         const record = JSON.parse(raw);
         const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+        const clientId = String(record.clientId || item.name.slice(7));
+        if (!validClientId(clientId)) continue;
         const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
-        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + (record.clientId || item.name.slice(7))) || "{}"); } catch (_) {}
+        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
         const journalEntries = Object.keys(journalStore.entries || {}).length;
         const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
         const hasHivPsychosocial=Array.isArray(record.hivPsychosocialAssessmentIds)&&record.hivPsychosocialAssessmentIds.length>0;
-        if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName && !hasHivPsychosocial) continue;
+        // Include every valid client record, including legacy IDs with no completed
+        // questionnaire or journal yet. This preserves counselor-created identities.
         clients.push({
-          clientId: record.clientId || item.name.slice(7),
+          clientId: clientId,
           clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
           age: String(record.clinicalAssessmentAge || (((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
           gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),

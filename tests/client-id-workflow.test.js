@@ -1,0 +1,83 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const app = fs.readFileSync("app.js", "utf8");
+const workflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
+const journal = fs.readFileSync("client-journaling.js", "utf8");
+const worker = fs.readFileSync("worker.js", "utf8");
+const index = fs.readFileSync("index.html", "utf8");
+const sw = fs.readFileSync("sw.js", "utf8");
+
+test("new workflow and updated browser modules parse as JavaScript", () => {
+  assert.doesNotThrow(() => new Function(app));
+  assert.doesNotThrow(() => new Function(workflow));
+  assert.doesNotThrow(() => new Function(journal));
+});
+
+test("Alat Tes Psikologi has exactly four principal cards in the approved order", () => {
+  const ids = [
+    "psych-tools-id-card",
+    "psych-tools-questionnaire-card",
+    "psych-tools-hiv-card",
+    "psych-tools-journal-card"
+  ];
+  ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
+  const positions = ids.map(id => workflow.indexOf('id="' + id + '"'));
+  assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
+  assert.match(workflow, /getPsychToolsSessionCatalog/);
+  assert.match(workflow, /item\.subtitle/);
+});
+
+test("new client IDs are generated on the authenticated server and durably stored without overwriting existing records", () => {
+  const start = worker.indexOf("async function handleRegisterClient");
+  const end = worker.indexOf("\nasync function handleCreateClientShare", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = worker.slice(start, end);
+  assert.match(handler, /authenticateCounselor\(request, env\)/);
+  assert.match(handler, /crypto\.getRandomValues\(new Uint8Array\(12\)\)/);
+  assert.match(handler, /ASESMEN_KV\.get\(key\)/);
+  assert.match(handler, /createdByCounselor: true/);
+  assert.match(handler, /ASESMEN_KV\.put\(key, JSON\.stringify\(record\)\)/);
+  assert.match(handler, /auditRecorded/);
+  assert.match(worker, /url\.pathname === "\/api\/client-register" && request\.method === "POST"/);
+  assert.match(app, /fetch\("\/api\/client-register"/);
+});
+
+test("the counselor registry includes legacy and newly registered valid client IDs without deleting their records", () => {
+  assert.match(worker, /const clientId = String\(record\.clientId \|\| item\.name\.slice\(7\)\)/);
+  assert.match(worker, /Include every valid client record/);
+  assert.match(worker, /clientId: clientId/);
+  assert.match(app, /localStorage\.getItem\("asesmen_client_id"\)/);
+  assert.match(app, /localStorage\.setItem\("asesmen_client_id", value\)/);
+  assert.match(app, /window\.selectCounselorClient = selectCounselorClient/);
+  assert.match(workflow, /fetch\("\/api\/clients"/);
+  assert.match(workflow, /Authorization:"Bearer " \+ s\.counselorToken/);
+});
+
+test("the UI requires a selected client before journal sharing and binds the link to that exact ID", () => {
+  assert.match(workflow, /journalButton\.disabled = !ready/);
+  assert.match(workflow, /createAndCopyShareLink/);
+  assert.match(journal, /async function createAndCopyShareLink\(\)/);
+  assert.match(journal, /searchParams\.set\("client",clientId\)/);
+  assert.match(journal, /api\("\/api\/client-share"/);
+  assert.match(journal, /navigator\.clipboard\.writeText\(value\)/);
+  assert.match(journal, /document\.execCommand\("copy"\)/);
+  assert.doesNotMatch(workflow, /Salin Tautan|j30-link-copy/);
+});
+
+test("questionnaire and HIV intake remain fail-closed pending approval, consent, and validation", () => {
+  assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
+  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
+  assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
+  assert.match(workflow, /Penerbitan tautan dan pengisian kuesioner saat ini dijeda/);
+  assert.match(workflow, /Penerbitan tautan dan pengisian baru masih dijeda/);
+  assert.match(workflow, /Persiapan|Dijeda/);
+});
+
+test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
+  assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v1/);
+  assert.match(index, /client-journaling\.js\?v=20261210-auto-share-id1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v1/);
+  assert.match(sw, /\/jurnal\.html/);
+});
