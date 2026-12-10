@@ -377,8 +377,8 @@
         const footer=el("div",{class:"cw-report-footer"});footer.append(el("strong",{text:"Status Laporan: DRAF — Belum Disahkan"}),el("p",{class:"cw-muted",text:"Seluruh isi perlu ditinjau dan disahkan oleh pemeriksa yang berwenang. Sumber data tetap tersimpan terpisah dan ditautkan menggunakan Client ID."}));shell.append(footer);
        }catch(error){
          if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
-         loading.className="cw-report-muted-box";
-         loading.textContent="Laporan belum dapat dirender lengkap: "+(error.message||"Terjadi kesalahan saat menyiapkan laporan.");
+         const failure=el("p",{class:"cw-report-muted-box",role:"alert",text:"Laporan belum dapat dirender lengkap: "+(error.message||"Terjadi kesalahan saat menyiapkan laporan.")});
+         shell.replaceChildren(head,identity,failure);
        }
       })();
     }
