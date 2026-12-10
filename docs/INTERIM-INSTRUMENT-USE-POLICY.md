@@ -1,0 +1,46 @@
+# Kebijakan Sementara Penggunaan Instrumen — Asesmen Klinis
+
+Tanggal penetapan: 10 Desember 2026  
+Status: disetujui sebagai kebijakan operasional sementara.
+
+## Keputusan operasional
+
+Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi digital, versi Bahasa Indonesia, skoring, populasi sasaran, dan keselamatan klinis telah diverifikasi. Klaim "gratis", "nonkomersial", "domain publik", atau ketersediaan PDF tidak dengan sendirinya membuktikan hak untuk menyalin butir ke aplikasi, menerjemahkan, menyimpan jawaban, menghitung skor, atau mendistribusikan tautan pengisian.
+
+**Hasil audit saat kebijakan ditetapkan: belum ada instrumen tambahan dari kandidat yang ditinjau yang dapat dinyatakan siap diaktifkan.** Karena itu tidak ada instrumen baru yang diaktifkan dalam perubahan ini. Status ini bukan kegagalan implementasi; ini adalah fail-closed yang disengaja sampai bukti cukup.
+
+## Matriks kandidat penggunaan sementara
+
+| Kandidat | Temuan yang tersedia | Keputusan sekarang | Syarat sebelum aktivasi |
+|---|---|---|---|
+| MSPSS 12 butir | Pengembang menyatakan MSPSS asli dapat digunakan gratis dengan sitasi. Halaman pengembang mencantumkan beberapa terjemahan, tetapi tidak membuktikan bahwa terjemahan Bahasa Indonesia yang dipilih untuk aplikasi ini telah diotorisasi atau divalidasi untuk populasi sasaran. | **Bersyarat — belum aktif** | Pastikan versi Bahasa Indonesia yang digunakan memiliki sumber dan otorisasi penerjemah yang jelas; dokumentasikan validasi lokal, sitasi, skoring, dan populasi sasaran. Jangan mengubah versi asli secara mandiri. |
+| CDC-Kaiser ACE | CDC menyatakan Family Health History dan Health Appraisal questionnaires yang digunakan dalam studi CDC-Kaiser ACE asli tidak memiliki hak cipta dan tidak dikenai biaya. Ini bukan pernyataan bahwa setiap formulir ACE 10-butir atau semua adaptasi/terjemahan ACE bebas hak; bentuk dan sumber yang digunakan harus dicocokkan. | **Bersyarat — belum aktif sebagai instrumen baru** | Cocokkan setiap butir dan format secara persis dengan formulir CDC-Kaiser yang dimaksud; dokumentasikan sumber/versi. Jika memakai terjemahan atau adaptasi Indonesia, verifikasi hak dan validasinya secara terpisah. |
+| C-SSRS | Sumber sekunder/organisasi layanan menggambarkan akses gratis untuk konteks komunitas/layanan kesehatan tertentu; versi, ketentuan pemakaian, terjemahan, dan protokol yang tepat belum ditetapkan untuk aplikasi ini. | **Menunggu verifikasi — nonaktif** | Konfirmasi langsung dari sumber resmi Columbia untuk versi spesifik, hak digital, versi Bahasa Indonesia, alur respons positif, pelatihan pemeriksa, dan protokol eskalasi. |
+| WHODAS 2.0 | Akses instrumen dapat tersedia setelah registrasi; integrasi ke rekam elektronik/sistem pengumpulan data digital dapat memerlukan proses lisensi. Terjemahan dan perubahan isi memiliki ketentuan tersendiri. | **Menunggu lisensi/konfirmasi — nonaktif** | Dapatkan jawaban tertulis WHO untuk integrasi aplikasi dan versi Bahasa Indonesia; patuhi registrasi, atribusi, dan batas modifikasi. |
+
+## Aturan pengaktifan
+
+1. **Jangan mengganti instrumen yang belum berizin dengan instrumen lain secara otomatis.** Penggantian harus mempertahankan konstruk, tujuan, populasi, dan interpretasi yang tepat; tidak boleh menganggap dua skala saling setara.
+2. **Jangan mengaktifkan kandidat bersyarat** hanya karena ada pernyataan gratis/nonkomersial. Status baru berubah setelah seluruh syarat pada matriks memiliki bukti tertulis atau sumber primer yang berlaku untuk konteks penggunaan ini.
+3. **Sesi 1–4 masih tercantum dalam skema/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global.** Endpoint legacy ditolak oleh Worker; sesi tersebut tidak boleh disebut aktif untuk pengisian. Kebijakan ini tidak mengaktifkannya kembali. Audit hak, validasi, dan pemulihan alur Sesi 1–4 merupakan pekerjaan terpisah.
+4. Sesi 5–12 dan katalog legacy tetap nonaktif. PAI tidak boleh ditambahkan kembali tanpa keputusan baru dari pemilik aplikasi.
+5. Instrumen yang telah lolos hak tetap belum boleh diluncurkan sebelum skoring deterministik, data hilang, versi/locale, allowlist sisi server, keamanan data, persetujuan klien, dan alur keselamatan diuji.
+6. Skor adalah informasi asesmen, bukan diagnosis otomatis. Pemicu keselamatan harus ditindaklanjuti pemeriksa manusia yang kompeten; psikolog klinis/psikiater mitra memegang keputusan profesional dan persetujuan laporan final.
+7. Tidak boleh mengirim data identitas, jawaban, atau catatan klinis ke provider AI umum. Setiap pemrosesan AI klinis tetap tunduk pada persetujuan, minimisasi data, dan gate teknis yang terpisah.
+
+## Status pengisian aplikasi saat audit
+
+Pengisian kuesioner klien dijeda secara global pada aplikasi saat ini. Fungsi `showQuestionnairesDisabled()` di `app.js` menampilkan pemberitahuan penonaktifan; Worker menolak endpoint legacy dengan HTTP 410 dan menolak penyimpanan jawaban dari klien. Sesi 1–4 masih ada dalam skema lama, tetapi tidak sedang tersedia untuk pengisian. Perubahan kebijakan instrumen tambahan ini tidak membuka kembali endpoint atau tautan klien.
+
+## Kriteria selesai untuk tiap instrumen
+
+Catatan bukti harus menyebutkan: nama pemegang hak/penerbit; versi dan bahasa; izin reproduksi digital dan terjemahan; syarat biaya/atribusi/distribusi; sumber skoring dan aturan data hilang; validasi pada populasi yang relevan; pemicu keselamatan; pemeriksa yang bertanggung jawab; dan hasil uji unit serta end-to-end. Tanpa salah satu bukti penting tersebut, status harus tetap nonaktif.
+
+## Referensi pemeriksaan awal
+
+- MSPSS: halaman pengembang Gregory Zimet, yang menyatakan penggunaan gratis dengan sitasi: https://gzimet.wixsite.com/mspss
+- CDC-Kaiser ACE: CDC, informasi instrumen asli ACE Study: https://www.cdc.gov/violenceprevention/aces/about.html
+- C-SSRS: Columbia Lighthouse Project, sumber resmi dan ketentuan instrumen: https://cssrs.columbia.edu/
+- WHODAS 2.0: WHO, halaman instrumen dan proses izin: https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health/who-disability-assessment-schedule
+
+Catatan: referensi ini merupakan titik awal verifikasi. Keputusan aktivasi harus didasarkan pada ketentuan primer yang berlaku saat implementasi dan bukti yang disimpan dalam register proyek.

@@ -1,7 +1,7 @@
 # Register Kesiapan Instrumen — Sesi Tambahan 5–11
 
 Tanggal audit: 10 Desember 2026  
-Status implementasi: **metadata katalog saja; seluruh Sesi 5–11 nonaktif dan tidak dapat diterbitkan.**
+Status implementasi: **metadata katalog saja; seluruh Sesi 5–12 nonaktif dan tidak dapat diterbitkan.**
 
 Dokumen ini adalah kontrol rekayasa dan tata kelola, bukan opini hukum atau keputusan klinis. Tautan sumber dipakai untuk memulai verifikasi; pemegang hak dan pemilik instrumen tetap menjadi rujukan untuk izin final. Jangan memasukkan teks butir, kunci skoring, norma, atau materi manual ke aplikasi sebelum hak penggunaan untuk bentuk digital dan versi Bahasa Indonesia dibuktikan.
 
@@ -124,8 +124,13 @@ Instrumen yang berulang di antara sesi: MDQ dan DERS-18 pada sesi5/sesi6; BDI-II
 
 ## 5. Status saat ini
 
-- Sesi 5–11 tampil sebagai **katalog persiapan** pada UI aktif melalui PR #185; setelah digabung, tampilannya hanya menunjukkan rencana dan hambatan, bukan formulir klien.
+- Sesi 5–12 tampil sebagai **katalog persiapan** pada UI aktif; tampilannya hanya menunjukkan rencana dan hambatan, bukan formulir klien.
 - Semua sesi tambahan tetap nonaktif pada frontend dan belum masuk allowlist Worker.
 - Tidak ada item bank, kunci skoring, norma, atau laporan otomatis baru yang diaktifkan.
 - CI terbaru pada branch perbaikan lulus; deployment Worker untuk PR dilewati.
 - Aktivasi memerlukan kelengkapan bukti hak/versi/populasi, implementasi dan pengujian server, serta review keselamatan. Tidak boleh mengubah status ke aktif hanya untuk menghilangkan label “Belum tersedia”.
+
+
+## 6. Kebijakan penggunaan sementara (10 Desember 2026)
+
+Kebijakan operasional sementara telah disetujui dan dicatat dalam [Kebijakan Sementara Penggunaan Instrumen](./INTERIM-INSTRUMENT-USE-POLICY.md). Hasilnya: belum ada kandidat tambahan yang memenuhi seluruh bukti untuk aktivasi. MSPSS dan bentuk CDC-Kaiser ACE berstatus bersyarat tetapi tetap nonaktif; C-SSRS dan WHODAS 2.0 tetap menunggu verifikasi/lisensi. Tidak ada instrumen tambahan yang diaktifkan pada pembaruan ini. Sesi 1–4 juga sedang dijeda untuk pengisian klien; status ini tidak mengaktifkan kembali sesi lama. Audit hak dan validasi tetap diperlukan sebelum pemulihan.
