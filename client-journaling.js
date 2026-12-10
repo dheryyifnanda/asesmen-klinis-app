@@ -275,6 +275,7 @@ async function clientPage(){
      await load();
      journalAccessActivated=true;
      if(accessGate)accessGate.hidden=true;
+     if(notificationEnable&&Notification.permission!=="denied")notificationEnable.disabled=false;
      if(sendButton)sendButton.disabled=false;
      if(status)status.textContent="Akses terverifikasi. Catatan tersimpan aman di server.";
      await refreshClientReply();
@@ -282,7 +283,7 @@ async function clientPage(){
      journalReplyRefreshTimer=window.setInterval(refreshClientReply,10000);
      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshClientReply()});
      window.addEventListener("focus",refreshClientReply);
-     if(Notification.permission==="granted"&&journalNotificationPanel){
+     if("Notification" in window&&Notification.permission==="granted"&&journalNotificationPanel){
        const node=el("j30-notification-status");if(node)node.textContent="Notifikasi sudah diizinkan pada perangkat ini.";
      }
    }catch(error){
@@ -293,7 +294,7 @@ async function clientPage(){
    }finally{journalAccessActivating=false;}
  }
  const notificationEnable=el("j30-notification-enable");
- if(notificationEnable)notificationEnable.addEventListener("click",enableJournalPush);
+ if(notificationEnable){notificationEnable.disabled=true;notificationEnable.addEventListener("click",enableJournalPush);}
  if(standaloneMode)activateClientAccess();
 }
 async function createAndCopyShareLink() {
