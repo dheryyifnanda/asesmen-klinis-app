@@ -58,8 +58,6 @@
   @media(max-width:640px){.status-actions{width:100%}.status-actions .report-btn{flex:1 1 100%}.critical-header{flex-direction:column}.report-modal-card{padding:16px}}
 
   
-/* The two legacy assessment-result screens are replaced by the integrated client report. Keep their markup hidden for legacy script compatibility. */
-#adult-record-panel,#client-summary-menu,#client-summary-workspace,#dashboard-summary-view{display:none!important}
 #integrated-results-host{display:block;width:100%;min-width:0}
 </style>
   <link rel="stylesheet" href="questionnaire-ui.css?v=20261209-gradient-focus-v1">
@@ -1111,7 +1109,7 @@
 
       <div id="clinician-report-panel" class="hidden space-y-6">
         <section id="integrated-results-host" aria-label="Hasil Asesmen Terintegrasi"></section>
-        <section id="adult-record-panel" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4" hidden>
+        <section id="adult-record-panel" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3"><div><h3 class="font-bold text-slate-900">Rekam Psikologis Klinis Dewasa</h3><p class="text-xs text-slate-600 mt-1">Data tersimpan terpisah berdasarkan ID klien aktif.</p></div><button id="btn-close-adult-record" class="glass-pill-btn rounded-lg px-3 py-2 text-xs">Tutup</button></div>
           <div id="adult-record-fields" class="space-y-4"></div>
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-slate-200 pt-4"><p id="record-status" class="text-xs text-slate-500" role="status">Formulir belum dimuat.</p><div class="flex flex-wrap gap-2"><button id="btn-generate-adult-record-ai" type="button" class="rounded-xl border border-[#0F918B] px-4 py-2.5 text-xs font-semibold text-[#126C68]">Buat Draf dari Sesi</button><button id="btn-save-adult-record" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold">Simpan Rekam Klinis</button><button id="btn-generate-adult-record" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Generate & Cetak A4</button></div></div>
@@ -1255,14 +1253,14 @@
         </section>
 
 
-        <section id="client-summary-menu" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3" aria-label="Dokumen untuk klien" hidden>
+        <section id="client-summary-menu" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3" aria-label="Dokumen untuk klien">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div><span class="text-xs font-semibold uppercase tracking-wider text-cornflower-deep">Dokumen untuk Klien</span><h3 class="text-base font-bold text-slate-900">Lembar Ringkasan Hasil &amp; Perkembangan Psikologis (Untuk Klien)</h3><p class="text-xs text-slate-600 mt-1">Susun ringkasan yang komunikatif, tinjau, simpan, dan cetak sebagai PDF A4.</p></div>
             <button id="btn-open-client-summary" type="button" class="shrink-0 rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-bold text-white hover:bg-[#203D60]">Buka Lembar Ringkasan</button>
           </div>
           <p id="client-summary-menu-status" class="text-xs text-slate-500" role="status" aria-live="polite">Pilih klien terlebih dahulu untuk membuka dokumennya.</p>
         </section>
-        <section id="client-summary-workspace" class="hidden space-y-4" aria-labelledby="client-summary-title" hidden>
+        <section id="client-summary-workspace" class="hidden space-y-4" aria-labelledby="client-summary-title">
           <div class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-200 pb-3">
               <div><h2 id="client-summary-title" class="text-lg font-bold text-slate-900">Lembar Ringkasan Hasil &amp; Perkembangan Psikologis</h2><p class="text-xs text-slate-600 mt-1">Editor pemeriksa · Dokumen terpisah dari catatan klinis internal</p></div>
@@ -1321,7 +1319,7 @@
             <footer><p><strong>Catatan Etik &amp; Hak Klarifikasi:</strong> Ringkasan ini tidak memuat catatan proses mentah atau informasi rahasia pihak ketiga. Klien berhak bertanya dan menyampaikan klarifikasi. Gambaran kondisi bersifat kontekstual dan dapat diperbarui sesuai perkembangan.</p><div class="client-summary-print-sign"><div>Pemeriksa / Konselor<br/><span id="cs-print-signature"></span></div><div>Konfirmasi Diskusi Bersama Klien<br/><span id="cs-print-discussion"></span></div></div></footer>
           </article>
         </section>
-        <section id="dashboard-summary-view" class="space-y-4" hidden>
+        <section id="dashboard-summary-view" class="space-y-4">
         <div id="ai-clinical-runtime" class="hidden" aria-hidden="true">
           <p id="ai-provider-readiness"></p>
           <p id="ai-clinical-status"></p>
