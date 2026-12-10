@@ -93,6 +93,10 @@ test("questionnaire link sharing is limited to the original exploratory Sesi 4",
   assert.match(worker, /const sessionKeys = \["sesi4"\]/);
   assert.match(worker, /link\.sessionKey !== "sesi4"/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
+  assert.doesNotMatch(worker, /Pengiriman kuisioner klien sedang dinonaktifkan/);
+  assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
+  assert.match(worker, /link\.sessionKey !== "sesi4"/);
+  assert.match(app, /Siap dibagikan — eksploratif/);
   assert.doesNotMatch(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(app, /available_exploratory/);
   assert.match(app, /key === "sesi4"/);
