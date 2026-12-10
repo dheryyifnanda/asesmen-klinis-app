@@ -51,7 +51,7 @@ test("a late journal-open response cannot reveal private entries after counselor
  const card=fs.readFileSync("summary-journaling-card.js","utf8");
  assert.match(card,/let openJournalRequestId = 0/);
  assert.match(card,/const requestId = \+\+openJournalRequestId/);
- assert.match(card,/requestId !== openJournalRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken/);
+ assert.match(card,/requestId !== openJournalRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken \|\| selected === false/);
  assert.match(card,/openJournalRequestId\+\+/);
  assert.match(card,/if \(panel\) panel\.hidden = true/);
 });
