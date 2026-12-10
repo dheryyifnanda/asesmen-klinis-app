@@ -218,36 +218,41 @@ test("HIV questionnaire finish guard sends respondents to the first unanswered i
   assert.match(client,/Lewati butir/);
 });
 
-test("K2 respondent page restores consent and questionnaire UI while K1 remains server-blocked", () => {
+test("K1 and K2 respondent page restores consent and questionnaire UI with safety-specific consent", () => {
   const page=fs.readFileSync("hiv-assessment.html","utf8");
   const worker=fs.readFileSync("worker.js","utf8");
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
   assert.match(page,/id="consent-panel"/);
   assert.match(page,/id="quiz-panel"/);
-  assert.match(page,/hiv-psychosocial-client\.js\?v=20261211-k2-intake-restore1/);
-  assert.match(worker,/instrument !== "K2"/);
-  assert.match(worker,/K1 tetap menunggu protokol tindak lanjut manusia/);
-  assert.match(worker,/hivPsychosocialApi\.createLink/);
-});
+  assert.match(page,/hiv-psychosocial-client\\.js\\?v=20261211-k1-k2-intake-v1/);
+  assert.match(worker,/instrument !== "K1" && instrument !== "K2"/);
+  assert.doesNotMatch(worker,/K1 tetap menunggu protokol tindak lanjut manusia/);
+  assert.match(worker,/hivPsychosocialApi\\.createLink/);
+  assert.match(client,/K1_CONSENT_VERSION/);
+  assert.match(client,/Respons ini memerlukan tindak lanjut langsung/);
+});;
 
-test("K2 intake routes are restored independently while K1, clinical intake and examiner archives stay gated", () => {
+test("K1 and K2 intake routes are restored independently while clinical intake stays gated", () => {
   const worker=fs.readFileSync("worker.js","utf8");
   const moduleSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
   assert.match(worker,/hivIntakeRoute/);
-  assert.match(worker,/instrument !== "K2"/);
-  assert.match(worker,/hivPsychosocialApi\.createLink/);
-  assert.match(worker,/hivPsychosocialApi\.claim/);
-  assert.match(worker,/hivPsychosocialApi\.get/);
-  assert.match(worker,/hivPsychosocialApi\.save/);
-  assert.match(worker,/hivPsychosocialApi\.results/);
-  assert.match(worker,/hivPsychosocialApi\.review/);
-  assert.match(dashboard,/\/api\/hiv-psychosocial\/link/);
-  assert.match(dashboard,/instrument:"K2"/);
-  assert.doesNotMatch(dashboard,/Buat tautan K1|Buat Tautan K1/);
+  assert.match(worker,/instrument !== "K1" && instrument !== "K2"/);
+  assert.match(worker,/hivPsychosocialApi\\.createLink/);
+  assert.match(worker,/hivPsychosocialApi\\.claim/);
+  assert.match(worker,/hivPsychosocialApi\\.get/);
+  assert.match(worker,/hivPsychosocialApi\\.save/);
+  assert.match(worker,/hivPsychosocialApi\\.results/);
+  assert.match(worker,/hivPsychosocialApi\\.review/);
+  assert.match(dashboard,/\\/api\\/hiv-psychosocial\\/link/);
+  assert.match(dashboard,/Buat tautan K1/);
+  assert.match(dashboard,/Buat tautan K2/);
+  assert.match(dashboard,/hiv-k1-human-coverage/);
+  assert.match(dashboard,/safetyProtocolAccepted=true/);
   assert.match(dashboard,/hiv-psychosocial-results-ui/);
   assert.match(moduleSource,/deleteClientRecords/);
-  assert.match(moduleSource,/function recordKey\(inv\)/);
-});
+  assert.match(moduleSource,/function recordKey\\(inv\\)/);
+});;
 
 test("K2 uses a secure shareable link without reintroducing the retired QR generator", () => {
   const index=fs.readFileSync("index.html","utf8");
@@ -255,7 +260,8 @@ test("K2 uses a secure shareable link without reintroducing the retired QR gener
   const serviceWorker=fs.readFileSync("sw.js","utf8");
   assert.doesNotMatch(index,/qrcodejs\.js/);
   assert.match(dashboard,/Buat tautan K2/);
-  assert.match(dashboard,/link\.searchParams\.set\("instrument","K2"\)/);
+  assert.match(dashboard,/link\\.searchParams\\.set\\("instrument",instrument\\)/);
+  assert.match(dashboard,/safetyProtocolVersion="k1-human-follow-up-2026-12-v1"/);
   assert.match(dashboard,/navigator\.clipboard\.writeText/);
   assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog/);
   assert.doesNotMatch(serviceWorker,/qrcodejs\.js/);
@@ -295,7 +301,10 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
   const storage=new Map();
   storage.set("hiv-psychosocial-link:"+digestK1,JSON.stringify({
     clientId:"CLI-TEST-001",instrument:"K1",assessmentId:"ASSESS-K1-001",
-    expiresAt:Date.now()+60000,accessTokenHash:digestK1
+    expiresAt:Date.now()+60000,accessTokenHash:digestK1,
+    safetyProtocolVersion:"k1-human-follow-up-2026-12-v1",
+    safetyCoverageConfirmedAt:new Date().toISOString(),
+    safetyCoverageConfirmedBy:"counselor-test"
   }));
   const workerContext={};
   const workerSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8").replace(/^export\s+/gm,"");
@@ -322,7 +331,7 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
       method:"POST",
       headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId},
       body:JSON.stringify({clientId:"CLI-TEST-001",code:codeK1,instrument:"K1",completed,
-        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2"},answers})
+        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-k1-v3"},answers})
     });
     return api.save(request,env);
   };
