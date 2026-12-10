@@ -17,7 +17,7 @@
     return node;
   }
   function mount() {
-    const overview = document.getElementById("dashboard-overview-dashboard");
+    const overview = document.getElementById("dashboard-overview-dashboard") || document.getElementById("dashboard-section-overview") || document.getElementById("dashboard-summary-view");
     if (!overview || document.getElementById(CARD_ID)) return Boolean(overview);
     const card = make("section", "overview-panel space-y-3");
     card.id = CARD_ID;
