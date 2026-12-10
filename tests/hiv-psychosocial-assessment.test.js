@@ -200,7 +200,9 @@ test("HIV tools mount inside the retained four-card workflow and consent copy is
   const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
   const worker=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
   assert.match(workflow,/id = "psych-tools-hiv-tools"/);
+  assert.match(workflow,/psych-tools:mounted/);
   assert.match(dashboard,/querySelector\("#psych-tools-hiv-tools"\)/);
+  assert.match(dashboard,/addEventListener\("psych-tools:mounted"/);
   assert.doesNotMatch(dashboard,/querySelector\("#psych-tools-questionnaire"\)/);
   assert.match(client,/Jawaban tidak anonim/);
   assert.match(client,/belum tervalidasi/);
