@@ -828,7 +828,6 @@
           <div class="min-w-0">
             <p id="counselor-display-name" class="max-w-[150px] sm:max-w-[240px] truncate text-xs sm:text-sm font-bold text-slate-900">Konselor</p>
             <p class="text-[10px] uppercase tracking-wider text-slate-500">Konselor</p>
-          <p id="app-version-label" class="mt-0.5 text-[9px] font-semibold tracking-wide text-slate-400">AsesmenKlinisApp v.1.26</p>
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -857,6 +856,12 @@
               </div>
             </div>
           </div>
+          <button id="btn-counselor-settings" type="button" aria-label="Pengaturan akun" title="Pengaturan akun" class="top-icon-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3 17.7 9.3M3 21l6.2-1.4L20 8.8a2.1 2.1 0 0 0-3-3L6.2 16.6 3 21Z"/>
+              <path d="m13.5 7.5 3 3"/>
+            </svg>
+          </button>
           <button id="btn-counselor-logout" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[#142B4A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#203D60]" title="Keluar dari dashboard">
             <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M10 17l5-5-5-5"/>
@@ -1450,6 +1455,15 @@
       <div class="mt-5">
         <label for="counselor-profile-name-input" class="mb-1 block text-xs font-semibold text-slate-700">Nama Lengkap Konselor</label>
         <input id="counselor-profile-name-input" type="text" maxlength="120" autocomplete="name" placeholder="Masukkan nama lengkap" class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none" />
+      </div>
+      <div class="mt-4">
+        <label for="counselor-profile-profession-input" class="mb-1 block text-xs font-semibold text-slate-700">Pekerjaan</label>
+        <select id="counselor-profile-profession-input" required class="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm focus:outline-none">
+          <option value="">Pilih pekerjaan</option>
+          <option value="Peer Counselor">Peer Counselor</option>
+          <option value="Psikolog Klinis">Psikolog Klinis</option>
+          <option value="Psikiatri">Psikiatri</option>
+        </select>
       </div>
       <p id="counselor-profile-error" class="mt-3 hidden text-xs font-medium text-red-600" role="alert"></p>
       <div class="mt-5 flex justify-end gap-2">
