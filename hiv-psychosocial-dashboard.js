@@ -388,6 +388,10 @@
     window.setTimeout(()=>{mount();observer.disconnect();},5000);
   }
   window.refreshHivPsychosocialResults=loadResults;
+  window.addEventListener("psych-tools:mounted",()=>{
+    const toolsRoot=document.querySelector("#psych-tools-hiv-tools");
+    if(toolsRoot)mountTools(toolsRoot);
+  });
   window.addEventListener("clinical:client-selected",event=>{
     if(resultsRoot){
       const id=event.detail&&event.detail.clientId;
