@@ -90,8 +90,8 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire links are issued independently for each implemented session", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+test("questionnaire links are issued independently for all thirteen implemented sessions", () => {
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.match(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey: type/);
@@ -103,7 +103,7 @@ test("questionnaire links are issued independently for each implemented session"
   assert.match(app, /Siap dibagikan/);
   assert.match(workflow, /Tiga belas sesi kuesioner \(Sesi 1–13\) dapat dibagikan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflow, /\^sesi\[1-4\]\$\/\.test\(item\.key\)/);
+  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
@@ -115,8 +115,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261211-all-session-sharing-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261211-sessions-1-13-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-all-session-sharing-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-sessions-1-13-v1/);
   assert.match(sw, /\/jurnal\.html/);
 });
