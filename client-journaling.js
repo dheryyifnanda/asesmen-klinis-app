@@ -165,7 +165,7 @@ async function clientPage(){
    catch(_){}
  }
  if(!idPattern.test(clientId)||!tokenPattern.test(share)){root.textContent="Tautan jurnaling belum tersimpan pada perangkat ini. Buka tautan dari konselor satu kali, lalu pasang Jurnaling ke layar utama.";return;}
- if("serviceWorker" in navigator && window.isSecureContext){navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(error=>console.warn("Journal PWA registration failed:",error));}
+ if("serviceWorker" in navigator && window.isSecureContext){navigator.serviceWorker.register("/sw-v10.js",{scope:"/"}).catch(error=>console.warn("Journal PWA registration failed:",error));}
  const key="asesmen_device_"+clientId;let device="";try{device=localStorage.getItem(key)||""}catch(_){}
  if(!/^[a-fA-F0-9]{64}$/.test(device)){const b=new Uint8Array(32);crypto.getRandomValues(b);device=Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem(key,device)}catch(_){}}
  const headers={"X-Client-Share-Token":share,"X-Client-Device-ID":device};

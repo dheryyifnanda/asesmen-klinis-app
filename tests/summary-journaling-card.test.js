@@ -59,7 +59,7 @@ test("a late journal-open response cannot reveal private entries after counselor
  
 test("Ringkasan journal card asset cache is synchronized with the current release",()=>{
  const html=fs.readFileSync("index.html","utf8");
- const sw=fs.readFileSync("sw.js","utf8");
+ const sw=fs.readFileSync("sw-v10.js","utf8");
  assert.ok(html.includes("summary-journaling-card.js?v=20261210-summary-journal-v5"));
  assert.ok(sw.includes("/summary-journaling-card.js?v=20261210-summary-journal-v5"));
 });

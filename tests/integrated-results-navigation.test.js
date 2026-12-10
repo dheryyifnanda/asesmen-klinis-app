@@ -7,7 +7,7 @@ const report = readFileSync("integrated-assessment-report.js", "utf8");
 const dashboard = readFileSync("dashboard-ui.js", "utf8");
 const recovery = readFileSync("dashboard-recovery.js", "utf8");
 const index = readFileSync("index.html", "utf8");
-const serviceWorker = readFileSync("sw.js", "utf8");
+const serviceWorker = readFileSync("sw-v10.js", "utf8");
 const worker = readFileSync("worker.js", "utf8");
 
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
