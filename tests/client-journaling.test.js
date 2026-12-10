@@ -10,7 +10,7 @@ test("client journal PWA is isolated from the counselor root service worker",()=
  assert.equal(journalManifest.start_url,"/jurnal/");
  assert.equal(journalManifest.scope,"/jurnal/");
  assert.match(html,/\/jurnal\/journal\.webmanifest/);
- assert.match(html,/\/client-journaling\.js\?v=20261210-pwa-isolation1/);
+ assert.match(html,/\/client-journaling-v20261210\.js/);
  assert.match(js,/register\("\/jurnal\/sw\.js",\{scope:"\/jurnal\/"/);
  assert.doesNotMatch(js,/register\("\/sw\.js"/);
  assert.match(journalSw,/jurnaling-harianku-shell-v1-/);
@@ -70,7 +70,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/client-journaling\.js\?v=20261210-pwa-isolation1/);
+ assert.match(html,/client-journaling-v20261210\.js/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -187,7 +187,7 @@ test("safe-mode feature keeps existing journal design and increments only its sc
  assert.match(js,/#client-journal-root \.card\{/);
  assert.match(js,/id="j30-emotions"/);
  assert.match(js,/id="j30-safe-modal"/);
- assert.match(html,/client-journaling\.js\?v=20261210-pwa-isolation1/);
+ assert.match(html,/client-journaling-v20261210\.js/);
 });
 
 test("standalone journal PWA restores saved client ID and access token",()=>{
