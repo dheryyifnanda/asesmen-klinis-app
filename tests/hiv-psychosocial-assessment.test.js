@@ -260,9 +260,12 @@ test("historical HIV results and Jurnaling Klien remain available while new inta
   const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const journal = fs.readFileSync("client-journaling.js", "utf8");
   const serviceWorker = fs.readFileSync("sw.js", "utf8");
+  const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
   assert.match(html,/hiv-psychosocial-dashboard\.js/);
-  assert.match(dashboardUi,/hiv-psychosocial-results/);
-  assert.match(dashboardUi,/Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.doesNotMatch(dashboardUi,/Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.doesNotMatch(dashboardUi,/id = "hiv-psychosocial-results"/);
+  assert.match(report,/Apakah Anda ingin menyertakan arsip asesmen HIV\/psikososial/);
+  assert.match(report,/x\.status==="completed"&&x\.scoringResult&&x\.consent\?\.accepted===true/);
   assert.match(dashboard,/hiv-psychosocial-results-ui/);
   assert.match(dashboard,/PENGISIAN DIJEDA/);
   assert.match(journal,/window\.ClientJournaling=/);

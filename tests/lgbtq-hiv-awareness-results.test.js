@@ -54,10 +54,13 @@ test("new independent HIV results replace the old panel without deleting histori
   const html = fs.readFileSync("index.html", "utf8");
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
+  const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
   assert.match(app, /showQuestionnairesDisabled\(\);/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
-  assert.match(dashboard, /hiv-psychosocial-results/);
+  assert.doesNotMatch(dashboard, /id = "hiv-psychosocial-results"/);
+  assert.ok(report.includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial"));
+  assert.ok(report.includes('x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true'));
   assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
   assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);

@@ -152,7 +152,7 @@ jobs:
               !worker.includes('Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !dash.includes('hiv-psychosocial-results') ||
+              dash.includes('id = "hiv-psychosocial-results"') || !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
@@ -270,7 +270,7 @@ jobs:
               !app.includes("showQuestionnairesDisabled();") ||
               !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('"/api/questionnaire-link"') ||
-              !dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") ||
+              dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
             throw new Error("Questionnaire routes must be retired while existing results remain accessible to counselors.");
@@ -280,7 +280,7 @@ jobs:
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
               !dashboardUi.includes("affirmativeTools.hidden = true") ||
-              !dashboardUi.includes("hiv-psychosocial-results") ||
+              !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
             throw new Error("Questionnaire user entry and generation controls must remain disabled while results and Jurnaling Klien are preserved.");

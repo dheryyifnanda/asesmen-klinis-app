@@ -31,8 +31,10 @@ test("counselor dashboard retains all five primary workspaces", () => {
   assert.ok(!dashboard.includes("overview-awareness-count"));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
-  assert.match(dashboard,/resultsPanel\.className="glass-panel rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"/);
-  assert.ok(dashboard.includes("Daftar klien yang telah mengirim jawaban kuesioner."));
+  assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
+  assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
+  assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
+  assert.doesNotMatch(dashboard,/Hasil Alat Test Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
   const journalMountAt = dashboard.indexOf("window.ClientJournaling.mountExaminer(journalPanel);");
   const contentAttachAt = dashboard.indexOf("main.replaceChildren(content);");
@@ -43,7 +45,7 @@ test("counselor dashboard retains all five primary workspaces", () => {
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
-  assert.match(html, /dashboard-recovery\.js\?v=20261209-summary-alignment-v1/);
+  assert.match(html, /dashboard-recovery\.js\?v=20261210-integrated-results-v1/);
   assert.match(html, /assistant-floating\.js\?v=12/);
   assert.match(html, /assistant-floating\.css\?v=10/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));

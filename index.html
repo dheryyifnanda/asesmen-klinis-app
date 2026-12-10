@@ -57,7 +57,9 @@
   .modal-footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
   @media(max-width:640px){.status-actions{width:100%}.status-actions .report-btn{flex:1 1 100%}.critical-header{flex-direction:column}.report-modal-card{padding:16px}}
 
-  </style>
+  
+#integrated-results-host{display:block;width:100%;min-width:0}
+</style>
   <link rel="stylesheet" href="questionnaire-ui.css?v=20261209-gradient-focus-v1">
   <script>
     (function () {
@@ -1106,6 +1108,7 @@
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
+        <section id="integrated-results-host" aria-label="Hasil Asesmen Terintegrasi"></section>
         <section id="adult-record-panel" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3"><div><h3 class="font-bold text-slate-900">Rekam Psikologis Klinis Dewasa</h3><p class="text-xs text-slate-600 mt-1">Data tersimpan terpisah berdasarkan ID klien aktif.</p></div><button id="btn-close-adult-record" class="glass-pill-btn rounded-lg px-3 py-2 text-xs">Tutup</button></div>
           <div id="adult-record-fields" class="space-y-4"></div>
@@ -1474,14 +1477,14 @@
   <script src="app.js?v=20261210-client-id-persistence1&catalog=20261210-additional-sessions1"></script>
   <script src="rekam-klinis-dewasa.js?v=7"></script>
   <script src="client-journaling.js?v=20261210-emotion-scale1"></script>
-  <script src="dashboard-ui.js?v=20261209-client-results-card-v2"></script>
-  <script src="dashboard-recovery.js?v=20261209-summary-alignment-v1"></script>
+  <script src="dashboard-ui.js?v=20261210-integrated-results-v1"></script>
+  <script src="dashboard-recovery.js?v=20261210-integrated-results-v1"></script>
   <script type="module" src="clinical-assessment-dashboard.js?v=20261209-summary-soap-v1&catalog=20261210-active-readiness1"></script>
   <script src="hiv-psychosocial-core.js?v=20261209-hiv-report-v2"></script>
   <script src="hiv-psychosocial-dashboard.js?v=20261210-hiv-tools-mount2"></script>
   <script src="clinical-hub-bootstrap.js?v=5"></script>
-  <script src="client-records.js?v=20261209-delete-card1"></script>
-  <script src="integrated-assessment-report.js?v=20261210-integrated-a4-v1"></script>
+  <script src="client-records.js?v=20261210-integrated-results-v1"></script>
+  <script src="integrated-assessment-report.js?v=20261210-integrated-a4-v2"></script>
   <script src="psych-tools-workflow.js?v=20261210-client-id-workflow-v2"></script>
   <script src="assistant-floating.js?v=12"></script>
   <div id="finalize-confirm-modal" class="report-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalize-modal-title" hidden>

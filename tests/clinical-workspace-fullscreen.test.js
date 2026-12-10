@@ -34,7 +34,7 @@ test("selecting a client expands clinical detail to the full workspace width", (
   assert.match(workspace, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(workspace, /min-height:clamp\(230px,34dvh,460px\)/);
   assert.match(workspace, /min-height:clamp\(220px,38dvh,420px\)/);
-  assert.ok(html.includes("client-records.js?v=20261209-delete-card1"));
+  assert.ok(html.includes("client-records.js?v=20261210-integrated-results-v1"));
   assert.ok(html.includes("lgbtq-hiv-awareness-hub.js?v=20261209-questionnaires-retired2"));
 });
 
@@ -46,7 +46,8 @@ test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", (
     assert.doesNotMatch(file.source, /DRAF AI|Draf AI/i, file.name);
     assert.equal(file.source.includes("(Tanpa AI)"), false, file.name);
   }
-  assert.ok(workspace.includes("Belum disahkan • Wajib ditinjau dan disahkan konselor."));
+  const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
+  assert.ok(report.includes("DRAF — belum disahkan"));
   assert.ok(worker.includes('provider: "Aturan Deterministik"'));
 });
 
