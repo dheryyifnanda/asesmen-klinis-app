@@ -116,8 +116,8 @@
         "Katalog ini belum mengaktifkan kuesioner atau menyimpan teks butir. Verifikasi pemegang hak, versi resmi, izin reproduksi digital, adaptasi Bahasa Indonesia, atribusi, dan algoritma skoring setiap instrumen secara terpisah.",
         "WHODAS 2.0: WHO menyebut akses gratis/publik, tetapi penggunaan pada sistem rekam elektronik atau sistem pengumpulan data elektronik tetap harus mengikuti proses lisensi WHO yang berlaku; jangan menyamakan penggunaan klinisi pada pasien sendiri dengan integrasi aplikasi. Terjemahan/adaptasi tidak boleh mengubah isi tanpa otorisasi.",
         "WHOQOL-BREF: hak cipta WHO dipegang WHO atas nama WHOQOL field centres. Dapatkan izin tertulis untuk reproduksi, penerjemahan, dan integrasi digital; gunakan syntax/scoring resmi dan versi bahasa yang diotorisasi.",
-        "WHODAS 2.0, WHOQOL-BREF, PSS-10, MSPSS, MOS-SSS, DUSOCS, SRRS, SASS, FAD dan ACEs bukan satu skala gabungan. Jangan menjumlahkan skor lintas instrumen atau mengarang norma/cut-off."
-        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda. Tetapkan versi, bahasa, periode rujukan, skoring, dan norma secara eksplisit."
+        "WHODAS 2.0, WHOQOL-BREF, PSS-10, MSPSS, MOS-SSS, DUSOCS, SRRS, SASS, FAD dan ACEs bukan satu skala gabungan. Jangan menjumlahkan skor lintas instrumen atau mengarang norma/cut-off.",
+        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda. Tetapkan versi, bahasa, periode rujukan, skoring, dan norma secara eksplisit.",
         "SRRS/Holmes-Rahe menghasilkan indeks peristiwa/perubahan hidup, bukan diagnosis atau prediksi pasti penyakit; pertimbangkan konteks budaya dan relevansi bobot peristiwa di Indonesia.",
         "HEADSSS adalah kerangka wawancara psikososial untuk remaja/dewasa muda, bukan kuesioner psikometrik tunggal. Terapkan persetujuan/assent sesuai usia, privasi, batas kerahasiaan, perlindungan anak, dan jalur eskalasi safeguarding.",
         "Biopsychosocial Assessment Form dan Culturagram adalah kerangka pengumpulan informasi/pemetaan, bukan skor psikometrik baku. Batasi data sensitif, dokumentasikan sumber informasi, dan hindari inferensi budaya yang stereotip.",
@@ -149,9 +149,9 @@
       reviewFlags: [
         "Instrumen sikap sosial, ideologi, prasangka, dan jarak sosial bersifat sensitif. Gunakan hanya untuk tujuan yang sah, relevan, proporsional, dan dijelaskan kepada responden; jangan gunakan skor untuk memberi label identitas, menentukan kelayakan layanan, atau membuat keputusan otomatis yang merugikan.",
         "IAT merupakan tugas eksperimental berbasis waktu respons, bukan alat diagnosis atau bukti tunggal tentang keyakinan/perilaku individu. Interpretasi individual memiliki keterbatasan reliabilitas dan validitas; jangan mengubahnya menjadi skor klinis.",
-        "SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, RSES, GEQ, dan FIRO-B memiliki versi, panjang, lisensi, norma, dan/atau syarat administrasi yang berbeda. Konfirmasi sumber primer dan hak penggunaan untuk tiap versi sebelum digitalisasi."
+        "SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, RSES, GEQ, dan FIRO-B memiliki versi, panjang, lisensi, norma, dan/atau syarat administrasi yang berbeda. Konfirmasi sumber primer dan hak penggunaan untuk tiap versi sebelum digitalisasi.",
         "FIRO-B merupakan instrumen komersial/proprietary; jangan menyalin butir, skoring, atau profil hasil tanpa lisensi yang secara eksplisit mencakup penggunaan aplikasi.",
-        "MSPSS juga muncul di Sesi 10; hindari pengisian ulang tanpa tujuan klinis/penelitian yang jelas dan dokumentasikan alasan retest."
+        "MSPSS juga muncul di Sesi 10; hindari pengisian ulang tanpa tujuan klinis/penelitian yang jelas dan dokumentasikan alasan retest.",
         "Jangan menyamakan konstruk sikap sosial dengan diagnosis gangguan mental. Hasil bersifat kontekstual dan memerlukan penilaian profesional; jangan membuat cut-off atau norma lokal tanpa bukti validasi."
       ],
       enabled: false, status: "pending_validation_and_license"
