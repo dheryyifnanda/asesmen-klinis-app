@@ -57,24 +57,74 @@ function getInitialClientId() {
     if (fromUrl) return fromUrl;
   } catch (e) {}
 
+  // Counselor-selected IDs survive a browser/app restart. Keep the former
+  // sessionStorage value as a migration fallback for existing installations.
   var saved = "";
   try {
-    saved = sessionStorage.getItem("asesmen_client_id") || "";
-  } catch (e) {}
-  if (saved) return saved;
-
-  var generated = generateClientId();
-  try {
-    sessionStorage.setItem("asesmen_client_id", generated);
-  } catch (e) {}
-  return generated;
+    saved = localStorage.getItem("asesmen_client_id") || "";
+    if (!saved) saved = sessionStorage.getItem("asesmen_client_id") || "";
+  } catch (e) {
+    try { saved = sessionStorage.getItem("asesmen_client_id") || ""; } catch (_) {}
+  }
+  return /^[A-Za-z0-9_-]{1,100}$/.test(saved) ? saved : "";
 }
 
 function saveClientIdToStorage(id) {
-  try {
-    sessionStorage.setItem("asesmen_client_id", id);
-  } catch (e) {}
+  var value = String(id || "").trim();
+  if (!value) return;
+  try { localStorage.setItem("asesmen_client_id", value); } catch (e) {}
+  try { sessionStorage.setItem("asesmen_client_id", value); } catch (e) {}
 }
+
+async function selectCounselorClient(clientId) {
+  var selectedId = String(clientId || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(selectedId)) {
+    throw new Error("Pilih klien dengan ID yang valid.");
+  }
+  var changed = String(state.clientId || "") !== selectedId;
+  state.clientId = selectedId;
+  state.clientDeviceId = getClientDeviceId(selectedId);
+  state.clientAccessReady = false;
+  state.serverRecord = null;
+  state.loadedSubmission = false;
+  state.meta.clientName = "";
+  state.meta.normalizedClientName = "";
+  state.meta.identity = {};
+  state.meta.activeSessionKey = "sesi1";
+  state.lockedOtherSessionsForClient = false;
+  state.sessionAccess = { sesi1:true, sesi2:false, sesi3:false, sesi4:false };
+  if (changed) {
+    state.answers = {};
+    state.bullyingContextAnswers = [];
+    state.timingByInstrument = {};
+    state.lastComputed = null;
+    state.lastInstrumentValidation = {};
+    var nameInput = el("client-full-name");
+    if (nameInput) nameInput.value = "";
+  }
+  saveClientIdToStorage(selectedId);
+  saveClientShareToken("");
+  if (el("client-id-custom-input")) el("client-id-custom-input").value = selectedId;
+  if (el("client-id-display")) el("client-id-display").value = selectedId;
+  updateShareLinkUI();
+  renderSessionCards();
+  renderClinicianReport();
+  window.dispatchEvent(new CustomEvent("clinical:client-selected", { detail:{ clientId:selectedId } }));
+  if (state.clinicianUnlocked && state.counselorToken) {
+    await syncClientSessionFromServer();
+    if (state.clientAccessReady) await loadClinicalDocumentation();
+    else throw new Error(state.lastClientSaveError || "Data ID Klien belum berhasil dimuat dari server.");
+  }
+  return { clientId:selectedId, loaded:Boolean(state.clientAccessReady) };
+}
+
+window.selectCounselorClient = selectCounselorClient;
+window.getPsychToolsSessionCatalog = function () {
+  return Object.keys(SESSION_CONFIG).map(function (key) {
+    var cfg = SESSION_CONFIG[key];
+    return { key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle, enabled:cfg.enabled !== false };
+  });
+};
 
 function getInitialClientShareToken(clientId) {
   try {
@@ -99,6 +149,7 @@ function saveClientShareToken(token) {
 }
 
 function getClientDeviceId(clientId) {
+  if (!String(clientId || "").trim()) return "";
   var key = "asesmen_device_" + clientId;
   var existing = "";
   try { existing = localStorage.getItem(key) || ""; } catch (e) {}
@@ -3637,23 +3688,33 @@ async function initApp() {
   }
 
   if (el("btn-new-client-id")) {
-    el("btn-new-client-id").addEventListener("click", function () {
-      var freshId = generateClientId();
-      state.clientId = freshId;
-      state.clientDeviceId = getClientDeviceId(freshId);
-      state.clientAccessReady = false;
-      saveClientIdToStorage(freshId);
-      saveClientShareToken("");
-      state.meta.clientName = "";
-      state.meta.normalizedClientName = "";
-      state.lockedOtherSessionsForClient = false;
-      state.sessionAccess = { sesi1: true, sesi2: false, sesi3: false, sesi4: false };
-      state.meta.activeSessionKey = "sesi1";
-      el("client-full-name").value = "";
-      updateShareLinkUI();
-      renderSessionCards();
-      renderClinicianReport();
-      syncClientSessionFromServer().then(function () { if (state.clinicianUnlocked) loadClinicalDocumentation(); });
+    el("btn-new-client-id").addEventListener("click", async function () {
+      var button = el("btn-new-client-id");
+      var status = el("psych-tools-client-status");
+      if (!state.counselorToken || !state.clinicianUnlocked) {
+        if (status) status.textContent = "Login konselor diperlukan untuk membuat ID Klien.";
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = "Membuat ID..."; }
+      if (status) status.textContent = "Menyimpan ID Klien baru ke server...";
+      try {
+        var response = await fetch("/api/client-register", {
+          method:"POST",
+          headers:{ "Content-Type":"application/json", Authorization:"Bearer " + state.counselorToken },
+          body:JSON.stringify({})
+        });
+        var data = await response.json().catch(function () { return {}; });
+        if (!response.ok || !data.ok || !data.client || !data.client.clientId) {
+          throw new Error(data.message || "ID Klien belum berhasil dibuat.");
+        }
+        await selectCounselorClient(data.client.clientId);
+        if (window.refreshPsychToolsClientList) await window.refreshPsychToolsClientList();
+        if (status) status.textContent = "ID Klien " + data.client.clientId + " berhasil dibuat dan disimpan. ID ini dapat dipilih kembali kapan saja.";
+      } catch (error) {
+        if (status) status.textContent = error.message || "Pembuatan ID Klien gagal. Data lama tetap aman.";
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Buat ID Klien Baru"; }
+      }
     });
   }
 
@@ -3936,6 +3997,7 @@ async function initApp() {
       updateWallpaperBackground();
       updateCounselorHeader();
       await syncClientSessionFromServer();
+      if (window.refreshPsychToolsClientList) await window.refreshPsychToolsClientList();
       await loadClinicalDocumentation();
       counselorNotificationSeenIds = null;
       await loadCounselorNotifications();
