@@ -134,3 +134,8 @@ Instrumen yang berulang di antara sesi: MDQ dan DERS-18 pada sesi5/sesi6; BDI-II
 ## 6. Kebijakan penggunaan sementara (10 Desember 2026)
 
 Kebijakan operasional sementara telah disetujui dan dicatat dalam [Kebijakan Sementara Penggunaan Instrumen](./INTERIM-INSTRUMENT-USE-POLICY.md). Hasilnya: belum ada kandidat tambahan yang memenuhi seluruh bukti untuk aktivasi. MSPSS dan bentuk CDC-Kaiser ACE berstatus bersyarat tetapi tetap nonaktif; C-SSRS dan WHODAS 2.0 tetap menunggu verifikasi/lisensi. Tidak ada instrumen tambahan yang diaktifkan pada pembaruan ini. Sesi 1–4 juga sedang dijeda untuk pengisian klien; status ini tidak mengaktifkan kembali sesi lama. Audit hak dan validasi tetap diperlukan sebelum pemulihan.
+
+
+## 7. Penonaktifan alur intake tambahan
+
+Audit terbaru menemukan bahwa alur asesmen klinis dua sesi dan HIV/psikososial K1/K2 masih dapat menerbitkan tautan walaupun penonaktifan legacy sudah diberlakukan. Kedua alur tersebut kini dinonaktifkan pada halaman klien, dashboard, Worker, dan cache PWA. Arsip hasil dan tinjauan pemeriksa tetap tersedia. Tidak ada data historis yang dihapus. Aktivasi ulang memerlukan persetujuan eksplisit dan kelengkapan seluruh bukti pada kebijakan sementara.
