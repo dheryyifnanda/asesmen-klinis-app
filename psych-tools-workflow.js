@@ -110,6 +110,7 @@
     select.setAttribute("aria-label", "Pilih ID Klien tersimpan");
     const placeholder = element("option", "", "Memuat daftar klien…");
     placeholder.value = "";
+    placeholder.disabled = true;
     select.append(placeholder);
     idCard.append(select);
 
@@ -272,7 +273,7 @@
       if (id && Array.from(select.options).some(option => option.value === id)) select.value = id;
       else select.value = "";
     }
-    if (newButton) newButton.disabled = !isCounselorReady();
+    if (newButton) newButton.disabled = !isCounselorReady() || newButton.dataset.creating === "true";
     if (teleButton) teleButton.disabled = !ready;
     if (journalButton) journalButton.disabled = !ready;
     [questionnaireCard, hivCard, journalCard].forEach(card => {
