@@ -250,7 +250,8 @@
 
   function renderClientState(root) {
     const id = currentClientId();
-    const ready = Boolean(id && isCounselorReady());
+    const clientState = getState();
+    const ready = Boolean(id && isCounselorReady() && clientState && clientState.clientAccessReady === true);
     const banner = $("psych-tools-active-client-banner", root);
     const select = $("psych-tools-client-select", root);
     const status = $("psych-tools-client-status", root);
@@ -268,7 +269,7 @@
     }
     if (status) {
       status.textContent = ready
-        ? "ID Klien aktif dan tersimpan. Kamu dapat memilih klien lain kapan saja."
+        ? "ID Klien telah dimuat dan diverifikasi dari server. Kamu dapat memilih klien lain kapan saja."
         : "Belum ada ID Klien aktif. Pilih klien lama atau buat ID Klien baru.";
       status.dataset.tone = ready ? "success" : "";
     }
