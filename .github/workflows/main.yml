@@ -152,7 +152,7 @@ jobs:
               !worker.includes('Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !dash.includes('hiv-psychosocial-results') ||
+              dash.includes('id = "hiv-psychosocial-results"') || !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
