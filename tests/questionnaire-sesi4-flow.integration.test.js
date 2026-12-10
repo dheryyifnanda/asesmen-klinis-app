@@ -254,7 +254,7 @@ test("issuing several session links extends one active share token without inval
   assert.equal(first,token);
   assert.equal(second,token);
   assert.equal(third,token);
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,1);
   assert.ok(calls.every(call=>call.url==="/api/client-retention"));
   assert.ok(calls.every(call=>call.body.action==="set_ttl"));
   assert.ok(calls.every(call=>call.body.clientId==="CLIENT-E2E-001"));
