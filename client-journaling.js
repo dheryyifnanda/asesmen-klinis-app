@@ -18,6 +18,15 @@ function mount(p){
  let data={entries:{}};
  let selectedClientId=String(window.getClientJournalingContext&&window.getClientJournalingContext().clientId||"").trim();const id=()=>String(selectedClientId||"").trim(),token=()=>String(window.getClientJournalingContext&&window.getClientJournalingContext().counselorToken||"");
  let signalFilter="all",selectedSignalId="",activeClientListRequest=0,activeJournalRequest=0;
+ window.addEventListener("asesmen:counselor-session-expired",()=>{
+  activeClientListRequest++;activeJournalRequest++;
+  selectedClientId="";selectedSignalId="";data={entries:{},overwhelm_signals:[]};
+  p.hidden=true;
+  ["j30-stats","j30-preview","j30-date","j30-overwhelm","j30-status","j30-signal-status","j30-link-status"].forEach(key=>{const node=el(key);if(node)node.textContent="Akses terkunci. Login kembali untuk membuka data jurnal.";});
+  ["j30-reply","j30-private","j30-tag","j30-signal-reviewer","j30-signal-note"].forEach(key=>{const node=el(key);if(node)node.value="";});
+  ["j30-queue","j30-signal-list"].forEach(key=>{const node=el(key);if(node)node.replaceChildren();});
+  renderSafeSignals();
+ });
  function renderSafeSignals(){
   const signals=Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[];
   const filtered=signals.filter(x=>signalFilter==="all"||(x.examinerReview&&x.examinerReview.reviewStatus||"pending_review")===signalFilter);
