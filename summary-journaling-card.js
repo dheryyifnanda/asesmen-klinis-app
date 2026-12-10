@@ -5,6 +5,7 @@
   const MAX_CLIENTS = 5;
   let clients = [];
   let loadRequestId = 0;
+  let openJournalRequestId = 0;
 
   function context() {
     try { return window.getClientJournalingContext ? window.getClientJournalingContext() || {} : {}; }
@@ -120,6 +121,8 @@
     }
   }
   async function openJournal(client, button) {
+    const requestId = ++openJournalRequestId;
+    const requestToken = String(context().counselorToken || "");
     const panel = document.getElementById(PANEL_ID);
     const status = document.getElementById("summary-journal-status");
     if (!panel) { if (status) status.textContent = "Panel laporan jurnaling belum siap. Muat ulang halaman."; return; }
@@ -127,20 +130,26 @@
       if (status) status.textContent = "Modul laporan jurnaling belum siap. Muat ulang halaman.";
       return;
     }
+    if (!requestToken) { if (status) status.textContent = "Login konselor diperlukan untuk melihat jurnal klien."; return; }
     if (button) button.disabled = true;
     if (status) status.textContent = "Membuka laporan " + (client.clientName || client.clientId) + "…";
     try {
       await window.ClientJournaling.selectExaminerClient(client.clientId);
+      if (requestId !== openJournalRequestId || String(context().counselorToken || "") !== requestToken) return;
       panel.hidden = false;
       panel.scrollIntoView({behavior:"smooth",block:"start"});
       if (status) status.textContent = "Laporan jurnaling " + (client.clientName || client.clientId) + " berhasil dibuka.";
     } catch (error) {
+      if (requestId !== openJournalRequestId || String(context().counselorToken || "") !== requestToken) return;
       if (status) status.textContent = error.message || "Laporan jurnaling gagal dibuka.";
-    } finally { if (button) button.disabled = false; }
+    } finally { if (button && requestId === openJournalRequestId) button.disabled = false; }
   }
   window.addEventListener("asesmen:counselor-session-expired", () => {
     loadRequestId++;
+    openJournalRequestId++;
     clients = [];
+    const panel = document.getElementById(PANEL_ID);
+    if (panel) panel.hidden = true;
     const list = document.getElementById("summary-journal-list");
     const status = document.getElementById("summary-journal-status");
     const count = document.getElementById("summary-journal-count");
