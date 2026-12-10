@@ -160,11 +160,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Status tiap kelompok sesi dijelaskan di bawah. Tidak ada tautan pengisian baru yang diterbitkan saat gerbang persetujuan dan validasi masih tertutup.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Seluruh 13 sesi tetap terbuka. Status izin dan kesiapan diperiksa pada tingkat masing-masing instrumen, bukan dengan menjeda atau menyiapkan seluruh sesi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–4: DIJEDA sesuai kebijakan penggantian kuesioner; endpoint pengisian baru tetap ditutup di server. Sesi 5–12: PERSIAPAN karena hak penggunaan, versi Bahasa Indonesia, validasi, skoring, dan keselamatan belum lengkap. Arsip hasil lama tetap tersedia.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Semua sesi tetap berstatus AKTIF. Instrumen yang belum memperoleh persetujuan atau bukti penggunaan yang diperlukan tidak dimasukkan ke formulir dan tetap nonaktif pada tingkat instrumen saja. Sesi tidak ikut dinonaktifkan.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -192,7 +192,7 @@
     grid.append(journalCard);
 
     root.append(grid);
-    const footer = element("div", "ptw-banner", "Catatan: pembuatan ID dan penerbitan tautan jurnal disimpan melalui server. Katalog kuesioner dan instrumen HIV tidak akan dibuka sebelum persetujuan dan validasi yang diwajibkan selesai.");
+    const footer = element("div", "ptw-banner", "Catatan: sesi kuesioner tidak dijeda atau diberi status persiapan. Instrumen tanpa persetujuan tetap dikeluarkan sementara dari pengisian; instrumen yang telah disetujui dapat diproses tanpa menonaktifkan sesi lainnya.");
     footer.id = "psych-tools-workflow-note";
     root.append(footer);
 
@@ -244,11 +244,8 @@
       const details = element("div", "");
       details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
-      const legacyPaused = ["sesi1", "sesi2", "sesi3", "sesi4"].includes(String(item.key || "").toLowerCase());
-      const tag = element("span", "ptw-tag " + (legacyPaused ? "paused" : ""), legacyPaused ? "Dijeda" : "Persiapan");
-      const explanation = element("small", "ptw-muted", legacyPaused
-        ? "Pengisian baru dinonaktifkan sementara; hasil historis tetap dapat ditinjau."
-        : "Belum boleh digunakan sebelum izin, validasi, dan pengamanan diselesaikan.");
+      const tag = element("span", "ptw-tag", "Sesi aktif");
+      const explanation = element("small", "ptw-muted", "Sesi tetap terbuka. Hanya instrumen di dalam sesi ini yang memerlukan pemeriksaan persetujuan dan kelayakan penggunaan secara terpisah.");
       details.append(explanation);
       row.append(details, tag);
       list.append(row);
@@ -281,7 +278,7 @@
     if (banner) {
       banner.textContent = ready
         ? "✓ ID Klien aktif: " + id + ". Tautan jurnal berikutnya akan menggunakan ID ini."
-        : "Langkah pertama: pilih klien tersimpan atau buat ID Klien baru. Kuesioner dan Jurnaling belum dapat digunakan.";
+        : "Pilih klien tersimpan atau buat ID Klien baru. Seluruh sesi kuesioner tetap terbuka; penerbitan tautan mengikuti status instrumen yang telah disetujui.";
     }
     if (status && !status.dataset.manualStatus) {
       status.textContent = ready
