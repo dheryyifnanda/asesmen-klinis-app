@@ -4,6 +4,7 @@ const SHELL_URLS = [
   "/jurnal/",
   "/jurnal/journal.webmanifest",
   "/client-journaling-v20261210.js",
+  "/jurnal/update-ui.js",
   "/assets/logo-asesmen-klinis.png"
 ];
 async function currentCacheName() {
