@@ -31,3 +31,9 @@ test("production smoke verifies optional HIV archive and integrated PDF assets",
   assert.match(workflow, /Muat arsip HIV/);
   assert.match(workflow, /consent\.accepted===true/);
 });
+
+ 
+test("production smoke reports the exact failing command instead of an opaque exit code", () => {
+  assert.match(workflow, /trap .*Production smoke verification failed.*BASH_COMMAND.* ERR/);
+  assert.match(workflow, /set -x/);
+});
