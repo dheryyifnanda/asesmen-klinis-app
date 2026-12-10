@@ -110,7 +110,7 @@
     return out.length?out.join(""):'<p class="muted">Belum ada rekomendasi tersimpan. Bagian ini perlu dilengkapi dan disahkan pemeriksa; sistem tidak membuat rekomendasi klinis otomatis dari skor saja.</p>';
   }
   function buildHiv(hiv) {
-    const completed=(hiv.assessments||[]).filter(x=>x.status==="completed"&&x.scoringResult);
+    const completed=(hiv.assessments||[]).filter(x=>x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true);
     if(!completed.length)return "";
     return panel("Asesmen HIV dan Psikososial · Opsional",'<p class="muted">Bagian ini disertakan atas pilihan pemeriksa. Hanya arsip asesmen yang berstatus selesai ditampilkan.</p>'+completed.map(item=>{
       const s=item.scoringResult||{},report=item.reportSections||item.sections||{};
