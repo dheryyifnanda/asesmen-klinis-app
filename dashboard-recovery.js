@@ -465,6 +465,7 @@
       nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
       content.querySelectorAll(".dashboard-section-panel").forEach(page => page.classList.toggle("is-active", page.id === "dashboard-section-" + selected));
       if (selected === "documentation" && window.refreshSubmittedClients) window.refreshSubmittedClients();
+      if (selected === "documentation" && typeof window.refreshIntegratedClientResults === "function") window.refreshIntegratedClientResults();
       if (selected === "adult-record") {
         if (adultRecord) adultRecord.classList.remove("hidden");
         if (typeof window.openAdultClinicalRecord === "function") window.requestAnimationFrame(() => window.openAdultClinicalRecord());
