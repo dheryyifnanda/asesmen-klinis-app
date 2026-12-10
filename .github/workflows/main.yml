@@ -750,7 +750,7 @@ jobs:
 
           assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=12")"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
-          grep -Fq 'summary-journaling-card.js?v=20261210-summary-journal-v4' <<< "$html"
+          grep -Fq 'summary-journaling-card.js?v=20261210-summary-journal-v5' <<< "$html"
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'client-records.js?v=20261210-results-mount9' <<< "$html"
@@ -790,7 +790,7 @@ jobs:
           grep -Fq 'typeof state!=="undefined"' <<< "$client_records_js"
           grep -Fq 'Muat arsip HIV/psikososial (opsional)' <<< "$client_records_js"
           grep -Fq 'consent.accepted===true' <<< "$client_records_js"
-          journal_card_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/summary-journaling-card.js?v=20261210-summary-journal-v4")"
+          journal_card_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/summary-journaling-card.js?v=20261210-summary-journal-v5")"
           grep -Fq 'Jurnaling Klien' <<< "$journal_card_js"
           grep -Fq 'Cari Klien' <<< "$journal_card_js"
           grep -Fq 'MAX_CLIENTS = 5' <<< "$journal_card_js"
