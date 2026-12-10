@@ -723,16 +723,13 @@ jobs:
           grep -Fq '/api/client-register' <<< "$app_js"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
-          grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$assessment_html"
-          grep -Fq 'questionnaire-ui.js?v=20261209-gradient-focus-v1' <<< "$assessment_html"
-          grep -Fq 'clinical-assessment-client.js?v=20261209-session2-identity-reconcile-v1' <<< "$assessment_html"
-          assessment_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-assessment-client.js?v=20261209-session2-identity-reconcile-v1")"
-          grep -Fq 'lockedIdentityName' <<< "$assessment_client_js"
-          grep -Fq 'consentMatchesIdentity' <<< "$assessment_client_js"
-          questionnaire_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/questionnaire-ui.css?v=20261209-gradient-focus-v1")"
-          grep -Fq 'Modern Gradient Focus' <<< "$questionnaire_css"
-          questionnaire_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/questionnaire-ui.js?v=20261209-gradient-focus-v1")"
-          grep -Fq 'renderChoices' <<< "$questionnaire_js"
+          grep -Fq 'PENGISIAN DINONAKTIFKAN' <<< "$assessment_html"
+          grep -Fq 'Pengisian asesmen klinis dijeda' <<< "$assessment_html"
+          grep -Fq 'Jangan gunakan tautan lama atau mencoba mengirim jawaban' <<< "$assessment_html"
+          if grep -Eq '<(form|input|textarea|button)([[:space:]>])' <<< "$assessment_html"; then
+            echo "::error::Paused assessment page unexpectedly exposes an interactive intake control."
+            exit 1
+          fi
 
 
           theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6")"
