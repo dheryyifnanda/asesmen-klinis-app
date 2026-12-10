@@ -28,10 +28,15 @@ Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi d
 6. Skor adalah informasi asesmen, bukan diagnosis otomatis. Pemicu keselamatan harus ditindaklanjuti pemeriksa manusia yang kompeten; psikolog klinis/psikiater mitra memegang keputusan profesional dan persetujuan laporan final.
 7. Tidak boleh mengirim data identitas, jawaban, atau catatan klinis ke provider AI umum. Setiap pemrosesan AI klinis tetap tunduk pada persetujuan, minimisasi data, dan gate teknis yang terpisah.
 
-## Status pengisian aplikasi saat audit
+## Status pengisian aplikasi saat audit — 11 Desember 2026
 
-Pengisian kuesioner klien dijeda secara global pada aplikasi saat ini. Fungsi `showQuestionnairesDisabled()` di `app.js` menampilkan pemberitahuan penonaktifan; Worker menolak endpoint legacy dengan HTTP 410 dan menolak penyimpanan jawaban dari klien. Sesi 1–4 masih ada dalam skema lama, tetapi tidak sedang tersedia untuk pengisian. Perubahan kebijakan instrumen tambahan ini tidak membuka kembali endpoint atau tautan klien.
+Pengisian sesi utama saat ini hanya dibuka untuk Sesi 4 melalui tautan yang diterbitkan konselor dan token khusus yang dibatasi ke klien/sesi. Sesi 4 berisi 25 butir check-in eksploratif buatan aplikasi; hasil bersifat deskriptif, bukan diagnosis atau skala terstandar. Setelah selesai, tautan menjadi read-only: pengisian ulang dan penerbitan tautan baru untuk sesi yang sama ditolak agar jawaban sebelumnya tidak tertimpa. Pengulangan asesmen memerlukan mekanisme attempt/version terpisah.
 
+Sesi 1–3 serta Sesi 5–12 yang ada di katalog tetap nonaktif untuk pengisian klien. Sesi tambahan yang tampil di katalog adalah rencana/metadata, bukan otomatis formulir siap pakai. K1 dan K2 berjalan pada alur HIV/Psikososial HIV yang terpisah; K1 memakai gerbang cakupan petugas manusia dan masa tautan 24 jam, sedangkan K2 memakai masa tautan 7 hari. Pengaktifan K1/K2 tidak membuka instrumen pihak ketiga atau sesi klinis legacy.
+
+Alur asesmen klinis dua sesi tetap dijeda. Arsip hasil lama masih dapat ditinjau oleh pemeriksa yang berwenang. Keberhasilan CI dan smoke test produksi untuk domain, aset, serta batas autentikasi API tidak boleh diperlakukan sebagai bukti bahwa seluruh proses pengisian klien di produksi telah diuji secara end-to-end. Tes integrasi Worker dengan KV sintetis memeriksa alur teknis secara terisolasi; verifikasi produksi terautentikasi tetap perlu dilakukan sebelum menyatakan semua skenario produksi tervalidasi.
+
+## Kriteria selesai untuk tiap instrumen
 ## Kriteria selesai untuk tiap instrumen
 
 Untuk instrumen pihak ketiga, catatan bukti harus menyebutkan pemegang hak/penerbit, versi/bahasa, izin digital/terjemahan, biaya/atribusi/distribusi, skoring, validasi, keselamatan, pemeriksa, dan hasil uji. Untuk instrumen karya asli K1/K2, catat deklarasi pencipta, riwayat versi, tujuan/populasi, dasar rubrik skoring, uji pemahaman butir, evaluasi validitas/reliabilitas sesuai tujuan, pengamanan data, protokol keselamatan, pemeriksa yang bertanggung jawab, dan hasil uji unit serta end-to-end. Klaim kepengarangan tidak boleh disamakan dengan validasi psikometrik atau persetujuan peluncuran.
