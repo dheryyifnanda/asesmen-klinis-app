@@ -19,7 +19,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /summary-journaling-card\.js\?v=20261210-summary-journal-v5/);
   assert.match(workflow, /client-records\.js\?v=20261210-results-mount9/);
-  assert.match(workflow, /sw_js=.*sw-v10\\.js/);
+  assert.ok(workflow.includes("$base/sw-v10.js?_deploy=${GITHUB_SHA}"));
   assert.ok(workflow.includes("client-journaling.js?v=20261210-emotion-scale4"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v10.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
