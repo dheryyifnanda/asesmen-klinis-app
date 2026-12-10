@@ -102,14 +102,14 @@
     catalog.id = "additional-assessment-catalog";
     catalog.setAttribute("aria-labelledby","additional-assessment-catalog-title");
     appendText(catalog,"p","text-xs font-bold uppercase tracking-wider text-indigo-700","PERENCANAAN ASESMEN");
-    const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–11)");
+    const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–12)");
     catalogTitle.id = "additional-assessment-catalog-title";
     appendText(catalog,"p","mt-1 text-xs leading-relaxed text-slate-600",
       "Rencana instrumen tambahan ditampilkan agar pemeriksa dapat meninjau cakupan dan prasyaratnya. Kartu ini bukan tautan pengisian dan tidak membuka akses klien.");
     const gate = makeCard("mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3");
     appendText(gate,"strong","block text-xs font-bold text-amber-950","Status: belum tersedia untuk pengisian");
     appendText(gate,"p","mt-1 text-xs leading-relaxed text-amber-900",
-      "Sesi hanya dapat diterbitkan setelah versi Bahasa Indonesia dan bukti validasinya diperiksa, izin/lisensi dipastikan, skoring deterministik diuji, pemicu keselamatan dan alur tindak lanjut disetujui, serta endpoint server mengizinkan versi instrumen yang tepat.");
+      "Kebijakan penggunaan sementara: tidak ada instrumen tambahan yang diaktifkan hanya berdasarkan klaim gratis atau nonkomersial. MSPSS, ACE CDC-Kaiser, C-SSRS, dan WHODAS 2.0 masih memerlukan verifikasi versi/bahasa serta ruang lingkup penggunaan digital; semuanya tetap nonaktif sampai seluruh bukti dan persetujuan yang diperlukan tercatat. Sesi hanya dapat diterbitkan setelah validasi Bahasa Indonesia, izin/lisensi, skoring deterministik, keselamatan, dan allowlist server untuk versi tepat dinyatakan lengkap.");
     catalog.appendChild(gate);
 
     const grid = document.createElement("div");
