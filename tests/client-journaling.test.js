@@ -11,7 +11,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.match(js,/Mood Kamu Hari Ini/);
  for(const emotion of ["happiness","sadness","anger","fear","disgust","anxiety"]) assert.ok(js.includes('"'+emotion+'"'),"emotion key "+emotion+" is present");
  assert.match(js,/data-emotion=/);
- assert.match(js,/Bahagia \/ Senang/);assert.match(js,/Sedih/);assert.match(js,/Marah/);assert.match(js,/Takut/);assert.match(js,/Jijik/);assert.match(js,/Cemas/);
+ assert.match(js,/Bahagia\/Senang/);assert.match(js,/Sedih/);assert.match(js,/Marah/);assert.match(js,/Takut/);assert.match(js,/Jijik/);assert.match(js,/Cemas/);
  assert.match(js,/data-sleep=/);
  assert.match(js,/sleepEmojis/);
  assert.match(js,/Apa yang paling mempengaruhi perasaanku hari ini/);
