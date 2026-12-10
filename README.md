@@ -1,5 +1,5 @@
-# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.23** (web/PWA dan Android WebView).  
-**Status operasional 10 Desember 2026:** pengisian seluruh kuesioner klien sedang dinonaktifkan untuk proses penggantian. Formulir sesi lama tidak boleh dibagikan; endpoint pengisian lama ditolak server dengan HTTP 410. Fitur Jurnaling Klien tetap tersedia.
+# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.24** (web/PWA dan Android WebView).  
+**Status operasional 10 Desember 2026:** seluruh alur pengisian kuesioner klien sedang dijeda sampai persetujuan, izin, validasi, dan pemeriksaan keselamatan selesai. Ini mencakup sesi legacy, asesmen klinis dua sesi, serta kuesioner HIV/psikososial K1/K2. Endpoint pengisian dan penerbitan tautan ditolak server dengan HTTP 410; arsip hasil lama tetap dapat ditinjau pemeriksa. Fitur Jurnaling Klien tetap tersedia.
 
 Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Namun, pengisian kuesioner klien saat ini dijeda secara global; arsitektur/fungsi yang masih tampak di source code tidak berarti tautan atau pengisian klien sedang tersedia.
 
@@ -40,7 +40,7 @@ Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama
 ## Panduan Penggunaan
 1. **Portal Klien:** pengisian kuesioner saat ini tidak tersedia. Tautan sesi lama tidak dapat digunakan dan jangan dibagikan ulang.
 2. **Dashboard Konselor:** autentikasi dan fungsi dokumentasi/jurnaling mengikuti status endpoint yang aktif. Jangan menganggap tombol, komponen, atau konfigurasi sesi lama sebagai bukti bahwa alur pengisian sudah dipulihkan.
-3. **Pemulihan kuesioner:** hanya dilakukan setelah audit izin, versi Bahasa Indonesia, validasi, skoring, keselamatan, pengujian end-to-end, dan allowlist server selesai. Endpoint legacy `/api/allow-session`, `/api/allow-questionnaire`, dan `/api/questionnaire-link` saat ini mengembalikan HTTP 410.
+3. **Pemulihan kuesioner:** hanya dilakukan setelah persetujuan eksplisit pemilik proyek dan klien yang relevan, audit izin, versi Bahasa Indonesia, validasi, skoring, keselamatan, pengujian end-to-end, serta allowlist server selesai. Endpoint legacy dan endpoint asesmen dua sesi/HIV-psikososial untuk penerbitan link, claim, pembacaan formulir, serta penyimpanan jawaban mengembalikan HTTP 410. Endpoint arsip hasil dan tinjauan pemeriksa tetap dipertahankan.
 
 
 ## Status Keamanan Akses Klien
