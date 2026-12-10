@@ -76,6 +76,12 @@ test("the UI requires a selected client before journal sharing and binds the lin
   assert.doesNotMatch(workflow, /Salin Tautan|j30-link-copy/);
 });
 
+test("client tools stay locked until the selected Client ID is verified by the server", () => {
+  assert.match(workflow,/const clientState = getState\(\)/);
+  assert.match(workflow,/id && isCounselorReady\(\) && clientState && clientState\.clientAccessReady === true/);
+  assert.match(workflow,/ID Klien telah dimuat dan diverifikasi dari server/);
+});
+
 test("questionnaire and HIV intake remain fail-closed pending approval, consent, and validation", () => {
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
