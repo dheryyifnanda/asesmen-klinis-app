@@ -269,3 +269,9 @@ test("client journal asset cache is synchronized across standalone page and serv
  const sw=fs.readFileSync("sw.js","utf8");
  assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale2"));
 });
+
+ 
+test("journal counselor API authentication failures trigger the shared session lock",()=>{
+ assert.match(js,/r\.status===401&&opt&&opt\.headers&&opt\.headers\.Authorization/);
+ assert.match(js,/asesmen:counselor-session-expired/);
+});
