@@ -16,9 +16,9 @@ test("interim policy does not activate an instrument without complete rights and
   assert.match(policy, /CDC-Kaiser ACE[\s\S]*Bersyarat — belum aktif/);
   assert.match(policy, /C-SSRS[\s\S]*Menunggu verifikasi — nonaktif/);
   assert.match(policy, /WHODAS 2\.0[\s\S]*Menunggu lisensi\/konfirmasi — nonaktif/);
-  assert.match(policy, /Sesi 1–4 masih tercantum dalam skema\/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global/);
+  assert.match(policy, /Sesi 1–4 masih tercantum dalam skema\/kode lama, tetapi tidak otomatis tersedia/);
   assert.match(policy, /Sesi 5–12 dan katalog legacy tetap nonaktif/);
-  assert.match(policy, /Penonaktifan menyeluruh sampai persetujuan/);
+  assert.match(policy, /Penahanan per instrumen dan pemulihan terbatas/);
   assert.match(policy, /Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan/);
 });
 
@@ -36,14 +36,15 @@ test("additional catalog remains fail-closed and UI explains the temporary-use p
   assert.match(dashboard, /card\.dataset\.launchable = "false"/);
 });
 
-test("documentation matches the globally paused client questionnaire flow", () => {
+test("documentation matches the selective K2 release and remaining instrument gates", () => {
   assert.match(appSource, /function showQuestionnairesDisabled\(\)/);
   assert.match(appSource, /showQuestionnairesDisabled\(\);/);
   assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(workerSource, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
-  assert.match(readme, /seluruh alur pengisian kuesioner klien sedang dijeda/);
-  assert.match(readme, /Rancangan Pembagian 4 Sesi Kuesioner \(pengisian saat ini dijeda\)/);
-  assert.match(readme, /mengembalikan HTTP 410/);
+  assert.match(workerSource, /instrument !== "K2"/);
+  assert.match(workerSource, /K1 tetap menunggu protokol tindak lanjut manusia/);
+  assert.match(readme, /K2 dapat digunakan melalui tautan khusus/);
+  assert.match(readme, /status tiap instrumen mengikuti allowlist/);
+  assert.match(readme, /K1 — ODHIV tetap ditahan/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \*\*Sesi 1–4\*\*/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke ?\*\*Sesi 1–4\*\*/);
 });

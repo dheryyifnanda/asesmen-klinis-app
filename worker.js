@@ -637,11 +637,27 @@ export default {
       (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") ||
       (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") ||
       (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST");
+    const hivIntakeRoute =
+      (url.pathname === "/api/hiv-psychosocial/link" && request.method === "POST") ||
+      (url.pathname === "/api/hiv-psychosocial/claim" && request.method === "POST") ||
+      (url.pathname === "/api/hiv-psychosocial" && ["GET","POST"].includes(request.method));
+    if (hivIntakeRoute) {
+      let instrument = url.searchParams.get("instrument") || "";
+      if (request.method !== "GET") {
+        try { instrument = String((await request.clone().json()).instrument || ""); } catch (_) {}
+      }
+      if (instrument !== "K2") {
+        return jsonResponse({ ok:false, disabled:true, message:"K1 tetap menunggu protokol tindak lanjut manusia untuk respons q19e positif. Kuesioner ini belum dapat diterbitkan atau diisi." },410);
+      }
+      if (url.pathname === "/api/hiv-psychosocial/link") return hivPsychosocialApi.createLink(request,env);
+      if (url.pathname === "/api/hiv-psychosocial/claim") return hivPsychosocialApi.claim(request,env);
+      if (url.pathname === "/api/hiv-psychosocial" && request.method === "GET") return hivPsychosocialApi.get(request,url,env);
+      if (url.pathname === "/api/hiv-psychosocial" && request.method === "POST") return hivPsychosocialApi.save(request,env);
+    }
     const pausedQuestionnaireApi =
-      url.pathname === "/api/clinical-assessment" || url.pathname.startsWith("/api/clinical-assessment/") ||
-      url.pathname === "/api/hiv-psychosocial" || url.pathname.startsWith("/api/hiv-psychosocial/");
+      url.pathname === "/api/clinical-assessment" || url.pathname.startsWith("/api/clinical-assessment/");
     if (pausedQuestionnaireApi && !archivedQuestionnaireRead) {
-      return jsonResponse({ ok:false, disabled:true, message:"Seluruh alur kuesioner baru sedang dijeda sampai izin, persetujuan, validasi Bahasa Indonesia, dan keselamatan klinis dinyatakan lengkap. Arsip hasil lama tetap dapat ditinjau pemeriksa; Jurnaling Klien tetap tersedia." },410);
+      return jsonResponse({ ok:false, disabled:true, message:"Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan. Arsip hasil lama tetap dapat ditinjau pemeriksa; Jurnaling Klien tetap tersedia." },410);
     }
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
@@ -700,7 +716,7 @@ export default {
     if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
     if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
 
-    if (["/clinical-assessment-client.js","/hiv-psychosocial-client.js"].includes(url.pathname)) {
+    if (url.pathname === "/clinical-assessment-client.js") {
       return new Response("Client questionnaire module is paused pending approval and validation.", {
         status:410, headers:securityHeaders()
       });

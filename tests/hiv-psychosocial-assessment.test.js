@@ -218,43 +218,51 @@ test("HIV questionnaire finish guard sends respondents to the first unanswered i
   assert.match(client,/Lewati butir/);
 });
 
-test("HIV/psychosocial client page is paused and no longer loads the questionnaire client", () => {
-  const page = fs.readFileSync("hiv-assessment.html", "utf8");
-  assert.match(page,/PENGISIAN DINONAKTIFKAN/);
-  assert.match(page,/dijeda sampai persetujuan/);
-  assert.doesNotMatch(page,/hiv-psychosocial-client\.js|id="consent-panel"|id="quiz-panel"/);
-  const worker = fs.readFileSync("worker.js","utf8");
-  assert.match(worker,/pausedQuestionnaireApi/);
-  assert.match(worker,/hiv-psychosocial-client\.js/);
-  assert.match(worker,/status:410/);
+test("K2 respondent page restores consent and questionnaire UI while K1 remains server-blocked", () => {
+  const page=fs.readFileSync("hiv-assessment.html","utf8");
+  const worker=fs.readFileSync("worker.js","utf8");
+  assert.match(page,/id="consent-panel"/);
+  assert.match(page,/id="quiz-panel"/);
+  assert.match(page,/hiv-psychosocial-client\.js\?v=20261211-k2-intake-restore1/);
+  assert.match(worker,/instrument !== "K2"/);
+  assert.match(worker,/K1 tetap menunggu protokol tindak lanjut manusia/);
+  assert.match(worker,/hivPsychosocialApi\.createLink/);
 });
 
-test("HIV/psychosocial intake routes are blocked while archive read and review remain", () => {
-  const worker = fs.readFileSync("worker.js", "utf8");
-  const moduleSource = fs.readFileSync("hiv-psychosocial-worker.js", "utf8");
-  const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
-  assert.match(worker,/pausedQuestionnaireApi/);
-  assert.match(worker,/archivedQuestionnaireRead/);
+test("K2 intake routes are restored independently while K1, clinical intake and examiner archives stay gated", () => {
+  const worker=fs.readFileSync("worker.js","utf8");
+  const moduleSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
+  const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
+  assert.match(worker,/hivIntakeRoute/);
+  assert.match(worker,/instrument !== "K2"/);
+  assert.match(worker,/hivPsychosocialApi\.createLink/);
+  assert.match(worker,/hivPsychosocialApi\.claim/);
+  assert.match(worker,/hivPsychosocialApi\.get/);
+  assert.match(worker,/hivPsychosocialApi\.save/);
   assert.match(worker,/hivPsychosocialApi\.results/);
   assert.match(worker,/hivPsychosocialApi\.review/);
-  assert.doesNotMatch(dashboard,/\/api\/hiv-psychosocial\/link/);
-  assert.doesNotMatch(dashboard,/Buat tautan K1|Buat Tautan K2/);
+  assert.match(dashboard,/\/api\/hiv-psychosocial\/link/);
+  assert.match(dashboard,/instrument:"K2"/);
+  assert.doesNotMatch(dashboard,/Buat tautan K1|Buat Tautan K1/);
   assert.match(dashboard,/hiv-psychosocial-results-ui/);
   assert.match(moduleSource,/deleteClientRecords/);
   assert.match(moduleSource,/function recordKey\(inv\)/);
 });
 
-test("retired K2 QR link issuance is removed from the app shell", () => {
-  const index = fs.readFileSync("index.html", "utf8");
-  const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
-  const serviceWorker = fs.readFileSync("sw.js", "utf8");
+test("K2 uses a secure shareable link without reintroducing the retired QR generator", () => {
+  const index=fs.readFileSync("index.html","utf8");
+  const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
+  const serviceWorker=fs.readFileSync("sw.js","utf8");
   assert.doesNotMatch(index,/qrcodejs\.js/);
-  assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog|Buat Tautan K2/);
+  assert.match(dashboard,/Buat tautan K2/);
+  assert.match(dashboard,/link\.searchParams\.set\("instrument","K2"\)/);
+  assert.match(dashboard,/navigator\.clipboard\.writeText/);
+  assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog/);
   assert.doesNotMatch(serviceWorker,/qrcodejs\.js/);
-  assert.match(dashboard,/SESI AKTIF/);
+  assert.match(serviceWorker,/hiv-psychosocial-client\.js/);
 });
 
-test("historical HIV results and Jurnaling Klien remain available while new intake is paused", () => {
+test("historical HIV results and Jurnaling Klien remain available alongside K2 intake", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
@@ -270,6 +278,15 @@ test("historical HIV results and Jurnaling Klien remain available while new inta
   assert.match(dashboard,/SESI AKTIF/);
   assert.match(journal,/window\.ClientJournaling=/);
   assert.match(serviceWorker,/hiv-assessment\.html/);
+});
+
+test("K2 draft resume position is synchronized between client currentStep and server currentQuestionIndex", () => {
+  const worker=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  assert.match(worker,/requestedQuestionIndex=body\.currentQuestionIndex===undefined\?body\.currentStep:body\.currentQuestionIndex/);
+  assert.match(worker,/currentStep:Number\.isInteger\(record\.currentQuestionIndex\)\?record\.currentQuestionIndex:0/);
+  assert.match(client,/currentStep:Number\.isInteger\(stepToPersist\)\?stepToPersist:step/);
+  assert.match(client,/data\.draft\.currentStep/);
 });
 
 test("K1 server endpoint refuses completion until all five grouped q19 answers exist", async () => {
