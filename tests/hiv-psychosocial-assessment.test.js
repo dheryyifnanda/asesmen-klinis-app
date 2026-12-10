@@ -222,50 +222,52 @@ test("K1 and K2 respondent page restores consent and questionnaire UI with safet
   const page=fs.readFileSync("hiv-assessment.html","utf8");
   const worker=fs.readFileSync("worker.js","utf8");
   const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
-  assert.match(page,/id="consent-panel"/);
-  assert.match(page,/id="quiz-panel"/);
-  assert.match(page,/hiv-psychosocial-client\\.js\\?v=20261211-k1-k2-intake-v1/);
-  assert.match(worker,/instrument !== "K1" && instrument !== "K2"/);
-  assert.doesNotMatch(worker,/K1 tetap menunggu protokol tindak lanjut manusia/);
-  assert.match(worker,/hivPsychosocialApi\\.createLink/);
-  assert.match(client,/K1_CONSENT_VERSION/);
-  assert.match(client,/Respons ini memerlukan tindak lanjut langsung/);
-});;
+  assert.ok(page.includes('id="consent-panel"'));
+  assert.ok(page.includes('id="quiz-panel"'));
+  assert.ok(page.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
+  assert.ok(worker.includes('instrument !== "K1" && instrument !== "K2"'));
+  assert.ok(!worker.includes("K1 tetap menunggu protokol tindak lanjut manusia"));
+  assert.ok(worker.includes("hivPsychosocialApi.createLink"));
+  assert.ok(client.includes("K1_CONSENT_VERSION"));
+  assert.ok(client.includes("Respons ini memerlukan tindak lanjut langsung"));
+});
 
 test("K1 and K2 intake routes are restored independently while clinical intake stays gated", () => {
   const worker=fs.readFileSync("worker.js","utf8");
   const moduleSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
-  assert.match(worker,/hivIntakeRoute/);
-  assert.match(worker,/instrument !== "K1" && instrument !== "K2"/);
-  assert.match(worker,/hivPsychosocialApi\\.createLink/);
-  assert.match(worker,/hivPsychosocialApi\\.claim/);
-  assert.match(worker,/hivPsychosocialApi\\.get/);
-  assert.match(worker,/hivPsychosocialApi\\.save/);
-  assert.match(worker,/hivPsychosocialApi\\.results/);
-  assert.match(worker,/hivPsychosocialApi\\.review/);
-  assert.match(dashboard,/\\/api\\/hiv-psychosocial\\/link/);
-  assert.match(dashboard,/Buat tautan K1/);
-  assert.match(dashboard,/Buat tautan K2/);
-  assert.match(dashboard,/hiv-k1-human-coverage/);
-  assert.match(dashboard,/safetyProtocolAccepted=true/);
-  assert.match(dashboard,/hiv-psychosocial-results-ui/);
-  assert.match(moduleSource,/deleteClientRecords/);
-  assert.match(moduleSource,/function recordKey\\(inv\\)/);
-});;
+  assert.ok(worker.includes("hivIntakeRoute"));
+  assert.ok(worker.includes('instrument !== "K1" && instrument !== "K2"'));
+  assert.ok(worker.includes("hivPsychosocialApi.createLink"));
+  assert.ok(worker.includes("hivPsychosocialApi.claim"));
+  assert.ok(worker.includes("hivPsychosocialApi.get"));
+  assert.ok(worker.includes("hivPsychosocialApi.save"));
+  assert.ok(worker.includes("hivPsychosocialApi.results"));
+  assert.ok(worker.includes("hivPsychosocialApi.review"));
+  assert.ok(dashboard.includes("/api/hiv-psychosocial/link"));
+  assert.ok(dashboard.includes("Buat tautan K1"));
+  assert.ok(dashboard.includes("Buat tautan K2"));
+  assert.ok(dashboard.includes("hiv-k1-human-coverage"));
+  assert.ok(dashboard.includes("safetyProtocolAccepted=true"));
+  assert.ok(dashboard.includes("hiv-psychosocial-results-ui"));
+  assert.ok(moduleSource.includes("deleteClientRecords"));
+  assert.ok(moduleSource.includes("function recordKey(inv)"));
+});
 
-test("K2 uses a secure shareable link without reintroducing the retired QR generator", () => {
+test("K1 and K2 use secure shareable links without reintroducing the retired QR generator", () => {
   const index=fs.readFileSync("index.html","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
   const serviceWorker=fs.readFileSync("sw.js","utf8");
-  assert.doesNotMatch(index,/qrcodejs\.js/);
-  assert.match(dashboard,/Buat tautan K2/);
-  assert.match(dashboard,/link\\.searchParams\\.set\\("instrument",instrument\\)/);
-  assert.match(dashboard,/safetyProtocolVersion="k1-human-follow-up-2026-12-v1"/);
-  assert.match(dashboard,/navigator\.clipboard\.writeText/);
-  assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog/);
-  assert.doesNotMatch(serviceWorker,/qrcodejs\.js/);
-  assert.match(serviceWorker,/hiv-psychosocial-client\.js/);
+  assert.ok(!index.includes("qrcodejs.js"));
+  assert.ok(dashboard.includes("Buat tautan K1"));
+  assert.ok(dashboard.includes("Buat tautan K2"));
+  assert.ok(dashboard.includes('link.searchParams.set("instrument",instrument)'));
+  assert.ok(dashboard.includes('safetyProtocolVersion="k1-human-follow-up-2026-12-v1"'));
+  assert.ok(dashboard.includes("navigator.clipboard.writeText"));
+  assert.ok(!dashboard.includes("new window.QRCode"));
+  assert.ok(!dashboard.includes("createK2QrDialog"));
+  assert.ok(!serviceWorker.includes("qrcodejs.js"));
+  assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
 });
 
 test("historical HIV results and Jurnaling Klien remain available alongside K2 intake", () => {
