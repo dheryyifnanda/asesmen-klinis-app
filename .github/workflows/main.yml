@@ -72,7 +72,7 @@ jobs:
           node --check sos-tele-summary.js
           node --check clinical-hub-bootstrap.js
           node --check sw.js
-          node --check sw-v10.js
+          node --check sw-v11.js
           node --check jurnal/sw.js
           node --check jurnal/update-ui.js
           node --check app-v20261210.js
@@ -127,7 +127,7 @@ jobs:
           }
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
-          const serviceWorker = readFileSync("sw-v10.js", "utf8");
+          const serviceWorker = readFileSync("sw-v11.js", "utf8");
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
           const awarenessHub = readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
           const dash = readFileSync("dashboard-ui.js", "utf8");
@@ -761,7 +761,7 @@ jobs:
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
           grep -Fq '/api/client-register' <<< "$app_js"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
-          grep -Fq 'navigator.serviceWorker.register("/sw-v10.js"' <<< "$app_js"
+          grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'PENGISIAN DINONAKTIFKAN' <<< "$assessment_html"
           grep -Fq 'Pengisian asesmen klinis dijeda' <<< "$assessment_html"
@@ -810,7 +810,7 @@ jobs:
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'client-records-v20261210.js' <<< "$html"
-          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v10.js?_deploy=${GITHUB_SHA}")"
+          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v11-"' <<< "$sw_js"
