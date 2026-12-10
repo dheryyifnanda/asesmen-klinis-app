@@ -89,16 +89,17 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("session status stays active while instrument-level safeguards remain explicit", () => {
-  assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
-  assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
+test("questionnaire link sharing is limited to the original exploratory Sesi 4", () => {
+  assert.match(worker, /const sessionKeys = \["sesi4"\]/);
+  assert.match(worker, /link\.sessionKey !== "sesi4"/);
+  assert.match(worker, /Kode tautan khusus wajib disertakan/);
+  assert.doesNotMatch(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
+  assert.match(app, /available_exploratory/);
+  assert.match(app, /key === "sesi4"/);
+  assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
   assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
-  assert.match(workflow, /Sesi 1–4 dan Sesi 5–12 belum memiliki jalur penerbitan tautan/);
-  assert.match(workflow, /id = "psych-tools-hiv-tools"/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
-  assert.doesNotMatch(workflow, /Dijeda|Persiapan/);
 });
 
 test("existing four-card roots re-emit the HIV module mount event after dashboard recovery", () => {
