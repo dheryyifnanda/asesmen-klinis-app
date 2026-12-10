@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.25"' worker.js
-          grep -q 'AsesmenKlinisApp v.1.25' index.html
-          grep -q 'AsesmenKlinisApp v.1.25' app.js
-          grep -q "versionName '1.25'" android/app/build.gradle
+          grep -q 'version:"1.26"' worker.js
+          grep -q 'AsesmenKlinisApp v.1.26' index.html
+          grep -q 'AsesmenKlinisApp v.1.26' app.js
+          grep -q "versionName '1.26'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -313,7 +313,7 @@ jobs:
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Sesi 1–4 must issue session-scoped links while archived results remain accessible.");
+            throw new Error("Sesi 1–13 must issue session-scoped links while archived results remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
@@ -609,7 +609,16 @@ jobs:
             sesi1: { "DERS-16": [16, 1, 5], "LEC-5": [17, 0, 5], "PCL-5": [20, 0, 4] },
             sesi2: { "ACES": [10, 0, 1], "POLA-ASUH": [10, 0, 3, "dual"], "BULLYING": [5, 0, 3] },
             sesi3: { "WHO-5": [5, 0, 5], "PHQ-9": [9, 0, 3], "GAD-7": [7, 0, 3], "DASS-21": [21, 0, 3], "WHODAS-2-12": [12, 0, 4] },
-            sesi4: { "KONDISI-TERKINI-25": [25, 0, 3] }
+            sesi4: { "KONDISI-TERKINI-25": [25, 0, 3] },
+            sesi5: { "EKSPLORASI-AFEK-15": [15, 0, 3] },
+            sesi6: { "EKSPLORASI-MOOD-16": [16, 0, 3] },
+            sesi7: { "EKSPLORASI-TEMPERAMEN-15": [15, 0, 3] },
+            sesi8: { "EKSPLORASI-KEPRIBADIAN-15": [15, 0, 3] },
+            sesi9: { "EKSPLORASI-RELASI-15": [15, 0, 3] },
+            sesi10: { "EKSPLORASI-DUKUNGAN-16": [16, 0, 3] },
+            sesi11: { "EKSPLORASI-INTERPERSONAL-16": [16, 0, 3] },
+            sesi12: { "EKSPLORASI-KELUARGA-16": [16, 0, 3] },
+            sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": [16, 0, 3] }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             const answers = {};
@@ -745,22 +754,22 @@ jobs:
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
-          api_version="$(wait_for_api_release "$base" "1.25" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.26" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.25" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.26" "www domain")"
           grep -Fq 'assistant-floating.css?v=10' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=20261211-all-session-sharing-v1' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261211-all-session-sharing-v1")"
+          grep -Fq 'psych-tools-workflow.js?v=20261211-sessions-1-13-v1' <<< "$html"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261211-sessions-1-13-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Empat sesi kuesioner (Sesi 1–4) dapat dibagikan' <<< "$workflow_js"
+          grep -Fq 'Tiga belas sesi kuesioner (Sesi 1–13) dapat dibagikan' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–4 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–13 dapat dibagikan secara terpisah.' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
@@ -896,5 +905,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.25, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.26, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
