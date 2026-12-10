@@ -211,6 +211,7 @@
     bind(root);
     renderCatalog(root);
     renderClientState(root);
+    window.dispatchEvent(new CustomEvent("psych-tools:mounted"));
     return root;
   }
 
