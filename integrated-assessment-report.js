@@ -23,7 +23,8 @@
   }
   function legacyInstrumentRows(record) {
     const rows=[];
-    Object.entries(record.questionnaires||{}).forEach(([sessionKey,submission])=>{
+    const submissions=record.questionnaires||record.submissions||{};
+    Object.entries(submissions).forEach(([sessionKey,submission])=>{
       if(!submission || submission.completed!==true) return;
       const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
       ids.forEach(id=>{
@@ -122,7 +123,7 @@
     }).join(""));
   }
   function renderDocument(record,journal,clinical,hiv) {
-    const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
+    const identity=record.identity||{},clientName=identity.fullName||record.clientName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
     const aiSummary=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.caseConceptualization||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("\n\n");
