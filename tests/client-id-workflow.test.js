@@ -31,9 +31,10 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Sesi 1–4: DIJEDA/);
-  assert.match(workflow, /Sesi 5–12: PERSIAPAN/);
-  assert.match(workflow, /legacyPaused \? "Dijeda" : "Persiapan"/);
+  assert.match(workflow, /Seluruh 13 sesi tetap terbuka/);
+  assert.match(workflow, /Semua sesi tetap berstatus AKTIF/);
+  assert.match(workflow, /"Sesi aktif"/);
+  assert.doesNotMatch(workflow, /legacyPaused|Sesi 1–4: DIJEDA|Sesi 5–12: PERSIAPAN/);
 });
 
 test("new client IDs are generated on the authenticated server and durably stored without overwriting existing records", () => {
@@ -88,16 +89,16 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire and HIV intake remain fail-closed pending approval, consent, and validation", () => {
+test("session status stays active while instrument-level safeguards remain explicit", () => {
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
   assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
-  assert.match(workflow, /Tidak ada tautan pengisian baru yang diterbitkan saat gerbang persetujuan dan validasi masih tertutup/);
-  assert.match(workflow, /Sesi 1–4: DIJEDA sesuai kebijakan penggantian kuesioner; endpoint pengisian baru tetap ditutup di server/);
+  assert.match(workflow, /Seluruh 13 sesi tetap terbuka/);
+  assert.match(workflow, /Instrumen yang belum memperoleh persetujuan/);
   assert.match(workflow, /id = "psych-tools-hiv-tools"/);
-  assert.match(hivDashboard, /PENGISIAN DIJEDA/);
+  assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
-  assert.match(workflow, /Persiapan|Dijeda/);
+  assert.doesNotMatch(workflow, /Dijeda|Persiapan/);
 });
 
 test("existing four-card roots re-emit the HIV module mount event after dashboard recovery", () => {
