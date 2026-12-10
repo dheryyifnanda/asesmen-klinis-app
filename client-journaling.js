@@ -135,10 +135,13 @@ async function clientPage(){
  let clientId=(q.get("client")||"").trim(),share=hashParams.get("access")||"",cookieAccess=readJournalCookie();
  const inviteFromUrl=idPattern.test(clientId)&&tokenPattern.test(share);
  if(!inviteFromUrl){
-   try{
-     const saved=JSON.parse(localStorage.getItem("asesmen_journal_last_link")||"null");
-     if(saved&&idPattern.test(saved.clientId||"")&&tokenPattern.test(saved.share||"")){clientId=saved.clientId;share=saved.share;}
-   }catch(_){}
+   if(cookieAccess){clientId=cookieAccess.clientId;share=cookieAccess.share;}
+   else{
+     try{
+       const saved=JSON.parse(localStorage.getItem("asesmen_journal_last_link")||"null");
+       if(saved&&idPattern.test(saved.clientId||"")&&tokenPattern.test(saved.share||"")){clientId=saved.clientId;share=saved.share;}
+     }catch(_){}
+   }
  }
  if((!idPattern.test(clientId)||!tokenPattern.test(share))&&cookieAccess){clientId=cookieAccess.clientId;share=cookieAccess.share;}
  if(!idPattern.test(clientId)||!tokenPattern.test(share)){
