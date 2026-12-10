@@ -80,7 +80,7 @@ self.addEventListener("push", event => {
     vibrate: [120,60,120]
   };
   if (payload.eventType === "daily_journal_reminder") {
-    options.actions = [{action:"open",title:"Isi Sekarang"},{action:"later",title:"Nanti dulu"}];
+    options.actions = [{action:"later",title:"Nanti dulu"}];
     options.tag = payload.id || "daily-journal-reminder";
     options.renotify = true;
   }
