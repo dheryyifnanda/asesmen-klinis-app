@@ -244,8 +244,9 @@
       const details = element("div", "");
       details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
-      const tag = element("span", "ptw-tag", "Menunggu verifikasi");
-      const explanation = element("small", "ptw-muted", "Pencantuman di katalog tidak menyediakan tautan pengisian. Sesi hanya dapat diluncurkan setelah instrumen di dalamnya memenuhi izin dan kesiapan penggunaan.");
+      const tag = element("span", "ptw-tag paused", item.statusLabel || "Belum dapat diluncurkan");
+      tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
+      const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
       row.append(details, tag);
       list.append(row);
