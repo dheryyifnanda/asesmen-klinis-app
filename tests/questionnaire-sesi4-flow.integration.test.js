@@ -276,6 +276,6 @@ test("only Sesi 4 can be issued; locked catalogue sessions and K1/K2 stay on the
   assert.match(worker, /const sessionKeys = \["sesi4"\]/);
   assert.match(worker, /questionnaireLink\.sessionKey !== "sesi4"/);
   assert.match(worker, /url\.pathname === "\/api\/hiv-psychosocial\/link"/);
-  assert.match(app, /key === "sesi4"/);
+  assert.match(workflowUi, /item\.key === "sesi4"/);
   assert.match(app, /available_exploratory/);
 });
