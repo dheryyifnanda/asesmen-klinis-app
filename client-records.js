@@ -265,8 +265,45 @@
         (clinical.assessments||[]).forEach(item=>{const narrative=item.scoringResult?.draftFormulation?.summaryNarrative;if(narrative){const article=el("article",{class:"cw-report-note"});article.append(el("strong",{text:(item.title||item.sessionKey||"Asesmen")+" · Ringkasan hasil"}),el("p",{text:narrative}));psych.append(article);psychCount++;}});
         if(!psychCount)psych.append(el("p",{class:"cw-muted",text:clinicalError||"Belum ada interpretasi atau formulasi yang tersimpan."}));
         shell.append(psych);
-        const hiv=makeCard("4. Asesmen HIV & Psikososial (Opsional)","Tidak wajib bagi semua klien. Data HIV tidak dimuat atau ditampilkan pada halaman ini secara otomatis.");
-        hiv.append(el("p",{class:"cw-report-muted-box",text:"Bagian ini hanya dapat disertakan pada PDF jika pemeriksa memilihnya secara eksplisit, arsipnya tersedia, statusnya selesai, dan persetujuan tercatat."}));shell.append(hiv);
+        const hiv=makeCard("4. Asesmen HIV & Psikososial (Opsional)","Tidak wajib bagi semua klien. Arsip hanya dimuat setelah pemeriksa memilihnya; pengisian baru tetap dijeda.");
+        const hivLoad=el("button",{type:"button",class:"cw-soft",text:"Muat arsip HIV/psikososial (opsional)"});
+        const hivStatus=el("p",{class:"cw-muted",role:"status","aria-live":"polite",text:"Belum dimuat. Data tidak akan diminta sebelum tombol ini dipilih."});
+        const hivList=el("div",{class:"cw-report-grid"});
+        hiv.append(hivLoad,hivStatus,hivList);shell.append(hiv);
+        hivLoad.addEventListener("click",async()=>{
+          if(hivLoad.disabled)return;
+          hivLoad.disabled=true;hivStatus.textContent="Memuat arsip yang diizinkan…";hivList.replaceChildren();
+          try{
+            const data=await request("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(r.clientId));
+            if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
+            const completed=(Array.isArray(data.assessments)?data.assessments:[]).filter(item=>item&&item.status==="completed"&&item.scoringResult&&item.consent&&item.consent.accepted===true);
+            if(!completed.length){
+              hivStatus.textContent="Tidak ada arsip HIV/psikososial yang berstatus selesai dengan persetujuan peserta tercatat. Tidak ada data yang ditambahkan.";
+              hivLoad.textContent="Periksa kembali arsip";
+              return;
+            }
+            hivStatus.textContent=completed.length+" arsip selesai dengan persetujuan peserta tercatat. Data ditampilkan hanya untuk tinjauan konselor.";
+            completed.forEach((item,index)=>{
+              const recordCard=el("article",{class:"cw-report-note"});
+              recordCard.append(el("strong",{text:(item.instrument||"Instrumen HIV/psikososial")+" · "+(item.submittedAt?new Date(item.submittedAt).toLocaleDateString("id-ID"):"Tanggal tidak tercatat")}));
+              const scoring=item.scoringResult||{};
+              if(scoring.total){
+                const total=typeof scoring.total==="object"?(scoring.total.display||scoring.total.score||"Tersedia"):String(scoring.total);
+                recordCard.append(el("p",{class:"cw-muted",text:"Ringkasan skor: "+String(total)+" · "+String(scoring.total.category||"Perlu ditinjau")}));
+              }
+              (Array.isArray(scoring.dimensions)?scoring.dimensions:[]).forEach(dimension=>{
+                recordCard.append(el("p",{class:"cw-muted",text:String(dimension.label||dimension.id||"Komponen")+" — "+String(dimension.display||dimension.score||"Belum tersedia")+" · "+String(dimension.category||"Deskriptif")}));
+              });
+              recordCard.append(el("p",{class:"cw-muted",text:"Status laporan: "+String(item.reportStatus||"Belum ditinjau")+" · Persetujuan tercatat: "+String(item.consent.acceptedAt||"Tanggal tidak tersedia")}));
+              hivList.append(recordCard);
+            });
+            hivLoad.textContent="Muat ulang arsip";
+          }catch(error){
+            if(selected&&selected.clientId===r.clientId&&shell.isConnected)hivStatus.textContent="Arsip HIV/psikososial tidak dapat dimuat: "+(error.message||"Terjadi kesalahan.");
+          }finally{
+            hivLoad.disabled=false;
+          }
+        });
         const journalCard=makeCard("5. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
         if(!journalError){
           const metrics=el("div",{class:"cw-report-grid cw-report-grid-2"});
