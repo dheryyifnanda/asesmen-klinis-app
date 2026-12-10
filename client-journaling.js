@@ -276,6 +276,7 @@ async function clientPage(){
      journalPushNeedsRepair=false;
      if(status)status.textContent="Pengingat aktif setiap hari pukul 21.00 waktu setempat. Jika belum mengisi, pengingat diulang pukul 22.00, 23.00, dan 00.00. Pengingat otomatis berhenti setelah jurnal hari ini tersimpan.";
      if(button){button.textContent="Nonaktifkan";button.setAttribute("aria-pressed","true");button.disabled=false;}
+     await loadJournalNotificationPreferences();
    }catch(error){if(status)status.textContent=error.message||"Notifikasi belum dapat diaktifkan. Jurnal tetap bisa digunakan.";if(button)button.disabled=false;}
  }
  async function loadJournalReminderSettings(){
@@ -283,7 +284,7 @@ async function clientPage(){
    try{
      const saved=await api("/api/journal/reminder-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
      const localSubscription=await getLocalJournalPushSubscription();
-     journalPushNeedsRepair=!!saved.enabled&&!localSubscription;
+     journalPushNeedsRepair=journalPushNeedsRepair||!!saved.enabled&&!localSubscription;
      journalReminderEnabled=!!saved.enabled&&!!localSubscription;
      const status=el("j30-notification-status"),button=el("j30-notification-enable");
      if(button){button.textContent=journalPushNeedsRepair?"Pulihkan":journalReminderEnabled?"Nonaktifkan":"Aktifkan";button.setAttribute("aria-pressed",String(journalReminderEnabled));button.disabled=false;}
@@ -385,7 +386,7 @@ async function clientPage(){
      const saved=await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
      journalPreviewEnabled=saved.previewEnabled===true;
      const localSubscription=await getLocalJournalPushSubscription();
-     journalPushNeedsRepair=saved.pushEnabled===true&&!localSubscription;
+     journalPushNeedsRepair=journalPushNeedsRepair||(saved.pushEnabled===true&&!localSubscription);
      journalReplyPushEnabled=saved.pushEnabled===true&&!!localSubscription;
      renderJournalMessages();
      const pushButton=el("j30-reply-push-toggle");
@@ -420,6 +421,7 @@ async function clientPage(){
      button.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";
      const note=el("j30-message-privacy-note");
      if(note)note.textContent=journalReplyPushEnabled?"Notifikasi balasan konselor aktif pada perangkat ini.":"Notifikasi balasan konselor nonaktif. Pesan tetap tersimpan di aplikasi.";
+     if(journalReplyPushEnabled)await loadJournalReminderSettings();
    }catch(error){
      const note=el("j30-message-privacy-note");if(note)note.textContent=error.message||"Pengaturan notifikasi belum berhasil disimpan.";
    }finally{button.disabled=false;}
@@ -474,6 +476,7 @@ async function clientPage(){
      if(sendButton)sendButton.disabled=false;
      if(status)status.textContent="Akses terverifikasi. Catatan tersimpan aman di server.";
      await refreshClientReply();
+     journalPushNeedsRepair=false;
      await Promise.all([refreshJournalMessages(),loadJournalNotificationPreferences(),loadJournalReminderSettings()]);
      const openedMessageId=new URLSearchParams(window.location.search).get("message");
      if(openedMessageId){await refreshJournalMessages();await openJournalMessage(openedMessageId);}
@@ -486,7 +489,13 @@ async function clientPage(){
    }catch(error){
      if(status)status.textContent=error.message||"Akses jurnal belum dapat diverifikasi.";
      if(gateStatus)gateStatus.textContent=(error.status===401||error.status===409)?"Tautan tidak lagi dapat digunakan pada perangkat ini. Minta konselor menerbitkan tautan pemulihan baru; catatan jurnal tetap tersimpan.":(error.message||"Akses jurnal belum dapat diverifikasi.");
-     if(error.status===401||error.status===409){const recover=el("j30-gate-recover");if(recover)recover.hidden=false;}
+     if(error.status===401||error.status===409){
+       const recover=el("j30-gate-recover");if(recover)recover.hidden=false;
+       if(standaloneMode&&status&&status.parentNode){
+         let action=el("j30-access-recover-action");
+         if(!action){action=document.createElement("button");action.id="j30-access-recover-action";action.type="button";action.textContent="Pulihkan akses dengan tautan baru";action.style.cssText="display:block;margin:10px auto;padding:11px 14px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#3730a3;font-weight:800";action.addEventListener("click",()=>location.replace("/jurnal/?recover=1"));status.parentNode.append(action);}
+       }
+     }
      if(sendButton)sendButton.disabled=true;
      if(continueButton)continueButton.disabled=false;
    }finally{journalAccessActivating=false;}
