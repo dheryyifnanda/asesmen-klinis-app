@@ -2135,7 +2135,6 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "ACES": { length: 10, min: 0, max: 1 },
       "POLA-ASUH": { length: 10, type: "dual", min: 0, max: 3 },
       "BULLYING": { length: 5, min: 0, max: 3 },
-      "ECR-12": { length: 12, min: 1, max: 7 }
     },
     sesi3: {
       "WHO-5": { length: 5, min: 0, max: 5 },
@@ -3573,7 +3572,6 @@ function calculateServerClinicalScores(sessionKey, answers) {
       const f=(ix,k)=>ix.reduce((n,i)=>n+p[i][k],0),wi=f([0,1,2,3],"ibu"),wa=f([0,1,2,3],"ayah"),ri=f([4,5,6],"ibu"),ra=f([4,5,6],"ayah"),ci=f([7,8,9],"ibu"),ca=f([7,8,9],"ayah");
       save("POLA-ASUH","Hangat (I:"+wi+"/12, A:"+wa+"/12) | Tolak (I:"+ri+"/9, A:"+ra+"/9) | Kontrol (I:"+ci+"/9, A:"+ca+"/9)","Profil deskriptif persepsi pengasuhan; bukan skala normatif","Ringkasan dimensi aplikasi, bukan skor normatif atau diagnosis pola asuh.");}
     const b=arr("BULLYING",5,0,3);if(b)save("BULLYING",sum(b)+" / 15","Frekuensi pengalaman perundungan (eksploratif; tanpa cut-off tervalidasi)","Skrining eksploratif. Konteks, durasi, ketimpangan kuasa, dampak dan keamanan perlu diwawancarai.");
-    const e=arr("ECR-12",12,1,7);if(e){const avg=ix=>Number((sum(ix.map(i=>e[i]))/6).toFixed(2));save("ECR-12","Anxiety: "+avg([0,2,4,6,8,10])+"/7 | Avoidance: "+avg([1,3,5,7,9,11])+"/7","Dimensi kecemasan dan penghindaran kontinu; bukan klasifikasi gaya kelekatan","Jangan ubah dimensi kontinu menjadi kategori gaya kelekatan tanpa dasar normatif yang sesuai.");}
   } else if(sessionKey==="sesi3"){
     const w=arr("WHO-5",5,0,5);if(w){const raw=sum(w),pct=raw*4;save("WHO-5",pct+"% ("+raw+"/25)",pct<50?"Kesejahteraan rendah; perlu penilaian lanjutan":"Kesejahteraan relatif baik","Persentase dihitung dari skor mentah. Ambang skrining perlu diverifikasi untuk versi dan populasi; bukan diagnosis.");}
     const p=arr("PHQ-9",9,0,3);if(p){const t=sum(p);save("PHQ-9",t+" / 27; item 9: "+p[8]+" / 3",t>=20?"Rentang berat (skrining)":t>=15?"Rentang sedang-berat (skrining)":t>=10?"Rentang sedang (skrining)":t>=5?"Rentang ringan (skrining)":"Rentang minimal (skrining)","Rentang interpretasi skrining, bukan diagnosis. Item 9 positif memerlukan penilaian keselamatan langsung; skor tidak menentukan tingkat risiko.");}
@@ -4303,7 +4301,7 @@ async function handleAiClinicalAssistant(request, env) {
     if (existing.aiDraftStatus === "draft" || existing.aiDraftStatus === "reviewed") return jsonResponse({ok:true,record:existing,alreadyGenerated:true});
     const allowedInstrumentIds = {
       sesi1: ["DERS-16", "LEC-5", "PCL-5"],
-      sesi2: ["ACES", "POLA-ASUH", "BULLYING", "ECR-12"],
+      sesi2: ["ACES", "POLA-ASUH", "BULLYING"],
       sesi3: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"],
       sesi4: ["KONDISI-TERKINI-25"]
     }[sessionKey];
