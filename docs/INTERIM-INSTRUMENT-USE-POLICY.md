@@ -44,3 +44,17 @@ Catatan bukti harus menyebutkan: nama pemegang hak/penerbit; versi dan bahasa; i
 - WHODAS 2.0: WHO, halaman instrumen dan proses izin: https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health/who-disability-assessment-schedule
 
 Catatan: referensi ini merupakan titik awal verifikasi. Keputusan aktivasi harus didasarkan pada ketentuan primer yang berlaku saat implementasi dan bukti yang disimpan dalam register proyek.
+
+
+## 8. Penonaktifan menyeluruh sampai persetujuan
+
+Keputusan pemilik proyek sebelumnya adalah menghentikan seluruh kuesioner untuk diganti, dengan Jurnaling Klien, Rekam Klinis, dan arsip hasil lama tetap dipertahankan. Audit repositori menemukan dua jalur yang masih dapat menerbitkan tautan setelah penonaktifan legacy: asesmen klinis dua sesi dan kuesioner HIV/psikososial K1/K2. Kedua jalur itu kini dijeda pada UI dan Worker.
+
+- Tidak ada penerbitan tautan, claim perangkat, pembacaan formulir klien, atau penyimpanan jawaban baru untuk endpoint /api/clinical-assessment* dan /api/hiv-psychosocial*; server mengembalikan HTTP 410.
+- Halaman klien assessment.html dan hiv-assessment.html hanya menampilkan pemberitahuan jeda. Skrip pengisian klien tidak dipra-cache oleh service worker dan permintaan langsung ke kedua skrip klien ditolak HTTP 410.
+- Endpoint arsip hasil (GET /results) dan tinjauan pemeriksa (POST /review) tetap tersedia agar catatan historis tidak dihapus dan pemeriksa tetap dapat meninjau hasil lama.
+- Payload jawaban kuesioner, penyelesaian sesi, dan data modul LGBTQ+/HIV dari endpoint sesi legacy ditolak, termasuk bila dikirim dengan token konselor.
+- Endpoint Jurnaling Klien, penyimpanan jurnal, sinyal keselamatan jurnal, Rekam Klinis, dan dokumentasi klinis tidak diubah oleh gerbang ini.
+- Penonaktifan tidak menghapus data KV, hasil historis, atau tautan lama. Tautan lama tidak dapat digunakan untuk membuat pengisian baru.
+
+Aktivasi kembali membutuhkan keputusan persetujuan baru dan bukti terdokumentasi untuk tiap alur. Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan untuk mengaktifkan kembali fitur.

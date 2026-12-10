@@ -18,6 +18,8 @@ test("interim policy does not activate an instrument without complete rights and
   assert.match(policy, /WHODAS 2\.0[\s\S]*Menunggu lisensi\/konfirmasi — nonaktif/);
   assert.match(policy, /Sesi 1–4 masih tercantum dalam skema\/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global/);
   assert.match(policy, /Sesi 5–12 dan katalog legacy tetap nonaktif/);
+  assert.match(policy, /Penonaktifan menyeluruh sampai persetujuan/);
+  assert.match(policy, /Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan/);
 });
 
 test("additional catalog remains fail-closed and UI explains the temporary-use policy", () => {
@@ -38,7 +40,7 @@ test("documentation matches the globally paused client questionnaire flow", () =
   assert.match(appSource, /showQuestionnairesDisabled\(\);/);
   assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(workerSource, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
-  assert.match(readme, /pengisian seluruh kuesioner klien sedang dinonaktifkan/);
+  assert.match(readme, /seluruh alur pengisian kuesioner klien sedang dijeda/);
   assert.match(readme, /Rancangan Pembagian 4 Sesi Kuesioner \(pengisian saat ini dijeda\)/);
   assert.match(readme, /mengembalikan HTTP 410/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \*\*Sesi 1–4\*\*/);

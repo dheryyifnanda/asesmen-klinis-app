@@ -194,82 +194,56 @@ test("K2 report gives dimension-specific psychoeducation without calling it a cl
   assert.match(report.observasiSOAP, /O — OBJEKTIF/);
 });
 
-test("client page has consent, one-question navigation, partial saves and automatic K2 psychoeducation", () => {
+test("HIV/psychosocial client page is paused and no longer loads the questionnaire client", () => {
   const page = fs.readFileSync("hiv-assessment.html", "utf8");
-  const client = fs.readFileSync("hiv-psychosocial-client.js", "utf8");
-  assert.match(page, /id="consent-panel"/);
-  assert.match(page, /id="quiz-panel"/);
-  assert.match(page, /id="k2-psychoeducation"/);
-  assert.match(page, /hiv-psychosocial-core\.js/);
-  assert.match(client, /function renderCurrentQuestion\(\)/);
-  assert.match(client, /async function saveDraft\(completed(?:,stepToPersist)?\)/);
-  assert.match(client, /saveAndExit/);
-  assert.match(client, /Pertanyaan yang dilewati akan tetap kosong/);
-  assert.equal((client.match(/\$\("k2-psychoeducation"\)\.hidden=instrument!=="K2"/g) || []).length, 2);
+  assert.match(page,/PENGISIAN DINONAKTIFKAN/);
+  assert.match(page,/dijeda sampai persetujuan/);
+  assert.doesNotMatch(page,/hiv-psychosocial-client\.js|id="consent-panel"|id="quiz-panel"/);
+  const worker = fs.readFileSync("worker.js","utf8");
+  assert.match(worker,/pausedQuestionnaireApi/);
+  assert.match(worker,/hiv-psychosocial-client\.js/);
+  assert.match(worker,/status:410/);
 });
 
-test("new API routes are independent from retired questionnaire APIs and retain client data cleanup", () => {
+test("HIV/psychosocial intake routes are blocked while archive read and review remain", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
   const moduleSource = fs.readFileSync("hiv-psychosocial-worker.js", "utf8");
   const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
-  assert.match(worker, /createHivPsychosocialApi/);
-  assert.match(worker, /"\/api\/hiv-psychosocial\/link"/);
-  assert.match(worker, /"\/api\/hiv-psychosocial\/claim"/);
-  assert.match(worker, /"\/api\/hiv-psychosocial\/results"/);
-  assert.match(worker, /"\/api\/hiv-psychosocial\/review"/);
-  assert.match(worker, /hivPsychosocialApi\.deleteClientRecords\(clientId,env\)/);
-  assert.match(moduleSource, /callClientAccessLock/);
-  assert.match(moduleSource, /accessTokenHash/);
-  assert.match(moduleSource, /hiv-psychosocial-link:/);
-  assert.match(moduleSource, /function recordKey\(inv\)/);
-  assert.match(moduleSource, /rawStatus==="final"/);
-  assert.match(moduleSource, /currentStatus=record\.finalizedAt&&String\(record\.review\?\.examinerName\|\|""\)\.trim\(\)\?"approved":"legacy_unverified"/);
-  assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
-  assert.match(dashboard, /renderReportEditor/);
-  assert.match(dashboard, /checkedSafetyIds/);
-  assert.match(dashboard, /Cetak \/ Simpan PDF/);
-  assert.match(dashboard, /Observasi Lanjutan sesuai SOAP/);
-  assert.match(moduleSource, /observasiSOAP/);
-  assert.match(moduleSource, /Struktur tujuh bagian laporan tidak valid/);
+  assert.match(worker,/pausedQuestionnaireApi/);
+  assert.match(worker,/archivedQuestionnaireRead/);
+  assert.match(worker,/hivPsychosocialApi\.results/);
+  assert.match(worker,/hivPsychosocialApi\.review/);
+  assert.doesNotMatch(dashboard,/\/api\/hiv-psychosocial\/link/);
+  assert.doesNotMatch(dashboard,/Buat tautan K1|Buat Tautan K2/);
+  assert.match(dashboard,/hiv-psychosocial-results-ui/);
+  assert.match(moduleSource,/deleteClientRecords/);
+  assert.match(moduleSource,/function recordKey\(inv\)/);
 });
 
-test("K2 community invitation displays a local QR bound to the selected client without auto-copying the URL", () => {
+test("retired K2 QR link issuance is removed from the app shell", () => {
   const index = fs.readFileSync("index.html", "utf8");
   const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const serviceWorker = fs.readFileSync("sw.js", "utf8");
-  const qrSource = fs.readFileSync("qrcodejs.js", "utf8");
-  const license = fs.readFileSync("qrcodejs-LICENSE.txt", "utf8");
-
-  assert.ok(index.includes('qrcodejs.js?v=20261209-local-k2-qr-v1'));
-  assert.ok(index.indexOf("qrcodejs.js") < index.indexOf("hiv-psychosocial-dashboard.js"));
-  assert.doesNotMatch(index, /cdnjs\.cloudflare\.com\/ajax\/libs\/qrcodejs/);
-  assert.match(dashboard, /cfg\.instrument==="K2"\?"Buat Tautan K2"/);
-  assert.match(dashboard, /link\.searchParams\.set\("client",data\.clientId\)/);
-  assert.match(dashboard, /link\.searchParams\.set\("instrument",data\.instrument\)/);
-  assert.match(dashboard, /renderK2Qr\(qrUi,link\.toString\(\),clientId,data\.expiresAt\)/);
-  assert.match(dashboard, /new window\.QRCode/);
-  assert.match(dashboard, /if\(cfg\.instrument==="K2"\)input\.hidden=true/);
-  assert.match(dashboard, /if\(cfg\.instrument==="K2"\)copy\.hidden=true/);
-  const k2Flow = dashboard.split('if(cfg.instrument==="K2"){')[1].split('}else{')[0];
-  assert.doesNotMatch(k2Flow, /navigator\.clipboard/);
-  assert.match(serviceWorker, /"\/qrcodejs\.js"/);
-  assert.match(qrSource, /Licensed under the MIT license/);
-  assert.match(license, /The MIT License/);
+  assert.doesNotMatch(index,/qrcodejs\.js/);
+  assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog|Buat Tautan K2/);
+  assert.doesNotMatch(serviceWorker,/qrcodejs\.js/);
+  assert.match(dashboard,/PENGISIAN DIJEDA/);
 });
 
-test("main menu loads the new dashboard while the Jurnaling Klien workflow remains present", () => {
+test("historical HIV results and Jurnaling Klien remain available while new intake is paused", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
+  const dashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const journal = fs.readFileSync("client-journaling.js", "utf8");
   const serviceWorker = fs.readFileSync("sw.js", "utf8");
-  assert.match(html, /hiv-psychosocial-core\.js/);
-  assert.match(html, /hiv-psychosocial-dashboard\.js/);
-  assert.match(dashboardUi, /hiv-psychosocial-results/);
-  assert.match(dashboardUi, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
-  assert.match(journal, /window\.ClientJournaling=/);
-  assert.match(serviceWorker, /hiv-assessment\.html/);
+  assert.match(html,/hiv-psychosocial-dashboard\.js/);
+  assert.match(dashboardUi,/hiv-psychosocial-results/);
+  assert.match(dashboardUi,/Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.match(dashboard,/hiv-psychosocial-results-ui/);
+  assert.match(dashboard,/PENGISIAN DIJEDA/);
+  assert.match(journal,/window\.ClientJournaling=/);
+  assert.match(serviceWorker,/hiv-assessment\.html/);
 });
-
 
 test("K1 server endpoint refuses completion until all five grouped q19 answers exist", async () => {
   const codeK1="A".repeat(48), tokenK1="T".repeat(48), deviceId="c".repeat(64);

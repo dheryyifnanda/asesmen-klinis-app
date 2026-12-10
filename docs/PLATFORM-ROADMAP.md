@@ -107,3 +107,8 @@ Status berikut adalah klasifikasi awal berdasarkan file, dokumentasi, dan tes ya
 ## Langkah berikutnya
 
 Mulai Tahap 1 dengan audit terarah terhadap sinkronisasi hasil asesmen dan draf laporan, status simpan otomatis/pemulihan, ruang kerja penuh pada perangkat kecil, serta kontrol akses dan audit trail. Setelah baseline temuan terukur, implementasikan perbaikan terkecil dengan tes regresi sebelum melanjutkan ke Tahap 2.
+
+
+## Status operasional terbaru — 10 Desember 2026
+
+Seluruh pengisian kuesioner klien dijeda sampai persetujuan eksplisit, hak penggunaan, versi Bahasa Indonesia, validasi, dan keselamatan klinis dinyatakan lengkap. Ini juga mencakup asesmen klinis dua sesi dan kuesioner HIV/psikososial K1/K2 yang sebelumnya masih memiliki jalur penerbitan tautan terpisah. API penerbitan tautan, claim, pembacaan formulir, dan penyimpanan jawaban kini fail-closed (HTTP 410). Arsip hasil lama dan tinjauan pemeriksa tetap tersedia; Jurnaling Klien dan Rekam Klinis tetap dipertahankan. Tidak ada fitur asesmen yang akan diaktifkan kembali hanya karena kode atau skemanya sudah tersedia.

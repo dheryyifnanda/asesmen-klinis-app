@@ -63,19 +63,13 @@ test("deterministic scoring applies reverse scoring and critical safety follow-u
   assert.equal(logic.getClinicalAssessmentSessionsForAge(18)[0].session_title,"Sesi 1: Masa Kecil (Riwayat Usia 5–18 Tahun)");
 });
 
-test("new secure two-session endpoints are distinct from retired legacy questionnaire routes", () => {
-  assert.match(worker,/\/api\/clinical-assessment\/link/);
-  assert.match(worker,/\/api\/clinical-assessment\/claim/);
-  assert.match(worker,/\/api\/clinical-assessment\/results/);
-  assert.match(worker,/\/api\/clinical-assessment\/review/);
-  assert.match(worker,/handleCreateClinicalAssessmentLink/);
-  assert.match(worker,/handleClaimClinicalAssessmentAccess/);
+test("unapproved two-session intake is blocked while historical result review remains", () => {
+  assert.match(worker,/pausedQuestionnaireApi/);
+  assert.match(worker,/archivedQuestionnaireRead/);
+  assert.match(worker,/Seluruh alur kuesioner baru sedang dijeda/);
+  assert.match(worker,/status:410/);
+  assert.match(worker,/handleListClinicalAssessments/);
   assert.match(worker,/handleSaveClinicalAssessmentReview/);
-  assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
-  assert.match(worker,/clinical-assessment-link:/);
-  assert.match(worker,/X-Clinical-Assessment-Token/);
-  assert.match(worker,/clinical-assessment:\"/);
-  assert.match(worker,/Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker,/Jurnaling Klien tetap tersedia/);
 });
 
@@ -115,93 +109,37 @@ test("persisted clinical assessment invitations revalidate session allowlist and
   assert.equal(await read({...base,accessTokenHash:"not-a-hash"}),null);
 });
 
-test("client questionnaire enforces adult-only age, named consent, touch signature, Safe Mode and server persistence", () => {
-  assert.match(client,/getClinicalAssessmentSessionsForAge/);
-  assert.match(client,/getClinicalAssessmentRequiredItemIds/);
-  assert.match(client,/questionQueue = selectedSessions\.flatMap/);
-  assert.match(client,/function renderCurrentQuestion\(\)/);
-  assert.match(client,/className = "qf-question-card"/);
-  assert.match(client,/window\.QuestionnaireUI\.renderChoices/);
-  assert.match(client,/id = "next-question"/);
-  assert.match(client,/Pertanyaan " \+ current \+ " dari " \+ total/);
-  assert.doesNotMatch(client,/domain\.items\.forEach/);
-  assert.doesNotMatch(client,/wrapper\.appendChild\(block\)/);
-  assert.match(clientHtml,/questionnaire-ui\.css/);
-  assert.match(clientHtml,/questionnaire-ui\.js/);
-  assert.match(clientHtml,/id="question-progress-bar"/);
-  assert.match(clientHtml,/qf-flow-header/);
-  const questionnaireUi = fs.readFileSync("questionnaire-ui.js","utf8");
-  const questionnaireCss = fs.readFileSync("questionnaire-ui.css","utf8");
-  assert.match(questionnaireUi,/renderChoices/);
-  assert.match(questionnaireUi,/input\.type = "radio"/);
-  assert.match(questionnaireUi,/qf-option-list/);
-  assert.match(questionnaireUi,/updateProgress/);
-  assert.match(questionnaireCss,/Modern Gradient Focus/);
-  assert.match(questionnaireCss,/qf-question-card/);
-  assert.match(questionnaireCss,/qf-option:has\(input:checked\)/);
-
-  assert.doesNotMatch(client,/document\.createElement\("select"\)/);
-  assert.doesNotMatch(client,/value \+ " — " \+ SCALE_LABELS/);
-  assert.doesNotMatch(client,/count\+" dari "\+itemIds\.length/);
-  assert.match(client,/window\.QuestionnaireUI\.updateProgress/);
-
-  assert.doesNotMatch(client,/guardianConsent|childAssent|guardian-name|guardian-consent|child-assent/);
-  assert.match(client,/age<18/);
-  assert.match(client,/signatureHasInk/);
-  assert.match(client,/captureSignature\(\)/);
-  assert.match(client,/clientName:el\("participant-name"\)/);
-  assert.match(client,/Aktifkan Safe Mode/);
-  assert.match(client,/api\("\/api\/clinical-assessment"/);
-  assert.match(client,/api\("\/api\/clinical-assessment\/claim"/);
-  assert.match(clientHtml,/id="participant-name"/);
-  assert.match(clientHtml,/id="privacy-consent"/);
-  assert.match(clientHtml,/id="consent-client-name"/);
-  assert.match(clientHtml,/id="consent-signature-pad"/);
-  assert.match(clientHtml,/\.choice-option/);
-  assert.doesNotMatch(clientHtml,/\.question select/);
-  assert.doesNotMatch(clientHtml,/butir yang dijawab|dari [0-9]+ butir/i);
-  assert.match(clientHtml,/id="participant-age"[^>]*min="18"[^>]*max="50"/);
-  assert.doesNotMatch(clientHtml,/guardian-fields|guardian-name|guardian-consent|child-assent|pemrosesan AI/i);
-  assert.match(worker,/clinical-assessment-two-session-v2/);
-  assert.match(worker,/clientAge < 18/);
-  assert.match(worker,/signatureDataUrl/);
+test("two-session client entry page is replaced by a non-interactive pause notice", () => {
+  assert.match(clientHtml,/PENGISIAN DINONAKTIFKAN/);
+  assert.match(clientHtml,/dijeda sampai persetujuan/);
+  assert.doesNotMatch(clientHtml,/clinical-assessment-client\.js/);
+  assert.doesNotMatch(clientHtml,/id="participant-name"|id="privacy-consent"|id="consent-signature-pad"/);
+  assert.match(worker,/clinical-assessment-client\.js/);
+  assert.match(worker,/status:410/);
+  assert.match(sw,/asesmen-klinis-shell-v7-/);
+  assert.doesNotMatch(sw,/clinical-assessment-client\.js/);
 });
 
-test("all client questionnaire entry flows use an adult, named and signed consent", () => {
-  assert.match(indexHtml,/id="consent-client-name"/);
-  assert.match(indexHtml,/questionnaire-ui\.css/);
-  assert.match(indexHtml,/questionnaire-ui\.js/);
-  assert.match(app,/questionnaire-ui-active/);
-  assert.match(app,/window\.QuestionnaireUI\.renderChoices/);
-  assert.match(hub,/qf-flow-header/);
-  assert.match(hub,/qf-question-card/);
-  assert.doesNotMatch(hub,/<button id="hub-prev-research"[^>]*class="[^"]*"[^>]*class=/);
-
-  assert.match(indexHtml,/id="consent-signature-pad"/);
-  assert.doesNotMatch(indexHtml,/berusia di bawah 18 tahun|persetujuan orang tua\/wali/i);
-  assert.match(app,/calculateClientAgeYears/);
-  assert.match(app,/ageYears < 18/);
-  assert.match(app,/signatureDataUrl: compactConsentSignature/);
-  assert.match(hub,/clientName\(\)/);
-  assert.doesNotMatch(hub,/Tidak ada rentang usia yang diminta/);
+test("legacy client entry URLs are routed to the global pause notice", () => {
+  assert.match(app,/function showQuestionnairesDisabled\(\)/);
+  assert.match(app,/showQuestionnairesDisabled\(\);/);
+  assert.match(app,/launchParams\.has\("module"\) \|\| launchParams\.has\("session"\)/);
+  assert.match(app,/Seluruh kuisioner sedang dinonaktifkan/);
+  assert.match(indexHtml,/id="questionnaires-disabled-notice"/);
+  assert.match(indexHtml,/retired-questionnaire-controls/);
 });
 
-test("counselor dashboard creates independent links and shows reviewable assessment results", () => {
-  assert.match(dashboard,/clinical-assessment\/link/);
+test("counselor dashboard pauses new link issuance and retains historical result review", () => {
+  assert.doesNotMatch(dashboard,/\/api\/clinical-assessment\/link/);
+  assert.doesNotMatch(dashboard,/Buat & Salin Tautan Sesi/);
+  assert.match(dashboard,/PENGISIAN DIJEDA/);
+  assert.match(dashboard,/Arsip hasil lama tetap dapat ditinjau/);
   assert.match(dashboard,/clinical-assessment\/results/);
   assert.match(dashboard,/clinical-assessment\/review/);
-  assert.match(dashboard,/Persetujuan elektronik klien/);
-  assert.match(dashboard,/signatureDataUrl/);
   assert.match(dashboard,/Simpan & Tandai Ditinjau/);
-  assert.match(dashboardUi,/1\. Kuesioner/);
-  assert.match(dashboardUi,/2\. Jurnaling Klien/);
-  assert.match(recoveryUi,/1\. Kuesioner/);
-  assert.match(recoveryUi,/2\. Jurnaling Klien/);
   assert.match(indexHtml,/clinical-assessment-dashboard\.js/);
   assert.match(sw,/\/assessment\.html/);
-  assert.match(dashboardUi,/mountExaminer/);
 });
-
 
 test("each independent session link resolves only its own questionnaire items", () => {
   const logic = loadAssessmentLogic();
@@ -231,25 +169,14 @@ test("independent scoring returns only the requested session and its own domains
   assert.notEqual(first.sessions[0].sessionId,second.sessions[0].sessionId);
 });
 
-test("counselor dashboard issues two independent links and client renders only the invitation session", () => {
-  assert.match(dashboard,/issueLink\(session\.key\)/);
-  assert.match(dashboard,/key:"sesi1"/);
-  assert.match(dashboard,/key:"sesi2"/);
-  assert.match(dashboard,/body:JSON\.stringify\(\{clientId,sessionKey\}\)/);
-  assert.match(dashboard,/input\.id = "clinical-assessment-share-link-" \+ session\.key/);
-  assert.match(dashboard,/label\.htmlFor = "clinical-assessment-share-link-" \+ session\.key/);
-  assert.match(dashboard,/card\.id = "clinical-assessment-link-tools-" \+ session\.key/);
-  assert.match(dashboard,/button\.addEventListener\("click",\(\)=>issueLink\(session\.key\)\)/);
-  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 1/);
-  assert.match(dashboard,/Kuesioner Asesmen Klinis — Sesi 2/);
-  assert.match(dashboard,/const group = document\.createElement\("div"\)/);
-  assert.match(client,/state\.sessionKey=\["sesi1","sesi2"\]\.includes\(data\.sessionKey\)/);
+test("dashboard does not issue two-session links while dormant scoring schema is retained for future review", () => {
+  assert.doesNotMatch(dashboard,/issueLink\(/);
+  assert.doesNotMatch(dashboard,/btn-issue-clinical-assessment/);
+  assert.match(dashboard,/clinical-assessment-results/);
   assert.match(client,/getClinicalAssessmentSessionsForAge\(age,state\.sessionKey\)/);
-  assert.match(client,/getClinicalAssessmentRequiredItemIds\(age,state\.sessionKey\)/);
-  assert.match(worker,/invitation\.sessionKey \|\| "both"/);
   assert.match(worker,/getClinicalAssessmentRequiredItemIds\(clientAge,sessionKey\)/);
-  assert.match(worker,/sessionKey\s*\}\s*\);/);
-  assert.match(clientHtml,/Kuesioner Asesmen Klinis/);
+  assert.match(worker,/pausedQuestionnaireApi/);
+  assert.match(clientHtml,/PENGISIAN DINONAKTIFKAN/);
 });
 
 test("final question submits the completed session through the form explicitly",()=>{

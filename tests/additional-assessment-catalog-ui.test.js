@@ -92,7 +92,7 @@ test("Sesi 11 records the unresolved duplicate pair and mathematically correct r
 
 test("active Alat Test Psikologi mounts the additional catalog using safe text nodes", () => {
   const mount = dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)");
-  const next = dashboardSource.indexOf("async function issueLink(", mount);
+  const next = dashboardSource.indexOf("\n  function appendText(parent,tag,className,textValue)", mount);
   assert.ok(mount >= 0 && next > mount, "catalog mount helper must exist");
   const helper = dashboardSource.slice(mount, next);
   assert.match(helper, /window\.ADDITIONAL_SESSION_CATALOG/);
@@ -112,7 +112,7 @@ test("active Alat Test Psikologi mounts the additional catalog using safe text n
 test("catalog entries remain descriptive only and never publish additional assessment links", () => {
   const helper = dashboardSource.slice(
     dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)"),
-    dashboardSource.indexOf("async function issueLink(", dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)"))
+    dashboardSource.indexOf("\n  function appendText(parent,tag,className,textValue)", dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)"))
   );
   assert.doesNotMatch(helper, /fetch\s*\(/);
   assert.doesNotMatch(helper, /issueLink\s*\(/);
