@@ -15,7 +15,7 @@ test("K1 and K2 have independent intake routes while clinical two-session intake
  assert.ok(gate>=0&&routes>gate);
  assert.ok(worker.includes("pausedQuestionnaireApi && !archivedQuestionnaireRead"));
  assert.ok(worker.includes('instrument !== "K1" && instrument !== "K2"'));
- assert.ok(!worker.includes('instrument !== "K2"'));
+ assert.ok(!worker.includes('if (instrument !== "K2")'));
  assert.ok(worker.includes("hivPsychosocialApi.createLink"));
  assert.ok(worker.includes("hivPsychosocialApi.claim"));
  assert.ok(worker.includes("hivPsychosocialApi.get"));
