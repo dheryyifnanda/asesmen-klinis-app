@@ -194,6 +194,28 @@ test("K2 report gives dimension-specific psychoeducation without calling it a cl
   assert.match(report.observasiSOAP, /O — OBJEKTIF/);
 });
 
+test("HIV tools mount inside the retained four-card workflow and consent copy is explicit", () => {
+  const workflow=fs.readFileSync("psych-tools-workflow.js","utf8");
+  const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  const worker=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
+  assert.match(workflow,/id = "psych-tools-hiv-tools"/);
+  assert.match(dashboard,/querySelector\("#psych-tools-hiv-tools"\)/);
+  assert.doesNotMatch(dashboard,/querySelector\("#psych-tools-questionnaire"\)/);
+  assert.match(client,/Jawaban tidak anonim/);
+  assert.match(client,/belum tervalidasi/);
+  assert.match(client,/Lengkapi setiap butir sebelum mengirim/);
+  assert.match(worker,/hiv-psychosocial-consent-2026-12-v2/);
+});
+
+test("HIV questionnaire finish guard sends respondents to the first unanswered item", () => {
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  assert.match(client,/const isComplete = definition\.questions\.every/);
+  assert.match(client,/const firstMissing=definition\.questions\.findIndex/);
+  assert.match(client,/step=Math\.max\(0,firstMissing\)/);
+  assert.match(client,/Lewati butir/);
+});
+
 test("HIV/psychosocial client page is paused and no longer loads the questionnaire client", () => {
   const page = fs.readFileSync("hiv-assessment.html", "utf8");
   assert.match(page,/PENGISIAN DINONAKTIFKAN/);
@@ -278,7 +300,7 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
       method:"POST",
       headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId},
       body:JSON.stringify({clientId:"CLI-TEST-001",code:codeK1,instrument:"K1",completed,
-        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},answers})
+        consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2"},answers})
     });
     return api.save(request,env);
   };
@@ -338,7 +360,7 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
     method:"POST",
     headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":token,"X-Client-Device-ID":deviceId},
     body:JSON.stringify({clientId:"CLI-TEST-002",code,instrument:"K2",completed:true,
-      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1"},
+      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2"},
       answers:{k2_01:1,k2_02:4}})
   });
   const response=await api.save(request,env);
