@@ -275,6 +275,7 @@ async function clientPage(){
      await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:true,timeZone})});
      journalReminderEnabled=true;
      journalPushNeedsRepair=false;
+     if(journalNotificationPanel)journalNotificationPanel.hidden=true;
      if(status)status.textContent="Pengingat aktif setiap hari pukul 21.00 waktu setempat. Jika belum mengisi, pengingat diulang pukul 22.00, 23.00, dan 00.00. Pengingat otomatis berhenti setelah jurnal hari ini tersimpan.";
      if(button){button.textContent="Nonaktifkan";button.setAttribute("aria-pressed","true");button.disabled=false;}
      await loadJournalNotificationPreferences();
@@ -300,6 +301,7 @@ async function clientPage(){
      try{
        await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:false})});
        journalReminderEnabled=false;
+       if(journalNotificationPanel)journalNotificationPanel.hidden=false;
        if(status)status.textContent="Pengingat harian dinonaktifkan. Notifikasi balasan konselor tetap dapat diterima.";
        if(button){button.textContent="Aktifkan";button.setAttribute("aria-pressed","false");}
      }catch(error){if(status)status.textContent=error.message||"Pengingat belum dapat dinonaktifkan.";}
