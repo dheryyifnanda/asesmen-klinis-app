@@ -645,7 +645,7 @@ export default {
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/journal/push-public-key" && request.method === "GET") return handleJournalPushPublicKey(env);
     if (url.pathname === "/api/journal/push-subscription" && request.method === "POST") return handleSaveJournalPushSubscription(request, env);
-    if (url.pathname === "/api/journal/reminder-settings" && request.method === "POST") return handleSaveJournalReminderSettings(request, env);
+    if (url.pathname === "/api/journal/reminder-settings" && ["GET","POST"].includes(request.method)) return handleSaveJournalReminderSettings(request, url, env);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
@@ -825,11 +825,14 @@ async function handleSaveJournalPushSubscription(request, env) {
   return jsonResponse({ok:true,subscribed:true});
 }
 
-async function handleSaveJournalReminderSettings(request, env) {
-  const parsed = await readJson(request, 8192);
-  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
-  const body = parsed.body || {};
-  const clientId = String(body.clientId || "").trim();
+async function handleSaveJournalReminderSettings(request, url, env) {
+  let body = {};
+  if (request.method === "POST") {
+    const parsed = await readJson(request, 8192);
+    if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+    body = parsed.body || {};
+  }
+  const clientId = String(request.method === "GET" ? url.searchParams.get("clientId") || "" : body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
   const role = await authorizeClientRequest(request, clientId, env);
   if (role !== "client") return jsonResponse({ok:false,message:"Akses klien terverifikasi diperlukan."},401);
@@ -842,6 +845,10 @@ async function handleSaveJournalReminderSettings(request, env) {
     return jsonResponse({ok:false,message:"Tautan jurnal telah kedaluwarsa. Minta tautan terbaru dari konselor."},401);
   }
   const key = "journal:reminder:" + clientId;
+  if (request.method === "GET") {
+    let current = null; try { current = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+    return jsonResponse({ok:true,enabled:!!(current && current.enabled === true && current.tokenHash === tokenHash),timeZone:current && current.tokenHash === tokenHash ? current.timeZone : null});
+  }
   if (body.enabled === false) {
     await env.ASESMEN_KV.delete(key);
     return jsonResponse({ok:true,enabled:false});
