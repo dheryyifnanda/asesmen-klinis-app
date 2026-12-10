@@ -1,10 +1,10 @@
 {
-  "id": "/jurnal/",
+  "id": "/jurnal.html",
   "name": "Jurnaling Harianku",
   "short_name": "Jurnaling",
   "description": "Jurnal harian klien dan pemantauan 30 hari.",
-  "start_url": "/jurnal/",
-  "scope": "/jurnal/",
+  "start_url": "/jurnal.html",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#F4F7FF",
