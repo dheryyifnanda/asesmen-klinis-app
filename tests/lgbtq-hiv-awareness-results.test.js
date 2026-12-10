@@ -76,7 +76,7 @@ test("the four implemented questionnaire sessions use independent signed links",
   assert.ok(worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;'));
   assert.match(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey: type/);
-  assert.match(worker, /questionnaireLink.sessionKey !== "sesi4"/);
+  assert.match(worker, /questionnaireLink.sessionKey !== sessionKey/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\/api\/allow-questionnaire/);
