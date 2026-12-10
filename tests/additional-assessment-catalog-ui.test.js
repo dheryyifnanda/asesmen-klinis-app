@@ -1,0 +1,78 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const catalogSource = fs.readFileSync("additional-assessment-catalog.js", "utf8");
+const dashboardSource = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
+
+function loadCatalog() {
+  const window = {};
+  vm.runInNewContext(catalogSource, { window });
+  return window.ADDITIONAL_SESSION_CATALOG;
+}
+
+test("all seven additional assessment plans are retained with fail-closed metadata", () => {
+  const catalog = loadCatalog();
+  assert.equal(catalog.length, 7);
+  assert.deepEqual(Array.from(catalog, item => item.key), [
+    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11"
+  ]);
+  assert.ok(catalog.every(item => item.enabled === false));
+  assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 72);
+  assert.equal(catalog.find(item => item.key === "sesi6").totalItems, 78);
+  assert.equal(catalog.find(item => item.key === "sesi7").totalItems, 122);
+  assert.deepEqual(
+    Array.from(catalog.find(item => item.key === "sesi8").alternatives, item => item.items),
+    [25,99]
+  );
+  assert.equal(catalog.find(item => item.key === "sesi9").totalItems, 10);
+  assert.equal(catalog.find(item => item.key === "sesi10").totalItems, 344);
+});
+
+test("Sesi 11 records the unresolved duplicate pair and mathematically correct range", () => {
+  const plan = loadCatalog().find(item => item.key === "sesi11");
+  assert.equal(plan.alternatives.length, 6);
+  const minimum = plan.alternatives.reduce((sum, pair) => sum + Math.min(...pair.map(item => item.items)), 0);
+  const maximum = plan.alternatives.reduce((sum, pair) => sum + Math.max(...pair.map(item => item.items)), 0);
+  assert.equal(minimum, 119);
+  assert.equal(maximum, 321);
+  assert.match(plan.reviewFlags.join(" "), /bukan 327/);
+  assert.match(plan.reviewFlags.join(" "), /tercantum dua kali/);
+});
+
+test("active Alat Test Psikologi mounts the additional catalog using safe text nodes", () => {
+  const mount = dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)");
+  const next = dashboardSource.indexOf("async function issueLink(", mount);
+  assert.ok(mount >= 0 && next > mount, "catalog mount helper must exist");
+  const helper = dashboardSource.slice(mount, next);
+  assert.match(helper, /window\.ADDITIONAL_SESSION_CATALOG/);
+  assert.match(helper, /root\.appendChild\(catalog\)/);
+  assert.match(helper, /node\.textContent/);
+  assert.match(helper, /data\.launchable/);
+  assert.doesNotMatch(helper, /\.innerHTML\s*=/);
+  assert.doesNotMatch(helper, /addEventListener\s*\(/);
+  assert.match(dashboardSource, /if \(questionnaire\) mountAdditionalAssessmentCatalog\(questionnaire\)/);
+  assert.ok(
+    html.indexOf("additional-assessment-catalog.js") < html.indexOf("clinical-assessment-dashboard.js"),
+    "catalog data must load before the active assessment dashboard"
+  );
+});
+
+test("catalog entries remain descriptive only and never publish additional assessment links", () => {
+  const helper = dashboardSource.slice(
+    dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)"),
+    dashboardSource.indexOf("async function issueLink(", dashboardSource.indexOf("function mountAdditionalAssessmentCatalog(root)"))
+  );
+  assert.doesNotMatch(helper, /fetch\s*\(/);
+  assert.doesNotMatch(helper, /issueLink\s*\(/);
+  assert.doesNotMatch(helper, /createElement\(["']button["']\)/);
+  assert.match(helper, /belum tersedia untuk pengisian/);
+});
+
+test("repository validation keeps syntax and regression coverage for the catalog", () => {
+  assert.match(workflow, /node --check additional-assessment-catalog\.js/);
+  assert.match(workflow, /tests\/\*\.test\.js tests\/\*\.test\.mjs/);
+});
