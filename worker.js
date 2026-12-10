@@ -1575,14 +1575,17 @@ async function handleListSubmittedClients(request, env) {
         const record = JSON.parse(raw);
         const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
+        const clientId = String(record.clientId || item.name.slice(7));
+        if (!validClientId(clientId)) continue;
         const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
-        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + (record.clientId || item.name.slice(7))) || "{}"); } catch (_) {}
+        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
         const journalEntries = Object.keys(journalStore.entries || {}).length;
         const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
         const hasHivPsychosocial=Array.isArray(record.hivPsychosocialAssessmentIds)&&record.hivPsychosocialAssessmentIds.length>0;
-        if (!sessions.length && !journalEntries && !overwhelmSignalCount && !record.clientName && !hasHivPsychosocial && record.createdByCounselor !== true) continue;
+        // Include every valid client record, including legacy IDs with no completed
+        // questionnaire or journal yet. This preserves counselor-created identities.
         clients.push({
-          clientId: record.clientId || item.name.slice(7),
+          clientId: clientId,
           clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
           age: String(record.clinicalAssessmentAge || (((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
           gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),
