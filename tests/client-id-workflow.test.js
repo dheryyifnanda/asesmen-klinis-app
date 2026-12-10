@@ -31,7 +31,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /12 sesi bernomor \(Sesi 1–12\) tercatat di katalog/);
+  assert.match(workflow, /Empat sesi kuesioner \(Sesi 1–4\) dapat dibagikan/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\("sesi4", true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -93,24 +93,23 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire link sharing is limited to the original exploratory Sesi 4", () => {
-  assert.match(worker, /const sessionKeys = \["sesi4"\]/);
-  assert.match(worker, /link\.sessionKey !== "sesi4"/);
+test("questionnaire links are issued independently for each implemented session", () => {
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+  assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
+  assert.match(worker, /record\.allowedSession = type/);
+  assert.match(worker, /sessionKey: type/);
+  assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.doesNotMatch(worker, /Pengiriman kuisioner klien sedang dinonaktifkan/);
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
-  assert.match(worker, /link\.sessionKey !== "sesi4"/);
-  assert.match(app, /Siap dibagikan — eksploratif/);
-  assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]/);
-  assert.match(worker, /Saat ini hanya Sesi 4/);
-  assert.match(app, /available_exploratory/);
-  assert.match(app, /key === "sesi4"/);
-  assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
-  assert.match(workflow, /12 sesi bernomor \(Sesi 1–12\) tercatat di katalog/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app, /Siap dibagikan/);
+  assert.match(workflow, /Empat sesi kuesioner \(Sesi 1–4\) dapat dibagikan/);
+  assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
+  assert.match(workflow, /\^sesi\[1-4\]\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
-
 test("existing four-card roots re-emit the HIV module mount event after dashboard recovery", () => {
   const existingMount=workflow.slice(workflow.indexOf('if (existing && existing.isConnected)'),workflow.indexOf('addStyles();',workflow.indexOf('if (existing && existing.isConnected)')));
   assert.match(existingMount,/renderClientState\(existing\)/);
