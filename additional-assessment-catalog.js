@@ -18,7 +18,6 @@
       reviewFlags: [
         "PHQ-9 dinyatakan domain publik, tetapi versi dan format respons Indonesia harus ditetapkan. Studi UGM pada 1.310 respons mendapati struktur dua faktor lebih sesuai; respons kategori tertinggi pada item 5 dan 9 berfungsi kurang optimal. Jangan mengubah kategori atau cut-off tanpa validasi versi.",
         "PHQ-9 item 9 harus memicu klarifikasi keselamatan langsung oleh pemeriksa; jangan membuat klasifikasi risiko otomatis dari jawaban tunggal.",
-        "DERS-SF Indonesia diteliti pada 738 pelajar/mahasiswa nonklinis. Studi tersebut membandingkan versi 18, 17 (menghapus item 6), dan 15 butir (menghapus subskala awareness); model 17/15 butir lebih sesuai pada CFA. Jangan menganggap hasil tersebut memvalidasi bentuk 18 butir untuk populasi klinis atau mengganti versi tanpa persetujuan.",
         "I-PANAS-SF adalah 10 butir; panduan skoring yang ditemukan memberi izin hanya kepada peneliti akademik untuk riset akademik nonkomersial. Itu belum membuktikan izin untuk aplikasi klinis/digital atau pengisian pasien. Minta izin tertulis yang sesuai sebelum integrasi.",
         "PANAS penuh adalah 20 butir. Sumber izin yang ditemukan menyebut penggunaan nonkomersial dengan atribusi, namun juga mensyaratkan persetujuan penulis dan APA; ruang lingkup aplikasi klinis/digital belum terbukti. Jangan anggap bebas pakai hanya karena PDF tersedia.",
         "I-PANAS-SF dan PANAS mengukur afek dengan instrumen berbeda; jangan gabungkan skor atau normanya. Pastikan bentuk Bahasa Indonesia, instruksi periode, hak digital, dan algoritma skoring untuk versi yang tepat."
@@ -50,7 +49,6 @@
       reviewFlags: [
         "BDI-II berulang dari Sesi 6; tetapkan alasan dan interval retest serta izin Pearson untuk penerjemahan/adaptasi dan administrasi digital.",
         "Salinan publik HCL-32 yang ditelusuri mencantumkan “Reproduced by AstraZeneca with permission”; itu bukan izin umum bagi aplikasi lain. Hak integrasi digital dan terjemahan Bahasa Indonesia tetap harus dibuktikan.",
-        "Konfirmasi tertulis penggunaan digital untuk versi 30 item dengan pemegang hak/publisher (MHS/EDITs/APA sesuai bentuk yang dipilih); lisensi platform Pearson/MHS bukan otomatis izin untuk meng-host item dalam aplikasi ini.",
         "TEMPS-A short 39 item dikembangkan dari 110 item dan memiliki bukti validasi bentuk Inggris pada sampel 510 peserta. Itu tidak otomatis memvalidasi terjemahan Indonesia; pada studi Jepang, bentuk 39 item memiliki poor model fit dan peneliti mengusulkan bentuk 18 item. Pastikan bahasa/edisi dan struktur lima subskala yang tepat.",
         "Hak reproduksi/digital dan izin terjemahan TEMPS-A short belum dibuktikan; validasi negara lain tidak memberi hak untuk menerjemahkan atau mengubah bentuk."
       ],
