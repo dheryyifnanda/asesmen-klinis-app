@@ -1,0 +1,99 @@
+"use strict";
+const CACHE_PREFIX = "jurnaling-harianku-shell-v1-";
+const SHELL_URLS = [
+  "/jurnal/",
+  "/jurnal/journal.webmanifest",
+  "/client-journaling.js?v=20261210-pwa-isolation1",
+  "/assets/logo-asesmen-klinis.png"
+];
+async function currentCacheName() {
+  try {
+    const response = await fetch("/api/version", {cache:"no-store"});
+    if (response.ok) {
+      const data = await response.json();
+      if (data && data.version) return CACHE_PREFIX + data.version;
+    }
+  } catch (_) {}
+  return CACHE_PREFIX + "offline";
+}
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(await currentCacheName());
+    await Promise.allSettled(SHELL_URLS.map(url => cache.add(url)));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const current = await currentCacheName();
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(CACHE_PREFIX) && name !== current).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  const journalAsset = url.pathname.startsWith("/jurnal/") || url.pathname === "/client-journaling.js" || url.pathname === "/assets/logo-asesmen-klinis.png";
+  if (!journalAsset) return;
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(await currentCacheName());
+      try {
+        const response = await fetch(request, {cache:"no-store"});
+        if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+        return response;
+      } catch (_) {
+        return (await cache.match(request)) || (await cache.match("/jurnal/")) || Response.error();
+      }
+    })());
+    return;
+  }
+  if (["script","style","image","font"].includes(request.destination) || /\.(?:webmanifest|js|css)(?:$|\?)/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(await currentCacheName());
+      try {
+        const response = await fetch(request, {cache:"no-store"});
+        if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+        if (response) return response;
+      } catch (_) {}
+      return (await cache.match(request)) || Response.error();
+    })());
+  }
+});
+self.addEventListener("push", event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  const safeUrl = typeof payload.url === "string" && payload.url.startsWith("/jurnal/") ? payload.url : "/jurnal/";
+  const options = {
+    body: "Konselormu telah mengirim pembaruan. Buka Jurnaling Harianku untuk membacanya.",
+    icon: "/assets/logo-asesmen-klinis.png",
+    badge: "/assets/logo-asesmen-klinis.png",
+    tag: payload.id || "jurnaling-harianku-update",
+    renotify: false,
+    data: {url:safeUrl},
+    vibrate: [120,60,120]
+  };
+  event.waitUntil(self.registration.showNotification("Jurnaling Harianku", options));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const targetUrl = new URL(typeof data.url === "string" ? data.url : "/jurnal/", self.location.origin);
+  if (!targetUrl.pathname.startsWith("/jurnal/")) targetUrl.pathname = "/jurnal/";
+  targetUrl.search = "";
+  targetUrl.hash = "";
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
+    for (const client of windows) {
+      if ("focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(targetUrl.href);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(targetUrl.href);
+  })());
+});
