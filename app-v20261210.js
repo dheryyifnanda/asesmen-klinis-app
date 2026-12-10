@@ -1252,8 +1252,18 @@ function installAsesmenAppBackNavigation() {
     var start=touchStartPoint;touchStartPoint=null;
     var end=event.changedTouches[0],dx=end.clientX-start.x,dy=end.clientY-start.y;
     if(Math.abs(dx)<76||Math.abs(dy)>58||Date.now()-start.at>900)return;
-    // Swipe left returns to the previous in-app screen; swipe right advances
-    // through the forward history created by dashboard section navigation.
+    // On the counselor dashboard, move through the visible section order.
+    // On client/other screens, use the browser's in-app history stack.
+    var nav = document.getElementById("counselor-bottom-nav");
+    var tabs = nav ? Array.from(nav.querySelectorAll("[data-section]")) : [];
+    var activeIndex = tabs.findIndex(function (tab) { return tab.getAttribute("aria-selected") === "true"; });
+    if (activeIndex >= 0) {
+      var targetIndex = activeIndex + (dx < 0 ? -1 : 1);
+      if (targetIndex >= 0 && targetIndex < tabs.length) {
+        tabs[targetIndex].click();
+        return;
+      }
+    }
     if (dx < 0) history.back();
     else history.forward();
   },{passive:true});
