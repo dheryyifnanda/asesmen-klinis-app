@@ -4105,7 +4105,28 @@ async function initApp() {
     showView("portal");
     return;
   }
-  if (state.counselorToken) await loadCounselorProfile();
+  if (state.counselorToken) {
+    // Upgrade a still-valid legacy session to an HttpOnly persistent cookie
+    // without forcing the owner to sign in again after this deployment.
+    try {
+      var upgradeResponse = await fetch("/api/session/upgrade", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + state.counselorToken },
+        cache: "no-store"
+      });
+      var upgradeData = await upgradeResponse.json().catch(function () { return {}; });
+      if (upgradeResponse.ok && upgradeData.ok && upgradeData.token) {
+        state.counselorToken = upgradeData.token;
+        state.clinicianUnlocked = true;
+        setSavedCounselorToken(upgradeData.token);
+      } else if (upgradeResponse.status === 401) {
+        state.counselorToken = "";
+        state.clinicianUnlocked = false;
+        setSavedCounselorToken("");
+      }
+    } catch (_) {}
+    if (state.counselorToken) await loadCounselorProfile();
+  }
   openClinicianDashboard();
   if (state.counselorToken) { loadCounselorNotifications(); startCounselorNotificationPolling(); }
 }

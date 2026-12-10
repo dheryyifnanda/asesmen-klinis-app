@@ -68,7 +68,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 });
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
- assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v14-"/);
+ assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v15-"/);
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
  assert.match(app,/updateViaCache:"none"/);
@@ -100,7 +100,7 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
  assert.ok(fs.existsSync("sw-v11.js"));
- assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v14-"'));
+ assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v15-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));

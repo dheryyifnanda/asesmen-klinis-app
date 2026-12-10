@@ -682,6 +682,7 @@ export default {
     if (url.pathname === "/api/notifications/read" && request.method === "POST") return handleMarkNotificationsRead(request, env);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
     if (url.pathname === "/api/logout" && request.method === "POST") return handleLogout();
+    if (url.pathname === "/api/session/upgrade" && request.method === "POST") return handleSessionUpgrade(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-register" && request.method === "POST") return handleRegisterClient(request, env);
@@ -1579,6 +1580,16 @@ async function handleLogin(request, env) {
 async function handleLogout() {
   const response = jsonResponse({ ok: true });
   response.headers.append("Set-Cookie", "asesmen_owner_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return response;
+}
+
+async function handleSessionUpgrade(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Sesi login tidak valid atau kedaluwarsa." }, 401);
+  const user = String(actor.user || env.COUNSELOR_USERNAME || "owner").slice(0, 150);
+  const token = await createToken({ role: "counselor", user, exp: Date.now() + 365 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
+  const response = jsonResponse({ ok: true, token: "__cookie_session__", user });
+  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax");
   return response;
 }
 

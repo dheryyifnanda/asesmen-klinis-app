@@ -37,6 +37,9 @@ test("owner session survives refresh and browser restarts until manual logout or
   assert.match(worker, /HttpOnly; Secure; SameSite=Lax/);
   assert.match(worker, /asesmen_owner_session=/);
   assert.match(worker, /token: "__cookie_session__"/);
+  assert.match(worker, /async function handleSessionUpgrade\(request, env\)/);
+  assert.match(worker, /\/api\/session\/upgrade/);
+  assert.match(app, /fetch\("\/api\/session\/upgrade"/);
   assert.match(app, /fetch\("\/api\/logout", \{ method: "POST", cache: "no-store" \}\)/);
   assert.match(app, /if \(state\.counselorToken\) await loadCounselorProfile\(\)/);
 });
@@ -59,5 +62,5 @@ test("dashboard removes version text and places a settings control between notif
 });
 
 test("service worker shell cache is versioned for the changed client assets", () => {
-  assert.match(sw, /asesmen-klinis-shell-v14-/);
+  assert.match(sw, /asesmen-klinis-shell-v15-/);
 });
