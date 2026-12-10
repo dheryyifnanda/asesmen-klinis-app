@@ -65,6 +65,14 @@ function mount(p){
   select.value=selectedClientId;
   await refresh();
  } async function refresh(){if(!id()||!token())throw Error("Pilih klien dan pastikan sesi pemeriksa aktif.");data=await api("/api/journal/30days?clientId="+encodeURIComponent(id()),{headers:{Authorization:"Bearer "+token()},cache:"no-store"});const a=Object.values(data.entries||{}).sort((x,y)=>Number(x.day_number)-Number(y.day_number));const pending=a.filter(x=>!String(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note||"").trim()).length;el("j30-stats").textContent=(data.client_name||"Klien")+" • "+a.length+"/30 entri • "+pending+" balasan belum dikirim • "+(data.overwhelm_signals||[]).length+" sinyal kewalahan";const q=el("j30-queue");q.replaceChildren();a.forEach(x=>{const b=document.createElement("button");b.className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-300";b.textContent="Hari "+x.day_number+(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note?" • Sudah dibalas":" • Belum dibalas");b.onclick=()=>{el("j30-ex-day").value=x.day_number;show()};q.append(b)});if(a.length){const selected=Number(el("j30-ex-day").value);if(!data.entries[String(selected)])el("j30-ex-day").value=a[0].day_number;}show();const currentSignals=Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[];if(!currentSignals.some(signal=>signal.signalId===selectedSignalId))selectedSignalId=currentSignals.length?currentSignals[0].signalId:"";renderSafeSignals();}
+ window.ClientJournaling.selectExaminerClient = async function (clientId) {
+  const nextId=String(clientId||"").trim();
+  if(!/^[A-Za-z0-9_-]{1,100}$/.test(nextId))throw Error("ID Klien untuk panel jurnal tidak valid.");
+  selectedClientId=nextId;
+  await refreshClients();
+  const clientSelect=el("j30-client-select");
+  if(clientSelect)clientSelect.value=nextId;
+ };
  el("j30-link-create").onclick=async()=>{try{
    const clientId=id();
    if(!/^[A-Za-z0-9_-]{1,100}$/.test(clientId))throw Error("Pilih klien aktif yang memiliki ID valid terlebih dahulu.");
@@ -194,5 +202,13 @@ async function createAndCopyShareLink() {
  return {url:value,clientId:clientId,copied:copied,expiresAt:issued.expiresAt||null};
 }
 window.ClientJournaling={createExaminerPanel:panel,mountExaminer:mount,createAndCopyShareLink:createAndCopyShareLink};
+window.addEventListener("clinical:client-selected",function(event){
+ const clientId=event&&event.detail&&event.detail.clientId;
+ if(!clientId||!window.ClientJournaling||typeof window.ClientJournaling.selectExaminerClient!=="function")return;
+ window.ClientJournaling.selectExaminerClient(clientId).catch(function(error){
+  const status=el("j30-status");
+  if(status)status.textContent=error.message||"Panel jurnal belum berhasil berpindah ke klien aktif.";
+ });
+});
 document.addEventListener("DOMContentLoaded",clientPage);
 })();
