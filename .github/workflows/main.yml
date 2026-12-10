@@ -182,7 +182,7 @@ jobs:
               !/['"]lgbtq-hiv-awareness-hub\.js\?v=[^'"]+['"]/.test(html) ||
               !worker.includes('["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"]') ||
               !dash.includes('createExaminerPanel()') ||
-              !readFileSync("jurnal/index.html", "utf8").includes("client-journaling.js")) {
+              !readFileSync("jurnal/index.html", "utf8").includes("client-journaling-v20261210.js")) {
             throw new Error("Questionnaire retirement, archived result access, or independent Jurnaling Klien preservation validation is incomplete.");
           }
 
