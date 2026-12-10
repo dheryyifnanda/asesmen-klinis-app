@@ -108,8 +108,10 @@ function mount(p){
   selectedClientId=nextId;
   activeJournalRequest++;
   await refreshClients();
+  if(selectedClientId!==nextId)return false;
   const clientSelect=el("j30-client-select");
   if(clientSelect)clientSelect.value=nextId;
+  return true;
  };
  el("j30-link-create").onclick=async()=>{try{
    const clientId=id();
