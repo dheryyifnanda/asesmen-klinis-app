@@ -13,7 +13,7 @@ Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi d
 
 | Kandidat | Temuan yang tersedia | Keputusan sekarang | Syarat sebelum aktivasi |
 |---|---|---|---|
-| MSPSS 12 butir | Pengembang menyatakan skala dapat digunakan gratis dengan sitasi. Hak atas terjemahan Bahasa Indonesia tertentu dan ruang lingkup digital/layanan klinis masih harus dipastikan. | **Bersyarat — belum aktif** | Konfirmasi versi terjemahan dan izin penerjemah; tetapkan sumber butir, sitasi, skoring, bahasa, dan bukti validasi untuk populasi sasaran. |
+| MSPSS 12 butir | Pengembang menyatakan MSPSS asli dapat digunakan gratis dengan sitasi. Halaman pengembang mencantumkan beberapa terjemahan, tetapi tidak membuktikan bahwa terjemahan Bahasa Indonesia yang dipilih untuk aplikasi ini telah diotorisasi atau divalidasi untuk populasi sasaran. | **Bersyarat — belum aktif** | Pastikan versi Bahasa Indonesia yang digunakan memiliki sumber dan otorisasi penerjemah yang jelas; dokumentasikan validasi lokal, sitasi, skoring, dan populasi sasaran. Jangan mengubah versi asli secara mandiri. |
 | CDC-Kaiser ACE | CDC menyatakan Family Health History dan Health Appraisal questionnaires yang digunakan dalam studi CDC-Kaiser ACE asli tidak memiliki hak cipta dan tidak dikenai biaya. Ini bukan pernyataan bahwa setiap formulir ACE 10-butir atau semua adaptasi/terjemahan ACE bebas hak; bentuk dan sumber yang digunakan harus dicocokkan. | **Bersyarat — belum aktif sebagai instrumen baru** | Cocokkan setiap butir dan format secara persis dengan formulir CDC-Kaiser yang dimaksud; dokumentasikan sumber/versi. Jika memakai terjemahan atau adaptasi Indonesia, verifikasi hak dan validasinya secara terpisah. |
 | C-SSRS | Sumber sekunder/organisasi layanan menggambarkan akses gratis untuk konteks komunitas/layanan kesehatan tertentu; versi, ketentuan pemakaian, terjemahan, dan protokol yang tepat belum ditetapkan untuk aplikasi ini. | **Menunggu verifikasi — nonaktif** | Konfirmasi langsung dari sumber resmi Columbia untuk versi spesifik, hak digital, versi Bahasa Indonesia, alur respons positif, pelatihan pemeriksa, dan protokol eskalasi. |
 | WHODAS 2.0 | Akses instrumen dapat tersedia setelah registrasi; integrasi ke rekam elektronik/sistem pengumpulan data digital dapat memerlukan proses lisensi. Terjemahan dan perubahan isi memiliki ketentuan tersendiri. | **Menunggu lisensi/konfirmasi — nonaktif** | Dapatkan jawaban tertulis WHO untuk integrasi aplikasi dan versi Bahasa Indonesia; patuhi registrasi, atribusi, dan batas modifikasi. |
@@ -38,7 +38,7 @@ Catatan bukti harus menyebutkan: nama pemegang hak/penerbit; versi dan bahasa; i
 
 ## Referensi pemeriksaan awal
 
-- MSPSS: halaman pengembang Gregory Zimet, yang menyatakan penggunaan gratis dengan sitasi: https://gzimet.wustl.edu/
+- MSPSS: halaman pengembang Gregory Zimet, yang menyatakan penggunaan gratis dengan sitasi: https://gzimet.wixsite.com/mspss
 - CDC-Kaiser ACE: CDC, informasi instrumen asli ACE Study: https://www.cdc.gov/violenceprevention/aces/about.html
 - C-SSRS: Columbia Lighthouse Project, sumber resmi dan ketentuan instrumen: https://cssrs.columbia.edu/
 - WHODAS 2.0: WHO, halaman instrumen dan proses izin: https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health/who-disability-assessment-schedule
