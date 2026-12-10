@@ -199,7 +199,7 @@ test("standalone journal PWA restores saved client ID and access token",()=>{
 });
 
 test("journal access recovery explains server-side data retention and supports fresh-link re-entry",()=>{
- assert.match(js,/recoverMode/);
+ assert.match(js,/recoveryMode/);
  assert.match(js,/recover=1/);
  assert.match(js,/Pulihkan akses dengan tautan baru/);
  assert.match(js,/Tautan lama mungkin sudah terikat pada perangkat sebelumnya/);
