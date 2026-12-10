@@ -14,16 +14,16 @@ function loadCatalog() {
   return window.ADDITIONAL_SESSION_CATALOG;
 }
 
-test("all six remaining additional assessment plans are retained with fail-closed metadata", () => {
+test("all nine remaining additional assessment plans are retained with fail-closed metadata", () => {
   const catalog = loadCatalog();
   assert.equal(catalog.length, 9);
   assert.deepEqual(Array.from(catalog, item => item.key), [
     "sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi11_legacy"
   ]);
   assert.ok(catalog.every(item => item.enabled === false));
-  assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 72);
-  assert.equal(catalog.find(item => item.key === "sesi6").totalItems, 78);
-  assert.equal(catalog.find(item => item.key === "sesi7").totalItems, 122);
+  assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 39);
+  assert.equal(catalog.find(item => item.key === "sesi6").totalItems, 21);
+  assert.equal(catalog.find(item => item.key === "sesi7").totalItems, 92);
   assert.deepEqual(
     Array.from(catalog.find(item => item.key === "sesi8").alternatives, item => item.items),
     [25,99]
@@ -35,13 +35,13 @@ test("all planned instrument combinations and their item counts remain exact", (
   const catalog = loadCatalog();
   const pairs = key => Array.from(catalog.find(item => item.key === key).instruments, item => [item.id,item.items]);
   assert.deepEqual(pairs("sesi5"), [
-    ["PHQ-9",9],["MDQ",15],["I-PANAS-SF",10],["PANAS",20],["DERS-18",18]
+    ["PHQ-9",9],["I-PANAS-SF",10],["PANAS",20]
   ]);
   assert.deepEqual(pairs("sesi6"), [
-    ["BDI-II",21],["MDQ",15],["BRUMS",24],["DERS-18",18]
+    ["BDI-II",21]
   ]);
   assert.deepEqual(pairs("sesi7"), [
-    ["BDI-II",21],["HCL-32",32],["POMS-SF",30],["TEMPS-A Singkat",39]
+    ["BDI-II",21],["HCL-32",32],["TEMPS-A Singkat",39]
   ]);
   assert.deepEqual(pairs("sesi9"), [["MSI-BPD",10]]);
   assert.ok(catalog.every(item => Array.isArray(item.reviewFlags) && item.reviewFlags.length > 0));
@@ -51,12 +51,8 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   const catalog = loadCatalog();
   const flags = key => catalog.find(item => item.key === key).reviewFlags.join(" ");
   assert.match(flags("sesi5"), /1\.310/);
-  assert.match(flags("sesi5"), /MDQ.*izin/);
   assert.match(flags("sesi5"), /item 9.*keselamatan/);
-  assert.match(flags("sesi5"), /13 butir gejala.*dua tindak lanjut/);
-  assert.match(flags("sesi5"), /DERS-SF Indonesia.*738/);
   assert.match(flags("sesi5"), /item 5 dan 9/);
-  assert.match(flags("sesi6"), /13 gejala.*algoritma tiga komponen/);
   assert.match(flags("sesi6"), /populasi klinis belum terkonfirmasi/);
   assert.match(flags("sesi6"), /Pearson/);
   assert.match(flags("sesi8"), /PID-5-BF Adult.*25/);
@@ -69,10 +65,6 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi11_legacy"), /Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset\/klinis\/EHR/);
   assert.match(flags("sesi11_legacy"), /izin terjemahan dan back-translation/);
   assert.match(flags("sesi11_legacy"), /CAPE-42.*dua penilaian per prompt/);
-  assert.match(flags("sesi7"), /POMS-SF 30 butir.*Shacham \(1983\)/);
-  assert.match(flags("sesi7"), /POMS-2 short form.*35 item/);
-  assert.match(flags("sesi7"), /Shacham \(1983\)/);
-  assert.match(flags("sesi7"), /BRUMS adalah 24 descriptor.*enam subskala/);
   assert.match(flags("sesi7"), /studi Jepang.*poor model fit.*18 item/);
   assert.match(flags("sesi11_legacy"), /SRP-SF 29 butir.*empat facet/);
   assert.match(flags("sesi11_legacy"), /NPI-16.*hak cipta/);
