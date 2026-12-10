@@ -60,118 +60,15 @@
   }
 
   function ensureResultsSubmenus(host) {
-    const documentation = byId("clinician-documentation") || host;
-    let root = byId("assessment-results-content");
-    if (!root) {
-      root = document.createElement("div");
-      root.id = "assessment-results-content";
-      root.className = "space-y-4";
-      documentation.prepend(root);
-    }
-    let nav = byId("assessment-results-subnav");
-    let psychological = byId("assessment-results-psychological");
-    let research = byId("assessment-results-research");
-    if (!psychological) {
-      psychological = document.createElement("section");
-      psychological.id = "assessment-results-psychological";
-      psychological.className = "assessment-results-subpanel";
-      root.appendChild(psychological);
-    }
-    if (!research) {
-      research = document.createElement("section");
-      research.id = "assessment-results-research";
-      research.className = "assessment-results-subpanel";
-      root.appendChild(research);
-    }
-    // Reparent pre-existing nodes as well as newly created nodes into one
-    // stable results root; recovery must not leave a submenu orphaned.
-    if (psychological.parentElement !== root) root.appendChild(psychological);
-    if (research.parentElement !== root) root.appendChild(research);
-    if (nav && nav.parentElement !== root) root.prepend(nav);
-    if (!nav) {
-      nav = document.createElement("nav");
-      nav.id = "assessment-results-subnav";
-      nav.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
-      nav.setAttribute("aria-label", "Submenu Hasil Asesmen");
-      nav.innerHTML =
-        '<button type="button" data-results-tab="psychological" aria-pressed="true">1. Hasil Alat Test Psikologi</button>' +
-        '<button type="button" data-results-tab="research" aria-pressed="false">2. Hasil Asesmen Klinis &amp; Psikososial HIV</button>';
-      root.prepend(nav);
-    }
-    const researchHost = byId("hiv-psychosocial-results");
-    if (researchHost && researchHost.parentElement !== research) research.appendChild(researchHost);
-    // Keep the archived results panel only when the current independent HIV
-    // results host is unavailable; active K1/K2 results use the panel above.
-    const archivedResearchHost = byId("clinician-lgbtq-results");
-    if (!researchHost && archivedResearchHost && archivedResearchHost.parentElement !== research) {
-      research.appendChild(archivedResearchHost);
-    }
-    const results = byId("clients-results-panel");
-    if (results && results.parentElement !== psychological) psychological.appendChild(results);
-    const clinicalResults = byId("clinical-assessment-results");
-    if (clinicalResults && clinicalResults.parentElement !== psychological) {
-      psychological.appendChild(clinicalResults);
-    }
-    const psychologicalTab = nav.querySelector('[data-results-tab="psychological"]');
-    const researchTab = nav.querySelector('[data-results-tab="research"]');
-    if (psychologicalTab) psychologicalTab.textContent = "1. Hasil Alat Test Psikologi";
-    if (researchTab) researchTab.textContent = "2. Hasil Asesmen Klinis & Psikososial HIV";
-    psychological.hidden = false;
-    if (!nav.dataset.resultsBound) {
-      nav.addEventListener("click", event => {
-        const button = event.target.closest("[data-results-tab]");
-        if (!button) return;
-        const selected = button.dataset.resultsTab;
-        psychological.hidden = selected !== "psychological";
-        research.hidden = selected !== "research";
-        psychological.classList.toggle("is-active", selected === "psychological");
-        research.classList.toggle("is-active", selected === "research");
-        nav.querySelectorAll("[data-results-tab]").forEach(tab => tab.setAttribute("aria-pressed", tab === button ? "true" : "false"));
-        if (selected === "psychological" && typeof window.refreshSubmittedClients === "function") window.refreshSubmittedClients();
-      });
-      nav.dataset.resultsBound = "true";
-    }
-    const selectedButton = nav.querySelector('[aria-pressed="true"]') || nav.querySelector('[data-results-tab="psychological"]');
-    const activeTab = selectedButton && selectedButton.dataset.resultsTab === "research"
-      ? "research"
-      : (research.classList.contains("is-active") && !psychological.classList.contains("is-active") ? "research" : "psychological");
-    nav.querySelectorAll("[data-results-tab]").forEach(tab => {
-      tab.setAttribute("aria-pressed", tab.dataset.resultsTab === activeTab ? "true" : "false");
-    });
-    psychological.classList.toggle("is-active", activeTab === "psychological");
-    research.classList.toggle("is-active", activeTab === "research");
-    psychological.hidden = activeTab !== "psychological";
-    research.hidden = activeTab !== "research";
-    if (!byId("assessment-results-recovery-style")) {
-      const style = document.createElement("style");
-      style.id = "assessment-results-recovery-style";
-      style.textContent =
-        "#assessment-results-subnav{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:.5rem;margin-bottom:1rem}" +
-        "#assessment-results-subnav button{min-height:48px;padding:12px 14px;border:1px solid #dbe4ef;border-radius:14px;background:#fff;color:#334155;text-align:left;font-size:12px;font-weight:800;line-height:1.45}" +
-        "#assessment-results-subnav button[aria-pressed=true]{border-color:#8b5cf6;background:linear-gradient(135deg,#eef4ff,#f4eaff);color:#312e81}" +
-        ".assessment-results-subpanel[hidden]{display:none!important}" +
-        "@media(min-width:640px){#assessment-results-subnav{grid-template-columns:repeat(2,minmax(0,1fr))}}";
-      document.head.appendChild(style);
-    }
-    return { root, nav, psychological, research };
+    const root = byId("integrated-results-host") || host;
+    if (root) root.setAttribute("aria-label","Hasil Asesmen Terintegrasi");
+    return {root,psychological:root,research:null};
   }
 
   function createResultsPanel(host) {
-    const sections = ensureResultsSubmenus(host);
-    let results = byId("clients-results-panel");
-    if (!results) {
-      results = document.createElement("section");
-      results.id = "clients-results-panel";
-      results.className = "glass-panel rounded-2xl p-4 space-y-3";
-      results.innerHTML =
-        '<div class="border-b border-slate-200 pb-3"><h3 class="text-base font-bold text-slate-900">Klien & Hasil Asesmen</h3><p class="mt-1 text-xs text-slate-600">Pilih klien untuk melihat hasil Kuesioner Sesi 1, 2, dan 3.</p></div>' +
-        '<div class="flex items-center justify-between gap-2"><p id="clients-results-status" class="text-xs text-slate-500" role="status" aria-live="polite">Daftar klien belum dimuat.</p><button id="btn-refresh-client-results" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Muat ulang</button></div>' +
-        '<div id="clients-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>' +
-        '<div id="client-result-detail" class="hidden space-y-3 border-t border-slate-200 pt-4"></div>';
-    }
-    if (results.parentElement !== sections.psychological) sections.psychological.appendChild(results);
-    results.classList.remove("hidden");
-    return results;
+    // The previous two result submenus have been retired. The authenticated
+    // client-records workspace now owns the single integrated report view.
+    return ensureResultsSubmenus(host).root;
   }
 
   async function renderFallbackClientResult(client, record) {
@@ -477,21 +374,10 @@
       existingPages.forEach((page, index) => {
         page.classList.toggle("is-active", page.classList.contains("is-active") || (!existingPages.some(p => p.classList.contains("is-active")) && index === 0));
       });
-      // The primary layout can stop after mounting its five tabs but before
-      // wiring the client-results loader. Reconcile the nested result panels
-      // even on this fast path; never move the psychological panel beside its tab.
       const existingDocumentationPage = byId("dashboard-section-documentation");
-      if (existingDocumentationPage) {
-        createResultsPanel(existingDocumentationPage);
-        const refresh = byId("btn-refresh-client-results");
-        if (refresh && typeof window.refreshSubmittedClients !== "function" && !refresh.dataset.resultsBound) {
-          refresh.addEventListener("click", activateResultsFallback);
-          refresh.dataset.resultsBound = "true";
-        }
-        if (typeof window.refreshSubmittedClients !== "function") {
-          window.refreshSubmittedClients = loadResultsFallback;
-        }
-        activateResultsFallback();
+      const integratedResultsHost = byId("integrated-results-host");
+      if (existingDocumentationPage && integratedResultsHost && integratedResultsHost.parentElement !== existingDocumentationPage) {
+        existingDocumentationPage.appendChild(integratedResultsHost);
       }
       recoveryMounted = true;
       window.dispatchEvent(new CustomEvent("dashboard:recovered"));
@@ -521,8 +407,8 @@
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools, journal] },
-      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[documentation] },
-      { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace] },
+      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[byId("integrated-results-host")] },
+      { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
     ];
 
@@ -573,14 +459,6 @@
         definition.nodes.forEach(node => {
           if (node && node !== page) page.appendChild(node);
         });
-      }
-      if (definition.id === "documentation") {
-        createResultsPanel(page);
-        const refresh = byId("btn-refresh-client-results");
-        if (refresh && !refresh.dataset.resultsBound) {
-          refresh.addEventListener("click", activateResultsFallback);
-          refresh.dataset.resultsBound = "true";
-        }
       }
       content.appendChild(page);
 
