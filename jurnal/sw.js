@@ -85,6 +85,9 @@ self.addEventListener("push", event => {
     options.renotify = true;
     options.navigate = new URL(safeUrl, self.location.origin).href;
   }
+  if (payload.eventType === "counselor_journal_reply") {
+    options.navigate = new URL(safeUrl, self.location.origin).href;
+  }
   const notificationTitle = payload.eventType === "counselor_journal_reply"
     ? (payload.title === "Balasan dari Konselor" ? "Balasan dari Konselor" : "Pesan baru dari Konselor")
     : "Jurnaling Harianku";
