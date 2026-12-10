@@ -456,6 +456,9 @@
       const journal = $("client-journaling-panel");
       if (journal && journal.parentElement !== page) page.appendChild(journal);
       renderClientState(existing);
+      // A recovery can preserve the workflow root while replacing its child
+      // panel. Re-emit the mount event so dependent modules can reattach.
+      window.dispatchEvent(new CustomEvent("psych-tools:mounted"));
       return true;
     }
     addStyles();

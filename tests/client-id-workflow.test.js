@@ -87,6 +87,13 @@ test("questionnaire and HIV intake remain fail-closed pending approval, consent,
   assert.match(workflow, /Persiapan|Dijeda/);
 });
 
+test("existing four-card roots re-emit the HIV module mount event after dashboard recovery", () => {
+  const existingMount=workflow.slice(workflow.indexOf('if (existing && existing.isConnected)'),workflow.indexOf('addStyles();',workflow.indexOf('if (existing && existing.isConnected)')));
+  assert.match(existingMount,/renderClientState\(existing\)/);
+  assert.match(existingMount,/dispatchEvent\(new CustomEvent\("psych-tools:mounted"\)\)/);
+  assert.match(hivDashboard,/addEventListener\("psych-tools:mounted"/);
+});
+
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
   assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
   assert.match(index, /client-journaling\.js\?v=20261210-auto-share-id1/);
