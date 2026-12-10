@@ -122,6 +122,25 @@ Instrumen yang berulang di antara sesi: MDQ dan DERS-18 pada sesi5/sesi6; BDI-II
 - AI hanya boleh menyusun draf ringkasan setelah izin dan minimisasi data; skoring, flag keselamatan, dan validasi harus tetap deterministik. Pemeriksa manusia menyunting dan menyetujui hasil final.
 - Uji end-to-end harus mencakup pembuatan tautan, token sekali pakai, klaim perangkat, persetujuan, satu pertanyaan per halaman, simpan/resume, submit lengkap, perhitungan server, daftar hasil pemeriksa, audit trail, dan penolakan versi yang tidak diizinkan.
 
+## 5. Status saat ini — 11 Desember 2026
+
+- **Kuesioner sesi utama:** hanya Sesi 4 yang saat ini diizinkan untuk penerbitan tautan baru. Sesi 4 adalah check-in eksploratif 25 butir buatan aplikasi, bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak memiliki norma/cut-off psikometrik tervalidasi.
+- **Sesi 1–3 dan Sesi 5–12 yang tercatat dalam katalog:** tetap nonaktif untuk klien. Sesi tambahan berisi metadata rencana, bukan formulir klien lengkap. Teks item, hak digital/terjemahan, versi Bahasa Indonesia, skoring, dan keselamatan harus diperiksa satu per satu sebelum ada sesi dibuka.
+- **Jumlah sesi:** dokumen dan katalog yang diaudit belum membuktikan 13 sesi bernomor unik yang lengkap. Entri arsip/legacy tidak boleh dihitung sebagai sesi tambahan; jangan membuat Sesi 13 atau mengubah susunan tanpa spesifikasi yang jelas.
+- **K1/K2:** aktif pada alur HIV/Psikososial HIV yang terpisah, sebagai instrumen internal orisinal dan deskriptif. K1 tetap membutuhkan konfirmasi cakupan petugas manusia/protokol follow-up dan tautan 24 jam; K2 memiliki tautan 7 hari. Keduanya bukan bagian dari 13 sesi menu Kuesioner.
+- **Alur asesmen klinis dua sesi:** tetap dijeda; arsip hasil lama hanya dapat ditinjau oleh pemeriksa yang berwenang. Ini berbeda dari Sesi 4 dan K1/K2.
+- **Verifikasi teknis:** CI dan deployment sebelumnya lulus smoke test domain/asset dan batas autentikasi API. Itu belum membuktikan pengisian klien end-to-end di produksi. Tes integrasi handler Worker dengan KV sintetis kini ditambahkan untuk menguji pembuatan/resolve tautan, validasi, penyimpanan, pembatasan pengiriman ulang, privasi respons klien, dan akses hasil pemeriksa.
+
+## 6. Kebijakan penggunaan sementara
+
+Kebijakan operasional sementara telah ditetapkan dalam [Kebijakan Sementara Penggunaan Instrumen](./INTERIM-INSTRUMENT-USE-POLICY.md). Tidak ada instrumen pihak ketiga tambahan yang dibuka hanya berdasarkan tersedianya PDF, klaim gratis/nonkomersial, atau adanya kode lama. Sesi 4 hanya merupakan check-in eksploratif buatan aplikasi dan tidak menggantikan instrumen klinis tervalidasi. K1/K2 beroperasi terpisah dengan pengamanan masing-masing.
+
+## 7. Pembatasan alur yang belum siap
+
+- Endpoint asesmen klinis dua sesi tetap ditahan; data historis tetap dapat ditinjau pemeriksa.
+- Sesi 1–3 dan Sesi 5–12 pada katalog tetap nonaktif sampai izin, versi bahasa, validasi, skoring, perlindungan data, dan keselamatan lengkap.
+- K1/K2 tidak dinonaktifkan oleh pembatasan katalog: keduanya menggunakan /api/hiv-psychosocial/* dan tetap terpisah. K1 hanya boleh diterbitkan ketika petugas terlatih dan prosedur tindak lanjut langsung tersedia; pengingat ini bukan pengganti tindak lanjut manusia.
+- Jurnaling Klien, Rekam Klinis, dokumentasi klinis, arsip hasil, dan fitur lain yang tidak terkait tidak boleh diubah ketika memperbaiki alur kuesioner.
 ## 5. Status saat ini
 
 - Sesi 5–12 tampil sebagai **katalog persiapan** pada UI aktif; tampilannya hanya menunjukkan rencana dan hambatan, bukan formulir klien.
