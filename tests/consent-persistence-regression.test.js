@@ -71,6 +71,6 @@ test("journal Worker validates and persists explicit privacy consent before acce
 
 test("all active consent scripts use refreshed cache keys", () => {
   assert.match(index, /app-v20261210\.js/);
-  assert.match(index, /client-journaling\.js\?v=20261210-pwa-isolation1/);
-  assert.match(journalHtml, /client-journaling\.js\?v=20261210-pwa-isolation1/);
+  assert.match(index, /client-journaling-v20261210\.js/);
+  assert.match(journalHtml, /client-journaling-v20261210\.js/);
 });
