@@ -56,7 +56,7 @@ test("new independent HIV results replace the old panel without deleting histori
   const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
-  assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
   assert.match(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.ok(report.includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial"));
@@ -71,11 +71,11 @@ test("new independent HIV results replace the old panel without deleting histori
   assert.match(source, /function resultsHtml\(\)/);
   assert.match(source, /function scoreResearch\(/);
 });
-test("only the original exploratory Sesi 4 link and submission path is enabled", () => {
+test("the four implemented questionnaire sessions use independent signed links", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.ok(worker.includes('const sessionKeys = ["sesi4"];'));
-  assert.match(worker, /record\.allowedSession = "sesi4"/);
-  assert.match(worker, /sessionKey: "sesi4"/);
+  assert.ok(worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;'));
+  assert.match(worker, /record\.allowedSession = type/);
+  assert.match(worker, /sessionKey: type/);
   assert.match(worker, /questionnaireLink.sessionKey !== "sesi4"/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
