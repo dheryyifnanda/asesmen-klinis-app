@@ -1,7 +1,7 @@
 "use strict";
 const CACHE_PREFIX = "asesmen-klinis-shell-v7-";
 let cacheNamePromise = null;
-const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261210-client-id-workflow-v2","/assessment.html","/hiv-assessment.html","/dashboard-ui.js","/dashboard-recovery.js","/hiv-psychosocial-core.js","/hiv-psychosocial-dashboard.js?v=20261210-hiv-tools-mount2","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
+const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261210-client-id-workflow-v2","/assessment.html","/hiv-assessment.html","/dashboard-ui.js","/dashboard-recovery.js","/hiv-psychosocial-core.js","/hiv-psychosocial-dashboard.js?v=20261210-hiv-tools-mount2","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/client-journaling.js?v=20261210-emotion-scale1","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
 async function currentCacheName() {
   if (!cacheNamePromise) {
     cacheNamePromise = (async () => {
