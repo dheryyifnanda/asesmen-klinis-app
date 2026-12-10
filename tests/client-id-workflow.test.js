@@ -67,7 +67,7 @@ test("the UI requires a selected client before journal sharing and binds the lin
 });
 
 test("questionnaire and HIV intake remain fail-closed pending approval, consent, and validation", () => {
-  assert.match(worker, /Entire questionnaire.*paused/i);
+  assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
   assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
   assert.match(workflow, /Penerbitan tautan dan pengisian kuesioner saat ini dijeda/);
