@@ -76,13 +76,14 @@ self.addEventListener("push", event => {
     badge: "/assets/logo-asesmen-klinis.png",
     tag: payload.id || "jurnaling-harianku-update",
     renotify: false,
-    data: {url:safeUrl},
+    data: {url:safeUrl,eventType:payload.eventType || ""},
     vibrate: [120,60,120]
   };
   if (payload.eventType === "daily_journal_reminder") {
     options.actions = [{action:"later",title:"Nanti dulu"}];
     options.tag = payload.id || "daily-journal-reminder";
     options.renotify = true;
+    options.navigate = new URL(safeUrl, self.location.origin).href;
   }
   event.waitUntil(self.registration.showNotification("Jurnaling Harianku", options));
 });
@@ -93,6 +94,7 @@ self.addEventListener("notificationclick", event => {
   const targetUrl = new URL(typeof data.url === "string" ? data.url : "/jurnal/", self.location.origin);
   if (!targetUrl.pathname.startsWith("/jurnal/")) targetUrl.pathname = "/jurnal/";
   targetUrl.search = "";
+  if (data.eventType === "daily_journal_reminder") targetUrl.searchParams.set("reminder","1");
   targetUrl.hash = "";
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
