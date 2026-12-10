@@ -591,7 +591,7 @@ function createAppExploratoryInstrument(spec) {
       const display=domains.map(function(domain){return domain.name+": "+domain.average+"/3";}).join(" | ");
       return {domains,display,level:"Ringkasan deskriptif per area; tanpa norma, cut-off, atau klasifikasi klinis.",severity:"descriptive",
         safetyFollowUp:Number.isInteger(spec.safetyFollowUpItemIndex)?Number(answers[spec.safetyFollowUpItemIndex])>0:false,
-        interpretationNote:"Formulir eksploratif buatan aplikasi. Rerata hanya merangkum jawaban dalam domain untuk membantu wawancara; tidak memiliki norma atau cut-off tervalidasi dan tidak boleh digunakan untuk diagnosis. Tinjau jawaban bersama konteks, wawancara, fungsi, dan preferensi klien."};
+        interpretationNote:spec.agreement?"Formulir eksploratif buatan aplikasi. Nilai rerata lebih tinggi berarti pernyataan kekuatan dan kesiapan dukungan lebih sesuai, bukan gejala lebih berat. Tidak ada norma atau cut-off tervalidasi; tinjau jawaban bersama wawancara dan preferensi klien.":"Formulir eksploratif buatan aplikasi. Rerata hanya merangkum jawaban dalam domain untuk membantu wawancara; tidak memiliki norma atau cut-off tervalidasi dan tidak boleh digunakan untuk diagnosis. Tinjau jawaban bersama konteks, wawancara, fungsi, dan preferensi klien."};
     }
   };
 }
