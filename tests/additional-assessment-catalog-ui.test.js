@@ -49,6 +49,18 @@ test("all planned instrument combinations and their item counts remain exact", (
   assert.ok(catalog.every(item => Array.isArray(item.reviewFlags) && item.reviewFlags.length > 0));
 });
 
+test("instrument-specific rights and safety blockers are explicit", () => {
+  const catalog = loadCatalog();
+  const flags = key => catalog.find(item => item.key === key).reviewFlags.join(" ");
+  assert.match(flags("sesi5"), /1\\.310/);
+  assert.match(flags("sesi5"), /MDQ.*izin/);
+  assert.match(flags("sesi5"), /item 9.*keselamatan/);
+  assert.match(flags("sesi6"), /Pearson/);
+  assert.match(flags("sesi8"), /PID-5-BF Adult.*25/);
+  assert.match(flags("sesi10"), /Qualification Level C/);
+  assert.match(flags("sesi11"), /penerjemahan tanpa izin tertulis/);
+});
+
 test("Sesi 11 records the unresolved duplicate pair and mathematically correct range", () => {
   const plan = loadCatalog().find(item => item.key === "sesi11");
   assert.equal(plan.alternatives.length, 6);
