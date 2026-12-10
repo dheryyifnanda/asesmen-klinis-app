@@ -5,7 +5,15 @@
   const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", cloudflare: "Cloudflare Workers AI" };
   const byId = id => document.getElementById(id);
   const token = () => {
-    try { return sessionStorage.getItem("asesmen_counselor_token") || ""; } catch (_) { return ""; }
+    try {
+      const sessionBridge = window.AsesmenCounselorSession;
+      if (sessionBridge && typeof sessionBridge.getToken === "function") {
+        return String(sessionBridge.getToken() || "");
+      }
+      return sessionStorage.getItem("asesmen_counselor_token") || "";
+    } catch (_) {
+      return "";
+    }
   };
   const visible = node => Boolean(node && !node.classList.contains("hidden") && node.getAttribute("aria-hidden") !== "true");
   const canShow = () => {
@@ -16,17 +24,19 @@
     const clientFlowActive = document.documentElement.classList.contains("client-entry") ||
       document.body.classList.contains("client-questionnaire-protected") ||
       clientViews.some(id => visible(byId(id)));
-    return Boolean(!clientFlowActive && token() && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
+    // The dashboard's authenticated DOM state controls launcher visibility.
+    // Requests still use the application token from the session bridge.
+    return Boolean(!clientFlowActive && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
   };
 
   const root = document.createElement("div");
   root.id = "general-ai-assistant-root";
   root.hidden = true;
   root.innerHTML = `
-    <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Assistant" aria-modal="false">
+    <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Copilot" aria-modal="false">
       <header class="gaa-head">
         <div class="gaa-mark" aria-hidden="true">✦</div>
-        <div class="gaa-head-copy"><strong>AI Assistant</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
+        <div class="gaa-head-copy"><strong>AI Copilot</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
         <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Assistant">✕</button>
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
@@ -50,7 +60,7 @@
         </div>
       </div>
     </section>
-    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Assistant" aria-expanded="false" title="AI Assistant"><span aria-hidden="true" style="font-size:25px">✦</span></button>
+    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" title="AI Copilot"><span aria-hidden="true" style="font-size:25px">✦</span></button>
   `;
   document.body.appendChild(root);
 
@@ -479,6 +489,7 @@
   window.addEventListener("orientationchange", syncFloatingPosition, { passive: true });
   if (window.visualViewport) window.visualViewport.addEventListener("resize", syncFloatingPosition, { passive: true });
   document.addEventListener("visibilitychange", refreshVisibility);
+  document.addEventListener("app:viewchange", refreshVisibility);
   window.addEventListener("pageshow", refreshVisibility);
   refreshVisibility();
 })();

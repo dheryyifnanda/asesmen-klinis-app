@@ -85,6 +85,21 @@ test("floating assistant is only visible inside an authenticated counselor dashb
   assert.match(html, /assistant-floating\.css/);
 });
 
+test("AI Copilot launcher follows authenticated dashboard state and uses the app session bridge", () => {
+  const start = ui.indexOf("const canShow =");
+  const end = ui.indexOf("\n  };", start) + 5;
+  assert.ok(start >= 0 && end > start);
+  const visibilityGate = ui.slice(start, end);
+  assert.match(visibilityGate, /visible\(view\)/);
+  assert.match(visibilityGate, /auth\.classList\.contains\("hidden"\)/);
+  assert.match(visibilityGate, /visible\(dashboard\)/);
+  assert.doesNotMatch(visibilityGate, /token\(\)/);
+  assert.match(ui, /AsesmenCounselorSession/);
+  assert.match(app, /window\.AsesmenCounselorSession = Object\.freeze/);
+  assert.match(app, /state\.clinicianUnlocked && state\.counselorToken/);
+  assert.match(ui, /document\.addEventListener\("app:viewchange", refreshVisibility\)/);
+});
+
 test("floating assistant tracks the rendered counselor navigation position", () => {
   const css = fs.readFileSync("assistant-floating.css", "utf8");
   assert.match(css, /z-index:2147483000!important/);
@@ -97,7 +112,7 @@ test("floating assistant tracks the rendered counselor navigation position", () 
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
   assert.match(html, /assistant-floating\.css\?v=10/);
-  assert.match(html, /assistant-floating\.js\?v=12/);
+  assert.match(html, /assistant-floating\.js\?v=13/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {

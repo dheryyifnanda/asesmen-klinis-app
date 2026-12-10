@@ -28,6 +28,19 @@ test("floating assistant requires a visible, explicit privacy acknowledgement fo
   assert.match(css, /\.gaa-toolbar\{display:none!important\}/);
 });
 
+test("AI Copilot remains visible for the authenticated counselor shell if storage access is unavailable", () => {
+  const start = ui.indexOf("const canShow =");
+  const end = ui.indexOf("\n  };", start) + 5;
+  assert.ok(start >= 0 && end > start);
+  const gate = ui.slice(start, end);
+  assert.match(gate, /visible\(view\)/);
+  assert.match(gate, /auth\.classList\.contains\("hidden"\)/);
+  assert.match(gate, /visible\(dashboard\)/);
+  assert.doesNotMatch(gate, /token\(\)/);
+  assert.match(ui, /sessionBridge\.getToken\(\)/);
+  assert.match(ui, /client-questionnaire-protected/);
+});
+
 test("automatic provider fallback gives Cloudflare Workers AI up to 28 seconds", () => {
   assert.match(worker, /timeoutMs: provider === "cloudflare" \? 28000 : 20000/);
   assert.match(adapters, /provider === "cloudflare" \? 28000 : 20000/);

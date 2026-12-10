@@ -157,15 +157,23 @@ test("report edit storage accepts exactly seven named sections", () => {
   assert.match(source, /"scoringResult", "recommendationDirection", "normAndCutoffInterpretation"/);
 });
 
-test("assessment action bar exposes one bulk save, continue record, and delete client actions", () => {
+test("critical review card contains export actions and a collapsible seven-section editor", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(html, /id="btn-report-save-content"[^>]*>Simpan<\/button>/);
-  assert.match(html, /id="btn-assessment-continue-record"[^>]*>Lanjut Rekam Klinis<\/button>/);
-  assert.match(html, /id="btn-assessment-delete-client"[^>]*>Hapus Klien<\/button>/);
+  const start = html.indexOf('class="glass-card critical-panel"');
+  const end = html.indexOf("</section>", start);
+  assert.ok(start >= 0 && end > start, "critical review card should exist");
+  const reviewCard = html.slice(start, end);
+  for (const id of ["btn-print-pdf", "btn-copy-summary", "btn-share-wa", "clinical-report-editor-details", "clinical-report-editor", "btn-report-save-content"]) {
+    assert.ok(reviewCard.includes('id="' + id + '"'), id + " should remain inside the critical review card");
+  }
+  assert.match(html, /Edit isi draf laporan \(7 bagian\)/);
+  assert.doesNotMatch(html, /Hasil Asesmen — Tujuh Bagian/);
+  assert.doesNotMatch(html, /id="btn-assessment-continue-record"/);
+  assert.doesNotMatch(html, /id="btn-assessment-delete-client"/);
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(app, /"recommendationDirection","normAndCutoffInterpretation"/);
-  assert.match(app, /btn-assessment-continue-record/);
-  assert.match(app, /btn-assessment-delete-client/);
+  assert.match(app, /function saveClinicalReportContent/);
+  assert.match(app, /function continueClinicalRecordFromAssessment/);
 });
 
 

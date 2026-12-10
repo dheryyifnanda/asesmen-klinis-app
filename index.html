@@ -1360,35 +1360,35 @@
                   <input type="checkbox" id="chk-ack-critical-flags" />
                   <span>Saya telah meninjau seluruh item/flag kritis serta memastikan tindak lanjut yang diperlukan.</span>
                 </label>
+                <div class="mt-4 flex flex-wrap gap-2 no-print" aria-label="Aksi dokumen klinis">
+                  <button id="btn-print-pdf" type="button" class="px-4 py-2.5 rounded-xl bg-cornflower hover:bg-cornflower-dark text-white text-xs font-bold shadow-sm cursor-pointer">
+                    Cetak / Simpan PDF Klinis
+                  </button>
+                  <button id="btn-copy-summary" type="button" class="glass-pill-btn px-3.5 py-2 rounded-xl hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer">
+                    Salin Ringkasan
+                  </button>
+                  <button id="btn-share-wa" type="button" class="glass-pill-btn px-3.5 py-2 rounded-xl hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer">
+                    Kirim WA
+                  </button>
+                </div>
+                <details id="clinical-report-editor-details" class="mt-4 rounded-xl border border-slate-200 bg-white/80 p-3">
+                  <summary class="cursor-pointer list-none text-sm font-semibold text-slate-700">
+                    Edit isi draf laporan (7 bagian)
+                  </summary>
+                  <div class="mt-3 space-y-3">
+                    <p class="panel-subtitle">Periksa dan edit isi draf. Perubahan disimpan ke server dengan nomor revisi; konflik dari perangkat lain akan ditolak agar tidak saling menimpa.</p>
+                    <div id="clinical-report-editor" class="space-y-3">
+                      <p class="text-xs text-slate-500">Pilih klien dan sesi yang memiliki draf untuk memuat editor laporan.</p>
+                    </div>
+                    <div class="flex justify-end">
+                      <button id="btn-report-save-content" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#203D60]">Simpan Perubahan Laporan</button>
+                    </div>
+                  </div>
+                </details>
               </section>
-            </section>
-            <section class="report-workflow-wrapper mt-4" aria-label="Editor tujuh bagian hasil asesmen">
-              <div class="glass-card">
-                <h3 class="panel-title">Hasil Asesmen — Tujuh Bagian</h3>
-                <p class="panel-subtitle mt-1">Periksa dan edit isi draf. Perubahan disimpan ke server dengan nomor revisi; konflik dari perangkat lain akan ditolak agar tidak saling menimpa.</p>
-                <div id="clinical-report-editor" class="mt-4 space-y-3">
-                  <p class="text-xs text-slate-500">Pilih klien dan sesi yang memiliki draf untuk memuat editor laporan.</p>
-                </div>
-                <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-label="Aksi hasil asesmen">
-                  <button id="btn-report-save-content" type="button" class="rounded-xl bg-[#142B4A] px-4 py-3 text-sm font-bold text-white hover:bg-[#203D60]">Simpan</button>
-                  <button id="btn-assessment-continue-record" type="button" class="rounded-xl border border-[#315ca7] bg-white px-4 py-3 text-sm font-bold text-[#315ca7] hover:bg-blue-50">Lanjut Rekam Klinis</button>
-                  <button id="btn-assessment-delete-client" type="button" class="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-700 hover:bg-red-50">Hapus Klien</button>
-                </div>
-              </div>
             </section>
             <template id="clinician-lgbtq-summary-template"><textarea id="clinician-lgbtq-notes"></textarea><button id="btn-save-clinician-lgbtq-notes" type="button"></button><span id="clinician-lgbtq-save-status"></span></template>
             <span id="clinical-sync-badge" class="inline-flex mt-2 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-900">Siap Sinkronisasi</span>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-print-pdf" type="button" class="px-4 py-2.5 rounded-xl bg-cornflower hover:bg-cornflower-dark text-white text-xs font-bold shadow-sm cursor-pointer">
-              Cetak / Simpan PDF Klinis
-            </button>
-            <button id="btn-copy-summary" type="button" class="glass-pill-btn px-3.5 py-2 rounded-xl hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer">
-              Salin Ringkasan
-            </button>
-            <button id="btn-share-wa" type="button" class="glass-pill-btn px-3.5 py-2 rounded-xl hover:bg-white/90 text-cornflower-deep text-xs font-semibold cursor-pointer">
-              Kirim WA
-            </button>
           </div>
         </div>
 
@@ -1487,7 +1487,7 @@
   <script src="client-records-v20261210.js"></script>
   <script src="integrated-assessment-report-v20261210.js"></script>
   <script src="psych-tools-workflow.js?v=20261211-client-id-cards-v1"></script>
-  <script src="assistant-floating.js?v=12"></script>
+  <script src="assistant-floating.js?v=13"></script>
   <div id="finalize-confirm-modal" class="report-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalize-modal-title" hidden>
     <div class="report-modal-card glass-card">
       <header><h3 id="finalize-modal-title" class="panel-title">Konfirmasi Penyimpanan Laporan Final</h3>
