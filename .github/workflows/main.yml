@@ -305,23 +305,28 @@ jobs:
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
 
           if (!app.includes('incomingParams.get("q")') ||
-              !app.includes("showQuestionnairesDisabled();") ||
-              !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
+              !app.includes('state.questionnaireLink.sessionKey !== "sesi4"') ||
+              !worker.includes('const sessionKeys = ["sesi4"]') ||
+              !worker.includes('record.allowedSession = "sesi4"') ||
               !worker.includes('"/api/questionnaire-link"') ||
+              worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes("Buat & Salin Tautan") ||
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Questionnaire routes must be retired while existing results remain accessible to counselors.");
+            throw new Error("Only approved exploratory Sesi 4 may issue links; archived results must remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
-              !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
+              worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('item.key === "sesi4"') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("affirmativeTools.hidden = true") ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("Questionnaire user entry and generation controls must remain disabled while results and Jurnaling Klien are preserved.");
+            throw new Error("Only the approved Sesi 4 link control may be enabled; other questionnaire modules and Jurnaling Klien remain isolated.");
           }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
