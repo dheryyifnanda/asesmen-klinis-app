@@ -98,7 +98,7 @@ test("questionnaire link sharing is limited to the original exploratory Sesi 4",
   assert.match(worker, /link\.sessionKey !== "sesi4"/);
   assert.match(app, /Siap dibagikan — eksploratif/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]/);
-  assert.doesNotMatch(worker.slice(worker.indexOf("async function handleCreateQuestionnaireLink"), worker.indexOf("async function handleResolveQuestionnaireLink")), /affirmative|research/);
+  assert.match(worker, /Saat ini hanya Sesi 4/);
   assert.match(app, /available_exploratory/);
   assert.match(app, /key === "sesi4"/);
   assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
