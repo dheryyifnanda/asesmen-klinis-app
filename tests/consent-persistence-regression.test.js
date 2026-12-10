@@ -6,7 +6,7 @@ const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
-const journalHtml = fs.readFileSync("jurnal.html", "utf8");
+const journalHtml = fs.readFileSync("jurnal/index.html", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -71,6 +71,6 @@ test("journal Worker validates and persists explicit privacy consent before acce
 
 test("all active consent scripts use refreshed cache keys", () => {
   assert.match(index, /app-v20261210\.js/);
-  assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(journalHtml, /client-journaling-v20261210\.js/);
+  assert.match(index, /client-journaling\.js\?v=20261210-pwa-isolation1/);
+  assert.match(journalHtml, /client-journaling\.js\?v=20261210-pwa-isolation1/);
 });
