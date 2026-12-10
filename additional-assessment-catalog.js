@@ -55,9 +55,12 @@
       ],
       reviewFlags: [
         "BDI-II berulang dari Sesi 6; tetapkan alasan dan interval retest serta izin Pearson untuk penerjemahan/adaptasi dan administrasi digital.",
-        "Salinan publik HCL-32 yang ditelusuri mencantumkan reproduksi dengan izin; status hak integrasi digital belum terkonfirmasi.",
-        "Pastikan POMS-SF yang dimaksud memang edisi/formulir 30 butir. Sumber sekunder membedakan short forms 30/35/37 item; Pearson POMS-2 short form adalah 35 item, usia 13+, dan administrasi digital melalui platform MHS. Jangan menyamakan bentuk 30 dengan POMS-2 atau menyalin item dari platform berlisensi.",
-        "Versi TEMPS-A Short, validasi Bahasa Indonesia, norma, skoring, dan izin penggunaan masih harus dipastikan."
+        "Salinan publik HCL-32 yang ditelusuri mencantumkan “Reproduced by AstraZeneca with permission”; itu bukan izin umum bagi aplikasi lain. Hak integrasi digital dan terjemahan Bahasa Indonesia tetap harus dibuktikan.",
+        "BRUMS adalah 24 descriptor dengan enam subskala (masing-masing empat descriptor), respons lima tingkat dan instruksi waktu 'saat ini' pada bentuk standar. Karena diturunkan dari POMS, jangan menganggap halaman informasi BRUMS sebagai izin reproduksi item; hak digital dan adaptasi Indonesia belum terbukti.",
+        "POMS-SF 30 butir yang diminta tampaknya merujuk bentuk ringkas lama Shacham (1983); sumber yang ditelusuri menyebut POMS berada di bawah hak publisher/pemilik POMS. Pearson POMS-2 short form yang sekarang dipasarkan berisi 35 item, usia 13+, dan administrasi digital melalui platform MHS berlisensi. Jangan mencampur item, norma, atau scoring 30-item dengan POMS-2 35-item.",
+        "Konfirmasi tertulis penggunaan digital untuk versi 30 item dengan pemegang hak/publisher (MHS/EDITs/APA sesuai bentuk yang dipilih); lisensi platform Pearson/MHS bukan otomatis izin untuk meng-host item dalam aplikasi ini.",
+        "TEMPS-A short 39 item dikembangkan dari 110 item dan memiliki bukti validasi bentuk Inggris pada sampel 510 peserta. Itu tidak otomatis memvalidasi terjemahan Indonesia; pada studi Jepang, bentuk 39 item memiliki poor model fit dan peneliti mengusulkan bentuk 18 item. Pastikan bahasa/edisi dan struktur lima subskala yang tepat.",
+        "Hak reproduksi/digital dan izin terjemahan TEMPS-A short belum dibuktikan; validasi negara lain tidak memberi hak untuk menerjemahkan atau mengubah bentuk."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
