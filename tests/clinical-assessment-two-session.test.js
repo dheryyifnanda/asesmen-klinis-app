@@ -132,7 +132,7 @@ test("legacy client entry URLs are routed to the global pause notice", () => {
 test("counselor dashboard pauses new link issuance and retains historical result review", () => {
   assert.doesNotMatch(dashboard,/\/api\/clinical-assessment\/link/);
   assert.doesNotMatch(dashboard,/Buat & Salin Tautan Sesi/);
-  assert.match(dashboard,/SESI AKTIF/);
+  assert.match(dashboard,/STATUS PENGISIAN/);
   assert.match(dashboard,/Arsip hasil lama tetap dapat ditinjau/);
   assert.match(dashboard,/clinical-assessment\/results/);
   assert.match(dashboard,/clinical-assessment\/review/);
