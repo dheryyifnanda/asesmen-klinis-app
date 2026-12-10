@@ -22,7 +22,7 @@ test("Alat Tes Psikologi has exactly four principal cards in the approved order"
     "psych-tools-hiv-card",
     "psych-tools-journal-card"
   ];
-  ids.forEach(id => assert.match(workflow, new RegExp('id="' + id + '"')));
+  ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
   const positions = ids.map(id => workflow.indexOf('id="' + id + '"'));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
