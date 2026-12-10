@@ -161,8 +161,10 @@ test("client deletion requires explicit acknowledgements from every report Durab
 
 test("all client deletion entry points clear client-scoped local encrypted drafts", () => {
   assert.match(dashboard, /clinical:client-deleted/);
-  const assessmentDelete = fs.readFileSync("app.js", "utf8");
-  assert.match(assessmentDelete, /window\.dispatchEvent\(new CustomEvent\("clinical:client-deleted", \{ detail: \{ clientId: clientId \} \}\)\)/);
+  const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
+  assert.match(dashboardUi, /window\.dispatchEvent\(new CustomEvent\("clinical:client-deleted",\{detail:\{clientId:client\.clientId\}\}\)\)/);
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.doesNotMatch(app, /btn-assessment-(?:continue-record|delete-client)/);
   const records = fs.readFileSync("client-records.js", "utf8");
   assert.match(records, /clinical:client-deleted/);
 });
