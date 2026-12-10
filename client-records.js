@@ -67,7 +67,9 @@
   }
   function start() {
     const host=document.getElementById("integrated-results-host")||document.getElementById("dashboard-section-adult-record")||document.getElementById("adult-record-panel")||document.getElementById("clinician-main-content");
-    if(!host||document.getElementById("clinical-workspace"))return;
+    if(!host)return;
+    const existing=document.getElementById("clinical-workspace");
+    if(existing){if(existing.parentElement!==host)host.appendChild(existing);return;}
     const style=el("style",{});style.textContent=css;document.head.appendChild(style);
     const root=el("section",{id:"clinical-workspace","aria-label":"Daftar dan rekam klinis klien"});
     root.innerHTML=`
@@ -292,6 +294,37 @@
     $("cw-unlock").addEventListener("click",openWorkspace);$("cw-lock").addEventListener("click",lock);$("cw-search").addEventListener("input",renderList);$("cw-refresh").addEventListener("click",loadList);window.addEventListener("clinical:open-client",event=>{const id=event.detail&&event.detail.clientId;if(id&&unlocked())openClient(id);});
     document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked())lock();});window.addEventListener("pagehide",lock);loadList();
   }
-  function boot(){const panel=document.getElementById("clinician-report-panel");if(!panel)return;const observer=new MutationObserver(()=>{const authBox=document.getElementById("clinician-auth-box");const reportPanel=document.getElementById("clinician-report-panel");const authenticated=!!(sessionStorage.getItem("asesmen_counselor_token")&&authBox?.classList.contains("hidden")&&reportPanel&&!reportPanel.classList.contains("hidden"));const workspace=document.getElementById("clinical-workspace");if(authenticated&&!workspace)start();if(!authenticated&&workspace)workspace.remove();});observer.observe(panel,{subtree:true,attributes:true,attributeFilter:["class","style"]});observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["class"]});if(sessionStorage.getItem("asesmen_counselor_token")&&document.getElementById("clinician-auth-box")?.classList.contains("hidden")&&!document.getElementById("clinician-report-panel")?.classList.contains("hidden"))start();}
+  function boot(){
+    const authenticated=()=>{
+      try{
+        const token=sessionStorage.getItem("asesmen_counselor_token")||"";
+        const authBox=document.getElementById("clinician-auth-box");
+        const reportPanel=document.getElementById("clinician-report-panel");
+        return Boolean(token&&authBox&&authBox.classList.contains("hidden")&&reportPanel&&!reportPanel.classList.contains("hidden"));
+      }catch(_){return false;}
+    };
+    const ensureWorkspace=()=>{
+      const workspace=document.getElementById("clinical-workspace");
+      if(authenticated()){
+        start();
+      }else if(workspace){
+        workspace.remove();
+      }
+    };
+    // Observe the document root, not only the report panel's descendants:
+    // authentication toggles the panel element itself, and dashboard recovery
+    // can replace/move its children after login.
+    const observer=new MutationObserver(ensureWorkspace);
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style"]});
+    window.addEventListener("dashboard:recovered",ensureWorkspace);
+    window.addEventListener("dashboard:section-changed",event=>{
+      if(event.detail&&event.detail.section==="documentation"&&authenticated()){
+        ensureWorkspace();
+        if(typeof window.refreshIntegratedClientResults==="function")window.refreshIntegratedClientResults();
+      }
+    });
+    window.addEventListener("clinical:dashboard-authenticated",ensureWorkspace);
+    ensureWorkspace();
+  }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
