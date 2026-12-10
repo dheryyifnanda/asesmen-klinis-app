@@ -124,7 +124,7 @@
       const grid=root.querySelector(".cw-grid");if(grid)grid.classList.toggle("cw-focus-detail",Boolean(selected));
       const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();
       const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));
-      if(!rows.length){list.append(el("p",{class:"cw-muted",text:"Tidak ada klien yang cocok."}));return;}
+      if(!rows.length){const message=!unlocked()?"Daftar klien terkunci. Tekan “Buka Ruang Kerja” setelah login untuk menampilkan data.":clients.length?(q?"Tidak ada klien yang cocok dengan pencarian.":"Belum ada klien dalam daftar."):"Belum ada data klien tersimpan pada akun ini.";list.append(el("p",{class:"cw-muted",text:message}));return;}
       rows.forEach(c=>{
         const row=el("div",{class:"cw-client-row"});
         const b=el("button",{type:"button",class:"cw-client"});
@@ -168,7 +168,7 @@
         renderDetail();
         window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:selected.clientId}}));
         status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
-      }catch(e){status(e.message);}
+      }catch(e){const detail=$("cw-detail");detail.replaceChildren(el("p",{class:"cw-report-muted-box",text:"Detail klien belum dapat dimuat: "+(e.message||"Terjadi kesalahan saat membaca data.")}));status(e.message||"Detail klien gagal dimuat.");}
     }
     function assessmentContext(sessionKey){
       const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
@@ -286,6 +286,9 @@
     }
     async function saveSession(e){e.preventDefault();if(!selected)return;const n=Number($("cw-session").value);const payload={label:$("cw-label").value,date:$("cw-date").value,interviewHistory:$("cw-interview").value,interventionHistory:$("cw-intervention").value,clinicalDraft:{status:"DRAF_TINJAUAN_KONSELOR",soap:{S:$("cw-soap-S").value,O:$("cw-soap-O").value,A:$("cw-soap-A").value,P:$("cw-soap-P").value}}};try{await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/sessions/"+n,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await openClient(selected.clientId);status("Catatan sesi tersimpan sebagai draf tinjauan konselor.");}catch(err){status(err.message);}}
     async function uploadPhoto(e){const file=e.target.files?.[0];if(!file||!selected)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){status("Format foto tidak didukung.");return;}try{const data=await new Promise((resolve,reject)=>{const img=new Image(),reader=new FileReader();reader.onerror=reject;reader.onload=()=>{img.onload=()=>{const scale=Math.min(1,320/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL("image/jpeg",.76));};img.onerror=reject;img.src=reader.result;};reader.readAsDataURL(file);});await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/photo",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photoDataUrl:data})});await openClient(selected.clientId);}catch(err){status(err.message);}}
+    // The integrated results list is refreshed when its dashboard tab is opened.
+    // The existing privacy lock remains authoritative after the page is hidden.
+    window.refreshIntegratedClientResults=loadList;
     $("cw-unlock").addEventListener("click",openWorkspace);$("cw-lock").addEventListener("click",lock);$("cw-search").addEventListener("input",renderList);$("cw-refresh").addEventListener("click",loadList);window.addEventListener("clinical:open-client",event=>{const id=event.detail&&event.detail.clientId;if(id&&unlocked())openClient(id);});
     document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked())lock();});window.addEventListener("pagehide",lock);loadList();
   }
