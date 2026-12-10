@@ -278,7 +278,7 @@ jobs:
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
+              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("affirmativeTools.hidden = true") ||
               !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
@@ -286,13 +286,13 @@ jobs:
             throw new Error("Questionnaire user entry and generation controls must remain disabled while results and Jurnaling Klien are preserved.");
           }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
+              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Clinical record integration or five-column dashboard layout is incomplete.");
           }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
-              !dashboardUi.includes("nodes:[sessionTools,journalPanel]") ||
+              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
