@@ -1,6 +1,7 @@
-# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.23** (web/PWA dan Android WebView).
+# Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.23** (web/PWA dan Android WebView).  
+**Status operasional 10 Desember 2026:** pengisian seluruh kuesioner klien sedang dinonaktifkan untuk proses penggantian. Formulir sesi lama tidak boleh dibagikan; endpoint pengisian lama ditolak server dengan HTTP 410. Fitur Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Putih & *Cornflower Blue* `#6495ED`, serta dashboard konselor bertema Navy & Teal untuk administrasi kuesioner psikologis bertahap dalam 4 sesi, penguncian sesi berdasarkan identitas klien dan token akses acak, autentikasi konselor berbasis **User dan Password** di Cloudflare Worker + KV, generator *share link* klien bertoken (salin tautan & kirim WhatsApp), skoring otomatis, draf catatan observasi klinis standar APA, serta ekspor PDF A4.
+Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Namun, pengisian kuesioner klien saat ini dijeda secara global; arsitektur/fungsi yang masih tampak di source code tidak berarti tautan atau pengisian klien sedang tersedia.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 4 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -35,19 +36,15 @@ Aplikasi web dan *mobile wrapper* dengan portal klien bergaya *glassmorphism* Pu
 3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
 
 ## Panduan Penggunaan
-1. **Portal Klien & Link Klien**: Klien dapat membuka aplikasi langsung atau melalui tautan khusus bertoken (`?client=CLI-...&session=sesi1#access=...`). Secara bawaan hanya **Sesi 1** yang terbuka; setelah **Nama Lengkap** dikunci pada sesi aktif, sesi lain terkunci.
-2. **Dashboard Konselor**: Masuk menggunakan **User** dan **Password** yang diverifikasi ke `/api/login` untuk:
-   - Membuat/mengatur ID Klien, menyalin tautan klien, atau mengirim tautan via WhatsApp.
-   - Mengizinkan klien lanjut ke **Sesi 1–4** melalui `/api/allow-session`; sesi lanjutan hanya terbuka setelah sesi sebelumnya selesai dan tersimpan.
-   - Meninjau rekap skor, peringatan risiko klinis, mengedit draf **Catatan Observasi Klinis (Format APA)**, dan mencetak/menyimpan PDF.
+1. **Portal Klien:** pengisian kuesioner saat ini tidak tersedia. Tautan sesi lama tidak dapat digunakan dan jangan dibagikan ulang.
+2. **Dashboard Konselor:** autentikasi dan fungsi dokumentasi/jurnaling mengikuti status endpoint yang aktif. Jangan menganggap tombol, komponen, atau konfigurasi sesi lama sebagai bukti bahwa alur pengisian sudah dipulihkan.
+3. **Pemulihan kuesioner:** hanya dilakukan setelah audit izin, versi Bahasa Indonesia, validasi, skoring, keselamatan, pengujian end-to-end, dan allowlist server selesai. Endpoint legacy `/api/allow-session`, `/api/allow-questionnaire`, dan `/api/questionnaire-link` saat ini mengembalikan HTTP 410.
 
 
-## Keamanan Akses Klien
-- Endpoint `/api/client-session` mewajibkan token berbagi klien yang valid atau token konselor. ID klien saja tidak memberikan akses.
-- Tautan dibangkitkan dari dashboard konselor setelah login. Token acak 256-bit disimpan sebagai hash di KV dan ditempatkan pada URL fragment (`#access=...`) agar tidak ikut dikirim pada permintaan HTTP atau header Referer.
-- Membuat tautan baru untuk klien yang sama akan mengganti token sebelumnya. Tautan lama tidak berlaku; buat dan bagikan ulang tautan dari dashboard konselor.
-- Pengiriman jawaban hanya diterima untuk sesi yang sedang diizinkan oleh konselor. Percobaan login dibatasi per alamat IP selama 15 menit.
-- Data KV lama tidak dihapus atau di-reset saat pembaruan ini. Tautan lama tanpa token perlu dibuat ulang dari dashboard konselor.
+## Status Keamanan Akses Klien
+- Jalur pengisian kuesioner lama sedang dinonaktifkan; token lama tidak boleh dianggap sebagai izin pengisian aktif.
+- Worker menolak endpoint legacy untuk menerbitkan/mengizinkan kuesioner dan menolak pengiriman jawaban klien selama masa penggantian.
+- Data KV lama tidak otomatis dihapus atau di-reset. Retensi dan penghapusan data harus mengikuti prosedur privasi tersendiri; jangan menerbitkan ulang tautan lama.
 
 
 ## Validasi Otomatis
