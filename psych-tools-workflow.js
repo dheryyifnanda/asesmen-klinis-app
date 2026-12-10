@@ -1,0 +1,454 @@
+(function () {
+  "use strict";
+
+  const ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+  const $ = (id, root) => (root || document).getElementById(id);
+  const getState = () => (typeof state !== "undefined" ? state : null);
+  let mountedRoot = null;
+  let clients = [];
+  let loadingClients = false;
+
+  const STYLE_ID = "psych-tools-workflow-style";
+  function addStyles() {
+    if ($(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = [
+      "#psych-tools-workflow-root{display:grid;gap:14px;width:100%;min-width:0}",
+      "#psych-tools-workflow-root .ptw-shell{padding:clamp(14px,2.5vw,22px);border:1px solid #dce7f5;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(239,245,255,.88));box-shadow:0 12px 30px rgba(20,43,74,.07)}",
+      "#psych-tools-workflow-root .ptw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+      "#psych-tools-workflow-root .ptw-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border:1px solid #dce6f3;border-radius:17px;background:rgba(255,255,255,.88)}",
+      "#psych-tools-workflow-root .ptw-card.ptw-primary{border:1.5px solid #6d9bea;background:linear-gradient(145deg,#f1f6ff,#fff)}",
+      "#psych-tools-workflow-root .ptw-card h3{margin:0;color:#142b4a;font-size:15px;font-weight:800;line-height:1.35}",
+      "#psych-tools-workflow-root .ptw-card p{margin:0;color:#5b6b80;font-size:12px;line-height:1.55}",
+      "#psych-tools-workflow-root .ptw-muted{color:#64748b;font-size:11px;line-height:1.5}",
+      "#psych-tools-workflow-root .ptw-row{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}",
+      "#psych-tools-workflow-root .ptw-select{width:100%;min-width:0;border:1px solid #cbd9ec;border-radius:11px;background:#fff;padding:11px 12px;color:#142b4a;font-size:13px}",
+      "#psych-tools-workflow-root .ptw-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:1px solid #cbd9ec;border-radius:11px;padding:10px 13px;background:#fff;color:#214d85;font-size:12px;font-weight:750;cursor:pointer;transition:background .15s,border-color .15s}",
+      "#psych-tools-workflow-root .ptw-button.primary{border-color:#176fc8;background:#176fc8;color:#fff}",
+      "#psych-tools-workflow-root .ptw-button:disabled{opacity:.48;cursor:not-allowed}",
+      "#psych-tools-workflow-root .ptw-button:focus-visible,#psych-tools-workflow-root .ptw-select:focus-visible{outline:3px solid rgba(23,111,200,.25);outline-offset:2px}",
+      "#psych-tools-workflow-root .ptw-status{min-height:17px;color:#475569;font-size:11px;line-height:1.5}",
+      "#psych-tools-workflow-root .ptw-status[data-tone=success]{color:#087443}",
+      "#psych-tools-workflow-root .ptw-status[data-tone=error]{color:#b42318}",
+      "#psych-tools-workflow-root .ptw-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid #c6dcfa;border-radius:13px;padding:12px;background:#eef5ff;color:#244c82;font-size:12px;line-height:1.5}",
+      "#psych-tools-workflow-root .ptw-list{display:grid;gap:7px;max-height:330px;overflow:auto;padding-right:3px}",
+      "#psych-tools-workflow-root .ptw-instrument{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border:1px solid #e1e9f3;border-radius:11px;padding:9px 10px;background:#fff}",
+      "#psych-tools-workflow-root .ptw-instrument strong{display:block;color:#233b5b;font-size:12px}",
+      "#psych-tools-workflow-root .ptw-instrument small{display:block;margin-top:3px;color:#718096;font-size:10px;line-height:1.4}",
+      "#psych-tools-workflow-root .ptw-tag{flex:none;border-radius:999px;padding:4px 8px;background:#fef3c7;color:#92400e;font-size:9px;font-weight:800}",
+      "#psych-tools-workflow-root .ptw-tag.paused{background:#fff1f0;color:#a12b24}",
+      "#psych-tools-workflow-root .ptw-lock-note{border-radius:10px;background:#f2f4f7;padding:9px 10px;color:#68778c;font-size:11px}",
+      "#client-journaling-panel[data-ptw-managed=true]{margin-top:12px}",
+      "@media(max-width:700px){#psych-tools-workflow-root .ptw-grid{grid-template-columns:minmax(0,1fr)}#psych-tools-workflow-root .ptw-card{padding:14px}}"
+    ].join("");
+    document.head.appendChild(style);
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+  }
+
+  function currentClientId() {
+    const s = getState();
+    const value = s && s.clientId ? String(s.clientId).trim() : "";
+    return ID_PATTERN.test(value) ? value : "";
+  }
+
+  function isCounselorReady() {
+    const s = getState();
+    return Boolean(s && s.counselorToken && s.clinicianUnlocked);
+  }
+
+  function createCard(id, title, description, className) {
+    const card = element("section", "ptw-card" + (className ? " " + className : ""));
+    card.id = id;
+    card.append(element("h3", "", title));
+    card.append(element("p", "", description));
+    return card;
+  }
+
+  function createButton(id, label, className) {
+    const button = element("button", "ptw-button" + (className ? " " + className : ""), label);
+    button.type = "button";
+    button.id = id;
+    return button;
+  }
+
+  function buildRoot(sessionTools, page) {
+    const legacyIdInput = $("client-id-custom-input", sessionTools);
+    const newIdButton = $("btn-new-client-id", sessionTools);
+    const telecounselingButton = $("btn-open-telecounseling", sessionTools);
+    const journalPanel = $("client-journaling-panel");
+
+    const root = element("section", "ptw-shell");
+    root.id = "psych-tools-workflow-root";
+    root.setAttribute("aria-label", "Alur Alat Tes Psikologi");
+    const header = element("div", "space-y-1");
+    header.append(element("p", "text-xs font-extrabold uppercase tracking-wider text-blue-700", "PUSAT INSTRUMEN ASESMEN"));
+    header.append(element("h2", "text-lg font-extrabold text-slate-900", "Alat Tes Psikologi"));
+    header.append(element("p", "text-xs text-slate-600", "Pilih atau buat ID Klien terlebih dahulu. Setiap tautan yang tersedia akan terhubung dengan klien aktif."));
+    root.append(header);
+
+    const activeBanner = element("div", "ptw-banner");
+    activeBanner.id = "psych-tools-active-client-banner";
+    activeBanner.setAttribute("role", "status");
+    activeBanner.setAttribute("aria-live", "polite");
+    root.append(activeBanner);
+
+    const grid = element("div", "ptw-grid");
+    const idCard = createCard("psych-tools-id-card", "1. Buat ID Klien", "ID Klien digunakan untuk menghubungkan data asesmen, tautan yang dibagikan, dan jurnaling pada satu identitas klien.", "ptw-primary");
+    idCard.append(element("label", "text-xs font-bold text-slate-700", "Pilih klien yang sudah tersimpan"));
+    const select = document.createElement("select");
+    select.id = "psych-tools-client-select";
+    select.className = "ptw-select";
+    select.setAttribute("aria-label", "Pilih ID Klien tersimpan");
+    const placeholder = element("option", "", "Memuat daftar klien…");
+    placeholder.value = "";
+    select.append(placeholder);
+    idCard.append(select);
+
+    const idActions = element("div", "ptw-row");
+    const newIdSlot = element("div", "flex-1 min-w-0");
+    newIdSlot.id = "psych-tools-new-id-slot";
+    if (newIdButton) {
+      newIdButton.className = "ptw-button primary w-full";
+      newIdButton.textContent = "＋ Buat ID Klien Baru";
+      newIdButton.setAttribute("aria-label", "Buat ID Klien baru");
+      newIdSlot.append(newIdButton);
+    } else {
+      const fallback = createButton("psych-tools-new-id-missing", "Buat ID Klien Baru", "primary");
+      fallback.disabled = true;
+      newIdSlot.append(fallback);
+    }
+    idActions.append(newIdSlot);
+    const teleSlot = element("div", "");
+    teleSlot.id = "psych-tools-telecounseling-slot";
+    if (telecounselingButton) {
+      telecounselingButton.className = "ptw-button";
+      telecounselingButton.textContent = "Telekonseling";
+      teleSlot.append(telecounselingButton);
+    }
+    idActions.append(teleSlot);
+    idCard.append(idActions);
+    const idStatus = element("p", "ptw-status", "Pilih klien lama atau buat ID Klien baru untuk membuka fitur berikutnya.");
+    idStatus.id = "psych-tools-client-status";
+    idStatus.setAttribute("role", "status");
+    idStatus.setAttribute("aria-live", "polite");
+    idCard.append(idStatus);
+    if (legacyIdInput) {
+      legacyIdInput.value = currentClientId();
+      legacyIdInput.setAttribute("aria-hidden", "true");
+      legacyIdInput.tabIndex = -1;
+      legacyIdInput.style.cssText = "position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important";
+      idCard.append(legacyIdInput);
+    }
+    grid.append(idCard);
+
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "2. Kuesioner", "Seluruh sesi ditampilkan berurutan. Penerbitan tautan pengisian baru tetap mengikuti status izin dan validasi setiap instrumen.");
+    const questionnaireList = element("div", "ptw-list");
+    questionnaireList.id = "psych-tools-questionnaire-list";
+    questionnaireCard.append(questionnaireList);
+    const questionnaireNotice = element("div", "ptw-lock-note", "Penerbitan tautan dan pengisian kuesioner saat ini dijeda pada server sampai persetujuan, hak penggunaan, validasi, dan pengamanan dinyatakan lengkap. Arsip lama tetap tersedia.");
+    questionnaireNotice.id = "psych-tools-questionnaire-notice";
+    questionnaireCard.append(questionnaireNotice);
+    grid.append(questionnaireCard);
+
+    const hivCard = createCard("psych-tools-hiv-card", "3. Khusus HIV & Psikososial HIV", "Area khusus untuk instrumen asesmen HIV dan aspek psikososial yang terkait.");
+    const hivNotice = element("div", "ptw-lock-note", "Penerbitan tautan dan pengisian baru masih dijeda. Hasil historis yang tersimpan tetap dapat ditinjau melalui menu Hasil Asesmen.");
+    hivNotice.id = "psych-tools-hiv-notice";
+    hivCard.append(hivNotice);
+    const hivAction = createButton("psych-tools-hiv-archive", "Lihat Hasil Tersimpan");
+    hivAction.disabled = true;
+    hivCard.append(hivAction);
+    grid.append(hivCard);
+
+    const journalCard = createCard("psych-tools-journal-card", "4. Jurnaling Klien", "Bagikan tautan jurnal 30 hari yang sudah terhubung dengan ID Klien aktif. Sistem akan menyalin tautan secara otomatis.");
+    const journalButton = createButton("psych-tools-share-journal", "Bagikan Jurnal Klien", "primary");
+    journalCard.append(journalButton);
+    const journalStatus = element("p", "ptw-status", "Pilih atau buat ID Klien untuk menerbitkan tautan jurnal.");
+    journalStatus.id = "psych-tools-journal-status";
+    journalStatus.setAttribute("role", "status");
+    journalStatus.setAttribute("aria-live", "polite");
+    journalCard.append(journalStatus);
+    grid.append(journalCard);
+
+    root.append(grid);
+    const footer = element("div", "ptw-banner", "Catatan: pembuatan ID dan penerbitan tautan jurnal disimpan melalui server. Katalog kuesioner dan instrumen HIV tidak akan dibuka sebelum persetujuan dan validasi yang diwajibkan selesai.");
+    footer.id = "psych-tools-workflow-note";
+    root.append(footer);
+
+    const hiddenCompatibility = element("div", "");
+    hiddenCompatibility.id = "psych-tools-legacy-controls";
+    hiddenCompatibility.hidden = true;
+    sessionTools.replaceChildren(root, hiddenCompatibility);
+    if (page && sessionTools.parentElement !== page) page.appendChild(sessionTools);
+
+    if (journalPanel) {
+      journalPanel.dataset.ptwManaged = "true";
+      journalPanel.hidden = true;
+      if (page) page.appendChild(journalPanel);
+    }
+
+    // Remove the former two-tab layout after moving its functional modules.
+    const oldSubnav = $("psych-tools-subnav");
+    const oldQuestionnaire = $("psych-tools-questionnaire");
+    const oldJournalWrap = $("psych-tools-journal");
+    if (oldSubnav) oldSubnav.remove();
+    if (oldQuestionnaire && oldQuestionnaire !== sessionTools) oldQuestionnaire.remove();
+    if (oldJournalWrap && oldJournalWrap !== journalPanel) oldJournalWrap.remove();
+
+    mountedRoot = root;
+    bind(root);
+    renderCatalog(root);
+    renderClientState(root);
+    return root;
+  }
+
+  function renderCatalog(root) {
+    const list = $("psych-tools-questionnaire-list", root);
+    if (!list) return;
+    list.replaceChildren();
+    let catalog = [];
+    try {
+      catalog = typeof window.getPsychToolsSessionCatalog === "function"
+        ? window.getPsychToolsSessionCatalog()
+        : [];
+    } catch (_) { catalog = []; }
+
+    if (!catalog.length) {
+      list.append(element("p", "ptw-muted", "Katalog sesi belum tersedia."));
+      return;
+    }
+    catalog.forEach((item, index) => {
+      const row = element("div", "ptw-instrument");
+      const details = element("div", "");
+      details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
+      if (item.subtitle) details.append(element("small", "", item.subtitle));
+      const tag = element("span", "ptw-tag paused", item.enabled === false ? "Persiapan" : "Dijeda");
+      row.append(details, tag);
+      list.append(row);
+    });
+  }
+
+  function setStatus(id, message, tone) {
+    const node = $(id, mountedRoot || document);
+    if (!node) return;
+    node.textContent = message || "";
+    node.dataset.tone = tone || "";
+  }
+
+  function renderClientState(root) {
+    const id = currentClientId();
+    const ready = Boolean(id && isCounselorReady());
+    const banner = $("psych-tools-active-client-banner", root);
+    const select = $("psych-tools-client-select", root);
+    const status = $("psych-tools-client-status", root);
+    const journalButton = $("psych-tools-share-journal", root);
+    const newButton = $("btn-new-client-id", root);
+    const teleButton = $("btn-open-telecounseling", root);
+    const questionnaireCard = $("psych-tools-questionnaire-card", root);
+    const hivCard = $("psych-tools-hiv-card", root);
+    const journalCard = $("psych-tools-journal-card", root);
+
+    if (banner) {
+      banner.textContent = ready
+        ? "✓ ID Klien aktif: " + id + ". Tautan jurnal berikutnya akan menggunakan ID ini."
+        : "Langkah pertama: pilih klien tersimpan atau buat ID Klien baru. Kuesioner dan Jurnaling belum dapat digunakan.";
+    }
+    if (status) {
+      status.textContent = ready
+        ? "ID Klien aktif dan tersimpan. Kamu dapat memilih klien lain kapan saja."
+        : "Belum ada ID Klien aktif. Pilih klien lama atau buat ID Klien baru.";
+      status.dataset.tone = ready ? "success" : "";
+    }
+    if (select) {
+      select.disabled = !isCounselorReady() || loadingClients;
+      if (id && Array.from(select.options).some(option => option.value === id)) select.value = id;
+      else select.value = "";
+    }
+    if (newButton) newButton.disabled = !isCounselorReady();
+    if (teleButton) teleButton.disabled = !ready;
+    if (journalButton) journalButton.disabled = !ready;
+    [questionnaireCard, hivCard, journalCard].forEach(card => {
+      if (card) card.classList.toggle("opacity-60", !ready);
+    });
+    const hivAction = $("psych-tools-hiv-archive", root);
+    if (hivAction) {
+      hivAction.disabled = !ready;
+      hivAction.addEventListener("click", () => {
+        const nav = document.querySelector('#counselor-bottom-nav [data-section="documentation"]');
+        if (nav) nav.click();
+        const researchTab = document.querySelector('[data-results-tab="research"]');
+        if (researchTab) researchTab.click();
+      }, { once:true });
+    }
+  }
+
+  function bind(root) {
+    const select = $("psych-tools-client-select", root);
+    if (select) {
+      select.addEventListener("change", async () => {
+        const selectedId = select.value;
+        if (!selectedId) return;
+        select.disabled = true;
+        setStatus("psych-tools-client-status", "Memuat data klien " + selectedId + "…");
+        try {
+          if (typeof window.selectCounselorClient !== "function") throw new Error("Modul pemilihan ID Klien belum siap. Muat ulang halaman.");
+          await window.selectCounselorClient(selectedId);
+          setStatus("psych-tools-client-status", "ID Klien " + selectedId + " berhasil dipilih.", "success");
+        } catch (error) {
+          setStatus("psych-tools-client-status", error.message || "Data klien belum berhasil dimuat.", "error");
+        } finally {
+          select.disabled = false;
+          renderClientState(root);
+        }
+      });
+    }
+
+    const journalButton = $("psych-tools-share-journal", root);
+    if (journalButton) {
+      journalButton.addEventListener("click", async () => {
+        const id = currentClientId();
+        if (!isCounselorReady() || !id) {
+          setStatus("psych-tools-journal-status", "Pilih atau buat ID Klien terlebih dahulu.", "error");
+          return;
+        }
+        if (!window.ClientJournaling || typeof window.ClientJournaling.createAndCopyShareLink !== "function") {
+          setStatus("psych-tools-journal-status", "Modul Jurnaling belum siap. Muat ulang halaman.", "error");
+          return;
+        }
+        journalButton.disabled = true;
+        journalButton.textContent = "Menerbitkan tautan…";
+        setStatus("psych-tools-journal-status", "Membuat tautan aman untuk " + id + "…");
+        try {
+          const result = await window.ClientJournaling.createAndCopyShareLink();
+          setStatus("psych-tools-journal-status",
+            result.copied
+              ? "Tautan jurnal untuk " + result.clientId + " berhasil disalin otomatis. Berlaku 30 hari."
+              : "Tautan berhasil dibuat untuk " + result.clientId + ", tetapi clipboard tidak tersedia. Buka kolom tautan di panel jurnal untuk menyalin manual.",
+            result.copied ? "success" : "error");
+          const journalPanel = $("client-journaling-panel");
+          if (journalPanel && !result.copied) {
+            journalPanel.hidden = false;
+            journalPanel.scrollIntoView({ behavior:"smooth", block:"center" });
+          }
+        } catch (error) {
+          setStatus("psych-tools-journal-status", error.message || "Penerbitan tautan jurnal gagal.", "error");
+        } finally {
+          journalButton.disabled = false;
+          journalButton.textContent = "Bagikan Jurnal Klien";
+          renderClientState(root);
+        }
+      });
+    }
+  }
+
+  async function refreshClients() {
+    const root = $("psych-tools-workflow-root");
+    if (!root || !isCounselorReady()) return [];
+    if (loadingClients) return clients;
+    loadingClients = true;
+    renderClientState(root);
+    const select = $("psych-tools-client-select", root);
+    const status = $("psych-tools-client-status", root);
+    try {
+      const s = getState();
+      const response = await fetch("/api/clients", {
+        method:"GET",
+        headers:{ Authorization:"Bearer " + s.counselorToken, Accept:"application/json" },
+        cache:"no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        throw new Error("Sesi konselor berakhir. Login kembali untuk memuat daftar klien.");
+      }
+      if (!response.ok || !data.ok || !Array.isArray(data.clients)) {
+        throw new Error(data.message || "Daftar klien tersimpan belum dapat dimuat.");
+      }
+      clients = data.clients.filter(item => item && ID_PATTERN.test(String(item.clientId || "")));
+      const activeId = currentClientId();
+      if (activeId && !clients.some(item => item.clientId === activeId)) {
+        // Keep a previously used local selection visible, but never pretend it
+        // exists on the server: selecting it will be verified by the session API.
+        clients.unshift({ clientId:activeId, clientName:"Klien tersimpan pada perangkat", localSelection:true });
+      }
+      select.replaceChildren();
+      const first = element("option", "", "Pilih ID Klien tersimpan…");
+      first.value = "";
+      select.append(first);
+      clients.forEach(client => {
+        const option = element("option", "",
+          (client.clientName || "Klien tanpa nama") + " • " + client.clientId +
+          (client.localSelection ? " • verifikasi diperlukan" : ""));
+        option.value = client.clientId;
+        select.append(option);
+      });
+      if (activeId && Array.from(select.options).some(option => option.value === activeId)) select.value = activeId;
+      else select.value = "";
+      if (status) {
+        status.textContent = data.clients.length + " klien tersedia dari server. Data lama tetap dipertahankan.";
+        status.dataset.tone = "success";
+      }
+      renderClientState(root);
+      return clients;
+    } catch (error) {
+      if (status) {
+        status.textContent = error.message || "Daftar klien gagal dimuat.";
+        status.dataset.tone = "error";
+      }
+      return [];
+    } finally {
+      loadingClients = false;
+      renderClientState(root);
+    }
+  }
+
+  window.refreshPsychToolsClientList = refreshClients;
+
+  function mount() {
+    const sessionTools = $("clinician-session-access");
+    const page = $("dashboard-section-psych-tests");
+    if (!sessionTools || !page) return false;
+    const existing = $("psych-tools-workflow-root");
+    if (existing && existing.isConnected) {
+      mountedRoot = existing;
+      if (sessionTools.parentElement !== page) page.appendChild(sessionTools);
+      const journal = $("client-journaling-panel");
+      if (journal && journal.parentElement !== page) page.appendChild(journal);
+      renderClientState(existing);
+      return true;
+    }
+    addStyles();
+    const root = buildRoot(sessionTools, page);
+    if (isCounselorReady()) refreshClients();
+    return Boolean(root);
+  }
+
+  document.addEventListener("DOMContentLoaded", mount);
+  window.addEventListener("dashboard:recovered", mount);
+  window.addEventListener("dashboard:section-changed", event => {
+    if (event.detail && event.detail.section === "psych-tests") refreshClients();
+  });
+  window.addEventListener("clinical:client-selected", () => {
+    if (mountedRoot && mountedRoot.isConnected) {
+      renderClientState(mountedRoot);
+      refreshClients();
+    }
+  });
+  window.addEventListener("asesmen:counselor-session-expired", () => {
+    if (mountedRoot && mountedRoot.isConnected) {
+      const select = $("psych-tools-client-select", mountedRoot);
+      if (select) select.disabled = true;
+      renderClientState(mountedRoot);
+    }
+  });
+
+  const observer = new MutationObserver(() => {
+    if (!mountedRoot || !mountedRoot.isConnected) mount();
+  });
+  observer.observe(document.documentElement, { childList:true, subtree:true });
+})();
