@@ -52,7 +52,7 @@ test("all planned instrument combinations and their item counts remain exact", (
 test("instrument-specific rights and safety blockers are explicit", () => {
   const catalog = loadCatalog();
   const flags = key => catalog.find(item => item.key === key).reviewFlags.join(" ");
-  assert.match(flags("sesi5"), /1\\.310/);
+  assert.match(flags("sesi5"), /1\.310/);
   assert.match(flags("sesi5"), /MDQ.*izin/);
   assert.match(flags("sesi5"), /item 9.*keselamatan/);
   assert.match(flags("sesi6"), /Pearson/);
