@@ -244,3 +244,12 @@ test("legacy journal metadata migration preserves entries, feedback, and overwhe
  assert.match(init,/store,\{client_id:clientId\}/);
  assert.doesNotMatch(init,/entries:\{\}\s*\};/);
 });
+
+ 
+test("examiner journal list and entries ignore stale responses after client or session changes",()=>{
+ assert.match(js,/activeClientListRequest=0,activeJournalRequest=0/);
+ assert.match(js,/requestId!==activeClientListRequest\|\|token\(\)!==requestToken/);
+ assert.match(js,/requestId!==activeJournalRequest\|\|id\(\)!==requestClientId\|\|token\(\)!==requestToken/);
+ assert.match(js,/payload\.client_id&&String\(payload\.client_id\)!==requestClientId/);
+ assert.match(js,/activeJournalRequest\+\+;\s*await refreshClients\(\)/);
+});
