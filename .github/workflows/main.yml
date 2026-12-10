@@ -717,7 +717,7 @@ jobs:
           workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261210-client-id-workflow-v2")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling.js?v=20261210-auto-share-id1")"
+          journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling.js?v=20261210-pwa-isolation1")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'Privasi &amp; hak cipta dilindungi.' <<< "$html"
           app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app.js?v=20261210-client-id-persistence1&catalog=20261210-additional-sessions1")"
