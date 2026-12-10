@@ -96,7 +96,7 @@
     {
       key: "sesi10", requestedSession: 8, label: "Sesi 10",
       title: "Dukungan Sosial, Stres & Adaptasi",
-      subtitle: "MSPSS, MOS-SSS, SRRS, PSS-10, DUSOCS, WHODAS 2.0, WHOQOL-BREF, SASS, FAD, ECR, ACEs, HEADSSS & asesmen biopsikososial",
+      subtitle: "MSPSS, MOS-SSS, SRRS, PSS-10, DUSOCS, WHODAS 2.0, WHOQOL-BREF, SASS, FAD, ACEs, HEADSSS & asesmen biopsikososial",
       totalItems: null, totalItemsLabel: "165 butir terhitung pada instrumen bernomor tetap; total akhir bergantung pilihan versi dan asesmen naratif",
       instruments: [
         { id: "MSPSS", items: 12 },
@@ -108,7 +108,6 @@
         { id: "WHOQOL-BREF", items: 26 },
         { id: "SASS", items: 21 },
         { id: "FAD", items: null, alternatives: [60, 12] },
-        { id: "ECR-R / ECR-S", items: null, alternatives: [36, 12] },
         { id: "ACEs", items: 10 },
         { id: "HEADSSS Assessment", items: null, population: "Remaja dan dewasa muda" },
         { id: "Biopsychosocial Assessment Form / Culturagram", items: null, type: "Wawancara/pemetaan naratif" }
@@ -117,19 +116,19 @@
         "Katalog ini belum mengaktifkan kuesioner atau menyimpan teks butir. Verifikasi pemegang hak, versi resmi, izin reproduksi digital, adaptasi Bahasa Indonesia, atribusi, dan algoritma skoring setiap instrumen secara terpisah.",
         "WHODAS 2.0: WHO menyebut akses gratis/publik, tetapi penggunaan pada sistem rekam elektronik atau sistem pengumpulan data elektronik tetap harus mengikuti proses lisensi WHO yang berlaku; jangan menyamakan penggunaan klinisi pada pasien sendiri dengan integrasi aplikasi. Terjemahan/adaptasi tidak boleh mengubah isi tanpa otorisasi.",
         "WHOQOL-BREF: hak cipta WHO dipegang WHO atas nama WHOQOL field centres. Dapatkan izin tertulis untuk reproduksi, penerjemahan, dan integrasi digital; gunakan syntax/scoring resmi dan versi bahasa yang diotorisasi.",
-        "WHODAS 2.0, WHOQOL-BREF, PSS-10, MSPSS, MOS-SSS, DUSOCS, SRRS, SASS, FAD, ECR-R/ECR-S dan ACEs bukan satu skala gabungan. Jangan menjumlahkan skor lintas instrumen atau mengarang norma/cut-off.",
-        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda; ECR-R 36 butir dan ECR-S 12 butir juga bukan versi yang dapat dipertukarkan tanpa verifikasi. Tetapkan versi, bahasa, periode rujukan, skoring, dan norma secara eksplisit.",
+        "WHODAS 2.0, WHOQOL-BREF, PSS-10, MSPSS, MOS-SSS, DUSOCS, SRRS, SASS, FAD dan ACEs bukan satu skala gabungan. Jangan menjumlahkan skor lintas instrumen atau mengarang norma/cut-off.",
+        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda. Tetapkan versi, bahasa, periode rujukan, skoring, dan norma secara eksplisit.",
         "SRRS/Holmes-Rahe menghasilkan indeks peristiwa/perubahan hidup, bukan diagnosis atau prediksi pasti penyakit; pertimbangkan konteks budaya dan relevansi bobot peristiwa di Indonesia.",
         "HEADSSS adalah kerangka wawancara psikososial untuk remaja/dewasa muda, bukan kuesioner psikometrik tunggal. Terapkan persetujuan/assent sesuai usia, privasi, batas kerahasiaan, perlindungan anak, dan jalur eskalasi safeguarding.",
         "Biopsychosocial Assessment Form dan Culturagram adalah kerangka pengumpulan informasi/pemetaan, bukan skor psikometrik baku. Batasi data sensitif, dokumentasikan sumber informasi, dan hindari inferensi budaya yang stereotip.",
-        "ACEs muncul juga di Sesi 2 dan Sesi 12; MSPSS dan ECR muncul lagi di Sesi 11. Tetapkan tujuan, alasan pengulangan, interval, serta penanganan data longitudinal agar hasil tidak dihitung ganda."
+        "ACEs muncul juga di Sesi 2 dan Sesi 12; MSPSS muncul lagi di Sesi 11. Tetapkan tujuan, alasan pengulangan, interval, serta penanganan data longitudinal agar hasil tidak dihitung ganda."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
     {
       key: "sesi11", requestedSession: 9, label: "Sesi 11",
       title: "Sikap Sosial, Relasi Interpersonal & Perilaku",
-      subtitle: "IAT, SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, ECR-R, RSES, GEQ & FIRO-B",
+      subtitle: "IAT, SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, RSES, GEQ & FIRO-B",
       totalItems: null, totalItemsLabel: "Belum ditetapkan — beberapa instrumen memiliki format/versi berbeda atau tidak menggunakan jumlah butir tetap",
       instruments: [
         { id: "Implicit Association Test (IAT)", items: null, type: "Tugas berbasis waktu respons" },
@@ -143,7 +142,6 @@
         { id: "Buss-Perry Aggression Questionnaire (BPAQ)", items: null },
         { id: "UCLA Loneliness Scale", items: null, alternatives: ["20-item", "short forms"] },
         { id: "MSPSS", items: 12 },
-        { id: "ECR-R", items: 36 },
         { id: "Rosenberg Self-Esteem Scale (RSES)", items: null },
         { id: "Group Environment Questionnaire (GEQ)", items: null },
         { id: "Fundamental Interpersonal Relations Orientation-Behavior (FIRO-B)", items: null }
@@ -151,9 +149,9 @@
       reviewFlags: [
         "Instrumen sikap sosial, ideologi, prasangka, dan jarak sosial bersifat sensitif. Gunakan hanya untuk tujuan yang sah, relevan, proporsional, dan dijelaskan kepada responden; jangan gunakan skor untuk memberi label identitas, menentukan kelayakan layanan, atau membuat keputusan otomatis yang merugikan.",
         "IAT merupakan tugas eksperimental berbasis waktu respons, bukan alat diagnosis atau bukti tunggal tentang keyakinan/perilaku individu. Interpretasi individual memiliki keterbatasan reliabilitas dan validitas; jangan mengubahnya menjadi skor klinis.",
-        "SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, ECR-R, RSES, GEQ, dan FIRO-B memiliki versi, panjang, lisensi, norma, dan/atau syarat administrasi yang berbeda. Konfirmasi sumber primer dan hak penggunaan untuk tiap versi sebelum digitalisasi.",
+        "SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, RSES, GEQ, dan FIRO-B memiliki versi, panjang, lisensi, norma, dan/atau syarat administrasi yang berbeda. Konfirmasi sumber primer dan hak penggunaan untuk tiap versi sebelum digitalisasi.",
         "FIRO-B merupakan instrumen komersial/proprietary; jangan menyalin butir, skoring, atau profil hasil tanpa lisensi yang secara eksplisit mencakup penggunaan aplikasi.",
-        "MSPSS dan ECR-R juga muncul di Sesi 10; hindari pengisian ulang tanpa tujuan klinis/penelitian yang jelas dan dokumentasikan alasan retest.",
+        "MSPSS juga muncul di Sesi 10; hindari pengisian ulang tanpa tujuan klinis/penelitian yang jelas dan dokumentasikan alasan retest.",
         "Jangan menyamakan konstruk sikap sosial dengan diagnosis gangguan mental. Hasil bersifat kontekstual dan memerlukan penilaian profesional; jangan membuat cut-off atau norma lokal tanpa bukti validasi."
       ],
       enabled: false, status: "pending_validation_and_license"

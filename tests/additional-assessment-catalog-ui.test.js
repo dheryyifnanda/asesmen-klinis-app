@@ -133,14 +133,14 @@ test("new Sesi 10–12 remain catalog-only, disabled, and preserve requested ins
   assert.ok(session10 && session11 && session12);
   assert.deepEqual([session10.label, session11.label, session12.label], ["Sesi 10","Sesi 11","Sesi 12"]);
   assert.ok([session10,session11,session12].every(item => item.enabled === false && item.status === "pending_validation_and_license"));
-  assert.equal(session10.instruments.length, 13);
+  assert.equal(session10.instruments.length, 12);
   assert.equal(session10.instruments.find(item => item.id === "WHODAS 2.0").alternatives.length, 2);
   assert.equal(session10.instruments.find(item => item.id === "FAD").alternatives.length, 2);
-  assert.equal(session10.instruments.find(item => item.id === "ECR-R / ECR-S").alternatives.length, 2);
-  assert.equal(session11.instruments.length, 15);
+  assert.equal(session11.instruments.length, 14);
   assert.equal(session12.instruments.length, 16);
   assert.match(session10.reviewFlags.join(" "), /WHOQOL-BREF/);
   assert.match(session10.reviewFlags.join(" "), /HEADSSS/);
+  assert.doesNotMatch(JSON.stringify([session10,session11]), /ECR|Experiences in Close Relationships/i);
   assert.match(session11.reviewFlags.join(" "), /IAT/);
   assert.match(session11.reviewFlags.join(" "), /FIRO-B/);
   assert.match(session12.reviewFlags.join(" "), /C-SSRS/);

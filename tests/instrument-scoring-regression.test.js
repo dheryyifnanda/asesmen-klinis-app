@@ -12,7 +12,7 @@ const catalog = context.__catalog;
 const scorer = context.window.InstrumentScoring;
 
 const expectedIds = [
-  "DERS-16","LEC-5","PCL-5","ACES","POLA-ASUH","BULLYING","ECR-12",
+  "DERS-16","LEC-5","PCL-5","ACES","POLA-ASUH","BULLYING",
   "WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12"
 ];
 
@@ -75,7 +75,6 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
     "ACES": {min:0,max:10},
     "POLA-ASUH": {minWarmth:0,maxWarmth:12},
     "BULLYING": {min:0,max:15},
-    "ECR-12": {min:1,max:7},
     "WHO-5": {min:0,max:100},
     "PHQ-9": {min:0,max:27},
     "GAD-7": {min:0,max:21},
@@ -101,9 +100,6 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
     } else if (id === "POLA-ASUH") {
       assert.equal(low.score.warmthIbu,boundary.minWarmth);
       assert.equal(high.score.warmthIbu,boundary.maxWarmth);
-    } else if (id === "ECR-12") {
-      assert.equal(low.score.anxAvg,boundary.min);
-      assert.equal(high.score.anxAvg,boundary.max);
     } else if (id === "WHO-5" || id === "WHODAS-2-12") {
       assert.equal(low.score.total,boundary.min);
       assert.equal(high.score.total,boundary.max);

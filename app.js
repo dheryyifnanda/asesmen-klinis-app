@@ -10,8 +10,8 @@ const SESSION_CONFIG = {
     key: "sesi2",
     label: "Sesi 2",
     title: "Perkembangan & Relasi",
-    subtitle: "ACEs, Pola Asuh, Bullying & ECR-12",
-    instruments: ["ACES", "POLA-ASUH", "BULLYING", "ECR-12"]
+    subtitle: "ACEs, Pola Asuh & Bullying",
+    instruments: ["ACES", "POLA-ASUH", "BULLYING"]
   },
   sesi3: {
     key: "sesi3",
@@ -1850,7 +1850,7 @@ function generateInterventions(scores) {
   }
 
   var highPcl = scores["PCL-5"] && scores["PCL-5"].total >= 31;
-  // Non-standardized measures (ACES, DERS-16, bullying, parenting and ECR-12)
+  // Non-standardized measures (ACES, DERS-16, bullying, and parenting)
   // are descriptive/exploratory only; their local cutoffs must not drive clinical
   // severity labels or automated treatment recommendations.
   var severeDistress =
@@ -1956,7 +1956,7 @@ function generateInterventions(scores) {
     });
   }
 
-  if (scores["ACES"] || scores["BULLYING"] || scores["POLA-ASUH"] || scores["ECR-12"]) {
+  if (scores["ACES"] || scores["BULLYING"] || scores["POLA-ASUH"]) {
     // Exploration is offered as a clinical question, not a risk classification.
     recs.push({
       phase: "Eksplorasi Pola Kelekatan, Pola Asuh & Relasi",
