@@ -1,7 +1,7 @@
 # Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.24** (web/PWA dan Android WebView).  
-**Status operasional 11 Desember 2026:** K1 — ODHIV (21 item) dan K2 — Masyarakat (24 butir) tersedia melalui tautan khusus konselor dengan pengaman masing-masing. K1 memerlukan konfirmasi petugas terlatih dan prosedur tindak lanjut langsung, serta tautan berlaku 24 jam; q19e positif memicu flag server dan notifikasi prioritas generik. K2 menggunakan tautan tujuh hari. Keduanya memerlukan persetujuan responden, penguncian satu perangkat, validasi/skoring server, serta tinjauan pemeriksa. **Sesi 4 — Check-in Kondisi Psikologis Terkini (25 butir buatan aplikasi, eksploratif/non-diagnostik) kini dapat dibagikan melalui tautan konselor yang berlaku tujuh hari.** Sesi 1–3, asesmen klinis dua sesi, sesi legacy, dan instrumen pihak ketiga yang belum disetujui tetap terkunci. Jurnaling Klien tetap tersedia.
+**Status operasional 11 Desember 2026:** **Sesi 1–4 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–3 menggunakan formulir yang telah tersedia; Sesi 4 merupakan check-in eksploratif buatan aplikasi (25 butir), bukan alat diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Ketersediaan bersifat per instrumen: K1 dan K2 dapat digunakan melalui tautan khusus dengan pengaman masing-masing, sedangkan asesmen klinis dua sesi, sesi legacy, dan instrumen pihak ketiga yang belum memenuhi persyaratan tetap ditolak oleh server.
+Aplikasi web dan *mobile wrapper* ini menyediakan empat sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 4 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -29,7 +29,7 @@ Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, d
 4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
    - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
 
-Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama, bukan daftar tes yang saat ini dapat diisi klien. Pengaktifan kembali membutuhkan gate izin, validasi, dan keselamatan.
+Sesi 1–4 merupakan empat formulir aktif di aplikasi. Penerbitan tautan dan penyimpanan jawaban dipisahkan per sesi agar jawaban satu sesi tidak menimpa sesi lainnya.
 
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
@@ -47,7 +47,7 @@ Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama
 - Endpoint legacy untuk izin sesi/kuesioner dan asesmen klinis dua sesi tetap ditolak oleh Worker. Jalur baru K1/K2 berjalan terpisah melalui endpoint HIV/psikososial dan hanya menerima instrumen K1 atau K2.
 - K1 wajib melalui konfirmasi eksplisit konselor bahwa petugas terlatih dan prosedur tindak lanjut langsung tersedia. Tanpa konfirmasi ini server menolak penerbitan tautan. Respons q19e positif memicu flag keselamatan dan notifikasi generik sebagai pelengkap, bukan pengganti tindak lanjut manusia.
 - K2 memerlukan persetujuan responden dan tautan khusus yang berlaku tujuh hari. K1 berlaku 24 jam. Keduanya terkunci pada perangkat pertama, memvalidasi jawaban dan menghitung skor di server, lalu menempatkan hasil pada panel tinjauan pemeriksa.
-- Instrumen pihak ketiga yang belum memperoleh izin serta sesi legacy tetap nonaktif. Data KV lama tidak otomatis dihapus atau di-reset; retensi dan penghapusan data mengikuti prosedur privasi tersendiri.
+- Tautan kuesioner Sesi 1–4 diterbitkan secara terpisah dan divalidasi server berdasarkan sesi yang tercantum pada kode tautan. Sesi yang sudah selesai tetap read-only; hasil lama tidak ditimpa oleh penerbitan tautan untuk sesi lain. Data KV lama tidak otomatis dihapus atau di-reset; retensi dan penghapusan data mengikuti prosedur privasi tersendiri.
 
 
 ## Validasi Otomatis
@@ -121,8 +121,3 @@ Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, term
 ## Pengujian kandidat provider klinis (sintetis)
 
 CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, bukan validasi klinis atau izin aktivasi provider. Lihat [panduan pengujian kandidat provider](./docs/PROVIDER-SYNTHETIC-VALIDATION.md).
-
-
-## Kebijakan penggunaan instrumen sementara
-
-Keputusan dan matriks kelayakan instrumen pengganti dicatat pada [Kebijakan Sementara Penggunaan Instrumen](./docs/INTERIM-INSTRUMENT-USE-POLICY.md). Instrumen tambahan tidak diaktifkan hanya karena dinyatakan gratis atau nonkomersial; hak digital, terjemahan, validasi, skoring, dan keselamatan harus diverifikasi lebih dahulu.
