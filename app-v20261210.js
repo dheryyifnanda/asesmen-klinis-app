@@ -3919,6 +3919,8 @@ async function initApp() {
   });
 
   el("btn-counselor-logout").addEventListener("click", function () {
+    // Revoke the persistent HttpOnly session cookie before clearing local state.
+    fetch("/api/logout", { method: "POST", cache: "no-store" }).catch(function () {});
     state.counselorToken = "";
     state.clinicianUnlocked = false;
     setSavedCounselorToken("");
