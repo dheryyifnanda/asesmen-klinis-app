@@ -58,3 +58,29 @@ test("late client detail responses cannot replace the currently selected client"
   assert.match(clientRecords, /pending\.then\(cleanup,cleanup\)/);
   assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+/);
 });
+
+ 
+test("late client-list responses cannot repopulate private data after the workspace is locked", () => {
+  assert.match(clientRecords, /activeListRequest=0/);
+  assert.match(clientRecords, /const requestId=\+\+activeListRequest/);
+  assert.match(clientRecords, /requestId!==activeListRequest\|\|!unlocked\(\)/);
+  assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+;activeListRequest\+\+/);
+});
+
+test("AI draft preparation errors are visible in the selected client report", () => {
+  assert.match(clientRecords, /Draf analisis belum tersedia/);
+  assert.match(clientRecords, /const aiErrors=Object\.keys\(selected\.aiAssessmentErrors\|\|\{\}\)\.length/);
+  assert.match(clientRecords, /Rincian tersedia pada bagian Hasil Asesmen Psikologis/);
+});
+
+test("the selected-client event is emitted once and asynchronous report rendering failures remain visible", () => {
+  assert.equal((clientRecords.match(/clinical:client-selected/g)||[]).length, 1);
+  assert.match(clientRecords, /Laporan belum dapat dirender lengkap:/);
+});
+
+test("PDF generation fails closed when clinical assessment results cannot be loaded", () => {
+  assert.match(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)/);
+  assert.doesNotMatch(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)\.catch/);
+  assert.match(report, /if\(!Array\.isArray\(clinical\.assessments\)\)/);
+  assert.match(report, /String\(client\.record\.clientId\|\|""\)!==String\(clientId\)/);
+});
