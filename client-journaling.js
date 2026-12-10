@@ -188,7 +188,7 @@ async function createAndCopyShareLink() {
  }
  if(input)input.hidden=copied;
  if(status)status.textContent=copied
-  ?"Tautan aman untuk "+clientId+" berhasil dibuat dan otomatis disalin. Berlaku 30 hari."
+  ?"Tautan aman berhasil diterbitkan untuk ID "+clientId+" dan otomatis disalin. Berlaku 30 hari."
   :"Tautan untuk "+clientId+" sudah dibuat, tetapi clipboard tidak tersedia. Pilih tautan pada kolom untuk menyalinnya secara manual.";
  return {url:value,clientId:clientId,copied:copied,expiresAt:issued.expiresAt||null};
 }
