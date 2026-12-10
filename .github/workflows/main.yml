@@ -121,7 +121,7 @@ jobs:
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
               !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools") ||
-              !clinicalAssessmentDashboard.includes("SESI AKTIF") ||
+              !clinicalAssessmentDashboard.includes("STATUS PENGISIAN") ||
               clinicalAssessmentDashboard.includes("/api/clinical-assessment/link")) {
             throw new Error("Unapproved two-session intake must be blocked while historical results remain reviewable.");
           }
