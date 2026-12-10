@@ -85,14 +85,15 @@ test("the UI requires a selected client before journal sharing and binds the lin
 test("client tools stay locked until the selected Client ID is verified by the server", () => {
   assert.match(workflow,/const clientState = getState\(\)/);
   assert.match(workflow,/id && isCounselorReady\(\) && clientState && clientState\.clientAccessReady === true/);
-  assert.match(workflow,/ID Klien telah dimuat dan diverifikasi dari server/);
+  assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
 test("questionnaire and HIV intake remain fail-closed pending approval, consent, and validation", () => {
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
   assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
-  assert.match(workflow, /Penerbitan tautan dan pengisian kuesioner saat ini dijeda/);
+  assert.match(workflow, /Tidak ada tautan pengisian baru yang diterbitkan saat gerbang persetujuan dan validasi masih tertutup/);
+  assert.match(workflow, /Sesi 1–4: DIJEDA sesuai kebijakan penggantian kuesioner; endpoint pengisian baru tetap ditutup di server/);
   assert.match(workflow, /id = "psych-tools-hiv-tools"/);
   assert.match(hivDashboard, /PENGISIAN DIJEDA/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
