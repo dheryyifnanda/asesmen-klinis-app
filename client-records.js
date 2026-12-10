@@ -59,6 +59,12 @@
   #clinical-workspace input[readonly]{background:#f1f5f9;color:#334155}
   @media(max-width:760px){#clinical-workspace .cw-grid{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-grid.cw-focus-detail{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-ai-editor{min-height:clamp(220px,38dvh,420px)}#clinical-workspace .cw-action-row{grid-template-columns:1fr}}
   `;
+  function getCounselorToken(){
+    try { const stored=sessionStorage.getItem("asesmen_counselor_token")||""; if(stored)return stored; } catch(_) {}
+    // The app keeps the authenticated token in its in-memory state as well.
+    // Use it when WebView/browser storage is blocked or temporarily unavailable.
+    try { return typeof state!=="undefined" ? String(state.counselorToken||"") : ""; } catch(_) { return ""; }
+  }
   function el(tag, attrs, content) {
     const node=document.createElement(tag);
     Object.entries(attrs||{}).forEach(([k,v])=>{if(k==="class")node.className=v;else if(k==="text")node.textContent=v;else node.setAttribute(k,v);});
@@ -67,9 +73,9 @@
   }
   function start() {
     const host=document.getElementById("integrated-results-host")||document.getElementById("dashboard-section-adult-record")||document.getElementById("adult-record-panel")||document.getElementById("clinician-main-content");
-    if(!host)return;
+    if(!host)return false;
     const existing=document.getElementById("clinical-workspace");
-    if(existing){if(existing.parentElement!==host)host.appendChild(existing);return;}
+    if(existing){if(existing.parentElement!==host)host.appendChild(existing);document.getElementById("integrated-results-mount-status")?.remove();return true;}
     const style=el("style",{});style.textContent=css;document.head.appendChild(style);
     const root=el("section",{id:"clinical-workspace","aria-label":"Daftar dan rekam klinis klien"});
     root.innerHTML=`
@@ -87,10 +93,11 @@
       </div>
 `;
     host.appendChild(root);
+    document.getElementById("integrated-results-mount-status")?.remove();
     const $=id=>root.querySelector("#"+id);
     let clients=[], selected=null, workspaceOpen=true, filter="";
     const inFlightRequests=new Map();
-    const counselorToken=()=>{try{return sessionStorage.getItem("asesmen_counselor_token")||""}catch(_){return""}};
+    const counselorToken=getCounselorToken;
     const headers=()=>({"Authorization":"Bearer "+counselorToken()});
     const unlocked=()=>Boolean(workspaceOpen&&counselorToken());
     function expireCounselorSession(){
@@ -293,12 +300,13 @@
     window.refreshIntegratedClientResults=loadList;
     $("cw-unlock").addEventListener("click",openWorkspace);$("cw-lock").addEventListener("click",lock);$("cw-search").addEventListener("input",renderList);$("cw-refresh").addEventListener("click",loadList);window.addEventListener("clinical:open-client",event=>{const id=event.detail&&event.detail.clientId;if(id&&unlocked())openClient(id);});
     document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked())lock();});window.addEventListener("pagehide",lock);loadList();
+    return true;
   }
   window.mountIntegratedClientResults=start;
   function boot(){
     const authenticated=()=>{
       try{
-        const token=sessionStorage.getItem("asesmen_counselor_token")||"";
+        const token=getCounselorToken();
         const reportPanel=document.getElementById("clinician-report-panel");
         return Boolean(token&&reportPanel&&!reportPanel.classList.contains("hidden"));
       }catch(_){return false;}
@@ -306,7 +314,15 @@
     const ensureWorkspace=()=>{
       const workspace=document.getElementById("clinical-workspace");
       if(authenticated()){
-        start();
+        try {
+          const mounted=start();
+          const notice=document.getElementById("integrated-results-mount-status");
+          if(!mounted && notice) notice.textContent="Ruang kerja Hasil Asesmen belum dapat dipasang. Periksa kembali koneksi aplikasi dan muat ulang menu ini.";
+        } catch(error) {
+          const notice=document.getElementById("integrated-results-mount-status");
+          if(notice) notice.textContent="Ruang kerja Hasil Asesmen gagal dimuat: "+String(error&&error.message||"kesalahan tidak diketahui");
+          console.error("Integrated results workspace mount failed:",error);
+        }
       }else if(workspace){
         workspace.remove();
       }
