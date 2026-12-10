@@ -83,5 +83,5 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
     "      }";
   assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
-  assert.match(html, /dashboard-ui\.js\?v=20261210-integrated-results-v1/);
+  assert.match(html, /dashboard-ui\.js\?v=20261210-integrated-results-refresh2/);
 });
