@@ -5,7 +5,6 @@ test("jurnaling examiner panel is included in Ringkasan, separate from Alat Test
 test("client link uses existing share token and device claim",()=>{assert.match(js,/X-Client-Share-Token/);assert.match(js,/X-Client-Device-ID/);assert.match(js,/\/api\/client-access\/claim/)});
 test("journal API endpoints are routed and protected",()=>{assert.match(worker,/\/api\/journal\/30days/);assert.match(worker,/authorizeClientRequest/);});
 test("standalone client journal does not load questionnaire app",()=>{assert.match(html,/client-journal-root/);assert.doesNotMatch(html,/app\.js/)});
-
 test("client journal PWA is isolated from the counselor root service worker",()=>{
  assert.equal(journalManifest.id,"/jurnal/");
  assert.equal(journalManifest.start_url,"/jurnal/");
@@ -51,6 +50,7 @@ test("journal push endpoint rejects untrusted HTTPS destinations",()=>{
  assert.equal(checker("https://127.0.0.1/path"),false);
 });
 
+
 test("PDF report includes a 30-day SVG trend visualization",()=>{assert.match(js,/Grafik tren harian/);assert.match(js,/polyline/)});
 
 test("client journal presents the refreshed client-only mood and responsive reflection UI",()=>{
@@ -69,7 +69,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-pwa-isolation1/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale4/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -311,9 +311,9 @@ test("counselor session expiry invalidates pending journal loads and clears priv
 
  
 test("client journal asset cache is synchronized across standalone page and service worker",()=>{
- assert.ok(html.includes("client-journaling.js?v=20261210-emotion-scale3"));
- const sw=fs.readFileSync("sw.js","utf8");
- assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale3"));
+ assert.ok(html.includes("client-journaling.js?v=20261210-pwa-isolation1"));
+ const sw=fs.readFileSync("sw-v10.js","utf8");
+ assert.ok(sw.includes("/client-journaling.js?v=20261210-pwa-isolation1"));
 });
 
  
