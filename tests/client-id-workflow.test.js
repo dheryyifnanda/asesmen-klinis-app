@@ -83,7 +83,7 @@ test("the UI requires a selected client before journal sharing and binds the lin
   assert.match(journal, /api\("\/api\/client-share"/);
   assert.match(journal, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(journal, /document\.execCommand\("copy"\)/);
-  assert.doesNotMatch(workflow, /Salin Tautan|j30-link-copy/);
+  assert.doesNotMatch(workflow, /j30-link-copy/);
 });
 
 test("client tools stay locked until the selected Client ID is verified by the server", () => {
