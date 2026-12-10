@@ -839,7 +839,7 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v12-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v13-"' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
