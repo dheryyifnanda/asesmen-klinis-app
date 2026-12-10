@@ -165,7 +165,7 @@
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Status katalog: terdaftar, belum siap diluncurkan. Saat ini Sesi 1–4 dan Sesi 5–12 belum memiliki jalur penerbitan tautan yang diizinkan. K1 dan K2 menggunakan halaman khusus HIV/Psikososial; instrumen pihak ketiga tetap terkunci sampai izin dan kesiapan terdokumentasi.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi (25 butir; bukan instrumen tervalidasi atau alat diagnosis). Sesi 1–3 dan Sesi 5–13 tetap terkunci sampai izin serta kesiapan masing-masing instrumen dipastikan. K1 dan K2 memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
