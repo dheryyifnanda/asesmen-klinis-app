@@ -38,9 +38,9 @@
     if (!root || root.querySelector("#clinical-assessment-link-tools")) return;
     const notice = makeCard("rounded-2xl border border-amber-200 bg-amber-50/70 p-4");
     notice.id = "clinical-assessment-link-tools";
-    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","PENGISIAN DIJEDA");
-    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Tautan kuesioner belum tersedia");
-    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Penerbitan tautan dan pengisian Sesi 1–2 dinonaktifkan sampai persetujuan, hak penggunaan, validasi Bahasa Indonesia, dan pemeriksaan keselamatan dinyatakan lengkap. Arsip hasil lama tetap dapat ditinjau pada panel Hasil.");
+    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","SESI AKTIF");
+    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Sesi asesmen klinis tetap terbuka");
+    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1 dan Sesi 2 tetap aktif. Status izin dan kelayakan diperiksa pada tingkat instrumen; satu instrumen yang belum disetujui tidak boleh menutup seluruh sesi. Formulir hanya memuat instrumen yang telah memenuhi persyaratan penggunaan dan pengamanan.");
     root.appendChild(notice);
   }
   function formatCatalogInstrument(instrument) {
