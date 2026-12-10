@@ -64,7 +64,7 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi8"), /PID-5-BF Adult.*25/);
   assert.match(flags("sesi10"), /Qualification Level C/);
   assert.match(flags("sesi10"), /18–89 tahun/);
-  assert.match(flags("sesi10"), /tidak mewarisi batas 18–50/);
+  assert.match(flags("sesi10"), /jangan mewarisi batas 18–50/);
   assert.match(flags("sesi11"), /penerjemahan tanpa izin tertulis/);
 });
 
