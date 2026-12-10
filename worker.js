@@ -595,7 +595,7 @@ async function handleClientJournal30(request, url, env, ctx) {
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
-  if (role === "counselor" && isFeedbackWrite && ctx && typeof ctx.waitUntil === "function") {
+  if (role === "counselor" && isFeedbackWrite && String(old.practitioner_feedback && old.practitioner_feedback.client_reply_note || "").trim() && ctx && typeof ctx.waitUntil === "function") {
     ctx.waitUntil(notifyClientOfJournalReply(env, clientId));
   }
   if (role !== "counselor" && ctx && typeof ctx.waitUntil === "function") {
