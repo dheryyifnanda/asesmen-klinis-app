@@ -157,24 +157,32 @@
     const popup=window.open("about:blank","_blank");
     if(!popup){window.alert("Izinkan pop-up untuk membuka pratinjau PDF.");return;}
     popup.document.write("<p style='font:16px Arial;padding:24px'>Menyiapkan laporan terintegrasi…</p>");
+    const originalLabel=button.textContent;
     button.disabled=true;button.textContent="Menyiapkan laporan…";
+    let reportOpened=false;
     try {
       const [client,journal,clinical]=await Promise.all([
         api("/api/clients/"+encodeURIComponent(clientId)),
         api("/api/journal/30days?clientId="+encodeURIComponent(clientId)),
-        api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId)).catch(error=>({assessments:[],_error:error.message}))
+        api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId))
       ]);
-      const record=client.record||{};
+      if(!client.record||String(client.record.clientId||"")!==String(clientId))throw new Error("Data identitas klien tidak cocok dengan klien yang dipilih.");
+      if(!Array.isArray(clinical.assessments))throw new Error("Format arsip hasil asesmen tidak valid. PDF tidak dibuat agar hasil tidak terlewat.");
+      const record=client.record;
       const includeHiv=window.confirm("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial pada PDF ini?\n\nPilih OK hanya bila data tersebut relevan, tersedia, dan persetujuan serta kewenangan aksesnya telah diverifikasi. Pilih Batal untuk tidak menyertakannya.");
       let hiv=null;
       if(includeHiv)hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
       const html=renderDocument(record,journal,clinical,hiv);
       popup.document.open();popup.document.write(html);popup.document.close();
+      reportOpened=true;
       button.textContent="Cetak Laporan A4";
     } catch(error) {
       try{popup.close();}catch(_){}
       window.alert("Laporan belum dapat dibuat: "+error.message);
-    } finally {button.disabled=false;}
+    } finally {
+      button.disabled=false;
+      if(!reportOpened)button.textContent=originalLabel;
+    }
   }
   function addButton(detail,clientId) {
     if(!detail||detail.querySelector("#cw-integrated-report"))return;
