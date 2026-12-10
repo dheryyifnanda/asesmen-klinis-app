@@ -17,7 +17,7 @@ test("production smoke test waits for the new Worker API release on both custom 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
   assert.match(workflow, /dashboard-ui\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
-  assert.match(workflow, /client-records\.js\?v=20261210-results-mount5/);
+  assert.match(workflow, /client-records\.js\?v=20261210-results-mount7/);
   assert.match(workflow, /sw_js=.*sw\.js/);
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
@@ -25,7 +25,7 @@ test("production smoke verifies the exact integrated results scripts and Service
 });
 
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
-  assert.match(workflow, /client-records\.js\\?v=20261210-results-mount6/);
+  assert.match(workflow, /client-records\.js\\?v=20261210-results-mount7/);
   assert.match(workflow, /integrated-assessment-report\.js\\?v=20261210-integrated-a4-v3/);
   assert.match(workflow, /hiv_psychosocial_report_js=.*integrated-assessment-report\.js/);
   assert.match(workflow, /Muat arsip HIV/);
