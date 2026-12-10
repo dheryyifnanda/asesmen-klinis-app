@@ -263,6 +263,7 @@
       identity.append(identityGrid);shell.append(identity);
       const loading=el("p",{class:"cw-muted",text:"Menggabungkan hasil asesmen dan jurnal berdasarkan Client ID…"});shell.append(loading);box.append(shell);
       (async()=>{
+       try{
         let journal={entries:{}},clinical={assessments:[]},journalError="",clinicalError="";
         const [jr,cr]=await Promise.allSettled([
           request("/api/journal/30days?clientId="+encodeURIComponent(r.clientId)),
@@ -368,7 +369,11 @@
         clinicalAssessments.forEach(item=>{const soap=item.review?.clinicalSummary?.soap;if(!soap||!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(item.sessionKey||"Asesmen")+" · SOAP pemeriksa"}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
         if(!soapCount)soapCard.append(el("p",{class:"cw-muted",text:"Belum ada catatan SOAP tersimpan."}));shell.append(soapCard);
         const footer=el("div",{class:"cw-report-footer"});footer.append(el("strong",{text:"Status Laporan: DRAF — Belum Disahkan"}),el("p",{class:"cw-muted",text:"Seluruh isi perlu ditinjau dan disahkan oleh pemeriksa yang berwenang. Sumber data tetap tersimpan terpisah dan ditautkan menggunakan Client ID."}));shell.append(footer);
-        window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:r.clientId}}));
+       }catch(error){
+         if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
+         loading.className="cw-report-muted-box";
+         loading.textContent="Laporan belum dapat dirender lengkap: "+(error.message||"Terjadi kesalahan saat menyiapkan laporan.");
+       }
       })();
     }
     async function saveSession(e){e.preventDefault();if(!selected)return;const n=Number($("cw-session").value);const payload={label:$("cw-label").value,date:$("cw-date").value,interviewHistory:$("cw-interview").value,interventionHistory:$("cw-intervention").value,clinicalDraft:{status:"DRAF_TINJAUAN_KONSELOR",soap:{S:$("cw-soap-S").value,O:$("cw-soap-O").value,A:$("cw-soap-A").value,P:$("cw-soap-P").value}}};try{await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/sessions/"+n,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await openClient(selected.clientId);status("Catatan sesi tersimpan sebagai draf tinjauan konselor.");}catch(err){status(err.message);}}
