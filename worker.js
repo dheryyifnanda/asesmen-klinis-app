@@ -595,6 +595,9 @@ async function handleClientJournal30(request, url, env, ctx) {
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
+  if (role === "counselor" && isFeedbackWrite && String(old.practitioner_feedback && old.practitioner_feedback.client_reply_note || "").trim() && ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(notifyClientOfJournalReply(env, clientId));
+  }
   if (role !== "counselor" && ctx && typeof ctx.waitUntil === "function") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
     let clientName = submittedName;
@@ -640,6 +643,8 @@ export default {
     if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
     if (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") return hivPsychosocialApi.review(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
+    if (url.pathname === "/api/journal/push-public-key" && request.method === "GET") return handleJournalPushPublicKey(env);
+    if (url.pathname === "/api/journal/push-subscription" && request.method === "POST") return handleSaveJournalPushSubscription(request, env);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/telecounseling/invitations" && request.method === "POST") return handleCreateTelecounselingInvitation(request, env);
@@ -753,6 +758,99 @@ async function handleSavePushSubscription(request, env) {
   subscriptions.push({ endpoint: sub.endpoint, keys: sub.keys, updatedAt: new Date().toISOString() });
   await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(subscriptions));
   return jsonResponse({ ok: true, subscribed: true, count: subscriptions.length });
+}
+
+function isAllowedJournalPushEndpoint(value) {
+  let endpoint;
+  try { endpoint = new URL(String(value || "")); } catch (_) { return false; }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.port) return false;
+  const host = endpoint.hostname.toLowerCase();
+  return host === "fcm.googleapis.com" ||
+    host.endsWith(".fcm.googleapis.com") ||
+    host === "web.push.apple.com" ||
+    host.endsWith(".push.apple.com") ||
+    host === "push.services.mozilla.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host === "notify.windows.com" ||
+    host.endsWith(".notify.windows.com");
+}
+
+async function handleJournalPushPublicKey(env) {
+  if (!env.VAPID_PRIVATE_KEY) return jsonResponse({ok:false,message:"Layanan notifikasi Jurnaling belum dikonfigurasi."},503);
+  return jsonResponse({ok:true,publicKey:VAPID_PUBLIC_KEY});
+}
+
+async function handleSaveJournalPushSubscription(request, env) {
+  const parsed = await readJson(request, 16384);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const role = await authorizeClientRequest(request, clientId, env);
+  if (role !== "client") return jsonResponse({ok:false,message:"Akses klien terverifikasi diperlukan untuk mengaktifkan notifikasi."},401);
+
+  const token = request.headers.get("X-Client-Share-Token") || "";
+  const tokenHash = await sha256Hex(token);
+  let activeShare = null;
+  try { activeShare = JSON.parse(await env.ASESMEN_KV.get("client-share:" + clientId) || "null"); } catch (_) {}
+  if (!activeShare || activeShare.tokenHash !== tokenHash ||
+      !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
+    return jsonResponse({ok:false,message:"Tautan jurnal telah kedaluwarsa atau diterbitkan ulang. Minta tautan terbaru dari konselor."},401);
+  }
+
+  const key = "journal:push:" + clientId;
+  if (body.action === "unsubscribe") {
+    let existing = null;
+    try { existing = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+    if (existing && existing.tokenHash === tokenHash) await env.ASESMEN_KV.delete(key);
+    return jsonResponse({ok:true,subscribed:false});
+  }
+  const sub = body.subscription;
+  if (!sub || typeof sub.endpoint !== "string" || !isAllowedJournalPushEndpoint(sub.endpoint) ||
+      !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" ||
+      sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 256) {
+    return jsonResponse({ok:false,message:"Data izin notifikasi tidak valid."},400);
+  }
+  const ttl = Math.max(60, Math.ceil((Number(activeShare.expiresAt) - Date.now()) / 1000));
+  try {
+    await env.ASESMEN_KV.put(key, JSON.stringify({
+      subscription:{endpoint:sub.endpoint,keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}},
+      tokenHash,updatedAt:new Date().toISOString()
+    }), {expirationTtl:ttl});
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Izin notifikasi sudah diberikan, tetapi pendaftaran perangkat belum tersimpan. Coba aktifkan kembali."},503);
+  }
+  return jsonResponse({ok:true,subscribed:true});
+}
+
+async function notifyClientOfJournalReply(env, clientId) {
+  if (!validClientId(String(clientId || "")) || !env.VAPID_PRIVATE_KEY) return;
+  const key = "journal:push:" + clientId;
+  let saved = null, activeShare = null;
+  try {
+    const values = await Promise.all([
+      env.ASESMEN_KV.get(key),
+      env.ASESMEN_KV.get("client-share:" + clientId)
+    ]);
+    saved = values[0] ? JSON.parse(values[0]) : null;
+    activeShare = values[1] ? JSON.parse(values[1]) : null;
+  } catch (_) { return; }
+  if (!saved || !saved.subscription || !activeShare ||
+      saved.tokenHash !== activeShare.tokenHash ||
+      !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
+    if (saved) await env.ASESMEN_KV.delete(key).catch(() => {});
+    return;
+  }
+  const result = await sendWebPush(saved.subscription, {
+    id:crypto.randomUUID(),
+    title:"Jurnaling Harianku",
+    body:"Konselormu telah mengirim pembaruan. Buka Jurnaling Harianku untuk membacanya.",
+    severity:"normal",
+    urgency:false,
+    url:"/jurnal/",
+    eventType:"counselor_journal_reply"
+  }, env);
+  if (result === "expired") await env.ASESMEN_KV.delete(key).catch(() => {});
 }
 
 async function counselorNotificationReadKey(actor) {
