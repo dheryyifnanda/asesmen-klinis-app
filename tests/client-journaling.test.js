@@ -253,3 +253,12 @@ test("examiner journal list and entries ignore stale responses after client or s
  assert.match(js,/payload\.client_id&&String\(payload\.client_id\)!==requestClientId/);
  assert.match(js,/activeJournalRequest\+\+;\s*await refreshClients\(\)/);
 });
+
+ 
+test("counselor session expiry invalidates pending journal loads and clears private examiner fields",()=>{
+ assert.match(js,/window\.addEventListener\("asesmen:counselor-session-expired"/);
+ assert.match(js,/activeClientListRequest\+\+;activeJournalRequest\+\+/);
+ assert.match(js,/data=\{entries:\{\},overwhelm_signals:\[\]\}/);
+ assert.match(js,/p\.hidden=true/);
+ assert.match(js,/j30-private/);
+});
