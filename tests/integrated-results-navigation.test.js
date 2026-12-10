@@ -10,21 +10,26 @@ const serviceWorker = readFileSync("sw.js", "utf8");
 
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
   assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
-  assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,180}refreshIntegratedClientResults/);
-  assert.match(recovery, /selected\s*===\s*"documentation"[\s\S]{0,220}refreshIntegratedClientResults/);
+  assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,1000}mountIntegratedClientResults/);
+  assert.match(dashboard, /refreshIntegratedClientResults/);
+  assert.match(dashboard, /integrated-results-mount-status/);
+  assert.match(recovery, /integrated-results-mount-status/);
+  assert.match(recovery, /selected\s*===\s*"documentation"[\s\S]{0,1000}refreshIntegratedClientResults/);
   assert.match(clientRecords, /request\("\/api\/clients"\)/);
 });
 
 test("integrated results keep counselor access and the explicit workspace lock", () => {
-  assert.match(clientRecords, /const counselorToken\s*=\s*\(\)=>[\s\S]{0,140}asesmen_counselor_token/);
+  assert.match(clientRecords, /function getCounselorToken\(\)[\s\S]{0,220}asesmen_counselor_token/);
+  assert.match(clientRecords, /typeof state!=="undefined" \? String\(state\.counselorToken\|\|""\)/);
+  assert.match(clientRecords, /window\.mountIntegratedClientResults=start/);
   assert.match(clientRecords, /async function openWorkspace\(\)\s*\{if\(!counselorToken\(\)\)/);
   assert.match(clientRecords, /document\.addEventListener\("visibilitychange",[\s\S]{0,120}lock\(\)/);
 });
 
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
   for (const path of ["dashboard-ui.js", "dashboard-recovery.js", "client-records.js"]) {
-    assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount4"));
-    assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount4"));
+    assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
+    assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
 });
 

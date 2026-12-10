@@ -220,6 +220,15 @@
       } else {
         section.nodes.forEach(node=>{if(node)page.appendChild(node);});
       }
+      if(section.id==="documentation"){
+        const mountNotice=document.createElement("p");
+        mountNotice.id="integrated-results-mount-status";
+        mountNotice.className="rounded-xl border border-violet-200 bg-white/90 p-4 text-sm text-slate-600";
+        mountNotice.setAttribute("role","status");
+        mountNotice.setAttribute("aria-live","polite");
+        mountNotice.textContent="Menyiapkan ruang kerja Hasil Asesmen…";
+        page.appendChild(mountNotice);
+      }
       content.appendChild(page);
     });
 
@@ -699,8 +708,20 @@
       });
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
       if(selected==="documentation") {
-        if(typeof window.mountIntegratedClientResults==="function") window.mountIntegratedClientResults();
-        if(typeof window.refreshIntegratedClientResults==="function") window.refreshIntegratedClientResults();
+        const notice=document.getElementById("integrated-results-mount-status");
+        try {
+          if(typeof window.mountIntegratedClientResults==="function") {
+            const mounted=window.mountIntegratedClientResults();
+            if(mounted===false && notice) notice.textContent="Modul Hasil Asesmen belum menemukan area tampilan yang sesuai.";
+            else if(notice) notice.remove();
+          } else if(notice) {
+            notice.textContent="Modul Hasil Asesmen belum berhasil dimuat. Tutup dan buka kembali dashboard setelah koneksi pulih.";
+          }
+          if(typeof window.refreshIntegratedClientResults==="function") window.refreshIntegratedClientResults();
+        } catch(error) {
+          if(notice) notice.textContent="Hasil Asesmen gagal dibuka: "+String(error&&error.message||"kesalahan tidak diketahui");
+          console.error("Hasil Asesmen gagal dipasang:",error);
+        }
       }
       if(selected==="overview")loadSubmittedClients();
       if(selected==="adult-record") {

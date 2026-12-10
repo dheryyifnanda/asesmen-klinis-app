@@ -439,6 +439,15 @@
           if (node && node !== page) page.appendChild(node);
         });
       }
+      if(definition.id==="documentation"){
+        const mountNotice=document.createElement("p");
+        mountNotice.id="integrated-results-mount-status";
+        mountNotice.className="rounded-xl border border-violet-200 bg-white/90 p-4 text-sm text-slate-600";
+        mountNotice.setAttribute("role","status");
+        mountNotice.setAttribute("aria-live","polite");
+        mountNotice.textContent="Menyiapkan ruang kerja Hasil Asesmen…";
+        page.appendChild(mountNotice);
+      }
       content.appendChild(page);
 
       const button = document.createElement("button");
@@ -464,8 +473,23 @@
       }
       nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
       content.querySelectorAll(".dashboard-section-panel").forEach(page => page.classList.toggle("is-active", page.id === "dashboard-section-" + selected));
-      if (selected === "documentation" && window.refreshSubmittedClients) window.refreshSubmittedClients();
-      if (selected === "documentation" && typeof window.refreshIntegratedClientResults === "function") window.refreshIntegratedClientResults();
+      if (selected === "documentation") {
+        const notice=byId("integrated-results-mount-status");
+        try {
+          if(typeof window.mountIntegratedClientResults==="function") {
+            const mounted=window.mountIntegratedClientResults();
+            if(mounted===false && notice) notice.textContent="Modul Hasil Asesmen belum menemukan area tampilan yang sesuai.";
+            else if(notice) notice.remove();
+          } else if(notice) {
+            notice.textContent="Modul Hasil Asesmen belum berhasil dimuat. Periksa koneksi lalu coba kembali.";
+          }
+          if(window.refreshSubmittedClients) window.refreshSubmittedClients();
+          if(typeof window.refreshIntegratedClientResults==="function") window.refreshIntegratedClientResults();
+        } catch(error) {
+          if(notice) notice.textContent="Hasil Asesmen gagal dibuka: "+String(error&&error.message||"kesalahan tidak diketahui");
+          console.error("Hasil Asesmen gagal dipasang pada mode pemulihan:",error);
+        }
+      }
       if (selected === "adult-record") {
         if (adultRecord) adultRecord.classList.remove("hidden");
         if (typeof window.openAdultClinicalRecord === "function") window.requestAnimationFrame(() => window.openAdultClinicalRecord());
