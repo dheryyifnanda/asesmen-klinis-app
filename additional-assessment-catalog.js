@@ -94,36 +94,6 @@
       enabled: false, status: "pending_validation_and_license"
     },
     {
-      key: "sesi11_legacy", requestedSession: 9, label: "Sesi 11 (Rencana sebelumnya)",
-      title: "Asesmen Lanjutan Gejala & Pola Kepribadian",
-      subtitle: "Pilihan instrumen alternatif · jumlah butir perlu ditetapkan",
-      totalItems: null, totalItemsLabel: "Belum ditetapkan — kombinasi 119–321 butir jika pasangan duplikat dihitung dua kali",
-      alternatives: [
-        [{ id: "OCI-R", items: 18 }, { id: "Y-BOCS SR", items: 10 }],
-        [{ id: "PQ-B", items: 21 }, { id: "CAPE", items: 42 }],
-        [{ id: "PNI", items: 52 }, { id: "NPI-16", items: 16 }],
-        [{ id: "LSRP", items: 26 }, { id: "SRP-SF", items: 29 }],
-        [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }],
-        [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }]
-      ],
-      reviewFlags: [
-        "Y-BOCS suite termasuk versi self-report dan turunannya dimiliki OCD Scales, Inc. Penggunaan digital, integrasi aplikasi/EHR, dan digitalisasi membutuhkan perjanjian lisensi; adaptasi/terjemahan perlu otorisasi. Pastikan apakah spesifikasi yang dimaksud Y-BOCS-SR atau Y-BOCS-II-SR dan cocokkan versi serta jumlah 10 butir.",
-        "OCI-R berjumlah 18 butir. Sumber yang ditelusuri saling bertentangan tentang lisensinya; satu sumber sekunder memperingatkan perlu izin/penerbitan, sumber lain mengklasifikasikan open. Terapkan pembacaan ketat: jangan digitalisasi sebelum pemegang hak/penerbit mengonfirmasi tertulis.",
-        "PQ-B berjumlah 21 item ya/tidak; item yang dijawab 'ya' mendapat penilaian distress lanjutan. Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset/klinis/EHR tanpa biaya per pengisian, tetapi izin terjemahan dan back-translation harus diminta kepada Dr. Rachel Loewy. Pastikan versi PQ-B yang tepat, terjemahan Indonesia yang disetujui, dan tidak ada biaya per use.",
-        "CAPE-42 berjumlah 42 item dengan respons frekuensi dan distress (dua penilaian per prompt). Dokumentasi CamCOPS menyebut freeware/public domain berdasarkan komunikasi pribadi tahun 2014, tetapi itu bukan lisensi primer terkini. Pastikan versi, hak digital, bahasa Indonesia, dan struktur respons ganda sebelum pemakaian.",
-        "PNI 52 item: sumber sekunder mengklasifikasikan copyright/author permission. Artikel validasi awal PNI diterbitkan di jurnal APA; minta kepastian hak dari pemegang hak/penulis sebelum reproduksi digital.",
-        "NPI-16 adalah alternatif terpisah (16 forced-choice pairs). Sumber yang ditemukan berbeda pendapat: sebuah disertasi menyebut instrumen dilindungi hak cipta dan meminta pengguna menghubungi Daniel Ames, sedangkan PsyToolkit mengizinkan penggunaan skala terbitan dengan atribusi. Terapkan pembacaan ketat dan dapatkan konfirmasi tertulis; jangan meminjam izin PNI untuk NPI-16.",
-        "LSRP 26 butir: sumber sekunder memberi indikasi penggunaan riset akademik nonkomersial dengan atribusi, tetapi belum membuktikan hak untuk aplikasi klinis/digital.",
-        "SRP-SF 29 butir yang dirujuk Paulhus et al. (2016) terdiri dari empat facet (interpersonal 7, affective 7, lifestyle 7, antisocial 8). Pastikan edisi yang dimaksud karena SRP/SRP-II/SRP-III/SRP-IV memiliki panjang berbeda; hak digital dan versi Indonesia tetap belum diverifikasi.",
-        "DSM-5-TR Level 1 Adult berisi 23 butir. APA membatasi modifikasi dan penerjemahan tanpa izin tertulis; penggunaan elektronik oleh klinisi/peneliti untuk pasiennya sendiri memiliki ruang lingkup tertentu. Integrasi aplikasi atau distribusi lebih luas harus mendapat persetujuan sesuai ketentuan APA.",
-        "SCL-90-R berisi 90 butir, usia 13+, Qualification Level B, dan Pearson menyediakan administrasi pada platformnya. Ini bukan izin menyalin item ke aplikasi sendiri; diperlukan lisensi Pearson yang secara eksplisit mencakup platform, terjemahan, dan norma.",
-        "Pasangan DSM-5 Level 1/SCL-90-R tercantum dua kali; pemilik kebutuhan perlu memutuskan apakah duplikasi disengaja.",
-        "Dengan enam pasangan termasuk duplikasi, rentang jumlah butir adalah 119–321, bukan 327. Jika pasangan duplikat dihapus, rentangnya 96–231."
-      ],
-      enabled: false, status: "blocked_pending_design_review"
-    }
-
-    {
       key: "sesi10", requestedSession: 8, label: "Sesi 10",
       title: "Dukungan Sosial, Stres & Adaptasi",
       subtitle: "MSPSS, MOS-SSS, SRRS, PSS-10, DUSOCS, WHODAS 2.0, WHOQOL-BREF, SASS, FAD, ECR, ACEs, HEADSSS & asesmen biopsikososial",
@@ -222,5 +192,36 @@
       ],
       enabled: false, status: "pending_validation_and_license"
     },
+    {
+      key: "sesi11_legacy", requestedSession: 9, label: "Sesi 11 (Rencana sebelumnya)",
+      title: "Asesmen Lanjutan Gejala & Pola Kepribadian",
+      subtitle: "Pilihan instrumen alternatif · jumlah butir perlu ditetapkan",
+      totalItems: null, totalItemsLabel: "Belum ditetapkan — kombinasi 119–321 butir jika pasangan duplikat dihitung dua kali",
+      alternatives: [
+        [{ id: "OCI-R", items: 18 }, { id: "Y-BOCS SR", items: 10 }],
+        [{ id: "PQ-B", items: 21 }, { id: "CAPE", items: 42 }],
+        [{ id: "PNI", items: 52 }, { id: "NPI-16", items: 16 }],
+        [{ id: "LSRP", items: 26 }, { id: "SRP-SF", items: 29 }],
+        [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }],
+        [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }]
+      ],
+      reviewFlags: [
+        "Y-BOCS suite termasuk versi self-report dan turunannya dimiliki OCD Scales, Inc. Penggunaan digital, integrasi aplikasi/EHR, dan digitalisasi membutuhkan perjanjian lisensi; adaptasi/terjemahan perlu otorisasi. Pastikan apakah spesifikasi yang dimaksud Y-BOCS-SR atau Y-BOCS-II-SR dan cocokkan versi serta jumlah 10 butir.",
+        "OCI-R berjumlah 18 butir. Sumber yang ditelusuri saling bertentangan tentang lisensinya; satu sumber sekunder memperingatkan perlu izin/penerbitan, sumber lain mengklasifikasikan open. Terapkan pembacaan ketat: jangan digitalisasi sebelum pemegang hak/penerbit mengonfirmasi tertulis.",
+        "PQ-B berjumlah 21 item ya/tidak; item yang dijawab 'ya' mendapat penilaian distress lanjutan. Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset/klinis/EHR tanpa biaya per pengisian, tetapi izin terjemahan dan back-translation harus diminta kepada Dr. Rachel Loewy. Pastikan versi PQ-B yang tepat, terjemahan Indonesia yang disetujui, dan tidak ada biaya per use.",
+        "CAPE-42 berjumlah 42 item dengan respons frekuensi dan distress (dua penilaian per prompt). Dokumentasi CamCOPS menyebut freeware/public domain berdasarkan komunikasi pribadi tahun 2014, tetapi itu bukan lisensi primer terkini. Pastikan versi, hak digital, bahasa Indonesia, dan struktur respons ganda sebelum pemakaian.",
+        "PNI 52 item: sumber sekunder mengklasifikasikan copyright/author permission. Artikel validasi awal PNI diterbitkan di jurnal APA; minta kepastian hak dari pemegang hak/penulis sebelum reproduksi digital.",
+        "NPI-16 adalah alternatif terpisah (16 forced-choice pairs). Sumber yang ditemukan berbeda pendapat: sebuah disertasi menyebut instrumen dilindungi hak cipta dan meminta pengguna menghubungi Daniel Ames, sedangkan PsyToolkit mengizinkan penggunaan skala terbitan dengan atribusi. Terapkan pembacaan ketat dan dapatkan konfirmasi tertulis; jangan meminjam izin PNI untuk NPI-16.",
+        "LSRP 26 butir: sumber sekunder memberi indikasi penggunaan riset akademik nonkomersial dengan atribusi, tetapi belum membuktikan hak untuk aplikasi klinis/digital.",
+        "SRP-SF 29 butir yang dirujuk Paulhus et al. (2016) terdiri dari empat facet (interpersonal 7, affective 7, lifestyle 7, antisocial 8). Pastikan edisi yang dimaksud karena SRP/SRP-II/SRP-III/SRP-IV memiliki panjang berbeda; hak digital dan versi Indonesia tetap belum diverifikasi.",
+        "DSM-5-TR Level 1 Adult berisi 23 butir. APA membatasi modifikasi dan penerjemahan tanpa izin tertulis; penggunaan elektronik oleh klinisi/peneliti untuk pasiennya sendiri memiliki ruang lingkup tertentu. Integrasi aplikasi atau distribusi lebih luas harus mendapat persetujuan sesuai ketentuan APA.",
+        "SCL-90-R berisi 90 butir, usia 13+, Qualification Level B, dan Pearson menyediakan administrasi pada platformnya. Ini bukan izin menyalin item ke aplikasi sendiri; diperlukan lisensi Pearson yang secara eksplisit mencakup platform, terjemahan, dan norma.",
+        "Pasangan DSM-5 Level 1/SCL-90-R tercantum dua kali; pemilik kebutuhan perlu memutuskan apakah duplikasi disengaja.",
+        "Dengan enam pasangan termasuk duplikasi, rentang jumlah butir adalah 119–321, bukan 327. Jika pasangan duplikat dihapus, rentangnya 96–231."
+      ],
+      enabled: false, status: "blocked_pending_design_review"
+    }
+
+
   ];
 })(window);
