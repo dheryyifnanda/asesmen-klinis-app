@@ -380,6 +380,35 @@ async function clientPage(){
      if(pushButton){pushButton.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";pushButton.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";}
    }catch(_){}
  }
+ async function toggleJournalReplyPush(){
+   const button=el("j30-reply-push-toggle");if(!button)return;button.disabled=true;
+   try{
+     if(journalReplyPushEnabled){
+       await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled:journalPreviewEnabled,pushEnabled:false})});
+       journalReplyPushEnabled=false;
+     }else{
+       if(!standaloneMode)throw new Error("Pasang Jurnaling Harianku ke Layar Utama terlebih dahulu.");
+       if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator))throw new Error("Perangkat ini belum mendukung notifikasi aplikasi.");
+       if(Notification.permission==="denied")throw new Error("Izin notifikasi ditolak. Ubah izin melalui pengaturan perangkat.");
+       const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+       if(permission!=="granted")throw new Error("Izin notifikasi belum diberikan.");
+       const publicKey=await api("/api/journal/push-public-key",{cache:"no-store"});
+       const registration=journalServiceWorkerRegistration||await journalRegistrationPromise||await navigator.serviceWorker.ready;
+       if(!registration||!registration.pushManager)throw new Error("Service Worker Jurnaling belum siap. Muat ulang aplikasi.");
+       let subscription=await registration.pushManager.getSubscription();
+       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeJournalPushKey(publicKey.publicKey)});
+       await api("/api/journal/push-subscription",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,subscription:subscription.toJSON()})});
+       await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled:journalPreviewEnabled,pushEnabled:true})});
+       journalReplyPushEnabled=true;
+     }
+     button.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";
+     button.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";
+     const note=el("j30-message-privacy-note");
+     if(note)note.textContent=journalReplyPushEnabled?"Notifikasi balasan konselor aktif pada perangkat ini.":"Notifikasi balasan konselor nonaktif. Pesan tetap tersimpan di aplikasi.";
+   }catch(error){
+     const note=el("j30-message-privacy-note");if(note)note.textContent=error.message||"Pengaturan notifikasi belum berhasil disimpan.";
+   }finally{button.disabled=false;}
+ }
  async function openJournalMessage(id){
    const item=journalMessages.find(message=>message.id===id);
    if(!item)return;
