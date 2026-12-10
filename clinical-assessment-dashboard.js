@@ -40,7 +40,7 @@
     notice.id = "clinical-assessment-link-tools";
     appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","SESI AKTIF");
     appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Sesi asesmen klinis tetap terbuka");
-    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1 dan Sesi 2 tetap aktif. Status izin dan kelayakan diperiksa pada tingkat instrumen; satu instrumen yang belum disetujui tidak boleh menutup seluruh sesi. Formulir hanya memuat instrumen yang telah memenuhi persyaratan penggunaan dan pengamanan.");
+    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1 dan Sesi 2 tetap aktif. Status izin dan kelayakan diperiksa pada tingkat instrumen; satu instrumen yang belum disetujui tidak boleh menutup seluruh sesi. Formulir hanya memuat instrumen yang telah memenuhi persyaratan penggunaan dan pengamanan. Arsip hasil lama tetap dapat ditinjau pada panel Hasil.");
     root.appendChild(notice);
   }
   function formatCatalogInstrument(instrument) {
