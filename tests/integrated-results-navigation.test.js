@@ -23,8 +23,8 @@ test("integrated results keep counselor access and the explicit workspace lock",
 
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
   for (const path of ["dashboard-ui.js", "dashboard-recovery.js", "client-records.js"]) {
-    assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-integrated-results-refresh2"));
-    assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-integrated-results-refresh2"));
+    assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount4"));
+    assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount4"));
   }
 });
 
