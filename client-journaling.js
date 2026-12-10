@@ -186,7 +186,16 @@ async function clientPage(){
  accessGate.innerHTML='<div style="width:min(100%,480px);padding:24px;border-radius:22px;background:#fff;color:#172554;box-shadow:0 24px 70px #0005;font:14px/1.6 system-ui"><div style="font-size:28px">📔</div><h2 style="margin:5px 0;font-size:22px;font-weight:850">Jurnaling Harianku</h2><p style="margin:8px 0 16px">Pasang aplikasi agar jurnal mudah dibuka dari layar utama. Setelah terpasang, buka ikon Jurnaling Harianku untuk melanjutkan akses pribadi.</p><button id="j30-gate-install" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#142b4a;color:#fff;font-weight:800">Pasang aplikasi</button><button id="j30-gate-browser" type="button" style="width:100%;margin-top:9px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#142b4a;font-weight:800">Lanjutkan melalui browser</button><p id="j30-gate-status" role="status" style="margin-top:10px;color:#64748b;font-size:12px"></p><p style="margin-top:6px;color:#64748b;font-size:11px">Di iPhone/iPad: buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama. Akses jurnal tetap dapat digunakan melalui browser.</p></div>';
  if(!standaloneMode)root.append(accessGate);else accessGate.hidden=true;
  if(installButton)installButton.addEventListener("click",async()=>{
-   if(journalInstallPrompt){journalInstallPrompt.prompt();try{await journalInstallPrompt.userChoice;}catch(_){}journalInstallPrompt=null;return;}
+   if(journalInstallPrompt){
+     const installEvent=journalInstallPrompt;journalInstallPrompt=null;
+     installEvent.prompt();
+     let choice=null;try{choice=await installEvent.userChoice;}catch(_){}
+     const status=el("j30-gate-status");
+     if(status)status.textContent=choice&&choice.outcome==="accepted"
+       ?"Aplikasi berhasil dipasang. Buka ikon Jurnaling Harianku dari layar utama untuk melanjutkan."
+       :"Pemasangan belum selesai. Kamu masih bisa melanjutkan melalui browser atau mencoba memasang lagi.";
+     return;
+   }
    const ua=navigator.userAgent||"",ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
    if(ios&&!navigator.standalone)alert("Untuk memasang Jurnaling di iPhone/iPad: buka tautan ini melalui Safari, ketuk Bagikan, lalu pilih Tambahkan ke Layar Utama.");
    else if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)alert("Jurnaling sudah terpasang pada perangkat ini.");
@@ -229,7 +238,11 @@ async function clientPage(){
    if(button)button.disabled=true;
    try{
      const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-     if(permission!=="granted"){if(status)status.textContent="Izin notifikasi tidak diberikan. Kamu tetap dapat menggunakan jurnal.";return;}
+     if(permission!=="granted"){
+       if(status)status.textContent="Izin notifikasi tidak diberikan. Kamu tetap dapat menggunakan jurnal.";
+       if(button){button.disabled=false;if(permission==="denied")button.hidden=true;}
+       return;
+     }
      const publicKey=await api("/api/journal/push-public-key",{cache:"no-store"});
      const registration=journalServiceWorkerRegistration||await journalRegistrationPromise||await navigator.serviceWorker.ready;
      if(!registration||!registration.pushManager)throw new Error("Service Worker Jurnaling belum siap. Muat ulang aplikasi lalu coba kembali.");
