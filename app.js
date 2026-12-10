@@ -27,19 +27,8 @@ const SESSION_CONFIG = {
   }
 };
 
-if (Array.isArray(window.ADDITIONAL_SESSION_CATALOG)) {
-  window.ADDITIONAL_SESSION_CATALOG.forEach(function (plan) {
-    SESSION_CONFIG[plan.key] = {
-      key: plan.key,
-      label: plan.label,
-      title: plan.title,
-      subtitle: plan.subtitle,
-      instruments: [],
-      enabled: false,
-      additionalPlan: plan
-    };
-  });
-}
+
+const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
 
 function generateClientId() {
   var bytes = new Uint8Array(8);
@@ -120,37 +109,12 @@ async function selectCounselorClient(clientId) {
 
 window.selectCounselorClient = selectCounselorClient;
 window.getPsychToolsSessionCatalog = function () {
-  return Object.keys(SESSION_CONFIG).map(function (key) {
+  return SESSION_KEYS.map(function (key) {
     var cfg = SESSION_CONFIG[key];
-    var plan = cfg.additionalPlan || null;
-    // Only the original, explicitly exploratory Sesi 4 is currently approved
-    // for link sharing. Sessions containing third-party instruments stay locked.
-    if (key === "sesi4") {
-      return {
-        key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
-        enabled:true, status:"available_exploratory",
-        statusLabel:"Siap dibagikan — eksploratif",
-        statusExplanation:"Check-in 25 butir buatan aplikasi; bukan instrumen tervalidasi dan bukan alat diagnosis. Hasil hanya untuk bahan klarifikasi klinis."
-      };
-    }
-    if (plan) {
-      var designBlocked = plan.status === "blocked_pending_design_review";
-      return {
-        key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
-        enabled:false,
-        status:plan.status || "pending_validation_and_license",
-        statusLabel:designBlocked ? "Perlu penetapan desain" : "Izin & kesiapan belum lengkap",
-        statusExplanation:designBlocked
-          ? "Rancangan sesi ini masih perlu ditetapkan. Instrumen alternatif belum boleh diluncurkan."
-          : "Instrumen dalam sesi ini belum seluruhnya memenuhi persyaratan izin, validasi, dan kesiapan implementasi."
-      };
-    }
     return {
-      key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
-      enabled:false,
-      status:"instrument_rights_review",
-      statusLabel:"Tetap terkunci — izin belum dipastikan",
-      statusExplanation:"Sesi ini memuat instrumen yang hak penggunaan atau kesiapan implementasinya belum dipastikan. Tidak dapat diterbitkan sebagai tautan klien."
+      key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
+      enabled: true, status: "available", statusLabel: "Siap dibagikan",
+      statusExplanation: "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
@@ -346,7 +310,7 @@ function getClientShareUrl() {
   try {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
-    var authorizedSession = state.serverRecord && ["sesi1", "sesi2", "sesi3", "sesi4"].includes(state.serverRecord.allowedSession)
+    var authorizedSession = state.serverRecord && SESSION_KEYS.includes(state.serverRecord.allowedSession)
       ? state.serverRecord.allowedSession : (state.meta.activeSessionKey || "sesi1");
     u.searchParams.set("session", authorizedSession);
     u.searchParams.set("module", "menu");
@@ -395,12 +359,12 @@ function applyServerRecordToState(record) {
   state.clientId = record.clientId || state.clientId;
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
     var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
-    var allowedRestoreKey = ["sesi1", "sesi2", "sesi3", "sesi4"].indexOf(record.allowedSession) !== -1
+    var allowedRestoreKey = SESSION_KEYS.indexOf(record.allowedSession) !== -1
       ? record.allowedSession : "";
     var restoreKey = allowedRestoreKey && record.submissions[allowedRestoreKey]
       ? allowedRestoreKey
       : completedForRestore.slice().reverse().find(function (key) {
-          return record.submissions[key] && record.submissions[key].answers;
+          return SESSION_KEYS.indexOf(key) !== -1 && record.submissions[key] && record.submissions[key].answers;
         }) || "";
     var savedSubmission = restoreKey && record.submissions[restoreKey] ? record.submissions[restoreKey] : null;
     if (savedSubmission && savedSubmission.answers) {
@@ -432,16 +396,15 @@ function applyServerRecordToState(record) {
   }
 
   state.lockedOtherSessionsForClient = Boolean(record.lockedByName);
-  var allowed = record.allowedSession || "sesi1";
+  var linkedSession = state.questionnaireCode && state.questionnaireLink && state.questionnaireLink.module === "session" &&
+    SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1 ? state.questionnaireLink.sessionKey : "";
+  var allowed = linkedSession || (SESSION_KEYS.indexOf(record.allowedSession) !== -1 ? record.allowedSession : "sesi1");
+  state.sessionAccess = SESSION_KEYS.reduce(function (access, key) {
+    access[key] = key === allowed;
+    return access;
+  }, {});
 
-  state.sessionAccess = {
-    sesi1: allowed === "sesi1",
-    sesi2: allowed === "sesi2",
-    sesi3: allowed === "sesi3",
-    sesi4: allowed === "sesi4"
-  };
-
-  if (["sesi1", "sesi2", "sesi3", "sesi4"].indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
+  if (SESSION_KEYS.indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
     state.meta.activeSessionKey = allowed;
     state.selectedIds = SESSION_CONFIG[allowed].instruments.slice();
   }
@@ -866,7 +829,7 @@ function mountAsesmenPwaControls() {
   }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.24";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.25";});
 }
 
 async function loadCounselorNotifications() {
@@ -1221,7 +1184,7 @@ async function saveCounselorProfile() {
 })();
 
 function showQuestionnairesDisabled() {
-  var message = arguments.length ? arguments[0] : "Seluruh kuisioner ini tidak tersedia melalui tautan lama. Gunakan tautan Sesi 4 terbaru dari konselor.";
+  var message = arguments.length ? arguments[0] : "Tautan kuesioner tidak lagi berlaku. Minta tautan sesi terbaru kepada konselor."
   var notice = el("questionnaires-disabled-notice");
   if (notice) {
     notice.classList.remove("hidden");
@@ -1315,7 +1278,7 @@ function showView(viewName) {
 }
 
 function isSessionAllowedForClient(sessionKey) {
-  // A completed Sesi 4 must remain read-only even while its signed link is
+  // Any completed session remains read-only even while its signed link is
   // within its seven-day lifetime. The Worker enforces the same rule.
   var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
     ? state.serverRecord.completedSessions : [];
@@ -1371,7 +1334,6 @@ function renderSessionCards() {
 
   Object.keys(SESSION_CONFIG).forEach(function (key) {
     var cfg = SESSION_CONFIG[key];
-    var isAdditionalPlan = Boolean(cfg.additionalPlan);
     var isCompleted = doneList.indexOf(key) !== -1;
     var isAllowed = cfg.enabled !== false && state.clientAccessReady && isSessionAllowedForClient(key, currentNorm) && !isCompleted;
 
@@ -1381,13 +1343,7 @@ function renderSessionCards() {
     var btnClass = "bg-slate-200/80 text-slate-500 cursor-not-allowed";
     var btnText = "Terkunci";
 
-    if (isAdditionalPlan) {
-      statusLabel = "Persiapan validasi";
-      statusClass = "bg-amber-50/90 text-amber-800 border-amber-200";
-      cardClass = "glass-card border-amber-200/80 opacity-90";
-      btnClass = "bg-slate-200/80 text-slate-500 cursor-not-allowed";
-      btnText = "Belum tersedia";
-    } else if (isCompleted) {
+    if (isCompleted) {
       statusLabel = "Selesai Diisi";
       statusClass = "bg-emerald-50/90 text-emerald-700 border-emerald-200";
       cardClass = "glass-card border-emerald-300/70";
@@ -1445,7 +1401,7 @@ async function handleSelectSession(sessionKey) {
   if (state.questionnaireLink && state.questionnaireLink.module === "session") sessionKey = state.questionnaireLink.sessionKey;
   if (!SESSION_CONFIG[sessionKey]) sessionKey = "sesi1";
   if (SESSION_CONFIG[sessionKey].enabled === false) {
-    el("portal-error").textContent = "Sesi tambahan ini masih dalam persiapan. Pengisian belum dibuka sebelum validasi instrumen, izin penggunaan, skoring, dan pengamanan selesai.";
+    el("portal-error").textContent = "Sesi ini belum tersedia pada aplikasi."
     el("portal-error").classList.remove("hidden");
     return;
   }
@@ -3628,7 +3584,7 @@ async function initApp() {
       state.questionnaireLinkError = error.message || "Tautan kuisioner tidak dapat diverifikasi.";
     }
   }
-  // Client form controls are bound below; hydrate and verify the signed Sesi 4
+  // Client form controls are bound below; hydrate and verify the signed session link.
   // invitation before exposing the client portal. Scoring remains separate.
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
@@ -4020,7 +3976,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 4 dapat dibagikan dari kartu Kuesioner setelah ID klien terverifikasi.
+  // Sesi 1–4 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
@@ -4059,20 +4015,25 @@ async function initApp() {
     return;
   }
   if (state.questionnaireCode || hasExplicitClientLink || launchParams.has("module") || launchParams.has("session")) {
-    if (!state.questionnaireLink || state.questionnaireLink.module !== "session" || state.questionnaireLink.sessionKey !== "sesi4") {
-      showQuestionnairesDisabled("Tautan ini tidak termasuk sesi yang saat ini diizinkan. Minta tautan Sesi 4 terbaru kepada konselor.");
+    var questionnaireLink = state.questionnaireLink;
+    var sessionKey = questionnaireLink && questionnaireLink.module === "session" ? questionnaireLink.sessionKey : "";
+    if (!questionnaireLink || questionnaireLink.module !== "session" || SESSION_KEYS.indexOf(sessionKey) === -1) {
+      showQuestionnairesDisabled("Tautan ini tidak valid atau bukan tautan sesi kuesioner yang dapat dibagikan. Minta tautan terbaru kepada konselor.");
       return;
     }
-    state.meta.activeSessionKey = "sesi4";
-    state.selectedIds = SESSION_CONFIG.sesi4.instruments.slice();
-    state.sessionAccess = {sesi1:false,sesi2:false,sesi3:false,sesi4:true};
+    state.meta.activeSessionKey = sessionKey;
+    state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
+    state.sessionAccess = SESSION_KEYS.reduce(function (access, key) {
+      access[key] = key === sessionKey;
+      return access;
+    }, {});
     try { await syncClientSessionFromServer(); } catch (_) {}
     if (!state.clientAccessReady) {
       showQuestionnairesDisabled("Akses klien belum berhasil diverifikasi. Pastikan tautan lengkap dan masih berlaku, lalu coba lagi.");
       return;
     }
     if (state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
-        state.serverRecord.completedSessions.includes("sesi4")) {
+        state.serverRecord.completedSessions.includes(sessionKey)) {
       updateClientCompletionScreen();
       showView("done");
       return;
