@@ -140,7 +140,9 @@ jobs:
               serviceWorker.includes("qrcodejs.js") ||
               hivDashboard.includes("new window.QRCode") ||
               !hivDashboard.includes("SESI AKTIF") ||
+              !hivDashboard.includes("Buat tautan K1") ||
               !hivDashboard.includes("Buat tautan K2") ||
+              !hivDashboard.includes("hiv-k1-human-coverage") ||
               !hivDashboard.includes("/api/hiv-psychosocial/link") ||
               !hivClientPage.includes('id="consent-panel"') ||
               !hivClientPage.includes('id="quiz-panel"') ||
@@ -171,8 +173,10 @@ jobs:
               !hivDashboard.includes('SESI AKTIF') ||
               !hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivDashboard.includes('hiv-psychosocial-results-ui') ||
-              !worker.includes('instrument !== "K2"') ||
-              !worker.includes('K1 tetap menunggu protokol tindak lanjut manusia') ||
+              !worker.includes('instrument !== "K1" && instrument !== "K2"') ||
+              !hivWorkerModule.includes('K1_SAFETY_PROTOCOL_REQUIRED') ||
+              !hivWorkerModule.includes('K1_SAFETY_PROTOCOL_VERSION') ||
+              !hivWorkerModule.includes('notifyCounselorOfEvent') ||
               !hivWorkerModule.includes('async function createLink') ||
               !hivWorkerModule.includes('async function claim') ||
               !hivWorkerModule.includes('async function results') ||
