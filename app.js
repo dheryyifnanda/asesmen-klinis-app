@@ -27,6 +27,20 @@ const SESSION_CONFIG = {
   }
 };
 
+if (Array.isArray(window.ADDITIONAL_SESSION_CATALOG)) {
+  window.ADDITIONAL_SESSION_CATALOG.forEach(function (plan) {
+    SESSION_CONFIG[plan.key] = {
+      key: plan.key,
+      label: plan.label,
+      title: plan.title,
+      subtitle: plan.subtitle,
+      instruments: [],
+      enabled: false,
+      additionalPlan: plan
+    };
+  });
+}
+
 function generateClientId() {
   var bytes = new Uint8Array(8);
   if (window.crypto && window.crypto.getRandomValues) {
@@ -1266,10 +1280,11 @@ function renderSessionCards() {
   var currentNorm = normalizeName(el("client-full-name").value) || state.meta.normalizedClientName;
   var doneList = currentNorm ? (state.completedByClient[currentNorm] || []) : [];
 
-  ["sesi1", "sesi2", "sesi3", "sesi4"].forEach(function (key) {
+  Object.keys(SESSION_CONFIG).forEach(function (key) {
     var cfg = SESSION_CONFIG[key];
+    var isAdditionalPlan = Boolean(cfg.additionalPlan);
     var isCompleted = doneList.indexOf(key) !== -1;
-    var isAllowed = state.clientAccessReady && isSessionAllowedForClient(key, currentNorm) && !isCompleted;
+    var isAllowed = cfg.enabled !== false && state.clientAccessReady && isSessionAllowedForClient(key, currentNorm) && !isCompleted;
 
     var statusLabel = "Terkunci";
     var statusClass = "bg-white/60 text-slate-500 border-slate-200/80";
@@ -1277,7 +1292,13 @@ function renderSessionCards() {
     var btnClass = "bg-slate-200/80 text-slate-500 cursor-not-allowed";
     var btnText = "Terkunci";
 
-    if (isCompleted) {
+    if (isAdditionalPlan) {
+      statusLabel = "Persiapan validasi";
+      statusClass = "bg-amber-50/90 text-amber-800 border-amber-200";
+      cardClass = "glass-card border-amber-200/80 opacity-90";
+      btnClass = "bg-slate-200/80 text-slate-500 cursor-not-allowed";
+      btnText = "Belum tersedia";
+    } else if (isCompleted) {
       statusLabel = "Selesai Diisi";
       statusClass = "bg-emerald-50/90 text-emerald-700 border-emerald-200";
       cardClass = "glass-card border-emerald-300/70";
@@ -1333,7 +1354,12 @@ function renderClientQuestionnaireMenu() {
 }
 async function handleSelectSession(sessionKey) {
   if (state.questionnaireLink && state.questionnaireLink.module === "session") sessionKey = state.questionnaireLink.sessionKey;
-  if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) sessionKey = "sesi1";
+  if (!SESSION_CONFIG[sessionKey]) sessionKey = "sesi1";
+  if (SESSION_CONFIG[sessionKey].enabled === false) {
+    el("portal-error").textContent = "Sesi tambahan ini masih dalam persiapan. Pengisian belum dibuka sebelum validasi instrumen, izin penggunaan, skoring, dan pengamanan selesai.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
   var rawName = el("client-full-name").value.trim();
   var normName = normalizeName(rawName);
 
