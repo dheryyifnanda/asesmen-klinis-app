@@ -631,6 +631,10 @@ async function reissueClientShareToken() {
   var data = await res.json().catch(function () { return {}; });
   if (!res.ok || !data.ok || !data.token) throw new Error(data.message || "Gagal menerbitkan ulang link asesmen.");
   saveClientShareToken(data.token);
+  state.serverRecord = Object.assign({}, state.serverRecord || {}, {
+    linkDaysValid: data.expiresInDays || 7,
+    linkExpiresAt: new Date(data.expiresAt).toISOString()
+  });
   updateShareLinkUI();
   return data.token;
 }
