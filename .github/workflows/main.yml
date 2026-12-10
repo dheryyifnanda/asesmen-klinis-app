@@ -167,7 +167,7 @@ jobs:
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
-              !hivDashboard.includes('PENGISIAN DIJEDA') ||
+              !hivDashboard.includes('SESI AKTIF') ||
               hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivDashboard.includes('hiv-psychosocial-results-ui') ||
               !hivWorkerModule.includes('async function createLink') ||
