@@ -46,13 +46,18 @@
     (records||[]).forEach((record,index)=>{
       const score=record.scoringResult||{};
       const title=record.title||record.sessionLabel||record.sessionKey||("Asesmen "+(index+1));
-      const detail=Array.isArray(score.instruments)?score.instruments:Array.isArray(score.results)?score.results:Array.isArray(score.dimensions)?score.dimensions:[];
-      if(detail.length){
-        detail.forEach(item=>rows.push([esc(item.title||item.instrument||item.label||title),esc(record.sessionKey||record.session||"Arsip"),esc(item.display||item.scoreDisplay||item.score||"Tersedia"),esc(item.category||item.level||item.interpretation||"Perlu ditinjau"),esc(fmtDate(record.submittedAt))]));
-      } else if(score && Object.keys(score).length) {
-        const display=score.display||score.total?.display||score.totalScore||"Skor tersimpan";
-        const category=score.category||score.total?.category||"Interpretasi sesuai instrumen";
-        rows.push([esc(title),esc(record.sessionKey||"Arsip"),esc(display),esc(category),esc(fmtDate(record.submittedAt))]);
+      const sessions=Array.isArray(score.sessions)?score.sessions:[];
+      if(sessions.length){
+        sessions.forEach(session=>(session.domains||[]).forEach(domain=>{
+          rows.push([esc(domain.label||domain.domainId||title),esc(session.sessionKey||"Arsip"),esc(domain.scoreEligible?String(domain.rawSum)+" / "+String(domain.maxScore):"Belum lengkap"),esc(domain.level||"Perlu ditinjau")+(domain.percentage===null||domain.percentage===undefined?"":" · "+domain.percentage+"%"),esc(fmtDate(record.submittedAt))]);
+        }));
+      } else {
+        const detail=Array.isArray(score.instruments)?score.instruments:Array.isArray(score.results)?score.results:Array.isArray(score.dimensions)?score.dimensions:[];
+        if(detail.length){
+          detail.forEach(item=>rows.push([esc(item.title||item.instrument||item.label||title),esc(record.sessionKey||record.session||"Arsip"),esc(item.display||item.scoreDisplay||item.score||"Tersedia"),esc(item.category||item.level||item.interpretation||"Perlu ditinjau"),esc(fmtDate(record.submittedAt))]));
+        } else if(score && Object.keys(score).length) {
+          rows.push([esc(title),esc(record.sessionKey||"Arsip"),esc(score.display||score.total?.display||"Skor tersimpan"),esc(score.category||score.total?.category||"Interpretasi sesuai instrumen"),esc(fmtDate(record.submittedAt))]);
+        }
       }
     });
     return rows;
@@ -114,8 +119,8 @@
     const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
-    const aiSummary=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.caseConceptualization||"").filter(Boolean).join("\n\n");
-    const assessmentNarrative=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.normAndCutoffInterpretation||"").filter(Boolean).join("\n\n");
+    const aiSummary=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.caseConceptualization||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("\n\n");
+    const assessmentNarrative=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.normAndCutoffInterpretation||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("\n\n");
     const logo='<img src="/assets/logo-asesmen-klinis.png" alt="" />';
     const hivSection=hiv?buildHiv(hiv):"";
     const pages=[
