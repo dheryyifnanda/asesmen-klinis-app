@@ -4,7 +4,7 @@
   const PANEL_ID = "client-journaling-panel";
   const MAX_CLIENTS = 5;
   let clients = [];
-  let loading = false;
+  let loadRequestId = 0;
 
   function context() {
     try { return window.getClientJournalingContext ? window.getClientJournalingContext() || {} : {}; }
@@ -97,26 +97,27 @@
     });
   }
   async function loadClients() {
-    if (loading) return;
-    loading = true;
+    const requestId = ++loadRequestId;
     const status = document.getElementById("summary-journal-status");
     const list = document.getElementById("summary-journal-list");
+    const requestToken = String(context().counselorToken || "");
     try {
-      const token = String(context().counselorToken || "");
-      if (!token) throw new Error("Login konselor diperlukan untuk melihat laporan jurnaling.");
+      if (!requestToken) throw new Error("Login konselor diperlukan untuk melihat laporan jurnaling.");
       if (status) status.textContent = "Memuat daftar klien…";
-      const response = await fetch("/api/clients", {headers:{Authorization:"Bearer " + token, Accept:"application/json"}, cache:"no-store"});
+      const response = await fetch("/api/clients", {headers:{Authorization:"Bearer " + requestToken, Accept:"application/json"}, cache:"no-store"});
       const payload = await response.json().catch(() => ({}));
+      if (requestId !== loadRequestId || String(context().counselorToken || "") !== requestToken) return;
       if (!response.ok || !payload.ok || !Array.isArray(payload.clients)) throw new Error(payload.message || "Daftar klien gagal dimuat.");
       clients = payload.clients
         .filter(client => Number(client.journalEntries || 0) > 0 || client.hasJournal === true || client.hasOverwhelmSignal === true)
         .sort((a,b) => Number(b.journalEntries || 0) - Number(a.journalEntries || 0) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
       render();
     } catch (error) {
+      if (requestId !== loadRequestId || (requestToken && String(context().counselorToken || "") !== requestToken)) return;
       clients = [];
       if (status) status.textContent = error.message || "Daftar jurnaling tidak dapat dimuat.";
       if (list) { list.replaceChildren(); list.append(make("p", "rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800", error.message || "Terjadi kesalahan.")); }
-    } finally { loading = false; }
+    }
   }
   async function openJournal(client, button) {
     const panel = document.getElementById(PANEL_ID);
@@ -137,6 +138,17 @@
       if (status) status.textContent = error.message || "Laporan jurnaling gagal dibuka.";
     } finally { if (button) button.disabled = false; }
   }
+  window.addEventListener("asesmen:counselor-session-expired", () => {
+    loadRequestId++;
+    clients = [];
+    const list = document.getElementById("summary-journal-list");
+    const status = document.getElementById("summary-journal-status");
+    const count = document.getElementById("summary-journal-count");
+    if (list) list.replaceChildren();
+    if (count) count.textContent = "0 klien";
+    if (status) status.textContent = "Sesi konselor berakhir. Login kembali untuk memuat jurnal klien.";
+  });
+
   function boot() {
     if (mount()) return;
     const observer = new MutationObserver(() => { if (mount()) observer.disconnect(); });
