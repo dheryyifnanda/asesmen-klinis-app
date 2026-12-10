@@ -294,6 +294,7 @@
           if (typeof window.selectCounselorClient !== "function") throw new Error("Modul pemilihan ID Klien belum siap. Muat ulang halaman.");
           await window.selectCounselorClient(selectedId);
           setStatus("psych-tools-client-status", "ID Klien " + selectedId + " berhasil dipilih.", "success");
+          setStatus("psych-tools-journal-status", "Tautan jurnal akan menggunakan ID Klien " + selectedId + ".");
         } catch (error) {
           setStatus("psych-tools-client-status", error.message || "Data klien belum berhasil dimuat.", "error");
         } finally {
