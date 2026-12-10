@@ -198,9 +198,9 @@
         }
         return !window.HivPsychosocial.hasValue(answers[question.id]);
       });
-      setStatus("quiz-status","Jawaban belum lengkap. Lengkapi setiap butir sebelum mengirim; butir yang dilewati hanya dapat disimpan sebagai draf.", "error");
       step=Math.max(0,firstMissing);
       renderCurrentQuestion();
+      setStatus("quiz-status","Jawaban belum lengkap. Lengkapi setiap butir sebelum mengirim; butir yang dilewati hanya dapat disimpan sebagai draf.", "error");
       return;
     }
     if(!window.confirm("Kirim seluruh jawaban? Setelah diterima, jawaban akan dikunci dan ditinjau pemeriksa."))return;
