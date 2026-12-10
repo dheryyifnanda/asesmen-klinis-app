@@ -207,37 +207,16 @@
       page.setAttribute("role","tabpanel");
       page.setAttribute("aria-label",section.label);
       if(section.id==="psych-tests"){
-        const subnav=document.createElement("nav");
-        subnav.id="psych-tools-subnav";
-        subnav.className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
-        subnav.setAttribute("aria-label","Pilihan Alat Test Psikologi");
-        subnav.innerHTML='<button type="button" data-psych-tools-tab="questionnaire" aria-pressed="true">1. Kuesioner</button><button type="button" data-psych-tools-tab="journal" aria-pressed="false">2. Jurnaling Klien</button>';
         const questionnairePanel=document.createElement("section");
         questionnairePanel.id="psych-tools-questionnaire";
         questionnairePanel.className="psych-tools-subpanel";
-        questionnairePanel.setAttribute("aria-label","1. Kuesioner");
+        questionnairePanel.setAttribute("aria-label","Kuesioner Asesmen Klinis");
         const intro=document.createElement("div");
         intro.className="rounded-2xl border border-indigo-100 bg-white/80 p-4 mb-4";
-        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner utama per sesi serta modul HIV/psikososial independen dengan skoring otomatis, tautan khusus, dan hasil terpisah.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah dan tidak mengubah Jurnaling Klien.</p>';
+        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner utama per sesi serta modul HIV/psikososial independen dengan skoring otomatis, tautan khusus, dan hasil terpisah.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah.</p>';
         questionnairePanel.appendChild(intro);
         if(section.nodes[0]) questionnairePanel.appendChild(section.nodes[0]);
-        const journalPanelWrap=document.createElement("section");
-        journalPanelWrap.id="psych-tools-journal";
-        journalPanelWrap.className="psych-tools-subpanel";
-        journalPanelWrap.setAttribute("aria-label","2. Jurnaling Klien");
-        if(section.nodes[1]) journalPanelWrap.appendChild(section.nodes[1]);
-        page.appendChild(subnav);
         page.appendChild(questionnairePanel);
-        page.appendChild(journalPanelWrap);
-        journalPanelWrap.hidden=true;
-        subnav.addEventListener("click",event=>{
-          const tab=event.target.closest("[data-psych-tools-tab]");
-          if(!tab)return;
-          const selected=tab.dataset.psychToolsTab;
-          questionnairePanel.hidden=selected!=="questionnaire";
-          journalPanelWrap.hidden=selected!=="journal";
-          subnav.querySelectorAll("[data-psych-tools-tab]").forEach(item=>item.setAttribute("aria-pressed",String(item===tab)));
-        });
       } else {
         section.nodes.forEach(node=>{if(node)page.appendChild(node);});
       }
