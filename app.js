@@ -149,17 +149,24 @@ function getClientDeviceId(clientId) {
 }
 function getSavedCounselorToken() {
   try {
-    return sessionStorage.getItem("asesmen_counselor_token") || "";
+    var token = localStorage.getItem("asesmen_counselor_token") || "";
+    if (!token) {
+      token = sessionStorage.getItem("asesmen_counselor_token") || "";
+      if (token) localStorage.setItem("asesmen_counselor_token", token);
+    }
+    return token;
   } catch (e) {
-    return "";
+    try { return sessionStorage.getItem("asesmen_counselor_token") || ""; } catch (_) { return ""; }
   }
 }
 
 function setSavedCounselorToken(token) {
   try {
     if (token) {
+      localStorage.setItem("asesmen_counselor_token", token);
       sessionStorage.setItem("asesmen_counselor_token", token);
     } else {
+      localStorage.removeItem("asesmen_counselor_token");
       sessionStorage.removeItem("asesmen_counselor_token");
     }
   } catch (e) {}
@@ -1053,6 +1060,7 @@ async function loadCounselorProfile() {
     if (!res.ok || !data.ok || !data.profile) return;
     state.counselorProfile = {
       name: String(data.profile.name || "Dhery.Finanda"),
+      profession: String(data.profile.profession || ""),
       photoDataUrl: String(data.profile.photoDataUrl || "")
     };
     state.meta.examiner = state.counselorProfile.name;
@@ -1074,6 +1082,7 @@ function openCounselorProfileEditor() {
   var profile = state.counselorProfile || {};
   state.counselorProfileDraftPhoto = "";
   el("counselor-profile-name-input").value = profile.name || "Dhery.Finanda";
+  if (el("counselor-profile-profession-input")) el("counselor-profile-profession-input").value = profile.profession || "";
   el("counselor-profile-photo-input").value = "";
   el("counselor-profile-error").classList.add("hidden");
   updateCounselorProfilePreview(profile.photoDataUrl || "");
@@ -1148,7 +1157,9 @@ async function saveCounselorProfile() {
   saveButton.textContent = "Menyimpan...";
   errorNode.classList.add("hidden");
   try {
-    var payload = { name: name };
+    var profession = el("counselor-profile-profession-input") ? el("counselor-profile-profession-input").value : "";
+    if (["Peer Counselor","Psikolog Klinis","Psikiatri"].indexOf(profession) === -1) throw new Error("Pilih salah satu pekerjaan yang tersedia.");
+    var payload = { name: name, profession: profession };
     if (state.counselorProfileDraftPhoto) payload.photoDataUrl = state.counselorProfileDraftPhoto;
     var res = await fetch("/api/counselor-profile", {
       method: "POST",
@@ -1159,6 +1170,7 @@ async function saveCounselorProfile() {
     if (!res.ok || !data.ok || !data.profile) throw new Error(data.message || "Profil gagal disimpan.");
     state.counselorProfile = {
       name: String(data.profile.name || name),
+      profession: String(data.profile.profession || profession),
       photoDataUrl: String(data.profile.photoDataUrl || "")
     };
     state.meta.examiner = state.counselorProfile.name;
@@ -1197,6 +1209,19 @@ function showQuestionnairesDisabled() {
 }
 
 var asesmenAppBackNavigationInstalled = false;
+var asesmenViewHistory = [];
+var asesmenViewForward = [];
+var asesmenCurrentView = "";
+var asesmenGestureNavigation = false;
+function navigateAsesmenView(direction) {
+  var source = direction < 0 ? asesmenViewHistory : asesmenViewForward;
+  var target = direction < 0 ? asesmenViewForward : asesmenViewHistory;
+  if (!source.length) return;
+  if (asesmenCurrentView) target.push(asesmenCurrentView);
+  var nextView = source.pop();
+  asesmenGestureNavigation = true;
+  try { showView(nextView); } finally { asesmenGestureNavigation = false; }
+}
 function installAsesmenAppBackNavigation() {
   if(asesmenAppBackNavigationInstalled)return;
   asesmenAppBackNavigationInstalled=true;
@@ -1239,13 +1264,20 @@ function installAsesmenAppBackNavigation() {
     var start=touchStartPoint;touchStartPoint=null;
     var end=event.changedTouches[0],dx=end.clientX-start.x,dy=end.clientY-start.y;
     if(Math.abs(dx)<76||Math.abs(dy)>58||Date.now()-start.at>900)return;
-    // Both horizontal directions represent Back inside the app.
-    history.back();
+    // Swipe left returns to the previous view; swipe right advances.
+    if (dx < 0) navigateAsesmenView(-1);
+    else navigateAsesmenView(1);
   },{passive:true});
   document.addEventListener("touchcancel",function(){touchStartPoint=null;},{passive:true});
 }
 
 function showView(viewName) {
+  if (asesmenCurrentView && asesmenCurrentView !== viewName && !asesmenGestureNavigation) {
+    asesmenViewHistory.push(asesmenCurrentView);
+    if (asesmenViewHistory.length > 40) asesmenViewHistory.shift();
+    asesmenViewForward = [];
+  }
+  asesmenCurrentView = viewName;
   var isClientQuestionnaireView = ["portal", "consent", "lgbtq", "quiz", "done"].indexOf(viewName) !== -1;
   document.body.classList.toggle("client-questionnaire-protected", isClientQuestionnaireView);
   if (window.AndroidPrivacy && typeof window.AndroidPrivacy.setClientScreenProtection === "function") {
@@ -3552,6 +3584,7 @@ function bindClientSummaryActions() {
 
 async function initApp() {
   installAsesmenAppBackNavigation();
+  initConsentSignaturePad();
   mountAsesmenPwaControls();
   window.addEventListener("clinical:client-deleted", function(event) {
     const deletedId = event && event.detail && event.detail.clientId;
