@@ -270,7 +270,7 @@ jobs:
               !app.includes("showQuestionnairesDisabled();") ||
               !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
               !worker.includes('"/api/questionnaire-link"') ||
-              !dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") ||
+              dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
             throw new Error("Questionnaire routes must be retired while existing results remain accessible to counselors.");
