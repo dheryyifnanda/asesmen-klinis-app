@@ -21,7 +21,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /client-records-v20261210\.js/);
   assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
-  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v10.js"'));
+  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
