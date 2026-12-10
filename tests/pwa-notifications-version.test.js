@@ -22,11 +22,11 @@ test("main and client journaling have separate installable PWA identities",()=>{
 
 test("client and counselor PWAs have disjoint Service Worker scopes and caches",()=>{
  assert.match(journalSw,/jurnaling-harianku-shell-v1-/);
- assert.match(journalSw,/url\\.pathname\\.startsWith\\(\"\\/jurnal\\/\"\\)/);
+ assert.match(journalSw,/url\.pathname\.startsWith\("\/jurnal\/"\)/);
  assert.doesNotMatch(journalSw,/asesmen-klinis-shell/);
- assert.match(fs.readFileSync("jurnal/index.html","utf8"),/href=\"\\/jurnal\\/journal\\.webmanifest\"/);
- assert.match(fs.readFileSync("jurnal/index.html","utf8"),/src=\"\\/client-journaling\\.js\\?v=20261210-pwa-isolation1\"/);
- assert.match(sw,/url\\.pathname\\.startsWith\\(\"\\/jurnal\\/\"\\)\\)return/);
+ assert.match(fs.readFileSync("jurnal/index.html","utf8"),/href="\/jurnal\/journal\.webmanifest"/);
+ assert.match(fs.readFileSync("jurnal/index.html","utf8"),/src="\/client-journaling\.js\?v=20261210-pwa-isolation1"/);
+ assert.match(sw,/url\.pathname\.startsWith\("\/jurnal\/"\)\)return/);
 });
 
 test("PWA service worker caches the app shell and displays urgent web push",()=>{
