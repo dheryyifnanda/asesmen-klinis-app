@@ -53,7 +53,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 });
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
- assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v9-"/);
+ assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v10-"/);
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
  assert.match(app,/updateViaCache:"none"/);
