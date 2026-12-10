@@ -220,6 +220,46 @@ test("Sesi 1–4 can each be issued, resolved, completed, and reviewed independe
   for (const key of keys) assert.equal(review.record.questionnaires[key].completed,true);
 });
 
+test("issuing several session links extends one active share token without invalidating older links", async () => {
+  const start=app.indexOf("async function ensureClientShareToken()");
+  const end=app.indexOf("async function createAndCopyQuestionnaireLink",start);
+  assert.notEqual(start,-1);
+  assert.notEqual(end,-1);
+  const shareHelpers=app.slice(start,end);
+  const token="T".repeat(43);
+  const calls=[];
+  const state={
+    clientId:"CLIENT-E2E-001",
+    counselorToken:"test-counselor-token",
+    clientShareToken:token,
+    serverRecord:{linkExpiresAt:new Date(Date.now()+60000).toISOString()}
+  };
+  const sandbox={
+    state,
+    fetch:async(url,options)=>{
+      calls.push({url,body:JSON.parse(options.body)});
+      return {
+        ok:true,status:200,
+        json:async()=>({ok:true,record:{
+          clientId:state.clientId,linkDaysValid:7,
+          linkExpiresAt:new Date(Date.now()+7*24*60*60*1000).toISOString()
+        }})
+      };
+    }
+  };
+  vm.runInNewContext(shareHelpers+"\nglobalThis.ensureToken=ensureClientShareToken;",sandbox);
+  const first=await sandbox.ensureToken();
+  const second=await sandbox.ensureToken();
+  const third=await sandbox.ensureToken();
+  assert.equal(first,token);
+  assert.equal(second,token);
+  assert.equal(third,token);
+  assert.equal(calls.length,3);
+  assert.ok(calls.every(call=>call.url==="/api/client-retention"));
+  assert.ok(calls.every(call=>call.body.action==="set_ttl"));
+  assert.ok(calls.every(call=>call.body.clientId==="CLIENT-E2E-001"));
+});
+
 test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
