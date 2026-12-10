@@ -8,7 +8,7 @@ const hivDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
-const sw = fs.readFileSync("sw-v10.js", "utf8");
+const sw = fs.readFileSync("sw-v11.js", "utf8");
 
 test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(app));
@@ -32,7 +32,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
   assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
-  assert.match(workflow, /Semua sesi tetap berstatus AKTIF/);
+  assert.match(workflow, /Status katalog: terdaftar, belum siap diluncurkan/);
   assert.match(workflow, /"Sesi aktif"/);
   assert.doesNotMatch(workflow, /legacyPaused|Sesi 1–4: DIJEDA|Sesi 5–12: PERSIAPAN/);
 });
@@ -93,8 +93,8 @@ test("session status stays active while instrument-level safeguards remain expli
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
   assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
-  assert.match(workflow, /Seluruh 13 sesi tetap terbuka/);
-  assert.match(workflow, /Instrumen yang belum memperoleh persetujuan/);
+  assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
+  assert.match(workflow, /Sesi 1–4 dan Sesi 5–12 belum memiliki jalur penerbitan tautan/);
   assert.match(workflow, /id = "psych-tools-hiv-tools"/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
