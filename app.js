@@ -123,9 +123,16 @@ window.getPsychToolsSessionCatalog = function () {
   return Object.keys(SESSION_CONFIG).map(function (key) {
     var cfg = SESSION_CONFIG[key];
     var plan = cfg.additionalPlan || null;
-    // Reflect the actual implementation state. The legacy questionnaire-link
-    // endpoints are disabled, so the four implemented forms cannot currently
-    // issue client links. Planned sessions remain blocked by their own review.
+    // Only the original, explicitly exploratory Sesi 4 is currently approved
+    // for link sharing. Sessions containing third-party instruments stay locked.
+    if (key === "sesi4") {
+      return {
+        key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
+        enabled:true, status:"available_exploratory",
+        statusLabel:"Siap dibagikan — eksploratif",
+        statusExplanation:"Check-in 25 butir buatan aplikasi; bukan instrumen tervalidasi dan bukan alat diagnosis. Hasil hanya untuk bahan klarifikasi klinis."
+      };
+    }
     if (plan) {
       var designBlocked = plan.status === "blocked_pending_design_review";
       return {
@@ -141,9 +148,9 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
       enabled:false,
-      status:"link_service_disabled",
-      statusLabel:"Belum dapat diluncurkan",
-      statusExplanation:"Form sesi tersedia, tetapi layanan penerbitan tautan dan penyimpanan jawaban kuesioner saat ini dinonaktifkan."
+      status:"instrument_rights_review",
+      statusLabel:"Tetap terkunci — izin belum dipastikan",
+      statusExplanation:"Sesi ini memuat instrumen yang hak penggunaan atau kesiapan implementasinya belum dipastikan. Tidak dapat diterbitkan sebagai tautan klien."
     };
   });
 };
@@ -1212,14 +1219,11 @@ async function saveCounselorProfile() {
   });
 })();
 
-function showQuestionnairesDisabled() {
-  var portal = el("view-portal");
-  var formPanel = portal && portal.querySelector(".glass-panel");
+function showQuestionnairesDisabled(message) {
   var notice = el("questionnaires-disabled-notice");
-  if (formPanel) formPanel.classList.add("hidden");
   if (notice) {
     notice.classList.remove("hidden");
-    notice.textContent = "Seluruh kuisioner sedang dinonaktifkan untuk proses penggantian. Tautan kuisioner lama tidak lagi dapat digunakan. Jurnaling Klien tetap tersedia melalui menu Jurnaling Klien.";
+    notice.textContent = message || "Tautan tidak dapat dibuka. Minta tautan Sesi 4 terbaru kepada konselor.";
   }
   showView("portal");
 }
@@ -4043,9 +4047,24 @@ async function initApp() {
   // Require the share token as well as a client identifier. This prevents a
   // stale query string from opening the questionnaire instead of counselor login.
   var hasExplicitClientLink = Boolean((state.questionnaireLink && state.questionnaireCode) || (launchClientId && /^[A-Za-z0-9_-]{24,256}$/.test(launchAccessToken)));
-  if (state.questionnaireLinkError || state.questionnaireCode || hasExplicitClientLink ||
-      launchParams.has("module") || launchParams.has("session")) {
-    showQuestionnairesDisabled();
+  if (state.questionnaireLinkError) {
+    showQuestionnairesDisabled(state.questionnaireLinkError);
+    return;
+  }
+  if (state.questionnaireCode || hasExplicitClientLink || launchParams.has("module") || launchParams.has("session")) {
+    if (!state.questionnaireLink || state.questionnaireLink.module !== "session" || state.questionnaireLink.sessionKey !== "sesi4") {
+      showQuestionnairesDisabled("Tautan ini tidak termasuk sesi yang saat ini diizinkan. Minta tautan Sesi 4 terbaru kepada konselor.");
+      return;
+    }
+    state.meta.activeSessionKey = "sesi4";
+    state.selectedIds = SESSION_CONFIG.sesi4.instruments.slice();
+    state.sessionAccess = {sesi1:false,sesi2:false,sesi3:false,sesi4:true};
+    try { await syncClientSessionFromServer(); } catch (_) {}
+    if (!state.clientAccessReady) {
+      showQuestionnairesDisabled("Akses klien belum berhasil diverifikasi. Pastikan tautan lengkap dan masih berlaku, lalu coba lagi.");
+      return;
+    }
+    showView("portal");
     return;
   }
   openClinicianDashboard();
