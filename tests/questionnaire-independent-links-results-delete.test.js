@@ -47,8 +47,10 @@ test("new HIV/psychosocial result panel replaces the cluster archive UI and reta
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
   assert.match(newDashboard, /hiv-psychosocial-link-tools/);
   assert.match(newDashboard, /SESI AKTIF/);
-  assert.match(newDashboard, /K2 — Masyarakat \(24 butir\)/);
-  assert.match(newDashboard, /K1 — ODHIV tetap berstatus sesi aktif/);
+  assert.match(newDashboard, /K1 — ODHIV \\(21 item\\) dan K2 — Masyarakat \\(24 butir\\)/);
+  assert.match(newDashboard, /Buat tautan K1/);
+  assert.match(newDashboard, /Buat tautan K2/);
+  assert.match(newDashboard, /hiv-k1-human-coverage/);
   assert.match(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(newDashboard, /hiv-psychosocial-results-ui/);
   assert.match(newDashboard, /renderReportEditor/);
