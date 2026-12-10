@@ -46,36 +46,29 @@ Untuk instrumen pihak ketiga, catatan bukti harus menyebutkan pemegang hak/pener
 Catatan: referensi ini merupakan titik awal verifikasi. Keputusan aktivasi harus didasarkan pada ketentuan primer yang berlaku saat implementasi dan bukti yang disimpan dalam register proyek.
 
 
-## 8. Penahanan per instrumen dan pemulihan terbatas
+## 8. Pemulihan alur K1/K2 dan pembatasan instrumen lain
 
-Penonaktifan sebelumnya menutup seluruh alur. Setelah konfirmasi kepengarangan K1/K2, pemulihan dilakukan secara selektif: K2 dibuka untuk penggunaan terbatas; K1 tetap ditahan karena memuat item q19e yang memerlukan protokol tindak lanjut manusia. Asesmen klinis dua sesi, jalur legacy, dan instrumen pihak ketiga yang belum disetujui tetap fail-closed.
+K1 — ODHIV dan K2 — Masyarakat dipulihkan sebagai dua kuesioner internal orisinal yang terpisah. Ketersediaannya tidak membuka endpoint asesmen klinis dua sesi, sesi legacy, atau instrumen pihak ketiga.
 
-- Endpoint /api/clinical-assessment* tetap mengembalikan HTTP 410 untuk intake baru. Pada /api/hiv-psychosocial*, hanya instrumen K2 yang diizinkan; permintaan K1 atau instrumen lain ditolak HTTP 410.
-- Halaman assessment.html tetap berupa pemberitahuan jeda. Halaman hiv-assessment.html dan skrip klien dipulihkan untuk K2; K1 tetap ditolak oleh allowlist server, bukan oleh penutupan seluruh modul.
-- Endpoint arsip hasil (GET /results) dan tinjauan pemeriksa (POST /review) tetap tersedia agar catatan historis tidak dihapus dan pemeriksa tetap dapat meninjau hasil lama.
-- Payload sesi legacy dan asesmen klinis dua sesi tetap ditolak. K2 hanya menerima jawaban yang lolos validasi sisi server, persetujuan versi yang tepat, token tautan, dan penguncian perangkat.
-- Endpoint Jurnaling Klien, penyimpanan jurnal, sinyal keselamatan jurnal, Rekam Klinis, dan dokumentasi klinis tidak diubah oleh gerbang ini.
-- Penonaktifan tidak menghapus data KV, hasil historis, atau tautan lama. Tautan lama tidak dapat digunakan untuk membuat pengisian baru.
+- Endpoint `/api/hiv-psychosocial/*` hanya menerima K1 dan K2. Instrumen lain tetap ditolak oleh allowlist sisi server.
+- K2 diterbitkan konselor melalui tautan tujuh hari, token tersimpan sebagai hash, klaim perangkat pertama, persetujuan responden, simpan/lanjutkan draf, validasi dan skoring server, penguncian jawaban selesai, serta tinjauan pemeriksa.
+- K1 diterbitkan konselor melalui tautan 24 jam. Server mewajibkan pengakuan eksplisit bahwa petugas terlatih tersedia selama pengisian, dapat melakukan tindak lanjut langsung, dan prosedur rujukan/eskalasi telah siap. Setiap tautan K1 mencatat versi protokol, waktu konfirmasi, dan akun penerbit. Tautan K1 lama yang tidak memiliki metadata protokol baru ditolak.
+- Respons q19e positif ditandai pada skoring server sejak draf pertama yang memuat respons itu. Sistem menulis notifikasi prioritas generik untuk dashboard konselor dan mengirim Web Push apabila kanal serta kredensial notifikasi tersedia. Pesan layar kunci tidak mengungkap jawaban atau status kesehatan. Notifikasi bukan pengganti pengawasan petugas, kontak langsung, asesmen keselamatan, atau rujukan.
+- K1 harus diisi hanya ketika petugas yang ditunjuk benar-benar tersedia untuk tindak lanjut segera. Respons positif perlu diklarifikasi langsung oleh manusia pada hari yang sama; jika petugas/prosedur tidak tersedia, jangan terbitkan tautan K1 dan jangan memulai pengisian.
+- Halaman dan endpoint asesmen klinis dua sesi tetap dijeda; arsip hasil lama tetap dapat ditinjau oleh pemeriksa yang berwenang.
+- Sesi 5–12 dan katalog legacy tetap nonaktif. Instrumen pihak ketiga yang belum memiliki bukti hak digital/terjemahan, validasi, skoring, persetujuan, dan keselamatan tidak diaktifkan.
+- Endpoint Jurnaling Klien, penyimpanan jurnal, sinyal keselamatan jurnal, Rekam Klinis, dokumentasi klinis, dan arsip hasil tidak dihapus atau diubah oleh pemulihan ini.
 
-Aktivasi instrumen lain tetap membutuhkan bukti terdokumentasi dan allowlist sisi server. Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan otomatis untuk mengaktifkan fitur.
+## 9. Permintaan aktivasi ulang K1 dan K2 — 10–11 Desember 2026
 
-## 9. Permintaan aktivasi ulang K1 dan K2 — 10 Desember 2026
-
-Pemilik aplikasi pada 10 Desember 2026 meminta aktivasi kembali hanya untuk dua kuesioner HIV/psikososial yang sudah ada:
-- **K1 — ODHIV:** 21 item, memuat status/kondisi HIV, informasi pengobatan, pengalaman seksual, stigma, distres, serta butir tentang pikiran menyakiti diri/mengakhiri hidup.
+Pemilik aplikasi meminta aktivasi kembali untuk dua kuesioner HIV/psikososial yang telah ada:
+- **K1 — ODHIV:** 21 item, meliputi status/kondisi HIV, informasi pengobatan, pengalaman seksual, stigma, distres, serta pikiran menyakiti diri/mengakhiri hidup pada butir q19e.
 - **K2 — Masyarakat:** 24 butir tentang pengetahuan HIV, literasi ARV, stigma terhadap ODHIV, dan sikap terhadap komunitas LGBTQ+.
 
-Permintaan pemilik tersebut dicatat sebagai persetujuan arah pekerjaan, tetapi belum merupakan bukti bahwa seluruh prasyarat operasional telah terpenuhi. K1 dan K2 saat ini merupakan kuesioner internal dengan rubrik skoring operasional; keduanya **tidak boleh dipresentasikan sebagai instrumen psikometrik tervalidasi, alat diagnosis, norma populasi, atau penentu risiko klinis**. Nilai dan kategori yang sudah ada hanya boleh dipakai sebagai ringkasan deskriptif setelah peluncuran disetujui.
+Pada 11 Desember 2026, pemilik aplikasi menyatakan bahwa seluruh butir dan rubrik skoring K1/K2 disusun sendiri dari awal dan tidak mengadaptasi instrumen pihak lain. Catatan ini merupakan deklarasi kepengarangan pemilik; bukan bukti validitas, reliabilitas, kelayakan klinis, norma populasi, atau kemampuan mendiagnosis. Keduanya hanya boleh dipakai sebagai alat pengumpulan informasi internal dan ringkasan deskriptif; keputusan profesional tetap berada pada pemeriksa manusia.
 
-Sebelum endpoint penerbitan tautan dan pengisian dibuka, audit harus mencatat dan menguji setidaknya:
-1. **Asal-usul K1/K2:** pada 11 Desember 2026, pemilik aplikasi menyatakan bahwa seluruh butir pertanyaan dan rubrik skoring K1 serta K2 disusun sendiri dari awal dan tidak mengadaptasi instrumen pihak lain. Catatan ini merupakan deklarasi pencipta dari pemilik; dokumentasikan nama/versi pencipta, tanggal revisi, dan tujuan penggunaan. Jika kelak ditemukan materi pihak ketiga yang disisipkan, tinjau materi itu secara terpisah. Tetapkan pula populasi sasaran, rentang usia, dan persetujuan penggunaan.
-2. Naskah persetujuan terpisah untuk K1 dan K2 yang menjelaskan jenis data yang dikumpulkan, tujuan, keterkaitan jawaban dengan ID Klien, pihak yang dapat mengakses, pilihan berhenti, serta alur tindak lanjut. K2 **bukan anonim** selama jawaban tetap terhubung ke ID Klien.
-3. Pembatasan akses, retensi/penghapusan, audit akses, pengamanan tautan dan perangkat, dan pemisahan data K2 masyarakat dari identitas klien bila anonimitas diperlukan.
-4. Protokol K1 untuk respons q19e positif: siapa yang meninjau, seberapa cepat, bagaimana pemeriksaan langsung dan rujukan dilakukan, serta langkah ketika petugas tidak tersedia. Flag bukan asesmen risiko atau keputusan klinis final.
-5. Pemeriksaan bahasa/pemahaman butir dan uji coba yang sesuai tujuan penggunaan. Sampai validitas dan reliabilitas belum dibuktikan, laporan harus terus menyatakan keterbatasan ini dan tidak menggunakan kategori sebagai norma.
-6. Uji end-to-end untuk penerbitan tautan, klaim satu perangkat, persetujuan, simpan draf, submit lengkap, skoring server, tinjauan pemeriksa, serta pencabutan/masa berlaku tautan.
+**Status peluncuran K2:** aktif terbatas melalui tautan baru dari dashboard konselor. Tautan berlaku tujuh hari, dikunci ke perangkat pertama, memerlukan persetujuan responden, dan menyimpan jawaban serta skoring di server untuk tinjauan pemeriksa.
 
-**Status setelah konfirmasi pencipta — 11 Desember 2026:** K1 dan K2 dicatat sebagai karya asli pemilik aplikasi berdasarkan deklarasi langsung pemilik bahwa seluruh butir dan rubrik skoring dibuat sendiri tanpa adaptasi instrumen pihak lain. Dengan demikian, persyaratan mencari izin pemegang instrumen pihak ketiga tidak berlaku untuk butir/rubrik yang dinyatakan sebagai karya asli tersebut. Status ini **tidak** membuktikan validitas, reliabilitas, kelayakan klinis, atau kesiapan operasional.
+**Status peluncuran K1:** aktif dengan pengaman penerbitan. Tautan baru hanya dapat diterbitkan setelah konselor mengonfirmasi petugas terlatih dan prosedur tindak lanjut langsung tersedia; tautan berlaku 24 jam. Persetujuan responden K1 memiliki versi khusus yang menjelaskan pengumpulan data sensitif dan keterbatasan kuesioner. Respons q19e positif menghasilkan flag keselamatan pada server dan notifikasi prioritas generik kepada konselor. Petugas tetap wajib menghubungi dan menilai responden secara langsung; notifikasi otomatis tidak boleh dianggap sebagai asesmen atau pengganti layanan darurat.
 
-**Status peluncuran K2 — 11 Desember 2026:** K2 dibuka secara terbatas melalui tautan yang diterbitkan konselor untuk ID Klien aktif. Tautan berlaku tujuh hari, token disimpan dalam bentuk hash, klaim perangkat dikunci, jawaban divalidasi dan diskor di server, draf dapat dilanjutkan pada perangkat yang sama, jawaban lengkap dikunci setelah dikirim, dan hasil tetap memerlukan tinjauan pemeriksa. Persetujuan menyatakan secara jelas bahwa data terhubung ke ID Klien dan bukan anonim; instrumen tidak tervalidasi sebagai alat diagnosis/norma populasi. Tidak ada QR yang diaktifkan kembali.\n\n**Status peluncuran K1:** tetap HTTP 410 sampai protokol tindak lanjut manusia untuk q19e positif ditetapkan, termasuk penanggung jawab, waktu respons, asesmen langsung, rujukan, dan prosedur ketika petugas tidak tersedia. K1 tetap berstatus sesi aktif di dashboard, tetapi belum dapat diterbitkan atau diisi.\n\n**Status asesmen klinis dua sesi dan instrumen pihak ketiga:** tetap ditahan secara terpisah sampai pemeriksaan hak, bahasa, skoring, persetujuan, dan keselamatan masing-masing instrumen selesai.
-
+**Status asesmen klinis dua sesi, sesi legacy, dan instrumen pihak ketiga:** tetap nonaktif sampai setiap instrumen disetujui dan lulus pemeriksaan hak penggunaan, bahasa, skoring, perlindungan data, persetujuan, serta keselamatan yang relevan. Keberadaan kode, skema, skor lama, atau consent form sebelumnya tidak mengaktifkannya secara otomatis.
