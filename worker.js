@@ -4357,7 +4357,7 @@ async function handleAiClinicalAssistant(request, env) {
   }
   const allowedContextIdsBySession = {
     sesi1: ["DERS-16", "LEC-5", "PCL-5"],
-    sesi2: ["ACES", "POLA-ASUH", "BULLYING", "ECR-12"],
+    sesi2: ["ACES", "POLA-ASUH", "BULLYING"],
     sesi3: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"],
     sesi4: ["KONDISI-TERKINI-25"]
   };
