@@ -74,6 +74,7 @@ jobs:
           node --check sw.js
           node --check sw-v10.js
           node --check jurnal/sw.js
+          node --check jurnal/update-ui.js
           node --check app-v20261210.js
           node --check client-journaling-v20261210.js
           node --check client-records-v20261210.js
