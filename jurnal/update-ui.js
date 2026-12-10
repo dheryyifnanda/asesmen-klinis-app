@@ -3,10 +3,7 @@
 let dirty=false,updateShown=false,reloading=false;
 function hasUnsavedJournal(){
   if(dirty)return true;
-  const root=document.getElementById("client-journal-root");
-  if(!root)return false;
-  const fields=root.querySelectorAll("#j30-t,#j30-f,#j30-x");
-  return Array.from(fields).some(field=>String(field.value||"").trim().length>0);
+  return false;
 }
 function showUpdate(registration){
   if(updateShown||!registration.waiting)return;
@@ -67,7 +64,7 @@ function init(){
     if(event.target&&event.target.matches("#j30-t,#j30-f,#j30-x"))dirty=true;
   },true);
   document.addEventListener("change",event=>{
-    if(event.target&&event.target.matches("#j30-day,#j30-sleep,[data-emotion]"))dirty=true;
+    if(event.target&&event.target.matches("#j30-sleep,[data-emotion]"))dirty=true;
   },true);
   window.addEventListener("jurnaling:entry-saved",()=>{dirty=false;});
 }
