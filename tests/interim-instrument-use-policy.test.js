@@ -39,7 +39,7 @@ test("additional catalog remains fail-closed and UI explains instrument-level re
 
 test("K1 and K2 are available with independent protections while unrelated clinical and third-party tools remain blocked", () => {
   assert.ok(appSource.includes("function showQuestionnairesDisabled()"));
-  assert.ok(appSource.includes("showQuestionnairesDisabled();"));
+  assert.ok(appSource.includes('state.questionnaireLink.sessionKey !== "sesi4"'));
   assert.ok(workerSource.includes("Seluruh kuisioner sedang dinonaktifkan untuk penggantian"));
   assert.ok(workerSource.includes('instrument !== "K1" && instrument !== "K2"'));
   assert.ok(workerSource.includes("Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan"));
