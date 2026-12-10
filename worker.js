@@ -989,6 +989,7 @@ async function notifyClientOfJournalReply(env, clientId, dayNumber, replyText) {
     if (saved) await env.ASESMEN_KV.delete(key).catch(() => {});
     return;
   }
+  if (preferences && preferences.pushEnabled === false) return;
   const previewEnabled = preferences && preferences.previewEnabled === true;
   const result = await sendWebPush(saved.subscription, {
     id,
@@ -1040,15 +1041,23 @@ async function handleJournalNotificationSettings(request, url, env) {
   const key = "journal:notification-settings:" + clientId;
   if (request.method === "GET") {
     let settings = {};
-    try { settings = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
-    return jsonResponse({ok:true,previewEnabled:settings.previewEnabled===true});
+    let pushSaved = null;
+    try {
+      const values = await Promise.all([env.ASESMEN_KV.get(key),env.ASESMEN_KV.get("journal:push:"+clientId)]);
+      settings = values[0] ? JSON.parse(values[0]) : {};
+      pushSaved = values[1] ? JSON.parse(values[1]) : null;
+    } catch (_) {}
+    return jsonResponse({ok:true,previewEnabled:settings.previewEnabled===true,pushEnabled:settings.pushEnabled!==false&&!!(pushSaved&&pushSaved.subscription)});
   }
   if (request.method === "POST") {
     const parsed = await readJson(request,4096);
     if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+    let previous = {};
+    try { previous = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
     const previewEnabled = parsed.body && parsed.body.previewEnabled === true;
-    await env.ASESMEN_KV.put(key,JSON.stringify({previewEnabled,updatedAt:new Date().toISOString()}));
-    return jsonResponse({ok:true,previewEnabled});
+    const pushEnabled = parsed.body && typeof parsed.body.pushEnabled === "boolean" ? parsed.body.pushEnabled : previous.pushEnabled !== false;
+    await env.ASESMEN_KV.put(key,JSON.stringify({previewEnabled,pushEnabled,updatedAt:new Date().toISOString()}));
+    return jsonResponse({ok:true,previewEnabled,pushEnabled});
   }
   return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
 }
