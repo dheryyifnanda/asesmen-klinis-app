@@ -46,7 +46,7 @@ jobs:
       - name: Assert synchronized application release version
         run: |
           grep -q 'version:"1.26"' worker.js
-          grep -q 'AsesmenKlinisApp v.1.26' index.html
+          ! grep -q 'id="app-version-label"' index.html
           grep -q 'AsesmenKlinisApp v.1.26' app.js
           grep -q "versionName '1.26'" android/app/build.gradle
 
