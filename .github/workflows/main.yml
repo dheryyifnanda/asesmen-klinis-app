@@ -103,12 +103,14 @@ jobs:
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
           const clinicalAssessmentDashboard = readFileSync("clinical-assessment-dashboard.js", "utf8");
-          if (!clinicalAssessmentWorker.includes('"/api/clinical-assessment/link"') ||
-              !clinicalAssessmentWorker.includes('"/api/clinical-assessment/claim"') ||
+          if (!clinicalAssessmentWorker.includes("pausedQuestionnaireApi") ||
+              !clinicalAssessmentWorker.includes("archivedQuestionnaireRead") ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
-              !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools")) {
-            throw new Error("Two-session clinical assessment API or counselor UI integration is missing.");
+              !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools") ||
+              !clinicalAssessmentDashboard.includes("PENGISIAN DIJEDA") ||
+              clinicalAssessmentDashboard.includes("/api/clinical-assessment/link")) {
+            throw new Error("Unapproved two-session intake must be blocked while historical results remain reviewable.");
           }
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
@@ -119,15 +121,18 @@ jobs:
           const hivDashboard = readFileSync("hiv-psychosocial-dashboard.js", "utf8");
           const hivWorkerModule = readFileSync("hiv-psychosocial-worker.js", "utf8");
           const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
-          const qrSource = readFileSync("qrcodejs.js", "utf8");
+          const assessmentClientPage = readFileSync("assessment.html", "utf8");
 
-          if (!html.includes('qrcodejs.js?v=20261209-local-k2-qr-v1') ||
-              html.includes("cdnjs.cloudflare.com/ajax/libs/qrcodejs") ||
-              html.indexOf("qrcodejs.js") > html.indexOf("hiv-psychosocial-dashboard.js") ||
-              !hivDashboard.includes("Buat Tautan K2") ||
-              !hivDashboard.includes("new window.QRCode") ||
-              !serviceWorker.includes('"/qrcodejs.js"') ||
-              !qrSource.includes("Licensed under the MIT license") ||
+          if (html.includes("qrcodejs.js") ||
+              serviceWorker.includes("qrcodejs.js") ||
+              hivDashboard.includes("Buat Tautan K2") ||
+              hivDashboard.includes("new window.QRCode") ||
+              !hivDashboard.includes("PENGISIAN DIJEDA") ||
+              hivDashboard.includes("/api/hiv-psychosocial/link") ||
+              !hivClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
+              hivClientPage.includes("hiv-psychosocial-client.js") ||
+              !assessmentClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
+              assessmentClientPage.includes("clinical-assessment-client.js") ||
               !html.includes('id="initial-view-guard"') ||
               !html.includes('html:not(.app-view-ready) #view-portal') ||
               !html.includes('html:not(.app-view-ready):not(.client-entry) #view-clinician') ||
@@ -149,13 +154,16 @@ jobs:
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
+              !hivDashboard.includes('PENGISIAN DIJEDA') ||
+              hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivDashboard.includes('hiv-psychosocial-results-ui') ||
-              !hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivWorkerModule.includes('async function createLink') ||
               !hivWorkerModule.includes('async function claim') ||
               !hivWorkerModule.includes('async function results') ||
-              !hivClientPage.includes('id="k2-psychoeducation"') ||
-              !hivClientPage.includes('hiv-psychosocial-client.js') ||
+              !hivClientPage.includes('PENGISIAN DINONAKTIFKAN') ||
+              hivClientPage.includes('hiv-psychosocial-client.js') ||
+              !assessmentClientPage.includes('PENGISIAN DINONAKTIFKAN') ||
+              assessmentClientPage.includes('clinical-assessment-client.js') ||
               dash.includes('lgbtq-hiv-awareness-menu-container') ||
               dash.includes('btn-affirmative-ai-analysis') ||
               !awarenessHub.includes('cfg.resultsOnly===true?resultsHtml():') ||
@@ -178,14 +186,13 @@ jobs:
             "assets/wallpaper-login.jpg",
             "assistant-floating.js",
             "assistant-floating.css",
-            "qrcodejs.js"
           ];
           const missingAssets = localAssets.filter((path) => !existsSync(path));
           if (missingAssets.length) {
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/hiv-psychosocial/link", "/api/hiv-psychosocial/claim", "/api/hiv-psychosocial", "/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
