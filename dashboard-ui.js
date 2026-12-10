@@ -185,8 +185,8 @@
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
-      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary]},
-      {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools,journalPanel]},
+      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary,journalPanel]},
+      {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[integratedResultsHost]},
       {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
       {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]}
@@ -207,37 +207,16 @@
       page.setAttribute("role","tabpanel");
       page.setAttribute("aria-label",section.label);
       if(section.id==="psych-tests"){
-        const subnav=document.createElement("nav");
-        subnav.id="psych-tools-subnav";
-        subnav.className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4";
-        subnav.setAttribute("aria-label","Pilihan Alat Test Psikologi");
-        subnav.innerHTML='<button type="button" data-psych-tools-tab="questionnaire" aria-pressed="true">1. Kuesioner</button><button type="button" data-psych-tools-tab="journal" aria-pressed="false">2. Jurnaling Klien</button>';
         const questionnairePanel=document.createElement("section");
         questionnairePanel.id="psych-tools-questionnaire";
         questionnairePanel.className="psych-tools-subpanel";
-        questionnairePanel.setAttribute("aria-label","1. Kuesioner");
+        questionnairePanel.setAttribute("aria-label","Kuesioner Asesmen Klinis");
         const intro=document.createElement("div");
         intro.className="rounded-2xl border border-indigo-100 bg-white/80 p-4 mb-4";
-        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">1. Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner utama per sesi serta modul HIV/psikososial independen dengan skoring otomatis, tautan khusus, dan hasil terpisah.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah dan tidak mengubah Jurnaling Klien.</p>';
+        intro.innerHTML='<h2 class="text-base font-bold text-slate-900">Kuesioner Asesmen Klinis</h2><p class="mt-1 text-sm text-slate-600">Kuesioner utama per sesi serta modul HIV/psikososial independen dengan skoring otomatis, tautan khusus, dan hasil terpisah.</p><p class="mt-2 text-xs text-slate-500">Terbitkan tautan khusus dari panel konselor. Tautan asesmen menggunakan akses perangkat terpisah.</p>';
         questionnairePanel.appendChild(intro);
         if(section.nodes[0]) questionnairePanel.appendChild(section.nodes[0]);
-        const journalPanelWrap=document.createElement("section");
-        journalPanelWrap.id="psych-tools-journal";
-        journalPanelWrap.className="psych-tools-subpanel";
-        journalPanelWrap.setAttribute("aria-label","2. Jurnaling Klien");
-        if(section.nodes[1]) journalPanelWrap.appendChild(section.nodes[1]);
-        page.appendChild(subnav);
         page.appendChild(questionnairePanel);
-        page.appendChild(journalPanelWrap);
-        journalPanelWrap.hidden=true;
-        subnav.addEventListener("click",event=>{
-          const tab=event.target.closest("[data-psych-tools-tab]");
-          if(!tab)return;
-          const selected=tab.dataset.psychToolsTab;
-          questionnairePanel.hidden=selected!=="questionnaire";
-          journalPanelWrap.hidden=selected!=="journal";
-          subnav.querySelectorAll("[data-psych-tools-tab]").forEach(item=>item.setAttribute("aria-pressed",String(item===tab)));
-        });
       } else {
         section.nodes.forEach(node=>{if(node)page.appendChild(node);});
       }
