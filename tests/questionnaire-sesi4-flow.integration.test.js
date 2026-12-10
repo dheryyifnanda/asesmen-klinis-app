@@ -71,6 +71,7 @@ function buildWorkerHarness() {
     extract("async function handleGetClientSession(", "\nfunction validateSessionSubmission"),
     extract("function validateSessionSubmission(", "\nfunction schemaHasDual"),
     extract("function schemaHasDual(", "\nasync function readClientGeminiConsent"),
+    extract("function calculateServerClinicalScores(", "\nfunction mergeDeterministicClinicalDraftWithCounselorEdits"),
     extract("async function handleClinicalClientDetail(", "\nasync function handleClinicalClientPhoto")
   ].join("\n\n");
 
@@ -101,7 +102,8 @@ function buildWorkerHarness() {
     "  handleSaveClientProgress,",
     "  handleGetClientSession,",
     "  handleClinicalClientDetail,",
-    "  validateSessionSubmission",
+    "  validateSessionSubmission,",
+    "  calculateServerClinicalScores",
     "};"
   ].join("\n");
 
@@ -167,6 +169,20 @@ function makeSubmission(key) {
   }
   return {meta:{clientName:"Klien Uji Integrasi",activeSessionKey:key},answers,bullyingContextAnswers:["","","",""]};
 }
+
+test("server-side summaries are generated for Sesi 5–13 without clinical cutoffs", () => {
+  const api=buildWorkerHarness();
+  const ids=Object.fromEntries(Object.entries(SESSION_CASES).map(([key,schemas])=>[key,Object.keys(schemas)[0]]));
+  for(let n=5;n<=13;n++){
+    const key="sesi"+n,answers=makeSubmission(key).answers;
+    const scores=api.calculateServerClinicalScores(key,answers);
+    assert.ok(scores[ids[key]],key+" should have a server-calculated result");
+    assert.equal(scores[ids[key]].source,"server_calculated");
+    assert.match(scores[ids[key]].level,/bukan skala tervalidasi/);
+    assert.equal(Object.hasOwn(scores[ids[key]],"total"),false,key+" must not create a clinical total");
+  }
+  assert.equal(api.calculateServerClinicalScores("sesi12",makeSubmission("sesi12").answers)["EKSPLORASI-KELUARGA-16"].safetyFollowUp,true);
+});
 
 test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
