@@ -224,7 +224,7 @@ test("counselor feedback preserves legacy journal entries when store metadata is
 
 
 test("overwhelm signal review resets stale selection across clients and selects only a signal belonging to the current client",()=>{
- assert.match(js,/selectedClientId=el\("j30-client-select"\)\.value;selectedSignalId=""/);
+ assert.match(js,/selectedClientId=el\("j30-client-select"\)\.value;activeJournalRequest\+\+;selectedSignalId=""/);
  assert.match(js,/currentSignals\.some\(signal=>signal\.signalId===selectedSignalId\)/);
  assert.match(js,/currentSignals\.length\?currentSignals\[0\]\.signalId:""/);
  assert.match(js,/Belum ada sinyal kewalahan untuk klien ini/);
