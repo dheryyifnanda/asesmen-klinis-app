@@ -1219,11 +1219,12 @@ async function saveCounselorProfile() {
   });
 })();
 
-function showQuestionnairesDisabled(message) {
+function showQuestionnairesDisabled() {
+  var message = arguments.length ? arguments[0] : "Seluruh kuisioner ini tidak tersedia melalui tautan lama. Gunakan tautan Sesi 4 terbaru dari konselor.";
   var notice = el("questionnaires-disabled-notice");
   if (notice) {
     notice.classList.remove("hidden");
-    notice.textContent = message || "Tautan tidak dapat dibuka. Minta tautan Sesi 4 terbaru kepada konselor.";
+    notice.textContent = message;
   }
   showView("portal");
 }
