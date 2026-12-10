@@ -16,7 +16,7 @@ test("Jurnaling Klien is available from Ringkasan, not Alat Test Psikologi", () 
 test("Ringkasan Jurnaling Klien searches clients and displays at most five journal clients", () => {
   const card = fs.readFileSync("summary-journaling-card.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(html, /summary-journaling-card\.js\?v=20261210-summary-journal-v3/);
+  assert.match(html, /summary-journaling-card\.js\?v=20261210-summary-journal-v4/);
   assert.match(card, /MAX_CLIENTS = 5/);
   assert.match(card, /Cari Klien/);
   assert.match(card, /summary-journal-search/);
@@ -60,6 +60,6 @@ test("a late journal-open response cannot reveal private entries after counselor
 test("Ringkasan journal card asset cache is synchronized with the current release",()=>{
  const html=fs.readFileSync("index.html","utf8");
  const sw=fs.readFileSync("sw.js","utf8");
- assert.ok(html.includes("summary-journaling-card.js?v=20261210-summary-journal-v3"));
- assert.ok(sw.includes("/summary-journaling-card.js?v=20261210-summary-journal-v3"));
+ assert.ok(html.includes("summary-journaling-card.js?v=20261210-summary-journal-v4"));
+ assert.ok(sw.includes("/summary-journaling-card.js?v=20261210-summary-journal-v4"));
 });
