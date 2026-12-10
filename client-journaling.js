@@ -17,7 +17,7 @@ async function api(path,opt){let r;try{r=await fetch(path,opt||{});}catch(error)
 function mount(p){
  let data={entries:{}};
  let selectedClientId=String(window.getClientJournalingContext&&window.getClientJournalingContext().clientId||"").trim();const id=()=>String(selectedClientId||"").trim(),token=()=>String(window.getClientJournalingContext&&window.getClientJournalingContext().counselorToken||"");
- let signalFilter="all",selectedSignalId="";
+ let signalFilter="all",selectedSignalId="",activeClientListRequest=0,activeJournalRequest=0;
  function renderSafeSignals(){
   const signals=Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[];
   const filtered=signals.filter(x=>signalFilter==="all"||(x.examinerReview&&x.examinerReview.reviewStatus||"pending_review")===signalFilter);
@@ -36,9 +36,12 @@ function mount(p){
  }
  function show(){const n=Number(el("j30-ex-day").value),e=data.entries[String(n)],o=e&&e.observation_metrics||{},r=e&&e.counseling_reflection||{},f=e&&e.practitioner_feedback||{},v=e&&e.private_examiner_observation||{};el("j30-overwhelm").textContent=o.overwhelm_flag?"Ya — prioritas":"Tidak";el("j30-date").textContent=e&&e.date||"Belum ada";el("j30-preview").textContent=e?"Tekanan: "+o.distress_or_mood_scale+"/10 • Tidur: "+o.sleep_quality_scale+"/10 • Regulasi: "+o.emotion_regulation_ease_scale+"/10\nEmosi (1–10): "+Object.entries(o.emotion_intensity_scores||{}).map(([key,value])=>({happiness:"Bahagia",sadness:"Sedih",anger:"Marah",fear:"Takut",disgust:"Jijik",anxiety:"Cemas"}[key]+": "+(value==null?"-":value))).join(" • ")+"\nPemicu: "+(o.main_event_or_trigger||"-")+"\nRefleksi: "+(r.reflection_text||"-")+"\nLatihan: "+(r.helpful_strategy_or_exercise||"-"):"Belum ada entri.";el("j30-reply").value=f.client_reply_note||"";el("j30-private").value=v.behavioral_note||"";el("j30-tag").value=v.clinical_tag||"";}
  async function refreshClients(){
-  if(!token())throw Error("Sesi konselor tidak aktif. Silakan login kembali.");
+  const requestId=++activeClientListRequest;
+  const requestToken=token();
+  if(!requestToken)throw Error("Sesi konselor tidak aktif. Silakan login kembali.");
   const select=el("j30-client-select");
-  const payload=await api("/api/clients",{headers:{Authorization:"Bearer "+token()},cache:"no-store"});
+  const payload=await api("/api/clients",{headers:{Authorization:"Bearer "+requestToken},cache:"no-store"});
+  if(requestId!==activeClientListRequest||token()!==requestToken)return false;
   const clients=(payload.clients||[]).filter(c=>Number(c.journalEntries||0)>0||c.hasJournal||c.hasOverwhelmSignal);
   const context=window.getClientJournalingContext&&window.getClientJournalingContext()||{};
   const activeId=String(context.clientId||"").trim();
@@ -48,9 +51,10 @@ function mount(p){
   }
   select.replaceChildren();
   if(!clients.length){
+    activeJournalRequest++;
     const option=document.createElement("option");option.value="";option.textContent="Pilih klien aktif pada dashboard terlebih dahulu";select.append(option);
     el("j30-stats").textContent="Pilih klien di dashboard untuk menerbitkan tautan jurnal pertama.";
-    el("j30-queue").replaceChildren();data={entries:{}};show();return;
+    el("j30-queue").replaceChildren();data={entries:{},overwhelm_signals:[]};selectedSignalId="";show();renderSafeSignals();return true;
   }
   clients.sort((a,b)=>{
     if(a.activeContext)return -1;if(b.activeContext)return 1;
@@ -63,12 +67,37 @@ function mount(p){
   });
   if(!clients.some(c=>c.clientId===selectedClientId))selectedClientId=activeId&&clients.some(c=>c.clientId===activeId)?activeId:clients[0].clientId;
   select.value=selectedClientId;
-  await refresh();
- } async function refresh(){if(!id()||!token())throw Error("Pilih klien dan pastikan sesi pemeriksa aktif.");data=await api("/api/journal/30days?clientId="+encodeURIComponent(id()),{headers:{Authorization:"Bearer "+token()},cache:"no-store"});const a=Object.values(data.entries||{}).sort((x,y)=>Number(x.day_number)-Number(y.day_number));const pending=a.filter(x=>!String(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note||"").trim()).length;el("j30-stats").textContent=(data.client_name||"Klien")+" • "+a.length+"/30 entri • "+pending+" balasan belum dikirim • "+(data.overwhelm_signals||[]).length+" sinyal kewalahan";const q=el("j30-queue");q.replaceChildren();a.forEach(x=>{const b=document.createElement("button");b.className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-300";b.textContent="Hari "+x.day_number+(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note?" • Sudah dibalas":" • Belum dibalas");b.onclick=()=>{el("j30-ex-day").value=x.day_number;show()};q.append(b)});if(a.length){const selected=Number(el("j30-ex-day").value);if(!data.entries[String(selected)])el("j30-ex-day").value=a[0].day_number;}show();const currentSignals=Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[];if(!currentSignals.some(signal=>signal.signalId===selectedSignalId))selectedSignalId=currentSignals.length?currentSignals[0].signalId:"";renderSafeSignals();}
+  return await refresh();
+ }
+ async function refresh(){
+  const requestId=++activeJournalRequest;
+  const requestClientId=id(),requestToken=token();
+  if(!requestClientId||!requestToken)throw Error("Pilih klien dan pastikan sesi pemeriksa aktif.");
+  const payload=await api("/api/journal/30days?clientId="+encodeURIComponent(requestClientId),{headers:{Authorization:"Bearer "+requestToken},cache:"no-store"});
+  if(requestId!==activeJournalRequest||id()!==requestClientId||token()!==requestToken)return false;
+  if(payload.client_id&&String(payload.client_id)!==requestClientId)throw Error("Respons jurnal tidak cocok dengan Client ID yang dipilih.");
+  data=payload;
+  const a=Object.values(data.entries||{}).sort((x,y)=>Number(x.day_number)-Number(y.day_number));
+  const pending=a.filter(x=>!String(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note||"").trim()).length;
+  el("j30-stats").textContent=(data.client_name||"Klien")+" • "+a.length+"/30 entri • "+pending+" balasan belum dikirim • "+(data.overwhelm_signals||[]).length+" sinyal kewalahan";
+  const q=el("j30-queue");q.replaceChildren();
+  a.forEach(x=>{
+    const b=document.createElement("button");b.className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-indigo-300";
+    b.textContent="Hari "+x.day_number+(x.practitioner_feedback&&x.practitioner_feedback.client_reply_note?" • Sudah dibalas":" • Belum dibalas");
+    b.onclick=()=>{el("j30-ex-day").value=x.day_number;show()};q.append(b);
+  });
+  if(a.length){const selected=Number(el("j30-ex-day").value);if(!data.entries[String(selected)])el("j30-ex-day").value=a[0].day_number;}
+  show();
+  const currentSignals=Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[];
+  if(!currentSignals.some(signal=>signal.signalId===selectedSignalId))selectedSignalId=currentSignals.length?currentSignals[0].signalId:"";
+  renderSafeSignals();
+  return true;
+ }
  window.ClientJournaling.selectExaminerClient = async function (clientId) {
   const nextId=String(clientId||"").trim();
   if(!/^[A-Za-z0-9_-]{1,100}$/.test(nextId))throw Error("ID Klien untuk panel jurnal tidak valid.");
   selectedClientId=nextId;
+  activeJournalRequest++;
   await refreshClients();
   const clientSelect=el("j30-client-select");
   if(clientSelect)clientSelect.value=nextId;
@@ -83,7 +112,7 @@ function mount(p){
    el("j30-link").value=u.toString();el("j30-link-status").textContent="Tautan aman berhasil diterbitkan untuk ID "+clientId+". Berlaku 30 hari.";
   }catch(e){el("j30-link-status").textContent=e.message||"Tautan jurnaling gagal diterbitkan."}finally{el("j30-link-create").disabled=false}};
  el("j30-link-copy").onclick=()=>{const value=String(el("j30-link").value||"").trim();if(!value){el("j30-link-status").textContent="Buat tautan terlebih dahulu sebelum menyalin.";return;}navigator.clipboard.writeText(value).then(()=>el("j30-link-status").textContent="Tautan disalin.").catch(()=>el("j30-link-status").textContent="Salin tautan dari kolom secara manual.");};
- el("j30-client-select").onchange=()=>{selectedClientId=el("j30-client-select").value;selectedSignalId="";el("j30-signal-status").textContent="";el("j30-ex-day").value="1";refresh().then(()=>el("j30-status").textContent="Jurnal klien dimuat.").catch(e=>el("j30-status").textContent=e.message)};el("j30-refresh").onclick=()=>refreshClients().then(()=>el("j30-status").textContent="Daftar klien dan jurnal dimuat.").catch(e=>el("j30-status").textContent=e.message);
+ el("j30-client-select").onchange=()=>{selectedClientId=el("j30-client-select").value;activeJournalRequest++;selectedSignalId="";el("j30-signal-status").textContent="";el("j30-ex-day").value="1";refresh().then(()=>el("j30-status").textContent="Jurnal klien dimuat.").catch(e=>el("j30-status").textContent=e.message)};el("j30-refresh").onclick=()=>refreshClients().then(()=>el("j30-status").textContent="Daftar klien dan jurnal dimuat.").catch(e=>el("j30-status").textContent=e.message);
  el("j30-ex-day").onchange=show;
  p.querySelectorAll("[data-signal-filter]").forEach(b=>b.onclick=()=>{signalFilter=b.dataset.signalFilter||"all";renderSafeSignals()});
  el("j30-signal-review").onclick=async()=>{const button=el("j30-signal-review"),signalId=selectedSignalId,clientId=id();if(!signalId||!clientId||!token()){el("j30-signal-status").textContent="Pilih klien dan sinyal yang akan ditinjau, lalu pastikan sesi pemeriksa aktif.";return;}button.disabled=true;el("j30-signal-status").textContent="Menyimpan tindak lanjut...";try{const result=await api("/api/journal/30days/signal?clientId="+encodeURIComponent(clientId),{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token()},body:JSON.stringify({signalId,reviewedByExaminerId:el("j30-signal-reviewer").value,examinerFollowUpNote:el("j30-signal-note").value})});if(!result.signal||result.signal.signalId!==signalId||!result.signal.examinerReview||result.signal.examinerReview.reviewStatus!=="reviewed")throw Error("Server belum mengonfirmasi penyimpanan tinjauan. Periksa ulang sebelum mencoba lagi.");data.overwhelm_signals=(Array.isArray(data.overwhelm_signals)?data.overwhelm_signals:[]).map(signal=>signal.signalId===signalId?result.signal:signal);renderSafeSignals();el("j30-signal-status").textContent="Tinjauan berhasil disimpan dan dikonfirmasi server.";try{await refresh();el("j30-signal-status").textContent="Tinjauan tersimpan. Data terbaru berhasil dimuat.";}catch(refreshError){el("j30-signal-status").textContent="Tinjauan sudah tersimpan di server, tetapi daftar terbaru gagal dimuat. Gunakan Muat Ulang Jurnal.";}}catch(error){el("j30-signal-status").textContent=error.message||"Tinjauan belum berhasil disimpan.";button.disabled=false;}};
