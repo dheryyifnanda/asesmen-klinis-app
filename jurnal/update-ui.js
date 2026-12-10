@@ -54,6 +54,8 @@ function init(){
       });
     });
     registration.update().catch(()=>{});
+    window.setInterval(()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{});},30*60*1000);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")registration.update().catch(()=>{});});
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
       if(reloading)return;
       reloading=true;
