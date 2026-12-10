@@ -8,6 +8,7 @@ const { webcrypto } = require("node:crypto");
 const { TextEncoder, TextDecoder } = require("node:util");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
 const appRelease = fs.readFileSync("app-v20261210.js", "utf8");
 const recordsUi = fs.readFileSync("client-records.js", "utf8");
@@ -20,6 +21,42 @@ function extract(startMarker, endMarker) {
   assert.notEqual(end, -1, "missing end marker after: " + startMarker);
   return worker.slice(start, end);
 }
+
+function buildInstrumentHarness() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(instrumentsSource + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  return sandbox.__instruments;
+}
+
+test("Sesi 5–13 have complete original exploratory forms and descriptive-only results", () => {
+  const instruments = buildInstrumentHarness();
+  const cases = [
+    ["EKSPLORASI-AFEK-15",15],
+    ["EKSPLORASI-MOOD-16",16],
+    ["EKSPLORASI-TEMPERAMEN-15",15],
+    ["EKSPLORASI-KEPRIBADIAN-15",15],
+    ["EKSPLORASI-RELASI-15",15],
+    ["EKSPLORASI-DUKUNGAN-16",16],
+    ["EKSPLORASI-INTERPERSONAL-16",16],
+    ["EKSPLORASI-KELUARGA-16",16],
+    ["EKSPLORASI-RENCANA-DUKUNGAN-16",16]
+  ];
+  for (const [id,count] of cases) {
+    const instrument = instruments[id];
+    assert.ok(instrument, id+" should exist in the client bank");
+    assert.equal(instrument.exploratory,true,id+" must be labelled exploratory");
+    assert.equal(instrument.items.length,count,id+" must render every item");
+    assert.equal(instrument.scale.length,4,id+" must expose four response options");
+    const result=instrument.score(Array(count).fill(2));
+    assert.equal(result.scoringStatus,"scored",id+" complete answers should be accepted");
+    assert.ok(Array.isArray(result.domains)&&result.domains.length>=4,id+" should report descriptive domains");
+    assert.equal(result.total,undefined,id+" must not invent a clinical total score");
+    assert.match(result.interpretationNote,/belum tervalidasi secara psikometrik/);
+  }
+  const family=instruments["EKSPLORASI-KELUARGA-16"];
+  assert.equal(family.score(Array(16).fill(0)).safetyFollowUp,false);
+  assert.equal(family.score([1,...Array(15).fill(0)]).safetyFollowUp,true);
+});
 
 function buildWorkerHarness() {
   const declarations = [
