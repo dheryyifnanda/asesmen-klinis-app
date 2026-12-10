@@ -3669,7 +3669,7 @@ async function handleCreateQuestionnaireLink(request, env) {
   if (Array.isArray(record.completedSessions) && record.completedSessions.includes(type)) {
     return jsonResponse({
       ok:false, completed:true,
-      message:"Sesi 4 sudah selesai. Hasil yang ada tetap tersimpan; tautan baru tidak diterbitkan agar jawaban lama tidak tertimpa."
+      message:type.replace(/^sesi/i, "Sesi ") + " sudah selesai. Hasil yang ada tetap tersimpan; tautan baru tidak diterbitkan agar jawaban lama tidak tertimpa."
     }, 409);
   }
   const bytes = new Uint8Array(32);
