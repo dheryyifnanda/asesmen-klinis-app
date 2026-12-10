@@ -23,7 +23,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale2/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale3/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -265,9 +265,9 @@ test("counselor session expiry invalidates pending journal loads and clears priv
 
  
 test("client journal asset cache is synchronized across standalone page and service worker",()=>{
- assert.ok(html.includes("client-journaling.js?v=20261210-emotion-scale2"));
+ assert.ok(html.includes("client-journaling.js?v=20261210-emotion-scale3"));
  const sw=fs.readFileSync("sw.js","utf8");
- assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale2"));
+ assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale3"));
 });
 
  
