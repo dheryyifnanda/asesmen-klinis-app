@@ -82,16 +82,22 @@
       (reflections?'<h3>Refleksi klien (maks. 5 entri terbaru)</h3><ul>'+reflections+'</ul>':"")+
       '<p class="muted">Ringkasan jurnal berdasarkan '+entries.length+' entri. Rata-rata deskriptif, bukan skor diagnostik.</p>'};
   }
-  function buildSoap(record) {
+  function buildSoap(record,clinical) {
     const sessions=(record.sessions||[]).slice().sort((a,b)=>Number(a.sessionNumber)-Number(b.sessionNumber));
-    if(!sessions.length)return '<p class="muted">Belum ada catatan SOAP tersimpan.</p>';
+    const archived=(clinical.assessments||[]).filter(x=>x.review?.clinicalSummary?.soap).map(x=>({label:x.sessionKey||"Asesmen terintegrasi",date:x.review.updatedAt,soap:x.review.clinicalSummary.soap}));
+    if(!sessions.length&&!archived.length)return '<p class="muted">Belum ada catatan SOAP tersimpan.</p>';
     return sessions.map(s=>{
       const soap=s.clinicalDraft?.soap||{};
       return '<article class="soap"><h3>'+esc(s.label||("Sesi "+s.sessionNumber))+' · '+esc(fmtDate(s.date))+'</h3><div class="soapgrid">'+["S","O","A","P"].map((k,i)=>'<div class="soapitem"><b>'+["S — Subjective","O — Objective","A — Assessment","P — Plan"][i]+'</b>'+para(soap[k])+'</div>').join("")+'</div></article>';
-    }).join("");
+    }).join("")+archived.map(s=>'<article class="soap"><h3>'+esc(s.label)+' · '+esc(fmtDate(s.date))+'</h3><div class="soapgrid">'+["S","O","A","P"].map((k,i)=>'<div class="soapitem"><b>'+["S — Subjective","O — Objective","A — Assessment","P — Plan"][i]+'</b>'+para(s.soap[k])+'</div>').join("")+'</div></article>').join("");
   }
-  function buildRecommendations(record) {
+  function buildRecommendations(record,clinical) {
     const out=[];
+    (clinical.assessments||[]).forEach(item=>{
+      const summary=item.review?.clinicalSummary;
+      if(summary?.interventionRecommendations)out.push('<article class="recommend"><h3>'+esc(item.sessionKey||"Asesmen")+' · Rekomendasi pemeriksa</h3>'+para(summary.interventionRecommendations)+'</article>');
+      (item.scoringResult?.alerts||[]).forEach(alert=>out.push('<article class="recommend"><h3>Petunjuk tindak lanjut skrining · '+esc(alert.title||"Perlu ditelaah")+'</h3>'+para(alert.action)+'<p class="muted">Sinyal skrining, bukan diagnosis. Wajib diverifikasi melalui wawancara dan penilaian pemeriksa.</p></article>'));
+    });
     Object.entries(record.aiAssessments||{}).forEach(([sessionKey,draft])=>{
       const value=draft?.sections?.clinicalIssuesAndFollowUp;
       if(value)out.push('<article class="recommend"><h3>'+esc(sessionKey.toUpperCase())+' · Draf analisis klinis</h3>'+para(value)+'</article>');
@@ -134,8 +140,8 @@
       '<footer>Dokumen ini bersifat rahasia dan hanya untuk tujuan layanan yang sah. Ringkasan skor dan jurnal bersifat deskriptif; bukan diagnosis tunggal.</footer>',
       '<header class="brand"><div>'+logo+'<span><b>Asesmen Klinis</b><small>Peduli · Pahami · Dukung</small></span></div><div class="doc-title"><b>LAPORAN HASIL ASESMEN TERINTEGRASI</b><small>Rekomendasi, formulasi SOAP, dan pengesahan</small></div><div class="date">Client ID<br><b>'+esc(clientId)+'</b></div></header>'+
       panel("6. Makna Hasil & Formulasi",para(aiSummary,"Belum ada formulasi kasus tersimpan. Bagian ini memerlukan tinjauan pemeriksa."))+
-      panel("7. Rekomendasi Arah Intervensi Klinis",buildRecommendations(record))+
-      panel("8. HASIL SESUAI SOAP",buildSoap(record))+
+      panel("7. Rekomendasi Arah Intervensi Klinis",buildRecommendations(record,clinical))+
+      panel("8. HASIL SESUAI SOAP",buildSoap(record,clinical))+
       panel("9. Catatan Pemeriksa dan Pengesahan",'<p><b>Status laporan:</b> DRAF — belum disahkan</p><p><b>Pemeriksa:</b> '+esc(record.examinerName||"Belum tercatat")+'</p><p><b>Tanggal:</b> '+esc(fmtDate(new Date().toISOString()))+'</p><p class="muted">Tanda tangan dan pengesahan dilakukan oleh pemeriksa yang berwenang setelah memeriksa sumber data, interpretasi, rekomendasi, dan catatan SOAP.</p><div class="sign"><div>Nama / tanda tangan pemeriksa</div><div>Tanggal pengesahan</div></div>')+
       '<footer>Data bersifat rahasia. Dokumen ini merupakan draf cetak sampai diperiksa dan disahkan oleh pemeriksa yang berwenang.</footer>'
     ];
