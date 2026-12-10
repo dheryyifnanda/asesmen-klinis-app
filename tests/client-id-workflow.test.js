@@ -16,7 +16,7 @@ test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(journal));
 });
 
-test("Alat Tes Psikologi has exactly four principal cards in the approved order", () => {
+test("Alat Tes Psikologi has five principal cards in the approved order", () => {
   const ids = [
     "psych-tools-id-card",
     "psych-tools-select-client-card",
