@@ -1,0 +1,37 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+test("Jurnaling Klien is available from Ringkasan, not Alat Test Psikologi", () => {
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(dashboard, /id:"overview",label:"Ringkasan"[\s\S]*?nodes:\[summary,journalPanel\]/);
+  assert.match(dashboard, /id:"psych-tests",label:"Alat Test Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
+  assert.match(recovery, /id:"overview", label:"Ringkasan"[\s\S]*?nodes:\[summary, journal\]/);
+  assert.match(recovery, /id:"psych-tests", label:"Alat Test Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
+  assert.doesNotMatch(dashboard, /data-psych-tools-tab="journal"/);
+  assert.doesNotMatch(recovery, /data-psych-tools-tab="journal"/);
+});
+
+test("Ringkasan Jurnaling Klien searches clients and displays at most five journal clients", () => {
+  const card = fs.readFileSync("summary-journaling-card.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+  assert.match(html, /summary-journaling-card\.js/);
+  assert.match(card, /MAX_CLIENTS = 5/);
+  assert.match(card, /Cari Klien/);
+  assert.match(card, /summary-journal-search/);
+  assert.match(card, /slice\(0, MAX_CLIENTS\)/);
+  assert.match(card, /fetch\("\/api\/clients"/);
+  assert.match(card, /journalEntries/);
+});
+
+test("Selecting a client opens the existing authenticated daily-journaling examiner report", () => {
+  const card = fs.readFileSync("summary-journaling-card.js", "utf8");
+  const journal = fs.readFileSync("client-journaling.js", "utf8");
+  assert.match(card, /ClientJournaling\.selectExaminerClient\(client\.clientId\)/);
+  assert.match(card, /client-journaling-panel/);
+  assert.match(journal, /\/api\/journal\/30days\?clientId=/);
+  assert.match(journal, /private_examiner_observation/);
+  assert.match(journal, /emotion_intensity_scores/);
+  assert.match(journal, /client_reply_note/);
+});
