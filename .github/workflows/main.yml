@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.24"' worker.js
-          grep -q 'AsesmenKlinisApp v.1.24' index.html
-          grep -q 'AsesmenKlinisApp v.1.24' app.js
-          grep -q "versionName '1.24'" android/app/build.gradle
+          grep -q 'version:"1.25"' worker.js
+          grep -q 'AsesmenKlinisApp v.1.25' index.html
+          grep -q 'AsesmenKlinisApp v.1.25' app.js
+          grep -q "versionName '1.25'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -66,7 +66,6 @@ jobs:
           node --check psych-tools-workflow.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
-          node --check additional-assessment-catalog.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
@@ -161,10 +160,10 @@ jobs:
               !html.includes('id="questionnaires-disabled-notice"') ||
               !html.includes('id="retired-questionnaire-controls"') ||
               !app.includes('function showQuestionnairesDisabled()') ||
-              !app.includes('state.questionnaireLink.sessionKey !== "sesi4"') ||
+              !app.includes('SESSION_KEYS.indexOf(sessionKey) === -1') ||
               !app.includes('window.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink') ||
-              !worker.includes('Saat ini hanya Sesi 4') ||
-              !worker.includes('questionnaireLink.sessionKey !== "sesi4"') ||
+              !worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS') ||
+              !worker.includes('questionnaireLink.sessionKey !== sessionKey') ||
               !worker.includes('Kode tautan khusus wajib disertakan') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('Buat & Salin Tautan') ||
@@ -305,28 +304,28 @@ jobs:
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
 
           if (!app.includes('incomingParams.get("q")') ||
-              !app.includes('state.questionnaireLink.sessionKey !== "sesi4"') ||
-              !worker.includes('const sessionKeys = ["sesi4"]') ||
-              !worker.includes('record.allowedSession = "sesi4"') ||
+              !app.includes('SESSION_KEYS.indexOf(sessionKey) === -1') ||
+              !worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS') ||
+              !worker.includes('record.allowedSession = type') ||
               !worker.includes('"/api/questionnaire-link"') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes("Buat & Salin Tautan") ||
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Only approved exploratory Sesi 4 may issue links; archived results must remain accessible.");
+            throw new Error("Sesi 1–4 must issue session-scoped links while archived results remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !readFileSync("psych-tools-workflow.js", "utf8").includes('item.key === "sesi4"') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi[1-4]$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("affirmativeTools.hidden = true") ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("Only the approved Sesi 4 link control may be enabled; other questionnaire modules and Jurnaling Klien remain isolated.");
+            throw new Error("All four implemented questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
@@ -746,10 +745,10 @@ jobs:
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
-          api_version="$(wait_for_api_release "$base" "1.24" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.25" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.24" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.25" "www domain")"
           grep -Fq 'assistant-floating.css?v=10' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
@@ -759,10 +758,10 @@ jobs:
           workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261211-client-id-cards-v2")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi' <<< "$workflow_js"
-          grep -Fq 'createAndCopyQuestionnaireLink("sesi4", true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–3 dan Sesi 5–12 tetap terkunci; Sesi 13 belum tersedia' <<< "$workflow_js"
-          grep -Fq '12 sesi bernomor (Sesi 1–12) tercatat di katalog; Sesi 13 belum memiliki spesifikasi dan belum dibuat.' <<< "$workflow_js"
+          grep -Fq 'Empat sesi kuesioner (Sesi 1–4) dapat dibagikan' <<< "$workflow_js"
+          grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–4 dapat dibagikan secara terpisah' <<< "$workflow_js"
+          grep -Fq 'Setiap sesi memiliki tautan tersendiri yang terikat pada ID klien.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
@@ -771,8 +770,8 @@ jobs:
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
           grep -Fq '/api/client-register' <<< "$app_js"
-          grep -Fq 'Siap dibagikan — eksploratif' <<< "$app_js"
-          grep -Fq 'questionnaireLink.sessionKey !== "sesi4"' <<< "$app_js"
+          grep -Fq 'Siap dibagikan' <<< "$app_js"
+          grep -Fq 'SESSION_KEYS.indexOf(sessionKey) === -1' <<< "$app_js"
           grep -Fq 'KONDISI-TERKINI-25' <<< "$app_js"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -897,5 +896,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.24, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.25, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
