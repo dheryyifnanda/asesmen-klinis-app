@@ -19,6 +19,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /client-records\.js\?v=20261210-results-mount7/);
   assert.match(workflow, /sw_js=.*sw\.js/);
+  assert.match(workflow, /client-journaling\.js\\?v=20261210-emotion-scale2/);
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
