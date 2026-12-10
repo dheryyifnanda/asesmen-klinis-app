@@ -249,6 +249,37 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
+      if (item.enabled && item.key === "sesi4") {
+        const clientState = getState();
+        const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
+        const actions = element("div", "ptw-row");
+        const issueButton = element("button", "ptw-button primary", "Buat & Salin Tautan");
+        issueButton.type = "button";
+        issueButton.disabled = !canIssue;
+        issueButton.title = canIssue ? "Terbitkan tautan khusus Sesi 4 untuk ID Klien aktif." : "Pilih dan verifikasi ID Klien terlebih dahulu.";
+        const issueStatus = element("small", "ptw-muted", canIssue ? "Tautan berlaku 7 hari." : "Pilih ID Klien untuk membuka fitur berbagi.");
+        issueButton.addEventListener("click", async function () {
+          if (issueButton.disabled) return;
+          issueButton.disabled = true;
+          issueButton.textContent = "Membuat tautan…";
+          try {
+            if (typeof window.createAndCopyQuestionnaireLink !== "function") throw new Error("Fitur tautan belum siap. Muat ulang halaman.");
+            const result = await window.createAndCopyQuestionnaireLink("sesi4", true);
+            issueStatus.textContent = result.message + " " + result.url;
+            issueStatus.dataset.tone = "success";
+            issueButton.textContent = "Buat Tautan Baru";
+          } catch (error) {
+            issueStatus.textContent = error && error.message ? error.message : "Tautan belum berhasil dibuat.";
+            issueStatus.dataset.tone = "error";
+            issueButton.textContent = "Coba Lagi";
+          } finally {
+            const latest = getState();
+            issueButton.disabled = !(currentClientId() && isCounselorReady() && latest && latest.clientAccessReady === true);
+          }
+        });
+        actions.append(issueButton, issueStatus);
+        details.append(actions);
+      }
       row.append(details, tag);
       list.append(row);
     });
