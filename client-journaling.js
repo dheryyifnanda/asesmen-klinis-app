@@ -236,7 +236,7 @@ async function clientPage(){
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
  let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
- let journalMessages=[],journalPreviewEnabled=false,journalMessagePanel=null;
+ let journalMessages=[],journalPreviewEnabled=false,journalReplyPushEnabled=false,journalMessagePanel=null;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
@@ -314,8 +314,13 @@ async function clientPage(){
    const select=document.createElement("select");select.id="j30-message-privacy";select.style.cssText="max-width:150px;padding:8px;border:1px solid #c4b5fd;border-radius:10px;background:white;color:#312e81;font-weight:700";
    select.add(new Option("Mode privat","private"));select.add(new Option("Pratinjau pesan","preview"));
    privacy.append(privacyText,select);
+   const pushRow=document.createElement("div");pushRow.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px";
+   const pushLabel=document.createElement("span");pushLabel.textContent="Notifikasi balasan konselor";pushLabel.style.cssText="font-size:12px;color:#475569;font-weight:700";
+   const pushButton=document.createElement("button");pushButton.id="j30-reply-push-toggle";pushButton.type="button";pushButton.textContent="Aktifkan";pushButton.style.cssText="padding:9px 12px;border:0;border-radius:10px;background:#6951d8;color:white;font-size:12px;font-weight:800";
+   pushButton.addEventListener("click",toggleJournalReplyPush);
+   pushRow.append(pushLabel,pushButton);
    const note=document.createElement("small");note.id="j30-message-privacy-note";note.textContent="Mode privat menyembunyikan isi pesan pada notifikasi layar terkunci.";note.style.cssText="display:block;margin-top:6px;color:#64748b;font-size:11px";
-   card.append(heading,intro,list,privacy,note);
+   card.append(heading,intro,list,privacy,pushRow,note);
    replySection.parentNode.insertBefore(card,replySection);
    select.addEventListener("change",async()=>{
      const previewEnabled=select.value==="preview";
@@ -369,8 +374,40 @@ async function clientPage(){
    try{
      const saved=await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
      journalPreviewEnabled=saved.previewEnabled===true;
+     journalReplyPushEnabled=saved.pushEnabled===true;
      renderJournalMessages();
+     const pushButton=el("j30-reply-push-toggle");
+     if(pushButton){pushButton.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";pushButton.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";}
    }catch(_){}
+ }
+ async function toggleJournalReplyPush(){
+   const button=el("j30-reply-push-toggle");if(!button)return;button.disabled=true;
+   try{
+     if(journalReplyPushEnabled){
+       await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled:journalPreviewEnabled,pushEnabled:false})});
+       journalReplyPushEnabled=false;
+     }else{
+       if(!standaloneMode)throw new Error("Pasang Jurnaling Harianku ke Layar Utama terlebih dahulu.");
+       if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator))throw new Error("Perangkat ini belum mendukung notifikasi aplikasi.");
+       if(Notification.permission==="denied")throw new Error("Izin notifikasi ditolak. Ubah izin melalui pengaturan perangkat.");
+       const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+       if(permission!=="granted")throw new Error("Izin notifikasi belum diberikan.");
+       const publicKey=await api("/api/journal/push-public-key",{cache:"no-store"});
+       const registration=journalServiceWorkerRegistration||await journalRegistrationPromise||await navigator.serviceWorker.ready;
+       if(!registration||!registration.pushManager)throw new Error("Service Worker Jurnaling belum siap. Muat ulang aplikasi.");
+       let subscription=await registration.pushManager.getSubscription();
+       if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeJournalPushKey(publicKey.publicKey)});
+       await api("/api/journal/push-subscription",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,subscription:subscription.toJSON()})});
+       await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled:journalPreviewEnabled,pushEnabled:true})});
+       journalReplyPushEnabled=true;
+     }
+     button.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";
+     button.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";
+     const note=el("j30-message-privacy-note");
+     if(note)note.textContent=journalReplyPushEnabled?"Notifikasi balasan konselor aktif pada perangkat ini.":"Notifikasi balasan konselor nonaktif. Pesan tetap tersimpan di aplikasi.";
+   }catch(error){
+     const note=el("j30-message-privacy-note");if(note)note.textContent=error.message||"Pengaturan notifikasi belum berhasil disimpan.";
+   }finally{button.disabled=false;}
  }
  async function openJournalMessage(id){
    const item=journalMessages.find(message=>message.id===id);
