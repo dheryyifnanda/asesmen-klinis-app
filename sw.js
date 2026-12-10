@@ -1,7 +1,7 @@
 "use strict";
-const CACHE_PREFIX = "asesmen-klinis-shell-v11-";
+const CACHE_PREFIX = "asesmen-klinis-shell-v12-";
 let cacheNamePromise = null;
-const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261210-client-id-workflow-v2","/assessment.html","/hiv-assessment.html","/dashboard-ui.js?v=20261210-results-mount5","/summary-journaling-card-v20261210.js","/dashboard-recovery.js?v=20261210-results-mount5","/client-records-v20261210.js","/integrated-assessment-report-v20261210.js","/hiv-psychosocial-core.js","/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1","/hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/client-journaling-v20261210.js","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
+const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261211-all-session-sharing-v1","/assessment.html","/hiv-assessment.html","/dashboard-ui.js?v=20261210-results-mount5","/summary-journaling-card-v20261210.js","/dashboard-recovery.js?v=20261210-results-mount5","/client-records-v20261210.js","/integrated-assessment-report-v20261210.js","/hiv-psychosocial-core.js","/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1","/hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/client-journaling-v20261210.js","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
 async function currentCacheName() {
   if (!cacheNamePromise) {
     cacheNamePromise = (async () => {
