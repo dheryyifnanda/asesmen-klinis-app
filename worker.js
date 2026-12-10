@@ -1562,13 +1562,14 @@ async function handleLogin(request, env) {
   } catch (_) {
     return jsonResponse({ ok: false, message: "Login valid, tetapi status pembatasan keamanan belum dapat direset. Coba kembali." }, 503);
   }
-  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 43200000 }, env.TOKEN_SECRET);
+  // Owner session lasts 30 days; explicit logout still clears the browser token.
+  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
   return jsonResponse({ ok: true, token, user: expectedUser });
 }
 
 
 function defaultCounselorProfile() {
-  return { name: "Konselor", photoDataUrl: "", updatedAt: null };
+  return { name: "Konselor", profession: "", photoDataUrl: "", updatedAt: null };
 }
 
 async function handleGetCounselorProfile(request, env) {
@@ -1593,8 +1594,12 @@ async function handleSaveCounselorProfile(request, env) {
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
   const name = String(body.name || "").trim();
+  const profession = String(body.profession || "").trim();
   if (name.length < 2 || name.length > 120) {
     return jsonResponse({ ok: false, message: "Nama konselor harus berisi 2 sampai 120 karakter." }, 400);
+  }
+  if (!["Peer Counselor","Psikolog Klinis","Psikiatri"].includes(profession)) {
+    return jsonResponse({ ok: false, message: "Pilih pekerjaan dari daftar yang tersedia." }, 400);
   }
 
   const raw = await env.ASESMEN_KV.get("counselor:profile");
@@ -1616,7 +1621,7 @@ async function handleSaveCounselorProfile(request, env) {
     photoDataUrl = body.photoDataUrl;
   }
 
-  const profile = { name, photoDataUrl, updatedAt: new Date().toISOString() };
+  const profile = { name, profession, photoDataUrl, updatedAt: new Date().toISOString() };
   await env.ASESMEN_KV.put("counselor:profile", JSON.stringify(profile));
   return jsonResponse({ ok: true, profile });
 }
