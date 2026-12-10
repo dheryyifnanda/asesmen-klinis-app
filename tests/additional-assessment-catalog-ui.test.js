@@ -50,7 +50,7 @@ test("active Alat Test Psikologi mounts the additional catalog using safe text n
   const helper = dashboardSource.slice(mount, next);
   assert.match(helper, /window\.ADDITIONAL_SESSION_CATALOG/);
   assert.match(helper, /root\.appendChild\(catalog\)/);
-  assert.match(dashboardSource, /node\\.textContent = textValue/);
+  assert.match(dashboardSource, /node\.textContent = textValue/);
   assert.match(helper, /data\.launchable/);
   assert.doesNotMatch(helper, /\.innerHTML\s*=/);
   assert.doesNotMatch(helper, /addEventListener\s*\(/);
