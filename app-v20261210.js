@@ -1315,6 +1315,11 @@ function showView(viewName) {
 }
 
 function isSessionAllowedForClient(sessionKey) {
+  // A completed Sesi 4 must remain read-only even while its signed link is
+  // within its seven-day lifetime. The Worker enforces the same rule.
+  var completed = state.serverRecord && Array.isArray(state.serverRecord.completedSessions)
+    ? state.serverRecord.completedSessions : [];
+  if (completed.includes(sessionKey)) return false;
   if (state.questionnaireCode && state.questionnaireLink) {
     if (state.questionnaireLink.module === "session") return state.questionnaireLink.sessionKey === sessionKey;
     if (state.questionnaireLink.module === "affirmative" || state.questionnaireLink.module === "research") return true;
@@ -3623,8 +3628,8 @@ async function initApp() {
       state.questionnaireLinkError = error.message || "Tautan kuisioner tidak dapat diverifikasi.";
     }
   }
-  // Modul formulir kuisioner lama tidak diinisialisasi selama masa penggantian.
-  // Mesin skoring tetap dimuat terpisah untuk membaca hasil historis konselor.
+  // Client form controls are bound below; hydrate and verify the signed Sesi 4
+  // invitation before exposing the client portal. Scoring remains separate.
   updateShareLinkUI();
   el("client-full-name").addEventListener("input", renderSessionCards);
   if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
@@ -4064,6 +4069,12 @@ async function initApp() {
     try { await syncClientSessionFromServer(); } catch (_) {}
     if (!state.clientAccessReady) {
       showQuestionnairesDisabled("Akses klien belum berhasil diverifikasi. Pastikan tautan lengkap dan masih berlaku, lalu coba lagi.");
+      return;
+    }
+    if (state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
+        state.serverRecord.completedSessions.includes("sesi4")) {
+      updateClientCompletionScreen();
+      showView("done");
       return;
     }
     showView("portal");
