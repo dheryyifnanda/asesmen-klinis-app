@@ -5,6 +5,8 @@
   const clientId = String(params.get("client") || "").trim();
   const instrument = String(params.get("instrument") || "").trim();
   const code = String(params.get("code") || "").trim();
+  const K1_CONSENT_VERSION="hiv-psychosocial-consent-2026-12-k1-v3";
+  const K2_CONSENT_VERSION="hiv-psychosocial-consent-2026-12-v2";
   const definition = window.HivPsychosocial && window.HivPsychosocial.DEFINITIONS[instrument];
   let accessToken = "";
   let deviceId = "";
@@ -111,6 +113,7 @@
       });
     } else if(question.type==="frequency-grid"){
       const currentValues=existing&&typeof existing==="object"?existing:{};
+      let safetyNotice=null;
       question.rows.forEach(([key,label])=>{
         const row=document.createElement("div");row.className="grid-row";
         const prompt=document.createElement("p");prompt.textContent=key.toUpperCase()+". "+label;row.appendChild(prompt);
@@ -122,12 +125,22 @@
             const next=Object.assign({},answers.q19||{});
             next[key]=Number(value);
             if(Object.keys(next).length)answers.q19=next;
+            if(key==="q19e"&&safetyNotice)safetyNotice.hidden=Number(value)<1;
           });
           const text=document.createElement("span");text.textContent=optionLabel;
           labelNode.append(input,text);options.appendChild(labelNode);
         });
         row.appendChild(options);host.appendChild(row);
       });
+      if(instrument==="K1"){
+        safetyNotice=document.createElement("div");
+        safetyNotice.className="notice warning";
+        safetyNotice.setAttribute("role","alert");
+        safetyNotice.setAttribute("aria-live","assertive");
+        safetyNotice.textContent="Respons ini memerlukan tindak lanjut langsung. Kuesioner tidak dapat menilai keselamatan saat ini. Jangan menunggu sampai pengisian selesai: hubungi konselor atau tenaga profesional sekarang. Bila Anda merasa berada dalam bahaya atau akan menyakiti diri, segera minta bantuan orang tepercaya dan layanan darurat terdekat.";
+        safetyNotice.hidden=!(Number.isInteger(currentValues.q19e)&&currentValues.q19e>=1);
+        host.appendChild(safetyNotice);
+      }
     } else {
       const numeric=question.type==="likert"||question.type==="frequency";
       question.options.forEach(([value,label])=>{
@@ -162,7 +175,7 @@
   }
   async function begin() {
     if(!$("accept-consent").checked){setStatus("consent-status","Persetujuan perlu dicentang sebelum melanjutkan.","error");return;}
-    consent={accepted:true,version:"hiv-psychosocial-consent-2026-12-v2",acceptedAt:new Date().toISOString()};
+    consent={accepted:true,version:instrument==="K1"?K1_CONSENT_VERSION:K2_CONSENT_VERSION,acceptedAt:new Date().toISOString()};
     showPanel("quiz-panel");renderCurrentQuestion();
   }
   async function next() {
@@ -219,10 +232,11 @@
     catch(error){setStatus("quiz-status",error.message||"Draf belum berhasil disimpan.","error");}
   }
   function setInstrumentHeading() {
+    document.title=definition.title+" — Asesmen Klinis";
     $("page-title").textContent=definition.title;
     $("page-subtitle").textContent=definition.description;
     $("instrument-pill").textContent=instrument==="K1"?"Kuesioner independen • 21 item":"Kuesioner independen • 24 butir";
-    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Jawaban tidak anonim: seluruh jawaban akan disimpan bersama ID Klien pada tautan ini dan dapat ditinjau konselor yang berwenang. Kuesioner ini merupakan alat pengumpulan informasi internal yang belum tervalidasi sebagai alat diagnosis atau norma populasi; skor bukan diagnosis dan harus ditinjau manusia. "+(instrument==="K1"?"K1 memuat informasi sensitif tentang status/kondisi HIV, perawatan, pengalaman seksual, emosi, dan pikiran menyakiti diri. Jika Anda tidak nyaman menjawab, hentikan dan hubungi konselor.":"K2 memuat pendapat tentang HIV, ODHIV, ARV, dan komunitas LGBTQ+; jawaban tetap terhubung dengan ID Klien, bukan anonim.")+" Anda dapat menyimpan draf dan keluar, tetapi seluruh butir perlu lengkap sebelum jawaban dapat dikirim.";
+    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Jawaban tidak anonim: seluruh jawaban akan disimpan bersama ID Klien pada tautan ini dan dapat ditinjau konselor yang berwenang. Kuesioner ini merupakan alat pengumpulan informasi internal yang belum tervalidasi sebagai alat diagnosis atau norma populasi; skor bukan diagnosis dan harus ditinjau manusia. "+(instrument==="K1"?"K1 memuat informasi sensitif tentang status/kondisi HIV, perawatan, pengalaman seksual, emosi, dan pikiran menyakiti diri. Respons q19e positif akan menjadi sinyal prioritas kepada konselor, tetapi notifikasi tidak menggantikan tindak lanjut langsung. Jika Anda tidak nyaman menjawab, hentikan dan hubungi konselor.":"K2 memuat pendapat tentang HIV, ODHIV, ARV, dan komunitas LGBTQ+; jawaban tetap terhubung dengan ID Klien, bukan anonim.")+" Anda dapat menyimpan draf dan keluar, tetapi seluruh butir perlu lengkap sebelum jawaban dapat dikirim.";
   }
   async function init() {
     if(!definition||!clientId||!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)){
