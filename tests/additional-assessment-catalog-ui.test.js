@@ -64,19 +64,19 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi5"), /persetujuan penulis dan APA/);
   assert.match(flags("sesi9"), /10 item ya\/tidak/);
   assert.match(flags("sesi11_legacy"), /OCD Scales, Inc.*perjanjian lisensi/);
-  assert.match(flags("sesi11"), /pembacaan ketat/);
-  assert.match(flags("sesi11"), /Qualification Level B/);
-  assert.match(flags("sesi11"), /Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset\/klinis\/EHR/);
-  assert.match(flags("sesi11"), /izin terjemahan dan back-translation/);
-  assert.match(flags("sesi11"), /CAPE-42.*dua penilaian per prompt/);
+  assert.match(flags("sesi11_legacy"), /pembacaan ketat/);
+  assert.match(flags("sesi11_legacy"), /Qualification Level B/);
+  assert.match(flags("sesi11_legacy"), /Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset\/klinis\/EHR/);
+  assert.match(flags("sesi11_legacy"), /izin terjemahan dan back-translation/);
+  assert.match(flags("sesi11_legacy"), /CAPE-42.*dua penilaian per prompt/);
   assert.match(flags("sesi7"), /POMS-SF 30 butir.*Shacham \(1983\)/);
   assert.match(flags("sesi7"), /POMS-2 short form.*35 item/);
   assert.match(flags("sesi7"), /Shacham \(1983\)/);
   assert.match(flags("sesi7"), /BRUMS adalah 24 descriptor.*enam subskala/);
   assert.match(flags("sesi7"), /studi Jepang.*poor model fit.*18 item/);
-  assert.match(flags("sesi11"), /SRP-SF 29 butir.*empat facet/);
-  assert.match(flags("sesi11"), /NPI-16.*hak cipta/);
-  assert.match(flags("sesi11"), /penerjemahan tanpa izin tertulis/);
+  assert.match(flags("sesi11_legacy"), /SRP-SF 29 butir.*empat facet/);
+  assert.match(flags("sesi11_legacy"), /NPI-16.*hak cipta/);
+  assert.match(flags("sesi11_legacy"), /penerjemahan tanpa izin tertulis/);
 });
 
 test("Sesi 11 records the unresolved duplicate pair and mathematically correct range", () => {
