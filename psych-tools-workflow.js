@@ -161,11 +161,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "13 kelompok sesi tercatat di katalog. Pencantuman sesi tidak berarti instrumennya siap digunakan; tautan hanya dapat diterbitkan setelah setiap instrumen memenuhi persetujuan dan pemeriksaan kesiapan.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "12 sesi bernomor (Sesi 1–12) tercatat di katalog; Sesi 13 belum memiliki spesifikasi dan belum dibuat. Pencantuman sesi tidak berarti instrumennya siap digunakan; tautan hanya dapat diterbitkan setelah setiap instrumen memenuhi persetujuan dan pemeriksaan kesiapan.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi (25 butir; bukan instrumen tervalidasi atau alat diagnosis). Sesi 1–3 dan Sesi 5–13 tetap terkunci sampai izin serta kesiapan masing-masing instrumen dipastikan. K1 dan K2 memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi (25 butir; bukan instrumen tervalidasi atau alat diagnosis). Sesi 1–3 dan Sesi 5–12 tetap terkunci; Sesi 13 belum tersedia sampai izin serta kesiapan masing-masing instrumen dipastikan. K1 dan K2 memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
