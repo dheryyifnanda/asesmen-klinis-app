@@ -22,7 +22,7 @@ Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi d
 
 1. **Jangan mengganti instrumen yang belum berizin dengan instrumen lain secara otomatis.** Penggantian harus mempertahankan konstruk, tujuan, populasi, dan interpretasi yang tepat; tidak boleh menganggap dua skala saling setara.
 2. **Jangan mengaktifkan kandidat bersyarat** hanya karena ada pernyataan gratis/nonkomersial. Status baru berubah setelah seluruh syarat pada matriks memiliki bukti tertulis atau sumber primer yang berlaku untuk konteks penggunaan ini.
-3. **Sesi 1–4 masih tercantum dalam skema/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global.** Endpoint legacy ditolak oleh Worker; sesi tersebut tidak boleh disebut aktif untuk pengisian. Kebijakan ini tidak mengaktifkannya kembali. Audit hak, validasi, dan pemulihan alur Sesi 1–4 merupakan pekerjaan terpisah.
+3. **Sesi 1–4 masih tercantum dalam skema/kode lama, tetapi tidak otomatis tersedia untuk pengisian.** Endpoint asesmen klinis dua sesi tetap ditahan; instrumen pihak ketiga di sesi legacy hanya dapat diaktifkan satu per satu setelah bukti hak, versi bahasa, skoring, dan keselamatan terpenuhi. Ketersediaan sesi tidak mengaktifkan seluruh instrumen di dalamnya.
 4. Sesi 5–12 dan katalog legacy tetap nonaktif. PAI tidak boleh ditambahkan kembali tanpa keputusan baru dari pemilik aplikasi.
 5. Instrumen yang telah lolos hak tetap belum boleh diluncurkan sebelum skoring deterministik, data hilang, versi/locale, allowlist sisi server, keamanan data, persetujuan klien, dan alur keselamatan diuji.
 6. Skor adalah informasi asesmen, bukan diagnosis otomatis. Pemicu keselamatan harus ditindaklanjuti pemeriksa manusia yang kompeten; psikolog klinis/psikiater mitra memegang keputusan profesional dan persetujuan laporan final.
@@ -46,18 +46,18 @@ Untuk instrumen pihak ketiga, catatan bukti harus menyebutkan pemegang hak/pener
 Catatan: referensi ini merupakan titik awal verifikasi. Keputusan aktivasi harus didasarkan pada ketentuan primer yang berlaku saat implementasi dan bukti yang disimpan dalam register proyek.
 
 
-## 8. Penonaktifan menyeluruh sampai persetujuan
+## 8. Penahanan per instrumen dan pemulihan terbatas
 
-Keputusan pemilik proyek sebelumnya adalah menghentikan seluruh kuesioner untuk diganti, dengan Jurnaling Klien, Rekam Klinis, dan arsip hasil lama tetap dipertahankan. Audit repositori menemukan dua jalur yang masih dapat menerbitkan tautan setelah penonaktifan legacy: asesmen klinis dua sesi dan kuesioner HIV/psikososial K1/K2. Kedua jalur itu kini dijeda pada UI dan Worker.
+Penonaktifan sebelumnya menutup seluruh alur. Setelah konfirmasi kepengarangan K1/K2, pemulihan dilakukan secara selektif: K2 dibuka untuk penggunaan terbatas; K1 tetap ditahan karena memuat item q19e yang memerlukan protokol tindak lanjut manusia. Asesmen klinis dua sesi, jalur legacy, dan instrumen pihak ketiga yang belum disetujui tetap fail-closed.
 
-- Tidak ada penerbitan tautan, claim perangkat, pembacaan formulir klien, atau penyimpanan jawaban baru untuk endpoint /api/clinical-assessment* dan /api/hiv-psychosocial*; server mengembalikan HTTP 410.
-- Halaman klien assessment.html dan hiv-assessment.html hanya menampilkan pemberitahuan jeda. Skrip pengisian klien tidak dipra-cache oleh service worker dan permintaan langsung ke kedua skrip klien ditolak HTTP 410.
+- Endpoint /api/clinical-assessment* tetap mengembalikan HTTP 410 untuk intake baru. Pada /api/hiv-psychosocial*, hanya instrumen K2 yang diizinkan; permintaan K1 atau instrumen lain ditolak HTTP 410.
+- Halaman assessment.html tetap berupa pemberitahuan jeda. Halaman hiv-assessment.html dan skrip klien dipulihkan untuk K2; K1 tetap ditolak oleh allowlist server, bukan oleh penutupan seluruh modul.
 - Endpoint arsip hasil (GET /results) dan tinjauan pemeriksa (POST /review) tetap tersedia agar catatan historis tidak dihapus dan pemeriksa tetap dapat meninjau hasil lama.
-- Payload jawaban kuesioner, penyelesaian sesi, dan data modul LGBTQ+/HIV dari endpoint sesi legacy ditolak, termasuk bila dikirim dengan token konselor.
+- Payload sesi legacy dan asesmen klinis dua sesi tetap ditolak. K2 hanya menerima jawaban yang lolos validasi sisi server, persetujuan versi yang tepat, token tautan, dan penguncian perangkat.
 - Endpoint Jurnaling Klien, penyimpanan jurnal, sinyal keselamatan jurnal, Rekam Klinis, dan dokumentasi klinis tidak diubah oleh gerbang ini.
 - Penonaktifan tidak menghapus data KV, hasil historis, atau tautan lama. Tautan lama tidak dapat digunakan untuk membuat pengisian baru.
 
-Aktivasi kembali membutuhkan keputusan persetujuan baru dan bukti terdokumentasi untuk tiap alur. Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan untuk mengaktifkan kembali fitur.
+Aktivasi instrumen lain tetap membutuhkan bukti terdokumentasi dan allowlist sisi server. Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan otomatis untuk mengaktifkan fitur.
 
 ## 9. Permintaan aktivasi ulang K1 dan K2 — 10 Desember 2026
 
@@ -77,5 +77,5 @@ Sebelum endpoint penerbitan tautan dan pengisian dibuka, audit harus mencatat da
 
 **Status setelah konfirmasi pencipta — 11 Desember 2026:** K1 dan K2 dicatat sebagai karya asli pemilik aplikasi berdasarkan deklarasi langsung pemilik bahwa seluruh butir dan rubrik skoring dibuat sendiri tanpa adaptasi instrumen pihak lain. Dengan demikian, persyaratan mencari izin pemegang instrumen pihak ketiga tidak berlaku untuk butir/rubrik yang dinyatakan sebagai karya asli tersebut. Status ini **tidak** membuktikan validitas, reliabilitas, kelayakan klinis, atau kesiapan operasional.
 
-**Status peluncuran:** pengisian tetap dijeda sementara. Gerbang HTTP 410 pada penerbitan dan pengisian K1/K2 belum dibuka karena audit belum membuktikan seluruh pengamanan responden dan kesiapan operasional, terutama protokol tindak lanjut manusia untuk q19e positif, teks persetujuan yang memadai, tata kelola akses/retensi, dan uji end-to-end. Ini bukan lagi penahanan karena izin instrumen pihak ketiga. Halaman klien dan dashboard perlu dipulihkan secara teknis di balik gerbang peluncuran yang aman. QR K2 hanya boleh diterbitkan setelah tautan K2 berfungsi dan seluruh prasyarat peluncuran lulus; QR tidak boleh tampil pada K1 atau instrumen lain.
+**Status peluncuran K2 — 11 Desember 2026:** K2 dibuka secara terbatas melalui tautan yang diterbitkan konselor untuk ID Klien aktif. Tautan berlaku tujuh hari, token disimpan dalam bentuk hash, klaim perangkat dikunci, jawaban divalidasi dan diskor di server, draf dapat dilanjutkan pada perangkat yang sama, jawaban lengkap dikunci setelah dikirim, dan hasil tetap memerlukan tinjauan pemeriksa. Persetujuan menyatakan secara jelas bahwa data terhubung ke ID Klien dan bukan anonim; instrumen tidak tervalidasi sebagai alat diagnosis/norma populasi. Tidak ada QR yang diaktifkan kembali.\n\n**Status peluncuran K1:** tetap HTTP 410 sampai protokol tindak lanjut manusia untuk q19e positif ditetapkan, termasuk penanggung jawab, waktu respons, asesmen langsung, rujukan, dan prosedur ketika petugas tidak tersedia. K1 tetap berstatus sesi aktif di dashboard, tetapi belum dapat diterbitkan atau diisi.\n\n**Status asesmen klinis dua sesi dan instrumen pihak ketiga:** tetap ditahan secara terpisah sampai pemeriksaan hak, bahasa, skoring, persetujuan, dan keselamatan masing-masing instrumen selesai.
 
