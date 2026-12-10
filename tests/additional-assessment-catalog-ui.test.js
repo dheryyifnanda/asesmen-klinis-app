@@ -14,11 +14,11 @@ function loadCatalog() {
   return window.ADDITIONAL_SESSION_CATALOG;
 }
 
-test("all seven additional assessment plans are retained with fail-closed metadata", () => {
+test("all six remaining additional assessment plans are retained with fail-closed metadata", () => {
   const catalog = loadCatalog();
-  assert.equal(catalog.length, 7);
+  assert.equal(catalog.length, 6);
   assert.deepEqual(Array.from(catalog, item => item.key), [
-    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11"
+    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi11"
   ]);
   assert.ok(catalog.every(item => item.enabled === false));
   assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 72);
@@ -29,7 +29,6 @@ test("all seven additional assessment plans are retained with fail-closed metada
     [25,99]
   );
   assert.equal(catalog.find(item => item.key === "sesi9").totalItems, 10);
-  assert.equal(catalog.find(item => item.key === "sesi10").totalItems, 344);
 });
 
 test("all planned instrument combinations and their item counts remain exact", () => {
@@ -45,7 +44,6 @@ test("all planned instrument combinations and their item counts remain exact", (
     ["BDI-II",21],["HCL-32",32],["POMS-SF",30],["TEMPS-A Singkat",39]
   ]);
   assert.deepEqual(pairs("sesi9"), [["MSI-BPD",10]]);
-  assert.deepEqual(pairs("sesi10"), [["PAI",344]]);
   assert.ok(catalog.every(item => Array.isArray(item.reviewFlags) && item.reviewFlags.length > 0));
 });
 
@@ -62,7 +60,6 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi6"), /populasi klinis belum terkonfirmasi/);
   assert.match(flags("sesi6"), /Pearson/);
   assert.match(flags("sesi8"), /PID-5-BF Adult.*25/);
-  assert.match(flags("sesi10"), /Qualification Level C/);
   assert.match(flags("sesi5"), /izin hanya kepada peneliti akademik.*nonkomersial/);
   assert.match(flags("sesi5"), /persetujuan penulis dan APA/);
   assert.match(flags("sesi9"), /10 item ya\/tidak/);
@@ -79,8 +76,6 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi7"), /studi Jepang.*poor model fit.*18 item/);
   assert.match(flags("sesi11"), /SRP-SF 29 butir.*empat facet/);
   assert.match(flags("sesi11"), /NPI-16.*hak cipta/);
-  assert.match(flags("sesi10"), /18–89 tahun/);
-  assert.match(flags("sesi10"), /jangan mewarisi batas 18–50/);
   assert.match(flags("sesi11"), /penerjemahan tanpa izin tertulis/);
 });
 
