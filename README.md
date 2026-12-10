@@ -121,3 +121,8 @@ Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, term
 ## Pengujian kandidat provider klinis (sintetis)
 
 CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, bukan validasi klinis atau izin aktivasi provider. Lihat [panduan pengujian kandidat provider](./docs/PROVIDER-SYNTHETIC-VALIDATION.md).
+
+
+## Kebijakan penggunaan instrumen sementara
+
+Keputusan dan matriks kelayakan instrumen pengganti dicatat pada [Kebijakan Sementara Penggunaan Instrumen](./docs/INTERIM-INSTRUMENT-USE-POLICY.md). Instrumen tambahan tidak diaktifkan hanya karena dinyatakan gratis atau nonkomersial; hak digital, terjemahan, validasi, skoring, dan keselamatan harus diverifikasi lebih dahulu.
