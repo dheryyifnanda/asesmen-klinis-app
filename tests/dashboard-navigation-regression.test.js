@@ -24,7 +24,7 @@ test("counselor dashboard retains all five primary workspaces", () => {
     "client-summary-workspace"
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
-  assert.ok(dashboard.includes("nodes:[summary]"));
+  assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
   assert.ok(!dashboard.includes("Agenda konseling"));
@@ -60,13 +60,12 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
 
-  assert.ok(recovery.includes("nodes:[sessionTools, journal]"));
-  assert.ok(recovery.includes('data-psych-tools-tab="questionnaire"'));
-  assert.ok(recovery.includes('data-psych-tools-tab="journal"'));
-  assert.ok(dashboard.includes('data-psych-tools-tab="questionnaire"'));
-  assert.ok(dashboard.includes('data-psych-tools-tab="journal"'));
-  assert.ok(dashboard.includes("1. Kuesioner"));
-  assert.ok(dashboard.includes("2. Jurnaling Klien"));
+  assert.ok(recovery.includes("nodes:[summary, journal]"));
+  assert.ok(recovery.includes("nodes:[sessionTools]"));
+  assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
+  assert.ok(dashboard.includes("nodes:[sessionTools]"));
+  assert.ok(!recovery.includes('data-psych-tools-tab="journal"'));
+  assert.ok(!dashboard.includes('data-psych-tools-tab="journal"'));
   assert.ok(recovery.includes('id:"documentation", label:"Hasil Asesmen"'));
   assert.ok(recovery.includes('id:"adult-record", label:"Rekam Klien"'));
   assert.ok(recovery.includes('id:"worksheets", label:"Lembar Kerja Ringkasan"'));
