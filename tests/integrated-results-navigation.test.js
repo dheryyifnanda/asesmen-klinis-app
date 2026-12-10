@@ -99,3 +99,13 @@ test("examiner-corrected identity is preserved when questionnaire metadata conta
   assert.ok(worker.includes("if ((!profileName || /^klien(?: tanpa nama)?$/i.test(profileName)) && questionnaireName) identity.fullName = questionnaireName;"));
   assert.ok(worker.includes("if (!existing && value) identity[field] = value;"));
 });
+
+ 
+test("integrated client view rejects journal, clinical, and HIV archive responses for a different Client ID",()=>{
+ assert.match(clientRecords,/String\(journal\.client_id\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(clientRecords,/String\(clinical\.clientId\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(clientRecords,/String\(data\.clientId\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(report,/String\(journal\.client_id\|\|""\)!==String\(clientId\)/);
+ assert.match(report,/String\(clinical\.clientId\|\|""\)!==String\(clientId\)/);
+ assert.match(report,/String\(hiv\.clientId\|\|""\)!==String\(clientId\)/);
+});
