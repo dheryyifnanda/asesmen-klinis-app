@@ -36,7 +36,7 @@ test("client push permission is user-initiated and protected by the active share
  assert.match(worker,/authorizeClientRequest\(request, clientId, env\)/);
  assert.match(worker,/saved\.tokenHash !== activeShare\.tokenHash/);
  assert.match(worker,/notifyClientOfJournalReply\(env, clientId\)/);
- assert.match(journalSw,/Balasan baru/);
+ assert.match(journalSw,/Konselormu telah mengirim pembaruan/);
 });
 test("journal push endpoint rejects untrusted HTTPS destinations",()=>{
  const start=worker.indexOf("function isAllowedJournalPushEndpoint");
