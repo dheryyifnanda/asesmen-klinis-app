@@ -73,7 +73,7 @@ test("new independent HIV results replace the old panel without deleting histori
 });
 test("only the original exploratory Sesi 4 link and submission path is enabled", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
-  assert.match(worker, /const sessionKeys = ["sesi4"]/);
+  assert.ok(worker.includes('const sessionKeys = ["sesi4"];'));
   assert.match(worker, /questionnaireLink.sessionKey !== "sesi4"/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
