@@ -28,12 +28,48 @@
 
   function mountTools(root) {
     if(!root||root.querySelector("#hiv-psychosocial-link-tools"))return;
-    const notice=el("section",cardClass+" space-y-2");
-    notice.id="hiv-psychosocial-link-tools";
-    notice.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-amber-800","SESI AKTIF"));
-    notice.append(el("h3","text-sm font-bold text-slate-900","K1 dan K2 — sesi tetap aktif"));
-    notice.append(el("p","text-xs leading-relaxed text-slate-700","K1 — ODHIV (21 butir) dan K2 — Masyarakat (24 butir) merupakan kuesioner orisinal pemilik aplikasi. Keduanya tetap berstatus sesi aktif dan tidak ditahan karena lisensi pihak ketiga. Persetujuan responden, perlindungan data, dan tindak lanjut keselamatan tetap wajib berjalan dalam alur pengisian."));
-    root.appendChild(notice);
+    const shell=el("section",cardClass+" space-y-4");
+    shell.id="hiv-psychosocial-link-tools";
+    shell.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-violet-700","KUESIONER HIV & PSIKOSOSIAL"));
+    shell.append(el("h3","text-sm font-bold text-slate-900","K2 — Masyarakat (24 butir)"));
+    shell.append(el("p","text-xs leading-relaxed text-slate-600","K2 adalah kuesioner orisinal pemilik aplikasi dan dapat digunakan dengan persetujuan responden. Jawaban terhubung ke ID Klien sehingga bersifat rahasia/pseudonim, bukan anonim. Tautan berlaku 7 hari dan terikat pada perangkat pertama."));
+    const actions=el("div","flex flex-wrap gap-2");
+    const create=el("button",primaryButton,"Buat tautan K2");
+    create.type="button";
+    const copy=el("button",smallButton,"Salin tautan");
+    copy.type="button";copy.disabled=true;
+    actions.append(create,copy);
+    const input=el("input","w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700");
+    input.type="url";input.readOnly=true;input.placeholder="Tautan aman K2 akan tampil di sini";input.setAttribute("aria-label","Tautan aman K2");
+    const status=el("p","text-xs text-slate-500","Pilih ID Klien aktif, lalu terbitkan tautan.");
+    status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    shell.append(actions,input,status);
+    create.addEventListener("click",async()=>{
+      const ctx=context(),clientId=String(ctx.clientId||"").trim();
+      if(!ctx.counselorToken){status.textContent="Sesi konselor tidak aktif. Silakan login kembali.";status.className="text-xs text-rose-700";return;}
+      if(!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)){status.textContent="Pilih atau buat ID Klien terlebih dahulu.";status.className="text-xs text-rose-700";return;}
+      create.disabled=true;status.textContent="Menerbitkan tautan aman K2…";status.className="text-xs text-slate-500";
+      try{
+        const data=await api("/api/hiv-psychosocial/link",{method:"POST",headers:authHeaders(true),body:JSON.stringify({clientId,instrument:"K2"})});
+        if(data.clientId!==clientId||data.instrument!=="K2"||!data.code||!data.accessToken)throw new Error("Respons tautan tidak cocok dengan ID Klien K2 yang dipilih.");
+        const link=new URL("hiv-assessment.html",window.location.href);
+        link.searchParams.set("client",data.clientId);link.searchParams.set("instrument","K2");link.searchParams.set("code",data.code);
+        link.hash=new URLSearchParams({access:data.accessToken}).toString();
+        input.value=link.toString();copy.disabled=false;
+        status.textContent="Tautan K2 berhasil diterbitkan. Berlaku sampai "+new Date(data.expiresAt).toLocaleString("id-ID")+".";
+        status.className="text-xs text-emerald-700";
+        try{await navigator.clipboard.writeText(input.value);status.textContent+=" Tautan sudah disalin.";}
+        catch(_){input.focus();input.select();status.textContent+=" Salin tautan dari kolom di atas.";}
+      }catch(error){status.textContent=error.message||"Tautan K2 belum berhasil diterbitkan.";status.className="text-xs text-rose-700";}
+      finally{create.disabled=false;}
+    });
+    copy.addEventListener("click",async()=>{
+      if(!input.value)return;
+      try{await navigator.clipboard.writeText(input.value);status.textContent="Tautan K2 berhasil disalin.";status.className="text-xs text-emerald-700";}
+      catch(_){input.focus();input.select();status.textContent="Salin tautan K2 dari kolom di atas.";}
+    });
+    shell.appendChild(el("p","text-[11px] leading-relaxed text-amber-800","K1 — ODHIV tetap berstatus sesi aktif, tetapi penerbitan tautannya ditahan sampai protokol tindak lanjut manusia untuk respons q19e positif siap dijalankan."));
+    root.appendChild(shell);
   }
 
   function createResultsShell(root) {
