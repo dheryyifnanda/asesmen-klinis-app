@@ -72,6 +72,7 @@ jobs:
           node --check sos-tele-summary.js
           node --check clinical-hub-bootstrap.js
           node --check sw.js
+          node --check sw-v10.js
           node --check jurnal/sw.js
           node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
@@ -120,7 +121,7 @@ jobs:
           }
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
-          const serviceWorker = readFileSync("sw.js", "utf8");
+          const serviceWorker = readFileSync("sw-v10.js", "utf8");
           const affirmative = readFileSync("lgbtq-affirmative-questionnaire.js", "utf8");
           const awarenessHub = readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
           const dash = readFileSync("dashboard-ui.js", "utf8");
@@ -725,12 +726,14 @@ jobs:
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling.js?v=20261210-pwa-isolation1")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
+          grep -Fq 'navigator.serviceWorker.register("/sw-v10.js"' <<< "$journal_js"
           grep -Fq 'Privasi &amp; hak cipta dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app.js?v=20261210-client-id-persistence1&catalog=20261210-additional-sessions1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app.js?v=20261210-client-id-persistence2&catalog=20261210-additional-sessions1")"
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
           grep -Fq '/api/client-register' <<< "$app_js"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
+          grep -Fq 'navigator.serviceWorker.register("/sw-v10.js"' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'PENGISIAN DINONAKTIFKAN' <<< "$assessment_html"
           grep -Fq 'Pengisian asesmen klinis dijeda' <<< "$assessment_html"
@@ -758,9 +761,10 @@ jobs:
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'client-records.js?v=20261210-results-mount9' <<< "$html"
-          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw.js?_deploy=${GITHUB_SHA}")"
+          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v10.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling.js?v=20261210-pwa-isolation1' <<< "$html"
           grep -Fq 'client-journaling.js?v=20261210-pwa-isolation1' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v10-"' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
           grep -Fq '/jurnal/journal.webmanifest' <<< "$journal_page_html"
           grep -Fq 'client-journaling.js?v=20261210-pwa-isolation1' <<< "$journal_page_html"
