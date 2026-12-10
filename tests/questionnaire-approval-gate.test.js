@@ -56,7 +56,7 @@ test("PWA no longer pre-caches questionnaire client modules and keeps the journa
  assert.match(sw,/asesmen-klinis-shell-v10-/);
  assert.doesNotMatch(sw,/clinical-assessment-client\.js|hiv-psychosocial-client\.js|qrcodejs\.js/);
  assert.match(sw,/jurnal\.html/);
- assert.match(index,/client-journaling\.js/);
+ assert.match(index,/client-journaling-v20261210\.js/);
  assert.doesNotMatch(index,/qrcodejs\.js/);
 });
 
