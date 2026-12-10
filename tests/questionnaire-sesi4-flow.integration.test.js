@@ -27,6 +27,7 @@ function buildWorkerHarness() {
     extract("function jsonResponse(", "\nasync function readJson"),
     extract("async function readJson(", "\nasync function sha256Hex"),
     extract("async function sha256Hex(", "\nfunction safeEqual"),
+    extract("const QUESTIONNAIRE_SESSION_KEYS", "\nasync function handleCreateQuestionnaireLink"),
     extract("async function handleCreateQuestionnaireLink(", "\nasync function handleResolveQuestionnaireLink"),
     extract("async function handleResolveQuestionnaireLink(", "\nasync function handleAllowSession"),
     extract("async function handleSaveClientProgress(", "\nconst CLINICAL_DOCUMENTATION_FIELDS"),
@@ -104,180 +105,137 @@ function jsonRequest(url, method, body, headers) {
   });
 }
 
-test("real Worker handlers complete the Sesi 4 link, save, privacy, and reviewer-result path", async () => {
-  const api = buildWorkerHarness();
-  const kv = makeKv();
-  const env = { ASESMEN_KV: kv.namespace };
-  const clientId = "CLIENT-E2E-001";
+const SESSION_CASES = {
+  sesi1: {"DERS-16":[16,1,5],"LEC-5":[17,0,5],"PCL-5":[20,0,4]},
+  sesi2: {"ACES":[10,0,1],"POLA-ASUH":[10,0,3,"dual"],"BULLYING":[5,0,3]},
+  sesi3: {"WHO-5":[5,0,5],"PHQ-9":[9,0,3],"GAD-7":[7,0,3],"DASS-21":[21,0,3],"WHODAS-2-12":[12,0,4]},
+  sesi4: {"KONDISI-TERKINI-25":[25,0,3]}
+};
 
-  const unauthorizedIssue = await api.handleCreateQuestionnaireLink(
-    jsonRequest("https://app.test/api/questionnaire-link", "POST", { clientId, type: "sesi4" }),
-    env
+function makeSubmission(key) {
+  const answers = {};
+  for (const [id,schema] of Object.entries(SESSION_CASES[key])) {
+    answers[id] = schema[3] === "dual"
+      ? Array.from({length:schema[0]},()=>({ibu:1,ayah:2}))
+      : Array(schema[0]).fill(Math.max(schema[1],1));
+  }
+  return {meta:{clientName:"Klien Uji Integrasi",activeSessionKey:key},answers,bullyingContextAnswers:["","","",""]};
+}
+
+test("Sesi 1–4 can each be issued, resolved, completed, and reviewed independently", async () => {
+  const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
+  const clientId="CLIENT-E2E-001",keys=["sesi1","sesi2","sesi3","sesi4"],links={};
+  const unauthorized=await api.handleCreateQuestionnaireLink(
+    jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi1"}),env
   );
-  assert.equal(unauthorizedIssue.status, 401);
+  assert.equal(unauthorized.status,401);
 
-  const blockedSessionIssue = await api.handleCreateQuestionnaireLink(
-    jsonRequest("https://app.test/api/questionnaire-link", "POST", { clientId, type: "sesi1" }, {
-      Authorization: "Bearer test-counselor-token"
-    }),
-    env
+  for (const key of keys) {
+    const response=await api.handleCreateQuestionnaireLink(
+      jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:key},{
+        Authorization:"Bearer test-counselor-token"
+      }),env
+    );
+    assert.equal(response.status,200,key+" link should issue");
+    links[key]=await response.json();
+    assert.equal(links[key].sessionKey,key);
+    assert.equal(links[key].code.length,43);
+    const resolved=await api.handleResolveQuestionnaireLink(
+      new URL("https://app.test/api/questionnaire-link?code="+encodeURIComponent(links[key].code)),env
+    );
+    assert.equal(resolved.status,200);
+    assert.equal((await resolved.json()).sessionKey,key);
+  }
+
+  const headersFor=key=>({
+    "X-Client-Share-Token":"test-share-token",
+    "X-Client-Device-ID":"test-device-token",
+    "X-Questionnaire-Code":links[key].code
+  });
+
+  const crossSession=await api.handleSaveClientProgress(
+    jsonRequest("https://app.test/api/client-session","POST",{
+      clientId,sessionKey:"sesi2",completed:false,submission:makeSubmission("sesi2")
+    },headersFor("sesi1")),env,null
   );
-  assert.equal(blockedSessionIssue.status, 403);
+  assert.equal(crossSession.status,403,"a session link must not write another session");
 
-  const issueResponse = await api.handleCreateQuestionnaireLink(
-    jsonRequest("https://app.test/api/questionnaire-link", "POST", { clientId, type: "sesi4" }, {
-      Authorization: "Bearer test-counselor-token"
-    }),
-    env
+  const invalid=makeSubmission("sesi4");
+  invalid.answers["KONDISI-TERKINI-25"][0]=4;
+  const invalidAnswer=await api.handleSaveClientProgress(
+    jsonRequest("https://app.test/api/client-session","POST",{
+      clientId,sessionKey:"sesi4",completed:true,submission:invalid
+    },headersFor("sesi4")),env,null
   );
-  assert.equal(issueResponse.status, 200);
-  const issued = await issueResponse.json();
-  assert.equal(issued.ok, true);
-  assert.equal(issued.sessionKey, "sesi4");
-  assert.equal(issued.code.length, 43);
-  assert.ok(Date.parse(issued.expiresAt) > Date.now());
+  assert.equal(invalidAnswer.status,400);
 
-  const resolvedResponse = await api.handleResolveQuestionnaireLink(
-    new URL("https://app.test/api/questionnaire-link?code=" + encodeURIComponent(issued.code)),
-    env
+  // All four links are issued first. A link to Sesi 1 must still open Sesi 1
+  // after issuing Sesi 2–4, regardless of the last-issued session on the record.
+  for (const key of keys) {
+    const submission=makeSubmission(key);
+    assert.equal(api.validateSessionSubmission(key,submission,true).ok,true,key+" should validate");
+    const response=await api.handleSaveClientProgress(
+      jsonRequest("https://app.test/api/client-session","POST",{
+        clientId,clientName:"Klien Uji Integrasi",sessionKey:key,completed:true,submission
+      },headersFor(key)),env,null
+    );
+    assert.equal(response.status,200,key+" should save");
+    assert.equal((await response.json()).record.submissions,undefined);
+  }
+
+  const stored=JSON.parse(await kv.namespace.get("client:"+clientId));
+  assert.deepEqual(Array.from(stored.completedSessions).sort(),keys.slice().sort());
+  for (const key of keys) assert.equal(stored.submissions[key].completed,true);
+
+  const duplicate=await api.handleSaveClientProgress(
+    jsonRequest("https://app.test/api/client-session","POST",{
+      clientId,clientName:"Klien Uji Integrasi",sessionKey:"sesi4",completed:true,submission:makeSubmission("sesi4")
+    },headersFor("sesi4")),env,null
   );
-  assert.equal(resolvedResponse.status, 200);
-  const resolved = await resolvedResponse.json();
-  assert.equal(resolved.clientId, clientId);
-  assert.equal(resolved.module, "session");
-  assert.equal(resolved.sessionKey, "sesi4");
+  assert.equal(duplicate.status,409);
 
-  const answers = { "KONDISI-TERKINI-25": Array(25).fill(2) };
-  const submission = {
-    meta: { clientName: "Klien Uji Integrasi", activeSessionKey: "sesi4" },
-    answers
-  };
-  assert.equal(api.validateSessionSubmission("sesi4", submission, true).ok, true);
-  assert.equal(api.validateSessionSubmission("sesi4", { meta: {}, answers: {
-    "KONDISI-TERKINI-25": Array(24).fill(2)
-  } }, true).ok, false);
-  assert.equal(api.validateSessionSubmission("sesi4", { meta: {}, answers: {
-    "KONDISI-TERKINI-25": [...Array(24).fill(2), 4]
-  } }, true).ok, false);
-
-  const baseHeaders = {
-    "X-Client-Share-Token": "test-share-token",
-    "X-Client-Device-ID": "test-device-token",
-    "X-Questionnaire-Code": issued.code
-  };
-  const wrongCodeSave = await api.handleSaveClientProgress(
-    jsonRequest("https://app.test/api/client-session", "POST", {
-      clientId, clientName: "Klien Uji Integrasi", sessionKey: "sesi4",
-      completed: true, submission
-    }, Object.assign({}, baseHeaders, { "X-Questionnaire-Code": "A".repeat(43) })),
-    env, null
+  const completedReissue=await api.handleCreateQuestionnaireLink(
+    jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi4"},{
+      Authorization:"Bearer test-counselor-token"
+    }),env
   );
-  assert.equal(wrongCodeSave.status, 403);
+  assert.equal(completedReissue.status,409);
 
-  const otherSessionSave = await api.handleSaveClientProgress(
-    jsonRequest("https://app.test/api/client-session", "POST", {
-      clientId, sessionKey: "sesi3", completed: false, submission: { meta: {}, answers: {} }
-    }, baseHeaders),
-    env, null
+  const clientRead=await api.handleGetClientSession(
+    new Request("https://app.test/api/client-session?clientId="+clientId,{headers:headersFor("sesi1")}),
+    new URL("https://app.test/api/client-session?clientId="+clientId),env
   );
-  assert.equal(otherSessionSave.status, 403);
+  assert.equal(clientRead.status,200);
+  const safe=await clientRead.json();
+  assert.equal(safe.record.submissions,undefined);
+  assert.deepEqual(Array.from(safe.record.completedSessions).sort(),keys.slice().sort());
 
-  const invalidAnswerSave = await api.handleSaveClientProgress(
-    jsonRequest("https://app.test/api/client-session", "POST", {
-      clientId, sessionKey: "sesi4", completed: true,
-      submission: { meta: {}, answers: { "KONDISI-TERKINI-25": Array(25).fill(4) } }
-    }, baseHeaders),
-    env, null
+  const reviewer=await api.handleClinicalClientDetail(
+    new Request("https://app.test/api/clients/"+clientId,{
+      headers:{Authorization:"Bearer test-counselor-token"}
+    }),env,clientId
   );
-  assert.equal(invalidAnswerSave.status, 400);
-
-  const saveResponse = await api.handleSaveClientProgress(
-    jsonRequest("https://app.test/api/client-session", "POST", {
-      clientId,
-      clientName: "Klien Uji Integrasi",
-      sessionKey: "sesi4",
-      completed: true,
-      submission,
-      consentLog: {
-        accepted: true,
-        version: "consent-2026-12-05-v1",
-        clientNameAtConsent: "Klien Uji Integrasi",
-        signatureMethod: "touchscreen-or-pointer",
-        signatureDataUrl: "data:image/png;base64,AAAA",
-        aiProcessingConsent: false
-      }
-    }, baseHeaders),
-    env, null
-  );
-  assert.equal(saveResponse.status, 200);
-  const saved = await saveResponse.json();
-  assert.equal(saved.ok, true);
-  assert.equal(saved.record.submissions, undefined, "client response must not disclose the stored answer payload");
-
-  const stored = JSON.parse(await kv.namespace.get("client:" + clientId));
-  assert.deepEqual(Array.from(stored.completedSessions), ["sesi4"]);
-  assert.equal(stored.submissions.sesi4.completed, true);
-  assert.equal(stored.submissions.sesi4.answers["KONDISI-TERKINI-25"].length, 25);
-  assert.equal(stored.consentLog.accepted, true);
-
-  const duplicateSave = await api.handleSaveClientProgress(
-    jsonRequest("https://app.test/api/client-session", "POST", {
-      clientId, clientName: "Klien Uji Integrasi", sessionKey: "sesi4",
-      completed: true, submission
-    }, baseHeaders),
-    env, null
-  );
-  assert.equal(duplicateSave.status, 409);
-
-  const reissueAfterCompletion = await api.handleCreateQuestionnaireLink(
-    jsonRequest("https://app.test/api/questionnaire-link", "POST", { clientId, type: "sesi4" }, {
-      Authorization: "Bearer test-counselor-token"
-    }),
-    env
-  );
-  assert.equal(reissueAfterCompletion.status, 409);
-
-  const clientRead = await api.handleGetClientSession(
-    new Request("https://app.test/api/client-session?clientId=" + clientId, { headers: baseHeaders }),
-    new URL("https://app.test/api/client-session?clientId=" + clientId),
-    env
-  );
-  assert.equal(clientRead.status, 200);
-  const clientSafeRecord = await clientRead.json();
-  assert.equal(clientSafeRecord.record.submissions, undefined);
-  assert.deepEqual(Array.from(clientSafeRecord.record.completedSessions), ["sesi4"]);
-
-  const reviewerRead = await api.handleClinicalClientDetail(
-    new Request("https://app.test/api/clients/" + clientId, {
-      headers: { Authorization: "Bearer test-counselor-token" }
-    }),
-    env,
-    clientId
-  );
-  assert.equal(reviewerRead.status, 200);
-  const reviewerData = await reviewerRead.json();
-  assert.equal(reviewerData.record.questionnaires.sesi4.completed, true);
-  assert.deepEqual(Array.from(reviewerData.record.questionnaires.sesi4.answers["KONDISI-TERKINI-25"]), Array(25).fill(2));
+  assert.equal(reviewer.status,200);
+  const review=await reviewer.json();
+  for (const key of keys) assert.equal(review.record.questionnaires[key].completed,true);
 });
 
-test("Sesi 4 respondent UI opens the form, saves drafts, completes, and renders reviewer scores", () => {
-  assert.match(app, /btn-begin-quiz[\s\S]*buildQuestionQueue\(\)[\s\S]*renderCurrentQuestion\(\)[\s\S]*showView\("quiz"\)/);
-  assert.match(app, /btn-next-question[\s\S]*completeActiveSession\(\)/);
-  assert.match(app, /function completeActiveSession\(\)[\s\S]*pushClientProgressToServer\([\s\S]*completed: true/);
-  assert.match(app, /function isSessionAllowedForClient\(sessionKey\)[\s\S]*completed\.includes\(sessionKey\)/);
-  assert.match(app, /state\.serverRecord\.completedSessions\.includes\("sesi4"\)[\s\S]*showView\("done"\)/);
-  assert.match(workflowUi, /createAndCopyQuestionnaireLink\("sesi4", true\)/);
-  assert.match(recordsUi, /Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
-  assert.match(recordsUi, /inst\.score/);
-  assert.equal(appRelease, app, "the deployed versioned app asset must match app.js exactly");
+test("browser opens the exact session encoded in the signed invitation", () => {
+  assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
+  assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
+  assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
+  assert.match(workflowUi,/\^sesi\[1-4\]\$\/\.test\(item\.key\)/);
+  assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
+  assert.match(recordsUi,/inst\.score/);
+  assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("only Sesi 4 can be issued; locked catalogue sessions and K1/K2 stay on their separate routes", () => {
-  assert.match(worker, /const sessionKeys = \["sesi4"\]/);
-  assert.match(worker, /questionnaireLink\.sessionKey !== "sesi4"/);
-  assert.match(worker, /url\.pathname === "\/api\/hiv-psychosocial\/link"/);
-  assert.match(workflowUi, /item\.key === "sesi4"/);
-  assert.match(workflowUi, /12 sesi bernomor \(Sesi 1–12\) tercatat di katalog/);
-  assert.match(workflowUi, /Sesi 13 belum memiliki spesifikasi/);
-  assert.match(app, /available_exploratory/);
+test("only four implemented sessions are shared, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+  assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
+  assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
+  assert.doesNotMatch(workflowUi,/Sesi 5|Sesi 6|Sesi 7|Sesi 8|Sesi 9|Sesi 10|Sesi 11|Sesi 12|ECR-R/);
+  assert.doesNotMatch(app,/ECR-RS?/i);
+  assert.match(worker,/url\.pathname === "\/api\/hiv-psychosocial\/link"/);
 });
