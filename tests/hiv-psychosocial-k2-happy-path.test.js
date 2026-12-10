@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 function createHarness() {
-  const source = fs.readFileSync("hiv-psychosocial-worker.js", "utf8").replace(/^export\\s+/gm, "");
+  const source = fs.readFileSync("hiv-psychosocial-worker.js", "utf8").replace(/^export\s+/gm, "");
   const context = {};
-  vm.runInNewContext(source + "\\nglobalThis.createHivPsychosocialApi = createHivPsychosocialApi;", context);
+  vm.runInNewContext(source + "\nglobalThis.createHivPsychosocialApi = createHivPsychosocialApi;", context);
 
   const code = "B".repeat(48);
   const accessToken = "C".repeat(48);
