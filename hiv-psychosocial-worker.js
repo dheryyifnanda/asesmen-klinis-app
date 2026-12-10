@@ -273,7 +273,7 @@ export function createHivPsychosocialApi(deps) {
     if(!inv)return jsonResponse({ok:false,message:"Tautan kuesioner tidak valid atau kedaluwarsa."},404);
     if(await authorize(request,inv,env)!=="client")return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
     const consent=body.consent;
-    if(!consent||consent.accepted!==true||consent.version!=="hiv-psychosocial-consent-2026-12-v1")return jsonResponse({ok:false,message:"Persetujuan partisipasi wajib tercatat."},422);
+    if(!consent||consent.accepted!==true||consent.version!=="hiv-psychosocial-consent-2026-12-v2")return jsonResponse({ok:false,message:"Persetujuan partisipasi wajib tercatat."},422);
     if(typeof body.completed!=="boolean")return jsonResponse({ok:false,message:"Status pengiriman tidak valid."},400);
     const validation=validateAnswers(instrument,body.answers);
     if(!validation.ok)return jsonResponse({ok:false,message:validation.message},400);
@@ -298,7 +298,7 @@ export function createHivPsychosocialApi(deps) {
       status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,
       currentQuestionIndex:body.completed?questionTotal-1:currentQuestionIndex,
       sections:buildSections(instrument,validation.answers,clientId,scoringResult),
-      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
+      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
       reportStatus:body.completed
         ?(existing?.reportStatus&&existing.reportStatus!=="draft"?existing.reportStatus:"submitted")
         :(existing?.reportStatus||"draft"),

@@ -161,9 +161,10 @@
     grid.append(questionnaireCard);
 
     const hivCard = createCard("psych-tools-hiv-card", "3. Khusus HIV & Psikososial HIV", "Area khusus untuk instrumen asesmen HIV dan aspek psikososial yang terkait.");
-    const hivNotice = element("div", "ptw-lock-note", "Penerbitan tautan dan pengisian baru masih dijeda. Hasil historis yang tersimpan tetap dapat ditinjau melalui menu Hasil Asesmen.");
-    hivNotice.id = "psych-tools-hiv-notice";
-    hivCard.append(hivNotice);
+    const hivToolsHost = element("div", "space-y-3");
+    hivToolsHost.id = "psych-tools-hiv-tools";
+    hivToolsHost.setAttribute("aria-live", "polite");
+    hivCard.append(hivToolsHost);
     const hivAction = createButton("psych-tools-hiv-archive", "Lihat Hasil Tersimpan");
     hivAction.disabled = true;
     hivCard.append(hivAction);
@@ -210,6 +211,7 @@
     bind(root);
     renderCatalog(root);
     renderClientState(root);
+    window.dispatchEvent(new CustomEvent("psych-tools:mounted"));
     return root;
   }
 

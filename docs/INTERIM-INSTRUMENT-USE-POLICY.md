@@ -58,3 +58,22 @@ Keputusan pemilik proyek sebelumnya adalah menghentikan seluruh kuesioner untuk 
 - Penonaktifan tidak menghapus data KV, hasil historis, atau tautan lama. Tautan lama tidak dapat digunakan untuk membuat pengisian baru.
 
 Aktivasi kembali membutuhkan keputusan persetujuan baru dan bukti terdokumentasi untuk tiap alur. Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan untuk mengaktifkan kembali fitur.
+
+## 9. Permintaan aktivasi ulang K1 dan K2 — 10 Desember 2026
+
+Pemilik aplikasi pada 10 Desember 2026 meminta aktivasi kembali hanya untuk dua kuesioner HIV/psikososial yang sudah ada:
+- **K1 — ODHIV:** 21 item, memuat status/kondisi HIV, informasi pengobatan, pengalaman seksual, stigma, distres, serta butir tentang pikiran menyakiti diri/mengakhiri hidup.
+- **K2 — Masyarakat:** 24 butir tentang pengetahuan HIV, literasi ARV, stigma terhadap ODHIV, dan sikap terhadap komunitas LGBTQ+.
+
+Permintaan pemilik tersebut dicatat sebagai persetujuan arah pekerjaan, tetapi belum merupakan bukti bahwa seluruh prasyarat operasional telah terpenuhi. K1 dan K2 saat ini merupakan kuesioner internal dengan rubrik skoring operasional; keduanya **tidak boleh dipresentasikan sebagai instrumen psikometrik tervalidasi, alat diagnosis, norma populasi, atau penentu risiko klinis**. Nilai dan kategori yang sudah ada hanya boleh dipakai sebagai ringkasan deskriptif setelah peluncuran disetujui.
+
+Sebelum endpoint penerbitan tautan dan pengisian dibuka, audit harus mencatat dan menguji setidaknya:
+1. Asal-usul/otorisasi seluruh butir dan skema skoring (termasuk pernyataan bahwa konten merupakan karya internal, jika memang demikian), tujuan pengumpulan data, populasi sasaran, rentang usia, serta persetujuan penggunaan.
+2. Naskah persetujuan terpisah untuk K1 dan K2 yang menjelaskan jenis data yang dikumpulkan, tujuan, keterkaitan jawaban dengan ID Klien, pihak yang dapat mengakses, pilihan berhenti, serta alur tindak lanjut. K2 **bukan anonim** selama jawaban tetap terhubung ke ID Klien.
+3. Pembatasan akses, retensi/penghapusan, audit akses, pengamanan tautan dan perangkat, dan pemisahan data K2 masyarakat dari identitas klien bila anonimitas diperlukan.
+4. Protokol K1 untuk respons q19e positif: siapa yang meninjau, seberapa cepat, bagaimana pemeriksaan langsung dan rujukan dilakukan, serta langkah ketika petugas tidak tersedia. Flag bukan asesmen risiko atau keputusan klinis final.
+5. Pemeriksaan bahasa/pemahaman butir dan uji coba yang sesuai tujuan penggunaan. Sampai validitas dan reliabilitas belum dibuktikan, laporan harus terus menyatakan keterbatasan ini dan tidak menggunakan kategori sebagai norma.
+6. Uji end-to-end untuk penerbitan tautan, klaim satu perangkat, persetujuan, simpan draf, submit lengkap, skoring server, tinjauan pemeriksa, serta pencabutan/masa berlaku tautan.
+
+**Status setelah audit ini:** belum diaktifkan. Gerbang HTTP 410 pada penerbitan dan pengisian K1/K2 tetap dipertahankan. Halaman klien K1/K2 masih berupa pemberitahuan jeda dan skrip pengisian tetap tidak disajikan oleh Worker. Audit teknis menemukan perbaikan integrasi pada kartu ketiga dan inkonsistensi instruksi pengisian; perubahan UX tersebut tidak membuka akses data. QR K2 hanya boleh diaktifkan setelah tautan K2 dapat diterbitkan secara sah dan diuji. QR tidak boleh tampil pada K1 atau kuesioner lain.
+

@@ -363,7 +363,7 @@
   }
 
   function mount() {
-    const toolsRoot=document.querySelector("#psych-tools-questionnaire");
+    const toolsRoot=document.querySelector("#psych-tools-hiv-tools");
     const resultsHost=document.querySelector("#hiv-psychosocial-results");
     if(toolsRoot)mountTools(toolsRoot);
     if(resultsHost){
@@ -388,6 +388,10 @@
     window.setTimeout(()=>{mount();observer.disconnect();},5000);
   }
   window.refreshHivPsychosocialResults=loadResults;
+  window.addEventListener("psych-tools:mounted",()=>{
+    const toolsRoot=document.querySelector("#psych-tools-hiv-tools");
+    if(toolsRoot)mountTools(toolsRoot);
+  });
   window.addEventListener("clinical:client-selected",event=>{
     if(resultsRoot){
       const id=event.detail&&event.detail.clientId;

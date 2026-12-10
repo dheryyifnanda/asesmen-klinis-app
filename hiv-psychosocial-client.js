@@ -140,7 +140,7 @@
     $("back-btn").disabled=step===0;
     $("next-btn").hidden=step===total-1;
     $("finish-btn").hidden=step!==total-1;
-    $("skip-btn").textContent=step===total-1?"Lewati dan kirim":"Lewati pertanyaan";
+    $("skip-btn").textContent="Lewati butir";
     setStatus("quiz-status","");
   }
   async function saveDraft(completed,stepToPersist) {
@@ -162,7 +162,7 @@
   }
   async function begin() {
     if(!$("accept-consent").checked){setStatus("consent-status","Persetujuan perlu dicentang sebelum melanjutkan.","error");return;}
-    consent={accepted:true,version:"hiv-psychosocial-consent-2026-12-v1",acceptedAt:new Date().toISOString()};
+    consent={accepted:true,version:"hiv-psychosocial-consent-2026-12-v2",acceptedAt:new Date().toISOString()};
     showPanel("quiz-panel");renderCurrentQuestion();
   }
   async function next() {
@@ -183,7 +183,27 @@
     catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan.","error");}
   }
   async function finish() {
-    if(!window.confirm("Kirim jawaban yang telah diisi? Pertanyaan yang dilewati akan tetap kosong dan tidak dianggap sebagai jawaban negatif."))return;
+    const isComplete = definition.questions.every(question => {
+      if(question.type==="frequency-grid" && Array.isArray(question.rows)){
+        const group=answers[question.id]&&typeof answers[question.id]==="object"?answers[question.id]:{};
+        return question.rows.every(([key])=>Number.isInteger(group[key])&&group[key]>=0&&group[key]<=3);
+      }
+      return window.HivPsychosocial.hasValue(answers[question.id]);
+    });
+    if(!isComplete){
+      const firstMissing=definition.questions.findIndex(question=>{
+        if(question.type==="frequency-grid" && Array.isArray(question.rows)){
+          const group=answers[question.id]&&typeof answers[question.id]==="object"?answers[question.id]:{};
+          return !question.rows.every(([key])=>Number.isInteger(group[key])&&group[key]>=0&&group[key]<=3);
+        }
+        return !window.HivPsychosocial.hasValue(answers[question.id]);
+      });
+      step=Math.max(0,firstMissing);
+      renderCurrentQuestion();
+      setStatus("quiz-status","Jawaban belum lengkap. Lengkapi setiap butir sebelum mengirim; butir yang dilewati hanya dapat disimpan sebagai draf.", "error");
+      return;
+    }
+    if(!window.confirm("Kirim seluruh jawaban? Setelah diterima, jawaban akan dikunci dan ditinjau pemeriksa."))return;
     try{
       const result=await saveDraft(true);
       $("page-title").textContent="Pengisian selesai";
@@ -202,7 +222,7 @@
     $("page-title").textContent=definition.title;
     $("page-subtitle").textContent=definition.description;
     $("instrument-pill").textContent=instrument==="K1"?"Kuesioner independen • 21 item":"Kuesioner independen • 24 butir";
-    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Tidak semua pertanyaan wajib dijawab; Anda dapat melewati pertanyaan. Jawaban yang tersimpan akan ditautkan ke ID klien pada tautan ini.";
+    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Jawaban tidak anonim: seluruh jawaban akan disimpan bersama ID Klien pada tautan ini dan dapat ditinjau konselor yang berwenang. Kuesioner ini merupakan alat pengumpulan informasi internal yang belum tervalidasi sebagai alat diagnosis atau norma populasi; skor bukan diagnosis dan harus ditinjau manusia. "+(instrument==="K1"?"K1 memuat informasi sensitif tentang status/kondisi HIV, perawatan, pengalaman seksual, emosi, dan pikiran menyakiti diri. Jika Anda tidak nyaman menjawab, hentikan dan hubungi konselor.":"K2 memuat pendapat tentang HIV, ODHIV, ARV, dan komunitas LGBTQ+; jawaban tetap terhubung dengan ID Klien, bukan anonim.")+" Anda dapat menyimpan draf dan keluar, tetapi seluruh butir perlu lengkap sebelum jawaban dapat dikirim.";
   }
   async function init() {
     if(!definition||!clientId||!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)){
