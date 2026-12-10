@@ -18,7 +18,7 @@ test("all six remaining additional assessment plans are retained with fail-close
   const catalog = loadCatalog();
   assert.equal(catalog.length, 9);
   assert.deepEqual(Array.from(catalog, item => item.key), [
-    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi11_legacy","sesi10","sesi11","sesi12"
+    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi11_legacy"
   ]);
   assert.ok(catalog.every(item => item.enabled === false));
   assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 72);
