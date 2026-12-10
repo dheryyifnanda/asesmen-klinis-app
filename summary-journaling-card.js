@@ -134,8 +134,8 @@
     if (button) button.disabled = true;
     if (status) status.textContent = "Membuka laporan " + (client.clientName || client.clientId) + "…";
     try {
-      await window.ClientJournaling.selectExaminerClient(client.clientId);
-      if (requestId !== openJournalRequestId || String(context().counselorToken || "") !== requestToken) return;
+      const selected = await window.ClientJournaling.selectExaminerClient(client.clientId);
+      if (requestId !== openJournalRequestId || String(context().counselorToken || "") !== requestToken || selected === false) return;
       panel.hidden = false;
       panel.scrollIntoView({behavior:"smooth",block:"start"});
       if (status) status.textContent = "Laporan jurnaling " + (client.clientName || client.clientId) + " berhasil dibuka.";
