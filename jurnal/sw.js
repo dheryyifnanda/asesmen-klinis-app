@@ -20,8 +20,10 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(await currentCacheName());
     await Promise.allSettled(SHELL_URLS.map(url => cache.add(url)));
-    await self.skipWaiting();
   })());
+});
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
@@ -68,7 +70,7 @@ self.addEventListener("push", event => {
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}
   const safeUrl = typeof payload.url === "string" && payload.url.startsWith("/jurnal/") ? payload.url : "/jurnal/";
   const options = {
-    body: "Konselormu telah mengirim pembaruan. Buka Jurnaling Harianku untuk membacanya.",
+    body: typeof payload.body === "string" ? payload.body.slice(0,240) : "Konselormu telah mengirim pembaruan. Buka Jurnaling Harianku untuk membacanya.",
     icon: "/assets/logo-asesmen-klinis.png",
     badge: "/assets/logo-asesmen-klinis.png",
     tag: payload.id || "jurnaling-harianku-update",
@@ -76,10 +78,16 @@ self.addEventListener("push", event => {
     data: {url:safeUrl},
     vibrate: [120,60,120]
   };
+  if (payload.eventType === "daily_journal_reminder") {
+    options.actions = [{action:"open",title:"Isi Sekarang"},{action:"later",title:"Nanti dulu"}];
+    options.tag = payload.id || "daily-journal-reminder";
+    options.renotify = true;
+  }
   event.waitUntil(self.registration.showNotification("Jurnaling Harianku", options));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
+  if (event.action === "later") return;
   const data = event.notification.data || {};
   const targetUrl = new URL(typeof data.url === "string" ? data.url : "/jurnal/", self.location.origin);
   if (!targetUrl.pathname.startsWith("/jurnal/")) targetUrl.pathname = "/jurnal/";
