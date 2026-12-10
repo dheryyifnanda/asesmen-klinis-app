@@ -72,7 +72,7 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi11"), /Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset\/klinis\/EHR/);
   assert.match(flags("sesi11"), /izin terjemahan dan back-translation/);
   assert.match(flags("sesi11"), /CAPE-42.*dua penilaian per prompt/);
-  assert.match(flags("sesi7"), /short forms 30\/35\/37 item/);
+  assert.match(flags("sesi7"), /POMS-SF 30 butir.*Shacham \(1983\)/);
   assert.match(flags("sesi7"), /POMS-2 short form.*35 item/);
   assert.match(flags("sesi7"), /Shacham \(1983\)/);
   assert.match(flags("sesi7"), /BRUMS adalah 24 descriptor.*enam subskala/);
