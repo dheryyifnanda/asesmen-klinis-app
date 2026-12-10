@@ -1,0 +1,42 @@
+# Kebijakan Sementara Penggunaan Instrumen — Asesmen Klinis
+
+Tanggal penetapan: 10 Desember 2026  
+Status: disetujui sebagai kebijakan operasional sementara.
+
+## Keputusan operasional
+
+Instrumen hanya boleh diaktifkan setelah hak penggunaan untuk konteks aplikasi digital, versi Bahasa Indonesia, skoring, populasi sasaran, dan keselamatan klinis telah diverifikasi. Klaim "gratis", "nonkomersial", "domain publik", atau ketersediaan PDF tidak dengan sendirinya membuktikan hak untuk menyalin butir ke aplikasi, menerjemahkan, menyimpan jawaban, menghitung skor, atau mendistribusikan tautan pengisian.
+
+**Hasil audit saat kebijakan ditetapkan: belum ada instrumen tambahan dari kandidat yang ditinjau yang dapat dinyatakan siap diaktifkan.** Karena itu tidak ada instrumen baru yang diaktifkan dalam perubahan ini. Status ini bukan kegagalan implementasi; ini adalah fail-closed yang disengaja sampai bukti cukup.
+
+## Matriks kandidat penggunaan sementara
+
+| Kandidat | Temuan yang tersedia | Keputusan sekarang | Syarat sebelum aktivasi |
+|---|---|---|---|
+| MSPSS 12 butir | Pengembang menyatakan skala dapat digunakan gratis dengan sitasi. Hak atas terjemahan Bahasa Indonesia tertentu dan ruang lingkup digital/layanan klinis masih harus dipastikan. | **Bersyarat — belum aktif** | Konfirmasi versi terjemahan dan izin penerjemah; tetapkan sumber butir, sitasi, skoring, bahasa, dan bukti validasi untuk populasi sasaran. |
+| CDC-Kaiser ACE | CDC menyatakan kuesioner riwayat kesehatan keluarga dan penilaian kesehatan yang dipakai dalam studi ACE CDC-Kaiser asli tidak memiliki hak cipta dan tidak dikenai biaya. Pernyataan ini tidak otomatis mencakup semua formulir ACE atau adaptasi lokal. | **Bersyarat — belum aktif sebagai instrumen baru** | Cocokkan setiap butir dan format secara persis dengan formulir CDC-Kaiser yang dimaksud; dokumentasikan sumber/versi. Jika memakai terjemahan atau adaptasi Indonesia, verifikasi hak dan validasinya secara terpisah. |
+| C-SSRS | Sumber sekunder/organisasi layanan menggambarkan akses gratis untuk konteks komunitas/layanan kesehatan tertentu; versi, ketentuan pemakaian, terjemahan, dan protokol yang tepat belum ditetapkan untuk aplikasi ini. | **Menunggu verifikasi — nonaktif** | Konfirmasi langsung dari sumber resmi Columbia untuk versi spesifik, hak digital, versi Bahasa Indonesia, alur respons positif, pelatihan pemeriksa, dan protokol eskalasi. |
+| WHODAS 2.0 | Akses instrumen dapat tersedia setelah registrasi; integrasi ke rekam elektronik/sistem pengumpulan data digital dapat memerlukan proses lisensi. Terjemahan dan perubahan isi memiliki ketentuan tersendiri. | **Menunggu lisensi/konfirmasi — nonaktif** | Dapatkan jawaban tertulis WHO untuk integrasi aplikasi dan versi Bahasa Indonesia; patuhi registrasi, atribusi, dan batas modifikasi. |
+
+## Aturan pengaktifan
+
+1. **Jangan mengganti instrumen yang belum berizin dengan instrumen lain secara otomatis.** Penggantian harus mempertahankan konstruk, tujuan, populasi, dan interpretasi yang tepat; tidak boleh menganggap dua skala saling setara.
+2. **Jangan mengaktifkan kandidat bersyarat** hanya karena ada pernyataan gratis/nonkomersial. Status baru berubah setelah seluruh syarat pada matriks memiliki bukti tertulis atau sumber primer yang berlaku untuk konteks penggunaan ini.
+3. **Sesi 1–4 yang saat ini tersedia tidak diubah oleh kebijakan ini.** Status aktifnya bukan bukti bahwa semua instrumen di dalamnya telah diaudit ulang atau mendapat lisensi baru. Audit hak dan validasi untuk sesi yang sudah berjalan tetap menjadi pekerjaan terpisah; jangan memperluas distribusi atau mengubah item tanpa pemeriksaan.
+4. Sesi 5–12 dan katalog legacy tetap nonaktif. PAI tidak boleh ditambahkan kembali tanpa keputusan baru dari pemilik aplikasi.
+5. Instrumen yang telah lolos hak tetap belum boleh diluncurkan sebelum skoring deterministik, data hilang, versi/locale, allowlist sisi server, keamanan data, persetujuan klien, dan alur keselamatan diuji.
+6. Skor adalah informasi asesmen, bukan diagnosis otomatis. Pemicu keselamatan harus ditindaklanjuti pemeriksa manusia yang kompeten; psikolog klinis/psikiater mitra memegang keputusan profesional dan persetujuan laporan final.
+7. Tidak boleh mengirim data identitas, jawaban, atau catatan klinis ke provider AI umum. Setiap pemrosesan AI klinis tetap tunduk pada persetujuan, minimisasi data, dan gate teknis yang terpisah.
+
+## Kriteria selesai untuk tiap instrumen
+
+Catatan bukti harus menyebutkan: nama pemegang hak/penerbit; versi dan bahasa; izin reproduksi digital dan terjemahan; syarat biaya/atribusi/distribusi; sumber skoring dan aturan data hilang; validasi pada populasi yang relevan; pemicu keselamatan; pemeriksa yang bertanggung jawab; dan hasil uji unit serta end-to-end. Tanpa salah satu bukti penting tersebut, status harus tetap nonaktif.
+
+## Referensi pemeriksaan awal
+
+- MSPSS: halaman pengembang Gregory Zimet, yang menyatakan penggunaan gratis dengan sitasi: https://gzimet.wustl.edu/
+- CDC-Kaiser ACE: CDC, informasi instrumen asli ACE Study: https://www.cdc.gov/violenceprevention/aces/
+- C-SSRS: Columbia Lighthouse Project, sumber resmi dan ketentuan instrumen: https://cssrs.columbia.edu/
+- WHODAS 2.0: WHO, halaman instrumen dan proses izin: https://www.who.int/standards/classifications/international-classification-of-functioning-disability-and-health/who-disability-assessment-schedule
+
+Catatan: referensi ini merupakan titik awal verifikasi. Keputusan aktivasi harus didasarkan pada ketentuan primer yang berlaku saat implementasi dan bukti yang disimpan dalam register proyek.
