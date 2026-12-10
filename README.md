@@ -10,7 +10,7 @@ Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, d
 - `instruments.js`: Bank butir pertanyaan dan fungsi skoring terstandar untuk instrumen Sesi 1–3 serta check-in eksploratif Sesi 4.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Pembagian 4 Sesi Kuesioner
+## Rancangan Pembagian 4 Sesi Kuesioner (pengisian saat ini dijeda)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -29,6 +29,8 @@ Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, d
 
 4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
    - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
+
+Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama, bukan daftar tes yang saat ini dapat diisi klien. Pengaktifan kembali membutuhkan gate izin, validasi, dan keselamatan.
 
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
