@@ -681,6 +681,7 @@ export default {
     if (url.pathname === "/api/notifications" && request.method === "GET") return handleGetNotifications(request, env);
     if (url.pathname === "/api/notifications/read" && request.method === "POST") return handleMarkNotificationsRead(request, env);
     if (url.pathname === "/api/login" && request.method === "POST") return handleLogin(request, env);
+    if (url.pathname === "/api/logout" && request.method === "POST") return handleLogout();
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
     if (url.pathname === "/api/client-register" && request.method === "POST") return handleRegisterClient(request, env);
@@ -1470,8 +1471,14 @@ async function verifyToken(token, secret) {
 }
 
 async function authenticateCounselor(request, env) {
-  const verified = await verifyToken(getBearerToken(request), env.TOKEN_SECRET);
-  return verified && verified.role === "counselor" ? verified : null;
+  const bearer = await verifyToken(getBearerToken(request), env.TOKEN_SECRET);
+  if (bearer && bearer.role === "counselor") return bearer;
+  // Persistent owner sessions are carried only in an HttpOnly, Secure cookie.
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const cookiePart = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("asesmen_owner_session="));
+  const cookieToken = cookiePart ? cookiePart.slice("asesmen_owner_session=".length) : "";
+  const cookieVerified = await verifyToken(cookieToken, env.TOKEN_SECRET);
+  return cookieVerified && cookieVerified.role === "counselor" ? cookieVerified : null;
 }
 
 async function getReportEditLock(clientId, sessionKey, env) {
@@ -1564,7 +1571,15 @@ async function handleLogin(request, env) {
   }
   // Owner session persists across browser restarts; explicit logout remains the normal exit path.
   const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 365 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
-  return jsonResponse({ ok: true, token, user: expectedUser });
+  const response = jsonResponse({ ok: true, token: "__cookie_session__", user: expectedUser });
+  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax");
+  return response;
+}
+
+async function handleLogout() {
+  const response = jsonResponse({ ok: true });
+  response.headers.append("Set-Cookie", "asesmen_owner_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return response;
 }
 
 
