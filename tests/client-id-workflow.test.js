@@ -55,6 +55,15 @@ test("the counselor registry includes legacy and newly registered valid client I
   assert.match(workflow, /Authorization:"Bearer " \+ s\.counselorToken/);
 });
 
+test("journal card exposes the examiner review workspace and follows the active client selection", () => {
+  assert.match(workflow, /psych-tools-open-journal-review/);
+  assert.match(workflow, /journalPanel\.hidden = !journalPanel\.hidden/);
+  assert.match(workflow, /journalReviewButton\.disabled = !ready/);
+  assert.match(journal, /selectExaminerClient = async function \(clientId\)/);
+  assert.match(journal, /clinical:client-selected/);
+  assert.match(journal, /window\.ClientJournaling\.selectExaminerClient\(clientId\)/);
+});
+
 test("the UI requires a selected client before journal sharing and binds the link to that exact ID", () => {
   assert.match(workflow, /journalButton\.disabled = !ready/);
   assert.match(workflow, /createAndCopyShareLink/);
