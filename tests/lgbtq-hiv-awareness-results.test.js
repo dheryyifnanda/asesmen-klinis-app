@@ -56,7 +56,7 @@ test("new independent HIV results replace the old panel without deleting histori
   const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
-  assert.match(app, /showQuestionnairesDisabled\(\);/);
+  assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
   assert.match(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.ok(report.includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial"));
@@ -71,9 +71,11 @@ test("new independent HIV results replace the old panel without deleting histori
   assert.match(source, /function resultsHtml\(\)/);
   assert.match(source, /function scoreResearch\(/);
 });
-test("legacy questionnaire endpoints and client form submissions are blocked", () => {
+test("only the original exploratory Sesi 4 link and submission path is enabled", () => {
   const worker = fs.readFileSync("worker.js", "utf8");
+  assert.match(worker, /const sessionKeys = ["sesi4"]/);
+  assert.match(worker, /questionnaireLink.sessionKey !== "sesi4"/);
+  assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(worker, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
-  assert.match(worker, /Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian/);
+  assert.match(worker, /\/api\/allow-questionnaire/);
 });
