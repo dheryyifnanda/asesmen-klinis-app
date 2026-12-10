@@ -1,0 +1,444 @@
+(function () {
+  "use strict";
+  const css = `
+  #clinical-workspace{margin-top:1.25rem;color:#172b43;width:100%;max-width:none;min-width:0}  #clinician-main-content{width:100%;max-width:none;min-width:0}  #clinical-workspace .cw-grid{grid-template-columns:minmax(230px,.34fr) minmax(0,1fr);align-items:start}  #clinical-workspace .cw-grid.cw-focus-detail{grid-template-columns:minmax(0,1fr)}  #clinical-workspace .cw-grid.cw-focus-detail #cw-list-card{display:none}  #clinical-workspace #cw-detail{min-width:0;width:100%}  #clinical-workspace .cw-back-list{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:8px 12px;background:#eef4ff;color:#315ca7;border:1px solid rgba(100,149,237,.35)}
+  #clinical-workspace .cw-card{background:rgba(255,255,255,.72);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);border:1px solid rgba(100,149,237,.25);border-radius:20px;padding:16px;box-shadow:0 12px 28px rgba(100,149,237,.10)}
+  #clinical-workspace .cw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  #clinical-workspace input,#clinical-workspace textarea,#clinical-workspace select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:9px;background:rgba(255,255,255,.85);font:inherit;font-size:13px}
+  #clinical-workspace textarea{min-height:clamp(130px,20dvh,260px);resize:vertical}
+  #clinical-workspace button{border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700}
+  #clinical-workspace .cw-primary{background:linear-gradient(135deg,#8B5CF6,#8f14b8);color:white}
+  #clinical-workspace .cw-soft{background:rgba(100,149,237,.13);color:#315ca7;border:1px solid rgba(100,149,237,.3)}
+  #clinical-workspace .cw-client-row{display:flex;align-items:stretch;gap:7px;margin-top:8px}  #clinical-workspace .cw-client-row .cw-client{margin-top:0;flex:1;min-width:0}  #clinical-workspace .cw-delete-client{flex:0 0 auto;align-self:stretch;padding:8px 10px;color:#b91c1c;border:1px solid #fecaca;background:#fff;white-space:nowrap}
+  #clinical-workspace .cw-client{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;width:100%;background:rgba(255,255,255,.65);border:1px solid #e2e8f0;margin-top:8px}
+  #clinical-workspace .cw-tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}
+  #clinical-workspace .cw-tab[aria-selected=true]{background:#8B5CF6;color:white}
+  #clinical-workspace .cw-panel[hidden],#clinical-workspace [hidden]{display:none!important}
+  #clinical-workspace .cw-row{display:grid;gap:5px;margin:9px 0}
+  #clinical-workspace .cw-muted{font-size:11px;color:#64748b}
+  #clinical-workspace .cw-lock{filter:blur(5px);user-select:none}
+  #clinical-workspace .cw-avatar{width:100%;height:100%;object-fit:cover;border-radius:18px;background:#e2e8f0}
+  #clinical-workspace .cw-photo-frame{position:relative;display:grid;place-items:center;width:116px;height:116px;overflow:hidden;border:1.5px dashed #8ba9d8;border-radius:20px;background:#eff5ff;cursor:pointer}
+  #clinical-workspace .cw-photo-frame:focus-within{outline:3px solid rgba(100,149,237,.35)}
+  #clinical-workspace .cw-photo-hint{position:absolute;inset:auto 4px 5px;background:rgba(15,35,65,.78);color:#fff;border-radius:8px;padding:4px;font-size:10px;text-align:center}
+  #clinical-workspace .cw-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #dbe4f1}
+  #clinical-workspace .cw-danger{border:1px solid #fecaca;background:#fff;color:#b91c1c}
+  #clinical-workspace .cw-assessment{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:#334155}
+  #clinical-workspace .cw-ai-editor{width:100%;min-height:clamp(230px,34dvh,460px);resize:vertical;white-space:pre-wrap;overflow:hidden;line-height:1.65;background:rgba(255,255,255,.94);border:1px solid rgba(139,92,246,.22);border-radius:13px;padding:12px;font-size:13px;color:#243247}
+  #clinical-workspace .cw-ai-editor:focus{outline:2px solid rgba(139,92,246,.32);border-color:#8B5CF6}
+  #clinical-workspace .cw-integrated-report{display:grid;gap:14px;min-width:0}
+  #clinical-workspace .cw-integrated-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  #clinical-workspace .cw-integrated-title{flex:1;min-width:220px}
+  #clinical-workspace .cw-integrated-title h2{font-size:22px;font-weight:850;color:#123b75;margin:3px 0}
+  #clinical-workspace .cw-report-card{background:#fff;border:1px solid #cbdced;border-radius:15px;padding:14px;box-shadow:0 5px 16px rgba(25,65,110,.05);min-width:0}
+  #clinical-workspace .cw-report-card>h3{font-weight:850;color:#123b75;font-size:15px;margin:0 0 9px}
+  #clinical-workspace .cw-report-grid{display:grid;gap:10px}
+  #clinical-workspace .cw-report-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #clinical-workspace .cw-report-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #clinical-workspace .cw-report-field{display:grid;gap:3px;background:#f5f9ff;border-radius:9px;padding:9px;min-width:0;overflow-wrap:anywhere}
+  #clinical-workspace .cw-report-field strong{font-size:13px;color:#172b43}
+  #clinical-workspace .cw-report-note{border:1px solid #e1eaf4;background:#f8fbff;border-radius:10px;padding:10px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+  #clinical-workspace .cw-report-note p{margin:6px 0 0;font-size:12px;line-height:1.6}
+  #clinical-workspace .cw-report-muted-box{padding:12px;border:1px dashed #e6a4bd;background:#fff5f8;color:#754258;border-radius:10px;font-size:12px;line-height:1.5}
+  #clinical-workspace .cw-report-table-wrap{overflow:auto}
+  #clinical-workspace .cw-report-table{width:100%;border-collapse:collapse;font-size:12px}
+  #clinical-workspace .cw-report-table th,#clinical-workspace .cw-report-table td{border:1px solid #d7e1ed;padding:8px;text-align:left;vertical-align:top}
+  #clinical-workspace .cw-report-table th{background:#eaf3ff;color:#17477d}
+  #clinical-workspace .cw-report-metric{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:8px;font-size:12px}
+  #clinical-workspace .cw-report-track{grid-column:1/3;background:#e5e7eb;border-radius:9px;height:7px;overflow:hidden}
+  #clinical-workspace .cw-report-track i{display:block;height:100%;background:#1685c7}
+  #clinical-workspace .cw-report-sleep{font-size:26px;font-weight:850;color:#1767aa;margin:12px 0}
+  #clinical-workspace .cw-report-soap{background:#f5f9ff;border:1px solid #dbe7f4;border-radius:8px;padding:8px}
+  #clinical-workspace .cw-report-soap p{font-size:12px;line-height:1.5;margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  #clinical-workspace .cw-report-footer{border:1px solid #cbdced;background:#f2f7ff;border-radius:12px;padding:13px}
+  @media(max-width:760px){#clinical-workspace .cw-report-grid-2,#clinical-workspace .cw-report-grid-3{grid-template-columns:minmax(0,1fr)}}
+  #clinical-workspace .cw-ai-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+  #clinical-workspace .cw-ai-section{margin:9px 0;border-color:rgba(143,20,184,.18)}
+  #clinical-workspace .cw-ai-save{background:#6495ED;color:white}
+  #clinical-workspace .cw-ai-status{font-size:11px;color:#64748b;min-height:16px}
+  #clinical-workspace input[readonly]{background:#f1f5f9;color:#334155}
+  @media(max-width:760px){#clinical-workspace .cw-grid{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-grid.cw-focus-detail{grid-template-columns:minmax(0,1fr)}#clinical-workspace .cw-ai-editor{min-height:clamp(220px,38dvh,420px)}#clinical-workspace .cw-action-row{grid-template-columns:1fr}}
+  `;
+  function getCounselorToken(){
+    try { const stored=sessionStorage.getItem("asesmen_counselor_token")||""; if(stored)return stored; } catch(_) {}
+    // The app keeps the authenticated token in its in-memory state as well.
+    // Use it when WebView/browser storage is blocked or temporarily unavailable.
+    try { return typeof state!=="undefined" ? String(state.counselorToken||"") : ""; } catch(_) { return ""; }
+  }
+  function el(tag, attrs, content) {
+    const node=document.createElement(tag);
+    Object.entries(attrs||{}).forEach(([k,v])=>{if(k==="class")node.className=v;else if(k==="text")node.textContent=v;else node.setAttribute(k,v);});
+    if(content!==undefined)node.textContent=content;
+    return node;
+  }
+  function start() {
+    const host=document.getElementById("integrated-results-host")||document.getElementById("dashboard-section-adult-record")||document.getElementById("adult-record-panel")||document.getElementById("clinician-main-content");
+    if(!host)return false;
+    const existing=document.getElementById("clinical-workspace");
+    if(existing){if(existing.parentElement!==host)host.appendChild(existing);document.getElementById("integrated-results-mount-status")?.remove();return true;}
+    const style=el("style",{});style.textContent=css;document.head.appendChild(style);
+    const root=el("section",{id:"clinical-workspace","aria-label":"Daftar dan rekam klinis klien"});
+    root.innerHTML=`
+      <div class="cw-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div><div class="cw-muted" style="color:#6495ED;font-weight:800;letter-spacing:.08em">RUANG KERJA KLINIS</div><h2 style="font-size:18px;font-weight:800;margin:3px 0">Hasil Asesmen Terintegrasi</h2><p class="cw-muted">Satu laporan untuk seluruh hasil asesmen dan jurnal klien.</p></div>
+          <button id="cw-lock" class="cw-soft" type="button">🔒 Kunci Cepat</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="cw-search" type="search" placeholder="Cari ID / nama klien" style="flex:1;min-width:180px"><button id="cw-refresh" class="cw-soft" type="button">Muat ulang</button><button id="cw-unlock" class="cw-primary" type="button">Buka Ruang Kerja</button></div>
+        <p id="cw-status" class="cw-muted" role="status" style="margin-top:9px">Akses rekam klinis terkunci.</p>
+      </div>
+      <div class="cw-grid" style="margin-top:12px">
+        <div class="cw-card" id="cw-list-card"><h3 style="font-weight:800">Daftar Klien</h3><div id="cw-list" aria-live="polite"></div></div>
+        <div class="cw-card" id="cw-detail"><p class="cw-muted">Pilih nama klien untuk membuka laporan asesmen terintegrasi.</p></div>
+      </div>
+`;
+    host.appendChild(root);
+    document.getElementById("integrated-results-mount-status")?.remove();
+    const $=id=>root.querySelector("#"+id);
+    let clients=[], selected=null, workspaceOpen=true, filter="", activeClientRequest=0, activeListRequest=0;
+    const inFlightRequests=new Map();
+    const counselorToken=getCounselorToken;
+    const headers=()=>({"Authorization":"Bearer "+counselorToken()});
+    const unlocked=()=>Boolean(workspaceOpen&&counselorToken());
+    function expireCounselorSession(){
+      try{sessionStorage.removeItem("asesmen_counselor_token");}catch(_){}
+      lock();
+      window.dispatchEvent(new CustomEvent("asesmen:counselor-session-expired"));
+    }
+    const status=(s)=>$("cw-status").textContent=s;
+    function lock(){activeClientRequest++;activeListRequest++;workspaceOpen=false;selected=null;clients=[];$("cw-detail").textContent="Akses terkunci. Buka ruang kerja setelah login untuk melihat data.";renderList();status("Akses rekam klinis terkunci.");}
+    async function openWorkspace(){if(!counselorToken()){status("Login konselor diperlukan. Silakan masuk kembali.");return;}workspaceOpen=true;await loadList();}
+    async function request(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers(),...(opts.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(r.status===401){expireCounselorSession();throw Error("Sesi login konselor berakhir atau tidak lagi valid. Silakan login kembali.");}if(r.status===423||d.locked){lock();throw Error(d.message||"Akses terkunci.");}if(!r.ok||!d.ok)throw Error(d.message||"Permintaan gagal.");return d;}
+    async function loadList(){
+      const requestId=++activeListRequest;
+      if(!unlocked()){clients=[];renderList();status("Daftar klien terkunci. Buka ruang kerja setelah login untuk memuat identitas klien.");return;}
+      status("Memuat daftar klien…");
+      try{
+        const d=await request("/api/clients");
+        if(requestId!==activeListRequest||!unlocked())return;
+        clients=Array.isArray(d.clients)?d.clients:[];
+        renderList();status("Menampilkan "+clients.length+" klien.");
+      }catch(e){
+        if(requestId!==activeListRequest||!unlocked())return;
+        clients=[];renderList();status(e.message||"Daftar klien gagal dimuat.");
+      }
+    }
+    async function deleteClientFromList(clientId){
+      if(!clientId||!unlocked())return;
+      if(!window.confirm("Hapus permanen seluruh data klien "+clientId+", termasuk jawaban, hasil asesmen, dan rekam klinis? Tindakan ini tidak dapat dibatalkan."))return;
+      try{
+        status("Menghapus data klien dan seluruh data terkait…");
+        const deletion=await request("/api/client?clientId="+encodeURIComponent(clientId),{method:"DELETE"});
+        if(!deletion.deleted)throw Error("Server belum mengonfirmasi penghapusan. Data klien tetap dipertahankan.");
+        // The server's deleted acknowledgement is authoritative. A later list refresh
+        // failure must not be misreported as a failed deletion or prompt a risky retry.
+        window.dispatchEvent(new CustomEvent("clinical:client-deleted",{detail:{clientId:clientId}}));
+        if(selected&&selected.clientId===clientId){activeClientRequest++;selected=null;$("cw-detail").replaceChildren(el("p",{class:"cw-muted",text:"Data klien berhasil dihapus."}));}
+        status("Klien "+clientId+" berhasil dihapus. Memperbarui daftar…");
+        await loadList();
+        status("Klien "+clientId+" berhasil dihapus. Daftar klien telah diperbarui.");
+      }catch(error){
+        status(error.message||"Penghapusan klien gagal. Data tetap dipertahankan.");
+        window.alert(error.message||"Penghapusan klien gagal.");
+      }
+    }
+    function renderList(){
+      const grid=root.querySelector(".cw-grid");if(grid)grid.classList.toggle("cw-focus-detail",Boolean(selected));
+      const list=$("cw-list");list.replaceChildren();const q=$("cw-search").value.trim().toLowerCase();
+      const rows=clients.filter(c=>(c.clientId+" "+(c.clientName||"")+" "+(c.sessions||[]).join(" ")).toLowerCase().includes(q));
+      if(!rows.length){const message=!unlocked()?"Daftar klien terkunci. Tekan “Buka Ruang Kerja” setelah login untuk menampilkan data.":clients.length?(q?"Tidak ada klien yang cocok dengan pencarian.":"Belum ada klien dalam daftar."):"Belum ada data klien tersimpan pada akun ini.";list.append(el("p",{class:"cw-muted",text:message}));return;}
+      rows.forEach(c=>{
+        const row=el("div",{class:"cw-client-row"});
+        const b=el("button",{type:"button",class:"cw-client"});
+        const left=el("span",{});
+        left.append(el("strong",{text:unlocked()?(c.clientName||"Klien"):"Klien • "+String(c.clientId).slice(-6)}),el("span",{class:"cw-muted",text:c.clientId+" • "+(c.age||"Usia belum tercatat")+" • "+(c.gender||"Jenis kelamin belum tercatat")+(c.journalEntries?" • Jurnal "+c.journalEntries+"/30":"")}));
+        b.append(left,el("span",{class:"cw-muted",text:(c.sessionCount||0)+" sesi"}));
+        b.addEventListener("click",()=>{if(!unlocked()){openWorkspace();return;}openClient(c.clientId);});
+        const remove=el("button",{type:"button",class:"cw-danger cw-delete-client",text:"Hapus","aria-label":"Hapus klien "+c.clientId});
+        remove.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();deleteClientFromList(c.clientId);});
+        row.append(b,remove);list.append(row);
+      });
+    }
+    const field=(label,id,value="",multiline=false)=>{const wrap=el("label",{class:"cw-row"});wrap.append(el("span",{class:"cw-muted",text:label}));const input=el(multiline?"textarea":"input",{id});input.value=value||"";wrap.append(input);return wrap;};
+    function switchTab(name){root.querySelectorAll(".cw-tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));root.querySelectorAll(".cw-panel").forEach(p=>p.hidden=p.id!=="cw-panel-"+name);}
+    async function openClient(id){
+      const requestId=++activeClientRequest;
+      selected=null;
+      renderList();
+      $("cw-detail").replaceChildren(el("p",{class:"cw-muted",role:"status",text:"Memuat data klien…"}));
+      status("Memuat rekam klien "+String(id)+"…");
+      try {
+        const d=await request("/api/clients/"+encodeURIComponent(id));
+        if(requestId!==activeClientRequest)return;
+        if(!d.record||String(d.record.clientId||"")!==String(id))throw Error("Respons server tidak cocok dengan Client ID yang dipilih.");
+        selected=d.record;
+        selected.aiAssessments=selected.aiAssessments||{};
+        selected.aiAssessmentErrors={};
+        for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
+          if(requestId!==activeClientRequest)return;
+          if(!submission||submission.completed!==true)continue;
+          const requestKey=selected.clientId+":"+sessionKey;
+          try{
+            let pending=inFlightRequests.get(requestKey);
+            if(!pending){
+              pending=request("/api/ai-clinical-assistant",{
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
+              });
+              inFlightRequests.set(requestKey,pending);
+              const cleanup=()=>{if(inFlightRequests.get(requestKey)===pending)inFlightRequests.delete(requestKey);};
+              pending.then(cleanup,cleanup);
+            }
+            const result=await pending;
+            if(requestId!==activeClientRequest)return;
+            if(result.draft && selected && selected.clientId===d.record.clientId)selected.aiAssessments[sessionKey]=result.draft;
+          }catch(error){
+            if(requestId!==activeClientRequest)return;
+            if(selected && selected.clientId===d.record.clientId)selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
+          }
+        }
+        if(requestId!==activeClientRequest)return;
+        renderDetail();
+        window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:selected.clientId}}));
+        const aiErrors=Object.keys(selected.aiAssessmentErrors||{}).length;
+        status(aiErrors
+          ? "Profil klien dimuat, tetapi "+aiErrors+" draf analisis belum berhasil disiapkan. Rincian tersedia pada bagian Hasil Asesmen Psikologis."
+          : "Profil klien dimuat. Draf analisis untuk sesi yang selesai diperbarui bila pemrosesan tersedia.");
+      }catch(e){
+        if(requestId!==activeClientRequest)return;
+        selected=null;
+        const detail=$("cw-detail");
+        detail.replaceChildren(el("p",{class:"cw-report-muted-box",text:"Detail klien belum dapat dimuat: "+(e.message||"Terjadi kesalahan saat membaca data.")}));
+        status(e.message||"Detail klien gagal dimuat.");
+      }
+    }
+    function assessmentContext(sessionKey){
+      const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
+      return ids.map(id=>{
+        const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;
+        if(!inst)return null;
+        return{id,title:inst.title||id,items:(inst.items||[]).map((item,index)=>({question:typeof item==="string"?item:(item.text||item.question||("Butir "+(index+1)))}))};
+      }).filter(Boolean);
+    }
+    const AI_ASSESSMENT_SECTIONS=[
+      {title:"Hasil Skoring",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:1[.)]\s*)?(?:\*\*)?HASIL\s+SKORING(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Interpretasi Skor terhadap Norma & Batasan Klinis",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:2[.)]\s*)?(?:\*\*)?INTERPRETASI\s+SKOR\s+TERHADAP\s+NORMA\s*(?:&|DAN)\s*BATASAN\s+KLINIS(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Evaluasi Validitas Protokol & Kualitas Respons",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:3[.)]\s*)?(?:\*\*)?EVALUASI\s+VALIDITAS\s+PROTOKOL\s*(?:&|DAN)\s*KUALITAS\s+RESPONS(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Validitas Silang (Triangulasi Data)",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:4[.)]\s*)?(?:\*\*)?VALIDITAS\s+SILANG\s*\(TRIANGULASI\s+DATA\)(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Formulasi Kasus (Case Conceptualization)",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:5[.)]\s*)?(?:\*\*)?FORMULASI\s+KASUS\s*\(CASE\s+CONCEPTUALIZATION\)(?:\*\*)?\s*[:：—-]?\s*/i},
+      {title:"Rumusan Masalah Klinis & Rencana Tindak Lanjut",pattern:/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\s*(?:6[.)]\s*)?(?:\*\*)?RUMUSAN\s+MASALAH\s+KLINIS\s*(?:&|DAN)\s*RENCANA\s+TINDAK\s+LANJUT(?:\*\*)?\s*[:：—-]?\s*/i}
+    ];
+    function splitAiAssessment(content){
+      const text=String(content||"").replace(/\r/g,"");
+      const hits=[];
+      AI_ASSESSMENT_SECTIONS.forEach((section,index)=>{
+        const match=section.pattern.exec(text);
+        if(match)hits.push({index,start:match.index,end:match.index+match[0].length});
+      });
+      hits.sort((a,b)=>a.start-b.start);
+      const result=AI_ASSESSMENT_SECTIONS.map(()=> "");
+      if(!hits.length){result[0]=text.trim();return result;}
+      hits.forEach((hit,i)=>{
+        const next=hits[i+1];
+        result[hit.index]=text.slice(hit.end,next?next.start:text.length).trim();
+      });
+      return result;
+    }
+    function renderDetail(){
+      const r=selected;if(!r)return;
+      const grid=root.querySelector(".cw-grid");if(grid)grid.classList.add("cw-focus-detail");
+      const box=$("cw-detail");box.replaceChildren();
+      const shell=el("section",{class:"cw-integrated-report"});
+      const head=el("div",{class:"cw-integrated-head"});
+      const back=el("button",{type:"button",class:"cw-back-list",text:"← Daftar Klien"});
+      back.addEventListener("click",()=>{activeClientRequest++;selected=null;renderList();box.replaceChildren(el("p",{class:"cw-muted",text:"Pilih nama klien untuk membuka laporan terintegrasi."}));});
+      const heading=el("div",{class:"cw-integrated-title"});
+      heading.append(el("span",{class:"cw-muted",text:"HASIL ASESMEN TERINTEGRASI"}),el("h2",{text:r.identity.fullName||"Klien"}),el("p",{class:"cw-muted",text:"Client ID: "+r.clientId+" • Seluruh sumber data ditampilkan dalam satu laporan."}));
+      head.append(back,heading);shell.append(head);
+      const identity=el("section",{class:"cw-report-card cw-report-identity"});
+      identity.append(el("h3",{text:"1. Identitas Klien"}));
+      const identityGrid=el("div",{class:"cw-report-grid cw-report-grid-3"});
+      [["Nama Lengkap",r.identity.fullName||"Tidak tercatat"],["Client ID",r.clientId],["Usia",r.identity.age||"Tidak tercatat"],["Jenis Kelamin",r.identity.gender||"Tidak tercatat"],["Domisili",r.identity.address||"Tidak tercatat"],["Keluhan Utama",r.identity.chiefComplaint||"Tidak tercatat"]].forEach(([label,value])=>{const item=el("div",{class:"cw-report-field"});item.append(el("span",{class:"cw-muted",text:label}),el("strong",{text:String(value)}));identityGrid.append(item);});
+      identity.append(identityGrid);shell.append(identity);
+      const loading=el("p",{class:"cw-muted",text:"Menggabungkan hasil asesmen dan jurnal berdasarkan Client ID…"});shell.append(loading);box.append(shell);
+      (async()=>{
+       try{
+        let journal={entries:{}},clinical={assessments:[]},journalError="",clinicalError="";
+        const [jr,cr]=await Promise.allSettled([
+          request("/api/journal/30days?clientId="+encodeURIComponent(r.clientId)),
+          request("/api/clinical-assessment/results?clientId="+encodeURIComponent(r.clientId))
+        ]);
+        if(jr.status==="fulfilled"){
+          journal=jr.value;
+          if(String(journal.client_id||"")!==String(r.clientId)){journal={entries:{}};journalError="Respons jurnal tidak sesuai dengan Client ID yang dipilih.";}
+        }else journalError=jr.reason?.message||"Jurnal tidak dapat dimuat.";
+        if(cr.status==="fulfilled"){
+          clinical=cr.value;
+          if(String(clinical.clientId||"")!==String(r.clientId)||!Array.isArray(clinical.assessments)){
+            clinical={assessments:[]};clinicalError="Respons hasil asesmen tidak sesuai dengan Client ID atau formatnya tidak valid.";
+          }
+        }else clinicalError=cr.reason?.message||"Arsip asesmen tidak dapat dimuat.";
+        if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
+        loading.remove();
+        const journalEntries=journal&&journal.entries&&typeof journal.entries==="object"?journal.entries:{};
+        const clinicalAssessments=clinical&&Array.isArray(clinical.assessments)?clinical.assessments:[];
+        const entries=Object.values(journalEntries).sort((a,b)=>Number(a.day_number)-Number(b.day_number));
+        const names={happiness:"Bahagia / Senang",sadness:"Sedih",anger:"Marah",fear:"Takut",disgust:"Jijik",anxiety:"Cemas"};
+        const avg=values=>{const nums=values.map(Number).filter(n=>Number.isFinite(n)&&n>=1&&n<=10);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;};
+        const fmt=n=>n===null?"—":n.toLocaleString("id-ID",{maximumFractionDigits:1})+" / 10";
+        const makeCard=(title,subtitle)=>{const card=el("section",{class:"cw-report-card"});card.append(el("h3",{text:title}));if(subtitle)card.append(el("p",{class:"cw-muted",text:subtitle}));return card;};
+        if(journalError||clinicalError){
+          const sourceStatus=makeCard("Status Kelengkapan Sumber Data","Sebagian sumber data belum berhasil dibaca. Bagian laporan yang terkait mungkin belum lengkap; muat ulang setelah koneksi atau sesi pulih.");
+          if(clinicalError)sourceStatus.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Hasil asesmen klinis: "+clinicalError}));
+          if(journalError)sourceStatus.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Jurnaling klien: "+journalError}));
+          shell.append(sourceStatus);
+        }
+        const scores=makeCard("2. Ringkasan Skor & Hasil Instrumen","Skor ditampilkan sesuai instrumen dan data yang benar-benar tersimpan; hasil yang belum lengkap tidak dihitung.");
+        const scoreRows=[];
+        Object.entries(r.questionnaires||{}).forEach(([sessionKey,submission])=>{
+          if(!submission||submission.completed!==true)return;
+          const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
+          ids.forEach(id=>{const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null,values=(submission.answers||{})[id];if(!inst||typeof inst.score!=="function"||!Array.isArray(values))return;
+            const complete=inst.type==="dual-parent"?values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number"):values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x));
+            if(!complete)return;try{const score=inst.type==="bullying"?inst.score(values,submission.bullyingContextAnswers||[]):inst.score(values);scoreRows.push([inst.shortName||id,sessionKey.toUpperCase(),score.display||"Skor tersedia",score.level||"Deskriptif"]);}catch(_){}
+          });
+        });
+        clinicalAssessments.forEach((assessment,index)=>{const scoring=assessment.scoringResult||{},title=assessment.title||assessment.sessionLabel||assessment.sessionKey||("Asesmen "+(index+1));
+          if(Array.isArray(scoring.sessions)&&scoring.sessions.length)scoring.sessions.forEach(session=>(session.domains||[]).forEach(domain=>scoreRows.push([domain.label||domain.domainId||title,session.sessionKey||"Arsip",domain.scoreEligible?String(domain.rawSum)+" / "+String(domain.maxScore):"Belum lengkap",domain.level||"Perlu ditinjau"])));
+          else (Array.isArray(scoring.instruments)?scoring.instruments:Array.isArray(scoring.results)?scoring.results:Array.isArray(scoring.dimensions)?scoring.dimensions:[]).forEach(item=>scoreRows.push([item.title||item.instrument||item.label||title,assessment.sessionKey||"Arsip",item.display||item.scoreDisplay||item.score||"Tersedia",item.category||item.level||item.interpretation||"Perlu ditinjau"]));
+        });
+        if(scoreRows.length){const table=el("div",{class:"cw-report-table-wrap"});const t=el("table",{class:"cw-report-table"});const thead=el("thead",{}),tr=el("tr",{});["Instrumen / Komponen","Sesi","Skor","Kategori / Interpretasi"].forEach(x=>tr.append(el("th",{text:x})));thead.append(tr);t.append(thead);const tbody=el("tbody",{});scoreRows.forEach(row=>{const rr=el("tr",{});row.forEach(v=>rr.append(el("td",{text:String(v)})));tbody.append(rr);});t.append(tbody);table.append(t);scores.append(table);}else scores.append(el("p",{class:"cw-muted",text:clinicalError||"Belum ada hasil instrumen lengkap yang dapat ditampilkan."}));
+        shell.append(scores);
+        const psych=makeCard("3. Hasil Asesmen Psikologis","Draf analisis dan interpretasi yang tersimpan. Bukan diagnosis otomatis; tetap perlu ditinjau pemeriksa.");
+        let psychCount=0;
+        Object.entries(r.aiAssessments||{}).forEach(([sessionKey,draft])=>{const sections=draft?.sections||{};const value=[sections.normAndCutoffInterpretation,sections.caseConceptualization,sections.clinicalIssuesAndFollowUp].filter(x=>String(x||"").trim()).join("\n\n");if(value){const article=el("article",{class:"cw-report-note"});article.append(el("strong",{text:sessionKey.toUpperCase()+" · Draf analisis"}),el("p",{text:value}));psych.append(article);psychCount++;}});
+        clinicalAssessments.forEach(item=>{const narrative=item.scoringResult?.draftFormulation?.summaryNarrative;if(narrative){const article=el("article",{class:"cw-report-note"});article.append(el("strong",{text:(item.title||item.sessionKey||"Asesmen")+" · Ringkasan hasil"}),el("p",{text:narrative}));psych.append(article);psychCount++;}});
+        Object.entries(r.aiAssessmentErrors||{}).forEach(([sessionKey,message])=>{
+          const note=el("article",{class:"cw-report-note"});
+          note.append(el("strong",{text:sessionKey.toUpperCase()+" · Draf analisis belum tersedia"}),el("p",{text:String(message||"Analisis AI belum dapat dibuat.")}));
+          psych.append(note);psychCount++;
+        });
+        if(!psychCount)psych.append(el("p",{class:"cw-muted",text:clinicalError||"Belum ada interpretasi atau formulasi yang tersimpan."}));
+        shell.append(psych);
+        const hiv=makeCard("4. Asesmen HIV & Psikososial (Opsional)","Tidak wajib bagi semua klien. Arsip hanya dimuat setelah pemeriksa memilihnya; pengisian baru tetap dijeda.");
+        const hivLoad=el("button",{type:"button",class:"cw-soft",text:"Muat arsip HIV/psikososial (opsional)"});
+        const hivStatus=el("p",{class:"cw-muted",role:"status","aria-live":"polite",text:"Belum dimuat. Data tidak akan diminta sebelum tombol ini dipilih."});
+        const hivList=el("div",{class:"cw-report-grid"});
+        hiv.append(hivLoad,hivStatus,hivList);shell.append(hiv);
+        hivLoad.addEventListener("click",async()=>{
+          if(hivLoad.disabled)return;
+          hivLoad.disabled=true;hivStatus.textContent="Memuat arsip yang diizinkan…";hivList.replaceChildren();
+          try{
+            const data=await request("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(r.clientId));
+            if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
+            if(String(data.clientId||"")!==String(r.clientId)||!Array.isArray(data.assessments))throw new Error("Respons arsip tidak sesuai dengan Client ID yang dipilih.");
+            const completed=data.assessments.filter(item=>item&&item.status==="completed"&&item.scoringResult&&item.consent&&item.consent.accepted===true);
+            if(!completed.length){
+              hivStatus.textContent="Tidak ada arsip HIV/psikososial yang berstatus selesai dengan persetujuan peserta tercatat. Tidak ada data yang ditambahkan.";
+              hivLoad.textContent="Periksa kembali arsip";
+              return;
+            }
+            hivStatus.textContent=completed.length+" arsip selesai dengan persetujuan peserta tercatat. Data ditampilkan hanya untuk tinjauan konselor.";
+            completed.forEach((item,index)=>{
+              const recordCard=el("article",{class:"cw-report-note"});
+              recordCard.append(el("strong",{text:(item.instrument||"Instrumen HIV/psikososial")+" · "+(item.submittedAt?new Date(item.submittedAt).toLocaleDateString("id-ID"):"Tanggal tidak tercatat")}));
+              const scoring=item.scoringResult||{};
+              if(scoring.total){
+                const total=typeof scoring.total==="object"?(scoring.total.display||scoring.total.score||"Tersedia"):String(scoring.total);
+                recordCard.append(el("p",{class:"cw-muted",text:"Ringkasan skor: "+String(total)+" · "+String(scoring.total.category||"Perlu ditinjau")}));
+              }
+              (Array.isArray(scoring.dimensions)?scoring.dimensions:[]).forEach(dimension=>{
+                recordCard.append(el("p",{class:"cw-muted",text:String(dimension.label||dimension.id||"Komponen")+" — "+String(dimension.display||dimension.score||"Belum tersedia")+" · "+String(dimension.category||"Deskriptif")}));
+              });
+              recordCard.append(el("p",{class:"cw-muted",text:"Status laporan: "+String(item.reportStatus||"Belum ditinjau")+" · Persetujuan tercatat: "+String(item.consent.acceptedAt||"Tanggal tidak tersedia")}));
+              hivList.append(recordCard);
+            });
+            hivLoad.textContent="Muat ulang arsip";
+          }catch(error){
+            if(selected&&selected.clientId===r.clientId&&shell.isConnected)hivStatus.textContent="Arsip HIV/psikososial tidak dapat dimuat: "+(error.message||"Terjadi kesalahan.");
+          }finally{
+            hivLoad.disabled=false;
+          }
+        });
+        const journalCard=makeCard("5. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
+        if(!journalError){
+          const metrics=el("div",{class:"cw-report-grid cw-report-grid-2"});
+          const emotionBox=el("div",{class:"cw-report-note"});emotionBox.append(el("strong",{text:"Mood & Intensitas Emosi (rata-rata)"}));
+          Object.entries(names).forEach(([key,label])=>{const value=avg(entries.map(e=>e.observation_metrics?.emotion_intensity_scores?.[key]));const row=el("div",{class:"cw-report-metric"});row.append(el("span",{text:label}),el("strong",{text:fmt(value)}));const track=el("div",{class:"cw-report-track"});const fill=el("i",{});fill.style.width=(value===null?0:value*10)+"%";track.append(fill);row.append(track);emotionBox.append(row);});
+          const sleepBox=el("div",{class:"cw-report-note"});sleepBox.append(el("strong",{text:"Kualitas Tidur Semalam"}));const sleep=avg(entries.map(e=>e.observation_metrics?.sleep_quality_scale));sleepBox.append(el("div",{class:"cw-report-sleep",text:fmt(sleep)}),el("p",{class:"cw-muted",text:"Rata-rata dari entri dengan skor tidur tercatat. Nilai bersifat deskriptif."}));
+          metrics.append(emotionBox,sleepBox);journalCard.append(metrics);
+          const reflections=entries.filter(e=>String(e.counseling_reflection?.reflection_text||"").trim()).slice(-3);
+          if(reflections.length){const list=el("div",{class:"cw-report-note"});list.append(el("strong",{text:"Refleksi terbaru"}));reflections.forEach(e=>list.append(el("p",{text:"Hari "+(e.day_number||"—")+": "+e.counseling_reflection.reflection_text})));journalCard.append(list);}
+        }
+        shell.append(journalCard);
+        const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Hanya menampilkan rekomendasi yang sudah dicatat; tidak dibuat otomatis hanya dari skor.");
+        let recCount=0;
+        clinicalAssessments.forEach(item=>{const value=item.review?.clinicalSummary?.interventionRecommendations;if(value){rec.append(el("article",{class:"cw-report-note"}),);rec.lastElementChild.append(el("strong",{text:(item.sessionKey||"Asesmen")+" · Rekomendasi pemeriksa"}),el("p",{text:value}));recCount++;}});
+        Object.entries(r.aiAssessments||{}).forEach(([sessionKey,draft])=>{const value=draft?.sections?.clinicalIssuesAndFollowUp;if(value){const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:sessionKey.toUpperCase()+" · Draf tindak lanjut"}),el("p",{text:value}));rec.append(note);recCount++;}});
+        (r.sessions||[]).forEach(s=>{if(s.interventionHistory){const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:s.label||"Riwayat intervensi"}),el("p",{text:s.interventionHistory}));rec.append(note);recCount++;}});
+        if(!recCount)rec.append(el("p",{class:"cw-muted",text:"Belum ada rekomendasi tersimpan. Pemeriksa perlu melengkapi bagian ini."}));shell.append(rec);
+        const soapCard=makeCard("7. HASIL SESUAI SOAP","Catatan ditampilkan sesuai dokumentasi pemeriksa; bagian yang kosong tidak diisi dengan asumsi.");
+        let soapCount=0;
+        (r.sessions||[]).forEach(s=>{const soap=s.clinicalDraft?.soap||{};if(!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(s.label||"Sesi "+s.sessionNumber)+" · "+(s.date||"")}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
+        clinicalAssessments.forEach(item=>{const soap=item.review?.clinicalSummary?.soap;if(!soap||!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(item.sessionKey||"Asesmen")+" · SOAP pemeriksa"}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
+        if(!soapCount)soapCard.append(el("p",{class:"cw-muted",text:"Belum ada catatan SOAP tersimpan."}));shell.append(soapCard);
+        const footer=el("div",{class:"cw-report-footer"});footer.append(el("strong",{text:"Status Laporan: DRAF — Belum Disahkan"}),el("p",{class:"cw-muted",text:"Seluruh isi perlu ditinjau dan disahkan oleh pemeriksa yang berwenang. Sumber data tetap tersimpan terpisah dan ditautkan menggunakan Client ID."}));shell.append(footer);
+       }catch(error){
+         if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
+         const failure=el("p",{class:"cw-report-muted-box",role:"alert",text:"Laporan belum dapat dirender lengkap: "+(error.message||"Terjadi kesalahan saat menyiapkan laporan.")});
+         shell.replaceChildren(head,identity,failure);
+       }
+      })();
+    }
+    async function saveSession(e){e.preventDefault();if(!selected)return;const n=Number($("cw-session").value);const payload={label:$("cw-label").value,date:$("cw-date").value,interviewHistory:$("cw-interview").value,interventionHistory:$("cw-intervention").value,clinicalDraft:{status:"DRAF_TINJAUAN_KONSELOR",soap:{S:$("cw-soap-S").value,O:$("cw-soap-O").value,A:$("cw-soap-A").value,P:$("cw-soap-P").value}}};try{await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/sessions/"+n,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await openClient(selected.clientId);status("Catatan sesi tersimpan sebagai draf tinjauan konselor.");}catch(err){status(err.message);}}
+    async function uploadPhoto(e){const file=e.target.files?.[0];if(!file||!selected)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){status("Format foto tidak didukung.");return;}try{const data=await new Promise((resolve,reject)=>{const img=new Image(),reader=new FileReader();reader.onerror=reject;reader.onload=()=>{img.onload=()=>{const scale=Math.min(1,320/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL("image/jpeg",.76));};img.onerror=reject;img.src=reader.result;};reader.readAsDataURL(file);});await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/photo",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photoDataUrl:data})});await openClient(selected.clientId);}catch(err){status(err.message);}}
+    // The integrated results list is refreshed when its dashboard tab is opened.
+    // The existing privacy lock remains authoritative after the page is hidden.
+    window.refreshIntegratedClientResults=loadList;
+    $("cw-unlock").addEventListener("click",openWorkspace);$("cw-lock").addEventListener("click",lock);$("cw-search").addEventListener("input",renderList);$("cw-refresh").addEventListener("click",loadList);window.addEventListener("clinical:open-client",event=>{const id=event.detail&&event.detail.clientId;if(id&&unlocked())openClient(id);});
+    document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked())lock();});window.addEventListener("pagehide",lock);loadList();
+    return true;
+  }
+  window.mountIntegratedClientResults=start;
+  function boot(){
+    const authenticated=()=>{
+      try{
+        const token=getCounselorToken();
+        const reportPanel=document.getElementById("clinician-report-panel");
+        return Boolean(token&&reportPanel&&!reportPanel.classList.contains("hidden"));
+      }catch(_){return false;}
+    };
+    const ensureWorkspace=()=>{
+      const workspace=document.getElementById("clinical-workspace");
+      if(authenticated()){
+        try {
+          const mounted=start();
+          const notice=document.getElementById("integrated-results-mount-status");
+          if(!mounted && notice) notice.textContent="Ruang kerja Hasil Asesmen belum dapat dipasang. Periksa kembali koneksi aplikasi dan muat ulang menu ini.";
+        } catch(error) {
+          const notice=document.getElementById("integrated-results-mount-status");
+          if(notice) notice.textContent="Ruang kerja Hasil Asesmen gagal dimuat: "+String(error&&error.message||"kesalahan tidak diketahui");
+          console.error("Integrated results workspace mount failed:",error);
+        }
+      }else if(workspace){
+        workspace.remove();
+      }
+    };
+    // Observe the document root, not only the report panel's descendants:
+    // authentication toggles the panel element itself, and dashboard recovery
+    // can replace/move its children after login.
+    const observer=new MutationObserver(ensureWorkspace);
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class","style"]});
+    window.addEventListener("dashboard:recovered",ensureWorkspace);
+    window.addEventListener("dashboard:section-changed",event=>{
+      if(event.detail&&event.detail.section==="documentation"&&authenticated()){
+        ensureWorkspace();
+        if(typeof window.refreshIntegratedClientResults==="function")window.refreshIntegratedClientResults();
+      }
+    });
+    window.addEventListener("clinical:dashboard-authenticated",ensureWorkspace);
+    ensureWorkspace();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
