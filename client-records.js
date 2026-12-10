@@ -269,8 +269,16 @@
           request("/api/journal/30days?clientId="+encodeURIComponent(r.clientId)),
           request("/api/clinical-assessment/results?clientId="+encodeURIComponent(r.clientId))
         ]);
-        if(jr.status==="fulfilled")journal=jr.value;else journalError=jr.reason?.message||"Jurnal tidak dapat dimuat.";
-        if(cr.status==="fulfilled")clinical=cr.value;else clinicalError=cr.reason?.message||"Arsip asesmen tidak dapat dimuat.";
+        if(jr.status==="fulfilled"){
+          journal=jr.value;
+          if(String(journal.client_id||"")!==String(r.clientId)){journal={entries:{}};journalError="Respons jurnal tidak sesuai dengan Client ID yang dipilih.";}
+        }else journalError=jr.reason?.message||"Jurnal tidak dapat dimuat.";
+        if(cr.status==="fulfilled"){
+          clinical=cr.value;
+          if(String(clinical.clientId||"")!==String(r.clientId)||!Array.isArray(clinical.assessments)){
+            clinical={assessments:[]};clinicalError="Respons hasil asesmen tidak sesuai dengan Client ID atau formatnya tidak valid.";
+          }
+        }else clinicalError=cr.reason?.message||"Arsip asesmen tidak dapat dimuat.";
         if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
         loading.remove();
         const journalEntries=journal&&journal.entries&&typeof journal.entries==="object"?journal.entries:{};
@@ -324,7 +332,8 @@
           try{
             const data=await request("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(r.clientId));
             if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
-            const completed=(Array.isArray(data.assessments)?data.assessments:[]).filter(item=>item&&item.status==="completed"&&item.scoringResult&&item.consent&&item.consent.accepted===true);
+            if(String(data.clientId||"")!==String(r.clientId)||!Array.isArray(data.assessments))throw new Error("Respons arsip tidak sesuai dengan Client ID yang dipilih.");
+            const completed=data.assessments.filter(item=>item&&item.status==="completed"&&item.scoringResult&&item.consent&&item.consent.accepted===true);
             if(!completed.length){
               hivStatus.textContent="Tidak ada arsip HIV/psikososial yang berstatus selesai dengan persetujuan peserta tercatat. Tidak ada data yang ditambahkan.";
               hivLoad.textContent="Periksa kembali arsip";
