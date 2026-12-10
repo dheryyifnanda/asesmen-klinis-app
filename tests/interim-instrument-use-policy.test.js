@@ -49,7 +49,7 @@ test("documentation matches the globally paused client questionnaire flow", () =
 
 
 test("K1 and K2 authorship declaration is recorded separately from validation and launch readiness", () => {
-  assert.match(policy, /pada 11 Desember 2026[\\s\\S]*seluruh butir pertanyaan dan rubrik skoring K1 serta K2 disusun sendiri dari awal/i);
+  assert.match(policy, /pada 11 Desember 2026[\s\S]*seluruh butir pertanyaan dan rubrik skoring K1 serta K2 disusun sendiri dari awal/i);
   assert.match(policy, /tidak mengadaptasi instrumen pihak lain/i);
   assert.match(policy, /tidak membuktikan validitas, reliabilitas, kelayakan klinis, atau kesiapan operasional/i);
   assert.match(policy, /Ini bukan lagi penahanan karena izin instrumen pihak ketiga/i);
