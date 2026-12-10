@@ -8,6 +8,7 @@ const { webcrypto } = require("node:crypto");
 const { TextEncoder, TextDecoder } = require("node:util");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
 const appRelease = fs.readFileSync("app-v20261210.js", "utf8");
 const recordsUi = fs.readFileSync("client-records.js", "utf8");
@@ -20,6 +21,42 @@ function extract(startMarker, endMarker) {
   assert.notEqual(end, -1, "missing end marker after: " + startMarker);
   return worker.slice(start, end);
 }
+
+function buildInstrumentHarness() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(instrumentsSource + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  return sandbox.__instruments;
+}
+
+test("Sesi 5–13 have complete original exploratory forms and descriptive-only results", () => {
+  const instruments = buildInstrumentHarness();
+  const cases = [
+    ["EKSPLORASI-AFEK-15",15],
+    ["EKSPLORASI-MOOD-16",16],
+    ["EKSPLORASI-TEMPERAMEN-15",15],
+    ["EKSPLORASI-KEPRIBADIAN-15",15],
+    ["EKSPLORASI-RELASI-15",15],
+    ["EKSPLORASI-DUKUNGAN-16",16],
+    ["EKSPLORASI-INTERPERSONAL-16",16],
+    ["EKSPLORASI-KELUARGA-16",16],
+    ["EKSPLORASI-RENCANA-DUKUNGAN-16",16]
+  ];
+  for (const [id,count] of cases) {
+    const instrument = instruments[id];
+    assert.ok(instrument, id+" should exist in the client bank");
+    assert.equal(instrument.exploratory,true,id+" must be labelled exploratory");
+    assert.equal(instrument.items.length,count,id+" must render every item");
+    assert.equal(instrument.scale.length,4,id+" must expose four response options");
+    const result=instrument.score(Array(count).fill(2));
+    assert.equal(result.scoringStatus,"scored",id+" complete answers should be accepted");
+    assert.ok(Array.isArray(result.domains)&&result.domains.length>=4,id+" should report descriptive domains");
+    assert.equal(result.total,undefined,id+" must not invent a clinical total score");
+    assert.match(result.interpretationNote,/Formulir eksploratif buatan aplikasi/);
+  }
+  const family=instruments["EKSPLORASI-KELUARGA-16"];
+  assert.equal(family.score(Array(16).fill(0)).safetyFollowUp,false);
+  assert.equal(family.score([1,...Array(15).fill(0)]).safetyFollowUp,true);
+});
 
 function buildWorkerHarness() {
   const declarations = [
@@ -34,6 +71,7 @@ function buildWorkerHarness() {
     extract("async function handleGetClientSession(", "\nfunction validateSessionSubmission"),
     extract("function validateSessionSubmission(", "\nfunction schemaHasDual"),
     extract("function schemaHasDual(", "\nasync function readClientGeminiConsent"),
+    extract("function calculateServerClinicalScores(", "\nfunction mergeDeterministicClinicalDraftWithCounselorEdits"),
     extract("async function handleClinicalClientDetail(", "\nasync function handleClinicalClientPhoto")
   ].join("\n\n");
 
@@ -64,7 +102,8 @@ function buildWorkerHarness() {
     "  handleSaveClientProgress,",
     "  handleGetClientSession,",
     "  handleClinicalClientDetail,",
-    "  validateSessionSubmission",
+    "  validateSessionSubmission,",
+    "  calculateServerClinicalScores",
     "};"
   ].join("\n");
 
@@ -109,7 +148,16 @@ const SESSION_CASES = {
   sesi1: {"DERS-16":[16,1,5],"LEC-5":[17,0,5],"PCL-5":[20,0,4]},
   sesi2: {"ACES":[10,0,1],"POLA-ASUH":[10,0,3,"dual"],"BULLYING":[5,0,3]},
   sesi3: {"WHO-5":[5,0,5],"PHQ-9":[9,0,3],"GAD-7":[7,0,3],"DASS-21":[21,0,3],"WHODAS-2-12":[12,0,4]},
-  sesi4: {"KONDISI-TERKINI-25":[25,0,3]}
+  sesi4: {"KONDISI-TERKINI-25":[25,0,3]},
+  sesi5: {"EKSPLORASI-AFEK-15":[15,0,3]},
+  sesi6: {"EKSPLORASI-MOOD-16":[16,0,3]},
+  sesi7: {"EKSPLORASI-TEMPERAMEN-15":[15,0,3]},
+  sesi8: {"EKSPLORASI-KEPRIBADIAN-15":[15,0,3]},
+  sesi9: {"EKSPLORASI-RELASI-15":[15,0,3]},
+  sesi10: {"EKSPLORASI-DUKUNGAN-16":[16,0,3]},
+  sesi11: {"EKSPLORASI-INTERPERSONAL-16":[16,0,3]},
+  sesi12: {"EKSPLORASI-KELUARGA-16":[16,0,3]},
+  sesi13: {"EKSPLORASI-RENCANA-DUKUNGAN-16":[16,0,3]}
 };
 
 function makeSubmission(key) {
@@ -122,9 +170,23 @@ function makeSubmission(key) {
   return {meta:{clientName:"Klien Uji Integrasi",activeSessionKey:key},answers,bullyingContextAnswers:["","","",""]};
 }
 
-test("Sesi 1–4 can each be issued, resolved, completed, and reviewed independently", async () => {
+test("server-side summaries are generated for Sesi 5–13 without clinical cutoffs", () => {
+  const api=buildWorkerHarness();
+  const ids=Object.fromEntries(Object.entries(SESSION_CASES).map(([key,schemas])=>[key,Object.keys(schemas)[0]]));
+  for(let n=5;n<=13;n++){
+    const key="sesi"+n,answers=makeSubmission(key).answers;
+    const scores=api.calculateServerClinicalScores(key,answers);
+    assert.ok(scores[ids[key]],key+" should have a server-calculated result");
+    assert.equal(scores[ids[key]].source,"server_calculated");
+    assert.match(scores[ids[key]].level,/bukan skala tervalidasi/);
+    assert.equal(Object.hasOwn(scores[ids[key]],"total"),false,key+" must not create a clinical total");
+  }
+  assert.equal(api.calculateServerClinicalScores("sesi12",makeSubmission("sesi12").answers)["EKSPLORASI-KELUARGA-16"].safetyFollowUp,true);
+});
+
+test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
-  const clientId="CLIENT-E2E-001",keys=["sesi1","sesi2","sesi3","sesi4"],links={};
+  const clientId="CLIENT-E2E-001",keys=Array.from({length:13},(_,index)=>"sesi"+(index+1)),links={};
   const unauthorized=await api.handleCreateQuestionnaireLink(
     jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi1"}),env
   );
@@ -265,17 +327,20 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\[1-4\]\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("only four implemented sessions are shared, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+test("thirteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
-  assert.doesNotMatch(workflowUi,/Sesi 5|Sesi 6|Sesi 7|Sesi 8|Sesi 9|Sesi 10|Sesi 11|Sesi 12|ECR-R/);
+  assert.match(workflowUi,/Sesi 5–13 adalah formulir eksploratif asli aplikasi/);
+  assert.doesNotMatch(workflowUi,/ECR-R/);
   assert.doesNotMatch(app,/ECR-RS?/i);
+  assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);
+  assert.match(worker,/safetyFollowUp/);
   assert.match(worker,/url\.pathname === "\/api\/hiv-psychosocial\/link"/);
 });

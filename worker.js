@@ -623,7 +623,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.25", buildId, deployedAt };
+  return { ok:true, version:"1.26", buildId, deployedAt };
 }
 
 export default {
@@ -1778,7 +1778,7 @@ async function handleClinicalClientDetail(request, env, clientId) {
     if (!existing && value) identity[field] = value;
   }
   const aiAssessments = {};
-  for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4"]) {
+  for (const sessionKey of QUESTIONNAIRE_SESSION_KEYS) {
     try {
       const rawAssessment = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
       if (rawAssessment) aiAssessments[sessionKey] = JSON.parse(rawAssessment);
@@ -1925,7 +1925,7 @@ async function handleListSubmittedClients(request, env) {
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
         const clientId = String(record.clientId || item.name.slice(7));
         if (!validClientId(clientId)) continue;
-        const sessions = ["sesi1","sesi2","sesi3","sesi4"].filter(key => submissions[key] && submissions[key].answers);
+        const sessions = QUESTIONNAIRE_SESSION_KEYS.filter(key => submissions[key] && submissions[key].answers);
         let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
         const journalEntries = Object.keys(journalStore.entries || {}).length;
         const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
@@ -2010,7 +2010,7 @@ async function handleDeleteClient(request, url, env) {
   // Clear each report-edit Durable Object explicitly. A successful HTTP response
   // is not enough: its JSON acknowledgement must confirm that the state was deleted.
   try {
-    for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
+    for (const sessionKey of QUESTIONNAIRE_SESSION_KEYS) {
       const reportDeleted = await callReportEditLock(clientId, sessionKey, env, { type: "report_edit_delete" });
       if (!reportDeleted || reportDeleted.ok !== true || reportDeleted.deleted !== true) {
         throw new Error("REPORT_EDIT_DELETE_NOT_ACKNOWLEDGED");
@@ -2084,7 +2084,7 @@ async function handleDeleteClient(request, url, env) {
     ];
     for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
 
-    for (const sessionKey of ["sesi1", "sesi2", "sesi3", "sesi4"]) {
+    for (const sessionKey of QUESTIONNAIRE_SESSION_KEYS) {
       await env.ASESMEN_KV.delete("adult-clinical-record:" + clientId + ":" + sessionKey);
       await env.ASESMEN_KV.delete("ai-clinical-draft:" + clientId + ":" + sessionKey);
       await env.ASESMEN_KV.delete("clinical-report-status:" + clientId + ":" + sessionKey);
@@ -2377,7 +2377,16 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     },
     sesi4: {
       "KONDISI-TERKINI-25": { length: 25, min: 0, max: 3 }
-    }
+    },
+    sesi5: { "EKSPLORASI-AFEK-15": { length:15, min:0, max:3 } },
+    sesi6: { "EKSPLORASI-MOOD-16": { length:16, min:0, max:3 } },
+    sesi7: { "EKSPLORASI-TEMPERAMEN-15": { length:15, min:0, max:3 } },
+    sesi8: { "EKSPLORASI-KEPRIBADIAN-15": { length:15, min:0, max:3 } },
+    sesi9: { "EKSPLORASI-RELASI-15": { length:15, min:0, max:3 } },
+    sesi10: { "EKSPLORASI-DUKUNGAN-16": { length:16, min:0, max:3 } },
+    sesi11: { "EKSPLORASI-INTERPERSONAL-16": { length:16, min:0, max:3 } },
+    sesi12: { "EKSPLORASI-KELUARGA-16": { length:16, min:0, max:3 } },
+    sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": { length:16, min:0, max:3 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -2511,7 +2520,7 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
 }
 
 async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
-  const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
+  const allowedSessions = QUESTIONNAIRE_SESSION_KEYS;
   if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
   const reportStateRaw = await env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + sessionKey);
   if (reportStateRaw) { try { if (JSON.parse(reportStateRaw).status === "final") return; } catch (_) {} }
@@ -2592,7 +2601,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     const validation = validateSessionSubmission(sessionKey, body.submission, false);
     if (!validation.ok) return jsonResponse({ ok: false, message: validation.message }, 400);
   }
-  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) {
+  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
     return jsonResponse({ ok: false, message: "Data sesi tidak valid." }, 400);
   }
   if (clientName.length > 160) return jsonResponse({ ok: false, message: "Nama klien terlalu panjang." }, 400);
@@ -3288,7 +3297,7 @@ async function handleGetReportSnapshot(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
-  if (!validClientId(clientId) || !["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) {
+  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
     return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
   }
   const statusKey = "clinical-report-status:" + clientId + ":" + sessionKey;
@@ -3354,7 +3363,7 @@ async function handleGetClinicalReportStatus(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = (url.searchParams.get("clientId") || "").trim();
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
-  if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) {
+  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
     return jsonResponse({ ok: false, message: "Klien atau sesi tidak valid." }, 400);
   }
   const key = "clinical-report-status:" + clientId + ":" + sessionKey;
@@ -3379,7 +3388,7 @@ async function handleUpdateClinicalReportStatus(request, env) {
   const clientId = String(body.clientId || "").trim();
   const sessionKey = String(body.sessionKey || "sesi1");
   const action = String(body.action || "");
-  if (!validClientId(clientId) || !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
+  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey) ||
       !["save_draft","save_sections","queue_review","start_review","approve","finalize","archive","reopen"].includes(action)) {
     return jsonResponse({ ok: false, message: "Parameter status laporan tidak valid." }, 400);
   }
@@ -3648,7 +3657,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1", "sesi2", "sesi3", "sesi4"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -3833,6 +3842,28 @@ function calculateServerClinicalScores(sessionKey, answers) {
   } else if(sessionKey==="sesi4"){
     const a=arr("KONDISI-TERKINI-25",25,0,3);if(a){const d=ix=>sum(ix.map(i=>a[i])),na=d([0,5,10,15,20]),de=d([1,6,11,16,21]),an=d([2,7,12,17,22]),di=d([3,8,13,18,23]),ps=d([4,9,14,19,24]);
       save("KONDISI-TERKINI-25","NA:"+na+"/15 | DE:"+de+"/15 | AN:"+an+"/15 | DI:"+di+"/15 | PS:"+ps+"/15","Ringkasan eksploratif per domain; bukan instrumen tervalidasi","Butir dan domain dibuat aplikasi, tanpa norma/cut-off tervalidasi. Tidak boleh digunakan untuk klasifikasi gangguan, keparahan, atau diagnosis.");}
+  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) {
+    const specs = {
+      sesi5:{id:"EKSPLORASI-AFEK-15",length:15,domains:{"Perubahan afek":[0,1,2],"Kesadaran emosi":[3,4,5],"Minat dan energi":[6,7,8],"Dampak fungsi":[9,10,11],"Pemulihan dan strategi koping":[12,13,14]}},
+      sesi6:{id:"EKSPLORASI-MOOD-16",length:16,domains:{"Perubahan suasana hati":[0,1,2,3],"Aktivasi dan energi":[4,5,6,7],"Tidur dan ritme":[8,9,10],"Perilaku dan konsekuensi":[11,12,13,14,15]}},
+      sesi7:{id:"EKSPLORASI-TEMPERAMEN-15",length:15,domains:{"Kepekaan emosional":[0,1,2],"Pemulihan emosi":[3,4,5],"Ketekunan dan perencanaan":[6,7,8],"Energi dan stimulasi":[9,10,11],"Adaptasi sosial dan regulasi diri":[12,13,14]}},
+      sesi8:{id:"EKSPLORASI-KEPRIBADIAN-15",length:15,domains:{"Gambaran dan penerimaan diri":[0,1,2],"Keamanan interpersonal":[3,4,5],"Kedekatan dan batas relasi":[6,7,8],"Organisasi dan fleksibilitas":[9,10,11],"Refleksi dan konsekuensi":[12,13,14]}},
+      sesi9:{id:"EKSPLORASI-RELASI-15",length:15,domains:{"Kepekaan terhadap penolakan":[0,1,2],"Regulasi emosi dalam relasi":[3,4,5],"Impuls dan respons konflik":[6,7,8],"Identitas dan batas diri":[9,10,11],"Dampak pola relasi":[12,13,14]}},
+      sesi10:{id:"EKSPLORASI-DUKUNGAN-16",length:16,domains:{"Beban stres":[0,1,2],"Ketersediaan dukungan":[3,4,5,6],"Strategi adaptasi":[7,8,9],"Dampak fungsi":[10,11,12],"Kebutuhan akses bantuan":[13,14,15]}},
+      sesi11:{id:"EKSPLORASI-INTERPERSONAL-16",length:16,domains:{"Komunikasi dan konflik":[0,1,2,3],"Pemahaman perspektif":[4,5,6],"Batas dan asertivitas":[7,8,9],"Kepercayaan dan partisipasi":[10,11,12],"Perbaikan relasi dan dampak":[13,14,15]}},
+      sesi12:{id:"EKSPLORASI-KELUARGA-16",length:16,domains:{"Keamanan dan privasi":[0,1,2,3],"Dinamika keluarga":[4,5,6,7],"Perawatan diri dan aktivitas":[8,9,10],"Dukungan sosial dan akses":[11,12,13,14,15]},safetyIndex:0},
+      sesi13:{id:"EKSPLORASI-RENCANA-DUKUNGAN-16",length:16,domains:{"Kejelasan kebutuhan dan tujuan":[0,1,2,3],"Kekuatan dan dukungan":[4,5,6,7],"Strategi dan kesiapan":[8,9,10,11],"Akses dan kolaborasi":[12,13,14,15]}}
+    };
+    const spec=specs[sessionKey],values=arr(spec.id,spec.length,0,3);
+    if(values){
+      const summaries=Object.entries(spec.domains).map(([name,indexes])=>{
+        const average=Number((indexes.reduce((total,index)=>total+values[index],0)/indexes.length).toFixed(2));
+        return name+": "+average+"/3";
+      });
+      const interpretationNote=sessionKey==="sesi13"?"Pernyataan berorientasi kekuatan dan kesiapan dukungan. Rerata lebih tinggi menunjukkan kesesuaian yang lebih tinggi, bukan gejala lebih berat; formulir belum tervalidasi dan tidak memiliki cut-off.":"Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.";
+      save(spec.id,summaries.join(" | "),"Ringkasan eksploratif per domain; bukan skala tervalidasi",interpretationNote);
+      if(Number.isInteger(spec.safetyIndex))out[spec.id].safetyFollowUp=values[spec.safetyIndex]>0;
+    }
   }
   return out;
 }
@@ -3873,7 +3904,7 @@ function mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, exist
 }
 
 function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSessionKey, record, clinicalPacket) {
-  const allowedSessions = ["sesi1","sesi2","sesi3","sesi4"];
+  const allowedSessions = QUESTIONNAIRE_SESSION_KEYS;
   const completed = Array.isArray(record.completedSessions) ? record.completedSessions : [];
   const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
   const scoresBySession = {};
@@ -3943,9 +3974,11 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   const phq = phqSubmission && phqSubmission.answers ? phqSubmission.answers["PHQ-9"] : null;
   const phqItem9Positive = Array.isArray(phq) && phq.length === 9 && Number.isInteger(phq[8]) && phq[8] > 0;
   const directSafetyConcern = review.suicidalIdeation === true || review.intentPlan === true;
+  const exploratorySafetyConcern = Object.values(scoresBySession).some(sessionScores =>
+    Object.values(sessionScores).some(score => score && score.safetyFollowUp === true));
   const followUp = [];
-  if (phqItem9Positive || directSafetyConcern) {
-    followUp.push("PERLU TINJAUAN KESELAMATAN SEGERA OLEH KONSELOR: terdapat respons positif pada PHQ-9 butir 9 dan/atau catatan kekhawatiran keselamatan. Lakukan asesmen langsung mengenai ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Temuan ini tidak menetapkan tingkat risiko.");
+  if (phqItem9Positive || directSafetyConcern || exploratorySafetyConcern) {
+    followUp.push("PERLU TINJAUAN KESELAMATAN SEGERA OLEH KONSELOR: terdapat respons positif pada PHQ-9 butir 9, respons keselamatan eksploratif, dan/atau catatan kekhawatiran keselamatan. Lakukan asesmen langsung mengenai ideasi, intensi, rencana, akses sarana, faktor protektif, dan kebutuhan perlindungan. Temuan ini tidak menetapkan tingkat risiko.");
   } else {
     followUp.push("Tidak ada pemicu keselamatan otomatis yang teridentifikasi dari field terbatas yang diperiksa. Ketiadaan pemicu bukan bukti ketiadaan risiko; lakukan penilaian keselamatan langsung sesuai konteks.");
   }
@@ -4335,7 +4368,7 @@ async function handleAiClinicalAssistant(request, env) {
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3","sesi4","affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  if (![...QUESTIONNAIRE_SESSION_KEYS,"affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
   const reportStatusRaw = await env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + requestedSessionKey);
   if (reportStatusRaw && body.action !== "load") {
@@ -4532,7 +4565,7 @@ async function handleAiClinicalAssistant(request, env) {
   }
   if (body.action === "generate-session-record") {
     const sessionKey = String(body.sessionKey || "");
-    if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi tidak valid."},400);
+    if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ok:false,message:"Sesi tidak valid."},400);
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
     if (!clientRaw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
     let clientRecord; try { clientRecord=JSON.parse(clientRaw); } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
@@ -4552,7 +4585,25 @@ async function handleAiClinicalAssistant(request, env) {
       sesi1: ["DERS-16", "LEC-5", "PCL-5"],
       sesi2: ["ACES", "POLA-ASUH", "BULLYING"],
       sesi3: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"],
-      sesi4: ["KONDISI-TERKINI-25"]
+      sesi4: ["KONDISI-TERKINI-25"],
+
+      sesi5: ["EKSPLORASI-AFEK-15"],
+
+      sesi6: ["EKSPLORASI-MOOD-16"],
+
+      sesi7: ["EKSPLORASI-TEMPERAMEN-15"],
+
+      sesi8: ["EKSPLORASI-KEPRIBADIAN-15"],
+
+      sesi9: ["EKSPLORASI-RELASI-15"],
+
+      sesi10: ["EKSPLORASI-DUKUNGAN-16"],
+
+      sesi11: ["EKSPLORASI-INTERPERSONAL-16"],
+
+      sesi12: ["EKSPLORASI-KELUARGA-16"],
+
+      sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
     }[sessionKey];
     const instrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
       .filter(item => item && allowedInstrumentIds.includes(String(item.id || "")))
@@ -4590,7 +4641,7 @@ async function handleAiClinicalAssistant(request, env) {
   }
   if (body.action !== "generate" && body.action !== "ensure") return jsonResponse({ ok: false, message: "Aksi tidak valid." }, 400);
   const sessionKey = String(body.sessionKey || "");
-  if (!["sesi1", "sesi2", "sesi3", "sesi4"].includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
+  if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok: false, message: "Sesi asesmen tidak valid." }, 400);
   const clientRawForAnalysis = await env.ASESMEN_KV.get("client:" + clientId);
   if (!clientRawForAnalysis) return jsonResponse({ok:false,message:"Data klien belum ditemukan. Pilih klien yang sudah mengirim kuesioner."},404);
   let clientForAnalysis;
@@ -4608,7 +4659,25 @@ async function handleAiClinicalAssistant(request, env) {
     sesi1: ["DERS-16", "LEC-5", "PCL-5"],
     sesi2: ["ACES", "POLA-ASUH", "BULLYING"],
     sesi3: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"],
-    sesi4: ["KONDISI-TERKINI-25"]
+    sesi4: ["KONDISI-TERKINI-25"],
+
+    sesi5: ["EKSPLORASI-AFEK-15"],
+
+    sesi6: ["EKSPLORASI-MOOD-16"],
+
+    sesi7: ["EKSPLORASI-TEMPERAMEN-15"],
+
+    sesi8: ["EKSPLORASI-KEPRIBADIAN-15"],
+
+    sesi9: ["EKSPLORASI-RELASI-15"],
+
+    sesi10: ["EKSPLORASI-DUKUNGAN-16"],
+
+    sesi11: ["EKSPLORASI-INTERPERSONAL-16"],
+
+    sesi12: ["EKSPLORASI-KELUARGA-16"],
+
+    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
   };
   const allowedContextIds = allowedContextIdsBySession[sessionKey] || [];
   const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
@@ -4741,7 +4810,7 @@ async function handleGetAdultClinicalRecord(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
-  if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const raw = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey);
   if (!raw && sessionKey === "sesi1") {
     const legacy = await env.ASESMEN_KV.get("adult-clinical-record:" + clientId);
@@ -4777,7 +4846,7 @@ async function handleSaveAdultClinicalRecord(request, env) {
     data[key] = text;
   }
   const sessionKey = String(body.sessionKey || "sesi1");
-  if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
+  if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), aiDraftStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120), aiDraftReviewRequired: false };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
   await appendClinicalAudit(env, clientId, actor, "update_adult_clinical_record", ["adult_clinical_record", sessionKey, ...Object.keys(data).slice(0, 25)]);

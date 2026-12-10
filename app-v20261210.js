@@ -1,32 +1,18 @@
 const SESSION_CONFIG = {
-  sesi1: {
-    key: "sesi1",
-    label: "Sesi 1",
-    title: "Trauma & Regulasi",
-    subtitle: "DERS-16, LEC-5 & PCL-5",
-    instruments: ["DERS-16", "LEC-5", "PCL-5"]
-  },
-  sesi2: {
-    key: "sesi2",
-    label: "Sesi 2",
-    title: "Perkembangan & Relasi",
-    subtitle: "ACEs, Pola Asuh & Bullying",
-    instruments: ["ACES", "POLA-ASUH", "BULLYING"]
-  },
-  sesi3: {
-    key: "sesi3",
-    label: "Sesi 3",
-    title: "Kondisi Terkini & Fungsi Harian",
-    subtitle: "WHO-5, PHQ-9, GAD-7, DASS-21 & WHODAS 2.0",
-    instruments: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"]
-  },
-  sesi4: {
-    key: "sesi4", label: "Sesi 4", title: "Check-in Kondisi Psikologis Terkini (Eksploratif)",
-    subtitle: "Check-in psikologis eksploratif (25 butir)",
-    instruments: ["KONDISI-TERKINI-25"]
-  }
+  sesi1:{key:"sesi1",label:"Sesi 1",title:"Trauma & Regulasi",subtitle:"DERS-16, LEC-5 & PCL-5",instruments:["DERS-16","LEC-5","PCL-5"]},
+  sesi2:{key:"sesi2",label:"Sesi 2",title:"Perkembangan & Relasi",subtitle:"ACEs, Pola Asuh & Bullying",instruments:["ACES","POLA-ASUH","BULLYING"]},
+  sesi3:{key:"sesi3",label:"Sesi 3",title:"Kondisi Terkini & Fungsi Harian",subtitle:"WHO-5, PHQ-9, GAD-7, DASS-21 & WHODAS 2.0",instruments:["WHO-5","PHQ-9","GAD-7","DASS-21","WHODAS-2-12"]},
+  sesi4:{key:"sesi4",label:"Sesi 4",title:"Check-in Kondisi Psikologis Terkini (Eksploratif)",subtitle:"Check-in eksploratif buatan aplikasi (25 butir)",instruments:["KONDISI-TERKINI-25"]},
+  sesi5:{key:"sesi5",label:"Sesi 5",title:"Afek, Minat, Energi & Regulasi Emosi (Eksploratif)",subtitle:"Formulir asli aplikasi · 15 butir · belum tervalidasi",instruments:["EKSPLORASI-AFEK-15"]},
+  sesi6:{key:"sesi6",label:"Sesi 6",title:"Pola Perubahan Mood & Energi (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · bukan skrining bipolar",instruments:["EKSPLORASI-MOOD-16"]},
+  sesi7:{key:"sesi7",label:"Sesi 7",title:"Temperamen & Respons Emosional (Eksploratif)",subtitle:"Formulir asli aplikasi · 15 butir",instruments:["EKSPLORASI-TEMPERAMEN-15"]},
+  sesi8:{key:"sesi8",label:"Sesi 8",title:"Gaya Kepribadian & Penyesuaian (Eksploratif)",subtitle:"Formulir asli aplikasi · 15 butir · bukan alat diagnosis kepribadian",instruments:["EKSPLORASI-KEPRIBADIAN-15"]},
+  sesi9:{key:"sesi9",label:"Sesi 9",title:"Pola Emosi, Relasi & Identitas Diri (Eksploratif)",subtitle:"Formulir asli aplikasi · 15 butir · bukan skrining borderline",instruments:["EKSPLORASI-RELASI-15"]},
+  sesi10:{key:"sesi10",label:"Sesi 10",title:"Dukungan Sosial, Stres & Adaptasi (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-DUKUNGAN-16"]},
+  sesi11:{key:"sesi11",label:"Sesi 11",title:"Relasi Interpersonal & Perilaku Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-INTERPERSONAL-16"]},
+  sesi12:{key:"sesi12",label:"Sesi 12",title:"Keluarga, Keamanan & Fungsi Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · tinjauan keamanan konselor",instruments:["EKSPLORASI-KELUARGA-16"]},
+  sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]}
 };
-
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
 
@@ -81,7 +67,7 @@ async function selectCounselorClient(clientId) {
   state.meta.identity = {};
   state.meta.activeSessionKey = "sesi1";
   state.lockedOtherSessionsForClient = false;
-  state.sessionAccess = { sesi1:true, sesi2:false, sesi3:false, sesi4:false };
+  state.sessionAccess = SESSION_KEYS.reduce(function(access,key){access[key]=key==="sesi1";return access;},{});
   if (changed) {
     state.answers = {};
     state.bullyingContextAnswers = [];
@@ -215,12 +201,7 @@ const state = {
     completedSessions: [],
     lockedByName: false
   },
-  sessionAccess: {
-    sesi1: true,
-    sesi2: false,
-    sesi3: false,
-    sesi4: false
-  },
+  sessionAccess: SESSION_KEYS.reduce(function(access,key){access[key]=key==="sesi1";return access;},{}),
   completedByClient: {},
   lockedOtherSessionsForClient: false,
   selectedIds: ["DERS-16", "LEC-5", "PCL-5"],
@@ -670,7 +651,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
     try { await navigator.clipboard.writeText(value); copied = true; }
     catch (_) { copied = false; }
   }
-  const labels = {sesi1:"Sesi 1",sesi2:"Sesi 2",sesi3:"Sesi 3",sesi4:"Sesi 4",affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial"};
+  const labels = SESSION_KEYS.reduce(function(map,key){map[key]=SESSION_CONFIG[key].label;return map;},{affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial"});
   const message = "Link khusus " + (labels[type] || "kuisioner") + " berhasil dibuat. Berlaku 7 hari." +
     (shouldCopy === false ? "" : copied ? " Link sudah disalin." : " Link tersedia di kolom; silakan salin secara manual jika clipboard diblokir.");
   const status = el("questionnaire-link-status");
@@ -851,7 +832,7 @@ function mountAsesmenPwaControls() {
   }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.25";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.26";});
 }
 
 async function loadCounselorNotifications() {
@@ -2619,7 +2600,7 @@ function setClinicalDocumentationStatus(message, isError) {
 }
 
 function activeClinicalReportSession() {
-  return state.meta && ["sesi1","sesi2","sesi3","sesi4"].includes(state.meta.activeSessionKey)
+  return state.meta && SESSION_KEYS.includes(state.meta.activeSessionKey)
     ? state.meta.activeSessionKey : "sesi1";
 }
 function captureClinicalReportContext(sessionKey) {
@@ -3998,7 +3979,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 1–4 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
+  // Sesi 1–13 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
