@@ -120,7 +120,7 @@ function mount(p){
    const s=await api("/api/client-share",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token()},body:JSON.stringify({clientId:clientId,daysValid:30})});
    if(!s.token)throw Error("Server tidak mengembalikan token akses. Tautan belum diterbitkan.");
    const u=new URL("/jurnal/",location.origin);u.searchParams.set("client",clientId);u.hash=new URLSearchParams({access:s.token}).toString();
-   el("j30-link").value=u.toString();el("j30-link-status").textContent="Tautan aman berhasil diterbitkan untuk ID "+clientId+". Berlaku 30 hari.";
+   el("j30-link").value=u.toString();el("j30-link-status").textContent="Tautan baru menggantikan tautan aktif sebelumnya. Kirim kepada klien untuk menghubungkan ulang perangkat. Berlaku 30 hari.";
   }catch(e){el("j30-link-status").textContent=e.message||"Tautan jurnaling gagal diterbitkan."}finally{el("j30-link-create").disabled=false}};
  el("j30-link-copy").onclick=()=>{const value=String(el("j30-link").value||"").trim();if(!value){el("j30-link-status").textContent="Buat tautan terlebih dahulu sebelum menyalin.";return;}navigator.clipboard.writeText(value).then(()=>el("j30-link-status").textContent="Tautan disalin.").catch(()=>el("j30-link-status").textContent="Salin tautan dari kolom secara manual.");};
  el("j30-client-select").onchange=()=>{selectedClientId=el("j30-client-select").value;activeJournalRequest++;selectedSignalId="";el("j30-signal-status").textContent="";el("j30-ex-day").value="1";refresh().then(()=>el("j30-status").textContent="Jurnal klien dimuat.").catch(e=>el("j30-status").textContent=e.message)};el("j30-refresh").onclick=()=>refreshClients().then(()=>el("j30-status").textContent="Daftar klien dan jurnal dimuat.").catch(e=>el("j30-status").textContent=e.message);
@@ -158,6 +158,7 @@ async function clientPage(){
  const q=new URLSearchParams(location.search),hashParams=new URLSearchParams(location.hash.slice(1));
  const idPattern=/^[A-Za-z0-9_-]{1,100}$/,tokenPattern=/^[A-Za-z0-9_-]{40,80}$/,devicePattern=/^[a-fA-F0-9]{64}$/;
  const standaloneMode=Boolean(navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches));
+ const recoveryMode=q.get("recover")==="1";
  function readJournalCookie(){
    try{
      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.indexOf("j30_access=")===0);
@@ -172,7 +173,7 @@ async function clientPage(){
  }
  let clientId=(q.get("client")||"").trim(),share=hashParams.get("access")||"",cookieAccess=readJournalCookie();
  const inviteFromUrl=idPattern.test(clientId)&&tokenPattern.test(share);
- if(!inviteFromUrl){
+ if(!inviteFromUrl&&!recoveryMode){
    if(cookieAccess){clientId=cookieAccess.clientId;share=cookieAccess.share;}
    else{
      try{
@@ -184,7 +185,7 @@ async function clientPage(){
  if((!idPattern.test(clientId)||!tokenPattern.test(share))&&cookieAccess){clientId=cookieAccess.clientId;share=cookieAccess.share;}
  if(!idPattern.test(clientId)||!tokenPattern.test(share)){
    if("serviceWorker" in navigator&&window.isSecureContext)navigator.serviceWorker.register("/jurnal/sw.js",{scope:"/jurnal/",updateViaCache:"none"}).catch(()=>{});
-   root.innerHTML='<main style="max-width:520px;margin:12vh auto;padding:24px;background:#fff;border:1px solid #dbe3f0;border-radius:20px;font:14px/1.6 system-ui;color:#172554"><h1 style="font-size:24px;font-weight:800">Hubungkan Jurnaling Harianku</h1><p>Untuk membuka jurnal pada perangkat ini, tempel tautan pribadi yang dikirim konselor. Tautan hanya digunakan untuk memverifikasi akses perangkat.</p><label for="j30-invite-url" style="display:block;font-weight:700;margin:14px 0 6px">Tautan pribadi</label><textarea id="j30-invite-url" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button id="j30-import-invite" type="button" style="margin-top:12px;padding:12px 16px;border:0;border-radius:12px;background:#142b4a;color:white;font-weight:800">Hubungkan perangkat</button><p id="j30-invite-status" role="status" style="color:#b45309"></p></main>';
+   root.innerHTML='<main style="max-width:520px;margin:12vh auto;padding:24px;background:#fff;border:1px solid #dbe3f0;border-radius:20px;font:14px/1.6 system-ui;color:#172554"><h1 style="font-size:24px;font-weight:800">Hubungkan Jurnaling Harianku</h1><p>Tempel tautan pribadi dari konselor untuk menghubungkan perangkat ini.</p><p style="padding:12px;border-radius:12px;background:#eff6ff;color:#1e3a8a;font-size:12px"><b>Jika seluruh data situs/browser terhapus:</b> minta konselor menerbitkan tautan pribadi baru. Tautan lama mungkin sudah terikat pada perangkat sebelumnya. Catatan jurnal yang sudah dikirim tetap tersimpan aman di server dan tidak ikut terhapus.</p><label for="j30-invite-url" style="display:block;font-weight:700;margin:14px 0 6px">Tautan pribadi</label><textarea id="j30-invite-url" rows="4" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button id="j30-import-invite" type="button" style="margin-top:12px;padding:12px 16px;border:0;border-radius:12px;background:#142b4a;color:white;font-weight:800">Hubungkan perangkat</button><p id="j30-invite-status" role="status" style="color:#b45309"></p></main>';
    const importButton=el("j30-import-invite");
    if(importButton)importButton.addEventListener("click",()=>{
      try{
@@ -219,7 +220,7 @@ async function clientPage(){
  const accessGate=document.createElement("section");
  accessGate.id="j30-access-gate";
  accessGate.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(15,23,42,.74)";
- accessGate.innerHTML='<div style="width:min(100%,480px);padding:24px;border-radius:22px;background:#fff;color:#172554;box-shadow:0 24px 70px #0005;font:14px/1.6 system-ui"><div style="font-size:28px">📔</div><h2 style="margin:5px 0;font-size:22px;font-weight:850">Jurnaling Harianku</h2><p style="margin:8px 0 16px">Pasang aplikasi agar jurnal mudah dibuka dari layar utama. Setelah terpasang, buka ikon Jurnaling Harianku untuk melanjutkan akses pribadi.</p><button id="j30-gate-install" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#142b4a;color:#fff;font-weight:800">Pasang aplikasi</button><button id="j30-gate-browser" type="button" style="width:100%;margin-top:9px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#142b4a;font-weight:800">Lanjutkan melalui browser</button><p id="j30-gate-status" role="status" style="margin-top:10px;color:#64748b;font-size:12px"></p><p style="margin-top:6px;color:#64748b;font-size:11px">Di iPhone/iPad: buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama. Akses jurnal tetap dapat digunakan melalui browser.</p></div>';
+ accessGate.innerHTML='<div style="width:min(100%,480px);padding:24px;border-radius:22px;background:#fff;color:#172554;box-shadow:0 24px 70px #0005;font:14px/1.6 system-ui"><div style="font-size:28px">📔</div><h2 style="margin:5px 0;font-size:22px;font-weight:850">Jurnaling Harianku</h2><p style="margin:8px 0 16px">Pasang aplikasi agar jurnal mudah dibuka dari layar utama. Setelah terpasang, buka ikon Jurnaling Harianku untuk melanjutkan akses pribadi.</p><button id="j30-gate-install" type="button" style="width:100%;padding:12px;border:0;border-radius:12px;background:#142b4a;color:#fff;font-weight:800">Pasang aplikasi</button><button id="j30-gate-browser" type="button" style="width:100%;margin-top:9px;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#142b4a;font-weight:800">Lanjutkan melalui browser</button><button id="j30-gate-recover" type="button" style="width:100%;margin-top:9px;padding:10px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#3730a3;font-weight:800">Pulihkan akses dengan tautan baru</button><p id="j30-gate-status" role="status" style="margin-top:10px;color:#64748b;font-size:12px"></p><p style="margin-top:6px;color:#64748b;font-size:11px">Di iPhone/iPad: buka menu Bagikan di Safari, pilih Tambahkan ke Layar Utama. Akses jurnal tetap dapat digunakan melalui browser.</p></div>';
  if(!standaloneMode)root.append(accessGate);else accessGate.hidden=true;
  if(installButton)installButton.addEventListener("click",async()=>{
    if(journalInstallPrompt){journalInstallPrompt.prompt();try{await journalInstallPrompt.userChoice;}catch(_){}journalInstallPrompt=null;return;}
@@ -232,11 +233,13 @@ async function clientPage(){
  if(gateInstall)gateInstall.addEventListener("click",()=>{if(installButton)installButton.click();});
  const gateBrowser=el("j30-gate-browser");
  if(gateBrowser)gateBrowser.addEventListener("click",()=>activateClientAccess());
+ const gateRecover=el("j30-gate-recover");
+ if(gateRecover)gateRecover.addEventListener("click",()=>location.replace("/jurnal/?recover=1"));
  const versionLabel=el("j30-version");
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
  let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
- let journalMessages=[],journalPreviewEnabled=false,journalReplyPushEnabled=false,journalMessagePanel=null,journalMessageRefreshTimer=null;
+ let journalMessages=[],journalPreviewEnabled=false,journalReplyPushEnabled=false,journalMessagePanel=null,journalMessageRefreshTimer=null,journalPushNeedsRepair=false;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
@@ -246,8 +249,12 @@ async function clientPage(){
    if(Notification.permission==="granted"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Izin notifikasi tersedia. Aktifkan pengingat harian pukul 21.00.";if(button)button.textContent="Aktifkan";}
    if(Notification.permission==="denied"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi belum diizinkan. Jurnal tetap dapat digunakan.";if(button)button.hidden=true;}
  }
- async function api(path,opt){const r=await fetch(path,opt||{}),d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw Error(d.message||d.error||"Gagal");return d}
+ async function api(path,opt){const r=await fetch(path,opt||{}),d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false){const error=new Error(d.message||d.error||"Gagal");error.status=r.status;error.code=d.code||"JOURNAL_REQUEST_FAILED";throw error;}return d}
  function decodeJournalPushKey(value){const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/");const binary=atob(normalized+"=".repeat((4-normalized.length%4)%4));return Uint8Array.from(binary,ch=>ch.charCodeAt(0));}
+ async function getLocalJournalPushSubscription(){
+   if(!("serviceWorker" in navigator)||!("PushManager" in window))return null;
+   try{const registration=journalServiceWorkerRegistration||await journalRegistrationPromise||await navigator.serviceWorker.getRegistration("/jurnal/");return registration&&registration.pushManager?await registration.pushManager.getSubscription():null;}catch(_){return null;}
+ }
  async function enableJournalPush(){
    const status=el("j30-notification-status"),button=el("j30-notification-enable");
    if(!standaloneMode){if(status)status.textContent="Pasang Jurnaling ke Layar Utama terlebih dahulu untuk mengaktifkan notifikasi.";return;}
@@ -266,6 +273,7 @@ async function clientPage(){
      const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
      await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:true,timeZone})});
      journalReminderEnabled=true;
+     journalPushNeedsRepair=false;
      if(status)status.textContent="Pengingat aktif setiap hari pukul 21.00 waktu setempat. Jika belum mengisi, pengingat diulang pukul 22.00, 23.00, dan 00.00. Pengingat otomatis berhenti setelah jurnal hari ini tersimpan.";
      if(button){button.textContent="Nonaktifkan";button.setAttribute("aria-pressed","true");button.disabled=false;}
    }catch(error){if(status)status.textContent=error.message||"Notifikasi belum dapat diaktifkan. Jurnal tetap bisa digunakan.";if(button)button.disabled=false;}
@@ -274,10 +282,12 @@ async function clientPage(){
    if(!journalAccessActivated||!standaloneMode)return;
    try{
      const saved=await api("/api/journal/reminder-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
-     journalReminderEnabled=!!saved.enabled;
+     const localSubscription=await getLocalJournalPushSubscription();
+     journalPushNeedsRepair=!!saved.enabled&&!localSubscription;
+     journalReminderEnabled=!!saved.enabled&&!!localSubscription;
      const status=el("j30-notification-status"),button=el("j30-notification-enable");
-     if(button){button.textContent=journalReminderEnabled?"Nonaktifkan":"Aktifkan";button.setAttribute("aria-pressed",String(journalReminderEnabled));button.disabled=false;}
-     if(status)status.textContent=journalReminderEnabled?"Pengingat aktif setiap hari pukul 21.00 waktu setempat, diulang setiap jam sampai 00.00 jika jurnal belum tersimpan.":"Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00.";
+     if(button){button.textContent=journalPushNeedsRepair?"Pulihkan":journalReminderEnabled?"Nonaktifkan":"Aktifkan";button.setAttribute("aria-pressed",String(journalReminderEnabled));button.disabled=false;}
+     if(status)status.textContent=journalPushNeedsRepair?"Pengingat tersimpan, tetapi izin notifikasi perangkat perlu dipulihkan. Tekan Pulihkan; catatan jurnal tetap aman.":journalReminderEnabled?"Pengingat aktif setiap hari pukul 21.00 waktu setempat, diulang setiap jam sampai 00.00 jika jurnal belum tersimpan.":"Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00."
    }catch(_){}
  }
  async function toggleJournalReminder(){
@@ -374,10 +384,14 @@ async function clientPage(){
    try{
      const saved=await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
      journalPreviewEnabled=saved.previewEnabled===true;
-     journalReplyPushEnabled=saved.pushEnabled===true;
+     const localSubscription=await getLocalJournalPushSubscription();
+     journalPushNeedsRepair=saved.pushEnabled===true&&!localSubscription;
+     journalReplyPushEnabled=saved.pushEnabled===true&&!!localSubscription;
      renderJournalMessages();
      const pushButton=el("j30-reply-push-toggle");
-     if(pushButton){pushButton.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";pushButton.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";}
+     if(pushButton){pushButton.textContent=journalPushNeedsRepair?"Pulihkan":journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";pushButton.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";}
+     const note=el("j30-message-privacy-note");
+     if(note&&journalPushNeedsRepair)note.textContent="Data pesan tetap aman. Izin notifikasi perangkat perlu dipulihkan; tekan Pulihkan untuk mendaftarkan perangkat ini kembali.";
    }catch(_){}
  }
  async function toggleJournalReplyPush(){
@@ -400,6 +414,7 @@ async function clientPage(){
        await api("/api/journal/push-subscription",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,subscription:subscription.toJSON()})});
        await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled:journalPreviewEnabled,pushEnabled:true})});
        journalReplyPushEnabled=true;
+       journalPushNeedsRepair=false;
      }
      button.textContent=journalReplyPushEnabled?"Nonaktifkan":"Aktifkan";
      button.style.background=journalReplyPushEnabled?"#0f766e":"#6951d8";
@@ -470,7 +485,8 @@ async function clientPage(){
      window.addEventListener("focus",refreshClientReply);
    }catch(error){
      if(status)status.textContent=error.message||"Akses jurnal belum dapat diverifikasi.";
-     if(gateStatus)gateStatus.textContent=error.message||"Akses jurnal belum dapat diverifikasi. Periksa tautan atau minta tautan baru dari konselor.";
+     if(gateStatus)gateStatus.textContent=(error.status===401||error.status===409)?"Tautan tidak lagi dapat digunakan pada perangkat ini. Minta konselor menerbitkan tautan pemulihan baru; catatan jurnal tetap tersimpan.":(error.message||"Akses jurnal belum dapat diverifikasi.");
+     if(error.status===401||error.status===409){const recover=el("j30-gate-recover");if(recover)recover.hidden=false;}
      if(sendButton)sendButton.disabled=true;
      if(continueButton)continueButton.disabled=false;
    }finally{journalAccessActivating=false;}
@@ -509,7 +525,7 @@ async function createAndCopyShareLink() {
  if(input)input.hidden=copied;
  if(!copied&&input){try{input.focus();input.select();}catch(_){}}
  if(status)status.textContent=copied
-  ?"Tautan aman berhasil diterbitkan untuk ID "+clientId+" dan otomatis disalin. Berlaku 30 hari."
+  ?"Tautan akses/pemulihan baru berhasil diterbitkan untuk ID "+clientId+" dan otomatis disalin. Tautan aktif sebelumnya tidak lagi berlaku. Berlaku 30 hari."
   :"Tautan untuk "+clientId+" sudah dibuat, tetapi clipboard tidak tersedia. Pilih tautan pada kolom untuk menyalinnya secara manual.";
  return {url:value,clientId:clientId,copied:copied,expiresAt:issued.expiresAt||null};
 }
