@@ -140,6 +140,7 @@
           }
         }
         renderDetail();
+        window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:selected.clientId}}));
         status("Profil klien dimuat. Analisis AI sesi yang selesai diperbarui otomatis bila persetujuan pemrosesan tersedia.");
       }catch(e){status(e.message);}
     }
