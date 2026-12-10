@@ -31,12 +31,12 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
+  assert.match(workflow, /12 sesi bernomor \(Sesi 1–12\) tercatat di katalog/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\("sesi4", true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
   assert.match(workflow, /Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi/);
-  assert.match(workflow, /Sesi 1–3 dan Sesi 5–13 tetap terkunci/);
+  assert.match(workflow, /Sesi 1–3 dan Sesi 5–12 tetap terkunci; Sesi 13 belum tersedia/);
   assert.match(workflow, /item\.statusLabel \|\| "Belum dapat diluncurkan"/);
   assert.doesNotMatch(workflow, /legacyPaused|Sesi 1–4: DIJEDA|Sesi 5–12: PERSIAPAN/);
 });
@@ -106,7 +106,7 @@ test("questionnaire link sharing is limited to the original exploratory Sesi 4",
   assert.match(app, /available_exploratory/);
   assert.match(app, /key === "sesi4"/);
   assert.match(app, /state\.questionnaireLink\.sessionKey !== "sesi4"/);
-  assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
+  assert.match(workflow, /12 sesi bernomor \(Sesi 1–12\) tercatat di katalog/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
@@ -119,8 +119,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v2/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v2/);
   assert.match(sw, /\/jurnal\.html/);
 });
