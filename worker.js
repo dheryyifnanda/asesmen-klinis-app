@@ -8,7 +8,7 @@ import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
   clinicalAssessmentOpaqueToken, callClientAccessLock, appendClinicalAudit,
-  defaultClientRecord
+  defaultClientRecord, notifyCounselorOfEvent
 });
 
 function clinicalAssessmentOpaqueToken() {
@@ -646,8 +646,8 @@ export default {
       if (request.method !== "GET") {
         try { instrument = String((await request.clone().json()).instrument || ""); } catch (_) {}
       }
-      if (instrument !== "K2") {
-        return jsonResponse({ ok:false, disabled:true, message:"K1 tetap menunggu protokol tindak lanjut manusia untuk respons q19e positif. Kuesioner ini belum dapat diterbitkan atau diisi." },410);
+      if (instrument !== "K1" && instrument !== "K2") {
+        return jsonResponse({ ok:false, disabled:true, message:"Instrumen ini belum disetujui untuk pengisian." },410);
       }
       if (url.pathname === "/api/hiv-psychosocial/link") return hivPsychosocialApi.createLink(request,env);
       if (url.pathname === "/api/hiv-psychosocial/claim") return hivPsychosocialApi.claim(request,env);
