@@ -197,6 +197,25 @@ test("standalone journal PWA restores saved client ID and access token",()=>{
  assert.match(js,/saved\.share/);
  assert.match(js,/j30-install-pwa/);
 });
+
+test("journal access recovery explains server-side data retention and supports fresh-link re-entry",()=>{
+ assert.match(js,/recoveryMode/);
+ assert.match(js,/recover=1/);
+ assert.match(js,/Pulihkan akses dengan tautan baru/);
+ assert.match(js,/Tautan lama mungkin sudah terikat pada perangkat sebelumnya/);
+ assert.match(js,/Catatan jurnal yang sudah dikirim tetap tersimpan aman di server/);
+ assert.match(js,/error\.status===401\|\|error\.status===409/);
+ assert.match(js,/Tautan baru menggantikan tautan aktif sebelumnya/);
+});
+
+test("journal notification health checks detect missing local push subscriptions and offer repair",()=>{
+ assert.match(js,/async function getLocalJournalPushSubscription\(\)/);
+ assert.match(js,/journalPushNeedsRepair/);
+ assert.match(js,/saved\.pushEnabled===true&&!localSubscription/);
+ assert.match(js,/saved\.enabled&&!localSubscription/);
+ assert.match(js,/Pulihkan/);
+ assert.match(js,/applicationServerKey:decodeJournalPushKey/);
+});
 test("journal server emits notifications on saved entries and urgent signals",()=>{
  assert.match(worker,/journal_entry_completed/);
  assert.match(worker,/journal_urgent_signal/);
