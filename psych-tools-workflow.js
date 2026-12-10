@@ -260,6 +260,7 @@
     if (!node) return;
     node.textContent = message || "";
     node.dataset.tone = tone || "";
+    node.dataset.manualStatus = "true";
   }
 
   function renderClientState(root) {
