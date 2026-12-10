@@ -236,6 +236,7 @@ async function clientPage(){
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
  let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
+ let journalMessages=[],journalPreviewEnabled=false,journalMessagePanel=null;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
@@ -294,6 +295,96 @@ async function clientPage(){
    }
    await enableJournalPush();
  }
+ function ensureJournalMessagePanel(){
+   if(journalMessagePanel)return journalMessagePanel;
+   const replySection=root.querySelector(".reply");
+   if(!replySection)return null;
+   const card=document.createElement("section");
+   card.id="j30-counselor-messages";
+   card.style.cssText="margin:0 0 14px;padding:16px;border:1px solid #ddd6fe;border-radius:18px;background:linear-gradient(135deg,#faf8ff,#f1f5ff);color:#1e1b4b;box-shadow:0 5px 18px rgba(49,46,129,.06)";
+   const heading=document.createElement("div");
+   heading.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px";
+   const title=document.createElement("strong");title.textContent="💬 Pesan dari Konselor";title.style.fontSize="15px";
+   const badge=document.createElement("span");badge.id="j30-message-unread";badge.style.cssText="display:none;min-width:24px;padding:3px 8px;border-radius:99px;background:#dc2626;color:white;font-size:11px;font-weight:800;text-align:center";
+   heading.append(title,badge);
+   const intro=document.createElement("p");intro.id="j30-message-summary";intro.textContent="Balasan konselor akan muncul di sini.";intro.style.cssText="margin:0 0 10px;color:#475569;font-size:13px;line-height:1.5";
+   const list=document.createElement("div");list.id="j30-message-list";list.style.cssText="display:grid;gap:9px";
+   const privacy=document.createElement("label");privacy.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:11px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569";
+   const privacyText=document.createElement("span");privacyText.textContent="Privasi notifikasi lock screen";
+   const select=document.createElement("select");select.id="j30-message-privacy";select.style.cssText="max-width:150px;padding:8px;border:1px solid #c4b5fd;border-radius:10px;background:white;color:#312e81;font-weight:700";
+   select.add(new Option("Mode privat","private"));select.add(new Option("Pratinjau pesan","preview"));
+   privacy.append(privacyText,select);
+   const note=document.createElement("small");note.id="j30-message-privacy-note";note.textContent="Mode privat menyembunyikan isi pesan pada notifikasi layar terkunci.";note.style.cssText="display:block;margin-top:6px;color:#64748b;font-size:11px";
+   card.append(heading,intro,list,privacy,note);
+   replySection.parentNode.insertBefore(card,replySection);
+   select.addEventListener("change",async()=>{
+     const previewEnabled=select.value==="preview";
+     select.disabled=true;
+     try{
+       const saved=await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({previewEnabled})});
+       journalPreviewEnabled=!!saved.previewEnabled;
+       note.textContent=journalPreviewEnabled?"Pratinjau singkat isi pesan dapat terlihat pada lock screen.":"Mode privat aktif. Isi pesan tidak ditampilkan pada lock screen.";
+     }catch(error){select.value=journalPreviewEnabled?"preview":"private";note.textContent=error.message||"Pengaturan privasi belum tersimpan.";}
+     finally{select.disabled=false;}
+   });
+   journalMessagePanel=card;
+   return card;
+ }
+ function renderJournalMessages(){
+   const card=ensureJournalMessagePanel();if(!card)return;
+   const unread=journalMessages.filter(item=>!item.readAt).length;
+   const badge=el("j30-message-unread"),summary=el("j30-message-summary"),list=el("j30-message-list"),select=el("j30-message-privacy"),note=el("j30-message-privacy-note");
+   if(badge){badge.textContent=String(unread);badge.style.display=unread?"inline-block":"none";}
+   const latest=journalMessages[0];
+   if(summary)summary.textContent=latest?(unread?unread+" pesan belum dibaca. Balasan terbaru: ":"Balasan terbaru: ")+new Date(latest.createdAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"Belum ada balasan baru dari konselor.";
+   if(select)select.value=journalPreviewEnabled?"preview":"private";
+   if(note)note.textContent=journalPreviewEnabled?"Pratinjau singkat isi pesan dapat terlihat pada lock screen.":"Mode privat aktif. Isi pesan tidak ditampilkan pada lock screen.";
+   if(list){
+     list.replaceChildren();
+     journalMessages.slice(0,8).forEach(item=>{
+       const row=document.createElement("article");
+       row.style.cssText="padding:11px 12px;border:1px solid #e2e8f0;border-radius:13px;background:white";
+       const top=document.createElement("div");top.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center";
+       const label=document.createElement("strong");label.textContent=item.readAt?"Balasan konselor":"Pesan baru dari Konselor";label.style.fontSize="12px";
+       const state=document.createElement("span");state.textContent=item.readAt?"Sudah dibaca":"Belum dibaca";state.style.cssText="font-size:10px;color:"+(item.readAt?"#64748b":"#6d28d9")+";font-weight:800";
+       top.append(label,state);
+       const excerpt=document.createElement("p");excerpt.textContent=String(item.message||"");excerpt.style.cssText="margin:7px 0;color:#334155;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere";
+       const meta=document.createElement("small");meta.textContent=(item.dayNumber?"Jurnaling Hari ke-"+item.dayNumber+" · ":"")+new Date(item.createdAt).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"});meta.style.cssText="color:#64748b;font-size:10px";
+       const button=document.createElement("button");button.type="button";button.textContent=item.readAt?"Lihat Pesan":"Lihat Pesan";button.style.cssText="display:block;margin-top:8px;padding:8px 12px;border:0;border-radius:10px;background:#6951d8;color:white;font-size:12px;font-weight:800";
+       button.addEventListener("click",()=>openJournalMessage(item.id));
+       row.append(top,excerpt,meta,button);list.append(row);
+     });
+   }
+ }
+ async function refreshJournalMessages(){
+   if(!journalAccessActivated)return;
+   try{
+     const result=await api("/api/journal/messages?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
+     journalMessages=Array.isArray(result.messages)?result.messages:[];
+     renderJournalMessages();
+   }catch(_){}
+ }
+ async function loadJournalNotificationPreferences(){
+   if(!journalAccessActivated)return;
+   try{
+     const saved=await api("/api/journal/notification-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
+     journalPreviewEnabled=saved.previewEnabled===true;
+     renderJournalMessages();
+   }catch(_){}
+ }
+ async function openJournalMessage(id){
+   const item=journalMessages.find(message=>message.id===id);
+   if(!item)return;
+   const target=el("j30-counselor-messages");
+   if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+   if(!item.readAt){
+     try{
+       await api("/api/journal/messages?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({ids:[id]})});
+       await refreshJournalMessages();
+     }catch(_){}
+   }
+   const url=new URL(window.location.href);url.searchParams.delete("message");history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+ }
  function grow(node){node.style.height="auto";node.style.height=Math.max(node.scrollHeight,64)+"px"}function resizeAll(){["j30-t","j30-f","j30-x"].forEach(id=>grow(el(id)))}
  function selectEmotion(key,value){const score=Math.max(1,Math.min(10,Number(value)||5));emotionScores[key]=score;const output=el("j30-emotion-value-"+key);if(output)output.value=String(score);}
  function legacyMoodScore(){const values=[11-emotionScores.happiness,emotionScores.sadness,emotionScores.anger,emotionScores.fear,emotionScores.disgust,emotionScores.anxiety];return Math.max(1,Math.min(10,Math.round(values.reduce((sum,value)=>sum+value,0)/values.length)));}
@@ -331,8 +422,11 @@ async function clientPage(){
      if(sendButton)sendButton.disabled=false;
      if(status)status.textContent="Akses terverifikasi. Catatan tersimpan aman di server.";
      await refreshClientReply();
+     await Promise.all([refreshJournalMessages(),loadJournalNotificationPreferences(),loadJournalReminderSettings()]);
+     const openedMessageId=new URLSearchParams(window.location.search).get("message");
+     if(openedMessageId){await refreshJournalMessages();await openJournalMessage(openedMessageId);}
      if(journalReplyRefreshTimer)window.clearInterval(journalReplyRefreshTimer);
-     journalReplyRefreshTimer=window.setInterval(refreshClientReply,10000);
+     journalReplyRefreshTimer=window.setInterval(()=>{refreshClientReply();refreshJournalMessages();},10000);
      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshClientReply()});
      window.addEventListener("focus",refreshClientReply);
    }catch(error){
