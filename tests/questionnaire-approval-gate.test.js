@@ -53,7 +53,7 @@ test("dashboards cannot create new assessment links but retain archive views",()
 });
 
 test("PWA no longer pre-caches questionnaire client modules and keeps the journal shell",()=>{
- assert.match(sw,/asesmen-klinis-shell-v7-/);
+ assert.match(sw,/asesmen-klinis-shell-v8-/);
  assert.doesNotMatch(sw,/clinical-assessment-client\.js|hiv-psychosocial-client\.js|qrcodejs\.js/);
  assert.match(sw,/jurnal\.html/);
  assert.match(index,/client-journaling\.js/);
