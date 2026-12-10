@@ -100,7 +100,7 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
  assert.ok(fs.existsSync("sw-v10.js"));
  assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v10-"'));
- assert.ok(sw.includes('client-journaling.js?v=20261210-emotion-scale4'));
+ assert.ok(sw.includes('client-journaling.js?v=20261210-pwa-isolation1'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v10.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
 });
