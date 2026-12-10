@@ -161,11 +161,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Empat sesi kuesioner (Sesi 1–4) dapat dibagikan. Setiap sesi memiliki tautan tersendiri yang terikat pada ID klien.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Tiga belas sesi kuesioner (Sesi 1–13) dapat dibagikan secara terpisah. Sesi 5–13 adalah formulir eksploratif asli aplikasi, bukan instrumen tervalidasi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–4 dapat dibagikan secara terpisah. Setiap tautan berlaku tujuh hari. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–13 dapat dibagikan secara terpisah. Setiap tautan berlaku tujuh hari; hasil tersimpan sendiri-sendiri. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -249,7 +249,7 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && /^sesi[1-4]$/.test(item.key)) {
+      if (item.enabled && /^sesi(?:[1-9]|1[0-3])$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");
