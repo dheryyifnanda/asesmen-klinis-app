@@ -7,7 +7,7 @@ function panel(){
  const p=document.createElement("section");p.id="client-journaling-panel";p.className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3";
  p.innerHTML='<style>.j30f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}.j30f input,.j30f textarea,.j30f select{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-weight:400}.name-field{display:flex;flex-direction:column;gap:9px;margin:0 0 22px;padding:17px 18px;border:1px solid #dbe5f1;border-radius:18px;background:linear-gradient(145deg,#f8fbff,#f7f5ff);font-size:13px;font-weight:800;color:#24324f;box-shadow:0 5px 18px rgba(37,65,112,.05)}.name-field .name-hint{font-size:11px;font-weight:500;color:#64748b;line-height:1.45}.name-field input{width:100%;min-height:50px;box-sizing:border-box;border:1px solid #cbd8e8;border-radius:12px;padding:13px 15px;font:500 15px/1.4 Inter,system-ui,sans-serif;color:#1e293b;background:#fff;transition:border-color .18s,box-shadow .18s}.name-field input:focus{outline:none;border-color:#718ee8;box-shadow:0 0 0 4px rgba(113,142,232,.14)}.name-field input[readonly]{background:#f1f5f9;color:#475569;cursor:not-allowed}.j30f textarea{min-height:90px}.j30b{border-radius:10px;padding:10px 14px;background:#142b4a;color:white;font-size:13px;font-weight:700}.j30muted{font-size:12px;color:#64748b}.j30grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:640px){.j30grid{grid-template-columns:1fr}}</style>'+
  '<header><p class="text-xs font-bold uppercase tracking-wider text-teal-700">Pendampingan harian</p><h2 class="text-xl font-bold">JURNALING KLIEN</h2><p class="j30muted">Program refleksi dan pemantauan 30 hari. Respons asinkron, bukan layanan darurat 24 jam.</p></header>'+
- '<div class="rounded-xl bg-slate-50 p-3 space-y-2"><b class="text-sm">Tautan khusus klien</b><p class="j30muted">Tautan menggunakan token akses dan verifikasi perangkat.</p><button id="j30-link-create" class="j30b" type="button">Buat Tautan Jurnaling</button><input id="j30-link" class="w-full rounded-lg border p-2 text-xs" readonly><button id="j30-link-copy" class="j30b" type="button">Salin Tautan</button><p id="j30-link-status" class="j30muted" role="status"></p></div>'+
+ '<div id="j30-link-tools" class="rounded-xl bg-slate-50 p-3 space-y-2"><b class="text-sm">Tautan khusus klien</b><p class="j30muted">Gunakan tombol Bagikan Jurnal Klien pada menu Alat Tes Psikologi. Tautan otomatis memuat ID Klien aktif.</p><button id="j30-link-create" class="j30b" type="button" hidden>Buat Tautan Jurnaling</button><input id="j30-link" class="w-full rounded-lg border p-2 text-xs" readonly hidden><button id="j30-link-copy" class="j30b" type="button" hidden>Salin Tautan</button><p id="j30-link-status" class="j30muted" role="status" aria-live="polite"></p></div>'+
  '<div class="flex justify-between items-center gap-2"><b>Panel Tinjauan Pemeriksa</b><button id="j30-refresh" class="j30b" type="button">Muat Ulang Jurnal</button></div><div class="rounded-xl border border-slate-200 bg-white p-3 space-y-2"><label for="j30-client-select" class="block text-xs font-bold text-slate-700">Pilih klien yang mengisi jurnal</label><select id="j30-client-select" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm font-semibold text-slate-800"><option value="">Memuat daftar klien…</option></select><p id="j30-stats" class="j30muted">Pilih nama klien untuk melihat entri dan membalas.</p></div><div id="j30-queue" class="flex flex-wrap gap-2"></div><section class="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2" aria-label="Tinjauan sinyal kewalahan"><div class="flex items-center justify-between gap-2"><b class="text-sm">Tinjauan Sinyal Kewalahan</b><span id="j30-signal-count" class="j30muted">0 sinyal</span><p id="j30-signal-alert" class="j30muted" role="status"></p></div><div class="flex flex-wrap gap-2"><button type="button" class="j30b" data-signal-filter="all">Semua</button><button type="button" class="j30b" data-signal-filter="pending_review">Menunggu</button><button type="button" class="j30b" data-signal-filter="reviewed">Ditinjau</button></div><div id="j30-signal-list" class="space-y-2"></div><div id="j30-signal-detail" class="rounded-lg bg-white p-3 text-sm">Pilih sinyal untuk melihat detail.</div><label class="j30f">ID Pemeriksa<input id="j30-signal-reviewer" maxlength="100" placeholder="ID pemeriksa"></label><label class="j30f">Catatan tindak lanjut<textarea id="j30-signal-note" maxlength="2000" placeholder="Catat langkah tindak lanjut..."></textarea></label><button id="j30-signal-review" class="j30b" type="button" disabled>Simpan Tinjauan</button><p id="j30-signal-status" class="j30muted" role="status"></p></section>'+
  '<div class="j30grid"><label class="j30f">Hari<select id="j30-ex-day">'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'">Hari '+(i+1)+'</option>').join("")+'</select></label><label class="j30f">Tanda kewalahan<div id="j30-overwhelm" class="p-2 bg-slate-50 rounded-lg">-</div></label><label class="j30f">Tanggal<div id="j30-date" class="p-2 bg-slate-50 rounded-lg">-</div></label></div><div id="j30-preview" class="rounded-xl border p-3 text-sm whitespace-pre-wrap">Pilih hari.</div>'+
  '<label class="j30f">Balasan reflektif untuk klien<textarea id="j30-reply" maxlength="1500"></textarea></label><div class="j30grid"><label class="j30f">Observasi klinis privat<textarea id="j30-private" maxlength="1500"></textarea></label><label class="j30f">Tag observasi<input id="j30-tag" maxlength="80"></label><div class="flex items-end"><button id="j30-save" class="j30b w-full" type="button">Simpan Balasan & Observasi</button></div></div><div class="flex flex-wrap gap-2"><button id="j30-print" class="j30b" type="button">Cetak PDF A4 + Grafik</button><button id="j30-summary" class="j30b" type="button">Rekap ke Ringkasan Klien</button></div><p id="j30-status" class="j30muted" role="status"></p>';
@@ -160,6 +160,38 @@ async function clientPage(){
  async function load(){store=await api("/api/journal/30days?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});el("j30-client-name").value=store.client_name||"";el("j30-client-name").readOnly=!!store.client_name;const next=Array.from({length:30},(_,i)=>i+1).find(n=>!store.entries[String(n)])||30;el("j30-day").value=next;fill()} async function refreshClientReply(){if(document.visibilityState==="hidden")return;try{const latest=await api("/api/journal/30days?clientId="+encodeURIComponent(clientId)+"&_="+Date.now(),{headers,cache:"no-store"});store=latest;renderClientReply(store.entries[String(el("j30-day").value)]||{});}catch(error){const meta=el("j30-reply-meta");if(meta)meta.textContent="Belum dapat memeriksa balasan. Periksa koneksi internet lalu coba muat ulang halaman.";}}
  try{await api("/api/client-access/claim",{method:"POST",headers:{"Content-Type":"application/json","X-Client-Share-Token":share},body:JSON.stringify({clientId:clientId,deviceId:device})});await load();el("j30-status").textContent="Akses terverifikasi. Catatan tersimpan aman di server.";await refreshClientReply();window.setInterval(refreshClientReply,10000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshClientReply()});window.addEventListener("focus",refreshClientReply)}catch(e){el("j30-status").textContent=e.message;el("j30-send").disabled=true}
 }
-window.ClientJournaling={createExaminerPanel:panel,mountExaminer:mount};
+async function createAndCopyShareLink() {
+ const context=window.getClientJournalingContext&&window.getClientJournalingContext()||{};
+ const clientId=String(context.clientId||"").trim();
+ const counselorToken=String(context.counselorToken||"").trim();
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(clientId))throw new Error("Pilih atau buat ID Klien terlebih dahulu.");
+ if(!counselorToken)throw new Error("Login konselor diperlukan untuk menerbitkan tautan jurnal.");
+ const status=el("j30-link-status"),input=el("j30-link");
+ if(status)status.textContent="Menerbitkan tautan jurnal aman untuk "+clientId+"...";
+ const issued=await api("/api/client-share",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+counselorToken},body:JSON.stringify({clientId:clientId,daysValid:30})});
+ if(!issued.token)throw new Error("Server belum mengembalikan token akses. Tautan belum diterbitkan.");
+ const url=new URL("/jurnal.html",location.origin);
+ url.searchParams.set("client",clientId);
+ url.hash=new URLSearchParams({access:issued.token}).toString();
+ const value=url.toString();
+ if(input)input.value=value;
+ let copied=false;
+ try {
+  if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);copied=true;}
+ } catch (_) {}
+ if(!copied){
+  try {
+   const fallback=document.createElement("textarea");
+   fallback.value=value;fallback.setAttribute("readonly","");fallback.style.position="fixed";fallback.style.opacity="0";
+   document.body.appendChild(fallback);fallback.select();copied=Boolean(document.execCommand&&document.execCommand("copy"));fallback.remove();
+  } catch (_) {copied=false;}
+ }
+ if(input)input.hidden=copied;
+ if(status)status.textContent=copied
+  ?"Tautan aman untuk "+clientId+" berhasil dibuat dan otomatis disalin. Berlaku 30 hari."
+  :"Tautan untuk "+clientId+" sudah dibuat, tetapi clipboard tidak tersedia. Pilih tautan pada kolom untuk menyalinnya secara manual.";
+ return {url:value,clientId:clientId,copied:copied,expiresAt:issued.expiresAt||null};
+}
+window.ClientJournaling={createExaminerPanel:panel,mountExaminer:mount,createAndCopyShareLink:createAndCopyShareLink};
 document.addEventListener("DOMContentLoaded",clientPage);
 })();
