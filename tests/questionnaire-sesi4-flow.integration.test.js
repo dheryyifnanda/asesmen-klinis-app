@@ -109,7 +109,16 @@ const SESSION_CASES = {
   sesi1: {"DERS-16":[16,1,5],"LEC-5":[17,0,5],"PCL-5":[20,0,4]},
   sesi2: {"ACES":[10,0,1],"POLA-ASUH":[10,0,3,"dual"],"BULLYING":[5,0,3]},
   sesi3: {"WHO-5":[5,0,5],"PHQ-9":[9,0,3],"GAD-7":[7,0,3],"DASS-21":[21,0,3],"WHODAS-2-12":[12,0,4]},
-  sesi4: {"KONDISI-TERKINI-25":[25,0,3]}
+  sesi4: {"KONDISI-TERKINI-25":[25,0,3]},
+  sesi5: {"EKSPLORASI-AFEK-15":[15,0,3]},
+  sesi6: {"EKSPLORASI-MOOD-16":[16,0,3]},
+  sesi7: {"EKSPLORASI-TEMPERAMEN-15":[15,0,3]},
+  sesi8: {"EKSPLORASI-KEPRIBADIAN-15":[15,0,3]},
+  sesi9: {"EKSPLORASI-RELASI-15":[15,0,3]},
+  sesi10: {"EKSPLORASI-DUKUNGAN-16":[16,0,3]},
+  sesi11: {"EKSPLORASI-INTERPERSONAL-16":[16,0,3]},
+  sesi12: {"EKSPLORASI-KELUARGA-16":[16,0,3]},
+  sesi13: {"EKSPLORASI-RENCANA-DUKUNGAN-16":[16,0,3]}
 };
 
 function makeSubmission(key) {
@@ -122,9 +131,9 @@ function makeSubmission(key) {
   return {meta:{clientName:"Klien Uji Integrasi",activeSessionKey:key},answers,bullyingContextAnswers:["","","",""]};
 }
 
-test("Sesi 1–4 can each be issued, resolved, completed, and reviewed independently", async () => {
+test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
-  const clientId="CLIENT-E2E-001",keys=["sesi1","sesi2","sesi3","sesi4"],links={};
+  const clientId="CLIENT-E2E-001",keys=Array.from({length:13},(_,index)=>"sesi"+(index+1)),links={};
   const unauthorized=await api.handleCreateQuestionnaireLink(
     jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi1"}),env
   );
@@ -265,17 +274,17 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\[1-4\]\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("only four implemented sessions are shared, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+test("thirteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
-  assert.doesNotMatch(workflowUi,/Sesi 5|Sesi 6|Sesi 7|Sesi 8|Sesi 9|Sesi 10|Sesi 11|Sesi 12|ECR-R/);
-  assert.doesNotMatch(app,/ECR-RS?/i);
+  assert.match(workflowUi,/Sesi 5–13 adalah formulir eksploratif asli aplikasi/);\n  assert.doesNotMatch(workflowUi,/ECR-R/);
+  assert.doesNotMatch(app,/ECR-RS?/i);\n  assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);\n  assert.match(worker,/safetyFollowUp/);
   assert.match(worker,/url\.pathname === "\/api\/hiv-psychosocial\/link"/);
 });
