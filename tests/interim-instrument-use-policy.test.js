@@ -6,6 +6,9 @@ const vm = require("node:vm");
 const policy = fs.readFileSync("docs/INTERIM-INSTRUMENT-USE-POLICY.md", "utf8");
 const dashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
 const catalogSource = fs.readFileSync("additional-assessment-catalog.js", "utf8");
+const appSource = fs.readFileSync("app.js", "utf8");
+const workerSource = fs.readFileSync("worker.js", "utf8");
+const readme = fs.readFileSync("README.md", "utf8");
 
 test("interim policy does not activate an instrument without complete rights and validation evidence", () => {
   assert.match(policy, /belum ada instrumen tambahan .*siap diaktifkan/i);
@@ -13,7 +16,7 @@ test("interim policy does not activate an instrument without complete rights and
   assert.match(policy, /CDC-Kaiser ACE[\s\S]*Bersyarat — belum aktif/);
   assert.match(policy, /C-SSRS[\s\S]*Menunggu verifikasi — nonaktif/);
   assert.match(policy, /WHODAS 2\.0[\s\S]*Menunggu lisensi\/konfirmasi — nonaktif/);
-  assert.match(policy, /Sesi 1–4 yang saat ini tersedia tidak diubah/);
+  assert.match(policy, /Sesi 1–4 masih tercantum dalam skema\/kode lama, tetapi pengisian kuesioner klien saat ini juga dinonaktifkan secara global/);
   assert.match(policy, /Sesi 5–12 dan katalog legacy tetap nonaktif/);
 });
 
@@ -28,4 +31,15 @@ test("additional catalog remains fail-closed and UI explains the temporary-use p
   assert.match(dashboard, /tidak ada instrumen tambahan yang diaktifkan hanya berdasarkan klaim gratis atau nonkomersial/);
   assert.match(dashboard, /semuanya tetap nonaktif sampai seluruh bukti dan persetujuan yang diperlukan tercatat/);
   assert.match(dashboard, /card\.dataset\.launchable = "false"/);
+});
+
+test("documentation matches the globally paused client questionnaire flow", () => {
+  assert.match(appSource, /function showQuestionnairesDisabled\(\)/);
+  assert.match(appSource, /showQuestionnairesDisabled\(\);/);
+  assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
+  assert.match(workerSource, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
+  assert.match(readme, /pengisian seluruh kuesioner klien sedang dinonaktifkan/);
+  assert.match(readme, /mengembalikan HTTP 410/);
+  assert.doesNotMatch(readme, /Klien dapat membuka aplikasi langsung atau melalui tautan khusus bertoken/);
+  assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke ?\*\*Sesi 1–4\*\*/);
 });
