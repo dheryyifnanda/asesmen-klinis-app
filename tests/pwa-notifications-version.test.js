@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const mainManifest = JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
-const journalManifest = JSON.parse(fs.readFileSync("journal.webmanifest","utf8"));
+const journalManifest = JSON.parse(fs.readFileSync("jurnal/journal.webmanifest","utf8"));
+const journalSw = fs.readFileSync("jurnal/sw.js","utf8");
 const sw = fs.readFileSync("sw.js","utf8");
 const worker = fs.readFileSync("worker.js","utf8");
 const app = fs.readFileSync("app.js","utf8");
@@ -12,10 +13,21 @@ const androidBuild = fs.readFileSync("android/app/build.gradle","utf8");
 test("main and client journaling have separate installable PWA identities",()=>{
  assert.equal(mainManifest.start_url,"/");
  assert.equal(mainManifest.display,"standalone");
- assert.equal(journalManifest.start_url,"/jurnal.html");
+ assert.equal(journalManifest.start_url,"/jurnal/");
+ assert.equal(journalManifest.scope,"/jurnal/");
+ assert.equal(journalManifest.id,"/jurnal/");
  assert.equal(journalManifest.display,"standalone");
  assert.notEqual(mainManifest.id,journalManifest.id);
 });
+
+test("client and counselor PWA service workers have disjoint scopes and caches",()=>{
+ assert.match(journalSw,/jurnaling-harianku-shell-v1-/);
+ assert.match(journalSw,/url\.pathname\.startsWith\("\/jurnal\/"\)/);
+ assert.doesNotMatch(journalSw,/asesmen-klinis-shell/);
+ assert.match(fs.readFileSync("jurnal/index.html","utf8"),/href="\/jurnal\/journal\.webmanifest"/);
+ assert.match(fs.readFileSync("jurnal/index.html","utf8"),/src="\/client-journaling\.js\?v=20261210-pwa-isolation1"/);
+});
+
 test("PWA service worker caches the app shell and displays urgent web push",()=>{
  assert.match(sw,/addEventListener\("install"/);
  assert.match(sw,/SHELL_URLS/);
