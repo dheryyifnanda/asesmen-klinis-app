@@ -120,11 +120,11 @@ test("two-session client entry page is replaced by a non-interactive pause notic
   assert.doesNotMatch(sw,/clinical-assessment-client\.js/);
 });
 
-test("legacy client entry URLs are routed to the global pause notice", () => {
+test("legacy clinical assessment links stay fail-closed while Sesi 4 respondent links are routed", () => {
   assert.match(app,/function showQuestionnairesDisabled\(\)/);
-  assert.match(app,/showQuestionnairesDisabled\(\);/);
+  assert.match(app,/state\.questionnaireLink\.sessionKey !== "sesi4"/);
+  assert.match(app,/showView\("portal"\)/);
   assert.match(app,/launchParams\.has\("module"\) \|\| launchParams\.has\("session"\)/);
-  assert.match(app,/Seluruh kuisioner sedang dinonaktifkan/);
   assert.match(indexHtml,/id="questionnaires-disabled-notice"/);
   assert.match(indexHtml,/retired-questionnaire-controls/);
 });
