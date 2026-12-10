@@ -25,9 +25,9 @@
     const rows=[];
     Object.entries(record.questionnaires||{}).forEach(([sessionKey,submission])=>{
       if(!submission || submission.completed!==true) return;
-      const ids=(window.SESSION_CONFIG&&window.SESSION_CONFIG[sessionKey])?window.SESSION_CONFIG[sessionKey].instruments:[];
+      const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
       ids.forEach(id=>{
-        const inst=window.INSTRUMENTS&&window.INSTRUMENTS[id], values=(submission.answers||{})[id];
+        const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
         const complete=inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
