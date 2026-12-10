@@ -94,7 +94,106 @@
       enabled: false, status: "pending_validation_and_license"
     },
     {
+      key: "sesi10", requestedSession: 8, label: "Sesi 10",
+      title: "Dukungan Sosial, Stres & Adaptasi",
+      subtitle: "MSPSS, MOS-SSS, SRRS, PSS-10, DUSOCS, WHODAS 2.0, WHOQOL-BREF, SASS, FAD, ECR, ACEs, HEADSSS & asesmen biopsikososial",
+      totalItems: null, totalItemsLabel: "165 butir terhitung pada instrumen bernomor tetap; total akhir bergantung pilihan versi dan asesmen naratif",
+      instruments: [
+        { id: "MSPSS", items: 12 },
+        { id: "MOS-SSS", items: 19 },
+        { id: "SRRS / Holmes-Rahe", items: 43 },
+        { id: "PSS-10", items: 10 },
+        { id: "DUSOCS", items: 24 },
+        { id: "WHODAS 2.0", items: null, alternatives: [12, 36] },
+        { id: "WHOQOL-BREF", items: 26 },
+        { id: "SASS", items: 21 },
+        { id: "FAD", items: null, alternatives: [60, 12] },
+        { id: "ECR-R / ECR-S", items: null, alternatives: [36, 12] },
+        { id: "ACEs", items: 10 },
+        { id: "HEADSSS Assessment", items: null, population: "Remaja dan dewasa muda" },
+        { id: "Biopsychosocial Assessment Form / Culturagram", items: null, type: "Wawancara/pemetaan naratif" }
+      ],
+      reviewFlags: [
+        "Katalog ini belum mengaktifkan kuesioner atau menyimpan teks butir. Verifikasi pemegang hak, versi resmi, izin reproduksi digital, adaptasi Bahasa Indonesia, atribusi, dan algoritma skoring setiap instrumen secara terpisah.",
+        "WHODAS 2.0: WHO menyebut akses gratis/publik, tetapi penggunaan pada sistem rekam elektronik atau sistem pengumpulan data elektronik tetap harus mengikuti proses lisensi WHO yang berlaku; jangan menyamakan penggunaan klinisi pada pasien sendiri dengan integrasi aplikasi. Terjemahan/adaptasi tidak boleh mengubah isi tanpa otorisasi.",
+        "WHOQOL-BREF: hak cipta WHO dipegang WHO atas nama WHOQOL field centres. Dapatkan izin tertulis untuk reproduksi, penerjemahan, dan integrasi digital; gunakan syntax/scoring resmi dan versi bahasa yang diotorisasi.",
+        "WHODAS 2.0, WHOQOL-BREF, PSS-10, MSPSS, MOS-SSS, DUSOCS, SRRS, SASS, FAD, ECR-R/ECR-S dan ACEs bukan satu skala gabungan. Jangan menjumlahkan skor lintas instrumen atau mengarang norma/cut-off.",
+        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda; ECR-R 36 butir dan ECR-S 12 butir juga bukan versi yang dapat dipertukarkan tanpa verifikasi. Tetapkan versi, bahasa, periode rujukan, skoring, dan norma secara eksplisit.",
+        "SRRS/Holmes-Rahe menghasilkan indeks peristiwa/perubahan hidup, bukan diagnosis atau prediksi pasti penyakit; pertimbangkan konteks budaya dan relevansi bobot peristiwa di Indonesia.",
+        "HEADSSS adalah kerangka wawancara psikososial untuk remaja/dewasa muda, bukan kuesioner psikometrik tunggal. Terapkan persetujuan/assent sesuai usia, privasi, batas kerahasiaan, perlindungan anak, dan jalur eskalasi safeguarding.",
+        "Biopsychosocial Assessment Form dan Culturagram adalah kerangka pengumpulan informasi/pemetaan, bukan skor psikometrik baku. Batasi data sensitif, dokumentasikan sumber informasi, dan hindari inferensi budaya yang stereotip.",
+        "ACEs muncul juga di Sesi 2 dan Sesi 12; MSPSS dan ECR muncul lagi di Sesi 11. Tetapkan tujuan, alasan pengulangan, interval, serta penanganan data longitudinal agar hasil tidak dihitung ganda."
+      ],
+      enabled: false, status: "pending_validation_and_license"
+    },
+    {
       key: "sesi11", requestedSession: 9, label: "Sesi 11",
+      title: "Sikap Sosial, Relasi Interpersonal & Perilaku",
+      subtitle: "IAT, SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, ECR-R, RSES, GEQ & FIRO-B",
+      totalItems: null, totalItemsLabel: "Belum ditetapkan — beberapa instrumen memiliki format/versi berbeda atau tidak menggunakan jumlah butir tetap",
+      instruments: [
+        { id: "Implicit Association Test (IAT)", items: null, type: "Tugas berbasis waktu respons" },
+        { id: "Social Dominance Orientation Scale (SDO)", items: null },
+        { id: "Right-Wing Authoritarianism Scale (RWA)", items: null },
+        { id: "Modern Racism Scale (MRS)", items: null },
+        { id: "Ambivalent Sexism Inventory (ASI)", items: null },
+        { id: "Bogardus Social Distance Scale", items: null, type: "Skala jarak sosial; format bergantung versi" },
+        { id: "Interpersonal Reactivity Index (IRI)", items: null },
+        { id: "Prosocial Tendencies Measure (PTM)", items: null },
+        { id: "Buss-Perry Aggression Questionnaire (BPAQ)", items: null },
+        { id: "UCLA Loneliness Scale", items: null, alternatives: ["20-item", "short forms"] },
+        { id: "MSPSS", items: 12 },
+        { id: "ECR-R", items: 36 },
+        { id: "Rosenberg Self-Esteem Scale (RSES)", items: null },
+        { id: "Group Environment Questionnaire (GEQ)", items: null },
+        { id: "Fundamental Interpersonal Relations Orientation-Behavior (FIRO-B)", items: null }
+      ],
+      reviewFlags: [
+        "Instrumen sikap sosial, ideologi, prasangka, dan jarak sosial bersifat sensitif. Gunakan hanya untuk tujuan yang sah, relevan, proporsional, dan dijelaskan kepada responden; jangan gunakan skor untuk memberi label identitas, menentukan kelayakan layanan, atau membuat keputusan otomatis yang merugikan.",
+        "IAT merupakan tugas eksperimental berbasis waktu respons, bukan alat diagnosis atau bukti tunggal tentang keyakinan/perilaku individu. Interpretasi individual memiliki keterbatasan reliabilitas dan validitas; jangan mengubahnya menjadi skor klinis.",
+        "SDO, RWA, MRS, ASI, Bogardus, IRI, PTM, BPAQ, UCLA Loneliness, MSPSS, ECR-R, RSES, GEQ, dan FIRO-B memiliki versi, panjang, lisensi, norma, dan/atau syarat administrasi yang berbeda. Konfirmasi sumber primer dan hak penggunaan untuk tiap versi sebelum digitalisasi.",
+        "FIRO-B merupakan instrumen komersial/proprietary; jangan menyalin butir, skoring, atau profil hasil tanpa lisensi yang secara eksplisit mencakup penggunaan aplikasi.",
+        "MSPSS dan ECR-R juga muncul di Sesi 10; hindari pengisian ulang tanpa tujuan klinis/penelitian yang jelas dan dokumentasikan alasan retest.",
+        "Jangan menyamakan konstruk sikap sosial dengan diagnosis gangguan mental. Hasil bersifat kontekstual dan memerlukan penilaian profesional; jangan membuat cut-off atau norma lokal tanpa bukti validasi."
+      ],
+      enabled: false, status: "pending_validation_and_license"
+    },
+    {
+      key: "sesi12", requestedSession: 10, label: "Sesi 12",
+      title: "Keluarga, Keselamatan & Fungsi Sosial",
+      subtitle: "Eco-Map, Genogram, Culturagram, FAD, FACES IV, PSI, ACEs, C-SSRS, AUDIT, DAST, CTS2, PIE, SFQ, CAN, Katz ADL & Lawton IADL",
+      totalItems: null, totalItemsLabel: "Belum ditetapkan — kombinasi instrumen terstruktur dan pemetaan/wawancara",
+      instruments: [
+        { id: "Eco-Map", items: null, type: "Pemetaan ekologi" },
+        { id: "Genogram", items: null, type: "Pemetaan keluarga" },
+        { id: "Culturally Adapted Culturagram", items: null, type: "Pemetaan budaya" },
+        { id: "FAD (McMaster Model)", items: null, alternatives: [60, 12] },
+        { id: "FACES IV", items: null },
+        { id: "Parenting Stress Index (PSI)", items: null },
+        { id: "ACEs Questionnaire", items: 10 },
+        { id: "Columbia-Suicide Severity Rating Scale (C-SSRS)", items: null, type: "Wawancara/versi bergantung protokol" },
+        { id: "AUDIT", items: 10 },
+        { id: "DAST", items: null, alternatives: ["DAST-10", "DAST-20"] },
+        { id: "CTS2", items: 78 },
+        { id: "Person-In-Environment (PIE) System", items: null, type: "Sistem asesmen/klasifikasi" },
+        { id: "Social Functioning Questionnaire (SFQ)", items: 8 },
+        { id: "Camberwell Assessment of Need (CAN)", items: null },
+        { id: "Katz Index of Independence in ADL", items: 6 },
+        { id: "Lawton IADL Scale", items: 8 }
+      ],
+      reviewFlags: [
+        "C-SSRS menyangkut keselamatan bunuh diri. Jangan membuat alur self-service tanpa protokol klinis, petugas terlatih, penilaian langsung, eskalasi segera, dokumentasi, dan jalur layanan darurat yang sesuai lokasi. Skor tidak boleh menjadi satu-satunya penentu risiko atau disposisi.",
+        "AUDIT dan DAST adalah alat skrining penggunaan alkohol/zat, bukan diagnosis. Tetapkan versi yang tepat, izin penggunaan, bahasa tervalidasi, prosedur tindak lanjut, dan rujukan.",
+        "CTS2 menyentuh kekerasan/konflik pasangan. Perhatikan keselamatan responden, privasi perangkat, risiko pasangan mengakses jawaban, persetujuan, safeguarding, dan prosedur respons pengungkapan kekerasan.",
+        "FAD 60 butir dan General Functioning 12 butir adalah bentuk berbeda; jangan menggabungkan skoringnya. FAD juga muncul di Sesi 10; ACEs muncul di Sesi 2 dan Sesi 10. Rencanakan alasan pengulangan dan pengelolaan longitudinal.",
+        "Eco-Map, Genogram, Culturagram, dan PIE merupakan kerangka pemetaan/asesmen yang membutuhkan pelatihan dan konteks; bukan kuesioner dengan skor total universal. Batasi identitas pihak ketiga dan data keluarga yang tidak diperlukan.",
+        "FACES IV, PSI, CAN, SFQ, Katz ADL, dan Lawton IADL memiliki versi, lisensi, dan aturan skoring yang harus diperiksa pada sumber resmi. Jangan membuat item, norma, atau cut-off pengganti.",
+        "Seluruh instrumen tetap nonaktif sampai hak penggunaan digital/terjemahan, validitas Bahasa Indonesia, skoring deterministik, perlindungan data, serta protokol keselamatan ditinjau dan disetujui."
+      ],
+      enabled: false, status: "pending_validation_and_license"
+    },
+    {
+      key: "sesi11_legacy", requestedSession: 9, label: "Sesi 11 (Rencana sebelumnya)",
       title: "Asesmen Lanjutan Gejala & Pola Kepribadian",
       subtitle: "Pilihan instrumen alternatif · jumlah butir perlu ditetapkan",
       totalItems: null, totalItemsLabel: "Belum ditetapkan — kombinasi 119–321 butir jika pasangan duplikat dihitung dua kali",
@@ -122,5 +221,7 @@
       ],
       enabled: false, status: "blocked_pending_design_review"
     }
+
+
   ];
 })(window);
