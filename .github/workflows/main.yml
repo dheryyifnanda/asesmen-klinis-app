@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.23"' worker.js
-          grep -q 'AsesmenKlinisApp v.1.23' index.html
-          grep -q 'AsesmenKlinisApp v.1.23' app.js
-          grep -q "versionName '1.23'" android/app/build.gradle
+          grep -q 'version:"1.24"' worker.js
+          grep -q 'AsesmenKlinisApp v.1.24' index.html
+          grep -q 'AsesmenKlinisApp v.1.24' app.js
+          grep -q "versionName '1.24'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
