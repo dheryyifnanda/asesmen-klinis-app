@@ -16,9 +16,10 @@ test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(journal));
 });
 
-test("Alat Tes Psikologi has exactly four principal cards in the approved order", () => {
+test("Alat Tes Psikologi has five principal cards in the approved order", () => {
   const ids = [
     "psych-tools-id-card",
+    "psych-tools-select-client-card",
     "psych-tools-questionnaire-card",
     "psych-tools-hiv-card",
     "psych-tools-journal-card"
@@ -28,6 +29,11 @@ test("Alat Tes Psikologi has exactly four principal cards in the approved order"
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /item\.subtitle/);
+  assert.match(workflow, /psych-tools-created-client-id/);
+  assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
+  assert.match(workflow, /Sesi 1–4: DIJEDA/);
+  assert.match(workflow, /Sesi 5–12: PERSIAPAN/);
+  assert.match(workflow, /legacyPaused \? "Dijeda" : "Persiapan"/);
 });
 
 test("new client IDs are generated on the authenticated server and durably stored without overwriting existing records", () => {
@@ -101,8 +107,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-client-id-cards-v1/);
   assert.match(sw, /\/jurnal\.html/);
 });

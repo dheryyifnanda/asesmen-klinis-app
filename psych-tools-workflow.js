@@ -82,6 +82,7 @@
     const legacyIdInput = $("client-id-custom-input", sessionTools);
     const newIdButton = $("btn-new-client-id", sessionTools);
     const telecounselingButton = $("btn-open-telecounseling", sessionTools);
+    const legacyClientStatus = $("clinician-client-status", sessionTools);
     const journalPanel = $("client-journaling-panel");
 
     const root = element("section", "ptw-shell");
@@ -101,19 +102,6 @@
 
     const grid = element("div", "ptw-grid");
     const idCard = createCard("psych-tools-id-card", "1. Buat ID Klien", "ID Klien digunakan untuk menghubungkan data asesmen, tautan yang dibagikan, dan jurnaling pada satu identitas klien.", "ptw-primary");
-    const selectLabel = element("label", "text-xs font-bold text-slate-700", "Pilih klien yang sudah tersimpan");
-    selectLabel.htmlFor = "psych-tools-client-select";
-    idCard.append(selectLabel);
-    const select = document.createElement("select");
-    select.id = "psych-tools-client-select";
-    select.className = "ptw-select";
-    select.setAttribute("aria-label", "Pilih ID Klien tersimpan");
-    const placeholder = element("option", "", "Memuat daftar klien…");
-    placeholder.value = "";
-    placeholder.disabled = true;
-    select.append(placeholder);
-    idCard.append(select);
-
     const idActions = element("div", "ptw-row");
     const newIdSlot = element("div", "flex-1 min-w-0");
     newIdSlot.id = "psych-tools-new-id-slot";
@@ -137,11 +125,12 @@
     }
     idActions.append(teleSlot);
     idCard.append(idActions);
-    const idStatus = element("p", "ptw-status", "Pilih klien lama atau buat ID Klien baru untuk membuka fitur berikutnya.");
-    idStatus.id = "psych-tools-client-status";
-    idStatus.setAttribute("role", "status");
-    idStatus.setAttribute("aria-live", "polite");
-    idCard.append(idStatus);
+    const createdId = element("p", "ptw-status");
+    createdId.id = "psych-tools-created-client-id";
+    createdId.hidden = true;
+    createdId.setAttribute("aria-live", "polite");
+    idCard.append(createdId);
+    if (legacyClientStatus) idCard.append(legacyClientStatus);
     if (legacyIdInput) {
       legacyIdInput.value = currentClientId();
       legacyIdInput.setAttribute("aria-hidden", "true");
@@ -151,16 +140,36 @@
     }
     grid.append(idCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "2. Kuesioner", "Seluruh sesi ditampilkan berurutan. Penerbitan tautan pengisian baru tetap mengikuti status izin dan validasi setiap instrumen.");
+    const selectCard = createCard("psych-tools-select-client-card", "2. Pilih ID Klien Tersimpan", "Pilih identitas klien yang sudah pernah dibuat. Data klien akan dimuat dan diverifikasi dari server sebelum fitur terkait digunakan.");
+    const selectLabel = element("label", "text-xs font-bold text-slate-700", "Daftar ID Klien");
+    selectLabel.htmlFor = "psych-tools-client-select";
+    selectCard.append(selectLabel);
+    const select = document.createElement("select");
+    select.id = "psych-tools-client-select";
+    select.className = "ptw-select";
+    select.setAttribute("aria-label", "Pilih ID Klien tersimpan");
+    const placeholder = element("option", "", "Memuat daftar klien…");
+    placeholder.value = "";
+    placeholder.disabled = true;
+    select.append(placeholder);
+    selectCard.append(select);
+    const idStatus = element("p", "ptw-status", "Daftar ID Klien akan dimuat setelah sesi konselor terverifikasi.");
+    idStatus.id = "psych-tools-client-status";
+    idStatus.setAttribute("role", "status");
+    idStatus.setAttribute("aria-live", "polite");
+    selectCard.append(idStatus);
+    grid.append(selectCard);
+
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Status tiap kelompok sesi dijelaskan di bawah. Tidak ada tautan pengisian baru yang diterbitkan saat gerbang persetujuan dan validasi masih tertutup.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Penerbitan tautan dan pengisian kuesioner saat ini dijeda pada server sampai persetujuan, hak penggunaan, validasi, dan pengamanan dinyatakan lengkap. Arsip lama tetap tersedia.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–4: DIJEDA sesuai kebijakan penggantian kuesioner; endpoint pengisian baru tetap ditutup di server. Sesi 5–12: PERSIAPAN karena hak penggunaan, versi Bahasa Indonesia, validasi, skoring, dan keselamatan belum lengkap. Arsip hasil lama tetap tersedia.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
 
-    const hivCard = createCard("psych-tools-hiv-card", "3. Khusus HIV & Psikososial HIV", "Area khusus untuk instrumen asesmen HIV dan aspek psikososial yang terkait.");
+    const hivCard = createCard("psych-tools-hiv-card", "4. Khusus HIV & Psikososial HIV", "Area khusus untuk instrumen asesmen HIV dan aspek psikososial yang terkait.");
     const hivToolsHost = element("div", "space-y-3");
     hivToolsHost.id = "psych-tools-hiv-tools";
     hivToolsHost.setAttribute("aria-live", "polite");
@@ -170,7 +179,7 @@
     hivCard.append(hivAction);
     grid.append(hivCard);
 
-    const journalCard = createCard("psych-tools-journal-card", "4. Jurnaling Klien", "Bagikan tautan jurnal 30 hari yang sudah terhubung dengan ID Klien aktif. Sistem akan menyalin tautan secara otomatis.");
+    const journalCard = createCard("psych-tools-journal-card", "5. Jurnaling Klien", "Bagikan tautan jurnal 30 hari yang sudah terhubung dengan ID Klien aktif. Sistem akan menyalin tautan secara otomatis.");
     const journalButton = createButton("psych-tools-share-journal", "Bagikan Jurnal Klien", "primary");
     journalCard.append(journalButton);
     const journalReviewButton = createButton("psych-tools-open-journal-review", "Buka Panel Tinjauan Jurnal");
@@ -235,7 +244,12 @@
       const details = element("div", "");
       details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
-      const tag = element("span", "ptw-tag paused", item.enabled === false ? "Persiapan" : "Dijeda");
+      const legacyPaused = ["sesi1", "sesi2", "sesi3", "sesi4"].includes(String(item.key || "").toLowerCase());
+      const tag = element("span", "ptw-tag " + (legacyPaused ? "paused" : ""), legacyPaused ? "Dijeda" : "Persiapan");
+      const explanation = element("small", "ptw-muted", legacyPaused
+        ? "Pengisian baru dinonaktifkan sementara; hasil historis tetap dapat ditinjau."
+        : "Belum boleh digunakan sebelum izin, validasi, dan pengamanan diselesaikan.");
+      details.append(explanation);
       row.append(details, tag);
       list.append(row);
     });
@@ -246,6 +260,7 @@
     if (!node) return;
     node.textContent = message || "";
     node.dataset.tone = tone || "";
+    node.dataset.manualStatus = "true";
   }
 
   function renderClientState(root) {
@@ -255,6 +270,7 @@
     const banner = $("psych-tools-active-client-banner", root);
     const select = $("psych-tools-client-select", root);
     const status = $("psych-tools-client-status", root);
+    const createdId = $("psych-tools-created-client-id", root);
     const journalButton = $("psych-tools-share-journal", root);
     const newButton = $("btn-new-client-id", root);
     const teleButton = $("btn-open-telecounseling", root);
@@ -267,11 +283,15 @@
         ? "✓ ID Klien aktif: " + id + ". Tautan jurnal berikutnya akan menggunakan ID ini."
         : "Langkah pertama: pilih klien tersimpan atau buat ID Klien baru. Kuesioner dan Jurnaling belum dapat digunakan.";
     }
-    if (status) {
+    if (status && !status.dataset.manualStatus) {
       status.textContent = ready
-        ? "ID Klien telah dimuat dan diverifikasi dari server. Kamu dapat memilih klien lain kapan saja."
-        : "Belum ada ID Klien aktif. Pilih klien lama atau buat ID Klien baru.";
+        ? "ID Klien aktif telah dimuat dan diverifikasi dari server."
+        : "Pilih ID tersimpan atau buat ID baru. Pemilihan akan diverifikasi ke server.";
       status.dataset.tone = ready ? "success" : "";
+    }
+    if (createdId) {
+      createdId.hidden = !id;
+      createdId.textContent = id ? "ID Klien dipilih: " + id : "";
     }
     if (select) {
       select.disabled = !isCounselorReady() || loadingClients;
