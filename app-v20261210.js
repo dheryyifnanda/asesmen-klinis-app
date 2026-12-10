@@ -2817,56 +2817,7 @@ async function saveClinicalReportContent(showAlert, expectedContext) {
     }
   }
 }
-function continueClinicalRecordFromAssessment() {
-  var workspace = document.querySelector("#clinical-workspace");
-  if (!workspace) {
-    alert("Ruang Kerja Klinis belum tersedia. Buka kembali dashboard konselor lalu coba lagi.");
-    return;
-  }
-  workspace.scrollIntoView({ behavior: "smooth", block: "start" });
-  var nextAction = workspace.querySelector("#cw-detail .cw-action-row .cw-primary");
-  if (nextAction) {
-    nextAction.click();
-    return;
-  }
-  var status = workspace.querySelector("#cw-status");
-  if (status) status.textContent = "Pilih klien pada Ruang Kerja Klinis untuk melanjutkan rekam SOAP.";
-}
-async function deleteClientFromAssessment() {
-  var clientId = String(state.clientId || "").trim();
-  var token = String(state.counselorToken || "").trim();
-  if (!clientId || !token) {
-    alert("Pilih klien dan pastikan login konselor aktif sebelum menghapus.");
-    return;
-  }
-  if (!window.confirm("HAPUS PERMANEN klien " + clientId + "? Seluruh jawaban asesmen, hasil skoring, SOAP, dokumentasi, foto, dan laporan akan dihapus. Tindakan ini tidak dapat dibatalkan.")) return;
-  var button = el("btn-assessment-delete-client");
-  if (button) { button.disabled = true; button.textContent = "Menghapus…"; }
-  try {
-    var response = await fetch("/api/client?clientId=" + encodeURIComponent(clientId), {
-      method: "DELETE",
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" }
-    });
-    var data = await response.json().catch(function() { return null; });
-    if (!response.ok || !data || data.ok !== true) throw new Error(data && data.message || "Data klien gagal dihapus.");
-    // Purge this client's encrypted local clinical queues before the view reloads.
-    window.dispatchEvent(new CustomEvent("clinical:client-deleted", { detail: { clientId: clientId } }));
-    state.clientId = "";
-    state.serverRecord = null;
-    state.answers = {};
-    state.bullyingContextAnswers = [];
-    state.timingByInstrument = {};
-    state.meta.clientName = "";
-    state.meta.normalizedClientName = "";
-    state.meta.activeSessionKey = "sesi1";
-    alert("Seluruh data klien berhasil dihapus.");
-    window.location.reload();
-  } catch (error) {
-    if (button) { button.disabled = false; button.textContent = "Hapus Klien"; }
-    alert(error.message || "Penghapusan klien gagal. Data tidak boleh dianggap terhapus.");
-  }
-}
-async function saveClinicalReportDraftStatus() {
+function saveClinicalReportDraftStatus() {
   var requestContext = captureClinicalReportContext();
   if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
   try {
@@ -4019,8 +3970,6 @@ async function initApp() {
   el("btn-save-clinical-documentation").addEventListener("click", saveClinicalDocumentation);
   bindClientSummaryActions();
   if (el("btn-report-save-content")) el("btn-report-save-content").addEventListener("click", function() { saveClinicalReportContent(true); });
-  if (el("btn-assessment-continue-record")) el("btn-assessment-continue-record").addEventListener("click", continueClinicalRecordFromAssessment);
-  if (el("btn-assessment-delete-client")) el("btn-assessment-delete-client").addEventListener("click", deleteClientFromAssessment);
   if (el("btn-report-finalize")) el("btn-report-finalize").addEventListener("click", finalizeClinicalReportStatus);
   if (el("btn-report-archive")) el("btn-report-archive").addEventListener("click", archiveClinicalReportStatus);
   if (el("btn-report-reopen")) el("btn-report-reopen").addEventListener("click", reopenClinicalReportStatus);

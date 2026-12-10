@@ -171,9 +171,12 @@ test("critical review card contains export actions and a collapsible seven-secti
   assert.doesNotMatch(html, /id="btn-assessment-continue-record"/);
   assert.doesNotMatch(html, /id="btn-assessment-delete-client"/);
   const app = fs.readFileSync("app.js", "utf8");
+  const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   assert.match(app, /"recommendationDirection","normAndCutoffInterpretation"/);
   assert.match(app, /function saveClinicalReportContent/);
-  assert.match(app, /function continueClinicalRecordFromAssessment/);
+  assert.doesNotMatch(app, /btn-assessment-(?:continue-record|delete-client)/);
+  assert.match(dashboardUi, /Lanjut ke Rekam Klinis/);
+  assert.match(dashboardUi, /deleteButton\.textContent="Hapus Klien"/);
 });
 
 
