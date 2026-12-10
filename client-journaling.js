@@ -235,15 +235,15 @@ async function clientPage(){
  const versionLabel=el("j30-version");
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
- let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null;
+ let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
    journalNotificationPanel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 15px;border:1px solid #dbeafe;border-radius:14px;background:#eff6ff;color:#1e3a8a;font:13px/1.5 system-ui";
-   journalNotificationPanel.innerHTML='<div><strong style="display:block">Pengingat Jurnaling</strong><span id="j30-notification-status">Aktifkan notifikasi agar kamu mendapat pemberitahuan saat ada balasan konselor.</span></div><button id="j30-notification-enable" type="button" style="flex:none;padding:10px 12px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800">Aktifkan</button>';
+   journalNotificationPanel.innerHTML='<div><strong style="display:block">Pengingat Jurnaling Harian</strong><span id="j30-notification-status">Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00.</span></div><button id="j30-notification-enable" type="button" aria-pressed="false" style="flex:none;padding:10px 12px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800">Aktifkan</button>';
    const hero=root.querySelector(".hero");if(hero&&hero.parentNode)hero.parentNode.insertBefore(journalNotificationPanel,hero.nextSibling);
-   if(Notification.permission==="granted"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi sudah diizinkan pada perangkat ini.";if(button)button.textContent="Diaktifkan";}
-   if(Notification.permission==="denied"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi tidak diizinkan. Kamu tetap dapat menggunakan seluruh fitur jurnal.";if(button)button.hidden=true;}
+   if(Notification.permission==="granted"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Izin notifikasi tersedia. Aktifkan pengingat harian pukul 21.00.";if(button)button.textContent="Aktifkan";}
+   if(Notification.permission==="denied"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi belum diizinkan. Jurnal tetap dapat digunakan.";if(button)button.hidden=true;}
  }
  async function api(path,opt){const r=await fetch(path,opt||{}),d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw Error(d.message||d.error||"Gagal");return d}
  function decodeJournalPushKey(value){const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/");const binary=atob(normalized+"=".repeat((4-normalized.length%4)%4));return Uint8Array.from(binary,ch=>ch.charCodeAt(0));}
@@ -262,9 +262,37 @@ async function clientPage(){
      let subscription=await registration.pushManager.getSubscription();
      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeJournalPushKey(publicKey.publicKey)});
      await api("/api/journal/push-subscription",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,subscription:subscription.toJSON()})});
-     if(status)status.textContent="Notifikasi aktif. Kamu akan diberi tahu saat konselor mengirim balasan.";
-     if(button){button.textContent="Diaktifkan";button.disabled=true;}
+     const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+     await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:true,timeZone})});
+     journalReminderEnabled=true;
+     if(status)status.textContent="Pengingat aktif setiap hari pukul 21.00 waktu setempat. Jika belum mengisi, pengingat diulang pukul 22.00, 23.00, dan 00.00. Pengingat otomatis berhenti setelah jurnal hari ini tersimpan.";
+     if(button){button.textContent="Nonaktifkan";button.setAttribute("aria-pressed","true");button.disabled=false;}
    }catch(error){if(status)status.textContent=error.message||"Notifikasi belum dapat diaktifkan. Jurnal tetap bisa digunakan.";if(button)button.disabled=false;}
+ }
+ async function loadJournalReminderSettings(){
+   if(!journalAccessActivated||!standaloneMode)return;
+   try{
+     const saved=await api("/api/journal/reminder-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
+     journalReminderEnabled=!!saved.enabled;
+     const status=el("j30-notification-status"),button=el("j30-notification-enable");
+     if(button){button.textContent=journalReminderEnabled?"Nonaktifkan":"Aktifkan";button.setAttribute("aria-pressed",String(journalReminderEnabled));button.disabled=false;}
+     if(status)status.textContent=journalReminderEnabled?"Pengingat aktif setiap hari pukul 21.00 waktu setempat, diulang setiap jam sampai 00.00 jika jurnal belum tersimpan.":"Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00.";
+   }catch(_){}
+ }
+ async function toggleJournalReminder(){
+   if(journalReminderEnabled){
+     const button=el("j30-notification-enable"),status=el("j30-notification-status");
+     if(button)button.disabled=true;
+     try{
+       await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:false})});
+       journalReminderEnabled=false;
+       if(status)status.textContent="Pengingat harian dinonaktifkan. Notifikasi balasan konselor tetap dapat diterima.";
+       if(button){button.textContent="Aktifkan";button.setAttribute("aria-pressed","false");}
+     }catch(error){if(status)status.textContent=error.message||"Pengingat belum dapat dinonaktifkan.";}
+     finally{if(button)button.disabled=false;}
+     return;
+   }
+   await enableJournalPush();
  }
  function grow(node){node.style.height="auto";node.style.height=Math.max(node.scrollHeight,64)+"px"}function resizeAll(){["j30-t","j30-f","j30-x"].forEach(id=>grow(el(id)))}
  function selectEmotion(key,value){const score=Math.max(1,Math.min(10,Number(value)||5));emotionScores[key]=score;const output=el("j30-emotion-value-"+key);if(output)output.value=String(score);}
@@ -285,7 +313,7 @@ async function clientPage(){
  el("j30-safe-exit").onclick=()=>sendSafeSignal("keluar_simpan_aman").catch(()=>{});
 
  function renderClientReply(entry){const feedback=entry&&entry.practitioner_feedback||{},message=String(feedback.client_reply_note||"").trim();const target=el("j30-reply"),meta=el("j30-reply-meta");if(!target||!meta)return;target.textContent=message||"Belum ada balasan dari konselor.";meta.textContent=message?(feedback.responded_at?"Dikirim pada "+new Date(feedback.responded_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"Balasan konselor"):"Pesan akan muncul di sini setelah konselor mengirim balasan.";} function fill(){const e=store.entries[String(el("j30-day").value)]||{},o=e.observation_metrics||{},r=e.counseling_reflection||{};const savedEmotions=o.emotion_intensity_scores||{};emotionDefinitions.forEach(([key])=>selectEmotion(key,Number.isInteger(Number(savedEmotions[key]))&&Number(savedEmotions[key])>=1&&Number(savedEmotions[key])<=10?Number(savedEmotions[key]):5));selectedMood=11-legacyMoodScore();const s=Number(o.sleep_quality_scale);selectedSleep=Number.isInteger(s)&&s>=1&&s<=10?s:null;selectSleep(selectedSleep);el("j30-t").value=o.main_event_or_trigger||"";el("j30-f").value=r.reflection_text||"";el("j30-x").value=r.helpful_strategy_or_exercise||"";el("j30-o").checked=!!o.overwhelm_flag;el("j30-safe").hidden=!el("j30-o").checked;renderClientReply(e);resizeAll()}
- el("j30-send").onclick=async()=>{if(!el("j30-consent").checked){el("j30-status").textContent="Setujui panduan privasi terlebih dahulu.";el("j30-consent-panel").scrollIntoView({behavior:"smooth",block:"center"});el("j30-consent").focus();return}const fullName=el("j30-client-name").value.trim().replace(/\s+/g," ");if(fullName.length<3||fullName.length>160){el("j30-status").textContent="Nama lengkap wajib diisi (3–160 karakter).";el("j30-client-name").focus();return}if(!selectedSleep){el("j30-status").textContent="Pilih kualitas tidur terlebih dahulu.";return}const existing=store.entries[String(el("j30-day").value)]||{},oldMetrics=existing.observation_metrics||{};el("j30-send").disabled=true;el("j30-status").textContent="Menyimpan catatanmu dengan aman...";try{await api("/api/journal/30days?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,clientName:fullName,privacyConsent:journalPrivacyConsentPayload(),dayNumber:Number(el("j30-day").value),observationMetrics:{distressOrMoodScale:legacyMoodScore(),sleepQualityScale:selectedSleep,emotionRegulationEaseScale:Number(oldMetrics.emotion_regulation_ease_scale)||5,emotionIntensityScores:Object.assign({},emotionScores),mainEventOrTrigger:el("j30-t").value,overwhelmFlag:el("j30-o").checked},counselingReflection:{reflectionText:el("j30-f").value,helpfulStrategyOrExercise:el("j30-x").value}})});await load();el("j30-status").textContent="Catatan berhasil disimpan dan disinkronkan. Terima kasih sudah berbagi 💙"}catch(e){el("j30-status").textContent=e.message||"Catatan belum berhasil disimpan."}finally{el("j30-send").disabled=false}};
+ el("j30-send").onclick=async()=>{if(!el("j30-consent").checked){el("j30-status").textContent="Setujui panduan privasi terlebih dahulu.";el("j30-consent-panel").scrollIntoView({behavior:"smooth",block:"center"});el("j30-consent").focus();return}const fullName=el("j30-client-name").value.trim().replace(/\s+/g," ");if(fullName.length<3||fullName.length>160){el("j30-status").textContent="Nama lengkap wajib diisi (3–160 karakter).";el("j30-client-name").focus();return}if(!selectedSleep){el("j30-status").textContent="Pilih kualitas tidur terlebih dahulu.";return}const existing=store.entries[String(el("j30-day").value)]||{},oldMetrics=existing.observation_metrics||{};el("j30-send").disabled=true;el("j30-status").textContent="Menyimpan catatanmu dengan aman...";try{await api("/api/journal/30days?clientId="+encodeURIComponent(clientId),{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,clientName:fullName,privacyConsent:journalPrivacyConsentPayload(),dayNumber:Number(el("j30-day").value),observationMetrics:{distressOrMoodScale:legacyMoodScore(),sleepQualityScale:selectedSleep,emotionRegulationEaseScale:Number(oldMetrics.emotion_regulation_ease_scale)||5,emotionIntensityScores:Object.assign({},emotionScores),mainEventOrTrigger:el("j30-t").value,overwhelmFlag:el("j30-o").checked},counselingReflection:{reflectionText:el("j30-f").value,helpfulStrategyOrExercise:el("j30-x").value}})});await load();window.dispatchEvent(new Event("jurnaling:entry-saved"));el("j30-status").textContent="Catatan berhasil disimpan dan disinkronkan. Terima kasih sudah berbagi 💙"}catch(e){el("j30-status").textContent=e.message||"Catatan belum berhasil disimpan."}finally{el("j30-send").disabled=false}};
  async function load(){store=await api("/api/journal/30days?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});el("j30-client-name").value=store.client_name||"";el("j30-client-name").readOnly=!!store.client_name;const next=Array.from({length:30},(_,i)=>i+1).find(n=>!store.entries[String(n)])||30;el("j30-day").value=next;fill()} async function refreshClientReply(){if(document.visibilityState==="hidden")return;try{const latest=await api("/api/journal/30days?clientId="+encodeURIComponent(clientId)+"&_="+Date.now(),{headers,cache:"no-store"});store=latest;renderClientReply(store.entries[String(el("j30-day").value)]||{});}catch(error){const meta=el("j30-reply-meta");if(meta)meta.textContent="Belum dapat memeriksa balasan. Periksa koneksi internet lalu coba muat ulang halaman.";}}
  async function activateClientAccess(){
    if(journalAccessActivated||journalAccessActivating)return;
@@ -315,7 +343,7 @@ async function clientPage(){
    }finally{journalAccessActivating=false;}
  }
  const notificationEnable=el("j30-notification-enable");
- if(notificationEnable){notificationEnable.disabled=true;notificationEnable.addEventListener("click",enableJournalPush);}
+ if(notificationEnable){notificationEnable.disabled=true;notificationEnable.addEventListener("click",toggleJournalReminder);}
  if(standaloneMode)activateClientAccess();
 
 }
