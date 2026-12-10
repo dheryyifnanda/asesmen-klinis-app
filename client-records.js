@@ -280,6 +280,12 @@
         const avg=values=>{const nums=values.map(Number).filter(n=>Number.isFinite(n)&&n>=1&&n<=10);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;};
         const fmt=n=>n===null?"—":n.toLocaleString("id-ID",{maximumFractionDigits:1})+" / 10";
         const makeCard=(title,subtitle)=>{const card=el("section",{class:"cw-report-card"});card.append(el("h3",{text:title}));if(subtitle)card.append(el("p",{class:"cw-muted",text:subtitle}));return card;};
+        if(journalError||clinicalError){
+          const sourceStatus=makeCard("Status Kelengkapan Sumber Data","Sebagian sumber data belum berhasil dibaca. Bagian laporan yang terkait mungkin belum lengkap; muat ulang setelah koneksi atau sesi pulih.");
+          if(clinicalError)sourceStatus.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Hasil asesmen klinis: "+clinicalError}));
+          if(journalError)sourceStatus.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Jurnaling klien: "+journalError}));
+          shell.append(sourceStatus);
+        }
         const scores=makeCard("2. Ringkasan Skor & Hasil Instrumen","Skor ditampilkan sesuai instrumen dan data yang benar-benar tersimpan; hasil yang belum lengkap tidak dihitung.");
         const scoreRows=[];
         Object.entries(r.questionnaires||{}).forEach(([sessionKey,submission])=>{
