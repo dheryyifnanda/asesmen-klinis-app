@@ -88,8 +88,8 @@ test("questionnaire and HIV intake remain fail-closed pending approval, consent,
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
   assert.match(index, /client-journaling\.js\?v=20261210-auto-share-id1/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
   assert.match(sw, /\/jurnal\.html/);
 });
