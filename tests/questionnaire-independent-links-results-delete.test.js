@@ -40,7 +40,7 @@ test("new HIV/psychosocial result panel replaces the cluster archive UI and reta
   const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
   assert.doesNotMatch(dashboard, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.doesNotMatch(dashboard, /id = "hiv-psychosocial-results"/);
-  assert.match(report, /Apakah Anda ingin menyertakan arsip asesmen HIV\\/psikososial/);
+  assert.ok(report.includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial"));
   assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
   assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
