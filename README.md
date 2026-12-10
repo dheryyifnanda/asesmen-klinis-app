@@ -1,7 +1,7 @@
 # Asesmen Klinis & Dukungan Intervensi (4 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.24** (web/PWA dan Android WebView).  
-**Status operasional 11 Desember 2026:** K2 — Masyarakat (24 butir) telah dipulihkan sebagai alur pengisian terbatas dengan persetujuan responden, tautan tujuh hari, penguncian satu perangkat, validasi jawaban dan skoring di server, serta tinjauan pemeriksa. K1 — ODHIV tetap ditahan sampai protokol tindak lanjut manusia untuk respons q19e positif siap. Asesmen klinis dua sesi dan instrumen pihak ketiga yang belum disetujui tetap tidak dapat diterbitkan/digunakan. Jurnaling Klien tetap tersedia.
+**Status operasional 11 Desember 2026:** K1 — ODHIV (21 item) dan K2 — Masyarakat (24 butir) telah dipulihkan melalui tautan khusus konselor. K1 memerlukan konfirmasi petugas terlatih dan prosedur tindak lanjut langsung, serta tautan berlaku 24 jam; q19e positif memicu flag server dan notifikasi prioritas generik. K2 menggunakan tautan tujuh hari. Keduanya memerlukan persetujuan responden, penguncian satu perangkat, validasi/skoring server, serta tinjauan pemeriksa. Asesmen klinis dua sesi, sesi legacy, dan instrumen pihak ketiga yang belum disetujui tetap nonaktif. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Ketersediaan bersifat per instrumen: K2 dapat digunakan melalui tautan khusus, sedangkan K1, asesmen klinis dua sesi, dan instrumen pihak ketiga yang belum memenuhi persyaratan tetap ditolak oleh server.
+Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. Ketersediaan bersifat per instrumen: K1 dan K2 dapat digunakan melalui tautan khusus dengan pengaman masing-masing, sedangkan asesmen klinis dua sesi, sesi legacy, dan instrumen pihak ketiga yang belum memenuhi persyaratan tetap ditolak oleh server.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 4 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -37,9 +37,9 @@ Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama
 3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.
 
 ## Panduan Penggunaan
-1. **Portal Klien:** K2 — Masyarakat dapat diisi melalui tautan baru yang diterbitkan konselor. K1, asesmen klinis dua sesi, dan tautan lama tidak dapat digunakan.
-2. **Dashboard Konselor:** autentikasi dan fungsi dokumentasi/jurnaling mengikuti status endpoint yang aktif. Jangan menganggap tombol, komponen, atau konfigurasi sesi lama sebagai bukti bahwa alur pengisian sudah dipulihkan.
-3. **Pemulihan kuesioner:** allowlist diterapkan per instrumen. K2 memiliki jalur penerbitan, claim perangkat, pembacaan formulir, penyimpanan jawaban, skoring server, dan tinjauan pemeriksa. K1 tetap HTTP 410 sampai protokol q19e siap; asesmen klinis dua sesi dan instrumen pihak ketiga yang belum memenuhi syarat tetap diblokir. Endpoint arsip hasil historis tetap dipertahankan.
+1. **Portal Klien:** K1 — ODHIV dan K2 — Masyarakat dapat diisi melalui tautan baru dari dashboard konselor. Tautan lama tidak otomatis berlaku.
+2. **Dashboard Konselor:** K1 hanya dapat diterbitkan setelah konselor mencentang konfirmasi ketersediaan petugas terlatih dan prosedur tindak lanjut langsung; tautan berlaku 24 jam. K2 berlaku 7 hari. Keduanya terikat ke perangkat pertama.
+3. **Pemulihan kuesioner:** allowlist server mengizinkan K1/K2 dan tetap menolak asesmen klinis dua sesi, sesi legacy, serta instrumen pihak ketiga yang belum disetujui. Pengiriman jawaban, skoring deterministik, dan tinjauan pemeriksa tersedia; q19e positif mengirim notifikasi prioritas generik sebagai pelengkap tindak lanjut manusia. Endpoint arsip hasil historis tetap dipertahankan.
 
 
 ## Status Keamanan Akses Klien
