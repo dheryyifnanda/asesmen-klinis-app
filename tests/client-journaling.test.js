@@ -10,32 +10,32 @@ test("client journal PWA is isolated from the counselor root service worker",()=
  assert.equal(journalManifest.id,"/jurnal/");
  assert.equal(journalManifest.start_url,"/jurnal/");
  assert.equal(journalManifest.scope,"/jurnal/");
- assert.match(html,/\\/jurnal\\/journal\\.webmanifest/);
- assert.match(html,/\\/client-journaling\\.js\\?v=20261210-pwa-isolation1/);
- assert.match(js,/register\\(\"\\/jurnal\\/sw\\.js\",\\{scope:\"\\/jurnal\\/\"/);
- assert.doesNotMatch(js,/register\\(\"\\/sw\\.js\"/);
+ assert.match(html,/\/jurnal\/journal\.webmanifest/);
+ assert.match(html,/\/client-journaling\.js\?v=20261210-pwa-isolation1/);
+ assert.match(js,/register\("\/jurnal\/sw\.js",\{scope:"\/jurnal\/"/);
+ assert.doesNotMatch(js,/register\("\/sw\.js"/);
  assert.match(journalSw,/jurnaling-harianku-shell-v1-/);
- assert.match(journalSw,/self\\.registration\\.showNotification/);
- assert.match(legacyHtml,/location\\.replace\\(\"\\/jurnal\\/\" \\+ window\\.location\\.search \\+ window\\.location\\.hash\\)/);
+ assert.match(journalSw,/self\.registration\.showNotification/);
+ assert.match(legacyHtml,/location\.replace\("\/jurnal\/" \+ window\.location\.search \+ window\.location\.hash\)/);
 });
 test("client invite handoff supports Home Screen cookie and manual recovery",()=>{
  assert.match(js,/j30_access=/);
- assert.match(js,/Path=\\/jurnal\\//);
+ assert.match(js,/Path=\/jurnal\//);
  assert.match(js,/SameSite=Lax; Secure/);
  assert.match(js,/readJournalCookie/);
  assert.match(js,/j30-invite-url/);
- assert.match(js,/if\\(standaloneMode\\)activateClientAccess\\(\\)/);
- assert.match(js,/register\\(\"\\/jurnal\\/sw\\.js\"/);
+ assert.match(js,/if\(standaloneMode\)activateClientAccess\(\)/);
+ assert.match(js,/register\("\/jurnal\/sw\.js"/);
 });
 test("client push permission is user-initiated and protected by the active share token",()=>{
- assert.match(js,/Notification\\.requestPermission\\(\\)/);
+ assert.match(js,/Notification\.requestPermission\(\)/);
  assert.match(js,/applicationServerKey:decodeJournalPushKey/);
- assert.match(js,/\\/api\\/journal\\/push-subscription/);
- assert.match(worker,/\\/api\\/journal\\/push-public-key/);
- assert.match(worker,/\\/api\\/journal\\/push-subscription/);
- assert.match(worker,/authorizeClientRequest\\(request, clientId, env\\)/);
- assert.match(worker,/saved\\.tokenHash !== activeShare\\.tokenHash/);
- assert.match(worker,/notifyClientOfJournalReply\\(env, clientId\\)/);
+ assert.match(js,/\/api\/journal\/push-subscription/);
+ assert.match(worker,/\/api\/journal\/push-public-key/);
+ assert.match(worker,/\/api\/journal\/push-subscription/);
+ assert.match(worker,/authorizeClientRequest\(request, clientId, env\)/);
+ assert.match(worker,/saved\.tokenHash !== activeShare\.tokenHash/);
+ assert.match(worker,/notifyClientOfJournalReply\(env, clientId\)/);
  assert.match(journalSw,/Konselormu telah mengirim pembaruan/);
 });
 test("journal push endpoint rejects untrusted HTTPS destinations",()=>{
