@@ -36,7 +36,8 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
-  if (!url.pathname.startsWith("/jurnal/")) return;
+  const journalAsset = url.pathname.startsWith("/jurnal/") || url.pathname === "/client-journaling.js" || url.pathname === "/assets/logo-asesmen-klinis.png";
+  if (!journalAsset) return;
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(await currentCacheName());
