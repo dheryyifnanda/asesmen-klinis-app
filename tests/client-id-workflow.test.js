@@ -31,7 +31,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Seluruh 13 sesi tetap terbuka/);
+  assert.match(workflow, /13 kelompok sesi tercatat di katalog/);
   assert.match(workflow, /Semua sesi tetap berstatus AKTIF/);
   assert.match(workflow, /"Sesi aktif"/);
   assert.doesNotMatch(workflow, /legacyPaused|Sesi 1–4: DIJEDA|Sesi 5–12: PERSIAPAN/);
