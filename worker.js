@@ -480,7 +480,7 @@ async function handleClientJournal30(request, url, env, ctx) {
         signalId, signalType:"severe_overwhelm_safe_step", recordedAt:now, clientId,
         sessionContext:{stage:"daily_journal",sessionId:"day_"+Math.max(1,Math.min(30,Number(body.dayNumber)||1)),formCompletionStatus:"saved_partial_no_force"},
         clientSignal:{severityLabel:"kewalahan_berat",requestedSupport:"perhatian_dan_langkah_aman",triggerSource:"safe_mode_action_button",selectedQuickAction:action,optionalBriefNote:clip(body.optionalBriefNote,1000)},
-        partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:Number.isInteger(Number(draft.moodScore))&&Number(draft.moodScore)>=1&&Number(draft.moodScore)<=10?Number(draft.moodScore):null,sleepScore:Number.isInteger(Number(draft.sleepScore))&&Number(draft.sleepScore)>=1&&Number(draft.sleepScore)<=10?Number(draft.sleepScore):null,mainEventOrTrigger:clip(draft.mainEventOrTrigger,4000),reflectionText:clip(draft.reflectionText,4000),helpfulStrategyOrExercise:clip(draft.helpfulStrategyOrExercise,4000)},
+        partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:Number.isInteger(Number(draft.moodScore))&&Number(draft.moodScore)>=1&&Number(draft.moodScore)<=10?Number(draft.moodScore):null,sleepScore:Number.isInteger(Number(draft.sleepScore))&&Number(draft.sleepScore)>=1&&Number(draft.sleepScore)<=10?Number(draft.sleepScore):null,emotionIntensityScores:Object.fromEntries(["happiness","sadness","anger","fear","disgust","anxiety"].map(key=>[key,Number.isInteger(Number(draft.emotionIntensityScores&&draft.emotionIntensityScores[key]))&&Number(draft.emotionIntensityScores[key])>=1&&Number(draft.emotionIntensityScores[key])<=10?Number(draft.emotionIntensityScores[key]):null])),mainEventOrTrigger:clip(draft.mainEventOrTrigger,4000),reflectionText:clip(draft.reflectionText,4000),helpfulStrategyOrExercise:clip(draft.helpfulStrategyOrExercise,4000)},
         examinerReview:{reviewStatus:"pending_review",reviewedAt:null,reviewedByExaminerId:null,guidanceNote:"Prioritaskan pengecekan kondisi terkini dan pengurangan beban isian; jangan jadikan sinyal tunggal sebagai dasar kesimpulan klinis final.",examinerFollowUpNote:""},
         auditMeta:{sourceApp:"asesmen-klinis-app",capturedVia:"manual_client_action",aiAutoDiagnosis:false}
       };
@@ -563,10 +563,11 @@ async function handleClientJournal30(request, url, env, ctx) {
     const obs = body.observationMetrics || {}, ref = body.counselingReflection || {};
     const scale = v => Number.isInteger(Number(v)) && Number(v)>=1 && Number(v)<=10 ? Number(v) : null;
     const d=scale(obs.distressOrMoodScale),s=scale(obs.sleepQualityScale),r=scale(obs.emotionRegulationEaseScale);
+    const emotionIntensityScores=Object.fromEntries(["happiness","sadness","anger","fear","disgust","anxiety"].map(key=>[key,scale(obs.emotionIntensityScores&&obs.emotionIntensityScores[key])]));
     if ([d,s,r].some(v=>v===null)) return jsonResponse({ok:false,message:"Skala harian harus berupa angka 1–10."},422);
     old.day_number=day;old.date=String(body.date||old.date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}));
     old.submitted_at=new Date().toISOString();
-    old.observation_metrics={distress_or_mood_scale:d,sleep_quality_scale:s,emotion_regulation_ease_scale:r,main_event_or_trigger:String(obs.mainEventOrTrigger||"").trim().slice(0,20000),overwhelm_flag:Boolean(obs.overwhelmFlag)};
+    old.observation_metrics={distress_or_mood_scale:d,sleep_quality_scale:s,emotion_regulation_ease_scale:r,emotion_intensity_scores:emotionIntensityScores,main_event_or_trigger:String(obs.mainEventOrTrigger||"").trim().slice(0,20000),overwhelm_flag:Boolean(obs.overwhelmFlag)};
     old.counseling_reflection={reflection_text:String(ref.reflectionText||"").trim().slice(0,20000),helpful_strategy_or_exercise:String(ref.helpfulStrategyOrExercise||"").trim().slice(0,20000),exercise_completed:Boolean(String(ref.helpfulStrategyOrExercise||"").trim())};
     old.practitioner_feedback=old.practitioner_feedback||{has_feedback:false,responded_at:null,client_reply_note:""};
     old.private_examiner_observation=old.private_examiner_observation||{behavioral_note:"",clinical_tag:""};
