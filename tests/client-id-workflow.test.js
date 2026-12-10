@@ -102,7 +102,7 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
   assert.match(index, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
-  assert.match(index, /client-journaling\.js\?v=20261210-emotion-scale2/);
+  assert.match(index, /client-journaling\.js\?v=20261210-emotion-scale3/);
   assert.match(sw, /psych-tools-workflow\.js\?v=20261210-client-id-workflow-v2/);
   assert.match(sw, /\/jurnal\.html/);
 });
