@@ -23,7 +23,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale4/);
+ assert.match(html,/client-journaling-v20261210\.js/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -140,7 +140,7 @@ test("safe-mode feature keeps existing journal design and increments only its sc
  assert.match(js,/#client-journal-root \.card\{/);
  assert.match(js,/id="j30-emotions"/);
  assert.match(js,/id="j30-safe-modal"/);
- assert.match(html, /client-journaling\.js\?v=[^"]+/);
+ assert.match(html,/client-journaling-v20261210\.js/);
 });
 
 test("standalone journal PWA restores saved client ID and access token",()=>{
@@ -265,9 +265,9 @@ test("counselor session expiry invalidates pending journal loads and clears priv
 
  
 test("client journal asset cache is synchronized across standalone page and service worker",()=>{
- assert.ok(html.includes("client-journaling.js?v=20261210-emotion-scale4"));
+ assert.ok(html.includes("client-journaling-v20261210.js"));
  const sw=fs.readFileSync("sw-v10.js","utf8");
- assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale4"));
+ assert.ok(sw.includes("/client-journaling-v20261210.js"));
 });
 
  

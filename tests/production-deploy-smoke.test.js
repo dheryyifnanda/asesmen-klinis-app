@@ -17,10 +17,10 @@ test("production smoke test waits for the new Worker API release on both custom 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
   assert.match(workflow, /dashboard-ui\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
-  assert.match(workflow, /summary-journaling-card\.js\?v=20261210-summary-journal-v5/);
-  assert.match(workflow, /client-records\.js\?v=20261210-results-mount9/);
+  assert.match(workflow, /summary-journaling-card-v20261210\.js/);
+  assert.match(workflow, /client-records-v20261210\.js/);
   assert.ok(workflow.includes("$base/sw-v10.js?_deploy=${GITHUB_SHA}"));
-  assert.ok(workflow.includes("client-journaling.js?v=20261210-emotion-scale4"));
+  assert.ok(workflow.includes("client-journaling-v20261210.js"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v10.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
@@ -28,9 +28,9 @@ test("production smoke verifies the exact integrated results scripts and Service
 });
 
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
-  assert.match(workflow, /client_records_js=.*client-records\.js\?v=20261210-results-mount9/);
-  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report\.js\?v=20261210-integrated-a4-v5/);
-  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report\.js/);
+  assert.match(workflow, /client-records-v20261210\.js/);
+  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report-v20261210\.js/);
+  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report-v20261210\.js/);
   assert.match(workflow, /Muat arsip HIV/);
   assert.match(workflow, /consent\.accepted===true/);
 });

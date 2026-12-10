@@ -59,7 +59,7 @@ test("Jurnaling Klien page, client module, examiner panel and API remain intact"
   assert.match(dashboard, /nodes:\[summary,journalPanel\]/);
   assert.match(dashboard, /nodes:\[sessionTools\]/);
   assert.match(journalPage, /client-journal-root/);
-  assert.match(journalPage, /client-journaling\.js/);
+  assert.match(journalPage, /client-journaling-v20261210\.js/);
   assert.match(journalClient, /window\.ClientJournaling=/);
   assert.match(worker, /\["\/api\/journal\/30days","\/api\/journal\/30days\/feedback","\/api\/journal\/30days\/signal"\]/);
   assert.match(worker, /async function handleClientJournal30\(/);

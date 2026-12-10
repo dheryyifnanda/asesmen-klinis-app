@@ -28,15 +28,27 @@ test("integrated results keep counselor access and the explicit workspace lock",
   assert.match(clientRecords, /document\.addEventListener\("visibilitychange",[\s\S]{0,120}lock\(\)/);
 });
 
+test("immutable assessment asset copies stay byte-for-byte synchronized with reviewed source files",()=>{
+ for(const [source,versioned] of [
+  ["app.js","app-v20261210.js"],
+  ["client-journaling.js","client-journaling-v20261210.js"],
+  ["client-records.js","client-records-v20261210.js"],
+  ["integrated-assessment-report.js","integrated-assessment-report-v20261210.js"],
+  ["summary-journaling-card.js","summary-journaling-card-v20261210.js"]
+ ]){
+  assert.equal(readFileSync(source,"utf8"),readFileSync(versioned,"utf8"),versioned+" must match "+source);
+ }
+});
+
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
   for (const path of ["dashboard-ui.js", "dashboard-recovery.js"]) {
     assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
     assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
-  assert.ok(index.includes("client-records.js?v=20261210-results-mount9"));
-  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount9"));
-  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v5"));
-  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v5"));
+  assert.ok(index.includes("client-records-v20261210.js"));
+  assert.ok(serviceWorker.includes("/client-records-v20261210.js"));
+  assert.ok(index.includes("integrated-assessment-report-v20261210.js"));
+  assert.ok(serviceWorker.includes("/integrated-assessment-report-v20261210.js"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
