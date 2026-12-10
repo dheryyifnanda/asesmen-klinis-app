@@ -35,12 +35,12 @@ test("historical archives and authorized examiner reviews remain routed",()=>{
  assert.ok(worker.includes('url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST"'));
 });
 
-test("legacy client session writes and clinical two-session intake remain blocked",()=>{
+test("Sesi 4 respondent writes require a signed link while clinical two-session intake remains blocked",()=>{
  const fn=worker.slice(worker.indexOf("async function handleSaveClientProgress"),worker.indexOf("async function handleGetClientPsychologicalSummary"));
- assert.ok(fn.includes("containsQuestionnairePayload"));
- assert.ok(fn.includes("body.submission !== null && body.submission !== undefined"));
- assert.ok(fn.includes("body.lgbtqHivAwareness !== undefined"));
- assert.ok(fn.includes("disabled:true"));
+ assert.ok(fn.includes("Kode tautan khusus wajib disertakan"));
+ assert.ok(fn.includes("questionnaireLink.sessionKey !== \"sesi4\""));
+ assert.ok(fn.includes("validateSessionSubmission(sessionKey, body.submission, true)"));
+ assert.ok(fn.includes("ASESMEN_KV.put(\"client:\" + clientId"));
  assert.ok(worker.includes("Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan"));
 });
 
