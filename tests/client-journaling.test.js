@@ -345,9 +345,9 @@ test("counselor session expiry invalidates pending journal loads and clears priv
 
  
 test("client journal asset cache is synchronized across standalone page and service worker",()=>{
- assert.ok(html.includes("client-journaling-v20261211.js"));
+ assert.ok(html.includes("client-journaling-v20261210.js"));
  const sw=fs.readFileSync("sw-v10.js","utf8");
- assert.ok(sw.includes("/client-journaling-v20261211.js"));
+ assert.ok(sw.includes("/client-journaling-v20261210.js"));
 });
 
  
