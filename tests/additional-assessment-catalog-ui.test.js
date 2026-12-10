@@ -117,7 +117,7 @@ test("catalog entries remain descriptive only and never publish additional asses
   assert.doesNotMatch(helper, /fetch\s*\(/);
   assert.doesNotMatch(helper, /issueLink\s*\(/);
   assert.doesNotMatch(helper, /createElement\(["']button["']\)/);
-  assert.match(helper, /belum tersedia untuk pengisian/);
+  assert.match(helper, /Sesi aktif/);
 });
 
 test("repository validation keeps syntax and regression coverage for the catalog", () => {

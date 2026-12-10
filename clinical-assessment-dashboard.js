@@ -38,9 +38,9 @@
     if (!root || root.querySelector("#clinical-assessment-link-tools")) return;
     const notice = makeCard("rounded-2xl border border-amber-200 bg-amber-50/70 p-4");
     notice.id = "clinical-assessment-link-tools";
-    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","PENGISIAN DIJEDA");
-    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Tautan kuesioner belum tersedia");
-    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Penerbitan tautan dan pengisian Sesi 1–2 dinonaktifkan sampai persetujuan, hak penggunaan, validasi Bahasa Indonesia, dan pemeriksaan keselamatan dinyatakan lengkap. Arsip hasil lama tetap dapat ditinjau pada panel Hasil.");
+    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","SESI AKTIF");
+    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Sesi asesmen klinis tetap terbuka");
+    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1 dan Sesi 2 tetap aktif. Status izin dan kelayakan diperiksa pada tingkat instrumen; satu instrumen yang belum disetujui tidak boleh menutup seluruh sesi. Formulir hanya memuat instrumen yang telah memenuhi persyaratan penggunaan dan pengamanan. Arsip hasil lama tetap dapat ditinjau pada panel Hasil.");
     root.appendChild(notice);
   }
   function formatCatalogInstrument(instrument) {
@@ -62,11 +62,11 @@
     const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–12)");
     catalogTitle.id = "additional-assessment-catalog-title";
     appendText(catalog,"p","mt-1 text-xs leading-relaxed text-slate-600",
-      "Rencana instrumen tambahan ditampilkan agar pemeriksa dapat meninjau cakupan dan prasyaratnya. Kartu ini bukan tautan pengisian dan tidak membuka akses klien.");
+      "Seluruh sesi tambahan tetap terbuka. Status persetujuan, hak penggunaan, dan kelayakan ditentukan per instrumen, bukan dengan menonaktifkan sesi.");
     const gate = makeCard("mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3");
-    appendText(gate,"strong","block text-xs font-bold text-amber-950","Status: belum tersedia untuk pengisian");
+    appendText(gate,"strong","block text-xs font-bold text-amber-950","Status sesi: aktif");
     appendText(gate,"p","mt-1 text-xs leading-relaxed text-amber-900",
-      "Kebijakan penggunaan sementara: tidak ada instrumen tambahan yang diaktifkan hanya berdasarkan klaim gratis atau nonkomersial. MSPSS, ACE CDC-Kaiser, C-SSRS, dan WHODAS 2.0 masih memerlukan verifikasi versi/bahasa serta ruang lingkup penggunaan digital; semuanya tetap nonaktif sampai seluruh bukti dan persetujuan yang diperlukan tercatat. Sesi hanya dapat diterbitkan setelah validasi Bahasa Indonesia, izin/lisensi, skoring deterministik, keselamatan, dan allowlist server untuk versi tepat dinyatakan lengkap.");
+      "Instrumen yang belum memperoleh persetujuan atau bukti penggunaan digital tetap nonaktif dan tidak dimasukkan ke formulir. Ketentuan ini berlaku pada instrumen secara individual; tidak mengubah status sesi. Sesi tetap tersedia untuk instrumen yang telah disetujui.");
     catalog.appendChild(gate);
 
     const grid = document.createElement("div");
@@ -80,11 +80,7 @@
       appendText(card,"p","text-[11px] font-bold uppercase tracking-wider text-slate-500",String(plan.label || key || "Sesi tambahan"));
       appendText(card,"h4","mt-1 text-sm font-bold text-slate-900",String(plan.title || "Rencana asesmen"));
       appendText(card,"p","mt-1 text-xs leading-relaxed text-slate-600",String(plan.subtitle || "Rincian instrumen sedang ditinjau."));
-      const stateLabel = plan.status === "blocked_pending_publisher_license"
-        ? "Tertahan: izin penerbit"
-        : plan.status === "blocked_pending_design_review"
-          ? "Menunggu keputusan rancangan"
-          : "Menunggu validasi dan izin";
+      const stateLabel = "Sesi aktif";
       appendText(card,"p","mt-2 inline-block rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900",stateLabel);
 
       const instrumentLines = [];

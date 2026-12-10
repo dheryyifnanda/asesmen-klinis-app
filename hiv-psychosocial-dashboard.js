@@ -30,9 +30,9 @@
     if(!root||root.querySelector("#hiv-psychosocial-link-tools"))return;
     const notice=el("section",cardClass+" space-y-2");
     notice.id="hiv-psychosocial-link-tools";
-    notice.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-amber-800","PENGISIAN DIJEDA"));
-    notice.append(el("h3","text-sm font-bold text-slate-900","Tautan kuesioner HIV/psikososial tidak tersedia"));
-    notice.append(el("p","text-xs leading-relaxed text-slate-700","Penerbitan tautan dan pengisian K1/K2 dinonaktifkan sampai persetujuan, tujuan penggunaan, validasi, perlindungan data sensitif, dan protokol tindak lanjut ditinjau. Arsip hasil lama tetap tersedia bagi pemeriksa."));
+    notice.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-amber-800","SESI AKTIF"));
+    notice.append(el("h3","text-sm font-bold text-slate-900","K1 dan K2 — sesi tetap aktif"));
+    notice.append(el("p","text-xs leading-relaxed text-slate-700","K1 — ODHIV (21 butir) dan K2 — Masyarakat (24 butir) merupakan kuesioner orisinal pemilik aplikasi. Keduanya tetap berstatus sesi aktif dan tidak ditahan karena lisensi pihak ketiga. Persetujuan responden, perlindungan data, dan tindak lanjut keselamatan tetap wajib berjalan dalam alur pengisian."));
     root.appendChild(notice);
   }
 

@@ -121,7 +121,7 @@ jobs:
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
               !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools") ||
-              !clinicalAssessmentDashboard.includes("PENGISIAN DIJEDA") ||
+              !clinicalAssessmentDashboard.includes("SESI AKTIF") ||
               clinicalAssessmentDashboard.includes("/api/clinical-assessment/link")) {
             throw new Error("Unapproved two-session intake must be blocked while historical results remain reviewable.");
           }
@@ -140,7 +140,7 @@ jobs:
               serviceWorker.includes("qrcodejs.js") ||
               hivDashboard.includes("Buat Tautan K2") ||
               hivDashboard.includes("new window.QRCode") ||
-              !hivDashboard.includes("PENGISIAN DIJEDA") ||
+              !hivDashboard.includes("SESI AKTIF") ||
               hivDashboard.includes("/api/hiv-psychosocial/link") ||
               !hivClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
               hivClientPage.includes("hiv-psychosocial-client.js") ||
@@ -167,7 +167,7 @@ jobs:
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
-              !hivDashboard.includes('PENGISIAN DIJEDA') ||
+              !hivDashboard.includes('SESI AKTIF') ||
               hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivDashboard.includes('hiv-psychosocial-results-ui') ||
               !hivWorkerModule.includes('async function createLink') ||
