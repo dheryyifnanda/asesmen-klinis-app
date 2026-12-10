@@ -899,7 +899,7 @@ async function dispatchJournalReminders(env) {
       if (!settings || settings.enabled !== true || !settings.timeZone) continue;
       let clock;
       try { clock = localJournalClock(new Date(),settings.timeZone); } catch (_) { continue; }
-      if (![0,21,22,23].includes(clock.hour) || clock.minute >= 5) continue;
+      if (![0,21,22,23].includes(clock.hour) || clock.minute >= 10) continue;
       const targetDate = clock.hour === 0 ? previousLocalDate(clock.date) : clock.date;
       const slot = targetDate + "T" + String(clock.hour).padStart(2,"0") + ":00";
       if (settings.lastSentSlot === slot) continue;
