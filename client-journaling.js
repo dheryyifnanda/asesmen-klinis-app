@@ -236,7 +236,7 @@ async function clientPage(){
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
  let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
- let journalMessages=[],journalPreviewEnabled=false,journalReplyPushEnabled=false,journalMessagePanel=null;
+ let journalMessages=[],journalPreviewEnabled=false,journalReplyPushEnabled=false,journalMessagePanel=null,journalMessageRefreshTimer=null;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
@@ -463,7 +463,9 @@ async function clientPage(){
      const openedMessageId=new URLSearchParams(window.location.search).get("message");
      if(openedMessageId){await refreshJournalMessages();await openJournalMessage(openedMessageId);}
      if(journalReplyRefreshTimer)window.clearInterval(journalReplyRefreshTimer);
-     journalReplyRefreshTimer=window.setInterval(()=>{refreshClientReply();refreshJournalMessages();},10000);
+     if(journalMessageRefreshTimer)window.clearInterval(journalMessageRefreshTimer);
+     journalReplyRefreshTimer=window.setInterval(refreshClientReply,10000);
+     journalMessageRefreshTimer=window.setInterval(refreshJournalMessages,10000);
      document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshClientReply()});
      window.addEventListener("focus",refreshClientReply);
    }catch(error){
