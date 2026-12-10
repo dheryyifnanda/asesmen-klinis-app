@@ -102,7 +102,8 @@
     catalog.id = "additional-assessment-catalog";
     catalog.setAttribute("aria-labelledby","additional-assessment-catalog-title");
     appendText(catalog,"p","text-xs font-bold uppercase tracking-wider text-indigo-700","PERENCANAAN ASESMEN");
-    appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–11)");
+    const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–11)");
+    catalogTitle.id = "additional-assessment-catalog-title";
     appendText(catalog,"p","mt-1 text-xs leading-relaxed text-slate-600",
       "Rencana instrumen tambahan ditampilkan agar pemeriksa dapat meninjau cakupan dan prasyaratnya. Kartu ini bukan tautan pengisian dan tidak membuka akses klien.");
     const gate = makeCard("mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3");
