@@ -44,6 +44,8 @@ test("new HIV/psychosocial result panel replaces the cluster archive UI and reta
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
   assert.match(newDashboard, /hiv-psychosocial-link-tools/);
+  assert.match(newDashboard, /PENGISIAN DIJEDA/);
+  assert.doesNotMatch(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(newDashboard, /hiv-psychosocial-results-ui/);
   assert.match(newDashboard, /renderReportEditor/);
   assert.match(hub, /function resultsHtml\(\)/);
