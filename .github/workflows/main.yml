@@ -75,7 +75,7 @@ jobs:
           node --check sw-v10.js
           node --check jurnal/sw.js
           node --check app-v20261210.js
-          node --check client-journaling-v20261210.js
+          node --check client-journaling.js?v=20261210-pwa-isolation1
           node --check client-records-v20261210.js
           node --check integrated-assessment-report-v20261210.js
           node --check summary-journaling-card-v20261210.js
@@ -110,7 +110,7 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling.js?v=20261210-pwa-isolation1", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
@@ -182,7 +182,7 @@ jobs:
               !/['"]lgbtq-hiv-awareness-hub\.js\?v=[^'"]+['"]/.test(html) ||
               !worker.includes('["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"]') ||
               !dash.includes('createExaminerPanel()') ||
-              !readFileSync("jurnal.html", "utf8").includes("client-journaling-v20261210.js")) {
+              !readFileSync("jurnal/index.html", "utf8").includes("client-journaling.js")) {
             throw new Error("Questionnaire retirement, archived result access, or independent Jurnaling Klien preservation validation is incomplete.");
           }
 
@@ -729,9 +729,9 @@ jobs:
           workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261210-client-id-workflow-v2")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
+          journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling.js?v=20261210-pwa-isolation1")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
-          grep -Fq 'navigator.serviceWorker.register("/sw-v10.js"' <<< "$journal_js"
+          grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi &amp; hak cipta dilindungi.' <<< "$html"
           app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js")"
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
@@ -767,8 +767,8 @@ jobs:
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'client-records-v20261210.js' <<< "$html"
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v10.js?_deploy=${GITHUB_SHA}")"
-          grep -Fq 'client-journaling-v20261210.js' <<< "$html"
-          grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
+          grep -Fq 'client-journaling.js?v=20261210-pwa-isolation1' <<< "$html"
+          grep -Fq 'client-journaling.js?v=20261210-pwa-isolation1' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v10-"' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
           grep -Fq '/jurnal/journal.webmanifest' <<< "$journal_page_html"
