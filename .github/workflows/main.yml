@@ -685,6 +685,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'rc=$?; echo "::error::Production smoke verification failed (exit ${rc}): ${BASH_COMMAND}" >&2; exit "$rc"' ERR
+          set -x
           base="https://asesmenklinis.my.id"
           wait_for_api_release() {
             local host="$1" expected="$2" label="$3" body=""
