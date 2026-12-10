@@ -122,7 +122,29 @@ window.selectCounselorClient = selectCounselorClient;
 window.getPsychToolsSessionCatalog = function () {
   return Object.keys(SESSION_CONFIG).map(function (key) {
     var cfg = SESSION_CONFIG[key];
-    return { key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle, enabled:cfg.enabled !== false };
+    var plan = cfg.additionalPlan || null;
+    // Reflect the actual implementation state. The legacy questionnaire-link
+    // endpoints are disabled, so the four implemented forms cannot currently
+    // issue client links. Planned sessions remain blocked by their own review.
+    if (plan) {
+      var designBlocked = plan.status === "blocked_pending_design_review";
+      return {
+        key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
+        enabled:false,
+        status:plan.status || "pending_validation_and_license",
+        statusLabel:designBlocked ? "Perlu penetapan desain" : "Izin & kesiapan belum lengkap",
+        statusExplanation:designBlocked
+          ? "Rancangan sesi ini masih perlu ditetapkan. Instrumen alternatif belum boleh diluncurkan."
+          : "Instrumen dalam sesi ini belum seluruhnya memenuhi persyaratan izin, validasi, dan kesiapan implementasi."
+      };
+    }
+    return {
+      key:cfg.key, label:cfg.label, title:cfg.title, subtitle:cfg.subtitle,
+      enabled:false,
+      status:"link_service_disabled",
+      statusLabel:"Belum dapat diluncurkan",
+      statusExplanation:"Form sesi tersedia, tetapi layanan penerbitan tautan dan penyimpanan jawaban kuesioner saat ini dinonaktifkan."
+    };
   });
 };
 
