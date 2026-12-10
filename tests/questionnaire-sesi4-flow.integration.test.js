@@ -321,7 +321,10 @@ test("thirteen implemented sessions are shareable, while HIV-specific K1/K2 link
   assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
-  assert.match(workflowUi,/Sesi 5–13 adalah formulir eksploratif asli aplikasi/);\n  assert.doesNotMatch(workflowUi,/ECR-R/);
-  assert.doesNotMatch(app,/ECR-RS?/i);\n  assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);\n  assert.match(worker,/safetyFollowUp/);
+  assert.match(workflowUi,/Sesi 5–13 adalah formulir eksploratif asli aplikasi/);
+  assert.doesNotMatch(workflowUi,/ECR-R/);
+  assert.doesNotMatch(app,/ECR-RS?/i);
+  assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);
+  assert.match(worker,/safetyFollowUp/);
   assert.match(worker,/url\.pathname === "\/api\/hiv-psychosocial\/link"/);
 });
