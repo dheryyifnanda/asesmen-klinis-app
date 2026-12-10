@@ -3,7 +3,10 @@
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const fmtDate = value => { if (!value) return "Tidak tercatat"; const d = new Date(value); return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"}); };
   const fmtScore = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString("id-ID",{maximumFractionDigits:2}) : "—";
-  const token = () => { try { return sessionStorage.getItem("asesmen_counselor_token") || ""; } catch (_) { return ""; } };
+  const token = () => {
+    try { const stored=sessionStorage.getItem("asesmen_counselor_token") || ""; if(stored)return stored; } catch (_) {}
+    try { return typeof state!=="undefined" ? String(state.counselorToken||"") : ""; } catch (_) { return ""; }
+  };
   async function api(path) {
     const response = await fetch(path,{headers:{Authorization:"Bearer "+token()},cache:"no-store"});
     const data = await response.json().catch(()=>({}));
