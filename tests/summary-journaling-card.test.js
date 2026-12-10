@@ -35,3 +35,13 @@ test("Selecting a client opens the existing authenticated daily-journaling exami
   assert.match(journal, /emotion_intensity_scores/);
   assert.match(journal, /client_reply_note/);
 });
+
+ 
+test("Ringkasan Jurnaling Klien ignores late responses after counselor session expiry",()=>{
+ const card=fs.readFileSync("summary-journaling-card.js","utf8");
+ assert.match(card,/let loadRequestId = 0/);
+ assert.match(card,/const requestId = \+\+loadRequestId/);
+ assert.match(card,/requestId !== loadRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken/);
+ assert.match(card,/asesmen:counselor-session-expired/);
+ assert.match(card,/loadRequestId\+\+/);
+});
