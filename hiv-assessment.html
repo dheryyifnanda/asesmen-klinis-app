@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <title>Kuesioner K2 Masyarakat — Asesmen Klinis</title>
+  <title>Kuesioner HIV & Psikososial — Asesmen Klinis</title>
   <style>
     :root{--blue:#6495ed;--purple:#8f14b8;--ink:#17233a;--muted:#66748a;--line:rgba(100,149,237,.24);--glass:rgba(255,255,255,.9)}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 8% 8%,rgba(100,149,237,.18),transparent 38%),radial-gradient(circle at 90% 12%,rgba(143,20,184,.13),transparent 40%),#f7f9ff;padding:18px 14px max(28px,env(safe-area-inset-bottom))}
@@ -36,7 +36,7 @@
       <h2 class="title" style="font-size:20px">Persetujuan partisipasi</h2>
       <p id="consent-description" class="subtitle"></p>
       <div class="notice" style="margin-top:14px">
-        <strong>Privasi dan penggunaan data.</strong> Jawaban akan disimpan pada catatan dengan ID klien yang tercantum dalam tautan ini. Karena terhubung ke ID klien, pengisian ini bersifat rahasia/pseudonim dan <strong>bukan anonim sepenuhnya</strong>. Akses dibatasi melalui tautan khusus yang berlaku 7 hari dan terikat pada perangkat pertama yang digunakan.
+        <strong>Privasi dan penggunaan data.</strong> Jawaban akan disimpan pada catatan dengan ID klien yang tercantum dalam tautan ini. Karena terhubung ke ID klien, pengisian ini bersifat rahasia/pseudonim dan <strong>bukan anonim sepenuhnya</strong>. Akses dibatasi melalui tautan khusus: K1 berlaku 24 jam dan K2 berlaku 7 hari; semua tautan terikat pada perangkat pertama yang digunakan.
       </div>
       <p class="subtitle" style="margin-top:12px">Partisipasi bersifat sukarela. Bila ada pertanyaan yang membuat Anda tidak nyaman, simpan jeda dan hubungi konselor. Hasil tidak akan dihitung atau dikirim sebagai asesmen lengkap sebelum seluruh butir terisi. Kuesioner ini bukan diagnosis dan tidak menggantikan pemeriksaan medis atau penilaian profesional.</p>
       <label class="consent"><input id="accept-consent" type="checkbox"><span>Saya telah membaca penjelasan tersebut dan bersedia berpartisipasi secara sukarela.</span></label>
@@ -60,7 +60,7 @@
       <span class="pill">Pengiriman diterima</span>
       <h2 class="title" style="font-size:23px">Terima kasih telah berpartisipasi.</h2>
       <p id="done-copy" class="subtitle">Jawaban telah diterima dan disimpan untuk ditinjau pemeriksa.</p>
-      <div id="safety-guidance" class="notice warning" hidden style="margin-top:14px">Anda memilih respons yang menunjukkan pikiran mengakhiri hidup atau menyakiti diri dalam dua minggu terakhir. Kuesioner ini tidak dapat menilai keselamatan saat ini. Bila saat ini Anda merasa tidak aman atau berisiko menyakiti diri, segera hubungi orang tepercaya, tenaga profesional, atau layanan darurat setempat.</div>
+      <div id="safety-guidance" class="notice warning" hidden style="margin-top:14px">Respons Anda memerlukan tindak lanjut manusia secara langsung. Kuesioner ini tidak dapat menilai keselamatan saat ini. Jangan menunggu notifikasi aplikasi: segera hubungi konselor/tenaga profesional dan, bila Anda merasa berada dalam bahaya, minta bantuan orang tepercaya serta layanan darurat setempat.</div>
       <section id="k2-psychoeducation" hidden style="margin-top:16px" aria-labelledby="k2-psycho-title">
         <span class="pill">Lembar Psikoedukasi Otomatis • Kuesioner 2</span>
         <h3 id="k2-psycho-title" style="font-size:18px;font-weight:800;margin:12px 0 8px">Fakta Medis HIV & Pengobatan Antiretroviral (ARV)</h3>
@@ -88,6 +88,6 @@
   </main>
   <script src="./questionnaire-ui.js?v=20261209-gradient-focus-v1"></script>
   <script src="hiv-psychosocial-core.js?v=1"></script>
-  <script src="hiv-psychosocial-client.js?v=20261211-k2-intake-restore1"></script>
+  <script src="hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"></script>
 </body>
 </html>
