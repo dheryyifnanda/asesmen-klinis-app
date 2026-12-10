@@ -550,10 +550,15 @@ async function handleClientJournal30(request, url, env, ctx) {
     return jsonResponse({ok:false,code:"JOURNAL_ENTRY_NOT_FOUND",message:"Entri Hari " + day + " tidak ditemukan pada penyimpanan jurnal klien. Muat ulang daftar jurnal dan pilih hari yang memiliki entri."},404);
   }
   const old = existingEntry && typeof existingEntry === "object" && !Array.isArray(existingEntry) ? existingEntry : {};
+  let counselorReplyChanged = false;
+  let counselorReplyForNotification = "";
   if (isFeedbackWrite) {
     if (role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
+    const previousReply = String(old.practitioner_feedback?.client_reply_note || "").trim();
     const reply = String(body.clientReplyNote ?? old.practitioner_feedback?.client_reply_note ?? "").trim().slice(0,1500);
-    old.practitioner_feedback = {has_feedback:Boolean(reply),responded_at:reply?new Date().toISOString():old.practitioner_feedback?.responded_at||null,client_reply_note:reply};
+    counselorReplyChanged = Boolean(reply && reply !== previousReply);
+    counselorReplyForNotification = reply;
+    old.practitioner_feedback = {has_feedback:Boolean(reply),responded_at:reply?(counselorReplyChanged?new Date().toISOString():old.practitioner_feedback?.responded_at):old.practitioner_feedback?.responded_at||null,client_reply_note:reply};
     old.private_examiner_observation = {behavioral_note:String(body.behavioralNote ?? old.private_examiner_observation?.behavioral_note ?? "").trim().slice(0,1500),clinical_tag:String(body.clinicalTag ?? old.private_examiner_observation?.clinical_tag ?? "").trim().slice(0,80)};
     if (!old.day_number) {
       // The entry existence check above is authoritative; repair only its index metadata.
@@ -595,7 +600,7 @@ async function handleClientJournal30(request, url, env, ctx) {
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
-  if (role === "counselor" && isFeedbackWrite && String(old.practitioner_feedback && old.practitioner_feedback.client_reply_note || "").trim() && ctx && typeof ctx.waitUntil === "function") {
+  if (role === "counselor" && isFeedbackWrite && counselorReplyChanged && ctx && typeof ctx.waitUntil === "function") {
     ctx.waitUntil(notifyClientOfJournalReply(env, clientId));
   }
   if (role !== "counselor" && ctx && typeof ctx.waitUntil === "function") {
@@ -645,6 +650,8 @@ export default {
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/journal/push-public-key" && request.method === "GET") return handleJournalPushPublicKey(env);
     if (url.pathname === "/api/journal/push-subscription" && request.method === "POST") return handleSaveJournalPushSubscription(request, env);
+    if (url.pathname === "/api/journal/messages" && ["GET","POST"].includes(request.method)) return handleJournalClientMessages(request, url, env);
+    if (url.pathname === "/api/journal/notification-settings" && ["GET","POST"].includes(request.method)) return handleJournalNotificationSettings(request, url, env);
     if (url.pathname === "/api/journal/reminder-settings" && ["GET","POST"].includes(request.method)) return handleSaveJournalReminderSettings(request, url, env);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
@@ -950,16 +957,39 @@ async function dispatchJournalReminders(env) {
 }
 
 async function notifyClientOfJournalReply(env, clientId) {
-  if (!validClientId(String(clientId || "")) || !env.VAPID_PRIVATE_KEY) return;
+  if (!validClientId(String(clientId || ""))) return;
+  let journalStore = {};
+  try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
+  const latestReply = Object.entries(journalStore.entries || {})
+    .map(([day,entry]) => ({day:Number(day)||Number(entry && entry.day_number)||null,entry,feedback:entry && entry.practitioner_feedback || {}}))
+    .filter(item => String(item.feedback.client_reply_note || "").trim() && item.feedback.responded_at)
+    .sort((a,b)=>Date.parse(b.feedback.responded_at)-Date.parse(a.feedback.responded_at))[0];
+  if (!latestReply) return;
+  const dayNumber = latestReply.day;
+  const reply = String(latestReply.feedback.client_reply_note || "").trim().slice(0,1500);
+  if (!reply) return;
+  const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  const message = {id,dayNumber:Number(dayNumber)||null,message:reply,createdAt,readAt:null};
+  const messagesKey = "journal:messages:" + clientId;
+  let messages = [];
+  try { messages = JSON.parse(await env.ASESMEN_KV.get(messagesKey) || "[]"); } catch (_) {}
+  if (!Array.isArray(messages)) messages = [];
+  messages.unshift(message);
+  messages = messages.slice(0,100);
+  await env.ASESMEN_KV.put(messagesKey,JSON.stringify(messages));
+
   const key = "journal:push:" + clientId;
-  let saved = null, activeShare = null;
+  let saved = null, activeShare = null, preferences = null;
   try {
     const values = await Promise.all([
       env.ASESMEN_KV.get(key),
-      env.ASESMEN_KV.get("client-share:" + clientId)
+      env.ASESMEN_KV.get("client-share:" + clientId),
+      env.ASESMEN_KV.get("journal:notification-settings:" + clientId)
     ]);
     saved = values[0] ? JSON.parse(values[0]) : null;
     activeShare = values[1] ? JSON.parse(values[1]) : null;
+    preferences = values[2] ? JSON.parse(values[2]) : null;
   } catch (_) { return; }
   if (!saved || !saved.subscription || !activeShare ||
       saved.tokenHash !== activeShare.tokenHash ||
@@ -967,16 +997,77 @@ async function notifyClientOfJournalReply(env, clientId) {
     if (saved) await env.ASESMEN_KV.delete(key).catch(() => {});
     return;
   }
+  if (preferences && preferences.pushEnabled === false) return;
+  const previewEnabled = preferences && preferences.previewEnabled === true;
   const result = await sendWebPush(saved.subscription, {
-    id:crypto.randomUUID(),
-    title:"Jurnaling Harianku",
-    body:"Konselormu telah mengirim pembaruan. Buka Jurnaling Harianku untuk membacanya.",
+    id,
+    title: previewEnabled ? "Balasan dari Konselor" : "Pesan baru dari Konselor",
+    body: previewEnabled ? reply.slice(0,120) : "Ada pesan baru untukmu. Buka Jurnal Harianku untuk membacanya. 💙",
     severity:"normal",
     urgency:false,
-    url:"/jurnal/",
+    url:"/jurnal/?message=" + encodeURIComponent(id),
     eventType:"counselor_journal_reply"
   }, env);
   if (result === "expired") await env.ASESMEN_KV.delete(key).catch(() => {});
+}
+
+async function handleJournalClientMessages(request, url, env) {
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId) || await authorizeClientRequest(request,clientId,env) !== "client") {
+    return jsonResponse({ok:false,message:"Akses jurnal klien diperlukan."},401);
+  }
+  const key = "journal:messages:" + clientId;
+  let messages = [];
+  try { messages = JSON.parse(await env.ASESMEN_KV.get(key) || "[]"); } catch (_) {}
+  if (!Array.isArray(messages)) messages = [];
+  if (request.method === "GET") {
+    const safe = messages.filter(item => item && typeof item.id === "string").slice(0,100);
+    return jsonResponse({ok:true,messages:safe,unreadCount:safe.filter(item=>!item.readAt).length});
+  }
+  if (request.method === "POST") {
+    const parsed = await readJson(request,4096);
+    if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+    const ids = Array.isArray(parsed.body && parsed.body.ids)
+      ? [...new Set(parsed.body.ids.filter(id=>typeof id==="string" && /^[A-Fa-f0-9-]{8,100}$/.test(id)))].slice(0,100) : [];
+    const now = new Date().toISOString();
+    let markedCount = 0;
+    messages = messages.map(item => {
+      if (item && ids.includes(item.id) && !item.readAt) { markedCount++; return Object.assign({},item,{readAt:now}); }
+      return item;
+    });
+    await env.ASESMEN_KV.put(key,JSON.stringify(messages));
+    return jsonResponse({ok:true,markedCount});
+  }
+  return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+}
+
+async function handleJournalNotificationSettings(request, url, env) {
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId) || await authorizeClientRequest(request,clientId,env) !== "client") {
+    return jsonResponse({ok:false,message:"Akses jurnal klien diperlukan."},401);
+  }
+  const key = "journal:notification-settings:" + clientId;
+  if (request.method === "GET") {
+    let settings = {};
+    let pushSaved = null;
+    try {
+      const values = await Promise.all([env.ASESMEN_KV.get(key),env.ASESMEN_KV.get("journal:push:"+clientId)]);
+      settings = values[0] ? JSON.parse(values[0]) : {};
+      pushSaved = values[1] ? JSON.parse(values[1]) : null;
+    } catch (_) {}
+    return jsonResponse({ok:true,previewEnabled:settings.previewEnabled===true,pushEnabled:settings.pushEnabled!==false&&!!(pushSaved&&pushSaved.subscription)});
+  }
+  if (request.method === "POST") {
+    const parsed = await readJson(request,4096);
+    if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+    let previous = {};
+    try { previous = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
+    const previewEnabled = parsed.body && parsed.body.previewEnabled === true;
+    const pushEnabled = parsed.body && typeof parsed.body.pushEnabled === "boolean" ? parsed.body.pushEnabled : previous.pushEnabled !== false;
+    await env.ASESMEN_KV.put(key,JSON.stringify({previewEnabled,pushEnabled,updatedAt:new Date().toISOString()}));
+    return jsonResponse({ok:true,previewEnabled,pushEnabled});
+  }
+  return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
 }
 
 async function counselorNotificationReadKey(actor) {
