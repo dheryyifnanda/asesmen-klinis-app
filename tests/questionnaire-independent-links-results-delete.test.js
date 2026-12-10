@@ -8,7 +8,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const hub = fs.readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
 const records = fs.readFileSync("client-records.js", "utf8");
-const journalPage = fs.readFileSync("jurnal.html", "utf8");
+const journalPage = fs.readFileSync("jurnal/index.html", "utf8");
 const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
 test("all old questionnaire link-generation and permission APIs are retired", () => {
@@ -59,7 +59,7 @@ test("Jurnaling Klien page, client module, examiner panel and API remain intact"
   assert.match(dashboard, /nodes:\[summary,journalPanel\]/);
   assert.match(dashboard, /nodes:\[sessionTools\]/);
   assert.match(journalPage, /client-journal-root/);
-  assert.match(journalPage, /client-journaling-v20261210\.js/);
+  assert.match(journalPage, /client-journaling\.js\?v=20261210-pwa-isolation1/);
   assert.match(journalClient, /window\.ClientJournaling=/);
   assert.match(worker, /\["\/api\/journal\/30days","\/api\/journal\/30days\/feedback","\/api\/journal\/30days\/signal"\]/);
   assert.match(worker, /async function handleClientJournal30\(/);
