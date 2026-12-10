@@ -149,20 +149,21 @@ function getClientDeviceId(clientId) {
 }
 function getSavedCounselorToken() {
   try {
-    return sessionStorage.getItem("asesmen_counselor_token") || "";
+    return localStorage.getItem("asesmen_counselor_token") ||
+      sessionStorage.getItem("asesmen_counselor_token") || "";
   } catch (e) {
-    return "";
+    try { return sessionStorage.getItem("asesmen_counselor_token") || ""; } catch (_) { return ""; }
   }
 }
 
 function setSavedCounselorToken(token) {
-  try {
-    if (token) {
-      sessionStorage.setItem("asesmen_counselor_token", token);
-    } else {
-      sessionStorage.removeItem("asesmen_counselor_token");
-    }
-  } catch (e) {}
+  if (token) {
+    try { localStorage.setItem("asesmen_counselor_token", token); } catch (e) {}
+    try { sessionStorage.setItem("asesmen_counselor_token", token); } catch (e) {}
+  } else {
+    try { localStorage.removeItem("asesmen_counselor_token"); } catch (e) {}
+    try { sessionStorage.removeItem("asesmen_counselor_token"); } catch (e) {}
+  }
 }
 
 const initialClientId = getInitialClientId();
@@ -191,7 +192,7 @@ const state = {
     activeSessionKey: "sesi1",
     examiner: "Dhery.Finanda"
   },
-  counselorProfile: { name: "Dhery.Finanda", photoDataUrl: "" },
+  counselorProfile: { name: "Dhery.Finanda", photoDataUrl: "", profession: "" },
   counselorProfileDraftPhoto: "",
   serverRecord: {
     clientId: "",
@@ -1028,6 +1029,9 @@ function updateCounselorHeader() {
 
   var profile = state.counselorProfile || {};
   var name = String(profile.name || state.meta.examiner || "Dhery.Finanda").trim() || "Konselor";
+  var profession = String(profile.profession || "").trim();
+  var professionNode = el("counselor-display-profession");
+  if (professionNode) professionNode.textContent = profession || "Pekerjaan belum dipilih";
   state.meta.examiner = name;
   var nameNode = el("counselor-display-name");
   if (nameNode) nameNode.textContent = name;
@@ -1053,7 +1057,8 @@ async function loadCounselorProfile() {
     if (!res.ok || !data.ok || !data.profile) return;
     state.counselorProfile = {
       name: String(data.profile.name || "Dhery.Finanda"),
-      photoDataUrl: String(data.profile.photoDataUrl || "")
+      photoDataUrl: String(data.profile.photoDataUrl || ""),
+      profession: String(data.profile.profession || "")
     };
     state.meta.examiner = state.counselorProfile.name;
     updateCounselorHeader();
@@ -1074,6 +1079,7 @@ function openCounselorProfileEditor() {
   var profile = state.counselorProfile || {};
   state.counselorProfileDraftPhoto = "";
   el("counselor-profile-name-input").value = profile.name || "Dhery.Finanda";
+  el("counselor-profile-profession-input").value = profile.profession || "";
   el("counselor-profile-photo-input").value = "";
   el("counselor-profile-error").classList.add("hidden");
   updateCounselorProfilePreview(profile.photoDataUrl || "");
@@ -1134,8 +1140,14 @@ async function saveCounselorProfile() {
   var errorNode = el("counselor-profile-error");
   var saveButton = el("btn-save-counselor-profile");
   var name = el("counselor-profile-name-input").value.trim();
+  var profession = el("counselor-profile-profession-input").value;
   if (name.length < 2 || name.length > 120) {
     errorNode.textContent = "Masukkan nama lengkap antara 2 sampai 120 karakter.";
+    errorNode.classList.remove("hidden");
+    return;
+  }
+  if (["Peer Counselor", "Psikolog Klinis", "Psikiatri"].indexOf(profession) === -1) {
+    errorNode.textContent = "Pilih pekerjaan: Peer Counselor, Psikolog Klinis, atau Psikiatri.";
     errorNode.classList.remove("hidden");
     return;
   }
@@ -1148,7 +1160,7 @@ async function saveCounselorProfile() {
   saveButton.textContent = "Menyimpan...";
   errorNode.classList.add("hidden");
   try {
-    var payload = { name: name };
+    var payload = { name: name, profession: profession };
     if (state.counselorProfileDraftPhoto) payload.photoDataUrl = state.counselorProfileDraftPhoto;
     var res = await fetch("/api/counselor-profile", {
       method: "POST",
@@ -1159,7 +1171,8 @@ async function saveCounselorProfile() {
     if (!res.ok || !data.ok || !data.profile) throw new Error(data.message || "Profil gagal disimpan.");
     state.counselorProfile = {
       name: String(data.profile.name || name),
-      photoDataUrl: String(data.profile.photoDataUrl || "")
+      photoDataUrl: String(data.profile.photoDataUrl || ""),
+      profession: String(data.profile.profession || profession)
     };
     state.meta.examiner = state.counselorProfile.name;
     updateCounselorHeader();
@@ -1239,8 +1252,10 @@ function installAsesmenAppBackNavigation() {
     var start=touchStartPoint;touchStartPoint=null;
     var end=event.changedTouches[0],dx=end.clientX-start.x,dy=end.clientY-start.y;
     if(Math.abs(dx)<76||Math.abs(dy)>58||Date.now()-start.at>900)return;
-    // Both horizontal directions represent Back inside the app.
-    history.back();
+    // Swipe left returns to the previous in-app screen; swipe right advances
+    // through the forward history created by dashboard section navigation.
+    if (dx < 0) history.back();
+    else history.forward();
   },{passive:true});
   document.addEventListener("touchcancel",function(){touchStartPoint=null;},{passive:true});
 }
@@ -3172,6 +3187,15 @@ function initConsentSignaturePad() {
   if (!canvas || canvas.dataset.initialized === "true") return;
   canvas.dataset.initialized = "true";
   var ctx = canvas.getContext("2d");
+  if (!ctx) {
+    var unavailableStatus = el("signature-status");
+    if (unavailableStatus) unavailableStatus.textContent = "Area tanda tangan tidak dapat diaktifkan pada perangkat ini.";
+    return;
+  }
+  canvas.style.touchAction = "none";
+  canvas.style.pointerEvents = "auto";
+  canvas.style.userSelect = "none";
+  canvas.style.webkitUserSelect = "none";
   var drawing = false;
   function resizeCanvas() {
     var rect = canvas.getBoundingClientRect();
@@ -3191,10 +3215,19 @@ function initConsentSignaturePad() {
   canvas._resizeSignaturePad = resizeCanvas;
   resizeCanvas();
   canvas.addEventListener("pointerdown", function (event) {
+    if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
     var rect = canvas.getBoundingClientRect();
-    drawing = true; canvas.setPointerCapture(event.pointerId);
-    ctx.beginPath(); ctx.moveTo(event.clientX - rect.left, event.clientY - rect.top);
+    var x = event.clientX - rect.left;
+    var y = event.clientY - rect.top;
+    drawing = true;
+    try { if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId); } catch (_) {}
+    // Mark the first contact as ink and draw a dot so a tap is also registered.
+    ctx.beginPath(); ctx.arc(x, y, 1.25, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, y);
+    signaturePadHasInk = true;
+    var status = el("signature-status");
+    if (status) status.textContent = "Tanda tangan sudah dibuat.";
   });
   canvas.addEventListener("pointermove", function (event) {
     if (!drawing) return;
@@ -3551,7 +3584,23 @@ function bindClientSummaryActions() {
 }
 
 async function initApp() {
+  // Bind the client consent signature pad after the DOM is ready.
+  initConsentSignaturePad();
   installAsesmenAppBackNavigation();
+  var settingsButton = el("btn-counselor-settings");
+  var settingsModal = el("counselor-settings-modal");
+  var closeSettingsButton = el("btn-close-counselor-settings");
+  if (settingsButton && settingsModal && settingsButton.dataset.bound !== "true") {
+    settingsButton.dataset.bound = "true";
+    settingsButton.addEventListener("click", function () { settingsModal.classList.remove("hidden"); });
+    if (closeSettingsButton) closeSettingsButton.addEventListener("click", function () { settingsModal.classList.add("hidden"); });
+    settingsModal.addEventListener("click", function (event) {
+      if (event.target === settingsModal) settingsModal.classList.add("hidden");
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") settingsModal.classList.add("hidden");
+    });
+  }
   mountAsesmenPwaControls();
   window.addEventListener("clinical:client-deleted", function(event) {
     const deletedId = event && event.detail && event.detail.clientId;
@@ -4044,6 +4093,7 @@ async function initApp() {
     showView("portal");
     return;
   }
+  if (state.counselorToken) await loadCounselorProfile();
   openClinicianDashboard();
   if (state.counselorToken) { loadCounselorNotifications(); startCounselorNotificationPolling(); }
 }
