@@ -2817,7 +2817,7 @@ async function saveClinicalReportContent(showAlert, expectedContext) {
     }
   }
 }
-function saveClinicalReportDraftStatus() {
+async function saveClinicalReportDraftStatus() {
   var requestContext = captureClinicalReportContext();
   if (!window.ClinicalReportStatusManager || !isClinicalReportContextCurrent(requestContext)) return false;
   try {
