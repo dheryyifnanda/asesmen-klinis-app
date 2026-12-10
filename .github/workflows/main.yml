@@ -788,7 +788,7 @@ jobs:
           test "$k1_link_status" = "401"
           login_status="$(curl --silent --show-error --location --output /tmp/login-smoke.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"username":"__deployment_smoke_invalid__","password":"__deployment_smoke_invalid__"}' "$base/api/login")"
           test "$login_status" = "401"
-          echo "Verified production K1/K2 respondent assets, per-instrument API availability, K1 safety gate, and login API reachability."
+          echo "Verified production K1/K2 respondent assets, route authentication boundaries, legacy session gate, and login API reachability; end-to-end respondent/reviewer lifecycle and K1 safety gating are covered by synthetic CI tests."
 
           theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"

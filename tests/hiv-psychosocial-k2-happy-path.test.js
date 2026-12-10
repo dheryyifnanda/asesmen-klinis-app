@@ -182,6 +182,54 @@ test("K2 supports a complete counselor-to-respondent intake, draft resume, devic
   const completedBody = await completed.json();
   assert.equal(completedBody.status, "completed");
   assert.equal(completedBody.instrument, "K2");
+
+  const resultsUrl = "https://app.test/api/hiv-psychosocial/results?clientId=" +
+    encodeURIComponent(clientId) + "&instrument=K2";
+  const listed = await h.api.results(request(resultsUrl, {
+    headers: { Authorization: "Bearer counselor-test" }
+  }), new URL(resultsUrl), h.env);
+  assert.equal(listed.status, 200);
+  const listedBody = await listed.json();
+  assert.equal(listedBody.count, 1);
+  assert.equal(listedBody.assessments[0].assessmentId, invitation.assessmentId);
+  assert.equal(listedBody.assessments[0].status, "completed");
+  assert.equal(listedBody.assessments[0].reportStatus, "submitted");
+
+  const storedRecord = JSON.parse(h.storage.get(
+    "hiv-psychosocial:" + clientId + ":K2:" + invitation.assessmentId
+  ));
+  const reviewPayload = {
+    clientId, instrument: "K2", assessmentId: invitation.assessmentId,
+    examinerName: "Pemeriksa Uji",
+    reviewNotes: "Tinjauan sintetis untuk menguji alur laporan.",
+    sections: storedRecord.sections,
+    checkedSafetyIds: []
+  };
+  async function transition(action) {
+    return h.api.review(request("https://app.test/api/hiv-psychosocial/review", {
+      method: "POST",
+      headers: { Authorization: "Bearer counselor-test" },
+      body: { ...reviewPayload, action }
+    }), h.env);
+  }
+  const queued = await transition("queue_review");
+  assert.equal(queued.status, 200);
+  assert.equal((await queued.json()).reportStatus, "pending_review");
+  const started = await transition("start_review");
+  assert.equal(started.status, 200);
+  assert.equal((await started.json()).reportStatus, "in_review");
+  const approved = await transition("approve");
+  assert.equal(approved.status, 200);
+  const approvedBody = await approved.json();
+  assert.equal(approvedBody.reportStatus, "approved");
+  assert.ok(approvedBody.finalizedAt);
+
+  const afterReview = await h.api.results(request(resultsUrl, {
+    headers: { Authorization: "Bearer counselor-test" }
+  }), new URL(resultsUrl), h.env);
+  const afterReviewBody = await afterReview.json();
+  assert.equal(afterReviewBody.assessments[0].reportStatus, "approved");
+  assert.equal(afterReviewBody.assessments[0].review.examinerName, "Pemeriksa Uji");
   assert.equal(h.storage.has("hiv-psychosocial:" + clientId + ":K2:" + invitation.assessmentId), true);
 });
 
@@ -284,4 +332,16 @@ test("K1 requires human-coverage acknowledgement and completes a protected 24-ho
 
   const completed = await h.api.get(request(getUrl(), { headers }), new URL(getUrl()), h.env);
   assert.equal((await completed.json()).status, "completed");
+
+  const resultsUrl = "https://app.test/api/hiv-psychosocial/results?clientId=" +
+    encodeURIComponent(clientId) + "&instrument=K1";
+  const listed = await h.api.results(request(resultsUrl, {
+    headers: { Authorization: "Bearer counselor-test" }
+  }), new URL(resultsUrl), h.env);
+  assert.equal(listed.status, 200);
+  const listedBody = await listed.json();
+  assert.equal(listedBody.count, 1);
+  assert.equal(listedBody.assessments[0].assessmentId, invitation.assessmentId);
+  assert.equal(listedBody.assessments[0].scoringResult.safetyStatus, "perlu_tinjauan_langsung");
+  assert.equal(listedBody.assessments[0].safetyProtocolVersion, "k1-human-follow-up-2026-12-v1");
 });

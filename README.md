@@ -43,9 +43,11 @@ Catatan: daftar di bawah menjelaskan rancangan/struktur instrumen pada kode lama
 
 
 ## Status Keamanan Akses Klien
-- Jalur pengisian kuesioner lama sedang dinonaktifkan; token lama tidak boleh dianggap sebagai izin pengisian aktif.
-- Worker menolak endpoint legacy untuk menerbitkan/mengizinkan kuesioner dan menolak pengiriman jawaban klien selama masa penggantian.
-- Data KV lama tidak otomatis dihapus atau di-reset. Retensi dan penghapusan data harus mengikuti prosedur privasi tersendiri; jangan menerbitkan ulang tautan lama.
+- Tautan/token dari alur legacy tidak otomatis berlaku untuk pengisian baru. Jangan gunakan ulang tautan lama; terbitkan tautan K1/K2 baru dari dashboard konselor.
+- Endpoint legacy untuk izin sesi/kuesioner dan asesmen klinis dua sesi tetap ditolak oleh Worker. Jalur baru K1/K2 berjalan terpisah melalui endpoint HIV/psikososial dan hanya menerima instrumen K1 atau K2.
+- K1 wajib melalui konfirmasi eksplisit konselor bahwa petugas terlatih dan prosedur tindak lanjut langsung tersedia. Tanpa konfirmasi ini server menolak penerbitan tautan. Respons q19e positif memicu flag keselamatan dan notifikasi generik sebagai pelengkap, bukan pengganti tindak lanjut manusia.
+- K2 memerlukan persetujuan responden dan tautan khusus yang berlaku tujuh hari. K1 berlaku 24 jam. Keduanya terkunci pada perangkat pertama, memvalidasi jawaban dan menghitung skor di server, lalu menempatkan hasil pada panel tinjauan pemeriksa.
+- Instrumen pihak ketiga yang belum memperoleh izin serta sesi legacy tetap nonaktif. Data KV lama tidak otomatis dihapus atau di-reset; retensi dan penghapusan data mengikuti prosedur privasi tersendiri.
 
 
 ## Validasi Otomatis
