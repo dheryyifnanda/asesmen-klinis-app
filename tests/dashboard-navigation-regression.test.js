@@ -79,8 +79,9 @@ test("login copy, generic username hint, legal footer and horizontal back gestur
   assert.ok(html.includes("Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda."));
   assert.ok(html.includes('placeholder="Masukkan User"'));
   assert.ok(!html.includes('placeholder="Dhery.Finanda"'));
-  assert.ok(html.includes("© 2026 Asesmen Klinis App"));
-  assert.ok(html.includes("Privasi &amp; hak cipta dilindungi."));
+  assert.ok(html.includes("© 2026 Asesmen Klinis Apps"));
+  assert.ok(html.includes("Mendengarkan, Memahami dengan Empati, Mendampingi dengan Integritas"));
+  assert.ok(html.includes("Privasi dilindungi."));
   assert.match(html,/overscroll-behavior-x:\s*none/);
   assert.match(html,/touch-action:\s*pan-y pinch-zoom/);
   const app=fs.readFileSync("app.js","utf8");
