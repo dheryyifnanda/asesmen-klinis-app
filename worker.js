@@ -623,7 +623,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.24", buildId, deployedAt };
+  return { ok:true, version:"1.25", buildId, deployedAt };
 }
 
 export default {
@@ -2637,7 +2637,8 @@ async function handleSaveClientProgress(request, env, ctx) {
     } else {
       return jsonResponse({ ok:false, message:"Kode tautan khusus wajib disertakan untuk pengiriman jawaban." }, 403);
     }
-    if (!questionnaireLink || questionnaireLink.module !== "session" || questionnaireLink.sessionKey !== "sesi4" || sessionKey !== "sesi4") {
+    if (!questionnaireLink || questionnaireLink.module !== "session" ||
+        !QUESTIONNAIRE_SESSION_KEYS.includes(questionnaireLink.sessionKey) || questionnaireLink.sessionKey !== sessionKey) {
       return jsonResponse({ ok:false, message:"Tautan ini tidak diizinkan untuk sesi tersebut." }, 403);
     }
     if (Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey)) {
@@ -3647,6 +3648,8 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1", "sesi2", "sesi3", "sesi4"]);
+
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok:false, message:"Autentikasi konselor diperlukan." }, 401);
@@ -3655,15 +3658,15 @@ async function handleCreateQuestionnaireLink(request, env) {
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   const type = String(body.type || "").trim();
-  const sessionKeys = ["sesi4"];
+  const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;
   if (!validClientId(clientId) || !sessionKeys.includes(type)) {
-    return jsonResponse({ ok:false, disabled:true, message:"Saat ini hanya Sesi 4 (check-in eksploratif buatan aplikasi) yang boleh dibagikan. Sesi lain tetap terkunci sampai izin dan kesiapan instrumennya dipastikan." }, 403);
+    return jsonResponse({ ok:false, disabled:true, message:"Sesi kuesioner tidak dikenal atau belum tersedia." }, 403);
   }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok:false, message:"Data klien tidak dapat dibaca." }, 500); }
-  if (Array.isArray(record.completedSessions) && record.completedSessions.includes("sesi4")) {
+  if (Array.isArray(record.completedSessions) && record.completedSessions.includes(type)) {
     return jsonResponse({
       ok:false, completed:true,
       message:"Sesi 4 sudah selesai. Hasil yang ada tetap tersimpan; tautan baru tidak diterbitkan agar jawaban lama tidak tertimpa."
@@ -3677,11 +3680,11 @@ async function handleCreateQuestionnaireLink(request, env) {
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
   const linkRecord = {
     clientId, type, module: "session",
-    sessionKey: "sesi4",
+    sessionKey: type,
     createdAt: new Date(now).toISOString(), expiresAt
   };
   // Keep the server-side session permission aligned with the signed invitation.
-  record.allowedSession = "sesi4";
+  record.allowedSession = type;
   record.updatedAt = new Date(now).toISOString();
   try {
     await env.ASESMEN_KV.put("questionnaire-link:" + codeHash, JSON.stringify(linkRecord), { expirationTtl: 7 * 24 * 60 * 60 });
@@ -3708,7 +3711,7 @@ async function handleResolveQuestionnaireLink(url, env) {
   if (!raw) return jsonResponse({ ok:false, message:"Tautan tidak ditemukan atau sudah kedaluwarsa. Minta tautan baru kepada konselor." }, 404);
   let link;
   try { link = JSON.parse(raw); } catch (_) { return jsonResponse({ ok:false, message:"Data tautan tidak dapat dibaca." }, 500); }
-  if (!validClientId(link.clientId) || link.module !== "session" || link.sessionKey !== "sesi4" ||
+  if (!validClientId(link.clientId) || link.module !== "session" || !QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) ||
       (link.expiresAt && Date.now() > Number(link.expiresAt))) {
     return jsonResponse({ ok:false, message:"Tautan tidak valid atau sudah kedaluwarsa." }, 410);
   }
@@ -3724,7 +3727,7 @@ async function handleAllowSession(request, env) {
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   const targetSession = String(body.targetSession || "sesi1").trim();
-  if (!validClientId(clientId) || targetSession !== "sesi4") {
+  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(targetSession)) {
     return jsonResponse({ ok: false, message: "Parameter tidak valid." }, 400);
   }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
