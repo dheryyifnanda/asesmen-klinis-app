@@ -23,3 +23,11 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
+
+test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
+  assert.match(workflow, /client-records\.js\\?v=20261210-results-mount6/);
+  assert.match(workflow, /integrated-assessment-report\.js\\?v=20261210-integrated-a4-v3/);
+  assert.match(workflow, /hiv_psychosocial_report_js=.*integrated-assessment-report\.js/);
+  assert.match(workflow, /Muat arsip HIV/);
+  assert.match(workflow, /consent\.accepted===true/);
+});
