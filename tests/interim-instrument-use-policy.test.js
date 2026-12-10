@@ -33,7 +33,7 @@ test("additional catalog remains fail-closed and UI explains instrument-level re
   assert.ok(catalog.every(entry => ["pending_validation_and_license","blocked_pending_design_review","blocked_pending_publisher_license"].includes(entry.status)));
   assert.ok(dashboard.includes("Katalog Sesi Tambahan (Sesi 5–12)"));
   assert.ok(dashboard.includes("Sesi aktif"));
-  assert.ok(dashboard.includes("Instrumen yang belum memperoleh persetujuan"));
+  assert.ok(dashboard.includes("Sesi tambahan ini menunggu verifikasi"));
   assert.ok(dashboard.includes('card.dataset.launchable = "false"'));
 });
 
