@@ -749,7 +749,7 @@ jobs:
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
           grep -Fq 'client-records.js?v=20261210-results-mount5' <<< "$html"
-          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw.js?_deploy=\${GITHUB_SHA}")"
+          sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$sw_js"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$sw_js"
           grep -Fq 'client-records.js?v=20261210-results-mount5' <<< "$sw_js"
