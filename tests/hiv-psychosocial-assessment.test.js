@@ -251,7 +251,7 @@ test("retired K2 QR link issuance is removed from the app shell", () => {
   assert.doesNotMatch(index,/qrcodejs\.js/);
   assert.doesNotMatch(dashboard,/new window\.QRCode|createK2QrDialog|Buat Tautan K2/);
   assert.doesNotMatch(serviceWorker,/qrcodejs\.js/);
-  assert.match(dashboard,/PENGISIAN DIJEDA/);
+  assert.match(dashboard,/SESI AKTIF/);
 });
 
 test("historical HIV results and Jurnaling Klien remain available while new intake is paused", () => {
@@ -267,7 +267,7 @@ test("historical HIV results and Jurnaling Klien remain available while new inta
   assert.match(report,/Apakah Anda ingin menyertakan arsip asesmen HIV\/psikososial/);
   assert.match(report,/x\.status==="completed"&&x\.scoringResult&&x\.consent\?\.accepted===true/);
   assert.match(dashboard,/hiv-psychosocial-results-ui/);
-  assert.match(dashboard,/PENGISIAN DIJEDA/);
+  assert.match(dashboard,/SESI AKTIF/);
   assert.match(journal,/window\.ClientJournaling=/);
   assert.match(serviceWorker,/hiv-assessment\.html/);
 });
