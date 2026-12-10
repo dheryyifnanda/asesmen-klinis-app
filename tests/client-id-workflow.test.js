@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const app = fs.readFileSync("app.js", "utf8");
 const workflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
+const hivDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
@@ -80,7 +81,9 @@ test("questionnaire and HIV intake remain fail-closed pending approval, consent,
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire","\/api\/questionnaire-link"\]/);
   assert.match(worker, /pausedQuestionnaireApi && !archivedQuestionnaireRead/);
   assert.match(workflow, /Penerbitan tautan dan pengisian kuesioner saat ini dijeda/);
-  assert.match(workflow, /Penerbitan tautan dan pengisian baru masih dijeda/);
+  assert.match(workflow, /id = "psych-tools-hiv-tools"/);
+  assert.match(hivDashboard, /PENGISIAN DIJEDA/);
+  assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
   assert.match(workflow, /Persiapan|Dijeda/);
 });
 
