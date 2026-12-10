@@ -8,6 +8,7 @@ const dashboard = readFileSync("dashboard-ui.js", "utf8");
 const recovery = readFileSync("dashboard-recovery.js", "utf8");
 const index = readFileSync("index.html", "utf8");
 const serviceWorker = readFileSync("sw.js", "utf8");
+const worker = readFileSync("worker.js", "utf8");
 
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
   assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
@@ -32,10 +33,10 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
     assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
     assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
-  assert.ok(index.includes("client-records.js?v=20261210-results-mount7"));
-  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount7"));
-  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
-  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
+  assert.ok(index.includes("client-records.js?v=20261210-results-mount9"));
+  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount9"));
+  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v5"));
+  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v5"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
@@ -57,4 +58,60 @@ test("late client detail responses cannot replace the currently selected client"
   assert.match(clientRecords, /if\(requestId!==activeClientRequest\)return/);
   assert.match(clientRecords, /pending\.then\(cleanup,cleanup\)/);
   assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+/);
+});
+
+ 
+test("late client-list responses cannot repopulate private data after the workspace is locked", () => {
+  assert.match(clientRecords, /activeListRequest=0/);
+  assert.match(clientRecords, /const requestId=\+\+activeListRequest/);
+  assert.match(clientRecords, /requestId!==activeListRequest\|\|!unlocked\(\)/);
+  assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+;activeListRequest\+\+/);
+});
+
+test("AI draft preparation errors are visible in the selected client report", () => {
+  assert.match(clientRecords, /Draf analisis belum tersedia/);
+  assert.match(clientRecords, /const aiErrors=Object\.keys\(selected\.aiAssessmentErrors\|\|\{\}\)\.length/);
+  assert.match(clientRecords, /Rincian tersedia pada bagian Hasil Asesmen Psikologis/);
+});
+
+test("the selected-client event is emitted once and asynchronous report rendering failures remain visible", () => {
+  assert.equal((clientRecords.match(/clinical:client-selected/g)||[]).length, 1);
+  assert.match(clientRecords, /Laporan belum dapat dirender lengkap:/);
+});
+
+test("PDF generation fails closed when clinical assessment results cannot be loaded", () => {
+  assert.match(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)/);
+  assert.doesNotMatch(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)\.catch/);
+  assert.ok(report.includes("if(!clinical||String(clinical.clientId||\"\")!==String(clientId)||!Array.isArray(clinical.assessments))"));
+  assert.match(report, /String\(client\.record\.clientId\|\|""\)!==String\(clientId\)/);
+});
+
+ 
+test("clinical and journal source failures are visible in the integrated report instead of silently omitted", () => {
+  assert.match(clientRecords, /Status Kelengkapan Sumber Data/);
+  assert.match(clientRecords, /Hasil asesmen klinis:/);
+  assert.match(clientRecords, /Jurnaling klien:/);
+});
+
+test("examiner-corrected identity is preserved when questionnaire metadata contains blank or default values", () => {
+  assert.match(worker, /const identity = Object\.assign\(\{\}, profile\.identity/);
+  assert.ok(worker.includes("!/^klien(?: tanpa nama)?$/i.test(value)"));
+  assert.ok(worker.includes("if ((!profileName || /^klien(?: tanpa nama)?$/i.test(profileName)) && questionnaireName) identity.fullName = questionnaireName;"));
+  assert.ok(worker.includes("if (!existing && value) identity[field] = value;"));
+});
+
+ 
+test("integrated client view rejects journal, clinical, and HIV archive responses for a different Client ID",()=>{
+ assert.match(clientRecords,/String\(journal\.client_id\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(clientRecords,/String\(clinical\.clientId\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(clientRecords,/String\(data\.clientId\|\|""\)!==String\(r\.clientId\)/);
+ assert.match(report,/String\(journal\.client_id\|\|""\)!==String\(clientId\)/);
+ assert.match(report,/String\(clinical\.clientId\|\|""\)!==String\(clientId\)/);
+ assert.match(report,/String\(hiv\.clientId\|\|""\)!==String\(clientId\)/);
+});
+
+ 
+test("PDF report also validates journal and optional HIV archive Client IDs",()=>{
+ assert.ok(report.includes("if(!journal||String(journal.client_id||\"\")!==String(clientId))"));
+ assert.ok(report.includes("if(!hiv||String(hiv.clientId||\"\")!==String(clientId)||!Array.isArray(hiv.assessments))"));
 });

@@ -17,17 +17,25 @@ test("production smoke test waits for the new Worker API release on both custom 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
   assert.match(workflow, /dashboard-ui\.js\?v=20261210-results-mount5/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
-  assert.match(workflow, /client-records\.js\?v=20261210-results-mount7/);
+  assert.match(workflow, /summary-journaling-card\.js\?v=20261210-summary-journal-v5/);
+  assert.match(workflow, /client-records\.js\?v=20261210-results-mount9/);
   assert.match(workflow, /sw_js=.*sw\.js/);
+  assert.ok(workflow.includes("client-journaling.js?v=20261210-emotion-scale3"));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
 
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
-  assert.match(workflow, /client_records_js=.*client-records\.js\?v=20261210-results-mount7/);
-  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report\.js\?v=20261210-integrated-a4-v3/);
+  assert.match(workflow, /client_records_js=.*client-records\.js\?v=20261210-results-mount9/);
+  assert.match(workflow, /integrated_report_js=.*integrated-assessment-report\.js\?v=20261210-integrated-a4-v5/);
   assert.match(workflow, /integrated_report_js=.*integrated-assessment-report\.js/);
   assert.match(workflow, /Muat arsip HIV/);
   assert.match(workflow, /consent\.accepted===true/);
+});
+
+ 
+test("production smoke reports the exact failing command instead of an opaque exit code", () => {
+  assert.match(workflow, /trap .*Production smoke verification failed.*BASH_COMMAND.* ERR/);
+  assert.match(workflow, /set -x/);
 });

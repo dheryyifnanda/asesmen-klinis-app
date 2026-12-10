@@ -23,7 +23,7 @@ test("client journal presents the refreshed client-only mood and responsive refl
  assert.doesNotMatch(js,/id="j30-f"[^>]*maxlength/);
  assert.doesNotMatch(js,/id="j30-x"[^>]*maxlength/);
  assert.match(js,/@media\(max-width:640px\)/);
- assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale1/);
+ assert.match(html,/journal\.webmanifest/);assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/client-journaling\.js\?v=20261210-emotion-scale3/);
 });
 test("journal API retains counselor-compatible field meanings and permits long client text",()=>{
  assert.ok(worker.includes('String(obs.mainEventOrTrigger||"").trim().slice(0,20000)'));
@@ -224,7 +224,7 @@ test("counselor feedback preserves legacy journal entries when store metadata is
 
 
 test("overwhelm signal review resets stale selection across clients and selects only a signal belonging to the current client",()=>{
- assert.match(js,/selectedClientId=el\("j30-client-select"\)\.value;selectedSignalId=""/);
+ assert.match(js,/selectedClientId=el\("j30-client-select"\)\.value;activeJournalRequest\+\+;selectedSignalId=""/);
  assert.match(js,/currentSignals\.some\(signal=>signal\.signalId===selectedSignalId\)/);
  assert.match(js,/currentSignals\.length\?currentSignals\[0\]\.signalId:""/);
  assert.match(js,/Belum ada sinyal kewalahan untuk klien ini/);
@@ -243,4 +243,35 @@ test("legacy journal metadata migration preserves entries, feedback, and overwhe
  assert.match(init,/Object\.assign\(/);
  assert.match(init,/store,\{client_id:clientId\}/);
  assert.doesNotMatch(init,/entries:\{\}\s*\};/);
+});
+
+ 
+test("examiner journal list and entries ignore stale responses after client or session changes",()=>{
+ assert.match(js,/activeClientListRequest=0,activeJournalRequest=0/);
+ assert.match(js,/requestId!==activeClientListRequest\|\|token\(\)!==requestToken/);
+ assert.match(js,/requestId!==activeJournalRequest\|\|id\(\)!==requestClientId\|\|token\(\)!==requestToken/);
+ assert.match(js,/payload\.client_id&&String\(payload\.client_id\)!==requestClientId/);
+ assert.match(js,/activeJournalRequest\+\+;\s*await refreshClients\(\)/);
+});
+
+ 
+test("counselor session expiry invalidates pending journal loads and clears private examiner fields",()=>{
+ assert.match(js,/window\.addEventListener\("asesmen:counselor-session-expired"/);
+ assert.match(js,/activeClientListRequest\+\+;activeJournalRequest\+\+/);
+ assert.match(js,/data=\{entries:\{\},overwhelm_signals:\[\]\}/);
+ assert.match(js,/p\.hidden=true/);
+ assert.match(js,/j30-private/);
+});
+
+ 
+test("client journal asset cache is synchronized across standalone page and service worker",()=>{
+ assert.ok(html.includes("client-journaling.js?v=20261210-emotion-scale3"));
+ const sw=fs.readFileSync("sw.js","utf8");
+ assert.ok(sw.includes("/client-journaling.js?v=20261210-emotion-scale3"));
+});
+
+ 
+test("journal counselor API authentication failures trigger the shared session lock",()=>{
+ assert.match(js,/r\.status===401&&opt&&opt\.headers&&opt\.headers\.Authorization/);
+ assert.match(js,/asesmen:counselor-session-expired/);
 });

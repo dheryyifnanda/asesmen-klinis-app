@@ -1428,16 +1428,24 @@ async function handleClinicalClientDetail(request, env, clientId) {
   const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
   const sessionOneMeta = submissions.sesi1 && submissions.sesi1.meta && typeof submissions.sesi1.meta === "object" ? submissions.sesi1.meta : {};
   const submittedIdentity = sessionOneMeta.identity && typeof sessionOneMeta.identity === "object" ? sessionOneMeta.identity : {};
-  const identityFromQuestionnaire = {
-    fullName: record.clientName || sessionOneMeta.clientName || "Klien",
-    birthDate: typeof submittedIdentity.birthDate === "string" ? submittedIdentity.birthDate : "",
-    age: typeof submittedIdentity.age === "string" || typeof submittedIdentity.age === "number" ? String(submittedIdentity.age) : "",
-    gender: typeof submittedIdentity.gender === "string" ? submittedIdentity.gender : "",
-    address: typeof submittedIdentity.address === "string" ? submittedIdentity.address : "",
-    education: typeof submittedIdentity.education === "string" ? submittedIdentity.education : "",
-    occupation: typeof submittedIdentity.occupation === "string" ? submittedIdentity.occupation : ""
+  const identity = Object.assign({}, profile.identity && typeof profile.identity === "object" ? profile.identity : {});
+  const questionnaireName = [record.clientName, sessionOneMeta.clientName]
+    .map(value => typeof value === "string" ? value.trim() : "")
+    .find(value => value && !/^klien(?: tanpa nama)?$/i.test(value));
+  const profileName = typeof identity.fullName === "string" ? identity.fullName.trim() : "";
+  if ((!profileName || /^klien(?: tanpa nama)?$/i.test(profileName)) && questionnaireName) identity.fullName = questionnaireName;
+  const questionnaireFields = {
+    birthDate: typeof submittedIdentity.birthDate === "string" ? submittedIdentity.birthDate.trim() : "",
+    age: typeof submittedIdentity.age === "string" || typeof submittedIdentity.age === "number" ? String(submittedIdentity.age).trim() : "",
+    gender: typeof submittedIdentity.gender === "string" ? submittedIdentity.gender.trim() : "",
+    address: typeof submittedIdentity.address === "string" ? submittedIdentity.address.trim() : "",
+    education: typeof submittedIdentity.education === "string" ? submittedIdentity.education.trim() : "",
+    occupation: typeof submittedIdentity.occupation === "string" ? submittedIdentity.occupation.trim() : ""
   };
-  const identity = Object.assign({}, profile.identity || {}, identityFromQuestionnaire);
+  for (const [field, value] of Object.entries(questionnaireFields)) {
+    const existing = identity[field] == null ? "" : String(identity[field]).trim();
+    if (!existing && value) identity[field] = value;
+  }
   const aiAssessments = {};
   for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4"]) {
     try {

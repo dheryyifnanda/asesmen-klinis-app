@@ -16,7 +16,7 @@ test("Jurnaling Klien is available from Ringkasan, not Alat Test Psikologi", () 
 test("Ringkasan Jurnaling Klien searches clients and displays at most five journal clients", () => {
   const card = fs.readFileSync("summary-journaling-card.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
-  assert.match(html, /summary-journaling-card\.js/);
+  assert.match(html, /summary-journaling-card\.js\?v=20261210-summary-journal-v5/);
   assert.match(card, /MAX_CLIENTS = 5/);
   assert.match(card, /Cari Klien/);
   assert.match(card, /summary-journal-search/);
@@ -34,4 +34,32 @@ test("Selecting a client opens the existing authenticated daily-journaling exami
   assert.match(journal, /private_examiner_observation/);
   assert.match(journal, /emotion_intensity_scores/);
   assert.match(journal, /client_reply_note/);
+});
+
+ 
+test("Ringkasan Jurnaling Klien ignores late responses after counselor session expiry",()=>{
+ const card=fs.readFileSync("summary-journaling-card.js","utf8");
+ assert.match(card,/let loadRequestId = 0/);
+ assert.match(card,/const requestId = \+\+loadRequestId/);
+ assert.match(card,/requestId !== loadRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken/);
+ assert.match(card,/asesmen:counselor-session-expired/);
+ assert.match(card,/loadRequestId\+\+/);
+});
+
+ 
+test("a late journal-open response cannot reveal private entries after counselor session expiry",()=>{
+ const card=fs.readFileSync("summary-journaling-card.js","utf8");
+ assert.match(card,/let openJournalRequestId = 0/);
+ assert.match(card,/const requestId = \+\+openJournalRequestId/);
+ assert.match(card,/requestId !== openJournalRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken \|\| selected === false/);
+ assert.match(card,/openJournalRequestId\+\+/);
+ assert.match(card,/if \(panel\) panel\.hidden = true/);
+});
+
+ 
+test("Ringkasan journal card asset cache is synchronized with the current release",()=>{
+ const html=fs.readFileSync("index.html","utf8");
+ const sw=fs.readFileSync("sw.js","utf8");
+ assert.ok(html.includes("summary-journaling-card.js?v=20261210-summary-journal-v5"));
+ assert.ok(sw.includes("/summary-journaling-card.js?v=20261210-summary-journal-v5"));
 });
