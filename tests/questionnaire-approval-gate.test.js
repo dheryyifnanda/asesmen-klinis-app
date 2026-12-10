@@ -59,7 +59,7 @@ test("K1 and K2 respondent flow restores both instruments with separate consent 
 });
 
 test("counselor dashboard issues K1 only after human coverage confirmation and retains K2",()=>{
- assert.ok(clinicalDashboard.includes("SESI AKTIF"));
+ assert.ok(clinicalDashboard.includes("STATUS PENGISIAN"));
  assert.ok(!clinicalDashboard.includes("/api/clinical-assessment/link"));
  assert.ok(clinicalDashboard.includes("clinical-assessment/results"));
  assert.ok(clinicalDashboard.includes("clinical-assessment/review"));
