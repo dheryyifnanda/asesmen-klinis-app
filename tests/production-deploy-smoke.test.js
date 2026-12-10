@@ -13,3 +13,13 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
+
+test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
+  assert.match(workflow, /dashboard-ui\.js\?v=20261210-results-mount5/);
+  assert.match(workflow, /dashboard-recovery\.js\?v=20261210-results-mount5/);
+  assert.match(workflow, /client-records\.js\?v=20261210-results-mount5/);
+  assert.match(workflow, /sw_js=.*sw\.js/);
+  assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
+  assert.match(workflow, /window\.mountIntegratedClientResults=start/);
+  assert.match(workflow, /typeof state!==\"undefined\"/);
+});
