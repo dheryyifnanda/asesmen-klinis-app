@@ -3,7 +3,7 @@ const CACHE_PREFIX = "jurnaling-harianku-shell-v2-";
 const SHELL_URLS = [
   "/jurnal/",
   "/jurnal/journal.webmanifest",
-  "/client-journaling-v20261210.js",
+  "/client-journaling-v20261211.js",
   "/jurnal/update-ui.js",
   "/assets/logo-asesmen-klinis.png"
 ];
