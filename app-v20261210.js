@@ -2567,10 +2567,8 @@ function openClinicianDashboard() {
   } else {
     el("clinician-auth-box").classList.remove("hidden");
     el("clinician-report-panel").classList.add("hidden");
-    if (el("clinician-username-input")) {
-      el("clinician-username-input").value = "";
-    }
-    el("clinician-password-input").value = "";
+    // Keep the counselor username prefilled; only clear the password on a fresh login view.
+    if (el("clinician-password-input")) el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }
   loadCounselorProfile();
@@ -3895,6 +3893,18 @@ async function initApp() {
     el("pin-error").classList.add("hidden");
     el("clinician-username-input").focus();
   });
+
+  var passwordVisibilityButton = el("btn-toggle-login-password");
+  if (passwordVisibilityButton) {
+    passwordVisibilityButton.addEventListener("click", function () {
+      var passwordInput = el("clinician-password-input");
+      if (!passwordInput) return;
+      var reveal = passwordInput.type === "password";
+      passwordInput.type = reveal ? "text" : "password";
+      passwordVisibilityButton.setAttribute("aria-pressed", reveal ? "true" : "false");
+      passwordVisibilityButton.setAttribute("aria-label", reveal ? "Sembunyikan password" : "Tampilkan password");
+    });
+  }
 
   window.addEventListener("asesmen:counselor-session-expired", function () {
     state.counselorToken = "";
