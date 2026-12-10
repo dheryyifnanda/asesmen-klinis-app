@@ -15,6 +15,7 @@ function createHarness() {
   const tokenQueue = ["A".repeat(48), code, accessToken];
   const storage = new Map();
   const locks = new Map();
+  const notificationEvents = [];
   const digest = async value => {
     if (value === code) return "1".repeat(64);
     if (value === accessToken) return "2".repeat(64);
@@ -67,6 +68,7 @@ function createHarness() {
       return { ok: false };
     },
     appendClinicalAudit: async () => true,
+    notifyCounselorOfEvent: async (_env, details) => { notificationEvents.push(details); },
     defaultClientRecord: clientId => ({ clientId, hivPsychosocialAssessmentIds: [] })
   });
 
@@ -83,7 +85,7 @@ function createHarness() {
     }
   };
 
-  return { api, env, code, accessToken, firstDevice, secondDevice, storage };
+  return { api, env, code, accessToken, firstDevice, secondDevice, storage, notificationEvents };
 }
 
 function request(url, { method = "GET", headers = {}, body } = {}) {
@@ -181,4 +183,105 @@ test("K2 supports a complete counselor-to-respondent intake, draft resume, devic
   assert.equal(completedBody.status, "completed");
   assert.equal(completedBody.instrument, "K2");
   assert.equal(h.storage.has("hiv-psychosocial:" + clientId + ":K2:" + invitation.assessmentId), true);
+});
+
+
+test("K1 requires human-coverage acknowledgement and completes a protected 24-hour intake with q19e alert", async () => {
+  const h = createHarness();
+  const clientId = "CLI-K1-SAFETY-001";
+  const base = "https://app.test/api/hiv-psychosocial/link";
+  const denied = await h.api.createLink(request(base, {
+    method: "POST",
+    headers: { Authorization: "Bearer counselor-test" },
+    body: { clientId, instrument: "K1" }
+  }), h.env);
+  assert.equal(denied.status, 422);
+  assert.equal((await denied.json()).code, "K1_SAFETY_PROTOCOL_REQUIRED");
+
+  const issued = await h.api.createLink(request(base, {
+    method: "POST",
+    headers: { Authorization: "Bearer counselor-test" },
+    body: {
+      clientId, instrument: "K1",
+      safetyProtocolAccepted: true,
+      safetyProtocolVersion: "k1-human-follow-up-2026-12-v1"
+    }
+  }), h.env);
+  assert.equal(issued.status, 200);
+  const invitation = await issued.json();
+  assert.equal(invitation.instrument, "K1");
+  assert.equal(invitation.expiresInHours, 24);
+  assert.equal(invitation.expiresInDays, undefined);
+
+  const headers = {
+    "X-HIV-Assessment-Token": h.accessToken,
+    "X-Client-Device-ID": h.firstDevice
+  };
+  const claimed = await h.api.claim(request("https://app.test/api/hiv-psychosocial/claim", {
+    method: "POST", headers,
+    body: { clientId, instrument: "K1", code: h.code, deviceId: h.firstDevice }
+  }), h.env);
+  assert.equal(claimed.status, 200);
+  assert.equal((await claimed.json()).claimed, true);
+
+  const getUrl = () => "https://app.test/api/hiv-psychosocial?clientId=" +
+    encodeURIComponent(clientId) + "&instrument=K1&code=" + encodeURIComponent(h.code);
+  const initial = await h.api.get(request(getUrl(), { headers }), new URL(getUrl()), h.env);
+  assert.equal(initial.status, 200);
+  assert.equal((await initial.json()).status, "not_started");
+
+  const consent = {
+    accepted: true,
+    version: "hiv-psychosocial-consent-2026-12-k1-v3",
+    acceptedAt: "2026-12-11T00:00:00.000Z"
+  };
+  const safetyDraft = await h.api.save(request("https://app.test/api/hiv-psychosocial", {
+    method: "POST", headers,
+    body: {
+      clientId, instrument: "K1", code: h.code, consent,
+      answers: { q19: { q19e: 1 } },
+      completed: false, currentQuestionIndex: 18
+    }
+  }), h.env);
+  assert.equal(safetyDraft.status, 200);
+  assert.equal((await safetyDraft.json()).safetyPriority, true);
+  assert.equal(h.notificationEvents.length, 1);
+  assert.equal(h.notificationEvents[0].severity, "urgent");
+  assert.equal(h.notificationEvents[0].eventType, "hiv_k1_safety_review_required");
+  assert.doesNotMatch(h.notificationEvents[0].title + " " + h.notificationEvents[0].body, /HIV|q19e|bunuh diri|mengakhiri hidup/i);
+
+  const answers = {
+    q01: "positif", q02: "lebih_3_tahun", q03: ["lsl"],
+    q04: "rutin", q05: "0", q06: ["tidak_ada"],
+    q07: "tersupresi", q08: "tidak_aktif", q09: "selalu",
+    q10: "tidak_relevan", q11: "tidak",
+    q12: 4, q13: 4, q14: 4, q15: 4, q16: 4, q17: 1,
+    q18: ["menerima"],
+    q19: { q19a: 0, q19b: 0, q19c: 0, q19d: 0, q19e: 2 },
+    q20: "menerima", q21: ["keluarga"]
+  };
+  const submitted = await h.api.save(request("https://app.test/api/hiv-psychosocial", {
+    method: "POST", headers,
+    body: {
+      clientId, instrument: "K1", code: h.code, consent,
+      answers, completed: true, currentQuestionIndex: 20
+    }
+  }), h.env);
+  assert.equal(submitted.status, 200);
+  const result = await submitted.json();
+  assert.equal(result.status, "completed");
+  assert.equal(result.answeredCount, 21);
+  assert.equal(result.totalItems, 21);
+  assert.equal(result.safetyPriority, true);
+
+  const stored = JSON.parse(h.storage.get("hiv-psychosocial:" + clientId + ":K1:" + invitation.assessmentId));
+  assert.equal(stored.status, "completed");
+  assert.equal(stored.safetyProtocolVersion, "k1-human-follow-up-2026-12-v1");
+  assert.ok(stored.safetyCoverageConfirmedAt);
+  assert.ok(stored.safetyAlertedAt);
+  assert.equal(stored.scoringResult.flags[0].id, "suicide_risk_protocol");
+  assert.equal(h.notificationEvents.length, 1);
+
+  const completed = await h.api.get(request(getUrl(), { headers }), new URL(getUrl()), h.env);
+  assert.equal((await completed.json()).status, "completed");
 });
