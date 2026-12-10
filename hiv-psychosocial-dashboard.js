@@ -363,7 +363,7 @@
   }
 
   function mount() {
-    const toolsRoot=document.querySelector("#psych-tools-questionnaire");
+    const toolsRoot=document.querySelector("#psych-tools-hiv-tools");
     const resultsHost=document.querySelector("#hiv-psychosocial-results");
     if(toolsRoot)mountTools(toolsRoot);
     if(resultsHost){
