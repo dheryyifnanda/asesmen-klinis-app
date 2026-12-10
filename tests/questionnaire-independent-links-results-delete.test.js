@@ -11,20 +11,16 @@ const records = fs.readFileSync("client-records.js", "utf8");
 const journalPage = fs.readFileSync("jurnal/index.html", "utf8");
 const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
-test("questionnaire link issuance is restricted to the original exploratory Sesi 4", () => {
+test("questionnaire link issuance supports the four implemented sessions with strict session scope", () => {
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]\.includes\(url\.pathname\)/);
-  assert.match(worker, /const sessionKeys = \["sesi4"\]/);
-  assert.match(worker, /link\.sessionKey !== "sesi4"/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1", "sesi2", "sesi3", "sesi4"\]\)/);
+  assert.match(worker, /link\.sessionKey !== sessionKey/);
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
-  assert.match(app, /available_exploratory/);
-  assert.match(html, /id="questionnaires-disabled-notice"/);
-  assert.doesNotMatch(html, /Salin Link Kuesioner Sesi [123]/);
-  assert.doesNotMatch(html, /Salin Link LGBTQ\+ DAN HIV AWARENESS/);
-  assert.doesNotMatch(html, /Salin Link Penelitian HIV, IMS, dan Sikap Sosial/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
 });
 
 
-test("client questionnaire reads and writes require valid share and Sesi 4 tokens", () => {
+test("client questionnaire reads and writes require a valid share token and matching session code", () => {
   const readStart = worker.indexOf("async function handleGetClientSession");
   const readEnd = worker.indexOf("function validateSessionSubmission", readStart);
   const readFn = worker.slice(readStart, readEnd);
@@ -35,7 +31,7 @@ test("client questionnaire reads and writes require valid share and Sesi 4 token
   const writeEnd = worker.indexOf("async function handleGetClientPsychologicalSummary", writeStart);
   const writeFn = worker.slice(writeStart, writeEnd);
   assert.match(writeFn, /Kode tautan khusus wajib disertakan/);
-  assert.match(writeFn, /questionnaireLink\.sessionKey !== "sesi4"/);
+  assert.match(writeFn, /questionnaireLink\.sessionKey !== sessionKey/);
   assert.match(writeFn, /X-Questionnaire-Code/);
   assert.match(worker, /const packetRaw = await env\.ASESMEN_KV\.get\("clinical-packet:" \+ clientId\)/);
 });
