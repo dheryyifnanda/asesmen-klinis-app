@@ -161,11 +161,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "12 sesi bernomor (Sesi 1–12) tercatat di katalog; Sesi 13 belum memiliki spesifikasi dan belum dibuat. Pencantuman sesi tidak berarti instrumennya siap digunakan; tautan hanya dapat diterbitkan setelah setiap instrumen memenuhi persetujuan dan pemeriksaan kesiapan.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Empat sesi kuesioner (Sesi 1–4) dapat dibagikan. Setiap sesi memiliki tautan tersendiri yang terikat pada ID klien.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 4 dapat dibagikan sebagai check-in eksploratif buatan aplikasi (25 butir; bukan instrumen tervalidasi atau alat diagnosis). Sesi 1–3 dan Sesi 5–12 tetap terkunci; Sesi 13 belum tersedia sampai izin serta kesiapan masing-masing instrumen dipastikan. K1 dan K2 memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–4 dapat dibagikan secara terpisah. Setiap tautan berlaku tujuh hari. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -193,7 +193,7 @@
     grid.append(journalCard);
 
     root.append(grid);
-    const footer = element("div", "ptw-banner", "Catatan: label katalog hanya menunjukkan rencana sesi, bukan status izin pengisian. Tautan klien hanya diterbitkan untuk instrumen yang telah mendapat persetujuan, lolos pemeriksaan kesiapan, dan diizinkan oleh server.");
+    const footer = element("div", "ptw-banner", "Tautan kuesioner terikat pada ID klien dan sesi yang dipilih. Jawaban setiap sesi disimpan dan ditinjau secara terpisah.");
     footer.id = "psych-tools-workflow-note";
     root.append(footer);
 
@@ -249,14 +249,14 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && item.key === "sesi4") {
+      if (item.enabled && /^sesi[1-4]$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");
         const issueButton = element("button", "ptw-button primary", "Buat & Salin Tautan");
         issueButton.type = "button";
         issueButton.disabled = !canIssue;
-        issueButton.title = canIssue ? "Terbitkan tautan khusus Sesi 4 untuk ID Klien aktif." : "Pilih dan verifikasi ID Klien terlebih dahulu.";
+        issueButton.title = canIssue ? "Terbitkan tautan khusus " + item.label + " untuk ID Klien aktif." : "Pilih dan verifikasi ID Klien terlebih dahulu.";
         const issueStatus = element("small", "ptw-muted", canIssue ? "Tautan berlaku 7 hari." : "Pilih ID Klien untuk membuka fitur berbagi.");
         issueButton.addEventListener("click", async function () {
           if (issueButton.disabled) return;
@@ -264,7 +264,7 @@
           issueButton.textContent = "Membuat tautan…";
           try {
             if (typeof window.createAndCopyQuestionnaireLink !== "function") throw new Error("Fitur tautan belum siap. Muat ulang halaman.");
-            const result = await window.createAndCopyQuestionnaireLink("sesi4", true);
+            const result = await window.createAndCopyQuestionnaireLink(item.key, true);
             issueStatus.textContent = result.message + " " + result.url;
             issueStatus.dataset.tone = "success";
             issueButton.textContent = "Buat Tautan Baru";
@@ -311,7 +311,7 @@
     if (banner) {
       banner.textContent = ready
         ? "✓ ID Klien aktif: " + id + ". Tautan jurnal berikutnya akan menggunakan ID ini."
-        : "Pilih klien tersimpan atau buat ID Klien baru. Tautan kuesioner hanya tersedia setelah instrumen lolos verifikasi dan diizinkan server.";
+        : "Pilih klien tersimpan atau buat ID Klien baru untuk membagikan tautan sesi kuesioner.";
     }
     if (status && !status.dataset.manualStatus) {
       status.textContent = ready
