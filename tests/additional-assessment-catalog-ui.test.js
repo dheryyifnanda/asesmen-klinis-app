@@ -16,9 +16,9 @@ function loadCatalog() {
 
 test("all six remaining additional assessment plans are retained with fail-closed metadata", () => {
   const catalog = loadCatalog();
-  assert.equal(catalog.length, 6);
+  assert.equal(catalog.length, 9);
   assert.deepEqual(Array.from(catalog, item => item.key), [
-    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi11"
+    "sesi5","sesi6","sesi7","sesi8","sesi9","sesi11_legacy","sesi10","sesi11","sesi12"
   ]);
   assert.ok(catalog.every(item => item.enabled === false));
   assert.equal(catalog.find(item => item.key === "sesi5").totalItems, 72);
@@ -63,7 +63,7 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi5"), /izin hanya kepada peneliti akademik.*nonkomersial/);
   assert.match(flags("sesi5"), /persetujuan penulis dan APA/);
   assert.match(flags("sesi9"), /10 item ya\/tidak/);
-  assert.match(flags("sesi11"), /OCD Scales, Inc.*perjanjian lisensi/);
+  assert.match(flags("sesi11_legacy"), /OCD Scales, Inc.*perjanjian lisensi/);
   assert.match(flags("sesi11"), /pembacaan ketat/);
   assert.match(flags("sesi11"), /Qualification Level B/);
   assert.match(flags("sesi11"), /Lab pengembang menyatakan PQ versi mereka dapat digunakan untuk riset\/klinis\/EHR/);
@@ -80,7 +80,7 @@ test("instrument-specific rights and safety blockers are explicit", () => {
 });
 
 test("Sesi 11 records the unresolved duplicate pair and mathematically correct range", () => {
-  const plan = loadCatalog().find(item => item.key === "sesi11");
+  const plan = loadCatalog().find(item => item.key === "sesi11_legacy");
   assert.equal(plan.alternatives.length, 6);
   const minimum = plan.alternatives.reduce((sum, pair) => sum + Math.min(...pair.map(item => item.items)), 0);
   const maximum = plan.alternatives.reduce((sum, pair) => sum + Math.max(...pair.map(item => item.items)), 0);
@@ -123,4 +123,26 @@ test("catalog entries remain descriptive only and never publish additional asses
 test("repository validation keeps syntax and regression coverage for the catalog", () => {
   assert.match(workflow, /node --check additional-assessment-catalog\.js/);
   assert.match(workflow, /tests\/\*\.test\.js tests\/\*\.test\.mjs/);
+});
+
+test("new Sesi 10–12 remain catalog-only, disabled, and preserve requested instrument metadata", () => {
+  const catalog = loadCatalog();
+  const session10 = catalog.find(item => item.key === "sesi10");
+  const session11 = catalog.find(item => item.key === "sesi11");
+  const session12 = catalog.find(item => item.key === "sesi12");
+  assert.ok(session10 && session11 && session12);
+  assert.deepEqual([session10.label, session11.label, session12.label], ["Sesi 10","Sesi 11","Sesi 12"]);
+  assert.ok([session10,session11,session12].every(item => item.enabled === false && item.status === "pending_validation_and_license"));
+  assert.equal(session10.instruments.length, 13);
+  assert.equal(session10.instruments.find(item => item.id === "WHODAS 2.0").alternatives.length, 2);
+  assert.equal(session10.instruments.find(item => item.id === "FAD").alternatives.length, 2);
+  assert.equal(session10.instruments.find(item => item.id === "ECR-R / ECR-S").alternatives.length, 2);
+  assert.equal(session11.instruments.length, 15);
+  assert.equal(session12.instruments.length, 16);
+  assert.match(session10.reviewFlags.join(" "), /WHOQOL-BREF/);
+  assert.match(session10.reviewFlags.join(" "), /HEADSSS/);
+  assert.match(session11.reviewFlags.join(" "), /IAT/);
+  assert.match(session11.reviewFlags.join(" "), /FIRO-B/);
+  assert.match(session12.reviewFlags.join(" "), /C-SSRS/);
+  assert.match(session12.reviewFlags.join(" "), /CTS2/);
 });
