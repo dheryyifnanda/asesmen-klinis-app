@@ -27,13 +27,25 @@ test("integrated results keep counselor access and the explicit workspace lock",
 });
 
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
-  for (const path of ["dashboard-ui.js", "dashboard-recovery.js", "client-records.js"]) {
+  for (const path of ["dashboard-ui.js", "dashboard-recovery.js"]) {
     assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
     assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
+  assert.ok(index.includes("client-records.js?v=20261210-results-mount6"));
+  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount6"));
+  assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
+  assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
   assert.match(clientRecords, /Detail klien belum dapat dimuat:/);
   assert.match(clientRecords, /Belum ada data klien tersimpan pada akun ini\./);
+});
+
+test("HIV psychosocial archives remain optional and require explicit, consent-filtered loading", () => {
+  assert.match(clientRecords, /Muat arsip HIV\/psikososial \(opsional\)/);
+  assert.match(clientRecords, /\/api\/hiv-psychosocial\/results\?clientId=/);
+  assert.match(clientRecords, /item\.status==="completed"&&item\.scoringResult&&item\.consent&&item\.consent\.accepted===true/);
+  assert.match(report, /Apakah Anda ingin menyertakan arsip asesmen HIV\/psikososial/);
+  assert.match(report, /typeof state!==\"undefined\" \? String\(state\.counselorToken\|\|""\)/);
 });
