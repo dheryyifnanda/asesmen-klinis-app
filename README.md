@@ -19,7 +19,6 @@ Aplikasi web dan *mobile wrapper* ini dirancang untuk alur asesmen empat sesi, d
    - `ACEs` (*Adverse Childhood Experiences*)
    - `Persepsi Pola Asuh (Ibu & Ayah)` (Dimensi Kehangatan, Penolakan/Kritik, Kontrol Berlebih)
    - `Skrining Riwayat Perundungan (Bullying)` (5 dimensi + 4 pertanyaan kontekstual)
-   - `ECR-12` (*Experiences in Close Relationships – 12*)
 3. **Sesi 3 — Kondisi Terkini**
    - `WHO-5` (*Well-Being Index*)
    - `PHQ-9` (*Patient Health Questionnaire-9*, termasuk pemantauan Item 9)
