@@ -34,6 +34,10 @@ test("owner session survives refresh and browser restarts until manual logout or
   assert.match(app, /localStorage\.setItem\("asesmen_counselor_token", token\)/);
   assert.match(app, /localStorage\.removeItem\("asesmen_counselor_token"\)/);
   assert.match(worker, /365 \* 24 \* 60 \* 60 \* 1000/);
+  assert.match(worker, /HttpOnly; Secure; SameSite=Lax/);
+  assert.match(worker, /asesmen_owner_session=/);
+  assert.match(worker, /token: "__cookie_session__"/);
+  assert.match(app, /fetch\("\/api\/logout", \{ method: "POST", cache: "no-store" \}\)/);
   assert.match(app, /if \(state\.counselorToken\) await loadCounselorProfile\(\)/);
 });
 
