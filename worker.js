@@ -1432,7 +1432,8 @@ async function handleClinicalClientDetail(request, env, clientId) {
   const questionnaireName = [record.clientName, sessionOneMeta.clientName]
     .map(value => typeof value === "string" ? value.trim() : "")
     .find(value => value && !/^klien(?: tanpa nama)?$/i.test(value));
-  if (questionnaireName) identity.fullName = questionnaireName;
+  const profileName = typeof identity.fullName === "string" ? identity.fullName.trim() : "";
+  if ((!profileName || /^klien(?: tanpa nama)?$/i.test(profileName)) && questionnaireName) identity.fullName = questionnaireName;
   const questionnaireFields = {
     birthDate: typeof submittedIdentity.birthDate === "string" ? submittedIdentity.birthDate.trim() : "",
     age: typeof submittedIdentity.age === "string" || typeof submittedIdentity.age === "number" ? String(submittedIdentity.age).trim() : "",
@@ -1442,7 +1443,8 @@ async function handleClinicalClientDetail(request, env, clientId) {
     occupation: typeof submittedIdentity.occupation === "string" ? submittedIdentity.occupation.trim() : ""
   };
   for (const [field, value] of Object.entries(questionnaireFields)) {
-    if (value) identity[field] = value;
+    const existing = identity[field] == null ? "" : String(identity[field]).trim();
+    if (!existing && value) identity[field] = value;
   }
   const aiAssessments = {};
   for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4"]) {
