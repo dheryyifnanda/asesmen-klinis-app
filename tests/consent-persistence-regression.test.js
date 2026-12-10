@@ -6,7 +6,7 @@ const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
-const journalHtml = fs.readFileSync("jurnal.html", "utf8");
+const journalHtml = fs.readFileSync("jurnal/index.html", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);

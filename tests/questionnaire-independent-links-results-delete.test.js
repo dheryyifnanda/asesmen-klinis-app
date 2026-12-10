@@ -8,7 +8,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const hub = fs.readFileSync("lgbtq-hiv-awareness-hub.js", "utf8");
 const records = fs.readFileSync("client-records.js", "utf8");
-const journalPage = fs.readFileSync("jurnal.html", "utf8");
+const journalPage = fs.readFileSync("jurnal/index.html", "utf8");
 const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
 test("all old questionnaire link-generation and permission APIs are retired", () => {

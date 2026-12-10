@@ -1,7 +1,7 @@
 "use strict";
 const CACHE_PREFIX = "asesmen-klinis-shell-v10-";
 let cacheNamePromise = null;
-const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261210-client-id-workflow-v2","/assessment.html","/hiv-assessment.html","/dashboard-ui.js?v=20261210-results-mount5","/summary-journaling-card.js?v=20261210-summary-journal-v5","/dashboard-recovery.js?v=20261210-results-mount5","/client-records.js?v=20261210-results-mount9","/integrated-assessment-report.js?v=20261210-integrated-a4-v5","/hiv-psychosocial-core.js","/hiv-psychosocial-dashboard.js?v=20261210-hiv-tools-mount2","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/client-journaling.js?v=20261210-emotion-scale4","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
+const SHELL_URLS = ["/","/psych-tools-workflow.js?v=20261210-client-id-workflow-v2","/assessment.html","/hiv-assessment.html","/dashboard-ui.js?v=20261210-results-mount5","/summary-journaling-card-v20261210.js","/dashboard-recovery.js?v=20261210-results-mount5","/client-records-v20261210.js","/integrated-assessment-report-v20261210.js","/hiv-psychosocial-core.js","/hiv-psychosocial-dashboard.js?v=20261210-hiv-tools-mount2","/questionnaire-ui.css","/questionnaire-ui.js","/jurnal.html","/client-journaling-v20261210.js","/manifest.webmanifest","/journal.webmanifest","/assets/logo-asesmen-klinis.png","/clinical-assessment-schema.js","/clinical-assessment-scoring.js","/clinical-assessment-dashboard.js"];
 async function currentCacheName() {
   if (!cacheNamePromise) {
     cacheNamePromise = (async () => {
@@ -38,7 +38,7 @@ self.addEventListener("fetch", event => {
   const request=event.request;
   if(request.method!=="GET")return;
   const url=new URL(request.url);
-  if(url.origin!==self.location.origin||url.pathname.startsWith("/api/"))return;
+  if(url.origin!==self.location.origin||url.pathname.startsWith("/api/")||url.pathname.startsWith("/jurnal/"))return;
   if(request.mode==="navigate"){
     event.respondWith((async()=>{
       const cache=await caches.open(await currentCacheName());

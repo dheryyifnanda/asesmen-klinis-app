@@ -73,6 +73,7 @@ jobs:
           node --check clinical-hub-bootstrap.js
           node --check sw.js
           node --check sw-v10.js
+          node --check jurnal/sw.js
           node --check app-v20261210.js
           node --check client-journaling-v20261210.js
           node --check client-records-v20261210.js
@@ -181,7 +182,7 @@ jobs:
               !/['"]lgbtq-hiv-awareness-hub\.js\?v=[^'"]+['"]/.test(html) ||
               !worker.includes('["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"]') ||
               !dash.includes('createExaminerPanel()') ||
-              !readFileSync("jurnal.html", "utf8").includes("client-journaling-v20261210.js")) {
+              !readFileSync("jurnal/index.html", "utf8").includes("client-journaling-v20261210.js")) {
             throw new Error("Questionnaire retirement, archived result access, or independent Jurnaling Klien preservation validation is incomplete.");
           }
 
@@ -195,6 +196,9 @@ jobs:
           const localAssets = [
             "assets/logo-asesmen-klinis.png",
             "assets/wallpaper-login.jpg",
+            "jurnal/index.html",
+            "jurnal/journal.webmanifest",
+            "jurnal/sw.js",
             "assistant-floating.js",
             "assistant-floating.css",
           ];
@@ -203,7 +207,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/journal/push-public-key", "/api/journal/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -727,7 +731,7 @@ jobs:
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
-          grep -Fq 'navigator.serviceWorker.register("/sw-v10.js"' <<< "$journal_js"
+          grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi &amp; hak cipta dilindungi.' <<< "$html"
           app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js")"
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
@@ -766,8 +770,14 @@ jobs:
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v10-"' <<< "$sw_js"
-          journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal.html?_deploy=${GITHUB_SHA}")"
+          journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
+          grep -Fq '/jurnal/journal.webmanifest' <<< "$journal_page_html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$journal_page_html"
+          journal_manifest="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/journal.webmanifest")"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("start_url") == "/jurnal/" and d.get("scope") == "/jurnal/" and d.get("display") == "standalone"' "$journal_manifest"
+          journal_sw="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/sw.js")"
+          grep -Fq 'jurnaling-harianku-shell-v1-' <<< "$journal_sw"
+          grep -Fq 'Konselormu telah mengirim pembaruan' <<< "$journal_sw"
           grep -Fq 'dashboard-ui.js?v=20261210-results-mount5' <<< "$sw_js"
           grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$sw_js"
           grep -Fq 'client-records-v20261210.js' <<< "$sw_js"
