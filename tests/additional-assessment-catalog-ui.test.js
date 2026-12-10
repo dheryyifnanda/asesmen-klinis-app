@@ -63,6 +63,13 @@ test("instrument-specific rights and safety blockers are explicit", () => {
   assert.match(flags("sesi6"), /Pearson/);
   assert.match(flags("sesi8"), /PID-5-BF Adult.*25/);
   assert.match(flags("sesi10"), /Qualification Level C/);
+  assert.match(flags("sesi5"), /izin hanya kepada peneliti akademik.*nonkomersial/);
+  assert.match(flags("sesi5"), /persetujuan penulis dan APA/);
+  assert.match(flags("sesi9"), /10 item ya\/tidak/);
+  assert.match(flags("sesi11"), /OCD Scales, Inc.*perjanjian lisensi/);
+  assert.match(flags("sesi11"), /pembacaan ketat/);
+  assert.match(flags("sesi11"), /Qualification Level B/);
+  assert.match(flags("sesi11"), /NPI-16.*haknya belum diverifikasi/);
   assert.match(flags("sesi10"), /18–89 tahun/);
   assert.match(flags("sesi10"), /jangan mewarisi batas 18–50/);
   assert.match(flags("sesi11"), /penerjemahan tanpa izin tertulis/);
