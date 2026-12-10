@@ -95,6 +95,7 @@
       instruments: [{ id: "PAI", items: 344 }],
       reviewFlags: [
         "PAI adalah instrumen 344 butir dengan Qualification Level C; penerbit PAR menyediakan kit administrasi digital berbayar dan mensyaratkan akses materi/manual resmi.",
+        "PAR mencantumkan rentang usia 18–89 tahun; alur asesmen independen aplikasi saat ini membatasi 18–50 tahun. Tentukan kebijakan usia khusus PAI secara eksplisit, jangan mewarisi batas 18–50 atau memperluasnya otomatis.",
         "Wajib membuktikan lisensi, hak integrasi digital, kualifikasi pemeriksa, versi Bahasa Indonesia/norma yang sesuai, dan keamanan materi tes sebelum sesi dapat dibuka."
       ],
       enabled: false, status: "blocked_pending_publisher_license"
