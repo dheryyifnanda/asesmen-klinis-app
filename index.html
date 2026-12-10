@@ -813,6 +813,193 @@
     }
   </style>
 
+
+  <style id="premium-clinical-lavender-login">
+    /* Login konselor saja: seluruh ornamen dibuat dengan CSS, logo memakai aset repo. */
+    body.auth-login-active,
+    body.auth-login-active.wallpaper-active {
+      min-height:100vh;
+      background:#f7f4ff !important;
+      background-image:
+        radial-gradient(ellipse at 12% 10%,rgba(178,143,255,.22) 0,transparent 34%),
+        radial-gradient(ellipse at 88% 28%,rgba(145,166,255,.18) 0,transparent 38%),
+        radial-gradient(ellipse at 48% 100%,rgba(198,177,255,.24) 0,transparent 46%),
+        linear-gradient(145deg,#fbf9ff 0%,#f1efff 52%,#f8f6ff 100%) !important;
+      background-attachment:fixed !important;
+      overflow-x:hidden;
+    }
+    body.auth-login-active::before,
+    body.auth-login-active::after {
+      content:"";
+      position:fixed;
+      z-index:0;
+      pointer-events:none;
+    }
+    body.auth-login-active::before {
+      inset:0 0 auto 0;
+      height:clamp(110px,22vh,230px);
+      background:
+        linear-gradient(150deg,transparent 0 17%,rgba(151,105,246,.30) 17.2% 22%,transparent 22.2% 29%,rgba(113,139,245,.20) 29.2% 35%,transparent 35.2%),
+        radial-gradient(ellipse at -5% -25%,rgba(173,135,255,.34) 0 44%,transparent 44.5%);
+      clip-path:polygon(0 0,100% 0,100% 46%,0 100%);
+    }
+    body.auth-login-active::after {
+      inset:auto 0 0;
+      height:clamp(100px,19vh,210px);
+      background:
+        linear-gradient(165deg,transparent 0 45%,rgba(145,113,245,.20) 45.3% 52%,transparent 52.3% 60%,rgba(103,145,245,.22) 60.3% 67%,transparent 67.3%),
+        radial-gradient(ellipse at 100% 120%,rgba(175,139,255,.28) 0 48%,transparent 48.5%);
+      clip-path:polygon(0 50%,100% 0,100% 100%,0 100%);
+    }
+    body.auth-login-active > main {
+      position:relative;z-index:1;
+      display:flex;align-items:center;justify-content:center;
+      min-height:100svh;width:100%;max-width:none;
+      padding:clamp(16px,4vh,42px) 18px !important;
+      box-sizing:border-box;
+    }
+    body.auth-login-active #view-clinician {
+      display:flex;align-items:center;justify-content:center;
+      width:100%;min-height:calc(100svh - 40px);margin:auto;
+    }
+    body.auth-login-active #clinician-auth-box.login-premium-card {
+      position:relative;z-index:1;
+      width:min(100%,54rem) !important;max-width:54rem !important;
+      margin:auto;padding:clamp(25px,4vw,48px) clamp(22px,5vw,58px) 25px !important;
+      display:flex;flex-direction:column;gap:0;
+      border:1px solid rgba(255,255,255,.96) !important;
+      border-radius:clamp(24px,4vw,42px) !important;
+      background:rgba(255,255,255,.94) !important;
+      box-shadow:0 22px 64px rgba(94,72,158,.16),0 4px 14px rgba(94,72,158,.06),inset 0 1px 0 #fff !important;
+      -webkit-backdrop-filter:blur(16px) saturate(130%) !important;
+      backdrop-filter:blur(16px) saturate(130%) !important;
+    }
+    body.auth-login-active #clinician-auth-box.login-premium-card::before {content:none !important;display:none !important}
+    .login-brand-mark {display:flex;justify-content:center;margin:0 auto 18px}
+    .login-brand-mark img {
+      display:block;width:clamp(72px,10vw,104px);height:clamp(72px,10vw,104px);
+      object-fit:contain;border-radius:27%;background:#fff;
+      box-shadow:0 9px 24px rgba(110,63,198,.16);
+    }
+    #clinician-auth-box.login-premium-card h2 {
+      margin:0;text-align:center;color:#30204f !important;
+      font-size:clamp(1.75rem,4vw,2.65rem) !important;
+      line-height:1.15;font-weight:800;letter-spacing:-.04em;
+    }
+    .login-title-accent {
+      display:block;width:92px;height:6px;border-radius:99px;margin:14px auto 17px;
+      background:linear-gradient(90deg,#b18aff,#77aaf6);
+    }
+    #clinician-auth-box .login-welcome {
+      max-width:42rem;margin:0 auto clamp(24px,4vh,38px);
+      color:#77718d !important;text-align:center;
+      font-size:clamp(1rem,2.5vw,1.42rem) !important;line-height:1.55;
+    }
+    #clinician-auth-box .login-fields {display:grid;gap:22px}
+    #clinician-auth-box .login-field label {
+      display:flex;align-items:center;gap:10px;margin:0 0 9px;
+      color:#5935a6 !important;font-size:clamp(.95rem,2vw,1.15rem) !important;font-weight:750 !important;
+    }
+    #clinician-auth-box .login-field label svg {
+      width:22px;height:22px;fill:none;stroke:#7948d0;stroke-width:2;
+      stroke-linecap:round;stroke-linejoin:round;
+    }
+    #clinician-auth-box .login-input-wrap {position:relative;display:flex;align-items:center}
+    #clinician-auth-box .login-input-icon {
+      position:absolute;left:19px;width:24px;height:24px;fill:none;stroke:#9183b8;
+      stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+    }
+    #clinician-auth-box .login-input-wrap input {
+      width:100%;min-width:0;min-height:66px;box-sizing:border-box;
+      padding:15px 58px 15px 58px !important;border:1.5px solid #d9d0ed !important;
+      border-radius:22px !important;background:#fff !important;color:#28243a !important;
+      font-size:clamp(1rem,2.5vw,1.3rem) !important;box-shadow:0 2px 6px rgba(74,55,125,.035) !important;
+    }
+    #clinician-auth-box .login-input-wrap input::placeholder {color:#a19ab1}
+    #clinician-auth-box .login-input-wrap input:focus {
+      outline:0;border-color:#9a78e5 !important;box-shadow:0 0 0 4px rgba(154,120,229,.13) !important;
+    }
+    .login-password-toggle {
+      position:absolute;right:14px;top:50%;transform:translateY(-50%);
+      display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;
+      background:transparent;color:#6d55a8;cursor:pointer;
+    }
+    .login-password-toggle svg {width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .login-eye-hide {display:none}
+    .login-password-toggle[aria-pressed="true"] .login-eye-show {display:none}
+    .login-password-toggle[aria-pressed="true"] .login-eye-hide {display:block}
+    #clinician-auth-box #pin-error {margin-top:12px;padding:10px 12px;border:1px solid #f2caca;border-radius:12px;background:#fff7f7}
+    #clinician-auth-box .login-actions {display:flex;justify-content:flex-end;gap:14px;margin-top:25px}
+    #clinician-auth-box .login-actions button {
+      min-height:60px;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+      padding:13px 25px;border-radius:22px;font-size:clamp(.95rem,2vw,1.15rem);font-weight:750;cursor:pointer;
+      transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+    }
+    #clinician-auth-box .login-actions button:active {transform:scale(.98)}
+    #clinician-auth-box .login-actions button svg {
+      width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.4;
+      stroke-linecap:round;stroke-linejoin:round;
+    }
+    #clinician-auth-box .login-clear-button {border:1.5px solid #d8cdec;background:#fff;color:#5c38a7}
+    #clinician-auth-box .login-clear-button:hover {background:#faf7ff}
+    #clinician-auth-box .login-submit-button {
+      min-width:clamp(175px,28vw,290px);border:0;color:#fff;
+      background:linear-gradient(110deg,#79aef5 0%,#7952e8 65%,#781ce0 100%);
+      box-shadow:0 11px 23px rgba(116,67,218,.23);
+    }
+    #clinician-auth-box .login-submit-button:hover {filter:brightness(1.04);box-shadow:0 14px 27px rgba(116,67,218,.28)}
+    #clinician-auth-box .login-copyright {
+      display:block;margin-top:26px;padding-top:0;border:0 !important;
+      color:#77718d !important;text-align:center;font-size:.9rem;line-height:1.55;
+    }
+    .login-footer-divider {display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:15px}
+    .login-footer-divider span {height:1px;flex:1;background:#e5dff0}
+    .login-footer-divider svg {width:52px;height:34px;fill:none;stroke:#9b8bd0;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+    #clinician-auth-box .login-footer-motto {margin:0 auto 9px;max-width:42rem;color:#6e6684;font-size:.86rem;font-weight:600}
+    #clinician-auth-box .login-copyright p {margin:2px 0}
+    @media(max-width:560px) {
+      body.auth-login-active > main {padding:18px 13px !important}
+      body.auth-login-active #view-clinician {min-height:calc(100svh - 36px)}
+      body.auth-login-active #clinician-auth-box.login-premium-card {
+        width:100% !important;padding:25px 19px 20px !important;border-radius:25px !important;
+      }
+      .login-brand-mark {margin-bottom:15px}
+      #clinician-auth-box .login-welcome {margin-bottom:24px}
+      #clinician-auth-box .login-fields {gap:18px}
+      #clinician-auth-box .login-input-wrap input {min-height:58px;border-radius:17px !important;padding-left:52px !important}
+      #clinician-auth-box .login-input-icon {left:16px;width:21px;height:21px}
+      #clinician-auth-box .login-actions {gap:9px;margin-top:22px}
+      #clinician-auth-box .login-actions button {min-height:54px;padding:11px 15px;border-radius:17px;font-size:.9rem}
+      #clinician-auth-box .login-submit-button {min-width:0;flex:1}
+      #clinician-auth-box .login-clear-button {flex:0 0 auto}
+      #clinician-auth-box .login-copyright {font-size:.78rem;margin-top:22px}
+      #clinician-auth-box .login-footer-motto {font-size:.76rem}
+    }
+    @media(max-width:360px) {
+      #clinician-auth-box.login-premium-card {padding-inline:15px !important}
+      #clinician-auth-box .login-actions button {padding-inline:11px}
+      #clinician-auth-box .login-clear-button {font-size:.82rem}
+    }
+    @media(orientation:landscape) and (max-height:620px) {
+      body.auth-login-active > main {min-height:100svh;padding:12px 18px !important}
+      body.auth-login-active #view-clinician {min-height:0}
+      body.auth-login-active #clinician-auth-box.login-premium-card {max-width:48rem !important;padding:17px 28px !important}
+      .login-brand-mark {margin-bottom:8px}
+      .login-brand-mark img {width:58px;height:58px}
+      #clinician-auth-box .login-title-accent {margin:8px auto}
+      #clinician-auth-box .login-welcome {margin-bottom:14px;font-size:1rem !important}
+      #clinician-auth-box .login-fields {grid-template-columns:1fr 1fr;gap:14px}
+      #clinician-auth-box .login-input-wrap input {min-height:52px}
+      #clinician-auth-box .login-actions {margin-top:15px}
+      #clinician-auth-box .login-actions button {min-height:48px}
+      #clinician-auth-box .login-copyright {margin-top:14px;font-size:.76rem}
+      .login-footer-divider {margin-bottom:7px}
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #clinician-auth-box .login-actions button {transition:none}
+    }
+  </style>
+
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -1069,45 +1256,57 @@
 
     <!-- VIEW 5: DASHBOARD KONSELOR — Hasil Asesmen Klien -->
     <section id="view-clinician" class="hidden space-y-6">
-      <div id="clinician-auth-box" class="glass-panel rounded-2xl p-6 max-w-md mx-auto space-y-4">
-        <h2 class="text-lg font-bold text-slate-900 text-center">Login Konselor</h2>
-        <p class="text-sm leading-relaxed text-slate-600 text-center">Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.</p>
-        <div class="space-y-3">
-          <div>
-            <label for="clinician-username-input" class="block text-xs font-semibold text-slate-700 mb-1">
+      <div id="clinician-auth-box" class="glass-panel login-premium-card mx-auto" aria-labelledby="login-title">
+        <div class="login-brand-mark">
+          <img src="/assets/logo-asesmen-klinis.png" alt="Logo Asesmen Klinis App" width="88" height="88" />
+        </div>
+        <h2 id="login-title">Login Konselor</h2>
+        <span class="login-title-accent" aria-hidden="true"></span>
+        <p class="login-welcome">Selamat datang kembali, silakan masuk untuk melanjutkan sesi Anda.</p>
+
+        <div class="login-fields">
+          <div class="login-field">
+            <label for="clinician-username-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
               User
             </label>
-            <input
-              id="clinician-username-input"
-              type="text"
-              placeholder="Masukkan User"
-              class="glass-input w-full px-3.5 py-2.5 rounded-xl focus:outline-none text-sm"
-            />
+            <div class="login-input-wrap">
+              <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+              <input id="clinician-username-input" type="text" value="Dhery.Finanda" placeholder="Masukkan User" autocomplete="username" />
+            </div>
           </div>
-          <div>
-            <label for="clinician-password-input" class="block text-xs font-semibold text-slate-700 mb-1">
+          <div class="login-field">
+            <label for="clinician-password-input">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>
               Password
             </label>
-            <input
-              id="clinician-password-input"
-              type="password"
-              placeholder="Masukkan Password"
-              class="glass-input w-full px-3.5 py-2.5 rounded-xl focus:outline-none text-sm"
-            />
+            <div class="login-input-wrap">
+              <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="clinician-password-input" type="password" placeholder="Masukkan Password" autocomplete="current-password" />
+              <button id="btn-toggle-login-password" class="login-password-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">
+                <svg class="login-eye-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="login-eye-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
+              </button>
+            </div>
           </div>
         </div>
-        <div id="pin-error" class="hidden text-xs text-red-600 font-medium">User atau password salah. Silakan coba lagi.</div>
-        <div class="flex justify-end gap-2">
-          <button id="btn-cancel-pin" type="button" class="glass-pill-btn px-4 py-2 rounded-xl text-xs font-medium text-slate-700 cursor-pointer">
+
+        <div id="pin-error" class="hidden text-xs text-red-600 font-medium" role="alert">User atau password salah. Silakan coba lagi.</div>
+        <div class="login-actions">
+          <button id="btn-cancel-pin" type="button" class="login-clear-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>
             Bersihkan
           </button>
-          <button id="btn-verify-pin" type="button" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600 text-white text-xs font-semibold cursor-pointer">
-            Masuk
+          <button id="btn-verify-pin" type="button" class="login-submit-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            <span>Masuk</span>
           </button>
         </div>
-        <footer class="login-copyright mt-5 border-t border-white/60 pt-3 text-center" aria-label="Informasi hak cipta">
-          <p>© 2026 Asesmen Klinis App</p>
-          <p class="mt-1">Privasi &amp; hak cipta dilindungi.</p>
+        <footer class="login-copyright" aria-label="Informasi privasi dan hak cipta">
+          <div class="login-footer-divider" aria-hidden="true"><span></span><svg viewBox="0 0 48 32"><path d="M1 17h9l4-12 6 24 5-17 4 8h5"/><path d="M35 9c4-6 12-2 12 4 0 5-7 10-12 14-5-4-12-9-12-14 0-6 8-10 12-4Z"/></svg><span></span></div>
+          <p class="login-footer-motto">Mendengarkan, Memahami dengan Empati, Mendampingi dengan Integritas</p>
+          <p>© 2026 Asesmen Klinis Apps</p>
+          <p>Privasi dilindungi.</p>
         </footer>
       </div>
 
