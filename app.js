@@ -692,6 +692,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   if (status) status.textContent = message;
   return {url:value,message:message,type:type};
 }
+window.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;
 
 async function requestCounselorLogin(password, username) {
   var res = await fetch("/api/login", {
