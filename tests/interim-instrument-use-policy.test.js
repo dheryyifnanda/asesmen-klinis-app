@@ -40,10 +40,10 @@ test("documentation matches the globally paused client questionnaire flow", () =
   assert.match(appSource, /function showQuestionnairesDisabled\(\)/);
   assert.match(appSource, /showQuestionnairesDisabled\(\);/);
   assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(workerSource, /Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian/);
-  assert.match(readme, /seluruh alur pengisian kuesioner klien sedang dijeda/);
+  assert.match(workerSource, /instrument !== "K2"/);\n  assert.match(workerSource, /K1 tetap menunggu protokol tindak lanjut manusia/);
+  assert.match(readme, /K2 dapat diterbitkan dan diisi/);
   assert.match(readme, /Rancangan Pembagian 4 Sesi Kuesioner \(pengisian saat ini dijeda\)/);
-  assert.match(readme, /mengembalikan HTTP 410/);
+  assert.match(readme, /K1 dan asesmen klinis dua sesi tetap ditahan/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \*\*Sesi 1–4\*\*/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke ?\*\*Sesi 1–4\*\*/);
 });
