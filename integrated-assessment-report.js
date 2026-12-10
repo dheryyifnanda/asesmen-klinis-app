@@ -167,11 +167,15 @@
         api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId))
       ]);
       if(!client.record||String(client.record.clientId||"")!==String(clientId))throw new Error("Data identitas klien tidak cocok dengan klien yang dipilih.");
-      if(!Array.isArray(clinical.assessments))throw new Error("Format arsip hasil asesmen tidak valid. PDF tidak dibuat agar hasil tidak terlewat.");
+      if(!journal||String(journal.client_id||"")!==String(clientId))throw new Error("Data jurnaling tidak cocok dengan Client ID yang dipilih. PDF tidak dibuat agar sumber tidak tertukar.");
+      if(!clinical||String(clinical.clientId||"")!==String(clientId)||!Array.isArray(clinical.assessments))throw new Error("Arsip hasil asesmen tidak cocok dengan Client ID atau formatnya tidak valid. PDF tidak dibuat agar hasil tidak terlewat.");
       const record=client.record;
       const includeHiv=window.confirm("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial pada PDF ini?\n\nPilih OK hanya bila data tersebut relevan, tersedia, dan persetujuan serta kewenangan aksesnya telah diverifikasi. Pilih Batal untuk tidak menyertakannya.");
       let hiv=null;
-      if(includeHiv)hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
+      if(includeHiv){
+        hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
+        if(!hiv||String(hiv.clientId||"")!==String(clientId)||!Array.isArray(hiv.assessments))throw new Error("Arsip HIV/psikososial tidak cocok dengan Client ID atau formatnya tidak valid.");
+      }
       const html=renderDocument(record,journal,clinical,hiv);
       popup.document.open();popup.document.write(html);popup.document.close();
       reportOpened=true;
