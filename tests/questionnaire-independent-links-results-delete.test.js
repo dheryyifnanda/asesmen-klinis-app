@@ -37,8 +37,10 @@ test("old questionnaire submissions are blocked while counselor access to saved 
 test("new HIV/psychosocial result panel replaces the cluster archive UI and retains the legacy data module", () => {
   const newDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
   const core = fs.readFileSync("hiv-psychosocial-core.js", "utf8");
-  assert.match(dashboard, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
-  assert.match(dashboard, /hiv-psychosocial-results/);
+  const report = fs.readFileSync("integrated-assessment-report.js", "utf8");
+  assert.doesNotMatch(dashboard, /Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.doesNotMatch(dashboard, /id = "hiv-psychosocial-results"/);
+  assert.match(report, /Apakah Anda ingin menyertakan arsip asesmen HIV\\/psikososial/);
   assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
   assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
