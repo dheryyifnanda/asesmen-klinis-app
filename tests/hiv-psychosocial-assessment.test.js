@@ -280,6 +280,15 @@ test("historical HIV results and Jurnaling Klien remain available alongside K2 i
   assert.match(serviceWorker,/hiv-assessment\.html/);
 });
 
+test("K2 draft resume position is synchronized between client currentStep and server currentQuestionIndex", () => {
+  const worker=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  assert.match(worker,/requestedQuestionIndex=body\.currentQuestionIndex===undefined\?body\.currentStep:body\.currentQuestionIndex/);
+  assert.match(worker,/currentStep:Number\.isInteger\(record\.currentQuestionIndex\)\?record\.currentQuestionIndex:0/);
+  assert.match(client,/currentStep:Number\.isInteger\(stepToPersist\)\?stepToPersist:step/);
+  assert.match(client,/data\.draft\.currentStep/);
+});
+
 test("K1 server endpoint refuses completion until all five grouped q19 answers exist", async () => {
   const codeK1="A".repeat(48), tokenK1="T".repeat(48), deviceId="c".repeat(64);
   const digestK1="a".repeat(64), deviceHash="c".repeat(64);
