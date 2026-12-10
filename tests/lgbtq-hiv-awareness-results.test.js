@@ -62,7 +62,8 @@ test("new independent HIV results replace the old panel without deleting histori
   assert.doesNotMatch(dashboard, /resultsOnly:true/);
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
-  assert.match(newDashboard, /Kuesioner Independen/);
+  assert.match(newDashboard, /PENGISIAN DIJEDA/);
+  assert.doesNotMatch(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(newDashboard, /renderReportEditor/);
   assert.match(source, /function resultsHtml\(\)/);
   assert.match(source, /function scoreResearch\(/);
