@@ -149,19 +149,19 @@
       '@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:10pt/1.45 Arial,sans-serif;color:#172b43;margin:0;background:#fff}.page{page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}.brand{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1685c7;padding:0 0 10px;margin-bottom:14px}.brand>div:first-child{display:flex;align-items:center;gap:8px;min-width:150px}.brand img{width:42px;height:42px;object-fit:contain}.brand small{display:block;color:#52657c;font-size:8pt}.doc-title{flex:1;border-left:2px solid #1c4f91;padding-left:12px}.doc-title b{font-size:14pt;color:#123b75}.date{background:#e7f2ff;border-radius:10px;padding:8px;font-size:8pt;min-width:110px}.identity{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.identity>div,.identity>aside{border:1px solid #c9dced;border-radius:12px;padding:12px;background:#f7fbff}.identity h2,.panel h2{background:linear-gradient(90deg,#123e83,#4b9bd5);color:white;border-radius:7px;padding:7px 10px;margin:-2px 0 9px;font-size:11pt}.identity p{margin:3px 0}.panel{border:1px solid #c9dced;border-radius:12px;padding:10px 12px;margin:0 0 12px;break-inside:avoid}.panel h2{margin:-10px -12px 10px}.panel h3{font-size:9.5pt;color:#16467e;margin:9px 0 5px}p{margin:4px 0}.pre{white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:#68798b;font-size:8.5pt}table{width:100%;border-collapse:collapse;font-size:8.5pt}th{background:#e6f0fc;color:#183d70;text-align:left}th,td{border:1px solid #cbd5e1;padding:6px;vertical-align:top}ul{padding-left:18px;margin:5px 0}li{margin:4px 0}.two{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}.metric{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin:6px 0;font-size:8.5pt}.track{grid-column:1/3;background:#e5e7eb;height:7px;border-radius:9px;overflow:hidden}.track i{display:block;height:100%;background:#1685c7}.sleep-score{font-size:24pt;font-weight:800;color:#1767aa}.soap{border:1px solid #cbdced;border-radius:10px;padding:9px;margin:8px 0;break-inside:avoid}.soapgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.soapitem{background:#f5f9ff;border:1px solid #dbe7f4;border-radius:8px;padding:8px}.soapitem b{color:#17477d}.recommend{border-left:3px solid #2995b9;background:#f5faff;padding:8px 10px;margin:8px 0;break-inside:avoid}.sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:30px 0 10px}.sign div{border-top:1px solid #8295aa;padding-top:6px;font-size:8pt}footer{border-top:2px solid #0c9da5;padding:8px 0;color:#53677d;font-size:8pt;margin-top:12px}.toolbar{position:sticky;top:0;background:#123e83;color:white;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;z-index:2}.toolbar button{padding:8px 14px;border:0;border-radius:8px;background:#fff;color:#123e83;font-weight:bold}@media print{.toolbar{display:none}.page{padding:0}}'+
       '</style></head><body><div class="toolbar"><span>Pratinjau Laporan A4 · '+esc(clientName)+'</span><button onclick="window.print()">Cetak / Simpan PDF</button></div><main class="page">'+pages[0]+'</main><main class="page">'+pages[1]+'</main><script>window.addEventListener("load",()=>{if(new URLSearchParams(location.search).has("autoprint"))setTimeout(()=>window.print(),500)});<\/script></body></html>';
   }
-  async function createReport(clientId,button) {
+  async function createReport(clientId,button,clientRecord) {
     if(!token()){window.alert("Sesi login pemeriksa tidak aktif. Silakan login kembali.");return;}
     const popup=window.open("about:blank","_blank");
     if(!popup){window.alert("Izinkan pop-up untuk membuka pratinjau PDF.");return;}
     popup.document.write("<p style='font:16px Arial;padding:24px'>Menyiapkan laporan terintegrasi…</p>");
     button.disabled=true;button.textContent="Menyiapkan laporan…";
     try {
-      const [client,journal,clinical]=await Promise.all([
-        api("/api/clients/"+encodeURIComponent(clientId)),
+      if(!clientRecord || clientRecord.clientId!==clientId)throw new Error("Data profil klien belum tersedia. Buka kembali detail klien lalu coba cetak.");
+      const [journal,clinical]=await Promise.all([
         api("/api/journal/30days?clientId="+encodeURIComponent(clientId)),
         api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId)).catch(error=>({assessments:[],_error:error.message}))
       ]);
-      const record=client.record||{};
+      const record=clientRecord;
       const includeHiv=window.confirm("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial pada PDF ini?\n\nPilih OK hanya bila data tersebut relevan, tersedia, dan persetujuan serta kewenangan aksesnya telah diverifikasi. Pilih Batal untuk tidak menyertakannya.");
       let hiv=null;
       if(includeHiv)hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
@@ -173,7 +173,7 @@
       window.alert("Laporan belum dapat dibuat: "+error.message);
     } finally {button.disabled=false;}
   }
-  function addButton(detail,clientId) {
+  function addButton(detail,clientId,clientRecord) {
     if(!detail||detail.querySelector("#cw-integrated-report"))return;
     const head=detail.firstElementChild;
     if(!head)return;
@@ -181,12 +181,12 @@
     button.id="cw-integrated-report";button.type="button";button.className="cw-primary";
     button.textContent="Cetak Laporan Terintegrasi (PDF A4)";
     button.style.cssText="margin:10px 0;background:linear-gradient(135deg,#0d659f,#168b9e);color:white";
-    button.addEventListener("click",()=>createReport(clientId,button));
+    button.addEventListener("click",()=>createReport(clientId,button,clientRecord));
     head.appendChild(button);
   }
   document.addEventListener("clinical:client-selected",event=>{
     const detail=document.getElementById("cw-detail");
-    if(event.detail?.clientId)addButton(detail,event.detail.clientId);
+    if(event.detail?.clientId){window.__integratedReportClientRecord=event.detail.record||null;addButton(detail,event.detail.clientId,event.detail.record);}
   });
   const workspace=document.getElementById("clinical-workspace");
   if(workspace){
@@ -196,7 +196,7 @@
       if(title&&!detail.querySelector("#cw-integrated-report")){
         const clientLine=title.nextElementSibling?.textContent||"";
         const clientId=clientLine.split("•")[0].trim();
-        if(clientId)addButton(detail,clientId);
+        if(clientId&&window.__integratedReportClientRecord?.clientId===clientId)addButton(detail,clientId,window.__integratedReportClientRecord);
       }
     });
     observer.observe(workspace,{childList:true,subtree:true});
