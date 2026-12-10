@@ -623,16 +623,19 @@ export default {
     if (["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"].includes(url.pathname)) {
       return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
     }
-    if (url.pathname === "/api/clinical-assessment/link" && request.method === "POST") return handleCreateClinicalAssessmentLink(request, env);
-    if (url.pathname === "/api/clinical-assessment/claim" && request.method === "POST") return handleClaimClinicalAssessmentAccess(request, env);
-    if (url.pathname === "/api/clinical-assessment" && request.method === "GET") return handleGetClinicalAssessment(request, url, env);
-    if (url.pathname === "/api/clinical-assessment" && request.method === "POST") return handleSaveClinicalAssessment(request, env, ctx);
+    const archivedQuestionnaireRead =
+      (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") ||
+      (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") ||
+      (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") ||
+      (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST");
+    const pausedQuestionnaireApi =
+      url.pathname === "/api/clinical-assessment" || url.pathname.startsWith("/api/clinical-assessment/") ||
+      url.pathname === "/api/hiv-psychosocial" || url.pathname.startsWith("/api/hiv-psychosocial/");
+    if (pausedQuestionnaireApi && !archivedQuestionnaireRead) {
+      return jsonResponse({ ok:false, disabled:true, message:"Seluruh alur kuesioner baru sedang dijeda sampai izin, persetujuan, validasi Bahasa Indonesia, dan keselamatan klinis dinyatakan lengkap. Arsip hasil lama tetap dapat ditinjau pemeriksa; Jurnaling Klien tetap tersedia." },410);
+    }
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
-    if (url.pathname === "/api/hiv-psychosocial/link" && request.method === "POST") return hivPsychosocialApi.createLink(request, env);
-    if (url.pathname === "/api/hiv-psychosocial/claim" && request.method === "POST") return hivPsychosocialApi.claim(request, env);
-    if (url.pathname === "/api/hiv-psychosocial" && request.method === "GET") return hivPsychosocialApi.get(request, url, env);
-    if (url.pathname === "/api/hiv-psychosocial" && request.method === "POST") return hivPsychosocialApi.save(request, env);
     if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
     if (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") return hivPsychosocialApi.review(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
@@ -681,6 +684,12 @@ export default {
     if (url.pathname === "/api/ai-clinical-assistant" && request.method === "POST") return handleAiClinicalAssistant(request, env);
     if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
     if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
+
+    if (["/clinical-assessment-client.js","/hiv-psychosocial-client.js"].includes(url.pathname)) {
+      return new Response("Client questionnaire module is paused pending approval and validation.", {
+        status:410, headers:securityHeaders()
+      });
+    }
 
     if (env.ASSETS) {
       const response = await env.ASSETS.fetch(request);
@@ -2182,6 +2191,11 @@ async function handleSaveClientProgress(request, env, ctx) {
   const clientName = String(body.clientName || "").trim();
   const sessionKey = String(body.sessionKey || "").trim();
   const completed = body.completed === true;
+  const containsQuestionnairePayload = completed || body.submission !== null && body.submission !== undefined ||
+    body.lgbtqAffirmative !== undefined || body.lgbtqHivAwareness !== undefined;
+  if (containsQuestionnairePayload) {
+    return jsonResponse({ ok:false, disabled:true, message:"Penerimaan jawaban kuesioner dinonaktifkan sementara sampai persetujuan dan validasi lengkap. Arsip lama tetap tersedia bagi pemeriksa; Jurnaling Klien tetap tersedia." },410);
+  }
   const completedClientEvents = [];
   if (completed) {
     if (!body.submission || typeof body.submission !== "object" || Array.isArray(body.submission)) {
