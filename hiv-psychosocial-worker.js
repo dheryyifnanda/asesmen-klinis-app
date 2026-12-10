@@ -2,8 +2,12 @@ export function createHivPsychosocialApi(deps) {
   const {
     jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
     clinicalAssessmentOpaqueToken, callClientAccessLock, appendClinicalAudit,
-    defaultClientRecord
+    defaultClientRecord, notifyCounselorOfEvent
   } = deps;
+
+  const K1_SAFETY_PROTOCOL_VERSION = "k1-human-follow-up-2026-12-v1";
+  const K1_CONSENT_VERSION = "hiv-psychosocial-consent-2026-12-k1-v3";
+  const K2_CONSENT_VERSION = "hiv-psychosocial-consent-2026-12-v2";
 
   const K1_SINGLE = {
     q01:["positif","belum_tes","konfirmasi"],
@@ -37,6 +41,11 @@ export function createHivPsychosocialApi(deps) {
     let inv;try{inv=JSON.parse(raw);}catch(_){return null;}
     if(inv.clientId!==clientId||inv.instrument!==instrument||!/^[A-Za-z0-9_-]{8,80}$/.test(String(inv.assessmentId||""))||
        !Number.isFinite(inv.expiresAt)||Date.now()>inv.expiresAt)return null;
+    if(instrument==="K1"&&(
+      inv.safetyProtocolVersion!==K1_SAFETY_PROTOCOL_VERSION||
+      !Number.isFinite(Date.parse(String(inv.safetyCoverageConfirmedAt||"")))||
+      !String(inv.safetyCoverageConfirmedBy||"").trim()
+    ))return null;
     return inv;
   }
   async function authorize(request,inv,env) {
@@ -212,29 +221,52 @@ export function createHivPsychosocialApi(deps) {
     if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
     const clientId=String(parsed.body?.clientId||"").trim(),instrument=String(parsed.body?.instrument||"").trim();
     if(!validClientId(clientId)||!["K1","K2"].includes(instrument))return jsonResponse({ok:false,message:"ID klien atau jenis kuesioner tidak valid."},400);
+    if(instrument==="K1"&&(
+      parsed.body?.safetyProtocolAccepted!==true||
+      parsed.body?.safetyProtocolVersion!=="k1-human-follow-up-2026-12-v1"
+    ))return jsonResponse({ok:false,code:"K1_SAFETY_PROTOCOL_REQUIRED",message:"Tautan K1 hanya dapat diterbitkan setelah konselor mengonfirmasi ketersediaan petugas terlatih untuk tindak lanjut langsung dan prosedur asesmen/rujukan."},422);
     if(!env.CLIENT_ACCESS_LOCKS)return jsonResponse({ok:false,message:"Pengunci perangkat asesmen belum dikonfigurasi."},503);
     const assessmentId=clinicalAssessmentOpaqueToken().slice(0,32),code=clinicalAssessmentOpaqueToken(),accessToken=clinicalAssessmentOpaqueToken();
-    const accessTokenHash=await sha256Hex(accessToken),codeHash=await sha256Hex(code),now=Date.now(),expiresAt=now+7*86400000;
-    const invitation={clientId,instrument,assessmentId,accessTokenHash,issuedBy:String(actor.user||"konselor").slice(0,120),createdAt:new Date(now).toISOString(),expiresAt};
+    const accessTokenHash=await sha256Hex(accessToken),codeHash=await sha256Hex(code),now=Date.now();
+    const expiresInHours=instrument==="K1"?24:null;
+    const ttlSeconds=instrument==="K1"?24*60*60:7*24*60*60;
+    const expiresAt=now+ttlSeconds*1000;
+    const issuedBy=String(actor.user||"konselor").slice(0,120);
+    const invitation={
+      clientId,instrument,assessmentId,accessTokenHash,issuedBy,
+      createdAt:new Date(now).toISOString(),expiresAt,
+      ...(instrument==="K1"?{
+        safetyProtocolVersion:K1_SAFETY_PROTOCOL_VERSION,
+        safetyCoverageConfirmedAt:new Date(now).toISOString(),
+        safetyCoverageConfirmedBy:issuedBy
+      }:{})
+    };
     let client;
     try{client=JSON.parse(await env.ASESMEN_KV.get("client:"+clientId)||"null")||defaultClientRecord(clientId);}
     catch(_){return jsonResponse({ok:false,message:"Data ID klien tidak dapat dibaca."},500);}
     try{
       const lock=await callClientAccessLock(lockName(invitation),env,{type:"issue",tokenHash:accessTokenHash,expiresAt});
       if(!lock||!lock.ok)throw new Error("LOCK");
-      await env.ASESMEN_KV.put(linkKey(codeHash),JSON.stringify(invitation),{expirationTtl:7*86400});
+      await env.ASESMEN_KV.put(linkKey(codeHash),JSON.stringify(invitation),{expirationTtl:ttlSeconds});
       const ids=Array.isArray(client.hivPsychosocialAssessmentIds)?client.hivPsychosocialAssessmentIds:[];
       ids.push({assessmentId,instrument,createdAt:new Date(now).toISOString()});
       client.hivPsychosocialAssessmentIds=ids.slice(-40);
       client.updatedAt=new Date().toISOString();
       await env.ASESMEN_KV.put("client:"+clientId,JSON.stringify(client));
-      await appendClinicalAudit(env,clientId,actor,"issue_hiv_psychosocial_questionnaire_link",[instrument,"7_days"]);
+      await appendClinicalAudit(env,clientId,actor,"issue_hiv_psychosocial_questionnaire_link",[
+        instrument,instrument==="K1"?"24_hours":"7_days",
+        ...(instrument==="K1"?[K1_SAFETY_PROTOCOL_VERSION,"human_coverage_confirmed"]:[])
+      ]);
     }catch(_){
       try{await callClientAccessLock(lockName(invitation),env,{type:"revoke"});}catch(ignored){}
       await env.ASESMEN_KV.delete(linkKey(codeHash)).catch(()=>{});
       return jsonResponse({ok:false,message:"Tautan kuesioner belum berhasil diterbitkan. Coba kembali."},503);
     }
-    return jsonResponse({ok:true,clientId,instrument,assessmentId,code,accessToken,expiresAt:new Date(expiresAt).toISOString(),expiresInDays:7});
+    return jsonResponse({
+      ok:true,clientId,instrument,assessmentId,code,accessToken,
+      expiresAt:new Date(expiresAt).toISOString(),
+      ...(instrument==="K1"?{expiresInHours}: {expiresInDays:7})
+    });
   }
   async function claim(request,env) {
     const parsed=await readJson(request,8192);
@@ -273,7 +305,8 @@ export function createHivPsychosocialApi(deps) {
     if(!inv)return jsonResponse({ok:false,message:"Tautan kuesioner tidak valid atau kedaluwarsa."},404);
     if(await authorize(request,inv,env)!=="client")return jsonResponse({ok:false,message:"Akses pengisian klien tidak terverifikasi."},401);
     const consent=body.consent;
-    if(!consent||consent.accepted!==true||consent.version!=="hiv-psychosocial-consent-2026-12-v2")return jsonResponse({ok:false,message:"Persetujuan partisipasi wajib tercatat."},422);
+    const expectedConsentVersion=instrument==="K1"?K1_CONSENT_VERSION:K2_CONSENT_VERSION;
+    if(!consent||consent.accepted!==true||consent.version!==expectedConsentVersion)return jsonResponse({ok:false,message:"Persetujuan partisipasi untuk instrumen ini wajib tercatat."},422);
     if(typeof body.completed!=="boolean")return jsonResponse({ok:false,message:"Status pengiriman tidak valid."},400);
     const validation=validateAnswers(instrument,body.answers);
     if(!validation.ok)return jsonResponse({ok:false,message:validation.message},400);
@@ -299,7 +332,10 @@ export function createHivPsychosocialApi(deps) {
       status:body.completed?"completed":"draft",answers:validation.answers,scoringResult,
       currentQuestionIndex:body.completed?questionTotal-1:currentQuestionIndex,
       sections:buildSections(instrument,validation.answers,clientId,scoringResult),
-      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2",acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
+      consent:{accepted:true,version:expectedConsentVersion,acceptedAt:existing?.consent?.acceptedAt||consent.acceptedAt||now},
+      safetyProtocolVersion:instrument==="K1"?inv.safetyProtocolVersion:null,
+      safetyCoverageConfirmedAt:instrument==="K1"?inv.safetyCoverageConfirmedAt:null,
+      safetyAlertedAt:existing?.safetyAlertedAt||null,
       reportStatus:body.completed
         ?(existing?.reportStatus&&existing.reportStatus!=="draft"?existing.reportStatus:"submitted")
         :(existing?.reportStatus||"draft"),
@@ -310,7 +346,20 @@ export function createHivPsychosocialApi(deps) {
       await env.ASESMEN_KV.put(key,JSON.stringify(record));
       await appendClinicalAudit(env,clientId,{user:"client"},"submit_hiv_psychosocial_"+instrument,[inv.assessmentId,body.completed?"completed":"draft"]);
     }catch(_){return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Periksa koneksi lalu coba kembali."},503);}
-    return jsonResponse({ok:true,status:record.status,submittedAt:record.submittedAt,answeredCount:scoringResult.answeredCount,totalItems:scoringResult.totalItems,safetyPriority:scoringResult.flags.some(f=>f.id==="suicide_risk_protocol")});
+    const safetyPriority=scoringResult.flags.some(f=>f.id==="suicide_risk_protocol");
+    if(instrument==="K1"&&safetyPriority&&!record.safetyAlertedAt&&typeof notifyCounselorOfEvent==="function"){
+      try{
+        await notifyCounselorOfEvent(env,{
+          clientId,clientName:"Klien",sessionKey:"K1:"+inv.assessmentId,
+          eventType:"hiv_k1_safety_review_required",severity:"urgent",
+          title:"Perlu peninjauan keselamatan",
+          body:"Ada respons K1 yang memerlukan tindak lanjut langsung. Buka dashboard konselor melalui sesi aman."
+        });
+        record.safetyAlertedAt=now;
+        await env.ASESMEN_KV.put(key,JSON.stringify(record));
+      }catch(_){}
+    }
+    return jsonResponse({ok:true,status:record.status,submittedAt:record.submittedAt,answeredCount:scoringResult.answeredCount,totalItems:scoringResult.totalItems,safetyPriority});
   }
   async function results(request,url,env) {
     if(!await authenticateCounselor(request,env))return jsonResponse({ok:false,message:"Login pemeriksa diperlukan."},401);
