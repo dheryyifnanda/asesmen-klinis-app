@@ -36,12 +36,13 @@ test("additional catalog remains fail-closed and UI explains the temporary-use p
   assert.match(dashboard, /card\.dataset\.launchable = "false"/);
 });
 
-test("documentation matches the globally paused client questionnaire flow", () => {
+test("documentation matches the selective K2 release and remaining instrument gates", () => {
   assert.match(appSource, /function showQuestionnairesDisabled\(\)/);
   assert.match(appSource, /showQuestionnairesDisabled\(\);/);
   assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(workerSource, /instrument !== "K2"/);\n  assert.match(workerSource, /K1 tetap menunggu protokol tindak lanjut manusia/);
-  assert.match(readme, /K2 dapat diterbitkan dan diisi/);
+  assert.match(workerSource, /instrument !== "K2"/);
+  assert.match(workerSource, /K1 tetap menunggu protokol tindak lanjut manusia/);
+  assert.match(readme, /K2 dapat digunakan melalui tautan baru/);
   assert.match(readme, /Rancangan Pembagian 4 Sesi Kuesioner \(pengisian saat ini dijeda\)/);
   assert.match(readme, /K1 dan asesmen klinis dua sesi tetap ditahan/);
   assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \*\*Sesi 1–4\*\*/);
