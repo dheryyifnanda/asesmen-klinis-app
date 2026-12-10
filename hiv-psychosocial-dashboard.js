@@ -29,7 +29,7 @@
   function mountTools(root) {
     if(!root||root.querySelector("#hiv-psychosocial-link-tools"))return;
     const shell=el("section",cardClass+" space-y-4");
-    shell.id="hiv-psychosocial-link-tools";
+    shell.id="hiv-psychosocial-link-tools";\n    shell.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-emerald-700","SESI AKTIF"));
     shell.append(el("p","text-[11px] font-extrabold uppercase tracking-wider text-violet-700","KUESIONER HIV & PSIKOSOSIAL"));
     shell.append(el("h3","text-sm font-bold text-slate-900","K2 — Masyarakat (24 butir)"));
     shell.append(el("p","text-xs leading-relaxed text-slate-600","K2 adalah kuesioner orisinal pemilik aplikasi dan dapat digunakan dengan persetujuan responden. Jawaban terhubung ke ID Klien sehingga bersifat rahasia/pseudonim, bukan anonim. Tautan berlaku 7 hari dan terikat pada perangkat pertama."));
