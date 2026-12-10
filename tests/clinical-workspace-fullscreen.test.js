@@ -63,5 +63,5 @@ test("mobile AI Assistant opens as an accessible full-screen writing workspace",
   assert.ok(assistant.includes('document.body.classList.toggle("gaa-panel-open", modalOpen)'));
   assert.ok(assistant.includes('event.key === "Escape" && state.open'));
   assert.ok(html.includes("assistant-floating.css?v=10"));
-  assert.ok(html.includes("assistant-floating.js?v=12"));
+  assert.ok(html.includes("assistant-floating.js?v=13"));
 });
