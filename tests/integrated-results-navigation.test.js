@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const clientRecords = readFileSync("client-records.js", "utf8");
+const report = readFileSync("integrated-assessment-report.js", "utf8");
 const dashboard = readFileSync("dashboard-ui.js", "utf8");
 const recovery = readFileSync("dashboard-recovery.js", "utf8");
 const index = readFileSync("index.html", "utf8");
@@ -31,8 +32,8 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
     assert.match(index, new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
     assert.match(serviceWorker, new RegExp("\\/" + path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\?v=20261210-results-mount5"));
   }
-  assert.ok(index.includes("client-records.js?v=20261210-results-mount6"));
-  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount6"));
+  assert.ok(index.includes("client-records.js?v=20261210-results-mount7"));
+  assert.ok(serviceWorker.includes("/client-records.js?v=20261210-results-mount7"));
   assert.ok(index.includes("integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
   assert.ok(serviceWorker.includes("/integrated-assessment-report.js?v=20261210-integrated-a4-v3"));
 });
@@ -48,4 +49,12 @@ test("HIV psychosocial archives remain optional and require explicit, consent-fi
   assert.match(clientRecords, /item\.status==="completed"&&item\.scoringResult&&item\.consent&&item\.consent\.accepted===true/);
   assert.match(report, /Apakah Anda ingin menyertakan arsip asesmen HIV\/psikososial/);
   assert.match(report, /typeof state!==\"undefined\" \? String\(state\.counselorToken\|\|""\)/);
+});
+
+test("late client detail responses cannot replace the currently selected client", () => {
+  assert.match(clientRecords, /activeClientRequest=0/);
+  assert.match(clientRecords, /const requestId=\+\+activeClientRequest/);
+  assert.match(clientRecords, /if\(requestId!==activeClientRequest\)return/);
+  assert.match(clientRecords, /pending\.then\(cleanup,cleanup\)/);
+  assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+/);
 });
