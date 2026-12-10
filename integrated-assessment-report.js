@@ -175,12 +175,12 @@
   }
   function addButton(detail,clientId) {
     if(!detail||detail.querySelector("#cw-integrated-report"))return;
-    const head=detail.firstElementChild;
-    if(!head)return;
+    const head=detail.querySelector(".cw-integrated-head");
+    if(!head||!clientId)return;
     const button=document.createElement("button");
     button.id="cw-integrated-report";button.type="button";button.className="cw-primary";
     button.textContent="Cetak Laporan Terintegrasi (PDF A4)";
-    button.style.cssText="margin:10px 0;background:linear-gradient(135deg,#0d659f,#168b9e);color:white";
+    button.style.cssText="margin-left:auto;background:linear-gradient(135deg,#0d659f,#168b9e);color:white";
     button.addEventListener("click",()=>createReport(clientId,button));
     head.appendChild(button);
   }
@@ -188,17 +188,4 @@
     const detail=document.getElementById("cw-detail");
     if(event.detail?.clientId)addButton(detail,event.detail.clientId);
   });
-  const workspace=document.getElementById("clinical-workspace");
-  if(workspace){
-    const observer=new MutationObserver(()=>{
-      const detail=document.getElementById("cw-detail");
-      const title=detail?.querySelector("h3");
-      if(title&&!detail.querySelector("#cw-integrated-report")){
-        const clientLine=title.nextElementSibling?.textContent||"";
-        const clientId=clientLine.split("•")[0].trim();
-        if(clientId)addButton(detail,clientId);
-      }
-    });
-    observer.observe(workspace,{childList:true,subtree:true});
-  }
 })();
