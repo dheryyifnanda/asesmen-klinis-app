@@ -45,3 +45,13 @@ test("Ringkasan Jurnaling Klien ignores late responses after counselor session e
  assert.match(card,/asesmen:counselor-session-expired/);
  assert.match(card,/loadRequestId\+\+/);
 });
+
+ 
+test("a late journal-open response cannot reveal private entries after counselor session expiry",()=>{
+ const card=fs.readFileSync("summary-journaling-card.js","utf8");
+ assert.match(card,/let openJournalRequestId = 0/);
+ assert.match(card,/const requestId = \+\+openJournalRequestId/);
+ assert.match(card,/requestId !== openJournalRequestId \|\| String\(context\(\)\.counselorToken \|\| ""\) !== requestToken/);
+ assert.match(card,/openJournalRequestId\+\+/);
+ assert.match(card,/if \(panel\) panel\.hidden = true/);
+});
