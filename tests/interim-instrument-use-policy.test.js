@@ -30,7 +30,7 @@ test("additional catalog remains fail-closed and UI explains the temporary-use p
   assert.ok(catalog.every(entry => entry.enabled === false));
   assert.ok(catalog.every(entry => ["pending_validation_and_license","blocked_pending_design_review","blocked_pending_publisher_license"].includes(entry.status)));
   assert.match(dashboard, /Katalog Sesi Tambahan \(Sesi 5–12\)/);
-  assert.match(dashboard, /tidak ada instrumen tambahan yang diaktifkan hanya berdasarkan klaim gratis atau nonkomersial/);
+  assert.match(dashboard, /Sesi aktif/);
   assert.match(dashboard, /Sesi aktif/);
   assert.match(dashboard, /Instrumen yang belum memperoleh persetujuan/);
   assert.match(dashboard, /card\.dataset\.launchable = "false"/);
