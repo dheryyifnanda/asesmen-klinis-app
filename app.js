@@ -1301,7 +1301,7 @@ function showView(viewName) {
 
   var cfg = SESSION_CONFIG[state.meta.activeSessionKey];
   var subtitles = {
-    portal: "Kuisioner Dinonaktifkan",
+    portal: "Mode Klien - Check-in Eksploratif",
     "questionnaire-menu": "Mode Klien - Pilih Kuesioner",
     consent: "Mode Klien - " + (cfg ? cfg.label : "Sesi"),
     lgbtq: "Mode Klien - Kuesioner Khusus LGBTQ+ & HIV/IMS",
