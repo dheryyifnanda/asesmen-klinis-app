@@ -41,7 +41,38 @@ function showUpdate(registration){
   card.append(copy,button);
   root.insertBefore(card,root.firstChild);
 }
+function showReminderFallback(){
+  const params=new URLSearchParams(window.location.search);
+  if(params.get("reminder")!=="1")return;
+  const root=document.getElementById("client-journal-root");
+  if(!root||document.getElementById("j30-reminder-fallback"))return;
+  const card=document.createElement("section");
+  card.id="j30-reminder-fallback";
+  card.setAttribute("role","status");
+  card.style.cssText="display:flex;align-items:center;gap:12px;margin:0 auto 14px;padding:14px 16px;border:1px solid #c7d2fe;border-radius:18px;background:linear-gradient(120deg,#eef2ff,#f5f3ff);color:#1e1b4b;font:14px/1.45 system-ui";
+  const copy=document.createElement("div");
+  copy.style.flex="1";
+  const title=document.createElement("strong");
+  title.textContent="Waktunya mengisi jurnal harianmu";
+  title.style.display="block";
+  const message=document.createElement("span");
+  message.textContent="Luangkan waktu sejenak untuk memahami perasaanmu hari ini. 💙";
+  message.style.fontSize="12px";
+  copy.append(title,message);
+  const later=document.createElement("button");
+  later.type="button";
+  later.textContent="Nanti dulu";
+  later.style.cssText="flex:none;border:1px solid #6951d8;border-radius:12px;padding:10px 13px;background:#fff;color:#4f3bb0;font-weight:800;font-size:12px";
+  later.addEventListener("click",()=>{
+    card.remove();
+    const cleanUrl=window.location.pathname+window.location.hash;
+    window.history.replaceState({},document.title,cleanUrl);
+  });
+  card.append(copy,later);
+  root.insertBefore(card,root.firstChild);
+}
 function init(){
+  showReminderFallback();
   if(!("serviceWorker" in navigator))return;
   navigator.serviceWorker.getRegistration("/jurnal/").then(registration=>{
     if(!registration)return;
