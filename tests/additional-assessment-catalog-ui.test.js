@@ -32,6 +32,23 @@ test("all seven additional assessment plans are retained with fail-closed metada
   assert.equal(catalog.find(item => item.key === "sesi10").totalItems, 344);
 });
 
+test("all planned instrument combinations and their item counts remain exact", () => {
+  const catalog = loadCatalog();
+  const pairs = key => Array.from(catalog.find(item => item.key === key).instruments, item => [item.id,item.items]);
+  assert.deepEqual(pairs("sesi5"), [
+    ["PHQ-9",9],["MDQ",15],["I-PANAS-SF",10],["PANAS",20],["DERS-18",18]
+  ]);
+  assert.deepEqual(pairs("sesi6"), [
+    ["BDI-II",21],["MDQ",15],["BRUMS",24],["DERS-18",18]
+  ]);
+  assert.deepEqual(pairs("sesi7"), [
+    ["BDI-II",21],["HCL-32",32],["POMS-SF",30],["TEMPS-A Singkat",39]
+  ]);
+  assert.deepEqual(pairs("sesi9"), [["MSI-BPD",10]]);
+  assert.deepEqual(pairs("sesi10"), [["PAI",344]]);
+  assert.ok(catalog.every(item => Array.isArray(item.reviewFlags) && item.reviewFlags.length > 0));
+});
+
 test("Sesi 11 records the unresolved duplicate pair and mathematically correct range", () => {
   const plan = loadCatalog().find(item => item.key === "sesi11");
   assert.equal(plan.alternatives.length, 6);
