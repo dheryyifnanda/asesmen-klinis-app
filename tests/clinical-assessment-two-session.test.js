@@ -66,7 +66,7 @@ test("deterministic scoring applies reverse scoring and critical safety follow-u
 test("unapproved two-session intake is blocked while historical result review remains", () => {
   assert.match(worker,/pausedQuestionnaireApi/);
   assert.match(worker,/archivedQuestionnaireRead/);
-  assert.match(worker,/Seluruh alur kuesioner baru sedang dijeda/);
+  assert.match(worker,/Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan/);
   assert.match(worker,/status:410/);
   assert.match(worker,/handleListClinicalAssessments/);
   assert.match(worker,/handleSaveClinicalAssessmentReview/);
