@@ -587,18 +587,36 @@ async function pushClientProgressToServer(payload) {
 async function ensureClientShareToken() {
   if (state.clientShareToken) {
     const expiry = Date.parse(state.serverRecord && state.serverRecord.linkExpiresAt || "");
-    if (!Number.isFinite(expiry) || expiry < Date.now() + 7 * 24 * 60 * 60 * 1000) return reissueClientShareToken();
+    if (!Number.isFinite(expiry) || expiry <= Date.now()) return reissueClientShareToken();
+    if (expiry < Date.now() + 7 * 24 * 60 * 60 * 1000) {
+      if (!state.counselorToken) throw new Error("Login konselor diperlukan untuk memperpanjang tautan akses klien.");
+      const extendResponse = await fetch("/api/client-retention", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
+        body: JSON.stringify({ clientId: state.clientId, action: "set_ttl", daysValid: 7 })
+      });
+      const extendData = await extendResponse.json().catch(function () { return {}; });
+      if (extendResponse.status === 409) return reissueClientShareToken();
+      if (!extendResponse.ok || !extendData.ok || !extendData.record) {
+        throw new Error(extendData.message || "Masa berlaku tautan belum berhasil diperpanjang.");
+      }
+      state.serverRecord = Object.assign({}, state.serverRecord || {}, extendData.record);
+    }
     return state.clientShareToken;
   }
   if (!state.counselorToken) throw new Error("Login konselor diperlukan untuk membuat tautan akses klien.");
   var res = await fetch("/api/client-share", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.counselorToken },
-    body: JSON.stringify({ clientId: state.clientId })
+    body: JSON.stringify({ clientId: state.clientId, daysValid: 7 })
   });
   var data = await res.json().catch(function () { return {}; });
   if (!res.ok || !data.ok || !data.token) throw new Error(data.message || "Gagal membuat token akses klien.");
   saveClientShareToken(data.token);
+  state.serverRecord = Object.assign({}, state.serverRecord || {}, {
+    linkDaysValid: data.expiresInDays || 7,
+    linkExpiresAt: new Date(data.expiresAt).toISOString()
+  });
   updateShareLinkUI();
   return data.token;
 }
