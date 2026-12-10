@@ -292,53 +292,6 @@ const INSTRUMENTS = {
     }
   },
 
-  "ECR-12": {
-    id: "ECR-12",
-    shortName: "ECR-12 (Kelekatan)",
-    title: "Pola Kelekatan dalam Relasi Dekat (ECR-12)",
-    clientInstruction: "Pernyataan berikut berkaitan dengan cara Anda merasakan dan bersikap dalam hubungan dekat (pasangan/orang terdekat). Pilih tingkat persetujuan yang paling sesuai.",
-    scale: [
-      { value: 1, label: "Sangat Tidak Setuju" },
-      { value: 2, label: "Tidak Setuju" },
-      { value: 3, label: "Agak Tidak Setuju" },
-      { value: 4, label: "Netral" },
-      { value: 5, label: "Agak Setuju" },
-      { value: 6, label: "Setuju" },
-      { value: 7, label: "Sangat Setuju" }
-    ],
-    items: [
-      "Saya khawatir pasangan/orang terdekat saya tidak benar-benar peduli pada saya sebesar saya peduli padanya.",
-      "Saya merasa tidak nyaman membuka diri sepenuhnya kepada pasangan/orang terdekat.",
-      "Saya sering khawatir pasangan/orang terdekat saya akan meninggalkan saya.",
-      "Saya lebih memilih tidak terlalu dekat secara emosional dengan pasangan/orang terdekat.",
-      "Saya membutuhkan banyak kepastian bahwa saya benar-benar dicintai atau dihargai.",
-      "Saya merasa sulit mengandalkan orang lain dalam hubungan dekat.",
-      "Saya takut jika pasangan/orang terdekat mengenal saya yang sebenarnya, ia tidak akan menyukai saya.",
-      "Saya merasa gugup ketika orang lain menjadi terlalu dekat secara emosional dengan saya.",
-      "Saya sering merasa kesal karena tidak mendapatkan perhatian dan kasih sayang yang cukup.",
-      "Saya lebih suka menyimpan perasaan terdalam saya untuk diri sendiri.",
-      "Keinginan saya untuk selalu sangat dekat terkadang membuat orang lain menjauh.",
-      "Saya berusaha menghindari ketergantungan emosional pada pasangan/orang terdekat."
-    ],
-    score: function (answers) {
-      var anxIdx = [0, 2, 4, 6, 8, 10];
-      var avoIdx = [1, 3, 5, 7, 9, 11];
-      var anxAvg = Number((anxIdx.reduce(function (s, i) { return s + (answers[i] || 1); }, 0) / 6).toFixed(2));
-      var avoAvg = Number((avoIdx.reduce(function (s, i) { return s + (answers[i] || 1); }, 0) / 6).toFixed(2));
-
-      var style = "Dimensi kecemasan dan penghindaran dilaporkan secara kontinu; bukan klasifikasi gaya kelekatan";
-      var severity = "normal";
-
-      return {
-        anxAvg: anxAvg,
-        avoAvg: avoAvg,
-        display: "Anxiety: " + anxAvg + "/7 | Avoidance: " + avoAvg + "/7",
-        level: style,
-        severity: severity
-      };
-    }
-  },
-
   "WHO-5": {
     id: "WHO-5",
     shortName: "WHO-5",
