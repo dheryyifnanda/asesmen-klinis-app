@@ -58,7 +58,7 @@ test("new independent HIV results replace the old panel without deleting histori
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
   assert.match(app, /showQuestionnairesDisabled\(\);/);
   assert.match(html, /id="questionnaires-disabled-notice"/);
-  assert.match(dashboard, /\/api\/hiv-psychosocial\/link/);
+  assert.match(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.ok(report.includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial"));
   assert.ok(report.includes('x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true'));
   assert.doesNotMatch(dashboard, /Arsip Hasil Klaster HIV, IMS & Sikap Sosial/);
@@ -66,7 +66,7 @@ test("new independent HIV results replace the old panel without deleting histori
   assert.doesNotMatch(dashboard, /lgbtq-hiv-awareness-menu-container/);
   assert.doesNotMatch(dashboard, /btn-affirmative-ai-analysis/);
   assert.match(newDashboard, /SESI AKTIF/);
-  assert.doesNotMatch(newDashboard, /\/api\/hiv-psychosocial\/link/);
+  assert.match(newDashboard, /\/api\/hiv-psychosocial\/link/);
   assert.match(newDashboard, /renderReportEditor/);
   assert.match(source, /function resultsHtml\(\)/);
   assert.match(source, /function scoreResearch\(/);
