@@ -4020,8 +4020,8 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Semua kontrol pembukaan sesi dan pembuatan tautan kuisioner telah dinonaktifkan.
-  // Tombol manajemen klien dan Telekonseling tetap berjalan terpisah.
+  // Sesi 4 dapat dibagikan dari kartu Kuesioner setelah ID klien terverifikasi.
+  // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
     buildPrintableDocument();

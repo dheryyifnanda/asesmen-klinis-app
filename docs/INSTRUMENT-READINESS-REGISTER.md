@@ -1,7 +1,7 @@
-# Register Kesiapan Instrumen — Sesi Tambahan 5–11
+# Register Kesiapan Instrumen — Sesi Tambahan 5–12
 
 Tanggal audit: 10 Desember 2026  
-Status implementasi: **metadata katalog saja; seluruh Sesi 5–12 nonaktif dan tidak dapat diterbitkan.**
+Status implementasi: **metadata katalog saja; seluruh Sesi 5–12 nonaktif dan tidak dapat diterbitkan. Katalog saat ini belum mendefinisikan Sesi 13.**
 
 Dokumen ini adalah kontrol rekayasa dan tata kelola, bukan opini hukum atau keputusan klinis. Tautan sumber dipakai untuk memulai verifikasi; pemegang hak dan pemilik instrumen tetap menjadi rujukan untuk izin final. Jangan memasukkan teks butir, kunci skoring, norma, atau materi manual ke aplikasi sebelum hak penggunaan untuk bentuk digital dan versi Bahasa Indonesia dibuktikan.
 
