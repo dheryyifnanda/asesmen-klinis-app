@@ -57,8 +57,10 @@ test("general consent signature is no longer present in server-hydrated autosave
 test("journal privacy consent is sent for both daily entries and safety signals", () => {
   assert.match(journal, /function journalPrivacyConsentPayload\(\)/);
   assert.match(journal, /privacyConsent:journalPrivacyConsentPayload\(\)/);
-  assert.doesNotMatch(journal, /store\.privacy_consent&&store\.privacy_consent\.accepted===true/);
-  assert.match(journal, /if\(!el\("j30-consent"\)\.checked\)/);
+  assert.match(journal, /function hasPersistedJournalConsent\(\)/);
+  assert.match(journal, /return standaloneMode&&!!\(consent&&consent\.accepted===true/);
+  assert.match(journal, /consentPanel\.hidden=hasPersistedJournalConsent\(\)/);
+  assert.match(journal, /!el\("j30-consent"\)\.checked&&!hasPersistedJournalConsent\(\)/);
 });
 
 test("journal Worker validates and persists explicit privacy consent before accepting client content", () => {
