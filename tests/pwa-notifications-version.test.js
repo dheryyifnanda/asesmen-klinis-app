@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const mainManifest = JSON.parse(fs.readFileSync("manifest.webmanifest","utf8"));
 const journalManifest = JSON.parse(fs.readFileSync("jurnal/journal.webmanifest","utf8"));
 const journalSw = fs.readFileSync("jurnal/sw.js","utf8");
-const sw = fs.readFileSync("sw-v10.js","utf8");
+const sw = fs.readFileSync("sw-v11.js","utf8");
 const worker = fs.readFileSync("worker.js","utf8");
 const app = fs.readFileSync("app.js","utf8");
 const journalApp = fs.readFileSync("client-journaling.js","utf8");
@@ -82,7 +82,7 @@ test("counselor profile stays at the top-left without an intrusive install contr
  assert.ok(app.includes("AsesmenKlinisApp v.1.24"));
  assert.ok(app.includes('replace(/^v\\.?/i,"")'));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
- assert.ok(app.includes('navigator.serviceWorker.register("/sw-v10.js"'));
+ assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(worker.includes('version:"1.24"'));
  assert.match(androidBuild,/versionCode 6/);
  assert.match(androidBuild,/versionName '1.24'/);
@@ -99,9 +99,9 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 });
 
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
- assert.ok(fs.existsSync("sw-v10.js"));
+ assert.ok(fs.existsSync("sw-v11.js"));
  assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v11-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
- assert.ok(app.includes('navigator.serviceWorker.register("/sw-v10.js"'));
+ assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
 });
