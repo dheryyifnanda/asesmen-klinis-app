@@ -172,7 +172,9 @@
     const journalCard = createCard("psych-tools-journal-card", "4. Jurnaling Klien", "Bagikan tautan jurnal 30 hari yang sudah terhubung dengan ID Klien aktif. Sistem akan menyalin tautan secara otomatis.");
     const journalButton = createButton("psych-tools-share-journal", "Bagikan Jurnal Klien", "primary");
     journalCard.append(journalButton);
-    const journalStatus = element("p", "ptw-status", "Pilih atau buat ID Klien untuk menerbitkan tautan jurnal.");
+    const journalReviewButton = createButton("psych-tools-open-journal-review", "Buka Panel Tinjauan Jurnal");
+    journalCard.append(journalReviewButton);
+    const journalStatus = element("p", "ptw-status", "Pilih atau buat ID Klien untuk menerbitkan tautan jurnal atau membuka panel tinjauan.");
     journalStatus.id = "psych-tools-journal-status";
     journalStatus.setAttribute("role", "status");
     journalStatus.setAttribute("aria-live", "polite");
@@ -276,6 +278,8 @@
     if (newButton) newButton.disabled = !isCounselorReady() || newButton.dataset.creating === "true";
     if (teleButton) teleButton.disabled = !ready;
     if (journalButton) journalButton.disabled = !ready;
+    const journalReviewButton = $("psych-tools-open-journal-review", root);
+    if (journalReviewButton) journalReviewButton.disabled = !ready;
     [questionnaireCard, hivCard, journalCard].forEach(card => {
       if (card) card.classList.toggle("opacity-60", !ready);
     });
@@ -313,6 +317,29 @@
         if (nav) nav.click();
         const researchTab = document.querySelector('[data-results-tab="research"]');
         if (researchTab) researchTab.click();
+      });
+    }
+
+    const journalReviewButton = $("psych-tools-open-journal-review", root);
+    if (journalReviewButton) {
+      journalReviewButton.addEventListener("click", () => {
+        if (!isCounselorReady() || !currentClientId()) {
+          setStatus("psych-tools-journal-status", "Pilih atau buat ID Klien terlebih dahulu.", "error");
+          return;
+        }
+        const journalPanel = $("client-journaling-panel");
+        if (!journalPanel) {
+          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal belum tersedia. Muat ulang halaman.", "error");
+          return;
+        }
+        journalPanel.hidden = !journalPanel.hidden;
+        journalReviewButton.textContent = journalPanel.hidden ? "Buka Panel Tinjauan Jurnal" : "Tutup Panel Tinjauan Jurnal";
+        if (!journalPanel.hidden) {
+          journalPanel.scrollIntoView({ behavior:"smooth", block:"start" });
+          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal dibuka untuk ID Klien aktif " + currentClientId() + ".", "success");
+        } else {
+          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal ditutup.");
+        }
       });
     }
 

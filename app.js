@@ -3690,7 +3690,7 @@ async function initApp() {
   if (el("btn-new-client-id")) {
     el("btn-new-client-id").addEventListener("click", async function () {
       var button = el("btn-new-client-id");
-      var status = el("psych-tools-client-status");
+      var status = el("clinician-client-status");
       if (!state.counselorToken || !state.clinicianUnlocked) {
         if (status) status.textContent = "Login konselor diperlukan untuk membuat ID Klien.";
         return;

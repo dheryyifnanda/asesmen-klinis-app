@@ -23,7 +23,7 @@ test("Alat Tes Psikologi has exactly four principal cards in the approved order"
     "psych-tools-journal-card"
   ];
   ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
-  const positions = ids.map(id => workflow.indexOf('id="' + id + '"'));
+  const positions = ids.map(id => workflow.indexOf('createCard("' + id + '"'));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /item\.subtitle/);
@@ -53,6 +53,15 @@ test("the counselor registry includes legacy and newly registered valid client I
   assert.match(app, /window\.selectCounselorClient = selectCounselorClient/);
   assert.match(workflow, /fetch\("\/api\/clients"/);
   assert.match(workflow, /Authorization:"Bearer " \+ s\.counselorToken/);
+});
+
+test("journal card exposes the examiner review workspace and follows the active client selection", () => {
+  assert.match(workflow, /psych-tools-open-journal-review/);
+  assert.match(workflow, /journalPanel\.hidden = !journalPanel\.hidden/);
+  assert.match(workflow, /journalReviewButton\.disabled = !ready/);
+  assert.match(journal, /selectExaminerClient = async function \(clientId\)/);
+  assert.match(journal, /clinical:client-selected/);
+  assert.match(journal, /window\.ClientJournaling\.selectExaminerClient\(clientId\)/);
 });
 
 test("the UI requires a selected client before journal sharing and binds the link to that exact ID", () => {
