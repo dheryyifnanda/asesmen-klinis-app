@@ -161,11 +161,13 @@ jobs:
               !html.includes('id="questionnaires-disabled-notice"') ||
               !html.includes('id="retired-questionnaire-controls"') ||
               !app.includes('function showQuestionnairesDisabled()') ||
-              !app.includes('showQuestionnairesDisabled();') ||
-              !worker.includes('Seluruh kuisioner sedang dinonaktifkan untuk penggantian') ||
-              !worker.includes('Pengisian kuisioner klien sedang dinonaktifkan untuk penggantian') ||
-              !worker.includes('Pengiriman kuisioner klien sedang dinonaktifkan untuk penggantian') ||
-              !worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
+              !app.includes('state.questionnaireLink.sessionKey !== "sesi4"') ||
+              !app.includes('window.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink') ||
+              !worker.includes('Saat ini hanya Sesi 4') ||
+              !worker.includes('questionnaireLink.sessionKey !== "sesi4"') ||
+              !worker.includes('Kode tautan khusus wajib disertakan') ||
+              !worker.includes('["/api/allow-session","/api/allow-questionnaire"]') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('Buat & Salin Tautan') ||
               dash.includes('id = "hiv-psychosocial-results"') || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               dash.includes('Arsip Hasil Klaster HIV, IMS & Sikap Sosial') ||
               dash.includes('resultsOnly:true') ||
