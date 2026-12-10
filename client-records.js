@@ -294,13 +294,13 @@
     $("cw-unlock").addEventListener("click",openWorkspace);$("cw-lock").addEventListener("click",lock);$("cw-search").addEventListener("input",renderList);$("cw-refresh").addEventListener("click",loadList);window.addEventListener("clinical:open-client",event=>{const id=event.detail&&event.detail.clientId;if(id&&unlocked())openClient(id);});
     document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked())lock();});window.addEventListener("pagehide",lock);loadList();
   }
+  window.mountIntegratedClientResults=start;
   function boot(){
     const authenticated=()=>{
       try{
         const token=sessionStorage.getItem("asesmen_counselor_token")||"";
-        const authBox=document.getElementById("clinician-auth-box");
         const reportPanel=document.getElementById("clinician-report-panel");
-        return Boolean(token&&authBox&&authBox.classList.contains("hidden")&&reportPanel&&!reportPanel.classList.contains("hidden"));
+        return Boolean(token&&reportPanel&&!reportPanel.classList.contains("hidden"));
       }catch(_){return false;}
     };
     const ensureWorkspace=()=>{

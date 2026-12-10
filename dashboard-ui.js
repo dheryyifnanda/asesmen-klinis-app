@@ -698,8 +698,11 @@
         button.removeEventListener("animationend",clearPop);
       });
       content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
-      if(selected==="documentation" || selected==="overview")loadSubmittedClients();
-      if(selected==="documentation" && typeof window.refreshIntegratedClientResults==="function") window.refreshIntegratedClientResults();
+      if(selected==="documentation") {
+        if(typeof window.mountIntegratedClientResults==="function") window.mountIntegratedClientResults();
+        if(typeof window.refreshIntegratedClientResults==="function") window.refreshIntegratedClientResults();
+      }
+      if(selected==="overview")loadSubmittedClients();
       if(selected==="adult-record") {
         adultRecord.classList.remove("hidden");
         adultRecord.scrollIntoView({block:"nearest",behavior:"smooth"});
