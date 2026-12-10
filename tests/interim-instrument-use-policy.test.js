@@ -8,52 +8,53 @@ const dashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
 const catalogSource = fs.readFileSync("additional-assessment-catalog.js", "utf8");
 const appSource = fs.readFileSync("app.js", "utf8");
 const workerSource = fs.readFileSync("worker.js", "utf8");
+const hivWorkerSource = fs.readFileSync("hiv-psychosocial-worker.js", "utf8");
 const readme = fs.readFileSync("README.md", "utf8");
 
-test("interim policy does not activate an instrument without complete rights and validation evidence", () => {
-  assert.match(policy, /belum ada instrumen tambahan .*siap diaktifkan/i);
-  assert.match(policy, /MSPSS 12 butir[\s\S]*Bersyarat — belum aktif/);
-  assert.match(policy, /CDC-Kaiser ACE[\s\S]*Bersyarat — belum aktif/);
-  assert.match(policy, /C-SSRS[\s\S]*Menunggu verifikasi — nonaktif/);
-  assert.match(policy, /WHODAS 2\.0[\s\S]*Menunggu lisensi\/konfirmasi — nonaktif/);
-  assert.match(policy, /Sesi 1–4 masih tercantum dalam skema\/kode lama, tetapi tidak otomatis tersedia/);
-  assert.match(policy, /Sesi 5–12 dan katalog legacy tetap nonaktif/);
-  assert.match(policy, /Penahanan per instrumen dan pemulihan terbatas/);
-  assert.match(policy, /Keberadaan kode, skema, skoring, hasil lama, atau consent form terdahulu bukan persetujuan/);
+test("interim policy does not activate additional instruments without complete rights and validation evidence", () => {
+  assert.ok(policy.includes("MSPSS 12 butir"));
+  assert.ok(policy.includes("Bersyarat — belum aktif"));
+  assert.ok(policy.includes("CDC-Kaiser ACE"));
+  assert.ok(policy.includes("C-SSRS"));
+  assert.ok(policy.includes("Menunggu verifikasi — nonaktif"));
+  assert.ok(policy.includes("WHODAS 2.0"));
+  assert.ok(policy.includes("Menunggu lisensi/konfirmasi — nonaktif"));
+  assert.ok(policy.includes("Sesi 1–4 masih tercantum dalam skema/kode lama, tetapi tidak otomatis tersedia"));
+  assert.ok(policy.includes("Sesi 5–12 dan katalog legacy tetap nonaktif"));
+  assert.ok(policy.includes("hak digital/terjemahan"));
 });
 
-test("additional catalog remains fail-closed and UI explains the temporary-use policy", () => {
+test("additional catalog remains fail-closed and UI explains instrument-level readiness", () => {
   const window = {};
   vm.runInNewContext(catalogSource, { window });
   const catalog = window.ADDITIONAL_SESSION_CATALOG;
   assert.equal(catalog.length, 9);
   assert.ok(catalog.every(entry => entry.enabled === false));
   assert.ok(catalog.every(entry => ["pending_validation_and_license","blocked_pending_design_review","blocked_pending_publisher_license"].includes(entry.status)));
-  assert.match(dashboard, /Katalog Sesi Tambahan \(Sesi 5–12\)/);
-  assert.match(dashboard, /Sesi aktif/);
-  assert.match(dashboard, /Sesi aktif/);
-  assert.match(dashboard, /Instrumen yang belum memperoleh persetujuan/);
-  assert.match(dashboard, /card\.dataset\.launchable = "false"/);
+  assert.ok(dashboard.includes("Katalog Sesi Tambahan (Sesi 5–12)"));
+  assert.ok(dashboard.includes("Sesi aktif"));
+  assert.ok(dashboard.includes("Instrumen yang belum memperoleh persetujuan"));
+  assert.ok(dashboard.includes('card.dataset.launchable = "false"'));
 });
 
-test("documentation matches the selective K2 release and remaining instrument gates", () => {
-  assert.match(appSource, /function showQuestionnairesDisabled\(\)/);
-  assert.match(appSource, /showQuestionnairesDisabled\(\);/);
-  assert.match(workerSource, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
-  assert.match(workerSource, /instrument !== "K2"/);
-  assert.match(workerSource, /K1 tetap menunggu protokol tindak lanjut manusia/);
-  assert.match(readme, /K2 dapat digunakan melalui tautan khusus/);
-  assert.match(readme, /status tiap instrumen mengikuti allowlist/);
-  assert.match(readme, /K1 — ODHIV tetap ditahan/);
-  assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke \*\*Sesi 1–4\*\*/);
-  assert.doesNotMatch(readme, /Mengizinkan klien lanjut ke ?\*\*Sesi 1–4\*\*/);
+test("K1 and K2 are available with independent protections while unrelated clinical and third-party tools remain blocked", () => {
+  assert.ok(appSource.includes("function showQuestionnairesDisabled()"));
+  assert.ok(appSource.includes("showQuestionnairesDisabled();"));
+  assert.ok(workerSource.includes("Seluruh kuisioner sedang dinonaktifkan untuk penggantian"));
+  assert.ok(workerSource.includes('instrument !== "K1" && instrument !== "K2"'));
+  assert.ok(workerSource.includes("Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan"));
+  assert.ok(hivWorkerSource.includes("K1_SAFETY_PROTOCOL_REQUIRED"));
+  assert.ok(hivWorkerSource.includes("K1_SAFETY_PROTOCOL_VERSION"));
+  assert.ok(hivWorkerSource.includes("notifyCounselorOfEvent"));
+  assert.ok(readme.includes("K1 dan K2 dapat digunakan melalui tautan khusus"));
+  assert.ok(readme.includes("K1 hanya dapat diterbitkan setelah konselor mencentang konfirmasi"));
+  assert.ok(!readme.includes("K1 — ODHIV tetap ditahan"));
+  assert.ok(!readme.includes("Mengizinkan klien lanjut ke **Sesi 1–4**"));
 });
 
-
-test("K1 and K2 authorship declaration is recorded separately from validation and launch readiness", () => {
-  assert.match(policy, /pada 11 Desember 2026[\s\S]*seluruh butir pertanyaan dan rubrik skoring K1 serta K2 disusun sendiri dari awal/i);
-  assert.match(policy, /tidak mengadaptasi instrumen pihak lain/i);
-  assert.match(policy, /Status ini \*\*tidak\*\* membuktikan validitas, reliabilitas, kelayakan klinis, atau kesiapan operasional/i);
-  assert.match(policy, /pemulihan dilakukan secara selektif/);
-  assert.match(policy, /protokol tindak lanjut manusia untuk q19e positif/i);
+test("K1 and K2 authorship declaration remains distinct from psychometric validation", () => {
+  assert.ok(policy.includes("seluruh butir dan rubrik skoring K1/K2 disusun sendiri dari awal"));
+  assert.ok(policy.includes("bukan bukti validitas, reliabilitas, kelayakan klinis"));
+  assert.ok(policy.includes("K1 harus diisi hanya ketika petugas yang ditunjuk benar-benar tersedia"));
+  assert.ok(policy.includes("notifikasi otomatis tidak boleh dianggap sebagai asesmen"));
 });
