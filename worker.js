@@ -614,7 +614,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.24", buildId, deployedAt };
+  return { ok:true, version:"1.25", buildId, deployedAt };
 }
 
 export default {
@@ -1314,8 +1314,16 @@ async function handleRegisterClient(request, env) {
     });
     try {
       await env.ASESMEN_KV.put(key, JSON.stringify(record));
-      await appendClinicalAudit(env, clientId, actor, "register_client_id", []);
-      return jsonResponse({ ok:true, client:{ clientId, clientName:"", createdAt:now, updatedAt:now } }, 201);
+      let auditRecorded = false;
+      try {
+        await appendClinicalAudit(env, clientId, actor, "register_client_id", []);
+        auditRecorded = true;
+      } catch (_) {
+        // The identity is already durable. Do not tell the counselor creation
+        // failed or invite a duplicate retry solely because the audit service
+        // is temporarily unavailable; expose the audit status in the response.
+      }
+      return jsonResponse({ ok:true, auditRecorded, client:{ clientId, clientName:"", createdAt:now, updatedAt:now } }, 201);
     } catch (_) {
       return jsonResponse({ ok:false, message:"ID Klien belum berhasil disimpan. Data lama tidak diubah; silakan coba kembali." }, 503);
     }
