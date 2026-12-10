@@ -61,6 +61,7 @@ jobs:
           node --check dashboard-recovery.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
+          node --check additional-assessment-catalog.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js

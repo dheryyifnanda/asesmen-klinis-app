@@ -17,8 +17,10 @@
         { id: "DERS-18", items: 18 }
       ],
       reviewFlags: [
-        "I-PANAS-SF dan PANAS mengukur afek dengan format berbeda; skor harus dilaporkan terpisah.",
-        "PHQ-9 memerlukan alur tindak lanjut keselamatan untuk respons item 9."
+        "PHQ-9 berada di domain publik, tetapi versi Indonesia dan model pengukuran perlu ditetapkan: studi Indonesia dengan 1.310 respons melaporkan model dua faktor lebih sesuai daripada model satu faktor.",
+        "PHQ-9 item 9 harus memicu klarifikasi keselamatan langsung oleh pemeriksa; jangan membuat klasifikasi risiko otomatis dari jawaban tunggal.",
+        "MDQ memiliki pemberitahuan hak cipta dan metadata penggunaan dengan izin; izin untuk integrasi digital aplikasi ini belum dibuktikan.",
+        "I-PANAS-SF dan PANAS harus memakai versi yang tepat dan dilaporkan terpisah; hak penggunaan, adaptasi Indonesia, dan skoring DERS-18/PANAS masih perlu diverifikasi."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -32,8 +34,9 @@
         { id: "BRUMS", items: 24 }, { id: "DERS-18", items: 18 }
       ],
       reviewFlags: [
-        "MDQ dan DERS-18 juga muncul pada sesi lain; perlakukan sebagai pengukuran berulang dengan alasan dan waktu ukur yang jelas.",
-        "BDI-II merupakan instrumen berlisensi; penggunaan digital memerlukan izin pemegang hak."
+        "BDI-II: kebijakan Pearson meminta proses Global Rights Licensing untuk adaptasi, reproduksi, atau penerjemahan seluruh produk; izin tertulis penggunaan digital perlu dibuktikan.",
+        "MDQ memiliki pemberitahuan hak cipta; bukti izin yang mencakup penggunaan dalam aplikasi belum tersedia.",
+        "MDQ dan DERS-18 juga muncul pada sesi lain; tetapkan alasan retest, interval, dan interpretasi perubahan. Hak penggunaan BRUMS serta versi adaptasi Indonesianya juga belum diverifikasi."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -47,7 +50,10 @@
         { id: "POMS-SF", items: 30 }, { id: "TEMPS-A Singkat", items: 39 }
       ],
       reviewFlags: [
-        "BDI-II berulang dari sesi sebelumnya; tentukan interval dan tujuan pengukuran ulang."
+        "BDI-II berulang dari Sesi 6; tetapkan alasan dan interval retest serta izin Pearson untuk penerjemahan/adaptasi dan administrasi digital.",
+        "Salinan publik HCL-32 yang ditelusuri mencantumkan reproduksi dengan izin; status hak integrasi digital belum terkonfirmasi.",
+        "Pastikan POMS-SF yang dimaksud memang formulir 30 butir dan jangan menyamakannya otomatis dengan POMS-2; Pearson menyebut administrasi digital melalui platform/lisensi untuk POMS-2.",
+        "Versi TEMPS-A Short, validasi Bahasa Indonesia, norma, skoring, dan izin penggunaan masih harus dipastikan."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -61,8 +67,9 @@
         { id: "PDQ-4", items: 99 }
       ],
       reviewFlags: [
-        "PID-5-BF versi dewasa adalah 25 butir, bukan 99; PDQ-4 berjumlah 99 butir.",
-        "Keduanya merupakan pendekatan berbeda dan tidak boleh digabung sebagai satu skor."
+        "PID-5-BF Adult berjumlah 25 butir; sumber NIH/FITBIR menyatakan reproduksi tanpa izin dibatasi untuk peneliti/klinisi pada pasien mereka, sedangkan penggunaan lain perlu izin.",
+        "PDQ-4 berjumlah 99 butir dan merupakan alternatif berbeda; hak digital, adaptasi Indonesia, validitas, dan skoring versi tepat belum diverifikasi.",
+        "PID-5-BF dan PDQ-4 tidak boleh digabung sebagai satu skor; pilih satu instrumen dan simpan identitas versinya."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -73,7 +80,8 @@
       totalItems: 10, totalItemsLabel: "10 butir",
       instruments: [{ id: "MSI-BPD", items: 10 }],
       reviewFlags: [
-        "Hasil merupakan skrining dan perlu wawancara klinis; bukan diagnosis otomatis."
+        "MSI-BPD adalah skrining dan perlu wawancara klinis; bukan diagnosis otomatis.",
+        "Hak penggunaan digital, versi Bahasa Indonesia, validitas pada populasi target, dan pedoman skoring MSI-BPD belum diverifikasi."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -84,7 +92,8 @@
       totalItems: 344, totalItemsLabel: "344 butir",
       instruments: [{ id: "PAI", items: 344 }],
       reviewFlags: [
-        "PAI merupakan instrumen komersial/proprietary; wajib memperoleh lisensi dan memastikan kualifikasi pengguna serta keamanan materi tes."
+        "PAI adalah instrumen 344 butir dengan Qualification Level C; penerbit PAR menyediakan kit administrasi digital berbayar dan mensyaratkan akses materi/manual resmi.",
+        "Wajib membuktikan lisensi, hak integrasi digital, kualifikasi pemeriksa, versi Bahasa Indonesia/norma yang sesuai, dan keamanan materi tes sebelum sesi dapat dibuka."
       ],
       enabled: false, status: "blocked_pending_publisher_license"
     },
@@ -102,9 +111,10 @@
         [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }]
       ],
       reviewFlags: [
-        "Pasangan DSM-5 Level 1/SCL-90-R tercantum dua kali pada rancangan awal; perlu dikonfirmasi apakah duplikasi disengaja.",
-        "Dengan enam pasangan termasuk duplikasi, rentang jumlah butir adalah 119–321, bukan 327.",
-        "Jika pasangan yang terduplikasi dihapus, rentangnya menjadi 96–231 butir."
+        "DSM-5-TR Level 1 Adult berisi 23 butir. APA membatasi modifikasi dan penerjemahan tanpa izin tertulis; penggunaan elektronik pada sistem milik sendiri memiliki ruang lingkup penggunaan klinisi/peneliti yang spesifik.",
+        "Hak digital, adaptasi Bahasa Indonesia, dan skoring SCL-90-R serta alternatif lain belum diverifikasi.",
+        "Pasangan DSM-5 Level 1/SCL-90-R tercantum dua kali; pemilik kebutuhan perlu memutuskan apakah duplikasi disengaja.",
+        "Dengan enam pasangan termasuk duplikasi, rentang jumlah butir adalah 119–321, bukan 327. Jika pasangan duplikat dihapus, rentangnya 96–231."
       ],
       enabled: false, status: "blocked_pending_design_review"
     }

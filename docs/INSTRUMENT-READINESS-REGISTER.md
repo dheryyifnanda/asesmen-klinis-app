@@ -1,0 +1,78 @@
+# Register Kesiapan Instrumen — Sesi Tambahan 5–11
+
+Tanggal audit: 10 Desember 2026  
+Status implementasi: **metadata katalog saja; seluruh Sesi 5–11 nonaktif dan tidak dapat diterbitkan.**
+
+Dokumen ini adalah kontrol rekayasa dan tata kelola, bukan opini hukum atau keputusan klinis. Tautan sumber dipakai untuk memulai verifikasi; pemegang hak dan pemilik instrumen tetap menjadi rujukan untuk izin final. Jangan memasukkan teks butir, kunci skoring, norma, atau materi manual ke aplikasi sebelum hak penggunaan untuk bentuk digital dan versi Bahasa Indonesia dibuktikan.
+
+## 1. Gerbang aktivasi yang wajib dipenuhi
+
+Setiap instrumen harus memiliki catatan terverifikasi untuk:
+1. Nama resmi, versi/edisi, jumlah butir, format respons, rentang usia, periode ingatan, dan bahasa.
+2. Bentuk Bahasa Indonesia yang tepat, sumber penerjemahan/adaptasi, populasi validasi, bukti validitas/reliabilitas, dan batas generalisasi.
+3. Pemegang hak, izin penggunaan untuk aplikasi digital, hak menerjemahkan/mengadaptasi, batas penggunaan komersial/nonkomersial, serta bukti izin yang disimpan.
+4. Algoritma skoring yang bersumber dari manual/penulis, aturan data hilang, subskala, pembalikan butir, cut-off per populasi, dan uji unit deterministik.
+5. Pemicu keselamatan, pesan tindak lanjut manusia, dan jalur eskalasi/rujukan.
+6. Tujuan klinis, kualifikasi pemeriksa, persetujuan klien, retest interval, serta cara menyajikan hasil sebagai skrining/temuan—not diagnosis otomatis.
+7. Manifest versi di server. Worker harus memeriksa session key, instrument ID, version, locale, dan status persetujuan; kontrol UI saja tidak cukup.
+
+**Fail-closed:** jika salah satu gerbang belum dibuktikan, jangan terbitkan link klien dan jangan menerima submission. Status aktif tidak boleh ditentukan hanya oleh flag di browser.
+
+## 2. Temuan hak penggunaan dan bukti yang sudah ditelusuri
+
+| Instrumen | Temuan yang didukung sumber | Implikasi sementara |
+|---|---|---|
+| PHQ-9 | APA menyatakan PHQ-9 berada di domain publik dan tidak memerlukan izin penggunaan. Studi versi Indonesia dari peneliti Fakultas Psikologi UGM menganalisis 1.310 respons dan menemukan model dua faktor lebih baik daripada model satu faktor yang hanya marginal fit. | Hak dasar PHQ-9 lebih longgar, tetapi tetap pilih versi Indonesia dan format respons yang jelas sumbernya. Uji ulang interpretasi/skoring pada populasi target aplikasi; jangan menganggap studi tersebut otomatis mewakili seluruh populasi Indonesia. Item 9 wajib memicu klarifikasi keselamatan oleh manusia, bukan klasifikasi risiko otomatis. |
+| MDQ | Metadata LOINC menyebut 15 pertanyaan, termasuk gejala, pengelompokan gejala, dan gangguan fungsi. Metadata yang sama mencatat hak cipta Dr. Robert Hirschfeld dan status “used with permission”. | Pastikan izin yang mencakup penayangan dan pengisian digital pada aplikasi ini; jangan menyimpulkan bebas pakai dari jumlah butir atau ketersediaan salinan publik. |
+| PID-5-BF Adult | NIH/FITBIR mencatat bentuk dewasa 25 butir untuk usia 18+, dan menyatakan reproduksi tanpa izin hanya untuk peneliti/klinisi yang menggunakannya pada pasien; penggunaan lain memerlukan izin. | Jumlah 25 butir terkonfirmasi. Pastikan versi Bahasa Indonesia, ruang lingkup izin digital, serta tujuan penggunaan tepat. PID-5-BF bukan 99 butir. |
+| BDI-II | Kebijakan Pearson menyatakan adaptasi, reproduksi, atau penerjemahan seluruh produk Pearson harus melalui Global Rights Licensing. | Tahan sampai izin tertulis dan ruang lingkup penggunaan digital/terjemahan diperoleh. Jangan menyalin butir dari PDF atau aplikasi pihak ketiga. |
+| DSM-5-TR Level 1 Cross-Cutting Symptom Measure—Adult | Dokumen resmi APA menyatakan bentuk dewasa berisi 23 pertanyaan. Penggunaan elektronik/cetak tanpa izin dibatasi untuk peneliti/klinisi bagi pasien mereka; modifikasi memerlukan izin tertulis, dan permintaan izin disebut untuk penerjemahan atau integrasi pada aplikasi/EHR komersial. | Jangan mengubah teks atau menerjemahkan sebelum izin yang diperlukan diperoleh. Untuk penggunaan pada sistem elektronik milik sendiri, pastikan kasus penggunaan benar-benar sesuai ketentuan APA dan terdokumentasi. |
+| PAI | PAR mencatat 344 butir, Qualification Level C, dan menyediakan administrasi digital melalui produk/kit berbayar serta materi manual. | Sesi tetap diblokir sampai ada lisensi/akses resmi, konfirmasi kualifikasi pemeriksa, hak digital, dan versi Bahasa Indonesia/norma yang sesuai. |
+| POMS-SF | Halaman Pearson untuk POMS-2 menjelaskan short forms dan administrasi digital melalui platform/ketentuan lisensi. Sumber tersebut tidak cukup untuk memastikan bahwa POMS-SF 30 butir yang dimaksud pengguna adalah edisi/form yang sama. | Pastikan judul/edisi dan jumlah butir tepat sebelum menetapkan lisensi, struktur skoring, atau mengaktifkan sesi. Jangan menyamakan POMS-SF 30 dengan POMS-2 tanpa bukti. |
+| HCL-32 | Salinan formulir publik yang ditemukan mencantumkan pemberitahuan reproduksi dengan izin. Sumber sekunder memberikan ringkasan hak yang tidak cukup untuk menyimpulkan izin integrasi aplikasi. | Status hak untuk integrasi digital belum dikonfirmasi. Minta konfirmasi pemegang hak/penerbit secara tertulis. |
+| I-PANAS-SF, PANAS, DERS-18, BRUMS, TEMPS-A Short, PDQ-4, MSI-BPD, OCI-R, Y-BOCS-SR, PQ-B, CAPE, PNI, NPI-16, LSRP, SRP-SF, SCL-90-R | Dalam audit sumber ini belum ada bukti yang cukup untuk menetapkan izin digital, versi Bahasa Indonesia, dan aturan skoring yang berlaku untuk bentuk yang persis diminta. | Tetap berstatus **belum diverifikasi**. Status ini bukan pernyataan bahwa instrumen pasti berlisensi atau pasti bebas; jangan masukkan materi sampai verifikasi selesai. |
+
+### Sumber primer yang ditelusuri
+
+- APA — PHQ assessment and access: https://www.apa.org/depression-guideline/assessment
+- Marvianto & Kusrohmaniah — studi struktur respons versi Indonesia PHQ-9 (DOI 10.15408/jp3i.v14i2.46525): https://doi.org/10.15408/jp3i.v14i2.46525
+- NIH/FITBIR — PID-5-BF Adult: https://fitbir.nih.gov/dictionary/publicData/dataStructureAction!lightboxView.ajax?dataStructureName=PID5BF&publicArea=true
+- LOINC — MDQ: https://loinc.org/85102-2/panel
+- Pearson — Global Permission Granting: https://www.pearson.com/en-us/global-permission-granting.html
+- APA — DSM-5-TR Level 1 Adult and rights terms: https://www.psychiatry.org/getmedia/e0b4b299-95b3-407b-b8c2-caa871ca218d/APA-DSM5TR-Level1MeasureAdult.pdf
+- PAR — PAI product, administration, item count, qualification and kits: https://www.parinc.com/products/PAI
+- Pearson — POMS-2 product and digital administration: https://www.pearsonassessments.com/store/usassessments/en/p/profile-of-mood-states-second-edition/P100100000
+- HCL-32 form copy with reproduction-permission notice: https://www.psychiatrycentre.co.uk/wp-content/uploads/2022/12/The-London-Psychiatry-Centre-HCL-32.pdf
+
+## 3. Audit struktur sesi yang diminta
+
+| Kunci aplikasi | Rencana instrumen | Jumlah |
+|---|---|---:|
+| sesi5 (rancangan pengguna Sesi 3) | PHQ-9 (9) + MDQ (15) + I-PANAS-SF (10) + PANAS (20) + DERS-18 (18) | 72 |
+| sesi6 (rancangan pengguna Sesi 4) | BDI-II (21) + MDQ (15) + BRUMS (24) + DERS-18 (18) | 78 |
+| sesi7 (rancangan pengguna Sesi 5) | BDI-II (21) + HCL-32 (32) + POMS-SF (30) + TEMPS-A Short (39) | 122 |
+| sesi8 (rancangan pengguna Sesi 6) | PID-5-BF (25) **atau** PDQ-4 (99) | alternatif |
+| sesi9 (rancangan pengguna Sesi 7) | MSI-BPD (10) | 10 |
+| sesi10 (rancangan pengguna Sesi 8) | PAI (344) | 344 |
+| sesi11 (rancangan pengguna Sesi 9) | enam kelompok alternatif, termasuk satu pasangan DSM-5 Level 1/SCL-90-R yang berulang | belum diputuskan |
+
+Perhitungan Sesi 11: bila enam pasangan dipilih satu per kelompok dan pasangan terakhir yang berulang tetap dihitung, rentang matematisnya **119–321**, bukan 327. Bila pasangan berulang dihapus, rentangnya **96–231**. Duplikasi tidak boleh dihapus sepihak dari spesifikasi; perlu keputusan pemilik kebutuhan sebelum sesi dirancang final.
+
+Instrumen yang berulang di antara sesi: MDQ dan DERS-18 pada sesi5/sesi6; BDI-II pada sesi6/sesi7. Simpan skor tiap pelaksanaan secara terpisah. Tentukan alasan retest, interval, kondisi perubahan, dan cara membandingkan sebelum ada pengukuran berulang; jangan gabungkan nilai lintas sesi.
+
+## 4. Syarat teknis sebelum aktivasi
+
+- Item bank harus berasal dari versi yang diizinkan dan disimpan dengan ID versi; jangan membuat parafrasa otomatis.
+- Skoring harus deterministik di sisi server, diuji dengan contoh resmi/manual yang sah, termasuk data hilang, respons di luar rentang, subskala, dan interpretasi.
+- Trigger kritis (khususnya PHQ-9 item 9 dan setiap item keselamatan dari instrumen lain) harus menghasilkan permintaan tindak lanjut langsung oleh pemeriksa dan tidak boleh ditangani sebagai diagnosis atau keputusan risiko oleh AI.
+- Data persetujuan dan persetujuan pemrosesan AI harus terpisah dari persetujuan pengisian tes; item bank/hasil sensitif tidak boleh dikirim ke provider AI tanpa dasar pemrosesan yang sesuai.
+- AI hanya boleh menyusun draf ringkasan setelah izin dan minimisasi data; skoring, flag keselamatan, dan validasi harus tetap deterministik. Pemeriksa manusia menyunting dan menyetujui hasil final.
+- Uji end-to-end harus mencakup pembuatan tautan, token sekali pakai, klaim perangkat, persetujuan, satu pertanyaan per halaman, simpan/resume, submit lengkap, perhitungan server, daftar hasil pemeriksa, audit trail, dan penolakan versi yang tidak diizinkan.
+
+## 5. Status saat ini
+
+- Sesi 5–11 tampil sebagai **katalog persiapan** pada UI aktif melalui PR #185; setelah digabung, tampilannya hanya menunjukkan rencana dan hambatan, bukan formulir klien.
+- Semua sesi tambahan tetap nonaktif pada frontend dan belum masuk allowlist Worker.
+- Tidak ada item bank, kunci skoring, norma, atau laporan otomatis baru yang diaktifkan.
+- CI terbaru pada branch perbaikan lulus; deployment Worker untuk PR dilewati.
+- Aktivasi memerlukan kelengkapan bukti hak/versi/populasi, implementasi dan pengujian server, serta review keselamatan. Tidak boleh mengubah status ke aktif hanya untuk menghilangkan label “Belum tersedia”.
