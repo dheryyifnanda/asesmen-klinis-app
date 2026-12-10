@@ -38,9 +38,9 @@
     if (!root || root.querySelector("#clinical-assessment-link-tools")) return;
     const notice = makeCard("rounded-2xl border border-amber-200 bg-amber-50/70 p-4");
     notice.id = "clinical-assessment-link-tools";
-    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","SESI AKTIF");
-    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Sesi asesmen klinis tetap terbuka");
-    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1 dan Sesi 2 tetap aktif. Status izin dan kelayakan diperiksa pada tingkat instrumen; satu instrumen yang belum disetujui tidak boleh menutup seluruh sesi. Formulir hanya memuat instrumen yang telah memenuhi persyaratan penggunaan dan pengamanan. Arsip hasil lama tetap dapat ditinjau pada panel Hasil.");
+    appendText(notice,"p","text-xs font-bold uppercase tracking-wider text-amber-800","STATUS PENGISIAN");
+    appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Pengisian sesi klinis sedang dijeda");
+    appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1–4 masih tercatat dalam skema lama, tetapi tautan klien belum tersedia. Pengaktifan kembali dilakukan per instrumen setelah hak penggunaan digital, versi Bahasa Indonesia, skoring, persetujuan, dan protokol keselamatan diverifikasi. Arsip hasil lama tetap dapat ditinjau pada panel Hasil. K1 dan K2 memiliki alur terpisah pada menu HIV/Psikososial.");
     root.appendChild(notice);
   }
   function formatCatalogInstrument(instrument) {
@@ -62,11 +62,11 @@
     const catalogTitle = appendText(catalog,"h3","mt-1 text-base font-bold text-slate-900","Katalog Sesi Tambahan (Sesi 5–12)");
     catalogTitle.id = "additional-assessment-catalog-title";
     appendText(catalog,"p","mt-1 text-xs leading-relaxed text-slate-600",
-      "Seluruh sesi tambahan tetap terbuka. Status persetujuan, hak penggunaan, dan kelayakan ditentukan per instrumen, bukan dengan menonaktifkan sesi.");
+      "Katalog ini berisi rencana sesi tambahan, bukan sesi yang siap diluncurkan. Setiap instrumen harus lolos verifikasi sebelum tautan klien dapat diterbitkan.");
     const gate = makeCard("mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3");
-    appendText(gate,"strong","block text-xs font-bold text-amber-950","Status sesi: aktif");
+    appendText(gate,"strong","block text-xs font-bold text-amber-950","Status sesi: nonaktif");
     appendText(gate,"p","mt-1 text-xs leading-relaxed text-amber-900",
-      "Instrumen yang belum memperoleh persetujuan atau bukti penggunaan digital tetap nonaktif dan tidak dimasukkan ke formulir. Ketentuan ini berlaku pada instrumen secara individual; tidak mengubah status sesi. Sesi tetap tersedia untuk instrumen yang telah disetujui.");
+      "Sesi tambahan ini menunggu verifikasi hak penggunaan digital, versi bahasa, skoring, persetujuan, dan keselamatan. Tautan klien tetap terkunci sampai persyaratan instrumen dipenuhi.");
     catalog.appendChild(gate);
 
     const grid = document.createElement("div");
@@ -80,7 +80,7 @@
       appendText(card,"p","text-[11px] font-bold uppercase tracking-wider text-slate-500",String(plan.label || key || "Sesi tambahan"));
       appendText(card,"h4","mt-1 text-sm font-bold text-slate-900",String(plan.title || "Rencana asesmen"));
       appendText(card,"p","mt-1 text-xs leading-relaxed text-slate-600",String(plan.subtitle || "Rincian instrumen sedang ditinjau."));
-      const stateLabel = "Sesi aktif";
+      const stateLabel = "Nonaktif — verifikasi belum selesai";
       appendText(card,"p","mt-2 inline-block rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-900",stateLabel);
 
       const instrumentLines = [];
