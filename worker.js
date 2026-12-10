@@ -749,7 +749,7 @@ async function handleSavePushSubscription(request, env) {
     return jsonResponse({ ok: true, subscribed: false });
   }
   const sub = body.subscription;
-  if (!sub || typeof sub.endpoint !== "string" || !sub.endpoint.startsWith("https://") ||
+  if (!sub || typeof sub.endpoint !== "string" || !isAllowedJournalPushEndpoint(sub.endpoint) ||
       !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" ||
       sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 256) {
     return jsonResponse({ ok: false, message: "Data izin notifikasi tidak valid." }, 400);
@@ -758,6 +758,21 @@ async function handleSavePushSubscription(request, env) {
   subscriptions.push({ endpoint: sub.endpoint, keys: sub.keys, updatedAt: new Date().toISOString() });
   await env.ASESMEN_KV.put("push:subscriptions", JSON.stringify(subscriptions));
   return jsonResponse({ ok: true, subscribed: true, count: subscriptions.length });
+}
+
+function isAllowedJournalPushEndpoint(value) {
+  let endpoint;
+  try { endpoint = new URL(String(value || "")); } catch (_) { return false; }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.port) return false;
+  const host = endpoint.hostname.toLowerCase();
+  return host === "fcm.googleapis.com" ||
+    host.endsWith(".fcm.googleapis.com") ||
+    host === "web.push.apple.com" ||
+    host.endsWith(".push.apple.com") ||
+    host === "push.services.mozilla.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host === "notify.windows.com" ||
+    host.endsWith(".notify.windows.com");
 }
 
 async function handleJournalPushPublicKey(env) {
