@@ -338,6 +338,7 @@
     });
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
+    renderCatalog(root);
   }
 
   function bind(root) {
