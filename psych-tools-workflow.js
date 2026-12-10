@@ -125,10 +125,6 @@
     }
     idActions.append(teleSlot);
     idCard.append(idActions);
-    const idStatus = element("p", "ptw-status", "Pilih klien lama atau buat ID Klien baru untuk membuka fitur berikutnya.");
-    idStatus.id = "psych-tools-client-status";
-    idStatus.setAttribute("role", "status");
-    idStatus.setAttribute("aria-live", "polite");
     const createdId = element("p", "ptw-status");
     createdId.id = "psych-tools-created-client-id";
     createdId.hidden = true;
