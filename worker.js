@@ -3664,12 +3664,16 @@ async function handleCreateQuestionnaireLink(request, env) {
   const now = Date.now();
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
   const linkRecord = {
-    clientId, type, module: type === "affirmative" ? "affirmative" : type === "research" ? "research" : "session",
-    sessionKey: sessionKeys.includes(type) ? type : "sesi1",
+    clientId, type, module: "session",
+    sessionKey: "sesi4",
     createdAt: new Date(now).toISOString(), expiresAt
   };
+  // Keep the server-side session permission aligned with the signed invitation.
+  record.allowedSession = "sesi4";
+  record.updatedAt = new Date(now).toISOString();
   try {
     await env.ASESMEN_KV.put("questionnaire-link:" + codeHash, JSON.stringify(linkRecord), { expirationTtl: 7 * 24 * 60 * 60 });
+    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
     if (type === "affirmative" || type === "research") {
       record.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
       record.allowedQuestionnaires[type === "affirmative" ? "lgbtqHivAwareness" : "hivResearch"] = true;
