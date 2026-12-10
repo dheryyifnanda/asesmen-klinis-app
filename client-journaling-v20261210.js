@@ -235,15 +235,15 @@ async function clientPage(){
  const versionLabel=el("j30-version");
  if(versionLabel)fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(response=>{if(!response.ok)throw new Error("version unavailable");return response.json();}).then(data=>{if(data.version)versionLabel.textContent="Versi "+data.version;}).catch(()=>{if(versionLabel)versionLabel.textContent="Versi offline";});
  let store={entries:{}},selectedMood=null,selectedSleep=null,emotionScores={happiness:5,sadness:5,anger:5,fear:5,disgust:5,anxiety:5};
- let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null;
+ let journalAccessActivated=false,journalAccessActivating=false,journalReplyRefreshTimer=null,journalNotificationPanel=null,journalReminderEnabled=false;
  if(standaloneMode&&("Notification" in window)&&("PushManager" in window)){
    journalNotificationPanel=document.createElement("section");
    journalNotificationPanel.id="j30-notification-panel";
    journalNotificationPanel.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 15px;border:1px solid #dbeafe;border-radius:14px;background:#eff6ff;color:#1e3a8a;font:13px/1.5 system-ui";
-   journalNotificationPanel.innerHTML='<div><strong style="display:block">Pengingat Jurnaling</strong><span id="j30-notification-status">Aktifkan notifikasi agar kamu mendapat pemberitahuan saat ada balasan konselor.</span></div><button id="j30-notification-enable" type="button" style="flex:none;padding:10px 12px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800">Aktifkan</button>';
+   journalNotificationPanel.innerHTML='<div><strong style="display:block">Pengingat Jurnaling Harian</strong><span id="j30-notification-status">Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00.</span></div><button id="j30-notification-enable" type="button" aria-pressed="false" style="flex:none;padding:10px 12px;border:0;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800">Aktifkan</button>';
    const hero=root.querySelector(".hero");if(hero&&hero.parentNode)hero.parentNode.insertBefore(journalNotificationPanel,hero.nextSibling);
-   if(Notification.permission==="granted"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi sudah diizinkan pada perangkat ini.";if(button)button.textContent="Diaktifkan";}
-   if(Notification.permission==="denied"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi tidak diizinkan. Kamu tetap dapat menggunakan seluruh fitur jurnal.";if(button)button.hidden=true;}
+   if(Notification.permission==="granted"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Izin notifikasi tersedia. Aktifkan pengingat harian pukul 21.00.";if(button)button.textContent="Aktifkan";}
+   if(Notification.permission==="denied"){const status=el("j30-notification-status"),button=el("j30-notification-enable");if(status)status.textContent="Notifikasi belum diizinkan. Jurnal tetap dapat digunakan.";if(button)button.hidden=true;}
  }
  async function api(path,opt){const r=await fetch(path,opt||{}),d=await r.json().catch(()=>({}));if(!r.ok||d.ok===false)throw Error(d.message||d.error||"Gagal");return d}
  function decodeJournalPushKey(value){const normalized=String(value||"").replace(/-/g,"+").replace(/_/g,"/");const binary=atob(normalized+"=".repeat((4-normalized.length%4)%4));return Uint8Array.from(binary,ch=>ch.charCodeAt(0));}
@@ -262,9 +262,37 @@ async function clientPage(){
      let subscription=await registration.pushManager.getSubscription();
      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeJournalPushKey(publicKey.publicKey)});
      await api("/api/journal/push-subscription",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,subscription:subscription.toJSON()})});
-     if(status)status.textContent="Notifikasi aktif. Kamu akan diberi tahu saat konselor mengirim balasan.";
-     if(button){button.textContent="Diaktifkan";button.disabled=true;}
+     const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+     await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:true,timeZone})});
+     journalReminderEnabled=true;
+     if(status)status.textContent="Pengingat aktif setiap hari pukul 21.00 waktu setempat. Jika belum mengisi, pengingat diulang pukul 22.00, 23.00, dan 00.00. Pengingat otomatis berhenti setelah jurnal hari ini tersimpan.";
+     if(button){button.textContent="Nonaktifkan";button.setAttribute("aria-pressed","true");button.disabled=false;}
    }catch(error){if(status)status.textContent=error.message||"Notifikasi belum dapat diaktifkan. Jurnal tetap bisa digunakan.";if(button)button.disabled=false;}
+ }
+ async function loadJournalReminderSettings(){
+   if(!journalAccessActivated||!standaloneMode)return;
+   try{
+     const saved=await api("/api/journal/reminder-settings?clientId="+encodeURIComponent(clientId),{headers,cache:"no-store"});
+     journalReminderEnabled=!!saved.enabled;
+     const status=el("j30-notification-status"),button=el("j30-notification-enable");
+     if(button){button.textContent=journalReminderEnabled?"Nonaktifkan":"Aktifkan";button.setAttribute("aria-pressed",String(journalReminderEnabled));button.disabled=false;}
+     if(status)status.textContent=journalReminderEnabled?"Pengingat aktif setiap hari pukul 21.00 waktu setempat, diulang setiap jam sampai 00.00 jika jurnal belum tersimpan.":"Aktifkan pengingat pukul 21.00 sesuai waktu setempat. Jika belum mengisi, pengingat diulang setiap jam sampai 00.00.";
+   }catch(_){}
+ }
+ async function toggleJournalReminder(){
+   if(journalReminderEnabled){
+     const button=el("j30-notification-enable"),status=el("j30-notification-status");
+     if(button)button.disabled=true;
+     try{
+       await api("/api/journal/reminder-settings",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},headers),body:JSON.stringify({clientId:clientId,enabled:false})});
+       journalReminderEnabled=false;
+       if(status)status.textContent="Pengingat harian dinonaktifkan. Notifikasi balasan konselor tetap dapat diterima.";
+       if(button){button.textContent="Aktifkan";button.setAttribute("aria-pressed","false");}
+     }catch(error){if(status)status.textContent=error.message||"Pengingat belum dapat dinonaktifkan.";}
+     finally{if(button)button.disabled=false;}
+     return;
+   }
+   await enableJournalPush();
  }
  function grow(node){node.style.height="auto";node.style.height=Math.max(node.scrollHeight,64)+"px"}function resizeAll(){["j30-t","j30-f","j30-x"].forEach(id=>grow(el(id)))}
  function selectEmotion(key,value){const score=Math.max(1,Math.min(10,Number(value)||5));emotionScores[key]=score;const output=el("j30-emotion-value-"+key);if(output)output.value=String(score);}
@@ -315,7 +343,7 @@ async function clientPage(){
    }finally{journalAccessActivating=false;}
  }
  const notificationEnable=el("j30-notification-enable");
- if(notificationEnable){notificationEnable.disabled=true;notificationEnable.addEventListener("click",enableJournalPush);}
+ if(notificationEnable){notificationEnable.disabled=true;notificationEnable.addEventListener("click",toggleJournalReminder);}
  if(standaloneMode)activateClientAccess();
 
 }
