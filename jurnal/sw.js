@@ -85,7 +85,13 @@ self.addEventListener("push", event => {
     options.renotify = true;
     options.navigate = new URL(safeUrl, self.location.origin).href;
   }
-  event.waitUntil(self.registration.showNotification("Jurnaling Harianku", options));
+  if (payload.eventType === "counselor_journal_reply") {
+    options.navigate = new URL(safeUrl, self.location.origin).href;
+  }
+  const notificationTitle = payload.eventType === "counselor_journal_reply"
+    ? (payload.title === "Balasan dari Konselor" ? "Balasan dari Konselor" : "Pesan baru dari Konselor")
+    : "Jurnaling Harianku";
+  event.waitUntil(self.registration.showNotification(notificationTitle, options));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
@@ -95,6 +101,10 @@ self.addEventListener("notificationclick", event => {
   if (!targetUrl.pathname.startsWith("/jurnal/")) targetUrl.pathname = "/jurnal/";
   targetUrl.search = "";
   if (data.eventType === "daily_journal_reminder") targetUrl.searchParams.set("reminder","1");
+  if (data.eventType === "counselor_journal_reply") {
+    const messageId = new URL(data.url || "/jurnal/", self.location.origin).searchParams.get("message");
+    if (messageId && /^[A-Fa-f0-9-]{8,100}$/.test(messageId)) targetUrl.searchParams.set("message",messageId);
+  }
   targetUrl.hash = "";
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:"window", includeUncontrolled:true});
