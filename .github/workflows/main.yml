@@ -138,12 +138,13 @@ jobs:
 
           if (html.includes("qrcodejs.js") ||
               serviceWorker.includes("qrcodejs.js") ||
-              hivDashboard.includes("Buat Tautan K2") ||
               hivDashboard.includes("new window.QRCode") ||
               !hivDashboard.includes("SESI AKTIF") ||
-              hivDashboard.includes("/api/hiv-psychosocial/link") ||
-              !hivClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
-              hivClientPage.includes("hiv-psychosocial-client.js") ||
+              !hivDashboard.includes("Buat tautan K2") ||
+              !hivDashboard.includes("/api/hiv-psychosocial/link") ||
+              !hivClientPage.includes('id="consent-panel"') ||
+              !hivClientPage.includes('id="quiz-panel"') ||
+              !hivClientPage.includes("hiv-psychosocial-client.js") ||
               !assessmentClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
               assessmentClientPage.includes("clinical-assessment-client.js") ||
               !html.includes('id="initial-view-guard"') ||
@@ -168,13 +169,16 @@ jobs:
               dash.includes('resultsOnly:true') ||
               !hivDashboard.includes('hiv-psychosocial-link-tools') ||
               !hivDashboard.includes('SESI AKTIF') ||
-              hivDashboard.includes('/api/hiv-psychosocial/link') ||
+              !hivDashboard.includes('/api/hiv-psychosocial/link') ||
               !hivDashboard.includes('hiv-psychosocial-results-ui') ||
+              !worker.includes('instrument !== "K2"') ||
+              !worker.includes('K1 tetap menunggu protokol tindak lanjut manusia') ||
               !hivWorkerModule.includes('async function createLink') ||
               !hivWorkerModule.includes('async function claim') ||
               !hivWorkerModule.includes('async function results') ||
-              !hivClientPage.includes('PENGISIAN DINONAKTIFKAN') ||
-              hivClientPage.includes('hiv-psychosocial-client.js') ||
+              !hivClientPage.includes('id="consent-panel"') ||
+              !hivClientPage.includes('id="quiz-panel"') ||
+              !hivClientPage.includes('hiv-psychosocial-client.js') ||
               !assessmentClientPage.includes('PENGISIAN DINONAKTIFKAN') ||
               assessmentClientPage.includes('clinical-assessment-client.js') ||
               dash.includes('lgbtq-hiv-awareness-menu-container') ||
