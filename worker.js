@@ -3860,7 +3860,8 @@ function calculateServerClinicalScores(sessionKey, answers) {
         const average=Number((indexes.reduce((total,index)=>total+values[index],0)/indexes.length).toFixed(2));
         return name+": "+average+"/3";
       });
-      save(spec.id,summaries.join(" | "),"Ringkasan eksploratif per domain; bukan skala tervalidasi","Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.");
+      const interpretationNote=sessionKey==="sesi13"?"Pernyataan berorientasi kekuatan dan kesiapan dukungan. Rerata lebih tinggi menunjukkan kesesuaian yang lebih tinggi, bukan gejala lebih berat; formulir belum tervalidasi dan tidak memiliki cut-off.":"Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.";
+      save(spec.id,summaries.join(" | "),"Ringkasan eksploratif per domain; bukan skala tervalidasi",interpretationNote);
       if(Number.isInteger(spec.safetyIndex))out[spec.id].safetyFollowUp=values[spec.safetyIndex]>0;
     }
   }
