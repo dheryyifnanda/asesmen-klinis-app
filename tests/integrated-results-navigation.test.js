@@ -82,7 +82,7 @@ test("the selected-client event is emitted once and asynchronous report renderin
 test("PDF generation fails closed when clinical assessment results cannot be loaded", () => {
   assert.match(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)/);
   assert.doesNotMatch(report, /api\("\/api\/clinical-assessment\/results\?clientId="\+encodeURIComponent\(clientId\)\)\.catch/);
-  assert.match(report, /if\(!Array\.isArray\(clinical\.assessments\)\)/);
+  assert.ok(report.includes("if(!clinical||String(clinical.clientId||\"\")!==String(clientId)||!Array.isArray(clinical.assessments))"));
   assert.match(report, /String\(client\.record\.clientId\|\|""\)!==String\(clientId\)/);
 });
 
@@ -108,4 +108,10 @@ test("integrated client view rejects journal, clinical, and HIV archive response
  assert.match(report,/String\(journal\.client_id\|\|""\)!==String\(clientId\)/);
  assert.match(report,/String\(clinical\.clientId\|\|""\)!==String\(clientId\)/);
  assert.match(report,/String\(hiv\.clientId\|\|""\)!==String\(clientId\)/);
+});
+
+ 
+test("PDF report also validates journal and optional HIV archive Client IDs",()=>{
+ assert.ok(report.includes("if(!journal||String(journal.client_id||\"\")!==String(clientId))"));
+ assert.ok(report.includes("if(!hiv||String(hiv.clientId||\"\")!==String(clientId)||!Array.isArray(hiv.assessments))"));
 });
