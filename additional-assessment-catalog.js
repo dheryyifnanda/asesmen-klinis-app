@@ -21,7 +21,9 @@
         "PHQ-9 item 9 harus memicu klarifikasi keselamatan langsung oleh pemeriksa; jangan membuat klasifikasi risiko otomatis dari jawaban tunggal.",
         "MDQ terdiri dari 13 butir gejala dan dua tindak lanjut (ko-kemunculan dan gangguan fungsi); skrining positif mensyaratkan >=7 gejala, ko-kemunculan, dan gangguan fungsi sedang/berat. Jangan menjumlahkan 15 butir sebagai skor tunggal. Pemegang hak/publisher perlu mengonfirmasi izin integrasi digital.",
         "DERS-SF Indonesia diteliti pada 738 pelajar/mahasiswa nonklinis. Studi tersebut membandingkan versi 18, 17 (menghapus item 6), dan 15 butir (menghapus subskala awareness); model 17/15 butir lebih sesuai pada CFA. Jangan menganggap hasil tersebut memvalidasi bentuk 18 butir untuk populasi klinis atau mengganti versi tanpa persetujuan.",
-        "I-PANAS-SF dan PANAS harus memakai versi yang tepat dan dilaporkan terpisah; bukti adaptasi Indonesia, izin penggunaan digital, dan skoring versi yang persis dipakai masih harus diverifikasi."
+        "I-PANAS-SF adalah 10 butir; panduan skoring yang ditemukan memberi izin hanya kepada peneliti akademik untuk riset akademik nonkomersial. Itu belum membuktikan izin untuk aplikasi klinis/digital atau pengisian pasien. Minta izin tertulis yang sesuai sebelum integrasi.",
+        "PANAS penuh adalah 20 butir. Sumber izin yang ditemukan menyebut penggunaan nonkomersial dengan atribusi, namun juga mensyaratkan persetujuan penulis dan APA; ruang lingkup aplikasi klinis/digital belum terbukti. Jangan anggap bebas pakai hanya karena PDF tersedia.",
+        "I-PANAS-SF dan PANAS mengukur afek dengan instrumen berbeda; jangan gabungkan skor atau normanya. Pastikan bentuk Bahasa Indonesia, instruksi periode, hak digital, dan algoritma skoring untuk versi yang tepat."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -83,7 +85,8 @@
       instruments: [{ id: "MSI-BPD", items: 10 }],
       reviewFlags: [
         "MSI-BPD adalah skrining dan perlu wawancara klinis; bukan diagnosis otomatis.",
-        "Hak penggunaan digital, versi Bahasa Indonesia, validitas pada populasi target, dan pedoman skoring MSI-BPD belum diverifikasi."
+        "FITBIR/NIH mendeskripsikan MSI-BPD sebagai 10 item ya/tidak dan mencatat struktur formulir tersebut tidak memiliki hak cipta; simpan atribusi/sumber versi dan periksa ketentuan penggunaan dari pemegang instrumen sebelum digitalisasi.",
+        "MSI-BPD adalah alat skrining untuk menentukan kebutuhan evaluasi lebih lanjut, bukan diagnosis. Bukti cut-off dan kesesuaian untuk populasi sasaran aplikasi di Indonesia tetap perlu dikaji; satu studi populasi mahasiswa tidak otomatis mewakili populasi klinis."
       ],
       enabled: false, status: "pending_validation_and_license"
     },
@@ -114,8 +117,13 @@
         [{ id: "DSM-5 Level 1", items: 23 }, { id: "SCL-90-R", items: 90 }]
       ],
       reviewFlags: [
-        "DSM-5-TR Level 1 Adult berisi 23 butir. APA membatasi modifikasi dan penerjemahan tanpa izin tertulis; penggunaan elektronik pada sistem milik sendiri memiliki ruang lingkup penggunaan klinisi/peneliti yang spesifik.",
-        "Hak digital, adaptasi Bahasa Indonesia, dan skoring SCL-90-R serta alternatif lain belum diverifikasi.",
+        "Y-BOCS suite termasuk versi self-report dan turunannya dimiliki OCD Scales, Inc. Penggunaan digital, integrasi aplikasi/EHR, dan digitalisasi membutuhkan perjanjian lisensi; adaptasi/terjemahan perlu otorisasi. Pastikan apakah spesifikasi yang dimaksud Y-BOCS-SR atau Y-BOCS-II-SR dan cocokkan versi serta jumlah 10 butir.",
+        "OCI-R berjumlah 18 butir. Sumber yang ditelusuri saling bertentangan tentang lisensinya; satu sumber sekunder memperingatkan perlu izin/penerbitan, sumber lain mengklasifikasikan open. Terapkan pembacaan ketat: jangan digitalisasi sebelum pemegang hak/penerbit mengonfirmasi tertulis.",
+        "CAPE-42 berjumlah 42 item dengan respons frekuensi dan distress. Dokumentasi CamCOPS menyebut freeware/public domain berdasarkan komunikasi pribadi tahun 2014, tetapi itu bukan lisensi primer terkini. Pastikan versi, hak digital, bahasa Indonesia, dan format respons ganda sebelum pemakaian.",
+        "PNI 52 item: sumber sekunder mengklasifikasikan copyright/author permission. Artikel validasi awal PNI diterbitkan di jurnal APA; minta kepastian hak dari pemegang hak/penulis sebelum reproduksi digital. NPI-16 adalah alternatif yang berbeda dan haknya belum diverifikasi; jangan meminjam izin PNI untuk NPI-16.",
+        "LSRP 26 butir: sumber sekunder memberi indikasi penggunaan riset akademik nonkomersial dengan atribusi, tetapi belum membuktikan hak untuk aplikasi klinis/digital. SRP-SF 29 butir adalah instrumen berbeda; hak dan versi Indonesianya belum diverifikasi.",
+        "DSM-5-TR Level 1 Adult berisi 23 butir. APA membatasi modifikasi dan penerjemahan tanpa izin tertulis; penggunaan elektronik oleh klinisi/peneliti untuk pasiennya sendiri memiliki ruang lingkup tertentu. Integrasi aplikasi atau distribusi lebih luas harus mendapat persetujuan sesuai ketentuan APA.",
+        "SCL-90-R berisi 90 butir, usia 13+, Qualification Level B, dan Pearson menyediakan administrasi pada platformnya. Ini bukan izin menyalin item ke aplikasi sendiri; diperlukan lisensi Pearson yang secara eksplisit mencakup platform, terjemahan, dan norma.",
         "Pasangan DSM-5 Level 1/SCL-90-R tercantum dua kali; pemilik kebutuhan perlu memutuskan apakah duplikasi disengaja.",
         "Dengan enam pasangan termasuk duplikasi, rentang jumlah butir adalah 119–321, bukan 327. Jika pasangan duplikat dihapus, rentangnya 96–231."
       ],
