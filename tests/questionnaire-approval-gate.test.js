@@ -43,11 +43,11 @@ test("client-facing questionnaire pages contain only pause notices and no questi
 });
 
 test("dashboards cannot create new assessment links but retain archive views",()=>{
- assert.match(clinicalDashboard,/PENGISIAN DIJEDA/);
+ assert.match(clinicalDashboard,/SESI AKTIF/);
  assert.doesNotMatch(clinicalDashboard,/\/api\/clinical-assessment\/link|issueLink\(/);
  assert.match(clinicalDashboard,/clinical-assessment\/results/);
  assert.match(clinicalDashboard,/clinical-assessment\/review/);
- assert.match(hivDashboard,/PENGISIAN DIJEDA/);
+ assert.match(hivDashboard,/SESI AKTIF/);
  assert.doesNotMatch(hivDashboard,/\/api\/hiv-psychosocial\/link|Buat Tautan K2/);
  assert.match(hivDashboard,/hiv-psychosocial-results-ui/);
 });
