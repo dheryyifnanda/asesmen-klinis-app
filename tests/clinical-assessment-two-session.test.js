@@ -92,8 +92,8 @@ test("persisted clinical assessment invitations revalidate session allowlist and
       clinicalAssessmentInvitationKey: hash => "invitation:" + hash
     };
     vm.runInNewContext(fn + "\nglobalThis.readInvitation = readClinicalAssessmentInvitation;", context);
-    const env = { ASESMEN_KV: { get: async key => key === "invitation:test-hash-valid-code" ? JSON.stringify(record) : null } };
-    return context.readInvitation("valid-code", "CLIENT_001", env);
+    const env = { ASESMEN_KV: { get: async key => key === "invitation:test-hash-" + "c".repeat(40) ? JSON.stringify(record) : null } };
+    return context.readInvitation("c".repeat(40), "CLIENT_001", env);
   }
 
   const base = {
