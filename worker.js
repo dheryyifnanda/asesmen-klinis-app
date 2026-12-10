@@ -931,7 +931,7 @@ async function dispatchJournalReminders(env) {
         id:"journal-reminder-"+slot,
         title:"Jurnal Harianku",
         body:"Waktunya mengisi jurnal harianmu. Luangkan waktu untuk memahami perasaanmu hari ini. 💙",
-        url:"/jurnal/",
+        url:"/jurnal/?reminder=1",
         eventType:"daily_journal_reminder",
         targetDate,
         reminderSlot:slot
