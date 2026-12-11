@@ -115,18 +115,19 @@
   function clearQueue(clientId, kind, sessionKey) {
     try { localStorage.removeItem(queueKey(clientId, kind, sessionKey)); } catch (_) {}
   }
-  function clearClientSubmissionQueue(clientId) {
+  function clearClientSubmissionQueue(clientId, sessionKey) {
     if (!clientId) return;
-    clearQueue(clientId, "client");
-    CLIENT_SESSION_KEYS.forEach(function (sessionKey) { clearQueue(clientId, "client", sessionKey); });
+    var sessionsToClear = isClientSessionKey(sessionKey) ? [sessionKey] : CLIENT_SESSION_KEYS;
+    if (!isClientSessionKey(sessionKey)) clearQueue(clientId, "client");
+    sessionsToClear.forEach(function (key) { clearQueue(clientId, "client", key); });
     try {
       var request = global.indexedDB.open("asesmen-clinical-secure", 1);
       request.onsuccess = function () {
         var db = request.result;
         if (db.objectStoreNames.contains("keys")) {
           var tx = db.transaction("keys", "readwrite"), store = tx.objectStore("keys");
-          store.delete(encryptionKeyId(clientId, "client"));
-          CLIENT_SESSION_KEYS.forEach(function (sessionKey) { store.delete(encryptionKeyId(clientId, "client", sessionKey)); });
+          if (!isClientSessionKey(sessionKey)) store.delete(encryptionKeyId(clientId, "client"));
+          sessionsToClear.forEach(function (key) { store.delete(encryptionKeyId(clientId, "client", key)); });
           tx.oncomplete = function () { db.close(); };
         } else db.close();
       };
