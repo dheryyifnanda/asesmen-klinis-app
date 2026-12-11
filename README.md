@@ -20,6 +20,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan tiga belas sesi kuesioner yang
    - `Persepsi Pola Asuh (Ibu & Ayah)` (Dimensi Kehangatan, Penolakan/Kritik, Kontrol Berlebih)
    - `Skrining Riwayat Perundungan (Bullying)` (5 dimensi + 4 pertanyaan kontekstual)
 3. **Sesi 3 — Kondisi Terkini**
+   - `PANAS` (*Positive and Negative Affect Schedule*, 20 item; dua subskala dilaporkan terpisah, terjemahan kerja Bahasa Indonesia belum tervalidasi)
    - `WHO-5` (*Well-Being Index*)
    - `PHQ-9` (*Patient Health Questionnaire-9*, termasuk pemantauan Item 9)
    - `GAD-7` (*Generalized Anxiety Disorder-7*)
