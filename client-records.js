@@ -251,9 +251,9 @@
     }
     function canonicalSessionKey(value){
       const text=String(value||"").trim().toLowerCase();
-      const match=text.match(/sesi\\s*(\\d+)/i);
+      const match=text.match(/sesi\s*(\d+)/i);
       if(match)return "sesi"+Number(match[1]);
-      const compact=text.match(/^sesi(\\d+)$/i);
+      const compact=text.match(/^sesi(\d+)$/i);
       return compact?"sesi"+Number(compact[1]):"";
     }
     function sessionLabel(sessionKey){
