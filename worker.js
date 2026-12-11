@@ -3215,21 +3215,22 @@ async function handleSaveClientProgress(request, env, ctx) {
     body.submission !== null && body.submission !== undefined;
   let sessionWriteLocked = false;
   let sessionFinalizeStarted = false;
+  const finalizationHash = completed ? await sha256Hex(JSON.stringify(body.submission)) : "";
   if (usesClientSessionWriteLock) {
     if (completed) {
-      const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now() });
+      const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, submissionHash:finalizationHash, now:Date.now() });
       if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Sesi sedang difinalisasi atau sudah selesai. Jawaban tetap aman; muat ulang status sesi."},409);
       sessionFinalizeStarted = true;
       const waitUntil = Date.now() + 1500;
       let activeWriters = Number(lock.activeWriters) || 0;
       while (activeWriters > 0 && Date.now() < waitUntil && !request.signal.aborted) {
         await new Promise(resolve => setTimeout(resolve, 20));
-        const state = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now(), readStatus:true });
+        const state = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, submissionHash:finalizationHash, now:Date.now(), readStatus:true });
         if (!state || !state.ok) break;
         activeWriters = Number(state.activeWriters) || 0;
       }
       if (request.signal.aborted || activeWriters > 0) {
-        await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, now:Date.now() }).catch(() => {});
+        await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, submissionHash:finalizationHash, now:Date.now() }).catch(() => {});
         return jsonResponse({ok:false,code:"SESSION_SAVE_BUSY",message:"Penyimpanan server belum selesai dalam batas waktu. Jawaban lokal tetap dipertahankan; silakan kirim ulang."},503);
       }
     } else {
@@ -3246,7 +3247,7 @@ async function handleSaveClientProgress(request, env, ctx) {
       sessionWriteLocked = false;
     }
     if (sessionFinalizeStarted) {
-      const committed = await callClientAccessLock(clientId, env, { type:"client_session_finalize_commit", sessionKey, now:Date.now() });
+      const committed = await callClientAccessLock(clientId, env, { type:"client_session_finalize_commit", sessionKey, submissionHash:finalizationHash, now:Date.now() });
       if (!committed || !committed.ok) return jsonResponse({ok:false,code:"SESSION_FINALIZE_UNCONFIRMED",message:"Jawaban tersimpan, tetapi status final belum terkonfirmasi. Muat ulang status sesi."},503);
       sessionFinalizeStarted = false;
     }
@@ -5416,9 +5417,9 @@ export class ClientAccessLock {
         const sessionKey = String(body.sessionKey || "");
         if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
         const key = "client-session-write:" + sessionKey;
-        const state = await txn.get(key) || { activeWriters:0, finalizing:false, completed:false, finalizingUntil:0 };
+        const state = await txn.get(key) || { activeWriters:0, finalizing:false, completed:false, finalizingUntil:0, finalizationHash:"", activeFinalizers:0 };
         const now = Number.isFinite(body.now) ? body.now : Date.now();
-        if (state.finalizing && state.finalizingUntil && now > state.finalizingUntil) { state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0; }
+        if (state.finalizing && state.finalizingUntil && now > state.finalizingUntil) { state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0; }
         if (body.type === "client_session_draft_begin") {
           if (state.completed) return { ok:false, reason:"completed" };
           if (state.finalizing) return { ok:false, reason:"finalizing" };
@@ -5434,31 +5435,53 @@ export class ClientAccessLock {
         if (body.type === "client_session_finalize_begin") {
           if (state.completed) return { ok:false, reason:"completed" };
           if (body.readStatus === true) {
-            if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
-            return { ok:true, activeWriters:state.activeWriters, finalizing:true };
+            if (!state.finalizing || (body.submissionHash && state.finalizationHash !== body.submissionHash)) return { ok:false, reason:"not_finalizing" };
+            return { ok:true, activeWriters:state.activeWriters, finalizing:true, activeFinalizers:Number(state.activeFinalizers)||1 };
           }
-          if (state.finalizing) return { ok:false, reason:"finalizing" };
-          state.finalizing = true; state.finalizingUntil = now + 15000;
+          if (typeof body.submissionHash !== "string" || !/^[a-f0-9]{64}$/.test(body.submissionHash)) {
+            return { ok:false, reason:"invalid_submission_hash" };
+          }
+          if (state.finalizing) {
+            // Multiple tabs or a retry can submit the exact same final snapshot.
+            // Coalesce identical finalizers; reject only a conflicting payload.
+            if (state.finalizationHash !== body.submissionHash) return { ok:false, reason:"finalizing_conflict" };
+            state.activeFinalizers = Math.min(100, Math.max(1, Number(state.activeFinalizers)||1) + 1);
+            state.finalizingUntil = Math.max(Number(state.finalizingUntil)||0, now + 15000);
+            await txn.put(key, state);
+            return { ok:true, activeWriters:state.activeWriters, finalizing:true, activeFinalizers:state.activeFinalizers, coalesced:true };
+          }
+          state.finalizing = true;
+          state.finalizationHash = body.submissionHash;
+          state.activeFinalizers = 1;
+          state.finalizingUntil = now + 15000;
           await txn.put(key, state);
-          return { ok:true, activeWriters:state.activeWriters, finalizing:true };
+          return { ok:true, activeWriters:state.activeWriters, finalizing:true, activeFinalizers:1 };
         }
         if (body.type === "client_session_mark_completed") {
-          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0;
+          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
           state.completedAt = state.completedAt || new Date(now).toISOString();
           await txn.put(key, state);
           return { ok:true, completed:true, repaired:true };
         }
         if (body.type === "client_session_finalize_commit") {
           if (state.completed) return { ok:true, completed:true, idempotent:true };
-          if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
-          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0;
+          if (!state.finalizing || (body.submissionHash && state.finalizationHash !== body.submissionHash)) return { ok:false, reason:"not_finalizing" };
+          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
           state.completedAt = new Date(now).toISOString();
           await txn.put(key, state);
           return { ok:true, completed:true };
         }
-        state.finalizing = false; state.finalizingUntil = 0;
-        await txn.put(key, state);
-        return { ok:true, aborted:true };
+        if (body.type === "client_session_finalize_abort") {
+          if (!state.finalizing) return { ok:true, aborted:true, alreadyReleased:true };
+          if (body.submissionHash && state.finalizationHash !== body.submissionHash) return { ok:false, reason:"finalization_hash_mismatch" };
+          state.activeFinalizers = Math.max(0, (Number(state.activeFinalizers)||1) - 1);
+          if (state.activeFinalizers === 0) {
+            state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = "";
+          }
+          await txn.put(key, state);
+          return { ok:true, aborted:state.activeFinalizers===0, activeFinalizers:state.activeFinalizers };
+        }
+        return { ok:false, reason:"unknown_operation" };
       }
       const active = await txn.get("active");
         if (!active || active.tokenHash !== body.tokenHash || !Number.isFinite(body.expiresAt)) return { ok: false };
