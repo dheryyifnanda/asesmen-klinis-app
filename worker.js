@@ -3692,18 +3692,12 @@ async function handleCreateQuestionnaireLink(request, env) {
     sessionKey: type,
     createdAt: new Date(now).toISOString(), expiresAt
   };
-  // Keep the server-side session permission aligned with the signed invitation.
-  record.allowedSession = type;
-  record.updatedAt = new Date(now).toISOString();
+  // A signed invitation carries its own immutable sessionKey. Do not mutate
+  // record.allowedSession here: that field controls the separate generic client
+  // menu link, and changing it on every issuance makes that link drift to the
+  // last issued session (often Sesi 13).
   try {
     await env.ASESMEN_KV.put("questionnaire-link:" + codeHash, JSON.stringify(linkRecord), { expirationTtl: 7 * 24 * 60 * 60 });
-    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
-    if (type === "affirmative" || type === "research") {
-      record.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
-      record.allowedQuestionnaires[type === "affirmative" ? "lgbtqHivAwareness" : "hivResearch"] = true;
-      record.updatedAt = new Date().toISOString();
-      await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
-    }
     await appendClinicalAudit(env, clientId, actor, "issue_questionnaire_link", [type]);
   } catch (_) {
     await env.ASESMEN_KV.delete("questionnaire-link:" + codeHash).catch(() => {});
