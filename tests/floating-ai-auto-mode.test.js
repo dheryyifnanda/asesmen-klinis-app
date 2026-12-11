@@ -61,15 +61,16 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
 
-test("floating AI docks at the lower-right with seven-section navigation on desktop and landscape", () => {
+test("floating AI docks above the counselor navigation with muted and active states", () => {
   const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
   assert.match(ui, /const navRect = nav && nav\.getBoundingClientRect/);
   assert.match(ui, /viewportWidth - navRect\.right \+ 8/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
   assert.match(ui, /root\.style\.setProperty\("right", right \+ "px", "important"\)/);
   assert.match(ui, /toggle\.classList\.toggle\("is-active", open\)/);
-  assert.match(css, /@media \(min-width:520px\) and \(orientation:landscape\)/);
-  assert.match(css, /@media \(min-width:520px\) and \(orientation:landscape\) and \(max-height:700px\)/);
+  assert.match(css, /opacity:.58;filter:saturate\(\.42\)/);
+  assert.match(css, /#general-ai-assistant-toggle\.is-active/);
+  assert.match(css, /background:linear-gradient\(140deg,#6495ED 0%,#8B5CF6 62%,#8f14b8 100%\)/);
   assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
   assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
   assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
