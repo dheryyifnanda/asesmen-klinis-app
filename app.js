@@ -379,6 +379,44 @@ function applyServerRecordToState(record) {
     state.meta.clientName = record.clientName;
     state.meta.normalizedClientName = normalizeName(record.clientName);
   }
+  if (record.clientIdentity && typeof record.clientIdentity === "object" &&
+      typeof record.clientIdentity.fullName === "string" && record.clientIdentity.fullName.trim()) {
+    var savedIdentity = record.clientIdentity;
+    state.clientIdentityLocked = true;
+    state.meta.clientName = savedIdentity.fullName;
+    state.meta.normalizedClientName = normalizeName(savedIdentity.fullName);
+    state.meta.identity = Object.assign({clientId:state.clientId}, savedIdentity);
+    var identityFields = {
+      "client-full-name":savedIdentity.fullName,
+      "client-birth-date":savedIdentity.birthDate || "",
+      "client-address":savedIdentity.address || "",
+      "client-gender":savedIdentity.gender || "",
+      "client-education":savedIdentity.education || "",
+      "client-occupation":savedIdentity.occupation || ""
+    };
+    Object.keys(identityFields).forEach(function(id) {
+      var field = el(id); if (field) field.value = identityFields[id];
+    });
+    var fieldsPanel = el("client-identity-fields");
+    if (fieldsPanel) fieldsPanel.hidden = true;
+    var confirmationPanel = el("client-identity-confirmation");
+    if (confirmationPanel) confirmationPanel.hidden = false;
+    var confirmationText = el("client-identity-confirmation-text");
+    if (confirmationText) confirmationText.textContent =
+      savedIdentity.fullName + (savedIdentity.birthDate ? " • Tanggal lahir " + savedIdentity.birthDate : "") +
+      " • ID Klien " + state.clientId;
+    updateClientAgePreview();
+  } else {
+    state.clientIdentityLocked = false;
+    var fieldsPanel = el("client-identity-fields");
+    if (fieldsPanel) fieldsPanel.hidden = false;
+    var confirmationPanel = el("client-identity-confirmation");
+    if (confirmationPanel) confirmationPanel.hidden = true;
+    ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"].forEach(function(id) {
+      var field = el(id); if (field) field.value = "";
+    });
+    state.meta.identity = {};
+  }
   if (norm) {
     state.completedByClient[norm] = completed.slice();
   }
@@ -3777,6 +3815,12 @@ async function initApp() {
   if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
   if (el("client-id-display")) el("client-id-display").value = state.clientId;
   if (el("btn-next-identity")) el("btn-next-identity").addEventListener("click", function () {
+    if (state.clientIdentityLocked && state.serverRecord && state.serverRecord.clientIdentity) {
+      el("portal-error").classList.add("hidden");
+      var linkedModule = state.questionnaireLink && state.questionnaireLink.module;
+      handleSelectSession(linkedModule === "session" ? state.questionnaireLink.sessionKey : linkedModule);
+      return;
+    }
     var required = ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"];
     var invalid = required.find(function (id) { var node = el(id); return !node || !node.value.trim(); });
     var age = calculateClientAge(el("client-birth-date").value);
@@ -3790,7 +3834,9 @@ async function initApp() {
       return;
     }
     el("portal-error").classList.add("hidden");
-    handleSelectSession((state.questionnaireLink && state.questionnaireLink.module === "session") ? state.questionnaireLink.sessionKey : (new URLSearchParams(window.location.search).get("session") || "sesi1"));
+    var linkedModule = state.questionnaireLink && state.questionnaireLink.module;
+    handleSelectSession(linkedModule === "session" ? state.questionnaireLink.sessionKey :
+      (["affirmative","research"].includes(linkedModule) ? linkedModule : (new URLSearchParams(window.location.search).get("session") || "sesi1")));
   });
 
   if (el("client-id-custom-input")) {
