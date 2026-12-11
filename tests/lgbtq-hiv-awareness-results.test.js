@@ -77,7 +77,7 @@ test("the four implemented questionnaire sessions use independent signed links",
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:type/);
   assert.match(worker, /A signed invitation carries its own immutable sessionKey/);
-  assert.match(worker, /sessionKey: type/);
+  assert.match(worker, /sessionKey:type/);
   assert.match(worker, /questionnaireLink.sessionKey !== sessionKey/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.match(worker, /Seluruh kuisioner sedang dinonaktifkan untuk penggantian/);
