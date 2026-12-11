@@ -625,7 +625,6 @@ async function reissueClientShareToken() {
 async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   if (!state.counselorToken) throw new Error("Login konselor diperlukan.");
   if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Pilih atau buat ID klien terlebih dahulu.");
-  const expectedSessionKey = SESSION_KEYS.indexOf(type) !== -1 ? type : "";
   const shareToken = await ensureClientShareToken();
   const response = await fetch("/api/questionnaire-link", {
     method:"POST",
@@ -634,14 +633,10 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   });
   const data = await response.json().catch(function(){return {};});
   if (!response.ok || !data.ok || !data.code) throw new Error(data.message || "Kode tautan khusus gagal dibuat.");
-  if (expectedSessionKey && (data.type !== type || data.module !== "session" || data.sessionKey !== expectedSessionKey)) {
-    throw new Error("Server mengembalikan tautan untuk sesi yang berbeda. Tautan tidak dibagikan; periksa pemetaan sesi.");
-  }
   const url = new URL(window.location.href);
   url.search = "";
   url.searchParams.set("client", state.clientId);
   url.searchParams.set("q", data.code);
-  if (expectedSessionKey) url.searchParams.set("session", expectedSessionKey);
   url.hash = "access=" + encodeURIComponent(shareToken);
   const value = url.toString();
   if (el("client-share-link-input")) {
@@ -663,7 +658,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
     (shouldCopy === false ? "" : copied ? " Link sudah disalin." : " Link tersedia di kolom; silakan salin secara manual jika clipboard diblokir.");
   const status = el("questionnaire-link-status");
   if (status) status.textContent = message;
-  return {url:value,message:message,type:type,sessionKey:expectedSessionKey || data.sessionKey || ""};
+  return {url:value,message:message,type:type};
 }
 window.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;
 
@@ -1744,9 +1739,7 @@ function renderCurrentQuestion() {
   var total = state.queue.length;
   var pct = Math.round(((state.currentIndex + 1) / total) * 100);
 
-  var activeSessionConfig = SESSION_CONFIG[state.meta.activeSessionKey];
-  el("quiz-section-badge").textContent =
-    (activeSessionConfig ? activeSessionConfig.label + " — " : "") + item.sectionTitle;
+  el("quiz-section-badge").textContent = item.sectionTitle;
   window.QuestionnaireUI.updateProgress({ current:state.currentIndex+1, total:total, label:el("quiz-progress-text"), bar:el("quiz-progress-bar") });
   el("quiz-progress-bar").style.width = pct + "%";
   el("quiz-instruction").textContent = item.instruction;
@@ -3681,13 +3674,6 @@ async function initApp() {
       if (!response.ok || !resolved.ok || !resolved.clientId) throw new Error(resolved.message || "Tautan kuisioner tidak valid.");
       const linkedClientId = (incomingParams.get("client") || "").trim();
       if (linkedClientId && linkedClientId !== resolved.clientId) throw new Error("ID Klien pada tautan tidak sesuai dengan kode kuesioner.");
-      const expectedSessionKey = incomingParams.get("session") || "";
-      if (resolved.module !== "session" || SESSION_KEYS.indexOf(resolved.sessionKey) === -1 || resolved.type !== resolved.sessionKey) {
-        throw new Error("Metadata tautan tidak menunjuk ke satu sesi kuesioner yang valid. Pengisian dihentikan.");
-      }
-      if (expectedSessionKey && (SESSION_KEYS.indexOf(expectedSessionKey) === -1 || resolved.sessionKey !== expectedSessionKey)) {
-        throw new Error("Nomor sesi pada tautan tidak sesuai dengan sesi yang diterbitkan konselor. Minta tautan baru.");
-      }
       state.clientId = resolved.clientId;
       state.clientDeviceId = getClientDeviceId(resolved.clientId);
       state.clientShareToken = getInitialClientShareToken(resolved.clientId);
