@@ -471,6 +471,7 @@ async function syncClientSessionFromServer() {
     var headers = { Accept: "application/json" };
     if (requestContext.shareToken) headers["X-Client-Share-Token"] = requestContext.shareToken;
     if (requestContext.deviceId) headers["X-Client-Device-ID"] = requestContext.deviceId;
+    if (state.questionnaireCode) headers["X-Questionnaire-Code"] = state.questionnaireCode;
     if (requestContext.counselorToken) headers.Authorization = "Bearer " + requestContext.counselorToken;
     var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(requestContext.clientId), {
       method: "GET",
