@@ -91,7 +91,7 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(appBundle, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appBundle, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appBundle, /resolved\.sessionKey !== expectedSessionKey/);
-  assert.match(worker, /link\.type !== link\.sessionKey/);
+  assert.match(worker, /link\.type === link\.sessionKey/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
 });
 
