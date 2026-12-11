@@ -5433,7 +5433,9 @@ export class ClientAccessLock {
           return { ok:true, activeWriters:state.activeWriters };
         }
         if (body.type === "client_session_finalize_begin") {
-          if (state.completed) return { ok:false, reason:"completed" };
+          if (state.completed) return body.submissionHash && state.completedHash === body.submissionHash
+            ? { ok:true, completed:true, idempotent:true, activeWriters:0 }
+            : { ok:false, reason:"completed" };
           if (body.readStatus === true) {
             if (!state.finalizing || (body.submissionHash && state.finalizationHash !== body.submissionHash)) return { ok:false, reason:"not_finalizing" };
             return { ok:true, activeWriters:state.activeWriters, finalizing:true, activeFinalizers:Number(state.activeFinalizers)||1 };
@@ -5458,15 +5460,17 @@ export class ClientAccessLock {
           return { ok:true, activeWriters:state.activeWriters, finalizing:true, activeFinalizers:1 };
         }
         if (body.type === "client_session_mark_completed") {
-          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
+          state.completed = true; state.completedHash = body.submissionHash || state.completedHash || ""; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
           state.completedAt = state.completedAt || new Date(now).toISOString();
           await txn.put(key, state);
           return { ok:true, completed:true, repaired:true };
         }
         if (body.type === "client_session_finalize_commit") {
-          if (state.completed) return { ok:true, completed:true, idempotent:true };
+          if (state.completed) return body.submissionHash && state.completedHash === body.submissionHash
+            ? { ok:true, completed:true, idempotent:true }
+            : { ok:false, reason:"completed_conflict" };
           if (!state.finalizing || (body.submissionHash && state.finalizationHash !== body.submissionHash)) return { ok:false, reason:"not_finalizing" };
-          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
+          state.completed = true; state.completedHash = body.submissionHash || state.finalizationHash || ""; state.finalizing = false; state.finalizingUntil = 0; state.finalizationHash = ""; state.activeFinalizers = 0; state.activeWriters = 0;
           state.completedAt = new Date(now).toISOString();
           await txn.put(key, state);
           return { ok:true, completed:true };
