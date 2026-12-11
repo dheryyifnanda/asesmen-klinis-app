@@ -142,10 +142,12 @@
       if (!result.bookings.length) { host.innerHTML = '<p class="tc-muted">Belum ada permintaan jadwal.</p>'; return; }
       host.innerHTML = result.bookings.map(b => {
         const canDecide = ["requested","reschedule_requested","meet_failed","approved"].includes(b.status);
+        const canCancel = ["requested","approved","meet_pending","confirmed","meet_failed","reschedule_requested"].includes(b.status);
         const noteButton = b.sessionId ? '<button type="button" class="tc-btn tc-btn-light" data-note="'+esc(b.sessionId)+'">Catatan sesi</button>' : "";
+        const cancelButton = canCancel ? '<button type="button" class="tc-btn tc-btn-danger" data-cancel-booking="'+esc(b.bookingId)+'">Batalkan sesi</button>' : "";
         return '<article class="tc-booking-card"><header><div><b>Klien · '+esc(b.clientId)+'</b><small>'+esc(prettyTime(new Date(b.start),b.timezone))+' – '+esc(prettyTime(new Date(b.end),b.timezone))+'</small></div><span class="tc-state">'+esc(b.status)+'</span></header>'+
           '<p class="tc-muted">'+esc(b.consultationType.replaceAll("_"," "))+' · Meet: '+esc(b.meetStatus || "belum dibuat")+'</p>'+
-          '<div class="tc-actions">'+(canDecide?'<button class="tc-btn tc-btn-primary" data-decision="approve" data-booking="'+esc(b.bookingId)+'">Setujui & Buat Meet</button><button class="tc-btn tc-btn-danger" data-decision="reject" data-booking="'+esc(b.bookingId)+'">Tolak</button>':"")+noteButton+'</div></article>';
+          '<div class="tc-actions">'+(canDecide?'<button class="tc-btn tc-btn-primary" data-decision="approve" data-booking="'+esc(b.bookingId)+'">'+(b.status==="approved"?"Coba Ulangi Buat Meet":"Setujui & Buat Meet")+'</button><button class="tc-btn tc-btn-danger" data-decision="reject" data-booking="'+esc(b.bookingId)+'">Tolak</button>':"")+noteButton+cancelButton+'</div></article>';
       }).join("");
       host.querySelectorAll("[data-decision]").forEach(button => button.addEventListener("click",async()=>{
         button.disabled=true;
@@ -153,6 +155,15 @@
         catch(error){button.disabled=false;status("tc-counselor-status",error.message,"error");}
       }));
       host.querySelectorAll("[data-note]").forEach(button => button.addEventListener("click",()=>openNote(button.dataset.note)));
+      host.querySelectorAll("[data-cancel-booking]").forEach(button => button.addEventListener("click",async()=>{
+        if(!confirm("Batalkan booking ini? Jika Google Meet sudah dibuat, acara kalender juga akan dibatalkan."))return;
+        button.disabled=true;
+        try {
+          await api("/api/telecounseling/bookings/"+encodeURIComponent(button.dataset.cancelBooking)+"/cancel",{method:"POST"});
+          status("tc-counselor-status","Booking berhasil dibatalkan.","success");
+          await loadBookings();
+        } catch(error) { button.disabled=false;status("tc-counselor-status",error.message,"error"); }
+      }));
     } catch(error) { status("tc-counselor-status",error.message,"error"); }
   }
 
@@ -282,10 +293,23 @@
   async function loadClientBookings(){
     try{
       const result=await api("/api/telecounseling/client/bookings?clientId="+encodeURIComponent(state.client));
-      $("tc-client-bookings").innerHTML=result.bookings.length?result.bookings.map(b=>
-        '<article class="tc-booking-card"><header><div><b>'+esc(prettyTime(new Date(b.start),b.timezone))+'</b><small>'+esc(b.consultationType.replaceAll("_"," "))+'</small></div><span class="tc-state">'+esc(b.status)+'</span></header>'+
-        (b.meetUrl?'<p><a class="tc-link" href="'+esc(b.meetUrl)+'" target="_blank" rel="noopener noreferrer">Buka Google Meet</a></p>':'<p class="tc-muted">Tautan Meet akan muncul setelah sesi berhasil dibuat oleh Google.</p>')+'</article>'
-      ).join(""):'<p class="tc-muted">Belum ada booking telekonseling.</p>';
+      $("tc-client-bookings").innerHTML=result.bookings.length?result.bookings.map(b=>{
+        const canCancel=["requested","approved","meet_pending","confirmed","meet_failed","reschedule_requested"].includes(b.status);
+        return '<article class="tc-booking-card"><header><div><b>'+esc(prettyTime(new Date(b.start),b.timezone))+'</b><small>'+esc(b.consultationType.replaceAll("_"," "))+'</small></div><span class="tc-state">'+esc(b.status)+'</span></header>'+
+          (b.meetUrl?'<p><a class="tc-link" href="'+esc(b.meetUrl)+'" target="_blank" rel="noopener noreferrer">Buka Google Meet</a></p>':'<p class="tc-muted">Tautan Meet akan muncul setelah sesi berhasil dibuat oleh Google.</p>')+
+          (canCancel?'<div class="tc-actions"><button class="tc-btn tc-btn-danger" type="button" data-client-cancel="'+esc(b.bookingId)+'">Batalkan booking</button></div>':"")+'</article>';
+      }).join(""):'<p class="tc-muted">Belum ada booking telekonseling.</p>';
+      $("tc-client-bookings").querySelectorAll("[data-client-cancel]").forEach(button=>button.addEventListener("click",async()=>{
+        if(!confirm("Batalkan permintaan/sesi ini? Acara Google Calendar juga akan dibatalkan bila sudah dibuat."))return;
+        button.disabled=true;
+        try {
+          await api("/api/telecounseling/client/bookings/"+encodeURIComponent(button.dataset.clientCancel)+"/cancel",{
+            method:"POST",body:JSON.stringify({clientId:state.client})
+          });
+          status("tc-client-status","Booking berhasil dibatalkan.","success");
+          await loadClientBookings();
+        } catch(error){button.disabled=false;status("tc-client-status",error.message,"error");}
+      }));
     }catch(error){status("tc-client-status",error.message,"error");}
   }
 
