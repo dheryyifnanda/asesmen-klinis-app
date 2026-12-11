@@ -763,7 +763,7 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-panas-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-save5s-v1")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-panas-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
@@ -831,8 +831,8 @@ jobs:
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'instruments.js?v=20261212-panas-v1' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261212-panas-v1' <<< "$html"
-          grep -Fq 'clinical-hub-bootstrap.js?v=8-session-integrity' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261212-save5s-v1' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=9-save5s' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
