@@ -52,7 +52,7 @@ test("immutable assessment asset copies stay byte-for-byte synchronized with rev
 });
 
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
-  const versions = {"dashboard-ui.js":"20261211-telecounseling-v1","dashboard-recovery.js":"20261210-results-mount5"};
+  const versions = {"dashboard-ui.js":"20261211-audit-cleanup-v1","dashboard-recovery.js":"20261210-results-mount5"};
   for (const [path, version] of Object.entries(versions)) {
     assert.ok(index.includes(path + "?v=" + version));
     assert.ok(serviceWorker.includes("/" + path + "?v=" + version));
