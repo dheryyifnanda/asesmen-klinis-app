@@ -339,7 +339,7 @@ test("issuing several session links extends one active share token without inval
 });
 
 test("browser opens the exact session encoded in the signed invitation", () => {
-  assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app,/SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
