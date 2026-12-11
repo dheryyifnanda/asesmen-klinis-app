@@ -2,6 +2,12 @@ name = "asesmen-klinis-app"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+[[d1_databases]]
+binding = "TELECOUNSELING_DB"
+database_name = "asesmen-klinis-telecounseling-production"
+database_id = "0c1e81c9-eb09-4787-9dd5-c5b19fd56be7"
+migrations_dir = "migrations"
+
 [[kv_namespaces]]
 binding = "ASESMEN_KV"
 id = "cef3a59013354006af1b046b2bb51047"
