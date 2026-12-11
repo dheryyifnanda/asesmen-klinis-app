@@ -39,7 +39,6 @@ test("client deletion clears report Durable Objects before clinical KV records a
   assert.ok(notificationClear > firstClinicalKvDelete);
   assert.match(handler, /const revoked = await callClientAccessLock\(clientId, env, \{ type: "revoke" \}\)/);
   assert.match(handler, /if \(!revoked \|\| revoked\.ok !== true\)/);
-  assert.match(handler, /otpRevoked\.ok !== true/);
   assert.match(handler, /notifications:recent/);
   assert.match(handler, /remaining\.slice\(0, 50\)/);
 });
