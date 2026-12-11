@@ -254,19 +254,19 @@ test("K1 and K2 intake routes are restored independently while clinical intake s
   assert.ok(moduleSource.includes("function recordKey(inv)"));
 });
 
-test("K1 and K2 use secure shareable links without reintroducing the retired QR generator", () => {
+test("K1 and K2 use secure shareable links and K2 generates a local client-specific QR code", () => {
   const index=fs.readFileSync("index.html","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
   const serviceWorker=fs.readFileSync("sw.js","utf8");
-  assert.ok(!index.includes("qrcodejs.js"));
+  assert.ok(index.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
   assert.ok(dashboard.includes("Buat tautan K1"));
   assert.ok(dashboard.includes("Buat tautan K2"));
   assert.ok(dashboard.includes('link.searchParams.set("instrument",instrument)'));
   assert.ok(dashboard.includes('safetyProtocolVersion="k1-human-follow-up-2026-12-v1"'));
   assert.ok(dashboard.includes("navigator.clipboard.writeText"));
-  assert.ok(!dashboard.includes("new window.QRCode"));
+  assert.ok(dashboard.includes("new window.QRCode"));
   assert.ok(!dashboard.includes("createK2QrDialog"));
-  assert.ok(!serviceWorker.includes("qrcodejs.js"));
+  assert.ok(serviceWorker.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
   assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
 });
 
