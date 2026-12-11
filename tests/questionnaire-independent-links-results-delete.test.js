@@ -24,7 +24,8 @@ test("client questionnaire reads and writes require a valid share token and matc
   const readStart = worker.indexOf("async function handleGetClientSession");
   const readEnd = worker.indexOf("function validateSessionSubmission", readStart);
   const readFn = worker.slice(readStart, readEnd);
-  assert.match(readFn, /authorizeClientRequest\(request, clientId, env, hasSignedQuestionnaireCode\)/);\n  assert.match(readFn, /questionnaire-link:/);
+  assert.match(readFn, /authorizeClientRequest\(request, clientId, env, hasSignedQuestionnaireCode\)/);
+  assert.match(readFn, /questionnaire-link:/);
   assert.match(readFn, /delete safeRecord\.submissions/);
   assert.doesNotMatch(readFn, /accessRole !== "counselor".*410/);
   const writeStart = worker.indexOf("async function handleSaveClientProgress");
