@@ -163,7 +163,8 @@ CREATE TABLE IF NOT EXISTS tc_bookings (
   requested_end_utc TEXT NOT NULL,
   timezone TEXT NOT NULL DEFAULT 'Asia/Jakarta',
   consultation_type TEXT NOT NULL,
-  client_message TEXT,
+  client_request_ciphertext TEXT,
+  client_request_key_version TEXT,
   booking_status TEXT NOT NULL DEFAULT 'requested'
     CHECK (booking_status IN (
       'requested','approved','meet_pending','confirmed','reschedule_requested',
@@ -172,7 +173,7 @@ CREATE TABLE IF NOT EXISTS tc_bookings (
   requested_at TEXT NOT NULL,
   decided_at TEXT,
   approved_by TEXT REFERENCES tc_users(user_id) ON DELETE RESTRICT,
-  decision_note TEXT,
+  decision_reason_code TEXT,
   idempotency_key TEXT NOT NULL UNIQUE,
   CHECK (requested_end_utc > requested_start_utc),
   CHECK (
@@ -222,6 +223,13 @@ WHEN NEW.booking_status IN ('approved','meet_pending','confirmed')
      WHERE a.client_id = NEW.client_id
        AND a.counselor_user_id = NEW.counselor_user_id
        AND a.assignment_status = 'active'
+       AND EXISTS (
+         SELECT 1 FROM tc_users u
+         JOIN tc_user_roles r ON r.user_id = u.user_id
+         WHERE u.user_id = NEW.counselor_user_id
+           AND u.account_status = 'active'
+           AND r.role_code = 'counselor'
+       )
    )
  )
 BEGIN
@@ -246,7 +254,8 @@ CREATE TABLE IF NOT EXISTS tc_sessions (
   booking_id TEXT NOT NULL UNIQUE REFERENCES tc_bookings(booking_id) ON DELETE RESTRICT,
   google_calendar_event_id TEXT UNIQUE,
   google_conference_id TEXT UNIQUE,
-  meet_url TEXT,
+  meet_url_ciphertext TEXT,
+  meet_url_key_version TEXT,
   meet_provisioning_status TEXT NOT NULL DEFAULT 'pending'
     CHECK (meet_provisioning_status IN ('pending','success','failed')),
   session_status TEXT NOT NULL DEFAULT 'provisioning'
@@ -254,7 +263,7 @@ CREATE TABLE IF NOT EXISTS tc_sessions (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   CHECK (
-    (meet_provisioning_status = 'success' AND meet_url IS NOT NULL AND google_calendar_event_id IS NOT NULL)
+    (meet_provisioning_status = 'success' AND meet_url_ciphertext IS NOT NULL AND meet_url_key_version IS NOT NULL AND google_calendar_event_id IS NOT NULL)
     OR meet_provisioning_status <> 'success'
   )
 );
