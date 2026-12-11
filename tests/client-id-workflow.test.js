@@ -101,7 +101,7 @@ test("questionnaire links are issued independently for all thirteen implemented 
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.doesNotMatch(worker, /Pengiriman kuisioner klien sedang dinonaktifkan/);
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
-  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
   assert.match(workflow, /Tiga belas sesi kuesioner \(Sesi 1–13\) dapat dibagikan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
