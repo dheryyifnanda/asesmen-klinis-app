@@ -135,9 +135,12 @@ jobs:
           const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
           const assessmentClientPage = readFileSync("assessment.html", "utf8");
 
-          if (html.includes("qrcodejs.js") ||
-              serviceWorker.includes("qrcodejs.js") ||
-              hivDashboard.includes("new window.QRCode") ||
+          if (!html.includes('qrcodejs.js?v=20261211-k2-qr-v1') ||
+              !serviceWorker.includes('/qrcodejs.js?v=20261211-k2-qr-v1') ||
+              !hivDashboard.includes("new window.QRCode") ||
+              !hivDashboard.includes("hiv-k2-qr-modal") ||
+              !hivDashboard.includes("Ketuk dua kali") ||
+              !hivDashboard.includes("showK2QrModal") ||
               !hivDashboard.includes("SESI AKTIF") ||
               !hivDashboard.includes("Buat tautan K1") ||
               !hivDashboard.includes("Buat tautan K2") ||
