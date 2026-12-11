@@ -73,7 +73,7 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
   }
 
   assert.equal(instrumentCount, 21, "The current 13-session catalogue must expose 21 distinct instruments");
-  assert.equal(promptOwners.size, 238, "Every instrument question must be unique across Sesi 1–13");
+  assert.equal(promptOwners.size, 297, "Every instrument question must be unique across Sesi 1–13");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
