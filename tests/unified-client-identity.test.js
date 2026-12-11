@@ -7,6 +7,7 @@ const { createHash, webcrypto } = require("node:crypto");
 const app = fs.readFileSync("app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
+const workflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -165,10 +166,22 @@ test("a signed questionnaire link stays client-scoped even when a counselor cook
   assert.match(app, /headers\["X-Questionnaire-Code"\] = state\.questionnaireCode/);
 });
 
+test("the counselor can issue special module links only after enabling module-specific permission", () => {
+  assert.match(app, /async function createAndCopySpecialQuestionnaireLink\(type\)/);
+  assert.match(app, /await requestQuestionnairePermission\(questionnaireKey, true\)/);
+  assert.match(app, /window\.createAndCopySpecialQuestionnaireLink = createAndCopySpecialQuestionnaireLink/);
+  assert.match(workflow, /data-special-questionnaire/);
+  assert.match(workflow, /createAndCopySpecialQuestionnaireLink\(item\.type\)/);
+  assert.match(workflow, /LGBTQ\+ dan HIV Awareness/);
+  assert.match(workflow, /Penelitian HIV, IMS, dan Sikap Sosial/);
+});
+
 test("the versioned client bundle and service worker cache key include the unified identity changes", () => {
   const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
   const sw = fs.readFileSync("sw-v11.js", "utf8");
   assert.equal(versionedApp, app);
   assert.match(html, /app-v20261210\.js\?v=20261211-unified-identity-v1/);
   assert.match(sw, /app-v20261210\.js\?v=20261211-unified-identity-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
 });
