@@ -783,13 +783,31 @@ function renderQuestionnairePermissionButtons() {
     if(status)status.textContent="Klik untuk membuat tautan khusus";
   });
 }
+async function createAndCopySpecialQuestionnaireLink(type) {
+  if (!["affirmative","research"].includes(type)) throw new Error("Jenis kuesioner khusus tidak valid.");
+  if (!state.counselorToken || !state.clientId) throw new Error("Login konselor dan ID Klien aktif diperlukan.");
+  var questionnaireKey = type === "affirmative" ? "lgbtqHivAwareness" : "hivResearch";
+  var wasEnabled = Boolean(state.serverRecord && state.serverRecord.allowedQuestionnaires &&
+    state.serverRecord.allowedQuestionnaires[questionnaireKey] === true);
+  if (!wasEnabled) await requestQuestionnairePermission(questionnaireKey, true);
+  try {
+    return await createAndCopyQuestionnaireLink(type, true);
+  } catch (error) {
+    if (!wasEnabled) {
+      try { await requestQuestionnairePermission(questionnaireKey, false); } catch (_) {}
+    }
+    throw error;
+  }
+}
+window.createAndCopySpecialQuestionnaireLink = createAndCopySpecialQuestionnaireLink;
 async function toggleQuestionnairePermission(questionnaireKey) {
   var type = questionnaireKey === "lgbtqHivAwareness" ? "affirmative" : "research";
   try {
-    const result = await createAndCopyQuestionnaireLink(type, true);
+    const result = await createAndCopySpecialQuestionnaireLink(type);
     alert(result.message + " " + result.url);
   } catch(error) { alert(error.message || "Gagal membuat tautan kuesioner."); }
 }
+window.toggleQuestionnairePermission = toggleQuestionnairePermission;
 
 function updateWallpaperBackground() {
   var portal = el("view-portal");
