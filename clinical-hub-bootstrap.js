@@ -169,11 +169,18 @@
       body: JSON.stringify({
         clientId: target.clientId, clientName: target.clientName || "",
         sessionKey: target.sessionKey, completed: false, submission: target.submission,
-        timingByInstrument: target.timingByInstrument || {}
+        timingByInstrument: target.timingByInstrument || {},
+        // The Worker requires signed, session-scoped consent evidence for every
+        // questionnaire draft. Reuse the encrypted queued evidence until the
+        // server confirms it; the Worker stores only its signature hash.
+        consentLog: target.consentLog || undefined
       })
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
-        if (!response.ok || !data.ok) throw new Error(data.message || "Draf jawaban belum diterima server.");
+        if (!response.ok || !data.ok) {
+          var reason = data && data.message ? data.message : "Draf jawaban belum diterima server.";
+          throw new Error(reason + " (HTTP " + response.status + ")");
+        }
         notifyClientDraftStatus("success", "Draf jawaban tersimpan di server.", target);
         return true;
       });
@@ -203,7 +210,9 @@
         return ok;
       });
     }).catch(function (error) {
-      notifyClientDraftStatus("warning", "Sinkronisasi draf belum berhasil. Periksa koneksi dan jangan tutup halaman sebelum penyimpanan server dikonfirmasi.", target);
+      var reason = String(error && error.message || "koneksi gagal").slice(0, 240);
+      notifyClientDraftStatus("warning", "Sinkronisasi draf belum berhasil: " + reason +
+        ". Jawaban lokal terenkripsi tetap dipertahankan. Jangan tutup halaman sebelum penyimpanan server dikonfirmasi.", target);
       return false;
     }).then(function (ok) {
       clientInFlight = false;
