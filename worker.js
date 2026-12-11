@@ -2389,6 +2389,9 @@ async function handleGetClientSession(request, url, env) {
 }
 
 function validateSessionSubmission(sessionKey, submission, requireComplete) {
+  if (submission && submission.sessionKey !== undefined && submission.sessionKey !== sessionKey) {
+    return { ok:false, message:"Identitas sesi pada jawaban tidak sesuai dengan sesi yang diizinkan." };
+  }
   const schemas = {
     sesi1: {
       "DERS-16": { length: 16, min: 1, max: 5 },
