@@ -1905,5 +1905,42 @@
       </footer>
     </div>
   </div>
+
+  <!-- Unified counselor dock: navigation and AI Copilot share one bottom alignment on landscape/tablet/desktop. -->
+  <style id="counselor-unified-bottom-dock">
+    @media (min-width:520px) and (orientation:landscape) {
+      body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
+        position:fixed !important;
+        top:auto !important;
+        left:auto !important;
+        right:92px !important;
+        bottom:max(10px, env(safe-area-inset-bottom)) !important;
+        transform:none !important;
+        width:min(1240px, calc(100vw - 124px)) !important;
+        max-width:calc(100vw - 124px) !important;
+        height:68px !important;
+        min-height:68px !important;
+        max-height:68px !important;
+        margin:0 !important;
+        grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+        gap:4px !important;
+        padding:6px !important;
+        z-index:9999 !important;
+      }
+      body.counselor-dashboard-active .dashboard-section-content {
+        padding-bottom:calc(6.5rem + env(safe-area-inset-bottom)) !important;
+      }
+      #general-ai-assistant-root {
+        position:fixed !important;
+        right:18px !important;
+        bottom:max(15px, env(safe-area-inset-bottom)) !important;
+        z-index:2147483000 !important;
+      }
+      #general-ai-assistant-toggle {
+        width:58px !important;
+        height:58px !important;
+      }
+    }
+  </style>
 </body>
 </html>
