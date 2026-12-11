@@ -115,6 +115,12 @@ function buildWorkerHarness() {
   ].join("\n");
 
   const sandbox = {
+    callClientAccessLock: async (clientId, env, operation) => {
+      if (operation.type === "client_session_finalize_begin") return { ok:true, activeWriters:0 };
+      if (operation.type === "client_session_finalize_commit") return { ok:true, completed:true };
+      if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_abort"].includes(operation.type)) return { ok:true, activeWriters:0 };
+      return { ok:true };
+    },
     crypto: webcrypto,
     TextEncoder,
     TextDecoder,
