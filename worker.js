@@ -2761,6 +2761,17 @@ async function handleSaveClientProgress(request, env, ctx) {
         // byte-for-byte equivalent. This makes a lost HTTP response recoverable
         // without reopening or changing a clinically completed session.
         if (completed && sameAnswers && sameBullyingContext) {
+          // The client may be retrying after the answer record committed but the
+          // HTTP response or final-lock acknowledgement was lost. Repair the
+          // Durable Object terminal state before acknowledging this replay so
+          // a delayed draft cannot overwrite the already-saved final snapshot.
+          const repairedLock = await callClientAccessLock(clientId, env, {
+            type:"client_session_mark_completed", sessionKey, now:Date.now()
+          });
+          if (!repairedLock || repairedLock.ok !== true) {
+            return jsonResponse({ok:false,code:"SESSION_FINALIZE_UNCONFIRMED",
+              message:"Jawaban sudah tercatat, tetapi penguncian sesi belum terkonfirmasi. Silakan kirim ulang jawaban yang sama."},503);
+          }
           const safeRecord = Object.assign({}, record);
           delete safeRecord.submissions;
           delete safeRecord.soapNote;
@@ -5401,7 +5412,7 @@ export class ClientAccessLock {
         return { ok: true };
       }
       if (body.type === "extend_expiry") {
-        if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort"].includes(body.type)) {
+        if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort","client_session_mark_completed"].includes(body.type)) {
         const sessionKey = String(body.sessionKey || "");
         if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
         const key = "client-session-write:" + sessionKey;
@@ -5431,7 +5442,14 @@ export class ClientAccessLock {
           await txn.put(key, state);
           return { ok:true, activeWriters:state.activeWriters, finalizing:true };
         }
+        if (body.type === "client_session_mark_completed") {
+          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0;
+          state.completedAt = state.completedAt || new Date(now).toISOString();
+          await txn.put(key, state);
+          return { ok:true, completed:true, repaired:true };
+        }
         if (body.type === "client_session_finalize_commit") {
+          if (state.completed) return { ok:true, completed:true, idempotent:true };
           if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
           state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0;
           state.completedAt = new Date(now).toISOString();
