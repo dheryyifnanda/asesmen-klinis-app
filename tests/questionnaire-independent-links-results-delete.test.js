@@ -16,7 +16,7 @@ test("questionnaire link issuance supports all thirteen implemented sessions wit
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
-  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) !== -1/);
 });
 
 
@@ -24,7 +24,8 @@ test("client questionnaire reads and writes require a valid share token and matc
   const readStart = worker.indexOf("async function handleGetClientSession");
   const readEnd = worker.indexOf("function validateSessionSubmission", readStart);
   const readFn = worker.slice(readStart, readEnd);
-  assert.match(readFn, /authorizeClientRequest\(request, clientId, env\)/);
+  assert.match(readFn, /authorizeClientRequest\(request, clientId, env, hasSignedQuestionnaireCode\)/);
+  assert.match(readFn, /questionnaire-link:/);
   assert.match(readFn, /delete safeRecord\.submissions/);
   assert.doesNotMatch(readFn, /accessRole !== "counselor".*410/);
   const writeStart = worker.indexOf("async function handleSaveClientProgress");

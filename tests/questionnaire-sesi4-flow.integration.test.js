@@ -78,6 +78,7 @@ function buildWorkerHarness() {
   const setup = [
     'const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";',
     "const auditEvents = [];",
+    "function normalizeClientIdentityName(value) { return String(value || \"\").normalize(\"NFKC\").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,\"\").replace(/\\p{Cf}/gu,\"\").trim().replace(/\\s+/gu,\" \").toLocaleLowerCase(\"id-ID\"); }",
     "async function authenticateCounselor(request) {",
     '  return request.headers.get("Authorization") === "Bearer test-counselor-token" ? { user: "synthetic-counselor" } : null;',
     "}",
@@ -187,6 +188,21 @@ test("server-side summaries are generated for Sesi 5–13 without clinical cutof
 test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
   const clientId="CLIENT-E2E-001",keys=Array.from({length:13},(_,index)=>"sesi"+(index+1)),links={};
+  // Synthetic client fixture: one canonical identity and a separately signed
+  // consent record for every session, as required before questionnaire writes.
+  const canonicalName = "Klien Uji Integrasi";
+  const syntheticConsents = Object.fromEntries(keys.map(key => [key, {
+    accepted:true, sessionKey:key, clientNameAtConsent:canonicalName,
+    signatureMethod:"touchscreen-or-pointer", signatureHash:"a".repeat(64),
+    acceptedAt:new Date().toISOString(), version:"synthetic-test-consent-v1"
+  }]));
+  await kv.namespace.put("client:"+clientId, JSON.stringify({
+    clientId, clientName:canonicalName, lockedByName:true,
+    clientIdentity:{fullName:canonicalName},
+    submissions:{}, completedSessions:[], allowedSession:"none",
+    allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false},
+    consentsBySession:syntheticConsents
+  }));
   const unauthorized=await api.handleCreateQuestionnaireLink(
     jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi1"}),env
   );
@@ -241,7 +257,7 @@ test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independ
         clientId,clientName:"Klien Uji Integrasi",sessionKey:key,completed:true,submission
       },headersFor(key)),env,null
     );
-    assert.equal(response.status,200,key+" should save");
+    assert.equal(response.status,200,key+" should save: "+JSON.stringify(await response.clone().json().catch(()=>({body:"unreadable"}))));
     assert.equal((await response.json()).record.submissions,undefined);
   }
 
@@ -323,7 +339,7 @@ test("issuing several session links extends one active share token without inval
 });
 
 test("browser opens the exact session encoded in the signed invitation", () => {
-  assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app,/SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);

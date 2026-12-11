@@ -79,7 +79,7 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
   assert.match(appSourceText, /data\.type !== type/);
-  assert.match(appSourceText, /data\.module !== "session"/);
+  assert.match(appSourceText, /data\.module !== expectedModule/);
   assert.match(appSourceText, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appSourceText, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appSourceText, /resolved\.sessionKey !== expectedSessionKey/);
@@ -87,11 +87,11 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(appSourceText, /Reassert the signed invite after any server-record hydration/);
   assert.match(appBundle, /Reassert the signed invite after any server-record hydration/);
   assert.equal(appSourceText, appBundle, "the deployed app bundle must match the canonical session-safe source");
-  assert.match(appSourceText, /resolved\.type !== resolved\.sessionKey/);
+  assert.match(appSourceText, /resolved\.type === resolved\.sessionKey/);
   assert.match(appBundle, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appBundle, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appBundle, /resolved\.sessionKey !== expectedSessionKey/);
-  assert.match(worker, /link\.type !== link\.sessionKey/);
+  assert.match(worker, /link\.type === link\.sessionKey/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
 });
 
@@ -104,8 +104,8 @@ test("legacy generic menu cannot route a client to the last globally allowed ses
   assert.doesNotMatch(menu, /serverRecord\.allowedSession|SESSION_CONFIG\[allowedSession\]|handleSelectSession\(allowedSession\)/);
   assert.match(menu, /state\.questionnaireCode && state\.questionnaireLink/);
   assert.match(menu, /Tautan menu umum sudah tidak digunakan/);
-  assert.match(selector, /!signedSession/);
-  assert.match(selector, /sessionKey !== signedSession/);
+  assert.match(selector, /!isSessionModule && !isSpecialModule/);
+  assert.match(selector, /sessionKey === signedLink\.sessionKey/);
   assert.doesNotMatch(selector, /sessionKey = "sesi1"/);
   assert.match(appSourceText, /Gunakan tautan khusus per sesi yang diterbitkan konselor/);
   assert.equal(appSourceText, appBundle, "canonical app and production bundle must be byte-identical");
@@ -122,10 +122,10 @@ test("the respondent sees the selected session and instrument section in the que
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
   assert.match(html, /instruments\.js\?v=20261211-session-integrity-v5/);
-  assert.match(html, /app-v20261210\.js\?v=20261211-session-integrity-v5/);
+  assert.match(html, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
   assert.match(sw, /asesmen-klinis-shell-v21-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261211-session-integrity-v5/);
+  assert.match(sw, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
   assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v5/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
 });

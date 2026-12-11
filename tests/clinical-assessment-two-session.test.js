@@ -122,7 +122,7 @@ test("two-session client entry page is replaced by a non-interactive pause notic
 
 test("legacy clinical assessment links stay fail-closed while Sesi 1–4 respondent links are routed", () => {
   assert.match(app,/function showQuestionnairesDisabled\(\)/);
-  assert.match(app,/SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app,/SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app,/showView\("portal"\)/);
   assert.match(app,/launchParams\.has\("module"\) \|\| launchParams\.has\("session"\)/);
   assert.match(indexHtml,/id="questionnaires-disabled-notice"/);

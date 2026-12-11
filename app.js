@@ -379,6 +379,45 @@ function applyServerRecordToState(record) {
     state.meta.clientName = record.clientName;
     state.meta.normalizedClientName = normalizeName(record.clientName);
   }
+  if (record.clientIdentity && typeof record.clientIdentity === "object" &&
+      typeof record.clientIdentity.fullName === "string" && record.clientIdentity.fullName.trim()) {
+    var savedIdentity = record.clientIdentity;
+    state.clientIdentityLocked = true;
+    state.meta.clientName = savedIdentity.fullName;
+    state.meta.normalizedClientName = normalizeName(savedIdentity.fullName);
+    state.meta.identity = Object.assign({clientId:state.clientId}, savedIdentity);
+    var identityFields = {
+      "client-full-name":savedIdentity.fullName,
+      "client-birth-date":savedIdentity.birthDate || "",
+      "client-address":savedIdentity.address || "",
+      "client-gender":savedIdentity.gender || "",
+      "client-education":savedIdentity.education || "",
+      "client-occupation":savedIdentity.occupation || ""
+    };
+    Object.keys(identityFields).forEach(function(id) {
+      var field = el(id); if (field) field.value = identityFields[id];
+    });
+    var fieldsPanel = el("client-identity-fields");
+    if (fieldsPanel) fieldsPanel.hidden = true;
+    var confirmationPanel = el("client-identity-confirmation");
+    if (confirmationPanel) confirmationPanel.hidden = false;
+    var confirmationText = el("client-identity-confirmation-text");
+    if (confirmationText) confirmationText.textContent =
+      savedIdentity.fullName + (savedIdentity.birthDate ? " • Tanggal lahir " + savedIdentity.birthDate : "") +
+      " • ID Klien " + state.clientId;
+    updateClientAgePreview();
+  } else {
+    state.clientIdentityLocked = false;
+    var fieldsPanel = el("client-identity-fields");
+    if (fieldsPanel) fieldsPanel.hidden = false;
+    var confirmationPanel = el("client-identity-confirmation");
+    if (confirmationPanel) confirmationPanel.hidden = true;
+    ["client-birth-date","client-address","client-gender","client-education","client-occupation"].forEach(function(id) {
+      var field = el(id); if (field) field.value = "";
+    });
+    if (el("client-full-name") && record.clientName) el("client-full-name").value = record.clientName;
+    state.meta.identity = {};
+  }
   if (norm) {
     state.completedByClient[norm] = completed.slice();
   }
@@ -406,7 +445,7 @@ async function syncClientSessionFromServer() {
   if (!requestContext.clientId) return;
   function isCurrent() { return isClientSessionContextCurrent(requestContext); }
   try {
-    if (!requestContext.counselorToken) {
+    if (!requestContext.counselorToken || state.questionnaireCode) {
       if (!requestContext.shareToken || !requestContext.deviceId) {
         throw new Error("Link asesmen tidak valid. Buka tautan terbaru dari konselor pada perangkat yang diizinkan.");
       }
@@ -433,6 +472,7 @@ async function syncClientSessionFromServer() {
     var headers = { Accept: "application/json" };
     if (requestContext.shareToken) headers["X-Client-Share-Token"] = requestContext.shareToken;
     if (requestContext.deviceId) headers["X-Client-Device-ID"] = requestContext.deviceId;
+    if (state.questionnaireCode) headers["X-Questionnaire-Code"] = state.questionnaireCode;
     if (requestContext.counselorToken) headers.Authorization = "Bearer " + requestContext.counselorToken;
     var res = await fetch("/api/client-session?clientId=" + encodeURIComponent(requestContext.clientId), {
       method: "GET",
@@ -527,6 +567,8 @@ async function pushClientProgressToServer(payload) {
   var requestBody = {
     clientId: requestContext.clientId,
     clientName: payload.clientName !== undefined ? payload.clientName : state.meta.clientName,
+    clientIdentity: payload.clientIdentity !== undefined ? payload.clientIdentity :
+      (state.meta.identity && state.meta.identity.fullName ? state.meta.identity : undefined),
     sessionKey: requestContext.sessionKey,
     completed: Boolean(payload.completed),
     submission: payload.submission || null,
@@ -634,6 +676,8 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   if (!state.counselorToken) throw new Error("Login konselor diperlukan.");
   if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Pilih atau buat ID klien terlebih dahulu.");
   const expectedSessionKey = SESSION_KEYS.indexOf(type) !== -1 ? type : "";
+  const expectedModule = expectedSessionKey ? "session" : (["affirmative","research"].includes(type) ? type : "");
+  if (!expectedModule) throw new Error("Jenis tautan kuesioner tidak dikenal.");
   const shareToken = await ensureClientShareToken();
   const response = await fetch("/api/questionnaire-link", {
     method:"POST",
@@ -642,13 +686,16 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   });
   const data = await response.json().catch(function(){return {};});
   if (!response.ok || !data.ok || !data.code) throw new Error(data.message || "Kode tautan khusus gagal dibuat.");
-  if (expectedSessionKey && (data.type !== type || data.module !== "session" || data.sessionKey !== expectedSessionKey)) {
-    throw new Error("Server mengembalikan tautan untuk sesi yang berbeda. Tautan tidak dibagikan; periksa pemetaan sesi.");
+  if (data.type !== type || data.module !== expectedModule ||
+      (expectedSessionKey && data.sessionKey !== expectedSessionKey) ||
+      (!expectedSessionKey && data.sessionKey)) {
+    throw new Error("Server mengembalikan tautan untuk sesi atau modul yang berbeda. Tautan tidak dibagikan; periksa pemetaan kuesioner.");
   }
   const url = new URL(window.location.href);
   url.search = "";
   url.searchParams.set("client", state.clientId);
   url.searchParams.set("q", data.code);
+  url.searchParams.set("module", expectedModule);
   if (expectedSessionKey) url.searchParams.set("session", expectedSessionKey);
   url.hash = "access=" + encodeURIComponent(shareToken);
   const value = url.toString();
@@ -736,13 +783,31 @@ function renderQuestionnairePermissionButtons() {
     if(status)status.textContent="Klik untuk membuat tautan khusus";
   });
 }
+async function createAndCopySpecialQuestionnaireLink(type) {
+  if (!["affirmative","research"].includes(type)) throw new Error("Jenis kuesioner khusus tidak valid.");
+  if (!state.counselorToken || !state.clientId) throw new Error("Login konselor dan ID Klien aktif diperlukan.");
+  var questionnaireKey = type === "affirmative" ? "lgbtqHivAwareness" : "hivResearch";
+  var wasEnabled = Boolean(state.serverRecord && state.serverRecord.allowedQuestionnaires &&
+    state.serverRecord.allowedQuestionnaires[questionnaireKey] === true);
+  if (!wasEnabled) await requestQuestionnairePermission(questionnaireKey, true);
+  try {
+    return await createAndCopyQuestionnaireLink(type, true);
+  } catch (error) {
+    if (!wasEnabled) {
+      try { await requestQuestionnairePermission(questionnaireKey, false); } catch (_) {}
+    }
+    throw error;
+  }
+}
+window.createAndCopySpecialQuestionnaireLink = createAndCopySpecialQuestionnaireLink;
 async function toggleQuestionnairePermission(questionnaireKey) {
   var type = questionnaireKey === "lgbtqHivAwareness" ? "affirmative" : "research";
   try {
-    const result = await createAndCopyQuestionnaireLink(type, true);
+    const result = await createAndCopySpecialQuestionnaireLink(type);
     alert(result.message + " " + result.url);
   } catch(error) { alert(error.message || "Gagal membuat tautan kuesioner."); }
 }
+window.toggleQuestionnairePermission = toggleQuestionnairePermission;
 
 function updateWallpaperBackground() {
   var portal = el("view-portal");
@@ -1446,96 +1511,116 @@ function renderClientQuestionnaireMenu() {
   if (button) button.addEventListener("click", function () { handleSelectSession(signedSession); });
 }
 async function handleSelectSession(sessionKey) {
-  var signedSession = state.questionnaireCode && state.questionnaireLink &&
-    state.questionnaireLink.module === "session" ? state.questionnaireLink.sessionKey : "";
-  if (!signedSession || SESSION_KEYS.indexOf(signedSession) === -1 || sessionKey !== signedSession) {
-    el("portal-error").textContent = "Tautan ini tidak mengunci sesi yang valid. Minta tautan khusus sesi yang benar kepada konselor.";
+  var signedLink = state.questionnaireCode && state.questionnaireLink ? state.questionnaireLink : null;
+  var signedModule = signedLink ? String(signedLink.module || "") : "";
+  var isSessionModule = signedModule === "session" &&
+    SESSION_KEYS.indexOf(signedLink.sessionKey) !== -1 &&
+    sessionKey === signedLink.sessionKey;
+  var isSpecialModule = ["affirmative","research"].includes(signedModule) && sessionKey === signedModule;
+  if (!isSessionModule && !isSpecialModule) {
+    el("portal-error").textContent = "Tautan tidak mengunci satu sesi atau modul kuesioner yang valid. Minta tautan khusus yang benar kepada konselor.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-  sessionKey = signedSession;
-  if (!SESSION_CONFIG[sessionKey]) {
-    el("portal-error").textContent = "Sesi tidak dikenal. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
+  sessionKey = isSessionModule ? signedLink.sessionKey : signedModule;
+  // Defense in depth: reject any value outside the canonical 13-session allow-list.
+  if (isSessionModule && SESSION_KEYS.indexOf(sessionKey) === -1) {
+    el("portal-error").textContent = "Nomor sesi pada tautan tidak dikenali. Pengisian dihentikan.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-  if (SESSION_CONFIG[sessionKey].enabled === false) {
-    el("portal-error").textContent = "Sesi ini belum tersedia pada aplikasi."
+  if (isSessionModule && (!SESSION_CONFIG[sessionKey] || SESSION_CONFIG[sessionKey].enabled === false)) {
+    el("portal-error").textContent = "Sesi tidak tersedia pada aplikasi. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-  var rawName = el("client-full-name").value.trim();
-  var normName = normalizeName(rawName);
-
   if (!state.clientAccessReady) {
     el("portal-error").textContent = "Akses belum terverifikasi. Buka tautan khusus yang diberikan konselor atau hubungi konselor untuk tautan baru.";
     el("portal-error").classList.remove("hidden");
     return;
   }
+  if (isSpecialModule) {
+    var permissions = state.serverRecord && state.serverRecord.allowedQuestionnaires || {};
+    var permitted = signedModule === "affirmative"
+      ? permissions.lgbtqHivAwareness === true
+      : permissions.hivResearch === true;
+    if (!permitted) {
+      el("portal-error").textContent = "Konselor belum mengaktifkan izin untuk modul kuesioner khusus ini.";
+      el("portal-error").classList.remove("hidden");
+      return;
+    }
+  }
 
+  var canonicalIdentity = state.serverRecord && state.serverRecord.clientIdentity
+    ? state.serverRecord.clientIdentity : null;
+  var rawName = String(canonicalIdentity && canonicalIdentity.fullName || el("client-full-name").value || "").trim();
+  var normName = normalizeName(rawName);
   if (!rawName) {
-    el("portal-error").textContent = "Silakan masukkan Nama Lengkap Anda terlebih dahulu sebelum membuka sesi.";
+    el("portal-error").textContent = "Identitas klien belum tersimpan. Lengkapi identitas awal atau hubungi konselor.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-
-  if (
-    state.lockedOtherSessionsForClient &&
-    state.meta.normalizedClientName &&
-    state.meta.normalizedClientName !== normName
-  ) {
-    el("portal-error").textContent = "Sesi ini sudah dikunci untuk nama klien yang terdaftar (" + state.meta.clientName + ").";
+  if (state.lockedOtherSessionsForClient && state.meta.normalizedClientName &&
+      state.meta.normalizedClientName !== normName) {
+    el("portal-error").textContent = "Nama klien tidak sesuai dengan identitas yang telah dikunci pada ID Klien ini. Hubungi konselor untuk verifikasi.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-
-  // Server-issued allowedSession is authoritative. Do not compare against
-  // activeSessionKey here: counselor report restoration may point to the last
-  // completed session and incorrectly block the newly authorized next session.
-
-  if (!isSessionAllowedForClient(sessionKey, normName)) {
+  if (isSessionModule && !isSessionAllowedForClient(sessionKey, normName)) {
     el("portal-error").textContent = SESSION_CONFIG[sessionKey].label + " belum terbuka atau sudah selesai diisi.";
     el("portal-error").classList.remove("hidden");
     return;
   }
 
-  el("portal-error").classList.add("hidden");
-
+  if (canonicalIdentity) {
+    state.meta.identity = Object.assign({ clientId:state.clientId }, canonicalIdentity);
+  } else {
+    var birthDate = el("client-birth-date").value;
+    var ageText = calculateClientAge(birthDate);
+    state.meta.identity = {
+      clientId:state.clientId, fullName:rawName, birthDate:birthDate, age:ageText,
+      address:el("client-address").value.trim(), gender:el("client-gender").value,
+      education:el("client-education").value, occupation:el("client-occupation").value.trim()
+    };
+  }
   state.meta.clientName = rawName;
   state.meta.normalizedClientName = normName;
-  var birthDate = el("client-birth-date").value;
-  var ageText = calculateClientAge(birthDate);
-  state.meta.identity = {
-    clientId: state.clientId, fullName: rawName, birthDate: birthDate, age: ageText,
-    address: el("client-address").value.trim(), gender: el("client-gender").value,
-    education: el("client-education").value, occupation: el("client-occupation").value.trim(),
-  };
-  state.meta.ageGender = ageText + " / " + state.meta.identity.gender;
+  var identityAgeText = state.meta.identity.age || calculateClientAge(state.meta.identity.birthDate);
+  state.meta.ageGender = identityAgeText + " / " + state.meta.identity.gender;
   state.meta.eduJob = state.meta.identity.education + " / " + state.meta.identity.occupation;
   state.meta.activeSessionKey = sessionKey;
   state.noteManuallyEdited = false;
 
+  // Consent and signature are deliberately reset on every newly opened session/module.
+  // A prior session's consent must never be silently reused.
+  state.consentLog = null;
+  state.meta.consent = null;
+  resetConsentSignature();
   var savedRecord = await pushClientProgressToServer({
-    clientId: state.clientId,
-    clientName: rawName,
-    sessionKey: sessionKey,
-    completed: false
+    clientId:state.clientId,
+    clientName:rawName,
+    clientIdentity:canonicalIdentity ? undefined : state.meta.identity,
+    sessionKey:sessionKey,
+    completed:false,
+    consentLog:null
   });
   if (!savedRecord) {
-    el("portal-error").textContent = "Identitas belum tersimpan: " + (state.lastClientSaveError || "akses server belum dapat diverifikasi") + ". Periksa tautan dari konselor dan coba kembali.";
+    el("portal-error").textContent = "Identitas belum berhasil diverifikasi atau disimpan: " +
+      (state.lastClientSaveError || "akses server belum dapat diverifikasi") + ". Periksa koneksi dan coba kembali.";
     el("portal-error").classList.remove("hidden");
     return;
   }
-  if (state.questionnaireLink && state.questionnaireLink.module === "session") {
-    if (state.questionnaireLink.sessionKey !== sessionKey) {
-      el("portal-error").textContent = "Sesi pada tautan berubah saat data dimuat. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
-      el("portal-error").classList.remove("hidden");
-      return;
-    }
-    // Saving identity can hydrate the counselor's saved record. Re-pin the
-    // active client flow to its signed session before consent/queue creation.
+  if (isSessionModule && state.questionnaireLink.sessionKey !== sessionKey) {
+    el("portal-error").textContent = "Sesi pada tautan berubah saat data dimuat. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
+  if (isSessionModule) {
     state.meta.activeSessionKey = sessionKey;
     state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
+  } else {
+    state.meta.activeSessionKey = signedModule;
+    state.selectedIds = [];
   }
 
   var launchParams = new URLSearchParams(window.location.search);
@@ -1544,37 +1629,40 @@ async function handleSelectSession(sessionKey) {
     showView("questionnaire-menu");
     return;
   }
-  if (launchParams.get("module") === "research") {
-    var researchPrivacyNotice = el("research-privacy-notice"); if (researchPrivacyNotice) researchPrivacyNotice.classList.remove("hidden");
-    if (!(state.serverRecord && state.serverRecord.allowedQuestionnaires && state.serverRecord.allowedQuestionnaires.hivResearch === true)) { el("portal-error").textContent = "Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor."; el("portal-error").classList.remove("hidden"); showView("portal"); return; }
+  if (signedModule === "research") {
+    var researchPrivacyNotice = el("research-privacy-notice");
+    if (researchPrivacyNotice) researchPrivacyNotice.classList.remove("hidden");
     state.researchClientFlow = true;
+    state.affirmativeClientFlow = false;
     state.selectedIds = [];
     el("consent-session-badge").textContent = "Kuisioner Penelitian HIV, IMS, dan Sikap Sosial";
     el("consent-client-name").textContent = rawName;
     var researchConsentLabel = el("consent-checkbox").closest("label");
     var researchConsentText = researchConsentLabel && researchConsentLabel.querySelector("span");
-    if (researchConsentText && researchConsentText.lastChild) researchConsentText.lastChild.textContent = ") memahami bahwa jawaban dan data demografis penelitian disimpan pada rekaman ID klien di aplikasi, dapat dilihat oleh konselor yang berwenang, tidak anonim, dan saya setuju berpartisipasi secara sukarela.";
+    if (researchConsentText && researchConsentText.lastChild) {
+      researchConsentText.lastChild.textContent = ") memahami bahwa jawaban dan data demografis penelitian disimpan pada rekaman ID klien di aplikasi, dapat dilihat oleh konselor yang berwenang, tidak anonim, dan saya setuju berpartisipasi secara sukarela.";
+    }
     el("consent-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
-    resetConsentSignature();
     el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner Penelitian HIV, IMS, dan Sikap Sosial →";
     showView("consent");
     var researchSignatureCanvas = el("consent-signature-pad");
     if (researchSignatureCanvas && researchSignatureCanvas._resizeSignaturePad) researchSignatureCanvas._resizeSignaturePad();
     return;
   }
-  if (launchParams.get("module") === "affirmative") {
-    if (!(state.serverRecord && state.serverRecord.allowedQuestionnaires && state.serverRecord.allowedQuestionnaires.lgbtqHivAwareness === true)) { el("portal-error").textContent = "Kuesioner LGBTQ+ dan HIV Awareness belum diizinkan oleh konselor."; el("portal-error").classList.remove("hidden"); showView("portal"); return; }
+  if (signedModule === "affirmative") {
     state.affirmativeClientFlow = true;
+    state.researchClientFlow = false;
     state.selectedIds = [];
     el("consent-session-badge").textContent = "Kuesioner Khusus LGBTQ+ dan HIV Awareness";
     el("consent-client-name").textContent = rawName;
     var affirmativeConsentLabel = el("consent-checkbox").closest("label");
     var affirmativeConsentText = affirmativeConsentLabel && affirmativeConsentLabel.querySelector("span");
-    if (affirmativeConsentText && affirmativeConsentText.lastChild) affirmativeConsentText.lastChild.textContent = ") telah membaca informasi ini, memahami tujuan dan penggunaan hasil, serta secara sukarela bersedia mengisi kuisioner khusus LGBTQ+ dan HIV Awareness.";
+    if (affirmativeConsentText && affirmativeConsentText.lastChild) {
+      affirmativeConsentText.lastChild.textContent = ") telah membaca informasi ini, memahami tujuan dan penggunaan hasil, serta secara sukarela bersedia mengisi kuisioner khusus LGBTQ+ dan HIV Awareness.";
+    }
     el("consent-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
-    resetConsentSignature();
     el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner LGBTQ+ dan HIV Awareness →";
     showView("consent");
     var affirmativeSignatureCanvas = el("consent-signature-pad");
@@ -1582,17 +1670,18 @@ async function handleSelectSession(sessionKey) {
     return;
   }
 
+  state.researchClientFlow = false;
+  state.affirmativeClientFlow = false;
   state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
   el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
   el("consent-client-name").textContent = rawName;
   el("consent-checkbox").checked = false;
   el("consent-error").classList.add("hidden");
-  resetConsentSignature();
+  el("btn-begin-quiz").textContent = "Lanjut ke Kuesioner →";
   showView("consent");
   var signatureCanvas = el("consent-signature-pad");
   if (signatureCanvas && signatureCanvas._resizeSignaturePad) signatureCanvas._resizeSignaturePad();
 }
-
 function getQuestionQueueItemKey(item) {
   if (!item) return "";
   return [String(item.kind || "standard"), String(item.instrumentId || ""), String(item.itemIndex)].join(":");
@@ -3718,11 +3807,20 @@ async function initApp() {
       const linkedClientId = (incomingParams.get("client") || "").trim();
       if (linkedClientId && linkedClientId !== resolved.clientId) throw new Error("ID Klien pada tautan tidak sesuai dengan kode kuesioner.");
       const expectedSessionKey = incomingParams.get("session") || "";
-      if (resolved.module !== "session" || SESSION_KEYS.indexOf(resolved.sessionKey) === -1 || resolved.type !== resolved.sessionKey) {
-        throw new Error("Metadata tautan tidak menunjuk ke satu sesi kuesioner yang valid. Pengisian dihentikan.");
+      const isSessionLink = resolved.module === "session" &&
+        SESSION_KEYS.indexOf(resolved.sessionKey) !== -1 && resolved.type === resolved.sessionKey;
+      const isSpecialModuleLink = ["affirmative","research"].includes(resolved.module) &&
+        resolved.type === resolved.module && !resolved.sessionKey;
+      if (!isSessionLink && !isSpecialModuleLink) {
+        throw new Error("Metadata tautan tidak menunjuk ke satu sesi atau modul kuesioner yang valid. Pengisian dihentikan.");
       }
-      if (expectedSessionKey && (SESSION_KEYS.indexOf(expectedSessionKey) === -1 || resolved.sessionKey !== expectedSessionKey)) {
+      if (isSessionLink && expectedSessionKey &&
+          (SESSION_KEYS.indexOf(expectedSessionKey) === -1 || resolved.sessionKey !== expectedSessionKey)) {
         throw new Error("Nomor sesi pada tautan tidak sesuai dengan sesi yang diterbitkan konselor. Minta tautan baru.");
+      }
+      const expectedModule = incomingParams.get("module") || "";
+      if (isSpecialModuleLink && expectedModule && expectedModule !== resolved.module) {
+        throw new Error("Jenis modul pada tautan tidak sesuai dengan modul yang diterbitkan konselor.");
       }
       state.clientId = resolved.clientId;
       state.clientDeviceId = getClientDeviceId(resolved.clientId);
@@ -3743,6 +3841,12 @@ async function initApp() {
   if (el("client-birth-date")) el("client-birth-date").addEventListener("change", updateClientAgePreview);
   if (el("client-id-display")) el("client-id-display").value = state.clientId;
   if (el("btn-next-identity")) el("btn-next-identity").addEventListener("click", function () {
+    if (state.clientIdentityLocked && state.serverRecord && state.serverRecord.clientIdentity) {
+      el("portal-error").classList.add("hidden");
+      var linkedModule = state.questionnaireLink && state.questionnaireLink.module;
+      handleSelectSession(linkedModule === "session" ? state.questionnaireLink.sessionKey : linkedModule);
+      return;
+    }
     var required = ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"];
     var invalid = required.find(function (id) { var node = el(id); return !node || !node.value.trim(); });
     var age = calculateClientAge(el("client-birth-date").value);
@@ -3756,7 +3860,9 @@ async function initApp() {
       return;
     }
     el("portal-error").classList.add("hidden");
-    handleSelectSession((state.questionnaireLink && state.questionnaireLink.module === "session") ? state.questionnaireLink.sessionKey : (new URLSearchParams(window.location.search).get("session") || "sesi1"));
+    var linkedModule = state.questionnaireLink && state.questionnaireLink.module;
+    handleSelectSession(linkedModule === "session" ? state.questionnaireLink.sessionKey :
+      (["affirmative","research"].includes(linkedModule) ? linkedModule : (new URLSearchParams(window.location.search).get("session") || "sesi1")));
   });
 
   if (el("client-id-custom-input")) {
@@ -4177,15 +4283,20 @@ async function initApp() {
   }
   if (state.questionnaireCode || hasExplicitClientLink || launchParams.has("module") || launchParams.has("session")) {
     var questionnaireLink = state.questionnaireLink;
-    var sessionKey = questionnaireLink && questionnaireLink.module === "session" ? questionnaireLink.sessionKey : "";
-    if (!questionnaireLink || questionnaireLink.module !== "session" || SESSION_KEYS.indexOf(sessionKey) === -1) {
-      showQuestionnairesDisabled("Tautan ini tidak valid atau bukan tautan sesi kuesioner yang dapat dibagikan. Minta tautan terbaru kepada konselor.");
+    var module = questionnaireLink && questionnaireLink.module ? questionnaireLink.module : "";
+    var sessionKey = module === "session" ? questionnaireLink.sessionKey : "";
+    var isSessionLink = module === "session" && SESSION_KEYS.indexOf(sessionKey) !== -1 &&
+      questionnaireLink.type === sessionKey;
+    var isSpecialModuleLink = ["affirmative","research"].includes(module) &&
+      questionnaireLink.type === module && !questionnaireLink.sessionKey;
+    if (!questionnaireLink || (!isSessionLink && !isSpecialModuleLink)) {
+      showQuestionnairesDisabled("Tautan ini tidak valid atau bukan tautan kuesioner khusus yang dapat dibagikan. Minta tautan terbaru kepada konselor.");
       return;
     }
-    state.meta.activeSessionKey = sessionKey;
-    state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
+    state.meta.activeSessionKey = isSessionLink ? sessionKey : module;
+    state.selectedIds = isSessionLink ? SESSION_CONFIG[sessionKey].instruments.slice() : [];
     state.sessionAccess = SESSION_KEYS.reduce(function (access, key) {
-      access[key] = key === sessionKey;
+      access[key] = isSessionLink && key === sessionKey;
       return access;
     }, {});
     try { await syncClientSessionFromServer(); } catch (_) {}
@@ -4193,12 +4304,24 @@ async function initApp() {
       showQuestionnairesDisabled("Akses klien belum berhasil diverifikasi. Pastikan tautan lengkap dan masih berlaku, lalu coba lagi.");
       return;
     }
-    if (state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
+    if (isSpecialModuleLink) {
+      var specialPermissions = state.serverRecord && state.serverRecord.allowedQuestionnaires || {};
+      var specialAllowed = module === "affirmative"
+        ? specialPermissions.lgbtqHivAwareness === true
+        : specialPermissions.hivResearch === true;
+      if (!specialAllowed) {
+        showQuestionnairesDisabled("Izin konselor untuk modul kuesioner khusus ini sudah tidak aktif. Hubungi konselor untuk tautan baru.");
+        return;
+      }
+    }
+    if (isSessionLink && state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
         state.serverRecord.completedSessions.includes(sessionKey)) {
       updateClientCompletionScreen();
       showView("done");
       return;
     }
+    state.researchClientFlow = false;
+    state.affirmativeClientFlow = false;
     showView("portal");
     return;
   }

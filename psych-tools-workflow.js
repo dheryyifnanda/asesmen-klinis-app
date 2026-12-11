@@ -165,7 +165,7 @@
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–13 dapat dibagikan secara terpisah. Setiap tautan berlaku tujuh hari; hasil tersimpan sendiri-sendiri. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–13 dapat dibagikan secara terpisah. Dua modul khusus LGBTQ+/HIV Awareness dan Penelitian HIV, IMS, dan Sikap Sosial juga memiliki tautan tersendiri serta memerlukan izin konselor. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -283,6 +283,52 @@
       row.append(details, tag);
       list.append(row);
     });
+
+    const specialBox = element("div", "mt-3 rounded-xl border border-violet-100 bg-violet-50/60 p-3 space-y-3");
+    specialBox.append(element("strong", "block text-xs font-extrabold text-violet-950", "Kuesioner Khusus"));
+    specialBox.append(element("small", "block text-xs leading-relaxed text-slate-600",
+      "Setiap tautan khusus terikat ke ID Klien aktif. Izin modul diaktifkan saat konselor menekan tombol penerbitan."));
+    [
+      { type:"affirmative", title:"LGBTQ+ dan HIV Awareness", description:"Kuesioner khusus dengan persetujuan identitas/kesehatan yang sesuai." },
+      { type:"research", title:"Penelitian HIV, IMS, dan Sikap Sosial", description:"Kuesioner penelitian dengan penjelasan partisipasi tersendiri." }
+    ].forEach(function(item) {
+      const row = element("div", "flex flex-col gap-2 rounded-lg border border-violet-100 bg-white p-3");
+      const details = element("div", "");
+      details.append(element("strong", "block text-xs font-bold text-slate-900", item.title));
+      details.append(element("small", "block text-xs text-slate-600", item.description));
+      const button = element("button", "ptw-button primary", "Aktifkan Izin & Buat Tautan");
+      button.type = "button";
+      button.setAttribute("data-special-questionnaire", item.type);
+      const status = element("small", "ptw-muted", "Pilih dan verifikasi ID Klien terlebih dahulu.");
+      button.disabled = true;
+      button.addEventListener("click", async function() {
+        if (button.disabled) return;
+        button.disabled = true;
+        button.dataset.busy = "true";
+        button.textContent = "Mengaktifkan izin…";
+        status.textContent = "Memproses izin dan membuat tautan khusus…";
+        try {
+          if (typeof window.createAndCopySpecialQuestionnaireLink !== "function") {
+            throw new Error("Penerbitan tautan khusus belum siap. Muat ulang halaman.");
+          }
+          const result = await window.createAndCopySpecialQuestionnaireLink(item.type);
+          status.textContent = result.message + " " + result.url;
+          status.dataset.tone = "success";
+          button.textContent = "Buat Tautan Baru";
+        } catch(error) {
+          status.textContent = error && error.message ? error.message : "Tautan khusus belum berhasil dibuat.";
+          status.dataset.tone = "error";
+          button.textContent = "Coba Lagi";
+        } finally {
+          const latest = getState();
+          button.dataset.busy = "false";
+          button.disabled = !(currentClientId() && isCounselorReady() && latest && latest.clientAccessReady === true);
+        }
+      });
+      row.append(details,button,status);
+      specialBox.append(row);
+    });
+    list.append(specialBox);
   }
 
   function setStatus(id, message, tone) {
@@ -338,6 +384,9 @@
     });
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
+    root.querySelectorAll("[data-special-questionnaire]").forEach(function(button) {
+      button.disabled = !ready || button.dataset.busy === "true";
+    });
     renderCatalog(root);
   }
 

@@ -95,7 +95,7 @@ test("client journal requires full name and sends it with each authenticated ent
 test("journal-only clients appear in counselor registry and questionnaire names are indexed",()=>{
  assert.match(worker,/journalEntries > 0/);
  assert.match(worker,/hasJournal: journalEntries > 0/);
- assert.match(worker,/registerClientIdentity\(env, clientId, clientName, "questionnaire"\)/);
+ assert.match(worker,/registerClientIdentity\(env, clientId, record.clientName, "questionnaire"\)/);
  assert.match(worker,/client-identity-name:/);
 });
 

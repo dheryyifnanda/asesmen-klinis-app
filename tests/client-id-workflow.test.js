@@ -94,14 +94,14 @@ test("questionnaire links are issued independently for all thirteen implemented 
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
-  assert.match(worker, /sessionKey: type/);
+  assert.match(worker, /sessionKey:\s*type/);
   assert.match(worker, /A signed invitation carries its own immutable sessionKey/);
-  assert.match(worker, /sessionKey: type/);
+  assert.match(worker, /sessionKey:\s*type/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
   assert.match(worker, /Kode tautan khusus wajib disertakan/);
   assert.doesNotMatch(worker, /Pengiriman kuisioner klien sedang dinonaktifkan/);
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
-  assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) === -1/);
+  assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
   assert.match(workflow, /Tiga belas sesi kuesioner \(Sesi 1–13\) dapat dibagikan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
@@ -117,8 +117,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261211-sessions-1-13-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-sessions-1-13-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
   assert.match(sw, /\/jurnal\.html/);
 });
