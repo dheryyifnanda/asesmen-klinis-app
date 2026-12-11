@@ -5,13 +5,14 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 
-test("counselor dashboard retains all five primary workspaces", () => {
+test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
     "Ringkasan",
     "Alat Test Psikologi",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
-    "Rekam Klien"
+    "Rekam Klien",
+    "Telekonseling"
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
 
   for (const id of [
