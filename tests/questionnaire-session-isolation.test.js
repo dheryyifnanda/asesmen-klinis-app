@@ -213,7 +213,7 @@ test("a signed client link for each session overrides a stale counselor restore 
   const applySource = between(
     app,
     "function applyServerRecordToState(record) {",
-    "\\nasync function syncClientSessionFromServer()"
+    "\nasync function syncClientSessionFromServer()"
   );
   const sandbox = {
     SESSION_CONFIG: sessionConfig,
@@ -240,12 +240,12 @@ test("a signed client link for each session overrides a stale counselor restore 
     window: {
       LgbtqHivAwarenessHub: null,
       LgbtqAffirmativeModule: null,
-      ClinicalApaExtension: null
+    normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\s+/g, " "); },
     },
     renderQuestionnairePermissionButtons() {},
     normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\\s+/g, " "); },
     el(id) { return id === "client-full-name" ? { value: "Klien Uji" } : { value: "" }; },
-    saveClientIdToStorage() {},
+  vm.runInNewContext(applySource + "\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
     updateShareLinkUI() {}
   };
   vm.runInNewContext(applySource + "\\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
