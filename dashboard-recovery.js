@@ -25,7 +25,7 @@
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important;
         top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important;
         transform:translateX(-50%) !important; z-index:2147482000 !important;
-        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important;
+        grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important;
         gap:3px !important; width:min(560px,calc(100vw - 24px)) !important;
         min-height:60px !important; margin:0 !important; padding:5px !important;
         border:1px solid rgba(139,116,220,.28) !important; border-radius:18px !important;
@@ -365,7 +365,7 @@
     let nav = byId("counselor-bottom-nav");
     let content = byId("dashboard-recovery-content") || main.querySelector(".dashboard-section-content");
     let existingPages = content ? Array.from(content.querySelectorAll(".dashboard-section-panel")) : [];
-    if (nav && nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6) {
+    if (nav && nav.querySelectorAll("[data-section]").length >= 7 && existingPages.length >= 7) {
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
       nav.style.setProperty("display", "grid", "important");
@@ -410,7 +410,8 @@
       { id:"lgbtq-hiv-awareness", label:"LGBTQ+ dan HIV Awareness", icon:"♡", nodes:[affirmative] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[byId("integrated-results-host")] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
-      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
+      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] },
+      { id:"telecounseling", label:"Telekonseling", icon:"▣", nodes:[], externalHref:"/telecounseling.html" }
     ];
 
     nav = document.createElement("nav");
@@ -468,6 +469,11 @@
       const button = event.target.closest("[data-section]");
       if (!button) return;
       const selected = button.dataset.section;
+      const selectedDefinition=definitions.find(item=>item.id===selected);
+      if(selectedDefinition && selectedDefinition.externalHref){
+        window.location.assign(selectedDefinition.externalHref);
+        return;
+      }
       const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
       if(!restoringFallbackHistory&&currentTab!==button){
         try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
