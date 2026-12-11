@@ -190,7 +190,7 @@ test("a resolved session link builds only that session's question queue", () => 
   }
 });
 
-test("the generic client link remains bound to the separately authorized session after all 13 invitations are issued", () => {
+test("legacy generic client link cannot select the last globally active session after all 13 invitations are issued", () => {
   const shareSource = between(
     app,
     "function getClientShareUrl() {",
@@ -209,7 +209,8 @@ test("the generic client link remains bound to the separately authorized session
   };
   vm.runInNewContext(shareSource + "\nglobalThis.__getShareUrl = getClientShareUrl;", shareSandbox);
   const genericUrl = new URL(shareSandbox.__getShareUrl());
-  assert.equal(genericUrl.searchParams.get("session"), "sesi4");
-  assert.equal(genericUrl.searchParams.get("module"), "menu");
+  assert.equal(genericUrl.searchParams.has("session"), false);
+  assert.equal(genericUrl.searchParams.has("module"), false);
+  assert.match(shareSource, /Gunakan tautan khusus per sesi yang diterbitkan konselor/);
   assert.equal(JSON.parse(kvValues.get("client:" + clientId)).allowedSession, "sesi4");
 });
