@@ -71,7 +71,7 @@
       try {
         const data=await request("/schedules");
         if(!data.schedules.length){host.innerHTML='<p class="text-sm text-slate-500">Belum ada jadwal telekonseling.</p>';return;}
-        host.innerHTML=data.schedules.map(item=>'<article class="rounded-xl border border-slate-200 p-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-semibold text-slate-900">'+esc(item.clientName)+'</p><p class="mt-1 text-xs text-slate-600">'+esc(dateLabel(item.startAt))+' – '+esc(dateLabel(item.endAt))+' WIB</p></div><span class="rounded-full px-2.5 py-1 text-xs font-semibold '+(item.status==="Dibatalkan"?"bg-slate-100 text-slate-600":"bg-emerald-50 text-emerald-700")+'">'+esc(item.status)+'</span></div>'+(item.meetUrl?'<a class="mt-2 inline-block break-all text-xs font-semibold text-violet-700 underline" target="_blank" rel="noopener" href="'+esc(item.meetUrl)+'">Buka Google Meet</a>':'<p class="mt-2 text-xs text-amber-700">Tautan Meet belum tersedia.</p>')+(item.status!=="Dibatalkan"?'<button type="button" data-cancel="'+esc(item.id)+'" class="mt-3 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Batalkan jadwal</button>':'')+'</article>').join("");
+        host.innerHTML=data.schedules.map(item=>'<article class="rounded-xl border border-slate-200 p-3"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-semibold text-slate-900">'+esc(item.clientName)+'</p><p class="mt-1 text-xs text-slate-600">'+esc(dateLabel(item.startAt))+' – '+esc(dateLabel(item.endAt))+' WIB</p></div><span class="rounded-full px-2.5 py-1 text-xs font-semibold '+(item.status==="Dibatalkan"?"bg-slate-100 text-slate-600":"bg-emerald-50 text-emerald-700")+'">'+esc(item.status)+'</span></div>'+(item.meetUrl?'<a class="mt-2 inline-block break-all text-xs font-semibold text-violet-700 underline" target="_blank" rel="noopener" href="'+esc(item.meetUrl)+'">Buka Google Meet</a>':item.status==="Menunggu Tautan Meet"?'<button type="button" data-refresh-meet="'+esc(item.id)+'" class="mt-2 rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800">Periksa tautan Meet</button>':'<p class="mt-2 text-xs text-amber-700">Tautan Meet belum tersedia.</p>')+(item.status!=="Dibatalkan"?'<button type="button" data-cancel="'+esc(item.id)+'" class="mt-3 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">Batalkan jadwal</button>':'')+'</article>').join("");
       } catch(error) { host.innerHTML='<p class="text-sm text-rose-700">'+esc(error.message)+'</p>'; }
     }
     $("[data-client]").addEventListener("change",loadContact);
@@ -92,11 +92,24 @@
         $("[data-whatsapp]").href=data.whatsappUrl;$("[data-whatsapp]").hidden=false;
         status("Jadwal dan tautan Google Meet berhasil dibuat. Periksa undangan sebelum mengirimkannya.");
         await loadHistory();
-      }catch(error){status(error.message+(error.data?.code==="GOOGLE_SETUP_REQUIRED"?" Buka konfigurasi Worker Secrets terlebih dahulu.":""));}
+      }catch(error){
+        if(error.data?.code==="MEET_PENDING"){status("Jadwal kalender sudah tercatat. Google masih menyiapkan tautan Meet; gunakan Periksa tautan Meet pada riwayat, jangan membuat jadwal ulang.");await loadHistory();}
+        else status(error.message+(error.data?.code==="GOOGLE_SETUP_REQUIRED"?" Buka konfigurasi Worker Secrets terlebih dahulu.":""));
+      }
       finally{button.disabled=false;button.textContent="Buat Tautan Google Meet";}
     });
     $("[data-refresh]").addEventListener("click",loadHistory);
     $("[data-history]").addEventListener("click",async event=>{
+      const refresh=event.target.closest("[data-refresh-meet]");
+      if(refresh){
+        refresh.disabled=true;
+        try{
+          const data=await request("/schedules/"+encodeURIComponent(refresh.dataset.refreshMeet)+"/refresh",{method:"POST",body:"{}"});
+          if(data.whatsappUrl){$("[data-whatsapp]").href=data.whatsappUrl;$("[data-whatsapp]").hidden=false;}
+          await loadHistory();status("Tautan Google Meet sudah diperbarui.");
+        }catch(error){refresh.disabled=false;status(error.message);}
+        return;
+      }
       const button=event.target.closest("[data-cancel]");if(!button)return;
       if(!confirm("Batalkan jadwal ini? Riwayat tetap disimpan dengan status Dibatalkan."))return;
       button.disabled=true;
