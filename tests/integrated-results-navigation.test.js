@@ -10,6 +10,17 @@ const index = readFileSync("index.html", "utf8");
 const serviceWorker = readFileSync("sw-v11.js", "utf8");
 const worker = readFileSync("worker.js", "utf8");
 
+test("Hasil Asesmen aggregates all thirteen sessions in canonical order across scores, psychology drafts, and recommendations",()=>{
+  assert.match(clientRecords,/function orderedSessionKeys\(\)[\s\S]{0,240}length:13/);
+  assert.match(clientRecords,/function canonicalSessionKey\([\s\S]{0,240}sesi/);
+  assert.match(clientRecords,/Urutan sesi selalu Sesi 1–13/);
+  assert.match(clientRecords,/sessionKeys\.forEach\(sessionKey=>\{[\s\S]{0,500}scoreRowsBySession/);
+  assert.match(clientRecords,/const psych=makeCard\("3\. Hasil Asesmen Psikologis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
+  assert.match(clientRecords,/const rec=makeCard\("6\. Rekomendasi Arah Intervensi Klinis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
+  assert.match(clientRecords,/Belum diisi/);
+  assert.match(clientRecords,/Belum tersedia/);
+});
+
 test("Hasil Asesmen refreshes the integrated client list when its tab opens", () => {
   assert.match(clientRecords, /window\.refreshIntegratedClientResults\s*=\s*loadList/);
   assert.match(dashboard, /selected\s*===\s*"documentation"[\s\S]{0,1000}mountIntegratedClientResults/);
