@@ -406,6 +406,18 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       ORDER BY b.requested_start_utc DESC LIMIT 25`).bind(clientId).all();
     const results = [];
     for (const row of rows.results || []) {
+      if (row.meet_provisioning_status === "pending" && row.session_id) {
+        try {
+          const pending = await db.prepare("SELECT * FROM tc_sessions WHERE session_id=?").bind(row.session_id).first();
+          if (pending && await completePendingMeet(db, env, pending)) {
+            row.meet_provisioning_status = "success";
+            row.booking_status = "confirmed";
+            const refreshed = await db.prepare("SELECT meet_url_ciphertext,meet_url_key_version FROM tc_sessions WHERE session_id=?").bind(row.session_id).first();
+            row.meet_url_ciphertext = refreshed?.meet_url_ciphertext || null;
+            row.meet_url_key_version = refreshed?.meet_url_key_version || null;
+          }
+        } catch (_) {}
+      }
       let meetUrl = null;
       if (row.meet_url_ciphertext && row.meet_provisioning_status === "success") {
         try { meetUrl = await decryptText(row.meet_url_ciphertext, env); } catch (_) {}
@@ -417,12 +429,54 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     return json({ ok: true, bookings: results });
   }
 
+
+  async function clientConsent(request, url, db, env) {
+    const clientId = String(url.searchParams.get("clientId") || "");
+    if (!await clientAuth(request, env, clientId)) return json({ ok: false, message: "Tautan klien belum terverifikasi pada perangkat ini." }, 401);
+    const rows = await db.prepare(`SELECT consent_type,policy_version,consent_status,recorded_at,withdrawn_at
+      FROM tc_consents WHERE client_id=? AND consent_type='telecounseling'`).bind(clientId).all();
+    const current = (rows.results || []).filter(x => x.policy_version === "telecounseling-informed-consent-v1")
+      .sort((a,b) => String(b.recorded_at).localeCompare(String(a.recorded_at)))[0] || null;
+    return json({ ok: true, clientId, consent: current, policyVersion: "telecounseling-informed-consent-v1" });
+  }
+
+  async function saveClientConsent(request, db, env) {
+    const parsed = await readBody(request, 8192);
+    if (parsed.error) return json({ ok: false, message: parsed.error }, 400);
+    const body = parsed.body || {};
+    const clientId = String(body.clientId || "");
+    if (!await clientAuth(request, env, clientId)) return json({ ok: false, message: "Tautan klien belum terverifikasi pada perangkat ini." }, 401);
+    if (body.policyVersion !== "telecounseling-informed-consent-v1" ||
+        !["granted","withdrawn"].includes(body.status)) {
+      return json({ ok: false, message: "Versi atau status persetujuan tidak valid." }, 400);
+    }
+    const now = nowIso();
+    const consentId = token(18);
+    await db.prepare(`INSERT INTO tc_consents(consent_id,client_id,consent_type,policy_version,consent_status,recorded_at,withdrawn_at)
+      VALUES(?,?,'telecounseling',?,?,?,?)`)
+      .bind(consentId, clientId, body.policyVersion, body.status, now, body.status === "withdrawn" ? now : null).run();
+    await audit(db, null, clientId, body.status === "granted" ? "telecounseling_consent_granted" : "telecounseling_consent_withdrawn",
+      "consent", consentId, { policyVersion: body.policyVersion });
+    return json({ ok: true, status: body.status, recordedAt: now, policyVersion: body.policyVersion }, 201);
+  }
+
   async function createBooking(request, db, env) {
     const parsed = await readBody(request, 8192);
     if (parsed.error) return json({ ok: false, message: parsed.error }, 400);
     const body = parsed.body || {};
     const clientId = String(body.clientId || "");
     if (!await clientAuth(request, env, clientId)) return json({ ok: false, message: "Tautan klien belum terverifikasi pada perangkat ini." }, 401);
+    const consent = await db.prepare(`SELECT consent_id FROM tc_consents
+      WHERE client_id=? AND consent_type='telecounseling'
+        AND policy_version='telecounseling-informed-consent-v1' AND consent_status='granted'
+      ORDER BY recorded_at DESC LIMIT 1`).bind(clientId).first();
+    const latestConsent = await db.prepare(`SELECT consent_status FROM tc_consents
+      WHERE client_id=? AND consent_type='telecounseling'
+        AND policy_version='telecounseling-informed-consent-v1'
+      ORDER BY recorded_at DESC LIMIT 1`).bind(clientId).first();
+    if (!consent || latestConsent?.consent_status !== "granted") {
+      return json({ ok: false, code: "TELECOUNSELING_CONSENT_REQUIRED", message: "Persetujuan layanan telekonseling perlu diberikan terlebih dahulu." }, 409);
+    }
     const start = new Date(String(body.start || ""));
     const end = new Date(String(body.end || ""));
     const duration = (end.getTime() - start.getTime()) / 60000;
@@ -592,7 +646,10 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       if (row.meet_provisioning_status === "pending") {
         try {
           const pending = await db.prepare("SELECT * FROM tc_sessions WHERE session_id=?").bind(row.session_id).first();
-          if (pending && await completePendingMeet(db, env, pending)) row.meet_provisioning_status = "success";
+          if (pending && await completePendingMeet(db, env, pending)) {
+            row.meet_provisioning_status = "success";
+            row.booking_status = "confirmed";
+          }
         } catch (_) {}
       }
       bookings.push({ bookingId: row.booking_id, clientId: row.client_id, start: row.requested_start_utc,
@@ -628,11 +685,17 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       return Response.redirect(new URL("/telecounseling.html?google=failed", url.origin).toString(), 302);
     }
     const stateHash = await sha256(state);
-    const saved = await db.prepare("SELECT state_hash,expires_at FROM tc_oauth_states WHERE state_hash=? AND consumed_at IS NULL")
+    const saved = await db.prepare("SELECT state_hash,created_by_user_id,expires_at FROM tc_oauth_states WHERE state_hash=? AND consumed_at IS NULL")
       .bind(stateHash).first();
     if (!saved || saved.expires_at <= nowIso()) return json({ ok: false, message: "State OAuth tidak valid atau kedaluwarsa." }, 400);
-    await db.prepare("UPDATE tc_oauth_states SET consumed_at=? WHERE state_hash=? AND consumed_at IS NULL")
-      .bind(nowIso(), stateHash).run();
+    const oauthAdmin = await db.prepare(`SELECT u.user_id FROM tc_users u
+      JOIN tc_user_roles r ON r.user_id=u.user_id
+      WHERE u.user_id=? AND u.account_status='active' AND r.role_code='system_admin'`)
+      .bind(saved.created_by_user_id).first();
+    if (!oauthAdmin) return json({ ok: false, message: "Pemilik koneksi Google tidak lagi memiliki akses administrator." }, 403);
+    const consumed = await db.prepare("UPDATE tc_oauth_states SET consumed_at=? WHERE state_hash=? AND consumed_at IS NULL AND expires_at>?")
+      .bind(nowIso(), stateHash, nowIso()).run();
+    if (!consumed?.meta?.changes) return json({ ok: false, message: "State OAuth telah digunakan." }, 409);
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.TC_GOOGLE_CENTRAL_EMAIL) {
       return json({ ok: false, message: "Konfigurasi akun Google pusat belum lengkap." }, 503);
     }
@@ -821,6 +884,8 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
         if (!hasRole(user, "counselor")) return json({ ok: false, message: "Akun konselor diperlukan." }, 403);
         return await sessionNotes(request, noteId, db, user, env, method);
       }
+      if (path === "/api/telecounseling/client/consent" && method === "GET") return await clientConsent(request, url, db, env);
+      if (path === "/api/telecounseling/client/consent" && method === "POST") return await saveClientConsent(request, db, env);
       if (path === "/api/telecounseling/client/availability" && method === "GET") return await clientAvailability(request, url, db, env);
       if (path === "/api/telecounseling/client/bookings" && method === "GET") return await clientBookings(request, url, db, env);
       if (path === "/api/telecounseling/client/bookings" && method === "POST") return await createBooking(request, db, env);
