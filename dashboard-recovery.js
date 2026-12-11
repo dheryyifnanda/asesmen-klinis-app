@@ -460,7 +460,7 @@
       button.setAttribute("aria-controls", page.id);
       button.setAttribute("aria-selected", index === 0 ? "true" : "false");
       button.setAttribute("aria-label", definition.label);
-      button.innerHTML = '<span class="dashboard-recovery-icon" aria-hidden="true">' + definition.icon + '</span><span>' + definition.label + '</span>';
+      button.innerHTML = '<span class="dashboard-nav-icon dashboard-recovery-icon" aria-hidden="true">' + definition.icon + '</span><span class="dashboard-nav-label">' + definition.label + '</span>';
       nav.appendChild(button);
     });
 
