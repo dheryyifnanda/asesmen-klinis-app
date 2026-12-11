@@ -583,7 +583,10 @@ async function pushClientProgressToServer(payload) {
     lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
   };
   var finalSubmission = payload.completed === true;
-  var saveTimeoutMs = finalSubmission ? 5000 : 25000;
+  var saveTimeoutMs = finalSubmission
+    ? Math.max(1, Number.isFinite(Number(payload.submissionDeadlineAt))
+        ? Number(payload.submissionDeadlineAt) - Date.now() : 5000)
+    : 25000;
   var saveController = typeof AbortController !== "undefined" ? new AbortController() : null;
   var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs) : null;
   try {
@@ -1960,6 +1963,7 @@ function renderCurrentQuestion() {
 async function completeActiveSession() {
   if (clientSessionCompleting) return;
   clientSessionCompleting = true;
+  var submissionDeadlineAt = Date.now() + 5000;
   var submitButton = el("btn-next-question");
   var serverConfirmed = false;
   if (submitButton) {
@@ -2021,6 +2025,7 @@ async function completeActiveSession() {
       clientName: state.meta.clientName,
       sessionKey: activeKey,
       completed: true,
+      submissionDeadlineAt: submissionDeadlineAt,
       consentLog: state.consentLog,
       timingByInstrument: state.timingByInstrument || {},
       submission: {
