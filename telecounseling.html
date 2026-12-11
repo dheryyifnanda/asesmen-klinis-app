@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5ff">
+  <title>Telekonseling · Asesmen Klinis</title>
+  <style>
+    :root{color-scheme:light;--ink:#28233d;--muted:#6f6a83;--purple:#8f14b8;--purple2:#6b2b9a;--blue:#6495ed;--line:#e9e3f2;--surface:#fff;--soft:#f7f4ff;--good:#16794b;--bad:#b42318;--shadow:0 14px 38px rgba(76,48,112,.09)}
+    *{box-sizing:border-box}html{min-height:100%;background:#f8f7fc}body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at 8% 4%,rgba(143,20,184,.09),transparent 35%),radial-gradient(circle at 93% 12%,rgba(100,149,237,.12),transparent 38%),linear-gradient(180deg,#fff,#f7f7ff 55%,#faf8ff)}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.52;cursor:not-allowed}a{color:var(--purple);font-weight:700}
+    .tc-shell{width:min(1120px,100%);margin:0 auto;padding:24px 18px 56px}.tc-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}.tc-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--purple));color:white;font-weight:900;font-size:19px;box-shadow:0 7px 18px rgba(143,20,184,.19)}.tc-brand b{display:block;font-size:16px;letter-spacing:.01em}.tc-brand small{display:block;color:var(--muted);font-size:12px}
+    .tc-title{font-size:clamp(23px,4vw,32px);line-height:1.2;margin:0 0 8px;letter-spacing:-.025em}.tc-subtitle{margin:0;color:var(--muted);max-width:760px}
+    .tc-panel{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);margin:16px 0}.tc-panel h2{font-size:18px;margin:0 0 6px}.tc-panel h3{font-size:15px;margin:0 0 10px}.tc-muted{color:var(--muted);font-size:13px;margin:4px 0 10px}.tc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tc-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tc-stat{padding:16px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#fff,#faf8ff)}.tc-stat strong{font-size:25px;display:block;color:var(--purple)}.tc-stat span{font-size:12px;color:var(--muted)}
+    .tc-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;margin:11px 0}.tc-field input,.tc-field select,.tc-field textarea,.tc-form-input{width:100%;min-width:0;border:1px solid #ddd5eb;background:white;border-radius:11px;padding:11px 12px;color:var(--ink);outline:none}.tc-field textarea{resize:vertical;min-height:78px}.tc-field input:focus,.tc-field select:focus,.tc-field textarea:focus,.tc-form-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(143,20,184,.10)}
+    .tc-btn{border:1px solid transparent;border-radius:11px;padding:10px 15px;font-size:13px;font-weight:750;transition:transform .15s ease,background .15s ease}.tc-btn:active{transform:scale(.98)}.tc-btn-primary{background:linear-gradient(130deg,var(--blue),var(--purple));color:#fff;box-shadow:0 6px 16px rgba(143,20,184,.16)}.tc-btn-light{background:#f6f2fc;color:var(--purple2);border-color:#e4d9f0}.tc-btn-danger{background:#fff1f0;color:#a32c22;border-color:#f2d0cc}.tc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.tc-alert{padding:11px 13px;border-radius:12px;font-size:13px;margin:12px 0}.tc-alert-error{color:#a32c22;background:#fff1f0;border:1px solid #f2d0cc}.tc-alert[data-kind="success"]{color:var(--good);background:#eefaf3;border:1px solid #c8ebd6}.tc-alert[data-kind="info"]{color:#425c93;background:#f0f5ff;border:1px solid #d8e4ff}.tc-alert[hidden]{display:none!important}
+    .tc-state{white-space:nowrap;display:inline-flex;align-items:center;border-radius:999px;background:#f3edfb;color:var(--purple2);padding:5px 9px;font-size:11px;font-weight:800;text-transform:capitalize}.tc-state[data-state="ready"]{background:#ebf8f0;color:var(--good)}.tc-row-card,.tc-booking-card{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:9px 0;background:white}.tc-row-card{display:flex;align-items:center;justify-content:space-between;gap:10px}.tc-row-card b,.tc-booking-card b{display:block;font-size:13px}.tc-row-card small,.tc-booking-card small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.tc-booking-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .tc-slot-row{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr auto;gap:8px;align-items:end;margin:8px 0;padding:10px;background:#fbfaff;border:1px solid var(--line);border-radius:12px}.tc-slot-row label{display:grid;gap:4px;font-size:11px;font-weight:700;color:var(--muted)}.tc-slot-row input,.tc-slot-row select{width:100%;border:1px solid #ddd5eb;border-radius:9px;padding:8px;background:white;min-width:0}
+    .tc-divider{height:1px;background:var(--line);margin:18px 0}.tc-note-panel{border:1px solid #d9c9eb;background:#fcfaff;border-radius:16px;padding:18px;margin-top:14px}.tc-note-panel[hidden]{display:none}.tc-note-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tc-link{display:inline-flex;padding:8px 12px;border-radius:10px;background:#f3edfb;text-decoration:none}
+    .tc-inline-check{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--ink);margin:14px 0}.tc-inline-check input{margin-top:4px;accent-color:var(--purple);width:17px;height:17px;flex-shrink:0}.tc-policy{border:1px solid var(--line);padding:14px;border-radius:13px;background:#fcfbff;font-size:13px;color:#514b64;max-height:230px;overflow:auto}.tc-policy p{margin:5px 0 9px}.tc-empty{padding:16px;color:var(--muted);border:1px dashed #dcd4e8;border-radius:12px;text-align:center;font-size:13px}
+    .tc-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.tc-password-note{font-size:11px;color:var(--muted);font-weight:500}.tc-hidden{display:none!important}
+    @media(max-width:740px){.tc-shell{padding:17px 13px 40px}.tc-panel{padding:17px;border-radius:17px}.tc-grid,.tc-grid-3{grid-template-columns:1fr}.tc-slot-row{grid-template-columns:1fr 1fr}.tc-slot-row label:nth-child(4){grid-column:1/2}.tc-slot-row button{grid-column:2/3}.tc-note-grid{grid-template-columns:1fr}.tc-brand{margin-bottom:20px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <main class="tc-shell">
+    <header class="tc-brand">
+      <div class="tc-mark" aria-hidden="true">T</div>
+      <div><b>Telekonseling</b><small>Asesmen Klinis · Layanan konsultasi terjadwal</small></div>
+    </header>
+
+    <section id="tc-login-panel" hidden>
+      <h1 class="tc-title">Masuk Telekonseling</h1>
+      <p class="tc-subtitle">Gunakan akun individual yang telah diaktifkan melalui undangan administrator.</p>
+      <form id="tc-login-form" class="tc-panel" autocomplete="on">
+        <h2>Login akun profesional</h2>
+        <label class="tc-field">Email<input id="tc-login-email" type="email" autocomplete="username" required maxlength="254"></label>
+        <label class="tc-field">Kata sandi<input id="tc-login-password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button id="tc-login-submit" class="tc-btn tc-btn-primary" type="submit">Masuk</button>
+        <p id="tc-login-status" class="tc-alert" role="status" hidden></p>
+        <div class="tc-divider"></div>
+        <button id="tc-bootstrap-open" class="tc-btn tc-btn-light" type="button">Aktivasi administrator utama</button>
+      </form>
+    </section>
+
+    <section id="tc-bootstrap-panel" hidden>
+      <h1 class="tc-title">Aktivasi Administrator Utama</h1>
+      <p class="tc-subtitle">Aktivasi satu kali memerlukan token rahasia yang disampaikan melalui saluran pribadi. Jangan membagikan token kepada orang lain.</p>
+      <form id="tc-bootstrap-form" class="tc-panel" autocomplete="off">
+        <label class="tc-field">Email administrator<input id="tc-bootstrap-email" type="email" value="denyarifinmartyonns@gmail.com" required maxlength="254"></label>
+        <label class="tc-field">Nama tampilan<input id="tc-bootstrap-name" type="text" minlength="3" maxlength="120" required autocomplete="name"></label>
+        <label class="tc-field">Kata sandi baru<input id="tc-bootstrap-password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"><span class="tc-password-note">Minimal 12 karakter.</span></label>
+        <label class="tc-field">Token aktivasi satu kali<input id="tc-bootstrap-token" type="password" minlength="40" maxlength="100" required autocomplete="off"></label>
+        <div class="tc-actions"><button id="tc-bootstrap-submit" class="tc-btn tc-btn-primary" type="submit">Aktifkan akun administrator</button><button id="tc-bootstrap-cancel" class="tc-btn tc-btn-light" type="button">Kembali</button></div>
+        <p id="tc-bootstrap-status" class="tc-alert" role="status" hidden></p>
+      </form>
+    </section>
+
+    <section id="tc-invite-accept-panel" hidden>
+      <h1 class="tc-title">Terima Undangan Konselor</h1>
+      <p class="tc-subtitle">Buat kredensial pribadi untuk akun profesional ini. Undangan hanya dapat digunakan satu kali dan kedaluwarsa dalam tujuh hari.</p>
+      <form id="tc-invite-accept-form" class="tc-panel" autocomplete="off">
+        <input id="tc-invite-token" type="hidden">
+        <label class="tc-field">Nama lengkap<input id="tc-invite-accept-name" type="text" minlength="3" maxlength="120" required autocomplete="name"></label>
+        <label class="tc-field">Kata sandi baru<input id="tc-invite-accept-password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"><span class="tc-password-note">Minimal 12 karakter. Jangan gunakan kata sandi akun lain.</span></label>
+        <button id="tc-invite-accept-submit" class="tc-btn tc-btn-primary" type="submit">Terima undangan & buat akun</button>
+        <p id="tc-invite-accept-status" class="tc-alert" role="status" hidden></p>
+      </form>
+    </section>
+
+    <header id="tc-app-header" class="tc-topline" hidden>
+      <div><h1 class="tc-title">Ruang Kerja Telekonseling</h1><p id="tc-user-name" class="tc-subtitle"></p><small id="tc-user-role" class="tc-muted"></small></div>
+      <button id="tc-logout" class="tc-btn tc-btn-light" type="button">Keluar</button>
+    </header>
+
+    <section id="tc-admin-panel" hidden>
+      <article class="tc-panel">
+        <div class="tc-topline"><div><h2>Administrasi akun profesional</h2><p class="tc-muted">Administrator mengelola akun dan penugasan. Peran administrator tidak memberikan hak baca catatan klinis.</p></div><span class="tc-state">Administrator</span></div>
+        <div class="tc-grid-3">
+          <div class="tc-stat"><strong id="tc-admin-counselor-count">0</strong><span>Konselor aktif</span></div>
+          <div class="tc-stat"><strong id="tc-admin-assignment-count">0</strong><span>Penugasan aktif</span></div>
+          <div class="tc-stat"><strong id="tc-admin-booking-count">0</strong><span>Booking menunggu</span></div>
+        </div>
+      </article>
+      <div class="tc-grid">
+        <article class="tc-panel">
+          <h2>Undang konselor</h2><p class="tc-muted">Tautan undangan hanya bisa dipakai sekali. Bagikan melalui saluran pribadi yang aman.</p>
+          <form id="tc-invite-form">
+            <label class="tc-field">Email konselor<input id="tc-invite-email" type="email" required maxlength="254" placeholder="nama@contoh.id"></label>
+            <button class="tc-btn tc-btn-primary" type="submit">Buat undangan</button>
+          </form>
+          <div id="tc-invite-result" hidden class="tc-divider">
+            <label class="tc-field">Tautan undangan satu kali<input id="tc-invite-link" type="text" readonly></label>
+            <button id="tc-copy-invite" type="button" class="tc-btn tc-btn-light">Salin tautan</button>
+          </div>
+        </article>
+        <article class="tc-panel">
+          <h2>Koneksi Google pusat</h2><p class="tc-muted">Google Calendar/Meet akan dibuat oleh akun Google pusat. Nama dan isi catatan klinis tidak dimasukkan ke detail acara kalender.</p>
+          <p id="tc-google-status" class="tc-alert" data-state="pending">Status koneksi sedang diperiksa.</p>
+          <button id="tc-google-connect" type="button" class="tc-btn tc-btn-primary">Hubungkan Google Calendar</button>
+        </article>
+      </div>
+      <article class="tc-panel">
+        <h2>Tetapkan konselor utama klien</h2><p class="tc-muted">Masukkan ID Klien yang sudah ada di aplikasi. Telekonseling hanya memetakan ID tersebut; data jurnal dan asesmen tidak disalin.</p>
+        <form id="tc-assign-form" class="tc-grid">
+          <label class="tc-field">ID Klien<input id="tc-assign-client" type="text" pattern="[A-Za-z0-9_-]{1,100}" maxlength="100" required placeholder="ID Klien yang sudah ada"></label>
+          <label class="tc-field">Konselor utama<select id="tc-counselor-select" required><option value="">Memuat konselor aktif…</option></select></label>
+          <div class="tc-actions"><button type="submit" class="tc-btn tc-btn-primary">Simpan penugasan</button></div>
+        </form>
+      </article>
+      <div class="tc-grid">
+        <article class="tc-panel"><h2>Daftar konselor</h2><div id="tc-counselor-list"><p class="tc-muted">Memuat…</p></div></article>
+        <article class="tc-panel"><h2>Konselor utama aktif</h2><div id="tc-assignment-list"><p class="tc-muted">Memuat…</p></div></article>
+      </div>
+      <p id="tc-admin-status" class="tc-alert" role="status" hidden></p>
+    </section>
+
+    <section id="tc-counselor-panel" hidden>
+      <article class="tc-panel">
+        <div class="tc-topline"><div><h2>Profil profesional & zona waktu</h2><p class="tc-muted">Profil hanya berlaku untuk akun konselor yang sedang masuk.</p></div><span class="tc-state">Konselor</span></div>
+        <form id="tc-profile-form" class="tc-grid">
+          <label class="tc-field">Gelar profesional<input id="tc-profile-title" maxlength="100" placeholder="Contoh: S.Psi., M.Psi."></label>
+          <label class="tc-field">Profesi<input id="tc-profile-profession" maxlength="100" placeholder="Psikolog Klinis / Konselor"></label>
+          <label class="tc-field">Zona waktu<select id="tc-profile-timezone"><option>Asia/Jakarta</option><option>Asia/Makassar</option><option>Asia/Jayapura</option></select></label>
+          <div class="tc-actions"><button class="tc-btn tc-btn-primary" type="submit">Simpan profil</button></div>
+        </form>
+      </article>
+      <article class="tc-panel">
+        <h2>Jadwal praktik mingguan</h2><p class="tc-muted">Buat rentang waktu layanan. Semua baris harus memakai zona waktu yang sama. Booking hanya dapat dibuat pada slot ini.</p>
+        <div id="tc-availability-slots"></div>
+        <div class="tc-actions"><button id="tc-add-slot" class="tc-btn tc-btn-light" type="button">Tambah hari/jam</button><button id="tc-save-availability" class="tc-btn tc-btn-primary" type="button">Simpan jadwal praktik</button></div>
+      </article>
+      <article class="tc-panel">
+        <div class="tc-topline"><div><h2>Permintaan jadwal & sesi</h2><p class="tc-muted">Hanya booking dari klien yang sedang menjadi penugasan utama Anda yang tampil di sini.</p></div><button id="tc-refresh-bookings" class="tc-btn tc-btn-light" type="button">Muat ulang</button></div>
+        <div id="tc-bookings-list"><p class="tc-muted">Memuat booking…</p></div>
+        <div id="tc-note-panel" class="tc-note-panel" hidden>
+          <div class="tc-topline"><h3 id="tc-note-title">Catatan sesi</h3><button id="tc-note-close" class="tc-btn tc-btn-light" type="button">Tutup</button></div>
+          <p class="tc-muted">Catatan disimpan terenkripsi. Catatan final dikunci dan tidak dapat diedit.</p>
+          <div id="tc-note-editor" class="tc-note-grid"></div>
+          <div class="tc-actions"><button id="tc-note-save" class="tc-btn tc-btn-light" type="button">Simpan draf</button><button id="tc-note-finalize" class="tc-btn tc-btn-primary" type="button">Finalisasi catatan</button></div>
+          <p id="tc-note-status" class="tc-alert" role="status" hidden></p>
+        </div>
+      </article>
+      <p id="tc-counselor-status" class="tc-alert" role="status" hidden></p>
+    </section>
+
+    <section id="tc-client-panel" hidden>
+      <h1 class="tc-title">Telekonseling Anda</h1>
+      <p class="tc-subtitle">Permintaan jadwal akan diperiksa oleh konselor utama yang ditetapkan untuk ID Klien ini.</p>
+      <article class="tc-panel">
+        <div class="tc-topline"><div><h2>Ruang konsultasi pribadi</h2><p class="tc-muted">ID Klien: <b id="tc-client-id"></b></p></div><button id="tc-client-refresh" class="tc-btn tc-btn-light" type="button">Perbarui</button></div>
+        <p id="tc-client-status" class="tc-alert" role="status" hidden></p>
+      </article>
+      <form id="tc-client-consent-form" class="tc-panel" hidden>
+        <h2>Persetujuan layanan telekonseling</h2>
+        <div class="tc-policy">
+          <p><b>Tujuan layanan.</b> Telekonseling digunakan untuk menjadwalkan konsultasi jarak jauh dengan konselor utama yang ditetapkan.</p>
+          <p><b>Pelaksanaan.</b> Sesi menggunakan Google Meet. Kualitas koneksi, privasi ruang, dan ketersediaan jaringan dapat memengaruhi layanan. Pilih tempat yang privat dan gunakan jaringan yang aman.</p>
+          <p><b>Data dan privasi.</b> Informasi jadwal, status sesi, serta catatan sesi disimpan pada aplikasi. Catatan sesi disimpan dalam bentuk terenkripsi dan hanya dapat diakses konselor utama aktif. Administrator teknis mengelola akun dan sistem, bukan catatan klinis. Acara kalender menggunakan judul umum dan tidak memuat catatan klinis.</p>
+          <p><b>Batasan darurat.</b> Telekonseling bukan layanan respons darurat 24 jam. Bila berada dalam bahaya langsung atau memerlukan bantuan segera, hubungi layanan darurat setempat atau fasilitas kesehatan terdekat.</p>
+          <p><b>Hak klien.</b> Persetujuan dapat ditarik melalui halaman ini. Penarikan menghentikan booking baru, tetapi tidak otomatis menghapus catatan layanan yang wajib disimpan sesuai ketentuan yang berlaku.</p>
+          <p><b>Pemahaman.</b> Anda dapat bertanya kepada konselor sebelum memberikan persetujuan.</p>
+        </div>
+        <label class="tc-inline-check"><input id="tc-client-consent-check" type="checkbox" required><span>Saya telah membaca dan memahami informasi layanan serta secara sukarela menyetujui penggunaan layanan telekonseling.</span></label>
+        <button class="tc-btn tc-btn-primary" type="submit">Berikan persetujuan</button>
+        <p id="tc-consent-status" class="tc-muted"></p>
+      </form>
+      <section id="tc-client-booking-area" class="tc-panel" hidden>
+        <div class="tc-topline"><div><h2>Buat permintaan jadwal</h2><p class="tc-muted">Konselor utama: <b id="tc-assigned-counselor"></b></p></div><span class="tc-state" data-state="ready">Persetujuan tercatat</span></div>
+        <form id="tc-client-book-form">
+          <label class="tc-field">Slot tersedia<select id="tc-client-slot-select" required><option value="">Memuat jadwal…</option></select></label>
+          <label class="tc-field">Jenis konsultasi<select id="tc-client-type" required><option value="initial_consultation">Konsultasi awal</option><option value="follow_up">Sesi lanjutan</option><option value="psychoeducation">Psikoedukasi</option></select></label>
+          <button class="tc-btn tc-btn-primary" type="submit">Kirim permintaan jadwal</button>
+        </form>
+        <div class="tc-divider"></div>
+        <div class="tc-topline"><h3>Riwayat booking</h3><button id="tc-client-withdraw-consent" class="tc-btn tc-btn-light" type="button">Tarik persetujuan</button></div>
+        <div id="tc-client-bookings"><p class="tc-muted">Memuat booking…</p></div>
+      </section>
+      <p id="tc-consent-status" class="tc-muted"></p>
+    </section>
+    <footer class="tc-muted" style="text-align:center;margin-top:28px">Telekonseling adalah modul terpisah. Jurnaling Harianku dan data asesmen tetap berada pada alur aplikasi yang sudah ada.</footer>
+  </main>
+  <script src="/telecounseling-ui.js" defer></script>
+</body>
+</html>
