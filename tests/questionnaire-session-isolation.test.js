@@ -21,7 +21,7 @@ const instrumentSandbox = { window: {} };
 vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
-const configSource = between(app, "const SESSION_CONFIG = {", "\n};");
+const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
 const configSandbox = {};
 vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);", configSandbox);
 const sessionConfig = configSandbox.__config;
@@ -73,7 +73,7 @@ test("question queue is built from the explicit active session, not stale select
     sandbox.state.meta.activeSessionKey = key;
     sandbox.state.selectedIds = sessionConfig[sessionKeys[0]].instruments.slice();
     sandbox.buildQuestionQueue(key);
-    const expectedIds = sessionConfig[key].instruments;
+    const expectedIds = Array.from(sessionConfig[key].instruments);
     const expectedItems = expectedIds.reduce((sum, id) => sum + catalog[id].items.length + (catalog[id].type === "bullying" ? 1 : 0), 0);
     assert.equal(sandbox.state.queueSessionKey, key);
     assert.deepEqual(Array.from(sandbox.state.selectedIds), expectedIds, key + " selected instrument IDs");
@@ -82,7 +82,7 @@ test("question queue is built from the explicit active session, not stale select
     assert.ok(sandbox.state.queue.every(item => expectedIds.includes(item.instrumentId)), key + " contains only its own instruments");
     assert.deepEqual(
       Array.from(sandbox.state.queue.filter(item => item.kind !== "bullying-context").map(item => item.questionText)),
-      expectedIds.flatMap(id => catalog[id].items.map(String)),
+      Array.from(expectedIds.flatMap(id => catalog[id].items.map(String))),
       key + " prompt order/content"
     );
   }
