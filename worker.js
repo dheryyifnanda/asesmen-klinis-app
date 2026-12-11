@@ -3720,7 +3720,8 @@ async function handleResolveQuestionnaireLink(url, env) {
   if (!raw) return jsonResponse({ ok:false, message:"Tautan tidak ditemukan atau sudah kedaluwarsa. Minta tautan baru kepada konselor." }, 404);
   let link;
   try { link = JSON.parse(raw); } catch (_) { return jsonResponse({ ok:false, message:"Data tautan tidak dapat dibaca." }, 500); }
-  if (!validClientId(link.clientId) || link.module !== "session" || !QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) ||
+  if (!validClientId(link.clientId) || link.module !== "session" ||
+      !QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) || link.type !== link.sessionKey ||
       (link.expiresAt && Date.now() > Number(link.expiresAt))) {
     return jsonResponse({ ok:false, message:"Tautan tidak valid atau sudah kedaluwarsa." }, 410);
   }
