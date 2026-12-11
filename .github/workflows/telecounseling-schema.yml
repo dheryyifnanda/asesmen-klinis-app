@@ -1,0 +1,22 @@
+name: Telekonseling schema guard
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "migrations/**"
+      - "tests/test_telecounseling_schema.py"
+      - ".github/workflows/telecounseling-schema.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Validate Telekonseling D1 schema and access constraints
+        run: python3 -m unittest discover -s tests -p "test_telecounseling_schema.py" -v
