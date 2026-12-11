@@ -90,6 +90,26 @@ CREATE TABLE IF NOT EXISTS tc_client_links (
 
 -- A client may have only one active counselor assignment at a time.
 -- A handover closes the previous assignment before activating the next one.
+CREATE TABLE IF NOT EXISTS tc_client_assignments (
+  assignment_id TEXT PRIMARY KEY,
+  client_id TEXT NOT NULL REFERENCES tc_client_links(client_id) ON DELETE RESTRICT,
+  counselor_user_id TEXT NOT NULL REFERENCES tc_users(user_id) ON DELETE RESTRICT,
+  assigned_by TEXT NOT NULL REFERENCES tc_users(user_id) ON DELETE RESTRICT,
+  assigned_at TEXT NOT NULL,
+  ended_at TEXT,
+  assignment_status TEXT NOT NULL DEFAULT 'active'
+    CHECK (assignment_status IN ('active','ended','revoked')),
+  handover_reason_code TEXT,
+  CHECK (
+    (assignment_status = 'active' AND ended_at IS NULL) OR
+    (assignment_status IN ('ended','revoked') AND ended_at IS NOT NULL)
+  )
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tc_one_active_assignment_per_client
+  ON tc_client_assignments(client_id) WHERE assignment_status = 'active';
+CREATE INDEX IF NOT EXISTS idx_tc_assignments_counselor_active
+  ON tc_client_assignments(counselor_user_id, assignment_status);
+
 -- Only active counselor accounts may receive a primary client assignment.
 CREATE TRIGGER IF NOT EXISTS trg_tc_assignment_requires_active_counselor_insert
 BEFORE INSERT ON tc_client_assignments
@@ -119,25 +139,6 @@ BEGIN
   SELECT RAISE(ABORT, 'active_counselor_account_required');
 END;
 
-CREATE TABLE IF NOT EXISTS tc_client_assignments (
-  assignment_id TEXT PRIMARY KEY,
-  client_id TEXT NOT NULL REFERENCES tc_client_links(client_id) ON DELETE RESTRICT,
-  counselor_user_id TEXT NOT NULL REFERENCES tc_users(user_id) ON DELETE RESTRICT,
-  assigned_by TEXT NOT NULL REFERENCES tc_users(user_id) ON DELETE RESTRICT,
-  assigned_at TEXT NOT NULL,
-  ended_at TEXT,
-  assignment_status TEXT NOT NULL DEFAULT 'active'
-    CHECK (assignment_status IN ('active','ended','revoked')),
-  handover_reason_code TEXT,
-  CHECK (
-    (assignment_status = 'active' AND ended_at IS NULL) OR
-    (assignment_status IN ('ended','revoked') AND ended_at IS NOT NULL)
-  )
-);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_tc_one_active_assignment_per_client
-  ON tc_client_assignments(client_id) WHERE assignment_status = 'active';
-CREATE INDEX IF NOT EXISTS idx_tc_assignments_counselor_active
-  ON tc_client_assignments(counselor_user_id, assignment_status);
 
 CREATE TABLE IF NOT EXISTS tc_counselor_availability (
   availability_id TEXT PRIMARY KEY,
