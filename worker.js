@@ -1302,7 +1302,7 @@ function securityHeaders() {
     "X-Permitted-Cross-Domain-Policies": "none",
     "X-DNS-Prefetch-Control": "off",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()"
+    "Permissions-Policy": "geolocation=()"
   };
 }
 
