@@ -85,13 +85,13 @@ test("encrypted draft synchronization has a bounded network timeout",()=>{
 test("Durable Object coalesces identical concurrent finalizers and rejects conflicting snapshots", async () => {
  const worker=fs.readFileSync("worker.js","utf8");
  const start=worker.indexOf("class ClientAccessLock {");
- const end=worker.indexOf("\\n\\nfunction clientSummaryCleanText",start);
+ const end=worker.indexOf("\n\nfunction clientSummaryCleanText",start);
  assert.ok(start>=0&&end>start,"ClientAccessLock source must be available for behavioral testing");
  const sandbox={
   Response, Request, Date, JSON, Math, Number, String, Array, Object, RegExp,
   QUESTIONNAIRE_SESSION_KEYS:["sesi1"]
  };
- require("node:vm").runInNewContext(worker.slice(start,end)+"\\nglobalThis.ClientAccessLock = ClientAccessLock;",sandbox);
+ require("node:vm").runInNewContext(worker.slice(start,end)+"\nglobalThis.ClientAccessLock = ClientAccessLock;",sandbox);
  const records=new Map();
  const storage={
   async transaction(callback){
