@@ -386,14 +386,22 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       }
       clean.push({ weekday, start, end, timezone, effectiveFrom });
     }
+    const timezoneSet = new Set(clean.map(x => x.timezone));
+    if (timezoneSet.size !== 1) return json({ ok: false, message: "Gunakan satu zona waktu konsisten untuk seluruh jadwal praktik konselor." }, 400);
     for (let i = 0; i < clean.length; i++) for (let j = i + 1; j < clean.length; j++) {
       const a = clean[i], b = clean[j];
-      if (a.weekday === b.weekday && a.timezone === b.timezone && a.start < b.end && b.start < a.end) {
+      if (a.weekday === b.weekday && a.start < b.end && b.start < a.end) {
         return json({ ok: false, message: "Jadwal pada hari yang sama tidak boleh saling tumpang tindih." }, 400);
       }
     }
     const now = nowIso();
-    const statements = [db.prepare("UPDATE tc_counselor_availability SET is_active=0 WHERE counselor_user_id=?").bind(user.userId)];
+    const timezone = clean[0].timezone;
+    const statements = [
+      db.prepare("UPDATE tc_counselor_availability SET is_active=0 WHERE counselor_user_id=?").bind(user.userId),
+      db.prepare(`INSERT INTO tc_counselor_profiles(user_id,timezone,profile_updated_at)
+        VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET timezone=excluded.timezone,profile_updated_at=excluded.profile_updated_at`)
+        .bind(user.userId, timezone, now)
+    ];
     for (const s of clean) statements.push(db.prepare(`INSERT INTO tc_counselor_availability
       (availability_id,counselor_user_id,weekday,start_local_time,end_local_time,timezone,effective_from,is_active)
       VALUES(?,?,?,?,?,?,?,1)`).bind(token(18), user.userId, s.weekday, s.start, s.end, s.timezone, s.effectiveFrom));
@@ -603,39 +611,74 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       JOIN tc_client_assignments a ON a.client_id=b.client_id AND a.counselor_user_id=b.counselor_user_id
       WHERE b.booking_id=? AND a.assignment_status='active'`).bind(bookingId).first();
     if (!booking || booking.counselor_user_id !== user.userId) return json({ ok: false, message: "Hanya konselor utama aktif yang dapat memutuskan jadwal ini." }, 403);
-    if (booking.booking_status !== "requested" && booking.booking_status !== "reschedule_requested" && booking.booking_status !== "meet_failed") {
+
+    const allowedRetryStates = ["requested","reschedule_requested","meet_failed","approved"];
+    if (!allowedRetryStates.includes(booking.booking_status)) {
       return json({ ok: false, message: "Status booking tidak dapat diputuskan kembali." }, 409);
     }
+
     if (decision === "reject") {
-      await db.prepare(`UPDATE tc_bookings SET booking_status='rejected',decided_at=?,decision_reason_code='counselor_rejected'
-        WHERE booking_id=? AND counselor_user_id=?`).bind(nowIso(), bookingId, user.userId).run();
+      if (booking.booking_status === "approved") {
+        const existing = await db.prepare("SELECT session_id FROM tc_sessions WHERE booking_id=?").bind(bookingId).first();
+        if (existing) return json({ ok: false, message: "Meet sudah mulai diproses. Batalkan sesi melalui alur pembatalan." }, 409);
+      }
+      const rejected = await db.prepare(`UPDATE tc_bookings SET booking_status='rejected',decided_at=?,decision_reason_code='counselor_rejected'
+        WHERE booking_id=? AND counselor_user_id=? AND booking_status IN ('requested','reschedule_requested','meet_failed','approved')`)
+        .bind(nowIso(), bookingId, user.userId).run();
+      if (!rejected?.meta?.changes) return json({ ok: false, message: "Booking berubah pada sesi lain. Muat ulang sebelum memutuskan." }, 409);
       await audit(db, user.userId, booking.client_id, "telecounseling_booking_rejected", "booking", bookingId);
       return json({ ok: true, status: "rejected" });
     }
+
+    let existingSession = await db.prepare("SELECT * FROM tc_sessions WHERE booking_id=?").bind(bookingId).first();
+    if (existingSession) {
+      if (existingSession.meet_provisioning_status === "pending") {
+        try { await completePendingMeet(db, env, existingSession); } catch (_) {}
+        existingSession = await db.prepare("SELECT * FROM tc_sessions WHERE booking_id=?").bind(bookingId).first();
+      }
+      return json({
+        ok: true, status: existingSession.meet_provisioning_status === "success" ? "confirmed" : "meet_pending",
+        sessionId: existingSession.session_id, meetReady: existingSession.meet_provisioning_status === "success",
+        reused: true
+      });
+    }
+
+    if (booking.booking_status !== "approved") {
+      const now = nowIso();
+      const claim = await db.prepare(`UPDATE tc_bookings SET booking_status='approved',approved_by=?,decided_at=?,decision_reason_code=NULL
+        WHERE booking_id=? AND counselor_user_id=? AND booking_status IN ('requested','reschedule_requested','meet_failed')`)
+        .bind(user.userId, now, bookingId, user.userId).run();
+      if (!claim?.meta?.changes) return json({ ok: false, message: "Booking sedang diproses atau telah berubah. Muat ulang daftar jadwal." }, 409);
+    }
+
     let meet;
     try {
       meet = await createGoogleEvent(db, env, booking, user);
     } catch (error) {
       if (String(error.message) === "GOOGLE_NOT_CONNECTED") return json({ ok: false, code: "GOOGLE_NOT_CONNECTED", message: "Akun Google pusat belum dihubungkan." }, 503);
-      return json({ ok: false, code: "MEET_CREATION_FAILED", message: "Google Calendar/Meet belum berhasil membuat sesi. Booking tetap menunggu; tidak ada tautan Meet palsu." }, 502);
+      return json({ ok: false, code: "MEET_CREATION_FAILED", message: "Google Calendar/Meet belum berhasil membuat sesi. Status persetujuan tersimpan dan pembuatan Meet dapat dicoba ulang." }, 502);
     }
+
     const sessionId = token(18);
     const now = nowIso();
-    let encrypted = null;
-    if (meet.meetUrl) encrypted = await encryptText(meet.meetUrl, env);
+    const encrypted = meet.meetUrl ? await encryptText(meet.meetUrl, env) : null;
     try {
       await db.batch([
         db.prepare(`UPDATE tc_bookings SET booking_status=?,approved_by=?,decided_at=?,decision_reason_code=NULL
-          WHERE booking_id=? AND counselor_user_id=? AND booking_status IN ('requested','reschedule_requested','meet_failed')`)
+          WHERE booking_id=? AND counselor_user_id=? AND booking_status='approved'`)
           .bind(meet.meetUrl ? "confirmed" : "meet_pending", user.userId, now, bookingId, user.userId),
         db.prepare(`INSERT INTO tc_sessions(session_id,booking_id,google_calendar_event_id,google_conference_id,
           meet_url_ciphertext,meet_url_key_version,meet_provisioning_status,session_status,created_at,updated_at)
-          VALUES(?,?,?,?,?,?,?, ?,?,?)`)
-          .bind(sessionId, bookingId, meet.eventId, meet.conferenceId, encrypted, encrypted ? String(request.env.TC_ENCRYPTION_KEY_VERSION || "v1") : null,
+          VALUES(?,?,?,?,?,?,?,?,?,?)`)
+          .bind(sessionId, bookingId, meet.eventId, meet.conferenceId, encrypted,
+            encrypted ? String(env.TC_ENCRYPTION_KEY_VERSION || "v1") : null,
             encrypted ? "success" : "pending", encrypted ? "confirmed" : "provisioning", now, now)
       ]);
     } catch (_) {
-      return json({ ok: false, message: "Meet telah dibuat tetapi pencatatan sesi di database gagal. Hubungi administrator sebelum membuat ulang booking." }, 500);
+      const existing = await db.prepare("SELECT session_id,meet_provisioning_status FROM tc_sessions WHERE booking_id=?").bind(bookingId).first();
+      if (existing) return json({ ok: true, status: existing.meet_provisioning_status === "success" ? "confirmed" : "meet_pending",
+        sessionId: existing.session_id, meetReady: existing.meet_provisioning_status === "success", reused: true });
+      return json({ ok: false, message: "Meet telah dibuat tetapi pencatatan sesi di database gagal. Coba ulangi pembuatan Meet; event Google menggunakan ID idempoten." }, 500);
     }
     await audit(db, user.userId, booking.client_id, "telecounseling_booking_approved", "booking", bookingId, { meetReady: Boolean(meet.meetUrl) });
     return json({ ok: true, status: meet.meetUrl ? "confirmed" : "meet_pending", sessionId, meetReady: Boolean(meet.meetUrl) });
