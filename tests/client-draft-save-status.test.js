@@ -61,20 +61,20 @@ test("final session submission waits for the latest encrypted offline draft to r
 
 test("encrypted questionnaire draft queue carries the signed consent evidence required by the Worker", () => {
   const queue = app.slice(app.indexOf("window.ClinicalHubBootstrap.queueClientSubmission({"), app.indexOf("return;", app.indexOf("window.ClinicalHubBootstrap.queueClientSubmission({")));
-  assert.match(queue, /consentLog:\\s*consentSnapshot/);
-  assert.match(bootstrap, /consentLog:\\s*target\\.consentLog \\|\\| undefined/);
-  assert.match(bootstrap, /consentLog:\\s*target\\.consentLog \\|\\| null/);
+  assert.ok(queue.includes("consentLog: consentSnapshot"));
+  assert.ok(bootstrap.includes("consentLog: target.consentLog || undefined"));
+  assert.ok(bootstrap.includes("consentLog: target.consentLog || null"));
   assert.match(bootstrap, /signed, session-scoped consent evidence/);
   assert.match(bootstrap, /Persist consent evidence in the same encrypted snapshot/);
 });
 
 test("draft synchronization reports the server rejection reason while retaining encrypted local data", () => {
-  assert.ok(bootstrap.includes('reason + " (HTTP " + response.status)'));
+  assert.ok(bootstrap.includes('reason + " (HTTP " + response.status + ")"'));
   assert.ok(bootstrap.includes('"Sinkronisasi draf belum berhasil: " + reason +'));
   assert.match(bootstrap, /Jawaban lokal terenkripsi tetap dipertahankan/);
 });
 
 test("final questionnaire flush receives the active session consent evidence", () => {
   const complete = app.slice(app.indexOf("async function completeActiveSession()"), app.indexOf("function updateClientCompletionScreen()"));
-  assert.match(complete, /consentLog:\\s*state\\.consentLog \\|\\| undefined/);
+  assert.ok(complete.includes("consentLog: state.consentLog || undefined"));
 });
