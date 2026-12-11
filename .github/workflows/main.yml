@@ -309,7 +309,9 @@ jobs:
           if (!app.includes('incomingParams.get("q")') ||
               !app.includes('SESSION_KEYS.indexOf(sessionKey) === -1') ||
               !worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS') ||
-              !worker.includes('record.allowedSession = type') ||
+              worker.includes('record.allowedSession = type') ||
+              !worker.includes('A signed invitation carries its own immutable sessionKey') ||
+              !worker.includes('sessionKey: type') ||
               !worker.includes('"/api/questionnaire-link"') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes("Buat & Salin Tautan") ||
