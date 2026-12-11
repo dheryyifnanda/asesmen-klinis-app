@@ -209,6 +209,7 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
 });
 
 
+
 test("a signed client link for each session overrides a stale counselor restore to Sesi 13", () => {
   const applySource = between(
     app,
@@ -240,15 +241,15 @@ test("a signed client link for each session overrides a stale counselor restore 
     window: {
       LgbtqHivAwarenessHub: null,
       LgbtqAffirmativeModule: null,
-    normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\s+/g, " "); },
+      ClinicalApaExtension: null
     },
     renderQuestionnairePermissionButtons() {},
-    normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\\s+/g, " "); },
+    normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\s+/g, " "); },
     el(id) { return id === "client-full-name" ? { value: "Klien Uji" } : { value: "" }; },
-  vm.runInNewContext(applySource + "\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
+    saveClientIdToStorage() {},
     updateShareLinkUI() {}
   };
-  vm.runInNewContext(applySource + "\\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
+  vm.runInNewContext(applySource + "\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
 
   const submissions = {};
   sessionKeys.forEach((key, index) => {
