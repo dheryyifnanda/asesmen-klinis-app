@@ -824,6 +824,8 @@ jobs:
           grep -Fq 'resolved.sessionKey !== expectedSessionKey' <<< "$app_js"
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
+          grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
+          grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'instruments.js?v=20261211-session-integrity-v4' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261211-session-integrity-v4' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=8-session-integrity' <<< "$html"
