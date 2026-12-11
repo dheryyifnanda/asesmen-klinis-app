@@ -5,6 +5,7 @@
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
   var CLIENT_QUEUE_PREFIX = "asesmen_client_queue_v2_";
+  var CLIENT_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]);
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
@@ -65,55 +66,67 @@
       };
     });
   }
-  function queueKey(clientId, kind) { return (kind === "client" ? CLIENT_QUEUE_PREFIX : QUEUE_PREFIX) + clientId; }
-  function encryptionKeyId(clientId, kind) { return (kind === "client" ? "client:" : "clinical:") + clientId; }
-  function storeEncrypted(clientId, payload, kind) {
-    return getKey(encryptionKeyId(clientId, kind)).then(function (key) {
+  function isClientSessionKey(sessionKey) { return CLIENT_SESSION_KEYS.indexOf(String(sessionKey || "")) !== -1; }
+  function queueKey(clientId, kind, sessionKey) {
+    var base = (kind === "client" ? CLIENT_QUEUE_PREFIX : QUEUE_PREFIX) + clientId;
+    return kind === "client" && isClientSessionKey(sessionKey) ? base + "_" + sessionKey : base;
+  }
+  function encryptionKeyId(clientId, kind, sessionKey) {
+    var base = (kind === "client" ? "client:" : "clinical:") + clientId;
+    return kind === "client" && isClientSessionKey(sessionKey) ? base + ":" + sessionKey : base;
+  }
+  function storeEncrypted(clientId, payload, kind, sessionKey) {
+    if (kind === "client" && (!isClientSessionKey(sessionKey) || payload.sessionKey !== sessionKey)) {
+      return Promise.reject(new Error("Draf klien wajib terikat pada sesi yang sama."));
+    }
+    return getKey(encryptionKeyId(clientId, kind, sessionKey)).then(function (key) {
       var iv = global.crypto.getRandomValues(new Uint8Array(12));
       var revision = bytesToB64(iv);
       return global.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(payload))).then(function (cipher) {
-        localStorage.setItem(queueKey(clientId, kind), JSON.stringify({ v: 2, iv: revision, data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
+        localStorage.setItem(queueKey(clientId, kind, sessionKey), JSON.stringify({ v: 2, iv: revision, data: bytesToB64(cipher), updatedAt: new Date().toISOString() }));
         return revision;
       });
     });
   }
-  function clearQueueIfCurrent(clientId, kind, revision) {
+  function clearQueueIfCurrent(clientId, kind, revision, sessionKey) {
     if (!revision) return;
     try {
-      var raw = localStorage.getItem(queueKey(clientId, kind));
+      var raw = localStorage.getItem(queueKey(clientId, kind, sessionKey));
       var current = raw ? JSON.parse(raw) : null;
-      if (current && current.iv === revision) clearQueue(clientId, kind);
+      if (current && current.iv === revision) clearQueue(clientId, kind, sessionKey);
     } catch (_) {}
   }
-  function currentQueueRevision(clientId, kind) {
+  function currentQueueRevision(clientId, kind, sessionKey) {
     try {
-      var raw = localStorage.getItem(queueKey(clientId, kind));
+      var raw = localStorage.getItem(queueKey(clientId, kind, sessionKey));
       var current = raw ? JSON.parse(raw) : null;
       return current && current.iv || null;
     } catch (_) { return null; }
   }
-  function readEncrypted(clientId, kind) {
-    var raw = localStorage.getItem(queueKey(clientId, kind));
+  function readEncrypted(clientId, kind, sessionKey) {
+    var raw = localStorage.getItem(queueKey(clientId, kind, sessionKey));
     if (!raw) return Promise.resolve(null);
     var packet = JSON.parse(raw);
     if (!packet || packet.v !== 2 || !packet.iv || !packet.data) throw new Error("Format antrean lokal tidak dikenal.");
-    return getKey(encryptionKeyId(clientId, kind)).then(function (key) {
+    return getKey(encryptionKeyId(clientId, kind, sessionKey)).then(function (key) {
       return global.crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(packet.iv) }, key, b64ToBytes(packet.data));
     }).then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
   }
-  function clearQueue(clientId, kind) {
-    try { localStorage.removeItem(queueKey(clientId, kind)); } catch (_) {}
+  function clearQueue(clientId, kind, sessionKey) {
+    try { localStorage.removeItem(queueKey(clientId, kind, sessionKey)); } catch (_) {}
   }
   function clearClientSubmissionQueue(clientId) {
     if (!clientId) return;
     clearQueue(clientId, "client");
+    CLIENT_SESSION_KEYS.forEach(function (sessionKey) { clearQueue(clientId, "client", sessionKey); });
     try {
       var request = global.indexedDB.open("asesmen-clinical-secure", 1);
       request.onsuccess = function () {
         var db = request.result;
         if (db.objectStoreNames.contains("keys")) {
-          var tx = db.transaction("keys", "readwrite");
-          tx.objectStore("keys").delete(encryptionKeyId(clientId, "client"));
+          var tx = db.transaction("keys", "readwrite"), store = tx.objectStore("keys");
+          store.delete(encryptionKeyId(clientId, "client"));
+          CLIENT_SESSION_KEYS.forEach(function (sessionKey) { store.delete(encryptionKeyId(clientId, "client", sessionKey)); });
           tx.oncomplete = function () { db.close(); };
         } else db.close();
       };
@@ -121,15 +134,16 @@
   }
   function clearDeviceDraft(clientId) {
     if (!clientId) return;
-    clearQueue(clientId); clearQueue(clientId, "client");
+    clearQueue(clientId); clearClientSubmissionQueue(clientId);
     try {
       var request = global.indexedDB.open("asesmen-clinical-secure", 1);
       request.onsuccess = function () {
         var db = request.result;
         if (db.objectStoreNames.contains("keys")) {
-          var tx = db.transaction("keys", "readwrite");
-          tx.objectStore("keys").delete(encryptionKeyId(clientId));
-          tx.objectStore("keys").delete(encryptionKeyId(clientId, "client"));
+          var tx = db.transaction("keys", "readwrite"), store = tx.objectStore("keys");
+          store.delete(encryptionKeyId(clientId));
+          store.delete(encryptionKeyId(clientId, "client"));
+          CLIENT_SESSION_KEYS.forEach(function (sessionKey) { store.delete(encryptionKeyId(clientId, "client", sessionKey)); });
           tx.oncomplete = function () { db.close(); };
         } else db.close();
       };
@@ -140,7 +154,8 @@
   }
   function syncClientSubmission(context) {
     var target = context || clientContext;
-    if (!target || !target.clientId || !target.shareToken || !target.deviceId || !target.sessionKey || !target.submission)
+    if (!target || !target.clientId || !target.shareToken || !target.deviceId || !isClientSessionKey(target.sessionKey) || !target.submission ||
+        (target.submission.sessionKey && target.submission.sessionKey !== target.sessionKey))
       return Promise.resolve(false);
     return fetch("/api/client-session", {
       method: "POST",
@@ -165,7 +180,7 @@
   }
   function flushClientQueue(context) {
     var target = context || clientContext;
-    if (!target || !target.clientId || !global.navigator.onLine) return Promise.resolve(false);
+    if (!target || !target.clientId || !isClientSessionKey(target.sessionKey) || !global.navigator.onLine) return Promise.resolve(false);
     if (clientInFlight) {
       clientFlushRequested = true;
       return clientFlushPromise.then(function () {
@@ -173,12 +188,17 @@
       });
     }
     clientInFlight = true;
-    var queuedRevision = currentQueueRevision(target.clientId, "client");
-    var run = Promise.resolve().then(function () { return readEncrypted(target.clientId, "client"); }).then(function (queued) {
+    var sessionKey = target.sessionKey;
+    var queuedRevision = currentQueueRevision(target.clientId, "client", sessionKey);
+    var run = Promise.resolve().then(function () { return readEncrypted(target.clientId, "client", sessionKey); }).then(function (queued) {
       if (!queued) return true;
+      if (queued.sessionKey !== sessionKey || (queued.submission && queued.submission.sessionKey && queued.submission.sessionKey !== sessionKey)) {
+        notifyClientDraftStatus("warning", "Draf lokal tidak dikirim karena identitas sesinya tidak cocok. Draf tetap dipertahankan untuk pemeriksaan.", target);
+        return false;
+      }
       target = Object.assign({}, target, queued);
       return syncClientSubmission(target).then(function (ok) {
-        if (ok) clearQueueIfCurrent(target.clientId, "client", queuedRevision);
+        if (ok) clearQueueIfCurrent(target.clientId, "client", queuedRevision, sessionKey);
         return ok;
       });
     }).catch(function (error) {
@@ -211,19 +231,20 @@
     var fallbackOk = await clientFallbackChain.catch(function () { return false; });
     if (!fallbackOk) return false;
     // Prefer the newest queued session snapshot for this same client.
-    if (clientContext && clientContext.clientId === target.clientId) {
+    if (clientContext && clientContext.clientId === target.clientId && clientContext.sessionKey === target.sessionKey) {
       target = Object.assign({}, target, clientContext);
     }
     return flushClientQueue(target);
   }
   function queueClientSubmission(context) {
-    if (!context || !context.clientId || !context.shareToken || !context.deviceId || !context.submission) return;
+    if (!context || !context.clientId || !context.shareToken || !context.deviceId || !isClientSessionKey(context.sessionKey) || !context.submission ||
+        (context.submission.sessionKey && context.submission.sessionKey !== context.sessionKey)) return;
     var target = Object.assign({}, context);
     var revisionPromise = storageChain = storageChain.catch(function () { return undefined; }).then(function () {
       return storeEncrypted(target.clientId, {
         clientName: target.clientName || "", sessionKey: target.sessionKey,
         submission: target.submission, timingByInstrument: target.timingByInstrument || {}
-      }, "client");
+      }, "client", target.sessionKey);
     });
     revisionPromise.then(function () {
       clientFallbackChain = Promise.resolve(true);
@@ -249,13 +270,28 @@
     });
   }
   function activateClient(context) {
-    if (!context || !context.clientId || !context.shareToken || !context.deviceId) return;
+    if (!context || !context.clientId || !context.shareToken || !context.deviceId || !isClientSessionKey(context.sessionKey)) return;
     clientContext = context;
-    readEncrypted(context.clientId, "client").then(function (queued) {
-      if (!queued) return;
+    function recoverMatchingQueue(queued) {
+      if (!queued || queued.sessionKey !== context.sessionKey ||
+          (queued.submission && queued.submission.sessionKey && queued.submission.sessionKey !== context.sessionKey)) return false;
       if (typeof context.onRecover === "function") context.onRecover(queued.submission, queued.timingByInstrument || {});
       clientContext = Object.assign({}, context, queued);
       flushClientQueue(clientContext);
+      return true;
+    }
+    readEncrypted(context.clientId, "client", context.sessionKey).then(function (queued) {
+      if (queued) { recoverMatchingQueue(queued); return; }
+      // Migrate a pre-session-scoped encrypted queue only when its own session
+      // matches this link. A mismatched legacy queue is left untouched.
+      return readEncrypted(context.clientId, "client").then(function (legacyQueue) {
+        if (!legacyQueue || legacyQueue.sessionKey !== context.sessionKey ||
+            (legacyQueue.submission && legacyQueue.submission.sessionKey && legacyQueue.submission.sessionKey !== context.sessionKey)) return;
+        return storeEncrypted(context.clientId, legacyQueue, "client", context.sessionKey).then(function () {
+          clearQueue(context.clientId, "client");
+          recoverMatchingQueue(legacyQueue);
+        });
+      });
     }).catch(function () {});
   }
   function snapshot() {
