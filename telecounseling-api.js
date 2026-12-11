@@ -717,6 +717,76 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     return true;
   }
 
+  async function cancelGoogleEvent(db, env, eventId) {
+    if (!eventId) return true;
+    const accessToken = await getGoogleAccessToken(db, env);
+    const response = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events/" +
+      encodeURIComponent(eventId) + "?sendUpdates=all", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (response.ok || response.status === 404 || response.status === 410) return true;
+    throw new Error("GOOGLE_EVENT_CANCEL_FAILED");
+  }
+
+  async function cancelBooking(request, bookingId, db, env, actorType, user = null) {
+    let clientId = "";
+    let booking = null;
+    if (actorType === "client") {
+      const parsed = await readBody(request, 8192);
+      if (parsed.error) return json({ ok: false, message: parsed.error }, 400);
+      clientId = String(parsed.body?.clientId || "");
+      if (!await clientAuth(request, env, clientId)) {
+        return json({ ok: false, message: "Tautan klien belum terverifikasi pada perangkat ini." }, 401);
+      }
+      booking = await db.prepare("SELECT * FROM tc_bookings WHERE booking_id=? AND client_id=?")
+        .bind(bookingId, clientId).first();
+    } else {
+      booking = await db.prepare(`SELECT b.* FROM tc_bookings b
+        JOIN tc_client_assignments a ON a.client_id=b.client_id AND a.counselor_user_id=b.counselor_user_id
+        WHERE b.booking_id=? AND a.assignment_status='active'`)
+        .bind(bookingId).first();
+      if (!booking || !user || booking.counselor_user_id !== user.userId || !hasRole(user, "counselor")) {
+        return json({ ok: false, message: "Hanya konselor utama aktif yang dapat membatalkan sesi ini." }, 403);
+      }
+      clientId = booking.client_id;
+    }
+    if (!booking) return json({ ok: false, message: "Booking tidak ditemukan." }, 404);
+    if (booking.booking_status === "cancelled") return json({ ok: true, status: "cancelled", alreadyCancelled: true });
+    if (["completed","no_show","rejected"].includes(booking.booking_status)) {
+      return json({ ok: false, message: "Booking yang sudah selesai, tidak hadir, atau ditolak tidak dapat dibatalkan." }, 409);
+    }
+
+    const session = await db.prepare("SELECT * FROM tc_sessions WHERE booking_id=?").bind(bookingId).first();
+    if (session && ["in_progress","completed","no_show"].includes(session.session_status)) {
+      return json({ ok: false, message: "Sesi yang sedang berlangsung atau telah selesai tidak dapat dibatalkan dari portal booking." }, 409);
+    }
+    if (session?.google_calendar_event_id) {
+      try { await cancelGoogleEvent(db, env, session.google_calendar_event_id); }
+      catch (_) {
+        return json({ ok: false, code: "GOOGLE_EVENT_CANCEL_FAILED",
+          message: "Acara Google Calendar belum berhasil dibatalkan. Status booking tidak diubah; coba kembali." }, 502);
+      }
+    }
+
+    const allowed = ["requested","approved","meet_pending","confirmed","meet_failed","reschedule_requested"];
+    const updated = await db.prepare(`UPDATE tc_bookings SET booking_status='cancelled',decided_at=?,
+      decision_reason_code=? WHERE booking_id=? AND booking_status IN (?,?,?,?,?,?)`)
+      .bind(nowIso(), actorType === "client" ? "cancelled_by_client" : "cancelled_by_counselor",
+        bookingId, ...allowed).run();
+    if (!updated?.meta?.changes) {
+      return json({ ok: false, code: "BOOKING_CANCEL_CONFLICT",
+        message: "Status booking berubah pada sesi lain. Muat ulang sebelum membatalkan." }, 409);
+    }
+    if (session) {
+      await db.prepare("UPDATE tc_sessions SET session_status='cancelled',updated_at=? WHERE session_id=?")
+        .bind(nowIso(), session.session_id).run();
+    }
+    await audit(db, actorType === "client" ? null : user.userId, clientId,
+      "telecounseling_booking_cancelled", "booking", bookingId, { cancelledBy: actorType });
+    return json({ ok: true, status: "cancelled" });
+  }
+
   async function getCounselorBookings(db, user, env) {
     const rows = await db.prepare(`SELECT b.booking_id,b.client_id,b.requested_start_utc,b.requested_end_utc,b.timezone,
       b.consultation_type,b.booking_status,b.requested_at,s.session_id,s.meet_provisioning_status,
@@ -966,6 +1036,15 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       if (path === "/api/telecounseling/bookings" && method === "GET") {
         if (!hasRole(user, "counselor")) return json({ ok: false, message: "Akun konselor diperlukan." }, 403);
         return json({ ok: true, bookings: await getCounselorBookings(db, user, env) });
+      }
+      const counselorCancelId = getPathId(path, "/api/telecounseling/bookings", "/cancel");
+      if (counselorCancelId && method === "POST") {
+        if (!hasRole(user, "counselor")) return json({ ok: false, message: "Akun konselor diperlukan." }, 403);
+        return await cancelBooking(request, counselorCancelId, db, env, "counselor", user);
+      }
+      const clientCancelId = getPathId(path, "/api/telecounseling/client/bookings", "/cancel");
+      if (clientCancelId && method === "POST") {
+        return await cancelBooking(request, clientCancelId, db, env, "client");
       }
       const decisionId = getPathId(path, "/api/telecounseling/bookings", "/decision");
       if (decisionId && method === "POST") {
