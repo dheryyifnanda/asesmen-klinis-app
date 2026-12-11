@@ -3845,7 +3845,7 @@ async function handleCreateQuestionnaireLink(request, env) {
   const expiresAt = now + 7 * 24 * 60 * 60 * 1000;
   const linkRecord = {
     clientId, type, module: isSession ? "session" : type,
-    ...(isSession ? { sessionKey:type } : {}),
+    ...(isSession ? { sessionKey: type } : {}),
     createdAt: new Date(now).toISOString(), expiresAt
   };
   // A signed invitation carries its own immutable sessionKey. Do not mutate
