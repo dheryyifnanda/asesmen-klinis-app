@@ -73,7 +73,7 @@ test("client progress save sends captured credentials and never applies a stale 
 });
 
 test("debounced autosave snapshots identity, credentials, session, timing and related clinical fields before the timer runs", () => {
-  const schedule = between(app, "function scheduleClientDraftSave()", "function buildQuestionQueue()");
+  const schedule = between(app, "function scheduleClientDraftSave()", "function buildQuestionQueue(sessionKey)");
   assert.match(schedule, /var requestContext = captureClientSessionContext\(\)/);
   assert.match(schedule, /var snapshot = JSON\.parse\(JSON\.stringify\(currentClientSubmission\(\)\)\)/);
   assert.match(schedule, /var timingSnapshot = JSON\.parse\(JSON\.stringify\(state\.timingByInstrument \|\| \{\}\)\)/);
@@ -101,5 +101,5 @@ test("queued autosave status events are ignored when they belong to another clie
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=5"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=6-session-isolation"));
 });
