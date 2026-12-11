@@ -18,3 +18,11 @@ test("Android WebView retains safe browsing and trusted-origin navigation", () =
   assert.match(java, /APP_HOST\.equals\(host\) \|\| WWW_HOST\.equals\(host\)/);
   assert.match(java, /onReceivedSslError/);
 });
+
+const worker = fs.readFileSync("worker.js", "utf8");
+
+test("all Worker responses deny camera and microphone access", () => {
+  assert.match(worker, /headers\.set\("Permissions-Policy", "geolocation=\(\)"\)/);
+  assert.match(worker, /"Permissions-Policy": "geolocation=\(\)"/);
+  assert.doesNotMatch(worker, /Permissions-Policy[^\n]*(?:camera|microphone)/i);
+});
