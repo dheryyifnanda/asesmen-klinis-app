@@ -1979,7 +1979,10 @@ async function completeActiveSession() {
         timingByInstrument: state.timingByInstrument || {}
       });
       if (!pendingDraftsSynced) {
-        throw new Error("Draf terakhir belum berhasil disinkronkan ke server. Periksa koneksi internet, lalu tekan Selesai & Kirim kembali.");
+        // The final request below carries the complete, current answer snapshot.
+        // A failed background-draft sync must not block that authoritative save.
+        // The session is still marked complete only after the server confirms it.
+        console.warn("[questionnaire-submit] Draft sync did not confirm; attempting authoritative final save.");
       }
     }
 
