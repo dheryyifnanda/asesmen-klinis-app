@@ -1,7 +1,7 @@
 const SESSION_CONFIG = {
   sesi1:{key:"sesi1",label:"Sesi 1",title:"Trauma & Regulasi",subtitle:"DERS-16, LEC-5 & PCL-5",instruments:["DERS-16","LEC-5","PCL-5"]},
   sesi2:{key:"sesi2",label:"Sesi 2",title:"Perkembangan & Relasi",subtitle:"ACEs, Pola Asuh & Bullying",instruments:["ACES","POLA-ASUH","BULLYING"]},
-  sesi3:{key:"sesi3",label:"Sesi 3",title:"Kondisi Terkini & Fungsi Harian",subtitle:"WHO-5, PHQ-9, GAD-7, DASS-21 & WHODAS 2.0",instruments:["WHO-5","PHQ-9","GAD-7","DASS-21","WHODAS-2-12"]},
+  sesi3:{key:"sesi3",label:"Sesi 3",title:"Kondisi Terkini & Fungsi Harian",subtitle:"PANAS, WHO-5, PHQ-9, GAD-7, DASS-21 & WHODAS 2.0",instruments:["PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","WHODAS-2-12"]},
   sesi4:{key:"sesi4",label:"Sesi 4",title:"Check-in Kondisi Psikologis Terkini (Eksploratif)",subtitle:"Check-in eksploratif buatan aplikasi (25 butir)",instruments:["KONDISI-TERKINI-25"]},
   sesi5:{key:"sesi5",label:"Sesi 5",title:"Afek, Minat, Energi & Regulasi Emosi (Eksploratif)",subtitle:"Formulir asli aplikasi · 15 butir · belum tervalidasi",instruments:["EKSPLORASI-AFEK-15"]},
   sesi6:{key:"sesi6",label:"Sesi 6",title:"Pola Perubahan Mood & Energi (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · bukan skrining bipolar",instruments:["EKSPLORASI-MOOD-16"]},

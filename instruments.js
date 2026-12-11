@@ -292,6 +292,42 @@ const INSTRUMENTS = {
     }
   },
 
+  "PANAS-20": {
+    id: "PANAS-20",
+    shortName: "PANAS",
+    title: "Positive and Negative Affect Schedule (PANAS) — 20 Item",
+    clientInstruction: "Instruksi (terjemahan kerja Bahasa Indonesia, bukan terjemahan resmi): Berikut adalah kata-kata yang menggambarkan perasaan dan emosi. Untuk setiap kata, pilih sejauh mana Anda merasakannya saat ini. Skala: 1 = Sangat sedikit atau tidak sama sekali; 2 = Sedikit; 3 = Sedang; 4 = Cukup banyak; 5 = Sangat banyak. Pemberitahuan hak cipta: From \"Development and validation of brief measures of positive and negative affect: The PANAS scales,\" by D. Watson, L. A. Clark, and A. Tellegen, 1988, Journal of Personality and Social Psychology, 54, 1063-1070. Copyright (C) 1988 by the American Psychological Association. Reproduced with permission.",
+    scale: [
+      { value: 1, label: "Sangat sedikit atau tidak sama sekali" },
+      { value: 2, label: "Sedikit" },
+      { value: 3, label: "Sedang" },
+      { value: 4, label: "Cukup banyak" },
+      { value: 5, label: "Sangat banyak" }
+    ],
+    items: [
+      "Tertarik", "Tertekan", "Bersemangat", "Kesal", "Kuat",
+      "Bersalah", "Takut", "Bermusuhan", "Antusias", "Bangga",
+      "Mudah tersinggung", "Waspada", "Malu", "Terinspirasi", "Gugup",
+      "Bertekad", "Penuh perhatian", "Gelisah", "Aktif", "Ketakutan"
+    ],
+    score: function (answers) {
+      var positiveIndexes = [0, 2, 4, 8, 9, 11, 13, 15, 16, 18];
+      var negativeIndexes = [1, 3, 5, 6, 7, 10, 12, 14, 17, 19];
+      var positiveAffect = positiveIndexes.reduce(function (sum, index) { return sum + answers[index]; }, 0);
+      var negativeAffect = negativeIndexes.reduce(function (sum, index) { return sum + answers[index]; }, 0);
+      return {
+        positiveAffect: positiveAffect,
+        negativeAffect: negativeAffect,
+        positiveAffectRange: "10–50",
+        negativeAffectRange: "10–50",
+        display: "Afek Positif: " + positiveAffect + " / 50 | Afek Negatif: " + negativeAffect + " / 50",
+        level: "Skor afek positif dan negatif dilaporkan terpisah; tidak ada cut-off diagnostik universal.",
+        severity: "descriptive",
+        interpretationNote: "Terjemahan kerja Bahasa Indonesia belum merupakan adaptasi psikometrik yang tervalidasi. Interpretasikan dua subskala secara terpisah. Skor bukan diagnosis dan tidak menggunakan cut-off klinis universal."
+      };
+    }
+  },
+
   "WHO-5": {
     id: "WHO-5",
     shortName: "WHO-5",

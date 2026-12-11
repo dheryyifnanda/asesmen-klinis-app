@@ -73,8 +73,8 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 21, "The current 13-session catalogue must expose 21 distinct instruments");
-  assert.equal(promptOwners.size, 297, "Every instrument question must be unique across Sesi 1–13");
+  assert.equal(instrumentCount, 22, "The current 13-session catalogue must expose 22 distinct instruments");
+  assert.equal(promptOwners.size, 317, "Every instrument question must be unique across Sesi 1–13");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -121,11 +121,11 @@ test("the respondent sees the selected session and instrument section in the que
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
-  assert.match(html, /instruments\.js\?v=20261211-session-integrity-v5/);
-  assert.match(html, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
+  assert.match(html, /instruments\.js\?v=20261212-panas-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-panas-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
-  assert.match(sw, /asesmen-klinis-shell-v23-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
-  assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v5/);
+  assert.match(sw, /asesmen-klinis-shell-v24-panas-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-panas-v1/);
+  assert.match(sw, /instruments\.js\?v=20261212-panas-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
 });

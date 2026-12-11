@@ -13,7 +13,7 @@ const scorer = context.window.InstrumentScoring;
 
 const expectedIds = [
   "DERS-16","LEC-5","PCL-5","ACES","POLA-ASUH","BULLYING",
-  "WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12",
+  "PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12",
   "EKSPLORASI-AFEK-15","EKSPLORASI-MOOD-16","EKSPLORASI-TEMPERAMEN-15",
   "EKSPLORASI-KEPRIBADIAN-15","EKSPLORASI-RELASI-15","EKSPLORASI-DUKUNGAN-16",
   "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16"
@@ -78,6 +78,7 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
     "ACES": {min:0,max:10},
     "POLA-ASUH": {minWarmth:0,maxWarmth:12},
     "BULLYING": {min:0,max:15},
+    "PANAS-20": {minPositive:10,maxPositive:50,minNegative:10,maxNegative:50},
     "WHO-5": {min:0,max:100},
     "PHQ-9": {min:0,max:27},
     "GAD-7": {min:0,max:21},
@@ -103,6 +104,12 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
     } else if (id === "POLA-ASUH") {
       assert.equal(low.score.warmthIbu,boundary.minWarmth);
       assert.equal(high.score.warmthIbu,boundary.maxWarmth);
+    } else if (id === "PANAS-20") {
+      assert.equal(low.score.positiveAffect,boundary.minPositive);
+      assert.equal(low.score.negativeAffect,boundary.minNegative);
+      assert.equal(high.score.positiveAffect,boundary.maxPositive);
+      assert.equal(high.score.negativeAffect,boundary.maxNegative);
+      assert.equal(high.score.total,undefined,"PANAS subscales must not be combined into a total");
     } else if (id === "WHO-5" || id === "WHODAS-2-12") {
       assert.equal(low.score.total,boundary.min);
       assert.equal(high.score.total,boundary.max);
@@ -139,4 +146,15 @@ test("extra answers are rejected and not silently ignored", () => {
   const result = scorer.scoreInstrument("PHQ-9",answers);
   assert.equal(result.ok,false);
   assert.equal(result.validation.extraCount,1);
+});
+
+test("PANAS reports the two ten-item subscales separately and never combines them", () => {
+  const positiveOnly = [5,1,5,1,5,1,1,1,5,5,1,5,1,5,1,5,5,1,5,1];
+  const scored = scorer.scoreInstrument("PANAS-20",positiveOnly);
+  assert.equal(scored.ok,true);
+  assert.equal(scored.score.positiveAffect,50);
+  assert.equal(scored.score.negativeAffect,10);
+  assert.equal(scored.score.severity,"descriptive");
+  assert.equal(scored.score.total,undefined);
+  assert.match(scored.score.interpretationNote,/belum merupakan adaptasi psikometrik yang tervalidasi/);
 });

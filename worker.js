@@ -2449,6 +2449,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "BULLYING": { length: 5, min: 0, max: 3 },
     },
     sesi3: {
+      "PANAS-20": { length: 20, min: 1, max: 5 },
       "WHO-5": { length: 5, min: 0, max: 5 },
       "PHQ-9": { length: 9, min: 0, max: 3 },
       "GAD-7": { length: 7, min: 0, max: 3 },
