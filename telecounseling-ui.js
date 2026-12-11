@@ -141,7 +141,7 @@
       const host = $("tc-bookings-list");
       if (!result.bookings.length) { host.innerHTML = '<p class="tc-muted">Belum ada permintaan jadwal.</p>'; return; }
       host.innerHTML = result.bookings.map(b => {
-        const canDecide = ["requested","reschedule_requested","meet_failed"].includes(b.status);
+        const canDecide = ["requested","reschedule_requested","meet_failed","approved"].includes(b.status);
         const noteButton = b.sessionId ? '<button type="button" class="tc-btn tc-btn-light" data-note="'+esc(b.sessionId)+'">Catatan sesi</button>' : "";
         return '<article class="tc-booking-card"><header><div><b>Klien · '+esc(b.clientId)+'</b><small>'+esc(prettyTime(new Date(b.start),b.timezone))+' – '+esc(prettyTime(new Date(b.end),b.timezone))+'</small></div><span class="tc-state">'+esc(b.status)+'</span></header>'+
           '<p class="tc-muted">'+esc(b.consultationType.replaceAll("_"," "))+' · Meet: '+esc(b.meetStatus || "belum dibuat")+'</p>'+
@@ -314,6 +314,20 @@
     }catch(error){status("tc-bootstrap-status",error.message,"error");}
     finally{button.disabled=false;}
   });
+  $("tc-invite-accept-form").addEventListener("submit",async event=>{
+    event.preventDefault();status("tc-invite-accept-status","");
+    const button=$("tc-invite-accept-submit");button.disabled=true;
+    try{
+      const result=await api("/api/telecounseling/invitations/accept",{method:"POST",body:JSON.stringify({
+        token:$("tc-invite-token").value,
+        displayName:$("tc-invite-accept-name").value,
+        password:$("tc-invite-accept-password").value
+      })});
+      state.user=result.user;showApp();
+      history.replaceState(null,"",location.pathname);
+    }catch(error){status("tc-invite-accept-status",error.message,"error");}
+    finally{button.disabled=false;}
+  });
   $("tc-logout").addEventListener("click",async()=>{
     try{await api("/api/telecounseling/auth/logout",{method:"POST"});}catch(_){}
     state.user=null;showLogin();
@@ -358,7 +372,7 @@
       startLocalTime:row.querySelector(".tc-slot-start").value,
       endLocalTime:row.querySelector(".tc-slot-end").value,
       timezone:row.querySelector(".tc-slot-timezone").value,
-      effectiveFrom:new Date().toISOString().slice(0,10)
+      effectiveFrom:dateInZone(new Date(),row.querySelector(".tc-slot-timezone").value)
     }));
     try{await api("/api/telecounseling/availability",{method:"POST",body:JSON.stringify({slots})});status("tc-counselor-status","Jadwal praktik berhasil disimpan.","success");}
     catch(error){status("tc-counselor-status",error.message,"error");}
