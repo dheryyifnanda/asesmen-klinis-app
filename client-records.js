@@ -318,9 +318,9 @@
         const scores=makeCard("2. Ringkasan Skor & Hasil Instrumen","Skor ditampilkan sesuai instrumen dan data yang benar-benar tersimpan; hasil yang belum lengkap tidak dihitung. Urutan sesi selalu Sesi 1–13.");
         const sessionKeys=orderedSessionKeys();
         const scoreRowsBySession=new Map(sessionKeys.map(key=>[key,[]]));
-        const questionnaireSubmissions=r.questionnaires||{};
-        sessionKeys.forEach(sessionKey=>{
-          const submission=questionnaireSubmissions[sessionKey];
+        Object.entries(r.questionnaires||{}).forEach(([rawSessionKey,submission])=>{
+          const sessionKey=canonicalSessionKey(rawSessionKey);
+          if(!scoreRowsBySession.has(sessionKey))return;
           const config=typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey]?SESSION_CONFIG[sessionKey]:{instruments:[]};
           (config.instruments||[]).forEach(id=>{
             const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;
@@ -407,10 +407,11 @@
             if(String(narrative||"").trim())parts.push(["Ringkasan hasil tersimpan",narrative]);
           });
           const article=el("article",{class:"cw-report-note"});
-          article.append(el("strong",{text:sessionLabel(sessionKey)+" · Draf analisis"}));
+          const draftError=aiErrors[sessionKey];
+          article.append(el("strong",{text:sessionLabel(sessionKey)+(draftError?" · Draf analisis belum tersedia":" · Draf analisis")}));
           if(parts.length)parts.forEach(([label,value])=>{article.append(el("p",{class:"cw-muted",text:label}),el("p",{text:String(value)}));});
           else article.append(el("p",{class:"cw-muted",text:"Belum tersedia. Draf analisis untuk sesi ini belum tersimpan atau belum selesai diproses."}));
-          if(aiErrors[sessionKey])article.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Draf belum tersedia: "+String(aiErrors[sessionKey])}));
+          if(draftError)article.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Draf belum tersedia: "+String(draftError)}));
           psych.append(article);
         });
         shell.append(psych);
