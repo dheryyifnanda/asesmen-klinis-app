@@ -556,7 +556,7 @@ async function pushClientProgressToServer(payload) {
     state.lastClientSaveError = "";
     if (payload.completed && window.ClinicalHubBootstrap &&
         typeof window.ClinicalHubBootstrap.clearClientSubmissionQueue === "function") {
-      window.ClinicalHubBootstrap.clearClientSubmissionQueue(requestContext.clientId);
+      window.ClinicalHubBootstrap.clearClientSubmissionQueue(requestContext.clientId, requestContext.sessionKey);
     }
     applyServerRecordToState(data.record);
     renderSessionCards();
