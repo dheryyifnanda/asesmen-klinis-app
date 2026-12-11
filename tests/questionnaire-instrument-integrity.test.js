@@ -95,6 +95,22 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
 });
 
+test("legacy generic menu cannot route a client to the last globally allowed session", () => {
+  const menuStart = appSourceText.indexOf("function renderClientQuestionnaireMenu()");
+  const selectorStart = appSourceText.indexOf("async function handleSelectSession(", menuStart);
+  const selectorEnd = appSourceText.indexOf("function getQuestionQueueItemKey(", selectorStart);
+  const menu = appSourceText.slice(menuStart, selectorStart);
+  const selector = appSourceText.slice(selectorStart, selectorEnd);
+  assert.doesNotMatch(menu, /serverRecord\.allowedSession|SESSION_CONFIG\[allowedSession\]|handleSelectSession\(allowedSession\)/);
+  assert.match(menu, /state\.questionnaireCode && state\.questionnaireLink/);
+  assert.match(menu, /Tautan menu umum sudah tidak digunakan/);
+  assert.match(selector, /!signedSession/);
+  assert.match(selector, /sessionKey !== signedSession/);
+  assert.doesNotMatch(selector, /sessionKey = "sesi1"/);
+  assert.match(appSourceText, /Gunakan tautan khusus per sesi yang diterbitkan konselor/);
+  assert.equal(appSourceText, appBundle, "canonical app and production bundle must be byte-identical");
+});
+
 test("the respondent sees the selected session and instrument section in the question header", () => {
   assert.match(appSourceText, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
   assert.match(appSourceText, /activeSessionConfig \? activeSessionConfig\.label \+ " — " : ""/);
