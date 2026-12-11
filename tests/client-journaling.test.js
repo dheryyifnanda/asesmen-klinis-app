@@ -355,3 +355,19 @@ test("journal counselor API authentication failures trigger the shared session l
  assert.match(js,/r\.status===401&&opt&&opt\.headers&&opt\.headers\.Authorization/);
  assert.match(js,/asesmen:counselor-session-expired/);
 });
+
+test("journal load selects the latest saved day and preserves the current day after save",()=>{
+ assert.ok(js.includes("async function load(preferredDay)"));
+ assert.ok(js.includes("savedDays[savedDays.length-1]"));
+ assert.ok(js.includes("• Tersimpan"));
+ assert.ok(js.includes('await load(Number(el("j30-day").value))'));
+});
+test("client deletion removes journal after notification cleanup and before registry removal",()=>{
+ const start=worker.indexOf("async function handleDeleteClient");
+ const end=worker.indexOf("async function handleClientRetention",start);
+ const handler=worker.slice(start,end);
+ const journal=handler.indexOf('await env.ASESMEN_KV.delete("journal30:" + clientId)');
+ const notifications=handler.indexOf('await env.ASESMEN_KV.get("notifications:recent")');
+ const registry=handler.indexOf('await env.ASESMEN_KV.delete("client:" + clientId)');
+ assert.ok(notifications>=0 && journal>notifications && registry>journal);
+});
