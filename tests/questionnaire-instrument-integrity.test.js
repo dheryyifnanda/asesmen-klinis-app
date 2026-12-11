@@ -84,6 +84,9 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(appSourceText, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appSourceText, /resolved\.sessionKey !== expectedSessionKey/);
   assert.match(appSourceText, /resolved\.type !== resolved\.sessionKey/);
+  assert.match(appBundle, /data\.sessionKey !== expectedSessionKey/);
+  assert.match(appBundle, /url\.searchParams\.set\("session", expectedSessionKey\)/);
+  assert.match(appBundle, /resolved\.sessionKey !== expectedSessionKey/);
   assert.match(worker, /link\.type !== link\.sessionKey/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
 });
@@ -91,6 +94,8 @@ test("new links carry a session marker and refuse any server-issued session mism
 test("the respondent sees the selected session and instrument section in the question header", () => {
   assert.match(appSourceText, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
   assert.match(appSourceText, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
+  assert.match(appBundle, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
+  assert.match(appBundle, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
