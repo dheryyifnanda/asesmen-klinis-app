@@ -2743,6 +2743,24 @@ async function handleSaveClientProgress(request, env, ctx) {
         return jsonResponse({ ok:false, message:"Tautan ini tidak diizinkan untuk sesi tersebut." }, 403);
       }
       if (Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey)) {
+        const existingSubmission = record.submissions && record.submissions[sessionKey];
+        const sameAnswers = Boolean(existingSubmission && existingSubmission.completed === true &&
+          JSON.stringify(existingSubmission.answers) === JSON.stringify(body.submission.answers));
+        const sameBullyingContext = JSON.stringify(existingSubmission && existingSubmission.bullyingContextAnswers || []) ===
+          JSON.stringify(body.submission.bullyingContextAnswers || []);
+        // A completed submission may be replayed only when its answer snapshot is
+        // byte-for-byte equivalent. This makes a lost HTTP response recoverable
+        // without reopening or changing a clinically completed session.
+        if (completed && sameAnswers && sameBullyingContext) {
+          const safeRecord = Object.assign({}, record);
+          delete safeRecord.submissions;
+          delete safeRecord.soapNote;
+          if (safeRecord.lgbtqAffirmative) {
+            safeRecord.lgbtqAffirmative = Object.assign({}, safeRecord.lgbtqAffirmative);
+            delete safeRecord.lgbtqAffirmative.clinicianAffirmativeNotes;
+          }
+          return jsonResponse({ ok:true, record:safeRecord, completed:true, idempotent:true });
+        }
         return jsonResponse({
           ok:false, completed:true,
           message:"Sesi ini sudah selesai dan tidak dapat diubah melalui tautan klien. Hubungi konselor untuk meninjau hasil."
