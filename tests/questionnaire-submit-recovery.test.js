@@ -123,6 +123,11 @@ test("Durable Object coalesces identical concurrent finalizers and rejects confl
  assert.equal(aborted.activeFinalizers,1,"one cancelled tab must not release another tab's finalization lock");
  const committed=await call({type:"client_session_finalize_commit",sessionKey:"sesi1",submissionHash:hashA,now:1400});
  assert.equal(committed.ok,true);
+ const replay=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashA,now:1450});
+ assert.equal(replay.ok,true,"an identical retry after completion must be acknowledged idempotently");
+ assert.equal(replay.idempotent,true);
+ const changedReplay=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashB,now:1475});
+ assert.equal(changedReplay.ok,false,"a changed answer snapshot must not reopen a completed session");
  const lateDraft=await call({type:"client_session_draft_begin",sessionKey:"sesi1",now:1500});
  assert.equal(lateDraft.ok,false,"drafts must remain blocked after the final snapshot commits");
 });
