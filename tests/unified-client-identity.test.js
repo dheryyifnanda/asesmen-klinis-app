@@ -156,3 +156,19 @@ test("all later saved session submissions are normalized back to the canonical c
   assert.match(worker, /submissionMeta\.identity = Object\.assign\(\{clientId\}, record\.clientIdentity\)/);
   assert.match(worker, /submissionMeta\.clientName = record\.clientIdentity\.fullName/);
 });
+
+test("a signed questionnaire link stays client-scoped even when a counselor cookie is present", () => {
+  assert.match(worker, /async function authorizeClientRequest\(request, clientId, env, preferClient = false\)/);
+  assert.match(worker, /!preferClient && await authenticateCounselor\(request, env\)/);
+  assert.match(worker, /const hasSignedQuestionnaireCode =/);
+  assert.match(worker, /request, clientId, env, hasSignedQuestionnaireCode/);
+  assert.match(app, /headers\["X-Questionnaire-Code"\] = state\.questionnaireCode/);
+});
+
+test("the versioned client bundle and service worker cache key include the unified identity changes", () => {
+  const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
+  const sw = fs.readFileSync("sw-v11.js", "utf8");
+  assert.equal(versionedApp, app);
+  assert.match(html, /app-v20261210\.js\?v=20261211-unified-identity-v1/);
+  assert.match(sw, /app-v20261210\.js\?v=20261211-unified-identity-v1/);
+});
