@@ -1945,59 +1945,93 @@ function renderCurrentQuestion() {
 async function completeActiveSession() {
   if (clientSessionCompleting) return;
   clientSessionCompleting = true;
-  if (clientDraftSaveTimer) {
-    window.clearTimeout(clientDraftSaveTimer);
-    clientDraftSaveTimer = null;
+  var submitButton = el("btn-next-question");
+  var serverConfirmed = false;
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.setAttribute("aria-busy", "true");
+    submitButton.textContent = "Menyimpan jawaban…";
   }
-  var activeKey = state.meta.activeSessionKey;
-  var bootstrap = window.ClinicalHubBootstrap;
-  if (bootstrap && typeof bootstrap.flushClientQueueAndWait === "function") {
-    var pendingDraftsSynced = await bootstrap.flushClientQueueAndWait({
+
+  try {
+    if (clientDraftSaveTimer) {
+      window.clearTimeout(clientDraftSaveTimer);
+      clientDraftSaveTimer = null;
+    }
+
+    var activeKey = state.meta.activeSessionKey;
+    if (!SESSION_CONFIG[activeKey]) {
+      throw new Error("Sesi kuesioner tidak dikenali. Muat ulang tautan resmi dari konselor.");
+    }
+    if (!state.clientId || !state.clientShareToken || !state.clientDeviceId) {
+      throw new Error("Identitas atau token akses klien tidak lengkap. Minta konselor menerbitkan ulang tautan sesi.");
+    }
+
+    var bootstrap = window.ClinicalHubBootstrap;
+    if (bootstrap && typeof bootstrap.flushClientQueueAndWait === "function") {
+      var pendingDraftsSynced = await bootstrap.flushClientQueueAndWait({
+        clientId: state.clientId,
+        clientName: state.meta.clientName,
+        sessionKey: activeKey,
+        shareToken: state.clientShareToken,
+        deviceId: state.clientDeviceId,
+        submission: currentClientSubmission(),
+        timingByInstrument: state.timingByInstrument || {}
+      });
+      if (!pendingDraftsSynced) {
+        throw new Error("Draf terakhir belum berhasil disinkronkan ke server. Periksa koneksi internet, lalu tekan Selesai & Kirim kembali.");
+      }
+    }
+
+    await clientDraftSaveChain;
+    activeKey = state.meta.activeSessionKey;
+    if (!SESSION_CONFIG[activeKey]) {
+      throw new Error("Sesi aktif berubah saat pengiriman berlangsung. Muat ulang tautan sesi yang benar.");
+    }
+
+    var scores = computeScores();
+    Object.keys(state.timingByInstrument || {}).forEach(function (instrumentId) {
+      var timingEntry = state.timingByInstrument[instrumentId];
+      if (timingEntry && timingEntry.startedAt && !timingEntry.finishedAt) timingEntry.finishedAt = Date.now();
+    });
+
+    var savedRecord = await pushClientProgressToServer({
       clientId: state.clientId,
       clientName: state.meta.clientName,
       sessionKey: activeKey,
-      shareToken: state.clientShareToken,
-      deviceId: state.clientDeviceId,
-      submission: currentClientSubmission(),
-      timingByInstrument: state.timingByInstrument || {}
+      completed: true,
+      submission: {
+        meta: state.meta,
+        answers: state.answers,
+        bullyingContextAnswers: state.bullyingContextAnswers,
+        scores: scores
+      }
     });
-    if (!pendingDraftsSynced) {
+
+    if (!savedRecord) {
+      throw new Error(state.lastClientSaveError ||
+        "Server belum mengonfirmasi penyimpanan. Periksa koneksi atau minta konselor memeriksa tautan akses.");
+    }
+
+    serverConfirmed = true;
+    state.noteManuallyEdited = false;
+    renderSessionCards();
+    updateClientCompletionScreen();
+    showView("done");
+  } catch (error) {
+    var message = error && error.message ? error.message : "Terjadi kesalahan yang tidak diketahui saat mengirim jawaban.";
+    console.error("[questionnaire-submit] Gagal menyelesaikan sesi:", error);
+    alert("Kuesioner belum berhasil dikirim. " + message + " Jawaban tidak dinyatakan selesai sebelum server mengonfirmasi penyimpanan.");
+  } finally {
+    if (!serverConfirmed) {
       clientSessionCompleting = false;
-      alert("Draf terakhir belum berhasil disinkronkan. Periksa koneksi dan tunggu konfirmasi penyimpanan server sebelum mengirim jawaban akhir.");
-      return;
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.removeAttribute("aria-busy");
+        submitButton.textContent = state.currentIndex === state.queue.length - 1 ? "Selesai & Kirim" : "Berikutnya";
+      }
     }
   }
-  await clientDraftSaveChain;
-  var norm = state.meta.normalizedClientName;
-  activeKey = state.meta.activeSessionKey;
-  var scores = computeScores();
-  Object.keys(state.timingByInstrument || {}).forEach(function (instrumentId) {
-    var timingEntry = state.timingByInstrument[instrumentId];
-    if (timingEntry && timingEntry.startedAt && !timingEntry.finishedAt) timingEntry.finishedAt = Date.now();
-  });
-  var savedRecord = await pushClientProgressToServer({
-    clientId: state.clientId,
-    clientName: state.meta.clientName,
-    sessionKey: activeKey,
-    completed: true,
-    submission: {
-      meta: state.meta,
-      answers: state.answers,
-      bullyingContextAnswers: state.bullyingContextAnswers,
-      scores: scores
-    }
-  });
-
-  if (!savedRecord) {
-    clientSessionCompleting = false;
-    alert("Jawaban belum berhasil disimpan ke server. Periksa koneksi atau minta konselor memeriksa tautan akses sebelum menutup halaman.");
-    return;
-  }
-
-  state.noteManuallyEdited = false;
-  renderSessionCards();
-  updateClientCompletionScreen();
-  showView("done");
 }
 
 function updateClientCompletionScreen() {
