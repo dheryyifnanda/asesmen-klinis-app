@@ -356,6 +356,30 @@
       $("tc-assign-client").value="";status("tc-admin-status","Konselor utama berhasil ditetapkan. Penugasan sebelumnya ditutup dan riwayat tetap tersimpan.","success");await loadAdmin();
     }catch(error){status("tc-admin-status",error.message,"error");}
   });
+  let generatedClientLink = "";
+  $("tc-build-client-link").addEventListener("click",()=>{
+    try{
+      const source = new URL($("tc-source-client-link").value.trim(), location.origin);
+      const query = new URLSearchParams(source.search);
+      const hash = new URLSearchParams(source.hash.replace(/^#/,""));
+      const clientId = (query.get("client") || query.get("clientId") || "").trim();
+      const shareToken = hash.get("access") || "";
+      if(!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || !/^[A-Za-z0-9_-]{40,80}$/.test(shareToken)) {
+        throw new Error("Tautan sumber tidak memuat ID Klien dan token akses yang sah.");
+      }
+      const destination = new URL("/telecounseling.html", location.origin);
+      destination.searchParams.set("client",clientId);
+      destination.hash = "access=" + encodeURIComponent(shareToken);
+      generatedClientLink = destination.toString();
+      $("tc-client-link-result").value = generatedClientLink;
+      show("tc-client-link-result-wrap",true);show("tc-copy-client-link",true);
+      status("tc-client-link-status","Tautan Telekonseling berhasil dibuat. Pastikan klien sudah ditetapkan kepada konselor utama sebelum dibagikan.","success");
+    }catch(error){show("tc-client-link-result-wrap",false);show("tc-copy-client-link",false);status("tc-client-link-status",error.message,"error");}
+  });
+  $("tc-copy-client-link").addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(generatedClientLink);status("tc-client-link-status","Tautan klien disalin.","success");}
+    catch(_){$("tc-client-link-result").select();status("tc-client-link-status","Salin teks tautan yang telah dipilih secara manual.","info");}
+  });
   $("tc-profile-form").addEventListener("submit",async event=>{
     event.preventDefault();
     try{
