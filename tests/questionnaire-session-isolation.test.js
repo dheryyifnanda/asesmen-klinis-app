@@ -1,0 +1,204 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("app.js", "utf8");
+const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
+const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+const sw = fs.readFileSync("sw-v11.js", "utf8");
+
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, "Missing start marker: " + startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.notEqual(end, -1, "Missing end marker: " + endMarker);
+  return source.slice(start, end);
+}
+
+const instrumentSandbox = { window: {} };
+vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+const catalog = instrumentSandbox.__catalog;
+
+const configSource = between(app, "const SESSION_CONFIG = {", "\n};");
+const configSandbox = {};
+vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);", configSandbox);
+const sessionConfig = configSandbox.__config;
+const sessionKeys = Array.from(configSandbox.__keys);
+
+test("Sesi 1–13 each map to a complete and exclusive question bank", () => {
+  assert.equal(sessionKeys.length, 13);
+  const instrumentOwners = new Map();
+  const contentFingerprints = new Map();
+
+  for (const key of sessionKeys) {
+    const config = sessionConfig[key];
+    assert.ok(config && Array.isArray(config.instruments) && config.instruments.length > 0, key + " mapping");
+    const items = [];
+    for (const id of config.instruments) {
+      assert.ok(!instrumentOwners.has(id), id + " must not be shared across sessions");
+      instrumentOwners.set(id, key);
+      assert.ok(catalog[id], key + " instrument " + id);
+      assert.ok(Array.isArray(catalog[id].items) && catalog[id].items.length > 0, id + " item bank");
+      assert.ok(Array.isArray(catalog[id].scale) && catalog[id].scale.length > 1, id + " answer scale");
+      items.push(...catalog[id].items.map(value => String(value).trim()));
+    }
+    const fingerprint = JSON.stringify(items);
+    assert.ok(!contentFingerprints.has(fingerprint), key + " must not duplicate " + contentFingerprints.get(fingerprint));
+    contentFingerprints.set(fingerprint, key);
+  }
+});
+
+test("question queue is built from the explicit active session, not stale selected IDs", () => {
+  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
+  const sandbox = {
+    SESSION_CONFIG: sessionConfig,
+    SESSION_KEYS: sessionKeys,
+    INSTRUMENTS: catalog,
+    state: {
+      meta: { activeSessionKey: "" },
+      timingByInstrument: {},
+      answers: {},
+      bullyingContextAnswers: [],
+      selectedIds: [],
+      queue: [],
+      currentIndex: 0,
+      queueSessionKey: ""
+    }
+  };
+  vm.runInNewContext(queueSource, sandbox);
+
+  for (const key of sessionKeys) {
+    sandbox.state.meta.activeSessionKey = key;
+    sandbox.state.selectedIds = sessionConfig[sessionKeys[0]].instruments.slice();
+    sandbox.buildQuestionQueue(key);
+    const expectedIds = sessionConfig[key].instruments;
+    const expectedItems = expectedIds.reduce((sum, id) => sum + catalog[id].items.length + (catalog[id].type === "bullying" ? 1 : 0), 0);
+    assert.equal(sandbox.state.queueSessionKey, key);
+    assert.deepEqual(Array.from(sandbox.state.selectedIds), expectedIds, key + " selected instrument IDs");
+    assert.equal(sandbox.state.queue.length, expectedItems, key + " question count");
+    assert.ok(sandbox.state.queue.every(item => item.sessionKey === key), key + " queue ownership");
+    assert.ok(sandbox.state.queue.every(item => expectedIds.includes(item.instrumentId)), key + " contains only its own instruments");
+    assert.deepEqual(
+      Array.from(sandbox.state.queue.filter(item => item.kind !== "bullying-context").map(item => item.questionText)),
+      expectedIds.flatMap(id => catalog[id].items.map(String)),
+      key + " prompt order/content"
+    );
+  }
+});
+
+test("offline queue and encryption key identifiers are unique for each client session", () => {
+  const helpers = between(bootstrap, "function isClientSessionKey(sessionKey)", "function storeEncrypted(");
+  const sandbox = {
+    CLIENT_SESSION_KEYS: sessionKeys,
+    CLIENT_QUEUE_PREFIX: "client-queue:",
+    QUEUE_PREFIX: "clinical-queue:"
+  };
+  vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
+  const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
+  const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
+  assert.equal(new Set(queueKeys).size, 13);
+  assert.equal(new Set(encryptionKeys).size, 13);
+  assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
+  assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
+});
+
+test("legacy encrypted draft is recovered only into the exact matching session", async () => {
+  const activation = between(bootstrap, "function activateClient(context)", "\n  function snapshot()");
+  const legacyQueue = {
+    clientName: "Klien Uji",
+    sessionKey: "sesi1",
+    submission: { sessionKey: "sesi1", answers: { "DERS-16": [1] } },
+    timingByInstrument: {}
+  };
+  const recovered = [];
+  const migrated = [];
+  const cleared = [];
+  const flushed = [];
+  const sandbox = {
+    CLIENT_SESSION_KEYS: sessionKeys,
+    clientContext: null,
+    isClientSessionKey: key => sessionKeys.includes(key),
+    readEncrypted: (_clientId, _kind, sessionKey) => Promise.resolve(sessionKey ? null : legacyQueue),
+    storeEncrypted: (...args) => { migrated.push(args); return Promise.resolve(); },
+    clearQueue: (...args) => cleared.push(args),
+    flushClientQueue: context => flushed.push(context),
+    Object,
+    Promise
+  };
+  vm.runInNewContext(activation, sandbox);
+  sandbox.activateClient({
+    clientId: "CLI-TEST",
+    shareToken: "share-token",
+    deviceId: "device-token",
+    sessionKey: "sesi2",
+    onRecover: submission => recovered.push(submission)
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(recovered.length, 0, "a Sesi 1 draft must never be applied to Sesi 2");
+  assert.equal(migrated.length, 0, "mismatched legacy drafts must not be migrated or overwritten");
+  assert.equal(cleared.length, 0, "mismatched legacy drafts must remain available for their own session");
+  assert.equal(flushed.length, 0, "mismatched drafts must never be sent under another session");
+});
+
+test("matching legacy encrypted draft migrates without changing its session identity", async () => {
+  const activation = between(bootstrap, "function activateClient(context)", "\n  function snapshot()");
+  const legacyQueue = {
+    clientName: "Klien Uji",
+    sessionKey: "sesi7",
+    submission: { sessionKey: "sesi7", answers: { "EKSPLORASI-TEMPERAMEN-15": [1] } },
+    timingByInstrument: {}
+  };
+  const recovered = [];
+  const migrated = [];
+  const cleared = [];
+  const flushed = [];
+  const sandbox = {
+    CLIENT_SESSION_KEYS: sessionKeys,
+    clientContext: null,
+    isClientSessionKey: key => sessionKeys.includes(key),
+    readEncrypted: (_clientId, _kind, sessionKey) => Promise.resolve(sessionKey ? null : legacyQueue),
+    storeEncrypted: (...args) => { migrated.push(args); return Promise.resolve(); },
+    clearQueue: (...args) => cleared.push(args),
+    flushClientQueue: context => flushed.push(context),
+    Object,
+    Promise
+  };
+  vm.runInNewContext(activation, sandbox);
+  sandbox.activateClient({
+    clientId: "CLI-TEST",
+    shareToken: "share-token",
+    deviceId: "device-token",
+    sessionKey: "sesi7",
+    onRecover: submission => recovered.push(submission)
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(migrated.length, 1);
+  assert.equal(migrated[0][3], "sesi7", "encrypted queue migration must use the Sesi 7 namespace");
+  assert.equal(recovered.length, 1);
+  assert.equal(recovered[0].sessionKey, "sesi7");
+  assert.equal(cleared.length, 1);
+  assert.equal(cleared[0][1], "client", "only the legacy queue is cleared after successful migration");
+  assert.equal(flushed.length, 1);
+  assert.equal(flushed[0].sessionKey, "sesi7");
+});
+
+test("active client queue flush reads only its own session and refuses mismatched payloads", () => {
+  assert.match(bootstrap, /currentQueueRevision\(target\.clientId, "client", sessionKey\)/);
+  assert.match(bootstrap, /readEncrypted\(target\.clientId, "client", sessionKey\)/);
+  assert.match(bootstrap, /queued\.sessionKey !== sessionKey/);
+  assert.match(bootstrap, /target\.submission\.sessionKey !== target\.sessionKey/);
+  assert.match(app, /sessionKey: state\.meta\.activeSessionKey/);
+  assert.match(app, /item\.sessionKey !== state\.queueSessionKey/);
+});
+
+test("service worker and HTML invalidate and pre-cache the isolated session assets", () => {
+  assert.match(html, /instruments\.js\?v=20261211-session-isolation-v2/);
+  assert.match(html, /app-v20261210\.js\?v=20261211-session-isolation-v2/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=6-session-isolation/);
+  assert.match(sw, /asesmen-klinis-shell-v18-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261211-session-isolation-v2/);
+  assert.match(sw, /instruments\.js\?v=20261211-session-isolation-v2/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=6-session-isolation/);
+});
