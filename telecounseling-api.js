@@ -707,7 +707,8 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
 
   async function getCounselorBookings(db, user, env) {
     const rows = await db.prepare(`SELECT b.booking_id,b.client_id,b.requested_start_utc,b.requested_end_utc,b.timezone,
-      b.consultation_type,b.booking_status,b.requested_at,s.session_id,s.meet_provisioning_status
+      b.consultation_type,b.booking_status,b.requested_at,s.session_id,s.meet_provisioning_status,
+      s.meet_url_ciphertext,s.meet_url_key_version
       FROM tc_bookings b JOIN tc_client_assignments a ON a.client_id=b.client_id AND a.counselor_user_id=b.counselor_user_id
       LEFT JOIN tc_sessions s ON s.booking_id=b.booking_id
       WHERE b.counselor_user_id=? AND a.assignment_status='active'
@@ -720,13 +721,20 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
           if (pending && await completePendingMeet(db, env, pending)) {
             row.meet_provisioning_status = "success";
             row.booking_status = "confirmed";
+            const refreshed = await db.prepare("SELECT meet_url_ciphertext,meet_url_key_version FROM tc_sessions WHERE session_id=?").bind(row.session_id).first();
+            row.meet_url_ciphertext = refreshed?.meet_url_ciphertext || null;
+            row.meet_url_key_version = refreshed?.meet_url_key_version || null;
           }
         } catch (_) {}
+      }
+      let meetUrl = null;
+      if (row.meet_url_ciphertext && row.meet_provisioning_status === "success") {
+        try { meetUrl = await decryptText(row.meet_url_ciphertext, env); } catch (_) {}
       }
       bookings.push({ bookingId: row.booking_id, clientId: row.client_id, start: row.requested_start_utc,
         end: row.requested_end_utc, timezone: row.timezone, consultationType: row.consultation_type,
         status: row.booking_status, requestedAt: row.requested_at, sessionId: row.session_id || null,
-        meetStatus: row.meet_provisioning_status || null });
+        meetStatus: row.meet_provisioning_status || null, meetUrl });
     }
     return bookings;
   }
@@ -777,6 +785,11 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
     const tokens = await tokenResponse.json().catch(() => ({}));
     if (!tokenResponse.ok || !tokens.access_token || !tokens.refresh_token) {
+      return Response.redirect(new URL("/telecounseling.html?google=reauthorize", url.origin).toString(), 302);
+    }
+    const grantedScopes = typeof tokens.scope === "string" ? tokens.scope.split(/\\s+/) : [];
+    const calendarScope = "https://www.googleapis.com/auth/calendar.events";
+    if (grantedScopes.length && !grantedScopes.includes(calendarScope)) {
       return Response.redirect(new URL("/telecounseling.html?google=reauthorize", url.origin).toString(), 302);
     }
     const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
