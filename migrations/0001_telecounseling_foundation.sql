@@ -90,6 +90,35 @@ CREATE TABLE IF NOT EXISTS tc_client_links (
 
 -- A client may have only one active counselor assignment at a time.
 -- A handover closes the previous assignment before activating the next one.
+-- Only active counselor accounts may receive a primary client assignment.
+CREATE TRIGGER IF NOT EXISTS trg_tc_assignment_requires_active_counselor_insert
+BEFORE INSERT ON tc_client_assignments
+WHEN NEW.assignment_status = 'active'
+ AND NOT EXISTS (
+   SELECT 1 FROM tc_users u
+   JOIN tc_user_roles r ON r.user_id = u.user_id
+   WHERE u.user_id = NEW.counselor_user_id
+     AND u.account_status = 'active'
+     AND r.role_code = 'counselor'
+ )
+BEGIN
+  SELECT RAISE(ABORT, 'active_counselor_account_required');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_tc_assignment_requires_active_counselor_update
+BEFORE UPDATE OF counselor_user_id, assignment_status ON tc_client_assignments
+WHEN NEW.assignment_status = 'active'
+ AND NOT EXISTS (
+   SELECT 1 FROM tc_users u
+   JOIN tc_user_roles r ON r.user_id = u.user_id
+   WHERE u.user_id = NEW.counselor_user_id
+     AND u.account_status = 'active'
+     AND r.role_code = 'counselor'
+ )
+BEGIN
+  SELECT RAISE(ABORT, 'active_counselor_account_required');
+END;
+
 CREATE TABLE IF NOT EXISTS tc_client_assignments (
   assignment_id TEXT PRIMARY KEY,
   client_id TEXT NOT NULL REFERENCES tc_client_links(client_id) ON DELETE RESTRICT,
@@ -185,7 +214,7 @@ END;
 -- Only the currently assigned counselor may approve the booking.
 CREATE TRIGGER IF NOT EXISTS trg_tc_booking_approval_by_assigned_counselor
 BEFORE UPDATE OF booking_status, approved_by ON tc_bookings
-WHEN NEW.booking_status IN ('approved','meet_pending','confirmed','completed','no_show')
+WHEN NEW.booking_status IN ('approved','meet_pending','confirmed')
  AND (
    NEW.approved_by IS NOT NEW.counselor_user_id OR
    NOT EXISTS (
