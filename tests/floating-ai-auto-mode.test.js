@@ -79,13 +79,13 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   const sections = [...dashboard.matchAll(/\{id:"[a-z-]+",label:"[^"]+"/g)];
   assert.equal(sections.length, 7, "Dashboard must retain its seven defined navigation sections, including Telekonseling.");
   assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
-  assert.match(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Seven navigation sections must have seven available columns.");
-  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(theme, /grid-template-columns:\s*repeat\(7,minmax\(0,1fr\)\)/, "Seven navigation sections must have seven available columns.");
+  assert.match(theme, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
   const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: seven counselor sections"));
   assert.match(canonicalNav, /position:fixed !important/);
   assert.match(canonicalNav, /left:50% !important/);
-  assert.match(canonicalNav, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\) !important/);
+  assert.match(canonicalNav, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\) !important/);
   assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
