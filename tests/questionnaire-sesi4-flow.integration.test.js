@@ -270,7 +270,20 @@ test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independ
       clientId,clientName:"Klien Uji Integrasi",sessionKey:"sesi4",completed:true,submission:makeSubmission("sesi4")
     },headersFor("sesi4")),env,null
   );
-  assert.equal(duplicate.status,409);
+  assert.equal(duplicate.status,200,"an identical retry must acknowledge the already-saved completion");
+  const duplicateData=await duplicate.json();
+  assert.equal(duplicateData.ok,true);
+  assert.equal(duplicateData.idempotent,true);
+  assert.equal(duplicateData.record.submissions,undefined,"client response must not expose stored answers");
+
+  const altered=makeSubmission("sesi4");
+  altered.answers["KONDISI-TERKINI-25"][0]=2;
+  const changedReplay=await api.handleSaveClientProgress(
+    jsonRequest("https://app.test/api/client-session","POST",{
+      clientId,clientName:"Klien Uji Integrasi",sessionKey:"sesi4",completed:true,submission:altered
+    },headersFor("sesi4")),env,null
+  );
+  assert.equal(changedReplay.status,409,"a changed answer snapshot must remain locked after completion");
 
   const completedReissue=await api.handleCreateQuestionnaireLink(
     jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi4"},{
