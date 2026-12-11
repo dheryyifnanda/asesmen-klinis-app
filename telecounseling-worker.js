@@ -15,7 +15,14 @@ const cleanPhone = value => {
   if (digits.startsWith("8")) digits = "62" + digits;
   return /^62[0-9]{8,13}$/.test(digits) ? digits : "";
 };
-const validLocalDateTime = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
+const validLocalDateTime = value => {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value)) return false;
+  const date = new Date(value + ":00+07:00");
+  if (!Number.isFinite(date.getTime())) return false;
+  const parts = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  return value === values.year+"-"+values.month+"-"+values.day+"T"+values.hour+":"+values.minute;
+};
 const isoWib = value => value + ":00+07:00";
 async function encryptionKey(secret) {
   const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
