@@ -80,3 +80,49 @@ test("encrypted draft synchronization has a bounded network timeout",()=>{
  assert.ok(bootstrap.includes("setTimeout(function () { controller.abort(); }, 20000)"));
  assert.ok(bootstrap.includes("signal: controller ? controller.signal : undefined"));
 });
+
+
+test("Durable Object coalesces identical concurrent finalizers and rejects conflicting snapshots", async () => {
+ const worker=fs.readFileSync("worker.js","utf8");
+ const start=worker.indexOf("class ClientAccessLock {");
+ const end=worker.indexOf("\\n\\nfunction clientSummaryCleanText",start);
+ assert.ok(start>=0&&end>start,"ClientAccessLock source must be available for behavioral testing");
+ const sandbox={
+  Response, Request, Date, JSON, Math, Number, String, Array, Object, RegExp,
+  QUESTIONNAIRE_SESSION_KEYS:["sesi1"]
+ };
+ require("node:vm").runInNewContext(worker.slice(start,end)+"\\nglobalThis.ClientAccessLock = ClientAccessLock;",sandbox);
+ const records=new Map();
+ const storage={
+  async transaction(callback){
+   return callback({
+    get:async key=>records.has(key)?JSON.parse(JSON.stringify(records.get(key))):undefined,
+    put:async(key,value)=>{records.set(key,JSON.parse(JSON.stringify(value)));},
+    delete:async key=>records.delete(key)
+   });
+  }
+ };
+ const lock=new sandbox.ClientAccessLock({storage},{});
+ const call=async operation=>{
+  const response=await lock.fetch(new Request("https://lock.test/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(operation)}));
+  return response.json();
+ };
+ const hashA="a".repeat(64), hashB="b".repeat(64);
+ const first=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashA,now:1000});
+ assert.equal(first.ok,true);
+ assert.equal(first.activeFinalizers,1);
+ const duplicate=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashA,now:1100});
+ assert.equal(duplicate.ok,true,"an identical final submission from another tab must join the in-flight finalization");
+ assert.equal(duplicate.coalesced,true);
+ assert.equal(duplicate.activeFinalizers,2);
+ const conflict=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashB,now:1200});
+ assert.equal(conflict.ok,false,"a different answer snapshot must not join the first finalization");
+ assert.equal(conflict.reason,"finalizing_conflict");
+ const aborted=await call({type:"client_session_finalize_abort",sessionKey:"sesi1",submissionHash:hashA,now:1300});
+ assert.equal(aborted.ok,true);
+ assert.equal(aborted.activeFinalizers,1,"one cancelled tab must not release another tab's finalization lock");
+ const committed=await call({type:"client_session_finalize_commit",sessionKey:"sesi1",submissionHash:hashA,now:1400});
+ assert.equal(committed.ok,true);
+ const lateDraft=await call({type:"client_session_draft_begin",sessionKey:"sesi1",now:1500});
+ assert.equal(lateDraft.ok,false,"drafts must remain blocked after the final snapshot commits");
+});
