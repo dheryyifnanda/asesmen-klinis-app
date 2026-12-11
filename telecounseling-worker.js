@@ -56,7 +56,7 @@ async function googleRequest(env, path, options = {}) {
   if (!response.ok) throw new Error(data.error?.message || "Google Calendar menolak permintaan.");
   return data;
 }
-export function createTelecounselingApi({authenticateCounselor, validClientId}) {
+export function createTelecounselingApi({authenticateCounselor, validClientId, appendClinicalAudit}) {
   return {
     async handle(request, url, env) {
       const path = url.pathname;
@@ -101,6 +101,7 @@ export function createTelecounselingApi({authenticateCounselor, validClientId}) 
         const phone = cleanPhone(body?.whatsapp);
         if (!phone) return json({ok:false,message:"Nomor WhatsApp tidak valid. Gunakan nomor Indonesia yang aktif."},422);
         await env.ASESMEN_KV.put(key,JSON.stringify({whatsapp:phone,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,100)}));
+        await appendClinicalAudit(env,clientId,actor,"telecounseling_contact_updated",["whatsapp_contact_updated"]);
         return json({ok:true,contact:{whatsapp:phone}});
       }
       if (path === "/api/telecounseling/schedules" && request.method === "GET") {
@@ -147,6 +148,7 @@ export function createTelecounselingApi({authenticateCounselor, validClientId}) 
         }
         const record={id,clientId,clientName:client.clientName||"Klien",startAt,endAt,eventId:event.id,meetUrl,status:"Terjadwal",createdAt:new Date().toISOString(),createdBy:String(actor.user||"konselor")};
         await env.ASESMEN_KV.put("telecounseling:schedule:"+id,JSON.stringify(record));
+        await appendClinicalAudit(env,clientId,actor,"telecounseling_scheduled",["schedule_id:"+id]);
         const displayDate = new Intl.DateTimeFormat("id-ID",{dateStyle:"full",timeZone:TZ}).format(start);
         const displayTime = new Intl.DateTimeFormat("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(start)+"–"+new Intl.DateTimeFormat("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(end)+" WIB";
         const message = "Halo "+record.clientName+", berikut undangan telekonseling Anda.\nTanggal: "+displayDate+"\nWaktu: "+displayTime+"\nGoogle Meet: "+meetUrl+"\nMohon bergabung tepat waktu. Terima kasih.";
@@ -161,6 +163,7 @@ export function createTelecounselingApi({authenticateCounselor, validClientId}) 
         catch(error) { return json({ok:false,message:"Google Calendar gagal membatalkan acara. Riwayat belum diubah: "+String(error.message||"")},502); }
         record.status="Dibatalkan";record.cancelledAt=new Date().toISOString();record.cancelledBy=String(actor.user||"konselor");
         await env.ASESMEN_KV.put(key,JSON.stringify(record));
+        await appendClinicalAudit(env,record.clientId,actor,"telecounseling_cancelled",["schedule_id:"+record.id]);
         return json({ok:true,schedule:record});
       }
       return json({ok:false,message:"Rute telekonseling tidak ditemukan."},404);
