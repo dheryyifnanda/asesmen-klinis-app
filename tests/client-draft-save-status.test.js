@@ -59,7 +59,7 @@ test("final session submission aborts best-effort draft sync and sends the autho
   assert.match(prepare, /clientActiveController\.abort\(\)/);
   assert.match(prepare, /}, 300\)/);
   assert.doesNotMatch(prepare, /await clientFlushPromise|await clientFallbackChain/);
-  assert.match(prepare, /Final submission contains the authoritative complete answer snapshot/);
+  assert.match(prepare, /The final submission carries the authoritative full answer snapshot/);
   assert.match(bootstrap, /clientFlushPromise = run/);
   assert.match(bootstrap, /Draf belum terkonfirmasi tersimpan di server/);
  assert.match(app,/saveTimeoutMs = finalSubmission[\s\S]*?Math.max\(1,[\s\S]*?5000/);
