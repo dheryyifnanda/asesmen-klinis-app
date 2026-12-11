@@ -158,6 +158,8 @@
     if (!target || !target.clientId || !target.shareToken || !target.deviceId || !isClientSessionKey(target.sessionKey) || !target.submission ||
         (target.submission.sessionKey && target.submission.sessionKey !== target.sessionKey))
       return Promise.resolve(false);
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeout = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
     return fetch("/api/client-session", {
       method: "POST",
       headers: {
@@ -174,7 +176,8 @@
         // questionnaire draft. Reuse the encrypted queued evidence until the
         // server confirms it; the Worker stores only its signature hash.
         consentLog: target.consentLog || undefined
-      })
+      }),
+      signal: controller ? controller.signal : undefined
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok || !data.ok) {
@@ -184,7 +187,7 @@
         notifyClientDraftStatus("success", "Draf jawaban tersimpan di server.", target);
         return true;
       });
-    });
+    }).finally(function () { if (timeout) clearTimeout(timeout); });
   }
   function flushClientQueue(context) {
     var target = context || clientContext;
@@ -226,25 +229,24 @@
     return run;
   }
   async function flushClientQueueAndWait(context) {
-    // Wait for every queued encryption write before reading the final device snapshot.
+    // The final completion request carries the authoritative full answer snapshot.
+    // Do not POST the same answers as a draft first: that doubles network/storage work.
+    // Wait for local encryption and any already-running draft request so an older
+    // draft cannot race and overwrite the completed submission.
     await storageChain.catch(function () { return undefined; });
-    await clientFallbackChain.catch(function () { return false; });
     if (clientTimer) { clearTimeout(clientTimer); clientTimer = null; }
     var target = context || clientContext;
     if (!target || !target.clientId || !target.shareToken || !target.deviceId) return false;
     if (!global.navigator.onLine) return false;
     if (clientInFlight) {
-      var inFlightOk = await clientFlushPromise;
-      if (!inFlightOk) return false;
+      clientFlushRequested = false;
+      await clientFlushPromise.catch(function () { return false; });
     }
     await storageChain.catch(function () { return undefined; });
-    var fallbackOk = await clientFallbackChain.catch(function () { return false; });
-    if (!fallbackOk) return false;
-    // Prefer the newest queued session snapshot for this same client.
-    if (clientContext && clientContext.clientId === target.clientId && clientContext.sessionKey === target.sessionKey) {
-      target = Object.assign({}, target, clientContext);
-    }
-    return flushClientQueue(target);
+    // A failed encrypted-local fallback must not block the final authenticated POST.
+    // Wait for it to settle so it cannot race the final request.
+    await clientFallbackChain.catch(function () { return false; });
+    return Boolean(global.navigator.onLine);
   }
   function queueClientSubmission(context) {
     if (!context || !context.clientId || !context.shareToken || !context.deviceId || !isClientSessionKey(context.sessionKey) || !context.submission ||
