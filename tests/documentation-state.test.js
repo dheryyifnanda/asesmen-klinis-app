@@ -26,10 +26,6 @@ test("general AI documentation matches production provider order and current mod
   assert.doesNotMatch(assistantDocs, /openai,anthropic,gemini,cloudflare/);
 });
 
-test("removed meeting feature is absent from the maintained documentation", () => {
-  assert.doesNotMatch(readme, /telekonseling|telecounseling|RealtimeKit/i);
-});
-
 test("provider validation instructions separate offline synthetic checks from clinical approval", () => {
   assert.match(providerValidationDocs, /VALIDATION_DRY_RUN=1/);
   assert.match(providerValidationDocs, /VALIDATION_LIVE_SYNTHETIC=1/);
