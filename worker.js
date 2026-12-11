@@ -3,10 +3,6 @@ import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssist
 import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
-import { createTelecounselingApi } from "./telecounseling-worker.js";
-
-
-const telecounselingApi = createTelecounselingApi({ authenticateCounselor, validClientId, appendClinicalAudit });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -632,7 +628,6 @@ function appVersionInfo(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/telecounseling/")) return telecounselingApi.handle(request,url,env);
     if (["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)) {
       return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
     }
