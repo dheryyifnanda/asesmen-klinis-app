@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const app = fs.readFileSync("app.js", "utf8");
+const appSourceText = fs.readFileSync("app.js", "utf8");
+const appBundle = fs.readFileSync("app-v20261210.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
@@ -21,7 +22,7 @@ const instrumentSandbox = { window: {} };
 vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
-const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
+const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
 const configSandbox = {};
 vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
 const sessionConfig = configSandbox.__config;
@@ -77,19 +78,19 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
-  assert.match(app, /data\.type !== type/);
-  assert.match(app, /data\.module !== "session"/);
-  assert.match(app, /data\.sessionKey !== expectedSessionKey/);
-  assert.match(app, /url\.searchParams\.set\("session", expectedSessionKey\)/);
-  assert.match(app, /resolved\.sessionKey !== expectedSessionKey/);
-  assert.match(app, /resolved\.type !== resolved\.sessionKey/);
+  assert.match(appSourceText, /data\.type !== type/);
+  assert.match(appSourceText, /data\.module !== "session"/);
+  assert.match(appSourceText, /data\.sessionKey !== expectedSessionKey/);
+  assert.match(appSourceText, /url\.searchParams\.set\("session", expectedSessionKey\)/);
+  assert.match(appSourceText, /resolved\.sessionKey !== expectedSessionKey/);
+  assert.match(appSourceText, /resolved\.type !== resolved\.sessionKey/);
   assert.match(worker, /link\.type !== link\.sessionKey/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
 });
 
 test("the respondent sees the selected session and instrument section in the question header", () => {
-  assert.match(app, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
-  assert.match(app, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
+  assert.match(appSourceText, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
+  assert.match(appSourceText, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
