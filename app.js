@@ -412,9 +412,10 @@ function applyServerRecordToState(record) {
     if (fieldsPanel) fieldsPanel.hidden = false;
     var confirmationPanel = el("client-identity-confirmation");
     if (confirmationPanel) confirmationPanel.hidden = true;
-    ["client-full-name","client-birth-date","client-address","client-gender","client-education","client-occupation"].forEach(function(id) {
+    ["client-birth-date","client-address","client-gender","client-education","client-occupation"].forEach(function(id) {
       var field = el(id); if (field) field.value = "";
     });
+    if (el("client-full-name") && record.clientName) el("client-full-name").value = record.clientName;
     state.meta.identity = {};
   }
   if (norm) {
