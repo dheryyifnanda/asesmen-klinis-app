@@ -26,6 +26,60 @@
   let activeInstrument="K1";
   let resultsRoot=null;
 
+  function closeK2QrModal() {
+    const modal=document.getElementById("hiv-k2-qr-modal");
+    if(modal)modal.remove();
+    document.removeEventListener("keydown",onK2QrEscape);
+  }
+  function onK2QrEscape(event) { if(event.key==="Escape")closeK2QrModal(); }
+  async function copyText(value) {
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);return;}
+    const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";
+    document.body.appendChild(field);field.select();
+    const copied=document.execCommand("copy");field.remove();
+    if(!copied)throw new Error("Tautan tidak dapat disalin otomatis. Silakan salin dari kolom tautan.");
+  }
+  function showK2QrModal(clientId,url) {
+    closeK2QrModal();
+    const backdrop=el("div","fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/55 p-4");
+    backdrop.id="hiv-k2-qr-modal";backdrop.setAttribute("role","presentation");
+    const dialog=el("section","relative w-full max-w-sm rounded-3xl border border-violet-100 bg-white p-5 shadow-2xl");
+    dialog.id="hiv-k2-qr-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","hiv-k2-qr-title");
+    const header=el("div","mb-4 flex items-center justify-between gap-3");
+    const modalTitle=el("h3","text-lg font-extrabold text-violet-950","QR Code Klien");modalTitle.id="hiv-k2-qr-title";header.append(modalTitle);
+    const close=el("button","rounded-xl p-2 text-xl font-bold text-slate-500 hover:bg-violet-50","×");
+    close.type="button";close.setAttribute("aria-label","Tutup QR Code");close.addEventListener("click",closeK2QrModal);
+    header.appendChild(close);dialog.appendChild(header);
+    const qrPanel=el("div","mx-auto flex min-h-[220px] w-full max-w-[260px] items-center justify-center rounded-2xl border border-violet-100 bg-white p-3");
+    qrPanel.id="hiv-k2-qr-image";dialog.appendChild(qrPanel);
+    if(window.QRCode){
+      try{new window.QRCode(qrPanel,{text:url,width:220,height:220,correctLevel:window.QRCode.CorrectLevel?window.QRCode.CorrectLevel.M:1});}
+      catch(_){qrPanel.append(el("p","text-center text-xs text-rose-700","QR Code gagal dirender. Tautan tetap tersedia untuk disalin."));}
+    }else{
+      qrPanel.append(el("p","text-center text-xs text-rose-700","Generator QR Code belum dimuat. Tautan aman tetap tersedia di bawah."));
+    }
+    const idPanel=el("div","mt-4 rounded-xl bg-violet-50 px-3 py-3 text-center");
+    idPanel.append(el("p","text-[11px] font-semibold text-slate-600","ID Klien"));
+    idPanel.append(el("p","mt-1 break-all text-sm font-extrabold text-violet-900",clientId));
+    dialog.appendChild(idPanel);
+    dialog.append(el("p","mt-3 text-center text-xs leading-relaxed text-slate-600","QR Code ini hanya berlaku untuk ID Klien di atas. Minta klien memindainya menggunakan kamera ponsel."));
+    const actions=el("div","mt-4 grid grid-cols-2 gap-2");
+    const copy=el("button",smallButton,"Salin tautan");copy.type="button";
+    copy.addEventListener("click",async()=>{try{await copyText(url);copy.textContent="Tersalin";}catch(error){copy.textContent=error.message;}});
+    const share=el("button",primaryButton,"Bagikan");share.type="button";
+    share.addEventListener("click",async()=>{
+      if(navigator.share){try{await navigator.share({title:"Kuesioner K2-Masyarakat",text:"Tautan kuesioner khusus ID Klien "+clientId,url});}catch(error){if(error&&error.name!=="AbortError")share.textContent="Gagal membagikan";}}
+      else{try{await copyText(url);share.textContent="Tautan disalin";}catch(_){share.textContent="Bagikan tidak tersedia";}}
+    });
+    actions.append(copy,share);dialog.appendChild(actions);
+    const done=el("button","mt-3 w-full rounded-xl bg-gradient-to-r from-[#6495ED] via-[#8B5CF6] to-[#8f14b8] px-4 py-3 text-sm font-bold text-white","Selesai");
+    done.type="button";done.addEventListener("click",closeK2QrModal);dialog.appendChild(done);
+    backdrop.addEventListener("click",event=>{if(event.target===backdrop)closeK2QrModal();});
+    backdrop.appendChild(dialog);document.body.appendChild(backdrop);
+    document.addEventListener("keydown",onK2QrEscape);
+    close.focus();
+  }
+
   function mountTools(root) {
     if(!root||root.querySelector("#hiv-psychosocial-link-tools"))return;
     const shell=el("section",cardClass+" space-y-4");
@@ -74,6 +128,7 @@
         link.searchParams.set("client",data.clientId);link.searchParams.set("instrument",instrument);link.searchParams.set("code",data.code);
         link.hash=new URLSearchParams({access:data.accessToken}).toString();
         input.value=link.toString();copy.disabled=false;
+        if(instrument==="K2")showK2QrModal(clientId,link.toString());
         const expiry=instrument==="K1"?"24 jam":"7 hari";
         status.textContent="Tautan "+instrument+" berhasil diterbitkan. Berlaku "+expiry+", sampai "+new Date(data.expiresAt).toLocaleString("id-ID")+".";
         status.className="text-xs text-emerald-700";
@@ -86,7 +141,18 @@
       }
     }
     createK1.addEventListener("click",()=>issue("K1"));
-    createK2.addEventListener("click",()=>issue("K2"));
+    let k2TapTimer=null,k2TapCount=0;
+    createK2.setAttribute("aria-label","Ketuk dua kali untuk membuat tautan dan menampilkan QR Code K2-Masyarakat");
+    createK2.addEventListener("click",()=>{
+      k2TapCount+=1;
+      if(k2TapCount===1){
+        status.textContent="Ketuk sekali lagi dalam 550 ms untuk membuat tautan K2 dan menampilkan QR Code.";
+        status.className="text-xs text-violet-700";
+        k2TapTimer=window.setTimeout(()=>{k2TapCount=0;},550);
+        return;
+      }
+      window.clearTimeout(k2TapTimer);k2TapCount=0;issue("K2");
+    });
     copy.addEventListener("click",async()=>{
       if(!input.value)return;
       try{await navigator.clipboard.writeText(input.value);status.textContent="Tautan berhasil disalin.";status.className="text-xs text-emerald-700";}

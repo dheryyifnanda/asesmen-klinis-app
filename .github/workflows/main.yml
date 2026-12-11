@@ -135,9 +135,12 @@ jobs:
           const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
           const assessmentClientPage = readFileSync("assessment.html", "utf8");
 
-          if (html.includes("qrcodejs.js") ||
-              serviceWorker.includes("qrcodejs.js") ||
-              hivDashboard.includes("new window.QRCode") ||
+          if (!html.includes('qrcodejs.js?v=20261211-k2-qr-v1') ||
+              !serviceWorker.includes('/qrcodejs.js?v=20261211-k2-qr-v1') ||
+              !hivDashboard.includes("new window.QRCode") ||
+              !hivDashboard.includes("hiv-k2-qr-modal") ||
+              !hivDashboard.includes("Ketuk dua kali") ||
+              !hivDashboard.includes("showK2QrModal") ||
               !hivDashboard.includes("SESI AKTIF") ||
               !hivDashboard.includes("Buat tautan K1") ||
               !hivDashboard.includes("Buat tautan K2") ||
@@ -839,9 +842,9 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v15-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v16-"' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
-           grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
+           grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
           grep -Fq '/jurnal/journal.webmanifest' <<< "$journal_page_html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$journal_page_html"
@@ -892,10 +895,12 @@ jobs:
           grep -Fq 'ClientJournaling.selectExaminerClient(client.clientId)' <<< "$journal_card_js"
           clinical_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-assessment-dashboard.js?v=20261209-summary-soap-v1")"
           grep -Fq '#assessment-results-psychological' <<< "$clinical_results_js"
-          hiv_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-dashboard.js?v=20261211-k1-k2-intake-v1")"
+          hiv_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1")"
           grep -Fq '#assessment-results-research' <<< "$hiv_results_js"
            grep -Fq 'Buat tautan K1' <<< "$hiv_results_js"
            grep -Fq 'Buat tautan K2' <<< "$hiv_results_js"
+          grep -Fq 'showK2QrModal' <<< "$hiv_results_js"
+          grep -Fq 'Ketuk dua kali' <<< "$hiv_results_js"
            grep -Fq 'hiv-k1-human-coverage' <<< "$hiv_results_js"
           grep -Fq 'Cetak / Simpan PDF' <<< "$hiv_results_js"
           grep -Fq 'Observasi Lanjutan sesuai SOAP' <<< "$hiv_results_js"
