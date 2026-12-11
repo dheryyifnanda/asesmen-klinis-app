@@ -93,9 +93,11 @@ test("new links carry a session marker and refuse any server-issued session mism
 
 test("the respondent sees the selected session and instrument section in the question header", () => {
   assert.match(appSourceText, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
-  assert.match(appSourceText, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
+  assert.match(appSourceText, /activeSessionConfig \\? activeSessionConfig\\.label \\+ " — " : ""/);
+  assert.match(appSourceText, /\\+ item\\.sectionTitle/);
   assert.match(appBundle, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
-  assert.match(appBundle, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
+  assert.match(appBundle, /activeSessionConfig \\? activeSessionConfig\\.label \\+ " — " : ""/);
+  assert.match(appBundle, /\\+ item\\.sectionTitle/);
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
