@@ -121,9 +121,9 @@
         #clients-results-list { grid-template-columns:1fr; }
         #clients-results-panel { padding:1rem; }
       }
-      /* Five-icon clinical navigation: icon-only, glassmorphism 72%, label appears on activation. */
+      /* Six-section clinical navigation: icon-only on compact phones, visible labels on landscape and desktop. */
       #counselor-bottom-nav.dashboard-section-nav {
-        width:min(390px,calc(100vw - 32px)) !important; min-height:70px !important;
+        width:min(560px,calc(100vw - 32px)) !important; min-height:70px !important;
         padding:6px !important; gap:4px !important; border-radius:999px !important;
         background:rgba(255,255,255,.72) !important; border:1px solid rgba(255,255,255,.68) !important;
         box-shadow:0 14px 32px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.78) !important;
