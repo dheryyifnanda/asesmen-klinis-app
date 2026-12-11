@@ -50,22 +50,22 @@ Session note JSON (SOAP, intervention and follow-up sections) is encrypted with 
 
 - Client booking is blocked unless the latest telecounseling consent record is `granted`.
 - Requests must fall within the counselor's currently active weekly schedule and within the next 30 days.
-- A counselor approves/rejects only bookings belonging to their active primary assignment.
+- A counselor approves/rejects/cancels only bookings belonging to their active primary assignment.
+- Clients can cancel their own pending/confirmed booking; confirmed Google Calendar events are deleted first. If Google Calendar cancellation fails, the booking remains unchanged.
 - Calendar events use a generic title/description and do not contain clinical notes or questionnaire details.
 - Meet URLs and refresh tokens are stored as ciphertext. Meet URLs are returned only to the authorized client share-link holder and the active assigned counselor.
 
 ## Validation
 
 `tests/test_telecounseling_schema.py` tests the base access model.
-`tests/test_telecounseling_operational.py` tests operational tables, one-time invite acceptance, active primary-counselor note access, final-note immutability, and absence of plaintext note columns.
+`tests/test_telecounseling_operational.py` tests operational tables, one-time invite acceptance, active primary-counselor note access, final-note immutability, booking cancellation, and absence of plaintext note columns.
 The GitHub Actions workflow `telecounseling-validation.yml` runs all matching Python tests and syntax checks on the Worker and browser modules.
 
 ## Release gates still required
 
-This branch is a draft PR, not a production release. Before enabling real usage:
-1. Provision a separate production D1 database and configure the production binding.
-2. Set the Worker Secrets above.
-3. Confirm the central Google account email and finish OAuth client registration/consent screen.
-4. Activate the one-time administrator account and verify login.
-5. Test with synthetic client IDs and test counselor accounts in a preview environment, including booking/approval, calendar event creation, Meet URL retrieval, note encryption and role-based denial.
-6. Obtain release approval before merging/deploying.
+The production D1 resource and its binding are configured in the repository; production schema migrations are applied and migration history is recorded. No end-user records have been created. Before enabling real usage:
+1. Set the Worker Secrets above.
+2. Confirm the central Google account email and finish OAuth client registration/consent screen.
+3. Activate the one-time administrator account and verify login.
+4. Test with synthetic client IDs and test counselor accounts in a preview environment, including booking/approval/cancellation, calendar event creation/deletion, Meet URL retrieval, note encryption and role-based denial.
+5. Configure and test rescheduling, automated invitations/reminders, then obtain release approval before the production rollout.
