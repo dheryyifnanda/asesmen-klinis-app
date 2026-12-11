@@ -64,6 +64,18 @@ test("Worker serializes draft writes against final session completion",()=>{
  assert.match(worker,/client_session_finalize_commit/);
  assert.match(worker,/activeWriters > 0/);
 });
+
+test("idempotent final retry repairs the Durable Object lock before acknowledging saved answers",()=>{
+ const worker=fs.readFileSync("worker.js","utf8");
+ const start=worker.indexOf("if (Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey))");
+ const end=worker.indexOf('if (accessRole !== "counselor" && incomingClientIdentity)',start);
+ assert.ok(start>=0&&end>start);
+ const replay=worker.slice(start,end);
+ assert.match(replay,/client_session_mark_completed/);
+ assert.ok(replay.indexOf("client_session_mark_completed") < replay.indexOf("idempotent:true"));
+ assert.match(worker,/body.type === "client_session_mark_completed"/);
+ assert.match(worker,/if \(state.completed\) return \{ ok:true, completed:true, idempotent:true \}/);
+});
 test("encrypted draft synchronization has a bounded network timeout",()=>{
  assert.ok(bootstrap.includes("setTimeout(function () { controller.abort(); }, 20000)"));
  assert.ok(bootstrap.includes("signal: controller ? controller.signal : undefined"));
