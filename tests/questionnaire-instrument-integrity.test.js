@@ -104,7 +104,7 @@ test("legacy generic menu cannot route a client to the last globally allowed ses
   assert.doesNotMatch(menu, /serverRecord\.allowedSession|SESSION_CONFIG\[allowedSession\]|handleSelectSession\(allowedSession\)/);
   assert.match(menu, /state\.questionnaireCode && state\.questionnaireLink/);
   assert.match(menu, /Tautan menu umum sudah tidak digunakan/);
-  assert.match(selector, /!signedSession/);
+  assert.match(selector, /!isSessionModule && !isSpecialModule/);
   assert.match(selector, /sessionKey !== signedSession/);
   assert.doesNotMatch(selector, /sessionKey = "sesi1"/);
   assert.match(appSourceText, /Gunakan tautan khusus per sesi yang diterbitkan konselor/);
