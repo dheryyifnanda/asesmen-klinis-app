@@ -759,13 +759,73 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261211-session-integrity-v3")"
+          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261211-session-integrity-v3")"
+          printf '%s' "$app_js" > /tmp/production-app.js
+          printf '%s' "$instruments_js" > /tmp/production-instruments.js
+          node <<'NODE'
+          const fs = require("node:fs");
+          const vm = require("node:vm");
+          const appSource = fs.readFileSync("/tmp/production-app.js", "utf8");
+          const instrumentSource = fs.readFileSync("/tmp/production-instruments.js", "utf8");
+          const start = appSource.indexOf("const SESSION_CONFIG = {");
+          const end = appSource.indexOf("\\n};", start);
+          if (start < 0 || end < 0) throw new Error("Production session map is missing.");
+          const configSandbox = {};
+          vm.runInNewContext(appSource.slice(start, end + 3) + "\\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
+          const instrumentSandbox = { window: {} };
+          vm.runInNewContext(instrumentSource + "\\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          const sessionConfig = configSandbox.__config;
+          const catalog = instrumentSandbox.__catalog;
+          const keys = Object.keys(sessionConfig);
+          if (keys.length !== 13 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–13 in the required order.");
+          }
+          const seenIds = new Set();
+          const seenQuestions = new Set();
+          let instrumentCount = 0;
+          for (const key of keys) {
+            const config = sessionConfig[key];
+            if (!config || !Array.isArray(config.instruments) || !config.instruments.length) {
+              throw new Error(key + " has no configured instruments.");
+            }
+            for (const id of config.instruments) {
+              if (seenIds.has(id)) throw new Error("Instrument " + id + " is assigned to multiple sessions.");
+              seenIds.add(id);
+              instrumentCount++;
+              const instrument = catalog[id];
+              if (!instrument || !instrument.title || !instrument.clientInstruction ||
+                  !Array.isArray(instrument.items) || !instrument.items.length ||
+                  !Array.isArray(instrument.scale) || instrument.scale.length < 2) {
+                throw new Error(key + " has an incomplete instrument: " + id);
+              }
+              for (const item of instrument.items) {
+                const prompt = String(item).normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("id-ID");
+                if (!prompt || seenQuestions.has(prompt)) {
+                  throw new Error("Blank or repeated question text found in " + key + "/" + id + ": " + prompt);
+                }
+                seenQuestions.add(prompt);
+              }
+            }
+          }
+          if (instrumentCount !== 21 || seenQuestions.size !== 297) {
+            throw new Error("Production bank mismatch: expected 21 instruments and 297 unique prompts; got " +
+              instrumentCount + " and " + seenQuestions.size + ".");
+          }
+          console.log("Production respondent bank verified: 13 ordered sessions, 21 instruments, 297 unique questions.");
+          NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
           grep -Fq '/api/client-register' <<< "$app_js"
           grep -Fq 'Siap dibagikan' <<< "$app_js"
           grep -Fq 'SESSION_KEYS.indexOf(sessionKey) === -1' <<< "$app_js"
           grep -Fq 'KONDISI-TERKINI-25' <<< "$app_js"
+          grep -Fq 'url.searchParams.set("session", expectedSessionKey)' <<< "$app_js"
+          grep -Fq 'resolved.sessionKey !== expectedSessionKey' <<< "$app_js"
+          grep -Fq 'link.type !== link.sessionKey' <<< "$worker_js"
+          grep -Fq 'instruments.js?v=20261211-session-integrity-v3' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261211-session-integrity-v3' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=7-session-integrity' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
@@ -823,7 +883,7 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v18-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v19-"' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
