@@ -4257,15 +4257,20 @@ async function initApp() {
   }
   if (state.questionnaireCode || hasExplicitClientLink || launchParams.has("module") || launchParams.has("session")) {
     var questionnaireLink = state.questionnaireLink;
-    var sessionKey = questionnaireLink && questionnaireLink.module === "session" ? questionnaireLink.sessionKey : "";
-    if (!questionnaireLink || questionnaireLink.module !== "session" || SESSION_KEYS.indexOf(sessionKey) === -1) {
-      showQuestionnairesDisabled("Tautan ini tidak valid atau bukan tautan sesi kuesioner yang dapat dibagikan. Minta tautan terbaru kepada konselor.");
+    var module = questionnaireLink && questionnaireLink.module ? questionnaireLink.module : "";
+    var sessionKey = module === "session" ? questionnaireLink.sessionKey : "";
+    var isSessionLink = module === "session" && SESSION_KEYS.indexOf(sessionKey) !== -1 &&
+      questionnaireLink.type === sessionKey;
+    var isSpecialModuleLink = ["affirmative","research"].includes(module) &&
+      questionnaireLink.type === module && !questionnaireLink.sessionKey;
+    if (!questionnaireLink || (!isSessionLink && !isSpecialModuleLink)) {
+      showQuestionnairesDisabled("Tautan ini tidak valid atau bukan tautan kuesioner khusus yang dapat dibagikan. Minta tautan terbaru kepada konselor.");
       return;
     }
-    state.meta.activeSessionKey = sessionKey;
-    state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
+    state.meta.activeSessionKey = isSessionLink ? sessionKey : module;
+    state.selectedIds = isSessionLink ? SESSION_CONFIG[sessionKey].instruments.slice() : [];
     state.sessionAccess = SESSION_KEYS.reduce(function (access, key) {
-      access[key] = key === sessionKey;
+      access[key] = isSessionLink && key === sessionKey;
       return access;
     }, {});
     try { await syncClientSessionFromServer(); } catch (_) {}
@@ -4273,12 +4278,24 @@ async function initApp() {
       showQuestionnairesDisabled("Akses klien belum berhasil diverifikasi. Pastikan tautan lengkap dan masih berlaku, lalu coba lagi.");
       return;
     }
-    if (state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
+    if (isSpecialModuleLink) {
+      var specialPermissions = state.serverRecord && state.serverRecord.allowedQuestionnaires || {};
+      var specialAllowed = module === "affirmative"
+        ? specialPermissions.lgbtqHivAwareness === true
+        : specialPermissions.hivResearch === true;
+      if (!specialAllowed) {
+        showQuestionnairesDisabled("Izin konselor untuk modul kuesioner khusus ini sudah tidak aktif. Hubungi konselor untuk tautan baru.");
+        return;
+      }
+    }
+    if (isSessionLink && state.serverRecord && Array.isArray(state.serverRecord.completedSessions) &&
         state.serverRecord.completedSessions.includes(sessionKey)) {
       updateClientCompletionScreen();
       showView("done");
       return;
     }
+    state.researchClientFlow = false;
+    state.affirmativeClientFlow = false;
     showView("portal");
     return;
   }
