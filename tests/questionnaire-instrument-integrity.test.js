@@ -107,9 +107,9 @@ test("the respondent sees the selected session and instrument section in the que
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
   assert.match(html, /instruments\.js\?v=20261211-session-integrity-v4/);
   assert.match(html, /app-v20261210\.js\?v=20261211-session-integrity-v4/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=7-session-integrity/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
   assert.match(sw, /asesmen-klinis-shell-v20-/);
   assert.match(sw, /app-v20261210\.js\?v=20261211-session-integrity-v4/);
   assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v4/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=7-session-integrity/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
 });
