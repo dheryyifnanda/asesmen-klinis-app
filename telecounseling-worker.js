@@ -63,10 +63,10 @@ export function createTelecounselingApi({authenticateCounselor, validClientId, a
       if (path === "/api/telecounseling/google/callback" && request.method === "GET") {
         const state = url.searchParams.get("state") || "", code = url.searchParams.get("code") || "";
         if (!/^[A-Za-z0-9_-]{24,64}$/.test(state) || !code) return new Response("Otorisasi Google tidak valid.",{status:400});
-        const raw = await env.ASESMEN_KV.get("telecounseling:oauth-state:"+state);
+        const callbackActor = await authenticateCounselor(request,env);\n        if (!callbackActor) return new Response("Sesi konselor tidak valid. Masuk kembali lalu hubungkan akun Google.",{status:401});\n        const raw = await env.ASESMEN_KV.get("telecounseling:oauth-state:"+state);
         if (!raw) return new Response("Sesi otorisasi kedaluwarsa. Silakan ulangi dari aplikasi konselor.",{status:400});
         await env.ASESMEN_KV.delete("telecounseling:oauth-state:"+state);
-        const {redirectUri} = JSON.parse(raw);
+        const {redirectUri,actor:expectedActor} = JSON.parse(raw);\n        if (String(callbackActor.user||"") !== String(expectedActor||"")) return new Response("Akun konselor berubah selama otorisasi. Ulangi proses penghubungan Google.",{status:403});
         const form = new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:redirectUri,grant_type:"authorization_code"});
         const response = await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:form});
         const token = await response.json();
@@ -129,7 +129,7 @@ export function createTelecounselingApi({authenticateCounselor, validClientId, a
         let event;
         try {
           event = await googleRequest(env,"/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all",{method:"POST",body:JSON.stringify({
-            summary:"Telekonseling - "+String(client.clientName||"Klien").slice(0,100),
+            summary:"Telekonseling",
             description:"Sesi telekonseling melalui Google Meet. Dibuat dari Asesmen Klinis.",
             start:{dateTime:startAt,timeZone:TZ},end:{dateTime:endAt,timeZone:TZ},
             conferenceData:{createRequest:{requestId:id,conferenceSolutionKey:{type:"hangoutsMeet"}}}
