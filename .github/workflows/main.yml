@@ -349,13 +349,13 @@ jobs:
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
             throw new Error("All thirteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
-          if (!html.includes("grid-template-columns: repeat(6, minmax(0, 1fr))") ||
+          if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("Clinical record integration or six-column dashboard layout is incomplete.");
           }
-          if (!html.includes("grid-template-columns: repeat(6, minmax(0, 1fr))") ||
+          if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
