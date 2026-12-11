@@ -24,7 +24,7 @@ test("floating assistant keeps a persistent privacy reminder without an intrusiv
   assert.match(ui, /Jangan masukkan identitas, jawaban asesmen, SOAP, laporan, atau informasi kesehatan klien/);
   assert.match(ui, /const privacyAcknowledged = true/);
   assert.match(ui, /privacyAcknowledged,/);
-  assert.match(ui, /body\.privacyAcknowledged !== true/);
+  assert.match(worker, /body\.privacyAcknowledged !== true/);
   assert.match(css, /\.gaa-privacy-note/);
 });
 
