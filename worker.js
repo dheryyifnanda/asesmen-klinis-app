@@ -5413,6 +5413,12 @@ export class ClientAccessLock {
         return { ok: true };
       }
       if (body.type === "extend_expiry") {
+      const active = await txn.get("active");
+        if (!active || active.tokenHash !== body.tokenHash || !Number.isFinite(body.expiresAt)) return { ok: false };
+        active.expiresAt = body.expiresAt;
+        await txn.put("active", active);
+        return { ok: true, expiresAt: active.expiresAt };
+      }
         if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort","client_session_mark_completed"].includes(body.type)) {
         const sessionKey = String(body.sessionKey || "");
         if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
@@ -5487,12 +5493,7 @@ export class ClientAccessLock {
         }
         return { ok:false, reason:"unknown_operation" };
       }
-      const active = await txn.get("active");
-        if (!active || active.tokenHash !== body.tokenHash || !Number.isFinite(body.expiresAt)) return { ok: false };
-        active.expiresAt = body.expiresAt;
-        await txn.put("active", active);
-        return { ok: true, expiresAt: active.expiresAt };
-      }
+
       const active = await txn.get("active");
       if (!active || active.tokenHash !== body.tokenHash) return { ok: false, reason: "invalid" };
       if (!Number.isFinite(active.expiresAt) || body.now > active.expiresAt) return { ok: false, reason: "expired" };
