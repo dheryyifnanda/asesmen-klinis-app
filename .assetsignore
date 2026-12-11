@@ -1,4 +1,7 @@
 # Keep repository metadata and server-side files out of public static assets
+migrations/
+wrangler.preview-migrations.toml
+*.sql
 .git/
 .github/
 .wrangler/
