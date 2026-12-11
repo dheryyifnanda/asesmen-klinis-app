@@ -74,7 +74,7 @@ test("idempotent final retry repairs the Durable Object lock before acknowledgin
  assert.match(replay,/client_session_mark_completed/);
  assert.ok(replay.indexOf("client_session_mark_completed") < replay.indexOf("idempotent:true"));
  assert.match(worker,/body.type === "client_session_mark_completed"/);
- assert.match(worker,/if \(state.completed\) return \{ ok:true, completed:true, idempotent:true \}/);
+ assert.match(worker,/if \(state.completed\) return body\.submissionHash[\s\S]*?idempotent:true/);
 });
 test("encrypted draft synchronization has a bounded network timeout",()=>{
  assert.ok(bootstrap.includes("setTimeout(function () { controller.abort(); }, 20000)"));
@@ -109,7 +109,7 @@ test("Durable Object coalesces identical concurrent finalizers and rejects confl
  };
  const hashA="a".repeat(64), hashB="b".repeat(64);
  const first=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashA,now:1000});
- assert.equal(first.ok,true);
+ assert.equal(first.ok,true,JSON.stringify(first));
  assert.equal(first.activeFinalizers,1);
  const duplicate=await call({type:"client_session_finalize_begin",sessionKey:"sesi1",submissionHash:hashA,now:1100});
  assert.equal(duplicate.ok,true,"an identical final submission from another tab must join the in-flight finalization");
