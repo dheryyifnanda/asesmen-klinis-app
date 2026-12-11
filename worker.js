@@ -3253,7 +3253,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     }
   } catch (error) {
     if (sessionWriteLocked) await callClientAccessLock(clientId, env, { type:"client_session_draft_end", sessionKey, now:Date.now() }).catch(() => {});
-    if (sessionFinalizeStarted) await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, now:Date.now() }).catch(() => {});
+    if (sessionFinalizeStarted) await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, submissionHash:finalizationHash, now:Date.now() }).catch(() => {});
     return jsonResponse({ok:false,code:"SESSION_SAVE_FAILED",message:"Penyimpanan jawaban ke server gagal. Draf terenkripsi pada perangkat tidak dihapus; silakan kirim ulang."},503);
   }
   if (ctx && typeof ctx.waitUntil === "function") {
