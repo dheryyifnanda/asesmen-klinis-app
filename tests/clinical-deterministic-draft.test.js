@@ -23,10 +23,11 @@ vm.runInNewContext(
 );
 
 function makeRecord(answers) {
+  const completeAnswers = Object.assign({ "PANAS-20": Array(20).fill(1) }, answers);
   return {
     completedSessions: ["sesi3"],
     submissions: {
-      sesi3: { answers, savedAt: "2026-12-07T10:00:00.000Z", completed: true }
+      sesi3: { answers: completeAnswers, savedAt: "2026-12-07T10:00:00.000Z", completed: true }
     }
   };
 }
@@ -257,4 +258,13 @@ test("deterministic report emits seven sections in requested order and readable 
   assert.ok(result.draft.content.includes("1. HASIL SKORING" + newline));
   assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS" + newline));
   assert.ok(result.draft.content.includes("7. RUMUSAN MASALAH KLINIS"));
+});
+
+test("server scoring calculates PANAS Positive and Negative Affect separately", () => {
+  const scores = sandbox.calculateServerClinicalScores("sesi3", {
+    "PANAS-20": [5,1,5,1,5,1,1,1,5,5,1,5,1,5,1,5,5,1,5,1]
+  });
+  assert.match(scores["PANAS-20"].display,/Afek Positif: 50 \/ 50 \| Afek Negatif: 10 \/ 50/);
+  assert.match(scores["PANAS-20"].level,/Dua subskala deskriptif/);
+  assert.match(scores["PANAS-20"].interpretationNote,/belum divalidasi secara psikometrik/);
 });

@@ -148,7 +148,7 @@ function jsonRequest(url, method, body, headers) {
 const SESSION_CASES = {
   sesi1: {"DERS-16":[16,1,5],"LEC-5":[17,0,5],"PCL-5":[20,0,4]},
   sesi2: {"ACES":[10,0,1],"POLA-ASUH":[10,0,3,"dual"],"BULLYING":[5,0,3]},
-  sesi3: {"WHO-5":[5,0,5],"PHQ-9":[9,0,3],"GAD-7":[7,0,3],"DASS-21":[21,0,3],"WHODAS-2-12":[12,0,4]},
+  sesi3: {"PANAS-20":[20,1,5],"WHO-5":[5,0,5],"PHQ-9":[9,0,3],"GAD-7":[7,0,3],"DASS-21":[21,0,3],"WHODAS-2-12":[12,0,4]},
   sesi4: {"KONDISI-TERKINI-25":[25,0,3]},
   sesi5: {"EKSPLORASI-AFEK-15":[15,0,3]},
   sesi6: {"EKSPLORASI-MOOD-16":[16,0,3]},
