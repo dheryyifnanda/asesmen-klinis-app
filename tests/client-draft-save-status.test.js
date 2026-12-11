@@ -46,16 +46,22 @@ test("clinical documentation save cannot clear a newer local draft or update ano
   assert.ok(app.includes("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan"));
 });
 
-test("final session submission waits for the latest encrypted offline draft to reach the server", () => {
+test("final session submission waits for local encryption and active draft requests, then sends one authoritative completion", () => {
   const complete = app.slice(app.indexOf("async function completeActiveSession()"), app.indexOf("function updateClientCompletionScreen()"));
   assert.ok(complete.indexOf("flushClientQueueAndWait") > -1);
   assert.ok(complete.indexOf("await bootstrap.flushClientQueueAndWait") < complete.indexOf("pushClientProgressToServer"));
   assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
   assert.match(app, /if \(clientSessionCompleting\) return;/);
-  assert.match(bootstrap, /async function flushClientQueueAndWait\(context\)/);
-  assert.match(bootstrap, /return flushClientQueue\(target\)/);
+  const prepareStart = bootstrap.indexOf("async function flushClientQueueAndWait(context)");
+  const prepareEnd = bootstrap.indexOf("\\n  function queueClientSubmission(context)", prepareStart);
+  assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
+  const prepare = bootstrap.slice(prepareStart, prepareEnd);
+  assert.match(prepare, /await storageChain/);
+  assert.match(prepare, /await clientFlushPromise/);
+  assert.ok(!prepare.includes("return flushClientQueue(target)"));
+  assert.match(prepare, /final completion request carries the authoritative full answer snapshot/);
   assert.match(bootstrap, /clientFlushPromise = run/);
-  assert.match(bootstrap, /return false;[\s\S]*?Draf belum terkonfirmasi tersimpan di server/);
+  assert.match(bootstrap, /Draf belum terkonfirmasi tersimpan di server/);
 });
 
 
