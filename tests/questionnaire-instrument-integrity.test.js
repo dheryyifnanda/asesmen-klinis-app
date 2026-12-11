@@ -87,7 +87,7 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(appSourceText, /Reassert the signed invite after any server-record hydration/);
   assert.match(appBundle, /Reassert the signed invite after any server-record hydration/);
   assert.equal(appSourceText, appBundle, "the deployed app bundle must match the canonical session-safe source");
-  assert.match(appSourceText, /resolved\.type !== resolved\.sessionKey/);
+  assert.match(appSourceText, /resolved\.type === resolved\.sessionKey/);
   assert.match(appBundle, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appBundle, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appBundle, /resolved\.sessionKey !== expectedSessionKey/);
@@ -105,7 +105,7 @@ test("legacy generic menu cannot route a client to the last globally allowed ses
   assert.match(menu, /state\.questionnaireCode && state\.questionnaireLink/);
   assert.match(menu, /Tautan menu umum sudah tidak digunakan/);
   assert.match(selector, /!isSessionModule && !isSpecialModule/);
-  assert.match(selector, /sessionKey !== signedSession/);
+  assert.match(selector, /sessionKey === signedLink\.sessionKey/);
   assert.doesNotMatch(selector, /sessionKey = "sesi1"/);
   assert.match(appSourceText, /Gunakan tautan khusus per sesi yang diterbitkan konselor/);
   assert.equal(appSourceText, appBundle, "canonical app and production bundle must be byte-identical");
