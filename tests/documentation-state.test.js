@@ -4,7 +4,6 @@ const fs = require("node:fs");
 
 const readme = fs.readFileSync("README.md", "utf8");
 const assistantDocs = fs.readFileSync("docs/GENERAL-AI-ASSISTANT.md", "utf8");
-const teleDocs = fs.readFileSync("TELEKONSELING-IMPLEMENTASI.md", "utf8");
 const providerValidationDocs = fs.readFileSync("docs/PROVIDER-SYNTHETIC-VALIDATION.md", "utf8");
 
 test("README documents the complete current assessment sessions and guarded clinical AI state", () => {
@@ -27,12 +26,8 @@ test("general AI documentation matches production provider order and current mod
   assert.doesNotMatch(assistantDocs, /openai,anthropic,gemini,cloudflare/);
 });
 
-test("telecounseling docs describe Android WebView media permission boundaries and pending device tests", () => {
-  assert.match(teleDocs, /onPermissionRequest/);
-  assert.match(teleDocs, /RESOURCE_AUDIO_CAPTURE/);
-  assert.match(teleDocs, /RESOURCE_VIDEO_CAPTURE/);
-  assert.match(teleDocs, /Android fisik/);
-  assert.match(teleDocs, /belum diverifikasi pada perangkat nyata/);
+test("removed meeting feature is absent from the maintained documentation", () => {
+  assert.doesNotMatch(readme, /telekonseling|telecounseling|RealtimeKit/i);
 });
 
 test("provider validation instructions separate offline synthetic checks from clinical approval", () => {
