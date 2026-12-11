@@ -81,7 +81,7 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
   assert.match(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Seven navigation sections must have seven available columns.");
   assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261211-lgbtq-menu-v1/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
   const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: seven counselor sections"));
   assert.match(canonicalNav, /position:fixed !important/);
   assert.match(canonicalNav, /left:50% !important/);
@@ -89,12 +89,12 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261211-lgbtq-menu-v1/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
   assert.match(html, /assistant-floating\.css\?v=10/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
     "      }";
   assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
-  assert.match(html, /dashboard-ui\.js\?v=20261211-lgbtq-menu-v1/);
+  assert.match(html, /dashboard-ui\.js\?v=20261212-nav7-save5s-v1/);
 });
