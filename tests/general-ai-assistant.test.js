@@ -101,31 +101,34 @@ test("AI Copilot launcher follows authenticated dashboard state and uses the app
   assert.match(ui, /document\.addEventListener\("app:viewchange", refreshVisibility\)/);
 });
 
-test("floating assistant tracks the rendered counselor navigation position", () => {
+test("floating assistant docks to the upper-right corner of the rendered counselor navigation", () => {
   const css = fs.readFileSync("assistant-floating.css", "utf8");
   assert.match(css, /z-index:2147483000!important/);
   assert.ok(dashboardUi.includes("#counselor-bottom-nav.dashboard-section-nav"));
   assert.match(dashboardUi, /z-index:9999 !important/);
   assert.match(ui, /getBoundingClientRect\(\)/);
+  assert.match(ui, /viewportWidth - navRect\.right \+ 8/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
   assert.match(ui, /setProperty\("bottom", bottom \+ "px", "important"\)/);
+  assert.match(ui, /setProperty\("right", right \+ "px", "important"\)/);
   assert.match(ui, /setProperty\("z-index", "2147483000", "important"\)/);
+  assert.match(ui, /toggle\.classList\.toggle\("is-active", open\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
-  assert.match(html, /assistant-floating\.css\?v=10/);
-  assert.match(html, /assistant-floating\.js\?v=13/);
+  assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v2/);
+  assert.match(html, /assistant-floating\.js\?v=20261212-copilot-v2/);
 });
 
 test("floating assistant never reads app state or includes client data in its API payload", () => {
   assert.doesNotMatch(ui, /state\.clientId|state\.serverRecord|client-session|clinical-report/);
-  assert.match(ui, /id="gaa-privacy-ack"/);
-  assert.match(ui, /!privacyAcknowledgment || !privacyAcknowledgment.checked/);
-  assert.match(ui, /const privacyAcknowledged = Boolean\(privacyAcknowledgment && privacyAcknowledgment.checked\)/);
-  assert.match(ui, /privacyAcknowledgment.checked = false/);
+  assert.doesNotMatch(ui, /gaa-privacy-ack|privacyAcknowledgment/);
+  assert.match(ui, /class="gaa-privacy-note"/);
+  assert.match(ui, /const privacyAcknowledged = true/);
   assert.match(ui, /privacyAcknowledged,/);
-  assert.match(ui, /Konfirmasi privasi wajib dicentang/);
+  assert.match(worker, /body\.privacyAcknowledged !== true/);
+  assert.match(worker, /containsPotentialClientData\(messages\)/);
   const privacyCss = fs.readFileSync("assistant-floating.css", "utf8");
-  assert.equal(privacyCss.includes(".gaa-privacy{display:none!important}"), false);
+  assert.match(privacyCss, /\.gaa-privacy-note/);
   assert.match(ui, /messages: boundedHistory/);
   assert.match(ui, /const recentMessages = attachment \? state\.messages\.slice\(-2\) : state\.messages\.slice\(-10\)/);
   assert.match(ui, /historyLength > 15000/);
