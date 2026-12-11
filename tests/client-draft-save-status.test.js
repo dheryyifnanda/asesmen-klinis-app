@@ -67,8 +67,8 @@ test("encrypted questionnaire draft queue carries the signed consent evidence re
 });
 
 test("draft synchronization reports the server rejection reason while retaining encrypted local data", () => {
-  assert.match(bootstrap, /HTTP \\" \\+ response\\.status/);
-  assert.match(bootstrap, /Sinkronisasi draf belum berhasil: \\" \\+ reason/);
+  assert.ok(bootstrap.includes('reason + " (HTTP " + response.status)'));
+  assert.ok(bootstrap.includes('"Sinkronisasi draf belum berhasil: " + reason +'));
   assert.match(bootstrap, /Jawaban lokal terenkripsi tetap dipertahankan/);
 });
 
