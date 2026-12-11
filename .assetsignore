@@ -7,6 +7,7 @@ wrangler.preview-migrations.toml
 .wrangler/
 node_modules/
 worker.js
+telecounseling-api.js
 wrangler.toml
 README.md
 *.map
