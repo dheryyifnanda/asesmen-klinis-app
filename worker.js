@@ -6,7 +6,7 @@ import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createTelecounselingApi } from "./telecounseling-worker.js";
 
 
-const telecounselingApi = createTelecounselingApi({ authenticateCounselor, validClientId });
+const telecounselingApi = createTelecounselingApi({ authenticateCounselor, validClientId, appendClinicalAudit });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
