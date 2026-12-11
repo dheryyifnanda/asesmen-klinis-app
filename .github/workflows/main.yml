@@ -326,7 +326,8 @@ jobs:
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-3])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
-              !dashboardUi.includes("affirmativeTools.hidden = true") ||
+              !dashboardUi.includes("nodes:[affirmativeTools]") ||
+              html.includes('id="clinician-lgbtq-tools" hidden') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
@@ -346,9 +347,10 @@ jobs:
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
+              !dashboardUi.includes('id:"lgbtq-hiv-awareness",label:"LGBTQ+ dan HIV Awareness"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
@@ -357,7 +359,7 @@ jobs:
               !dashboardUi.includes("#6495ED") ||
               !dashboardUi.includes("#8B5CF6") ||
               !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+            throw new Error("Six clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
