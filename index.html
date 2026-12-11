@@ -1000,7 +1000,113 @@
     @media(prefers-reduced-motion:reduce) {
       #clinician-auth-box .login-actions button {transition:none}
     }
-  </style>
+  
+  /* Responsive counselor login refresh — isolated to the authentication view. */
+  @media screen {
+    html, body { min-height:100%; }
+    body.auth-login-active {
+      min-height:100svh;
+      background-color:#f7f4ff;
+      background-image:
+        radial-gradient(ellipse at 12% 8%,rgba(177,138,255,.20),transparent 42%),
+        radial-gradient(ellipse at 90% 88%,rgba(100,149,237,.18),transparent 44%),
+        linear-gradient(145deg,#fbfaff 0%,#f1edff 52%,#f8faff 100%);
+      background-attachment:fixed;
+    }
+    body.auth-login-active > main {
+      width:100%; max-width:none; min-height:100svh;
+      margin:0 auto; padding:clamp(14px,3.5vh,38px) clamp(14px,4vw,56px) !important;
+      display:flex; align-items:center; justify-content:center;
+      box-sizing:border-box;
+    }
+    body.auth-login-active #view-clinician {
+      width:100%; min-height:0; margin:0; padding:0;
+      display:flex; align-items:center; justify-content:center;
+    }
+    body.auth-login-active #clinician-auth-box.login-premium-card {
+      width:min(100%,54rem) !important; max-width:54rem !important;
+      margin:0 auto; padding:clamp(22px,3.2vw,42px) clamp(20px,4.2vw,54px) !important;
+      box-sizing:border-box; overflow:visible;
+      border-radius:clamp(22px,3vw,34px) !important;
+    }
+    #clinician-auth-box .login-brand-mark { margin-bottom:12px; }
+    #clinician-auth-box .login-brand-mark img {
+      width:clamp(58px,6vw,82px); height:clamp(58px,6vw,82px);
+    }
+    #clinician-auth-box.login-premium-card h2 {
+      font-size:clamp(1.55rem,2.5vw,2.1rem) !important;
+    }
+    #clinician-auth-box .login-title-accent {
+      width:78px; height:5px; margin:10px auto 13px;
+    }
+    #clinician-auth-box .login-welcome {
+      max-width:34rem; margin:0 auto 22px;
+      font-size:clamp(.92rem,1.45vw,1.08rem) !important; line-height:1.5;
+    }
+    #clinician-auth-box .login-fields {
+      display:grid; grid-template-columns:minmax(0,1fr); gap:16px;
+    }
+    #clinician-auth-box .login-field { min-width:0; }
+    #clinician-auth-box .login-field label {
+      margin-bottom:7px; font-size:.94rem !important;
+    }
+    #clinician-auth-box .login-input-wrap input {
+      min-height:58px; padding:13px 54px 13px 54px !important;
+      border-radius:16px !important; font-size:1rem !important;
+    }
+    #clinician-auth-box .login-input-icon { left:17px; width:21px; height:21px; }
+    #clinician-auth-box .login-password-toggle { right:9px; width:40px; height:40px; }
+    #clinician-auth-box .login-actions {
+      display:grid; grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr);
+      gap:12px; margin-top:20px;
+    }
+    #clinician-auth-box .login-actions button {
+      width:100%; min-width:0; min-height:54px;
+      padding:11px 16px; border-radius:16px; font-size:1rem;
+    }
+    #clinician-auth-box .login-copyright { margin-top:20px; font-size:.82rem; }
+    #clinician-auth-box .login-footer-motto { font-size:.82rem; line-height:1.5; }
+  }
+  @media screen and (min-width:760px) {
+    #clinician-auth-box .login-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+  }
+  @media screen and (max-width:560px) {
+    body.auth-login-active > main { padding:12px 12px max(16px,env(safe-area-inset-bottom)) !important; }
+    body.auth-login-active #clinician-auth-box.login-premium-card {
+      width:100% !important; padding:22px 17px 18px !important; border-radius:22px !important;
+    }
+    #clinician-auth-box .login-brand-mark img { width:60px; height:60px; }
+    #clinician-auth-box .login-welcome { margin-bottom:19px; font-size:.91rem !important; }
+    #clinician-auth-box .login-actions { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:9px; }
+    #clinician-auth-box .login-actions button { min-height:50px; padding:10px 9px; font-size:.9rem; }
+    #clinician-auth-box .login-actions button svg { width:20px; height:20px; }
+    #clinician-auth-box .login-footer-divider { margin-bottom:10px; }
+    #clinician-auth-box .login-copyright { margin-top:16px; font-size:.75rem; }
+    #clinician-auth-box .login-footer-motto { font-size:.74rem; }
+  }
+  @media screen and (max-width:360px) {
+    body.auth-login-active #clinician-auth-box.login-premium-card { padding-inline:13px !important; }
+    #clinician-auth-box .login-actions { grid-template-columns:1fr 1.1fr; gap:7px; }
+    #clinician-auth-box .login-actions button { padding-inline:6px; font-size:.82rem; }
+  }
+  @media screen and (orientation:landscape) and (max-height:620px) {
+    body.auth-login-active > main { align-items:flex-start; padding:10px 16px !important; }
+    body.auth-login-active #clinician-auth-box.login-premium-card {
+      max-width:58rem !important; padding:14px 24px !important;
+    }
+    #clinician-auth-box .login-brand-mark { margin-bottom:6px; }
+    #clinician-auth-box .login-brand-mark img { width:48px; height:48px; }
+    #clinician-auth-box .login-title-accent { margin:6px auto 8px; }
+    #clinician-auth-box .login-welcome { margin-bottom:10px; font-size:.88rem !important; }
+    #clinician-auth-box .login-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    #clinician-auth-box .login-input-wrap input { min-height:46px; }
+    #clinician-auth-box .login-actions { margin-top:12px; }
+    #clinician-auth-box .login-actions button { min-height:44px; }
+    #clinician-auth-box .login-copyright { margin-top:10px; }
+    #clinician-auth-box .login-footer-divider { margin-bottom:6px; }
+  }
+
+</style>
 
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1291,7 +1397,7 @@
             </label>
             <div class="login-input-wrap">
               <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
-              <input id="clinician-username-input" type="text" value="Dhery.Finanda" placeholder="Masukkan User" autocomplete="username" />
+              <input id="clinician-username-input" type="text" placeholder="Masukkan User" autocomplete="username" />
             </div>
           </div>
           <div class="login-field">
