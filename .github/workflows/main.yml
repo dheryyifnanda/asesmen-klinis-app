@@ -336,7 +336,7 @@ jobs:
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or five-column dashboard layout is incomplete.");
+            throw new Error("Clinical record integration or six-column dashboard layout is incomplete.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
@@ -867,8 +867,8 @@ jobs:
 
           theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
-          grep -Fq 'grid-template-columns:repeat(5,minmax(0,1fr))' <<< "$theme_css"
-          grep -Fq 'Canonical counselor navigation: five counselor sections' <<< "$theme_css"
+          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' <<< "$theme_css"
+          grep -Fq 'Canonical counselor navigation: six counselor sections' <<< "$theme_css"
           grep -Fq 'position:fixed !important' <<< "$theme_css"
           grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
           grep -Fq 'display:none !important' <<< "$theme_css"
@@ -882,13 +882,13 @@ jobs:
           grep -Fq 'sessionBridge.getToken()' <<< "$assistant_js"
           grep -Fq 'AsesmenCounselorSession' <<< "$assistant_js"
           grep -Fq 'summary-journaling-card-v20261210.js' <<< "$html"
-          grep -Fq 'dashboard-ui.js?v=20261211-audit-cleanup-v1' <<< "$html"
-          grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$html"
+          grep -Fq 'dashboard-ui.js?v=20261211-lgbtq-menu-v1' <<< "$html"
+          grep -Fq 'dashboard-recovery.js?v=20261211-lgbtq-menu-v1' <<< "$html"
           grep -Fq 'client-records-v20261210.js' <<< "$html"
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v22-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v23-"' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
@@ -903,8 +903,8 @@ jobs:
           python3 -c 'import json,sys; d=json.loads(sys.argv[1]); k=d.get("publicKey"); assert d.get("ok") is True and isinstance(k,str) and len(k)>=60' "$journal_push_key"
           legacy_journal_html="$(curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/jurnal.html")"
           grep -Fq 'window.location.search + window.location.hash' <<< "$legacy_journal_html"
-          grep -Fq 'dashboard-ui.js?v=20261211-audit-cleanup-v1' <<< "$sw_js"
-          grep -Fq 'dashboard-recovery.js?v=20261210-results-mount5' <<< "$sw_js"
+          grep -Fq 'dashboard-ui.js?v=20261211-lgbtq-menu-v1' <<< "$sw_js"
+          grep -Fq 'dashboard-recovery.js?v=20261211-lgbtq-menu-v1' <<< "$sw_js"
           grep -Fq 'client-records-v20261210.js' <<< "$sw_js"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$html"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$sw_js"
@@ -912,7 +912,7 @@ jobs:
           grep -Fq '/api/hiv-psychosocial/results?clientId=' <<< "$integrated_report_js"
           grep -Fq 'Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial' <<< "$integrated_report_js"
           grep -Fq 'x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true' <<< "$integrated_report_js"
-          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261211-audit-cleanup-v1")"
+          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261211-lgbtq-menu-v1")"
           grep -Fq '@media(max-width:519px) and (orientation:portrait)' <<< "$dashboard_js"
           grep -Fq 'data-overview-section="worksheets"' <<< "$dashboard_js"
           grep -Fq 'nodes:[summary,journalPanel]' <<< "$dashboard_js"
@@ -924,7 +924,7 @@ jobs:
             echo "::error::Ringkasan still references unavailable modules."
             exit 1
           fi
-          recovery_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-recovery.js?v=20261210-results-mount5")"
+          recovery_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-recovery.js?v=20261211-lgbtq-menu-v1")"
           grep -Fq 'Hasil Asesmen Terintegrasi' <<< "$recovery_js"
           grep -Fq 'nodes:[summary, journal]' <<< "$recovery_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$recovery_js"
@@ -956,5 +956,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.26, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, five dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.26, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
