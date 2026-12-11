@@ -1550,8 +1550,10 @@ async function callClientAccessLock(clientId, env, operation) {
   return response.json();
 }
 
-async function authorizeClientRequest(request, clientId, env) {
-  if (await authenticateCounselor(request, env)) return "counselor";
+async function authorizeClientRequest(request, clientId, env, preferClient = false) {
+  // Signed questionnaire links remain client-scoped even when the same
+  // browser also carries a counselor login cookie.
+  if (!preferClient && await authenticateCounselor(request, env)) return "counselor";
   const token = request.headers.get("X-Client-Share-Token") || "";
   const deviceId = request.headers.get("X-Client-Device-ID") || "";
   if (!token || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
@@ -2310,8 +2312,32 @@ async function handleClientRetention(request, env) {
 async function handleGetClientSession(request, url, env) {
   const clientId = (url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "clientId tidak valid." }, 400);
-  const accessRole = await authorizeClientRequest(request, clientId, env);
+  const questionnaireCode = request.headers.get("X-Questionnaire-Code") || "";
+  const hasSignedQuestionnaireCode = /^[A-Za-z0-9_-]{40,80}$/.test(questionnaireCode);
+  const accessRole = await authorizeClientRequest(request, clientId, env, hasSignedQuestionnaireCode);
   if (!accessRole) return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
+  if (hasSignedQuestionnaireCode) {
+    const codeHash = await sha256Hex(questionnaireCode);
+    let invitation = null;
+    try { invitation = JSON.parse(await env.ASESMEN_KV.get("questionnaire-link:" + codeHash) || "null"); } catch (_) {}
+    const validSessionInvitation = invitation && invitation.module === "session" &&
+      QUESTIONNAIRE_SESSION_KEYS.includes(invitation.sessionKey) && invitation.type === invitation.sessionKey;
+    const validSpecialInvitation = invitation && ["affirmative","research"].includes(invitation.module) &&
+      invitation.type === invitation.module && !invitation.sessionKey;
+    if (!invitation || invitation.clientId !== clientId || (!validSessionInvitation && !validSpecialInvitation) ||
+        (invitation.expiresAt && Date.now() > Number(invitation.expiresAt))) {
+      return jsonResponse({ ok:false, message:"Tautan sesi atau modul tidak valid atau telah kedaluwarsa." },403);
+    }
+    if (validSpecialInvitation) {
+      const rawPermission = await env.ASESMEN_KV.get("client:" + clientId);
+      let permissionRecord = {};
+      try { permissionRecord = JSON.parse(rawPermission || "null") || {}; } catch (_) {}
+      const permissions = permissionRecord.allowedQuestionnaires || {};
+      const allowed = invitation.module === "affirmative"
+        ? permissions.lgbtqHivAwareness === true : permissions.hivResearch === true;
+      if (!allowed) return jsonResponse({ ok:false, message:"Izin untuk modul khusus ini sudah tidak aktif." },403);
+    }
+  }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
@@ -2663,7 +2689,10 @@ async function handleSaveClientProgress(request, env, ctx) {
     return jsonResponse({ ok: false, message: "Data sesi atau modul kuesioner tidak valid." }, 400);
   }
   if (clientName.length > 160) return jsonResponse({ ok: false, message: "Nama klien terlalu panjang." }, 400);
-  const accessRole = await authorizeClientRequest(request, clientId, env);
+  const questionnaireCodeHeader = request.headers.get("X-Questionnaire-Code") || "";
+  const accessRole = await authorizeClientRequest(
+    request, clientId, env, /^[A-Za-z0-9_-]{40,80}$/.test(questionnaireCodeHeader)
+  );
   if (!accessRole) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
