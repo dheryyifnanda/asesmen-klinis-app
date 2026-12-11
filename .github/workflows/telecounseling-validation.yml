@@ -1,0 +1,39 @@
+name: Telekonseling validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "worker.js"
+      - "telecounseling-api.js"
+      - "telecounseling-ui.js"
+      - "telecounseling.html"
+      - "migrations/**"
+      - "tests/test_telecounseling_*.py"
+      - ".github/workflows/telecounseling-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Validate Telekonseling D1 schema and access constraints
+        run: python3 -m unittest discover -s tests -p "test_telecounseling_*.py" -v
+      - name: Validate Worker and browser JavaScript syntax
+        run: |
+          node --input-type=module --check < worker.js
+          node --input-type=module --check < telecounseling-api.js
+          node --input-type=module --check < telecounseling-ui.js

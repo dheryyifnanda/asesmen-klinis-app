@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "migrations/**"
-      - "tests/test_telecounseling_schema.py"
+      - "tests/test_telecounseling_*.py"
       - ".github/workflows/telecounseling-schema.yml"
   workflow_dispatch:
 
@@ -19,4 +19,4 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Validate Telekonseling D1 schema and access constraints
-        run: python3 -m unittest discover -s tests -p "test_telecounseling_schema.py" -v
+        run: python3 -m unittest discover -s tests -p "test_telecounseling_*.py" -v
