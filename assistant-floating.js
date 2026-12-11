@@ -84,9 +84,9 @@
     const isDesktop = viewportWidth >= 900;
     const isLandscapeWorkspace = viewportWidth >= 520 &&
       Boolean(window.matchMedia && window.matchMedia("(orientation: landscape)").matches);
-    // On desktop and landscape, dock AI in the lower-right corner beside the
-    // navigation. On portrait phones, keep it above the bottom navigation.
-    let bottom = 18;
+    // Landscape/desktop: align the AI shortcut vertically with the shared
+    // bottom navigation dock. Portrait: keep it above the navigation bar.
+    let bottom = (isDesktop || isLandscapeWorkspace) ? 15 : 18;
     if (!isDesktop && !isLandscapeWorkspace && navRect && navRect.height > 0 && navRect.top < viewportHeight) {
       bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
     }
