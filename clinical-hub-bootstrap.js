@@ -253,7 +253,10 @@
     var revisionPromise = storageChain = storageChain.catch(function () { return undefined; }).then(function () {
       return storeEncrypted(target.clientId, {
         clientName: target.clientName || "", sessionKey: target.sessionKey,
-        submission: target.submission, timingByInstrument: target.timingByInstrument || {}
+        submission: target.submission, timingByInstrument: target.timingByInstrument || {},
+        // Persist consent evidence in the same encrypted snapshot so an offline
+        // reload can resume synchronization without losing session authorization.
+        consentLog: target.consentLog || null
       }, "client", target.sessionKey);
     });
     revisionPromise.then(function () {
