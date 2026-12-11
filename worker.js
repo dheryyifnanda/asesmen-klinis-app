@@ -2123,8 +2123,7 @@ async function handleDeleteClient(request, url, env) {
       "clinical-sessions:" + clientId,
       "clinical-photo:" + clientId,
       "adult-clinical-record:" + clientId,
-      "ai-clinical-draft:" + clientId,
-      "journal30:" + clientId
+      "ai-clinical-draft:" + clientId
     ];
     for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
 
@@ -2153,6 +2152,10 @@ async function handleDeleteClient(request, url, env) {
         await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
       }
     }
+
+    // Keep the journal intact until every other cleanup stage has succeeded.
+    // This minimizes the chance of losing journal history if a later delete fails.
+    await env.ASESMEN_KV.delete("journal30:" + clientId);
 
     // This is intentionally last: the registry remains visible until every
     // client-specific KV key, index, link, invitation and report has been cleaned.
