@@ -51,17 +51,18 @@ test("user-facing analysis copy no longer shows DRAF AI or (Tanpa AI) labels", (
   assert.ok(worker.includes('provider: "Aturan Deterministik"'));
 });
 
-test("mobile AI Assistant opens as an accessible full-screen writing workspace", () => {
-  assert.ok(assistantCss.lastIndexOf("#general-ai-assistant-panel{") > -1);
+test("mobile AI Copilot opens an accessible, keyboard-safe modern conversation workspace", () => {
+  assert.ok(assistantCss.includes("#general-ai-assistant-panel{"));
   assert.ok(assistantCss.includes("position:fixed;"));
   assert.ok(assistantCss.includes("height:100dvh"));
-  assert.ok(assistantCss.includes("height:clamp(210px,38dvh,420px)"));
-  assert.ok(assistantCss.includes("min-height:clamp(180px,34dvh,360px)"));
-  assert.ok(assistantCss.includes("max-height:54dvh"));
+  assert.ok(assistantCss.includes("max-height:100dvh"));
+  assert.ok(assistantCss.includes("gaa-composer-shell"));
+  assert.ok(assistantCss.includes("env(safe-area-inset-top)"));
+  assert.ok(assistantCss.includes("env(safe-area-inset-bottom)"));
   assert.ok(assistantCss.includes("body.gaa-panel-open{overflow:hidden!important}"));
   assert.ok(assistant.includes('panel.setAttribute("aria-modal", modalOpen ? "true" : "false")'));
   assert.ok(assistant.includes('document.body.classList.toggle("gaa-panel-open", modalOpen)'));
   assert.ok(assistant.includes('event.key === "Escape" && state.open'));
-  assert.ok(html.includes("assistant-floating.css?v=10"));
-  assert.ok(html.includes("assistant-floating.js?v=13"));
+  assert.ok(html.includes("assistant-floating.css?v=20261212-copilot-v2"));
+  assert.ok(html.includes("assistant-floating.js?v=20261212-copilot-v2"));
 });
