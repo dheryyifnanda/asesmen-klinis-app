@@ -51,7 +51,7 @@ test("final completion does not wait for a best-effort server draft request",()=
  assert.match(prepare,/Final submission contains the authoritative complete answer snapshot/);
 });
 test("final questionnaire submission has a five-second server acknowledgement deadline",()=>{
- assert.match(app,/var saveTimeoutMs = finalSubmission \? 5000 : 25000/);
+ assert.match(app,/saveTimeoutMs = finalSubmission[\s\S]*?Math.max\(1,[\s\S]*?5000/);
  assert.ok(app.includes("window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs)"));
  assert.match(app,/belum mengonfirmasi penyimpanan dalam 5 detik/);
  assert.ok(app.includes("signal: saveController ? saveController.signal : undefined"));
