@@ -1,6 +1,6 @@
 -- Telekonseling foundation: identity, single-primary assignment, booking, and central Google integration.
 -- This migration is additive. It does not move or delete existing ASESMEN_KV records.
-PRAGMA foreign_keys = ON;
+-- D1 enforces foreign keys by default; do not attempt to toggle PRAGMA foreign_keys.
 
 CREATE TABLE IF NOT EXISTS tc_users (
   user_id TEXT PRIMARY KEY,
