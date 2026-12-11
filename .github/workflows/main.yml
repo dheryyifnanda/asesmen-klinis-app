@@ -763,8 +763,8 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261211-unified-identity-v2")"
-          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261211-session-integrity-v5")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-panas-v1")"
+          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-panas-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           node <<'NODE'
@@ -812,11 +812,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 21 || seenQuestions.size !== 297) {
-            throw new Error("Production bank mismatch: expected 21 instruments and 297 unique prompts; got " +
+          if (instrumentCount !== 22 || seenQuestions.size !== 317) {
+            throw new Error("Production bank mismatch: expected 22 instruments and 317 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 13 ordered sessions, 21 instruments, 297 unique questions.");
+          console.log("Production respondent bank verified: 13 ordered sessions, 22 instruments, 317 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -830,8 +830,8 @@ jobs:
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
-          grep -Fq 'instruments.js?v=20261211-session-integrity-v5' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261211-unified-identity-v2' <<< "$html"
+          grep -Fq 'instruments.js?v=20261212-panas-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261212-panas-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=8-session-integrity' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -890,7 +890,7 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v23-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v24-panas-"' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
