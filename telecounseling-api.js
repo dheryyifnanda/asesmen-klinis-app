@@ -269,19 +269,36 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     const userId = token(18);
     const hashed = await passwordHash(password);
     const now = nowIso();
+    let batchResult;
     try {
-      await db.batch([
-        db.prepare("INSERT INTO tc_users(user_id,email,display_name,account_status,created_at,updated_at) VALUES(?,?,?,'active',?,?)")
-          .bind(userId, invite.email, name, now, now),
-        db.prepare("INSERT INTO tc_user_roles(user_id,role_code,granted_by,granted_at) VALUES(?,'counselor',?,?)")
-          .bind(userId, invite.invited_by, now),
+      batchResult = await db.batch([
+        db.prepare(`INSERT INTO tc_users(user_id,email,display_name,account_status,created_at,updated_at)
+          SELECT ?,?,?, 'active',?,? WHERE EXISTS (
+            SELECT 1 FROM tc_invitations WHERE invitation_id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?
+          )`).bind(userId, invite.email, name, now, now, invite.invitation_id, now),
+        db.prepare(`INSERT INTO tc_invitation_acceptances(invitation_id,user_id,accepted_at)
+          SELECT invitation_id,?,? FROM tc_invitations
+          WHERE invitation_id=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>?`)
+          .bind(userId, now, invite.invitation_id, now),
+        db.prepare(`INSERT INTO tc_user_roles(user_id,role_code,granted_by,granted_at)
+          SELECT ?,'counselor',?,? WHERE EXISTS (
+            SELECT 1 FROM tc_invitation_acceptances WHERE invitation_id=? AND user_id=?
+          )`).bind(userId, invite.invited_by, now, invite.invitation_id, userId),
         db.prepare(`INSERT INTO tc_user_credentials(user_id,password_hash,password_salt,password_algorithm,iterations,changed_at)
-          VALUES(?,?,?,'PBKDF2-HMAC-SHA256',?,?)`).bind(userId, hashed.hash, hashed.salt, PBKDF2_ITERATIONS, now),
-        db.prepare("INSERT INTO tc_counselor_profiles(user_id,timezone,profile_updated_at) VALUES(?,'Asia/Jakarta',?)").bind(userId, now),
-        db.prepare("UPDATE tc_invitations SET accepted_at=? WHERE invitation_id=? AND accepted_at IS NULL AND revoked_at IS NULL")
-          .bind(now, invite.invitation_id)
+          SELECT ?,?,?,'PBKDF2-HMAC-SHA256',?,? WHERE EXISTS (
+            SELECT 1 FROM tc_invitation_acceptances WHERE invitation_id=? AND user_id=?
+          )`).bind(userId, hashed.hash, hashed.salt, PBKDF2_ITERATIONS, now, invite.invitation_id, userId),
+        db.prepare(`INSERT INTO tc_counselor_profiles(user_id,timezone,profile_updated_at)
+          SELECT ?,'Asia/Jakarta',? WHERE EXISTS (
+            SELECT 1 FROM tc_invitation_acceptances WHERE invitation_id=? AND user_id=?
+          )`).bind(userId, now, invite.invitation_id, userId),
+        db.prepare(`UPDATE tc_invitations SET accepted_at=?
+          WHERE invitation_id=? AND accepted_at IS NULL AND EXISTS (
+            SELECT 1 FROM tc_invitation_acceptances WHERE invitation_id=? AND user_id=?
+          )`).bind(now, invite.invitation_id, invite.invitation_id, userId)
       ]);
     } catch (_) { return json({ ok: false, message: "Undangan tidak dapat digunakan atau akun sudah terdaftar." }, 409); }
+    if (!batchResult?.[0]?.meta?.changes) return json({ ok: false, message: "Undangan sudah digunakan atau kedaluwarsa." }, 409);
     await audit(db, userId, null, "counselor_invitation_accepted", "invitation", invite.invitation_id);
     const session = await createSession(db, userId, request);
     return json({ ok: true, user: { userId, email: invite.email, displayName: name, roles: ["counselor"] } }, 201, { "Set-Cookie": cookieHeader(session) });
@@ -499,7 +516,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     return { eventId: data.id, conferenceId: data.conferenceData?.conferenceId || null, meetUrl: meet };
   }
 
-  async function approveBooking(request, bookingId, db, user, decision) {
+  async function approveBooking(request, bookingId, db, user, decision, env) {
     const booking = await db.prepare(`SELECT b.*,a.assignment_id FROM tc_bookings b
       JOIN tc_client_assignments a ON a.client_id=b.client_id AND a.counselor_user_id=b.counselor_user_id
       WHERE b.booking_id=? AND a.assignment_status='active'`).bind(bookingId).first();
@@ -515,7 +532,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     }
     let meet;
     try {
-      meet = await createGoogleEvent(db, request.env || {}, booking, user);
+      meet = await createGoogleEvent(db, env, booking, user);
     } catch (error) {
       if (String(error.message) === "GOOGLE_NOT_CONNECTED") return json({ ok: false, code: "GOOGLE_NOT_CONNECTED", message: "Akun Google pusat belum dihubungkan." }, 503);
       return json({ ok: false, code: "MEET_CREATION_FAILED", message: "Google Calendar/Meet belum berhasil membuat sesi. Booking tetap menunggu; tidak ada tautan Meet palsu." }, 502);
@@ -523,7 +540,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     const sessionId = token(18);
     const now = nowIso();
     let encrypted = null;
-    if (meet.meetUrl) encrypted = await encryptText(meet.meetUrl, request.env || {});
+    if (meet.meetUrl) encrypted = await encryptText(meet.meetUrl, env);
     try {
       await db.batch([
         db.prepare(`UPDATE tc_bookings SET booking_status=?,approved_by=?,decided_at=?,decision_reason_code=NULL
@@ -563,7 +580,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     return true;
   }
 
-  async function getCounselorBookings(db, user) {
+  async function getCounselorBookings(db, user, env) {
     const rows = await db.prepare(`SELECT b.booking_id,b.client_id,b.requested_start_utc,b.requested_end_utc,b.timezone,
       b.consultation_type,b.booking_status,b.requested_at,s.session_id,s.meet_provisioning_status
       FROM tc_bookings b JOIN tc_client_assignments a ON a.client_id=b.client_id AND a.counselor_user_id=b.counselor_user_id
@@ -575,7 +592,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       if (row.meet_provisioning_status === "pending") {
         try {
           const pending = await db.prepare("SELECT * FROM tc_sessions WHERE session_id=?").bind(row.session_id).first();
-          if (pending && await completePendingMeet(db, globalThis.__tc_env || {}, pending)) row.meet_provisioning_status = "success";
+          if (pending && await completePendingMeet(db, env, pending)) row.meet_provisioning_status = "success";
         } catch (_) {}
       }
       bookings.push({ bookingId: row.booking_id, clientId: row.client_id, start: row.requested_start_utc,
@@ -797,7 +814,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
         if (parsed.error) return json({ ok: false, message: parsed.error }, 400);
         const decision = String(parsed.body?.decision || "");
         if (!["approve","reject"].includes(decision)) return json({ ok: false, message: "Keputusan tidak valid." }, 400);
-        return await approveBooking(request, decisionId, db, user, decision);
+        return await approveBooking(request, decisionId, db, user, decision, env);
       }
       const noteId = getPathId(path, "/api/telecounseling/sessions", "/notes");
       if (noteId && ["GET","PUT"].includes(method)) {
