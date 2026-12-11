@@ -187,6 +187,21 @@ test("server-side summaries are generated for Sesi 5–13 without clinical cutof
 test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
   const clientId="CLIENT-E2E-001",keys=Array.from({length:13},(_,index)=>"sesi"+(index+1)),links={};
+  // Synthetic client fixture: one canonical identity and a separately signed
+  // consent record for every session, as required before questionnaire writes.
+  const canonicalName = "Klien Uji Integrasi";
+  const syntheticConsents = Object.fromEntries(keys.map(key => [key, {
+    accepted:true, sessionKey:key, clientNameAtConsent:canonicalName,
+    signatureMethod:"touchscreen-or-pointer", signatureHash:"a".repeat(64),
+    acceptedAt:new Date().toISOString(), version:"synthetic-test-consent-v1"
+  }]));
+  await kv.namespace.put("client:"+clientId, JSON.stringify({
+    clientId, clientName:canonicalName, lockedByName:true,
+    clientIdentity:{fullName:canonicalName},
+    submissions:{}, completedSessions:[], allowedSession:"none",
+    allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false},
+    consentsBySession:syntheticConsents
+  }));
   const unauthorized=await api.handleCreateQuestionnaireLink(
     jsonRequest("https://app.test/api/questionnaire-link","POST",{clientId,type:"sesi1"}),env
   );
