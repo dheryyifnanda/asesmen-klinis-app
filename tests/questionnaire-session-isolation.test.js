@@ -207,3 +207,86 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v3/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=7-session-integrity/);
 });
+
+
+test("a signed client link for each session overrides a stale counselor restore to Sesi 13", () => {
+  const applySource = between(
+    app,
+    "function applyServerRecordToState(record) {",
+    "\\nasync function syncClientSessionFromServer()"
+  );
+  const sandbox = {
+    SESSION_CONFIG: sessionConfig,
+    SESSION_KEYS: sessionKeys,
+    state: {
+      clientId: "CLI-SESSION-RESTORE",
+      counselorToken: "stale-counselor-token",
+      questionnaireCode: "Q".repeat(43),
+      questionnaireLink: null,
+      loadedSubmission: false,
+      serverRecord: null,
+      meta: { clientName: "Klien Uji", normalizedClientName: "klien uji", activeSessionKey: "sesi13", identity: {} },
+      allowedQuestionnaires: {},
+      timingByInstrument: {},
+      consentLog: null,
+      soapNote: {},
+      completedByClient: {},
+      lockedOtherSessionsForClient: false,
+      selectedIds: [],
+      answers: {},
+      bullyingContextAnswers: [],
+      sessionAccess: {}
+    },
+    window: {
+      LgbtqHivAwarenessHub: null,
+      LgbtqAffirmativeModule: null,
+      ClinicalApaExtension: null
+    },
+    renderQuestionnairePermissionButtons() {},
+    normalizeName(value) { return String(value || "").trim().toLowerCase().replace(/\\s+/g, " "); },
+    el(id) { return id === "client-full-name" ? { value: "Klien Uji" } : { value: "" }; },
+    saveClientIdToStorage() {},
+    updateShareLinkUI() {}
+  };
+  vm.runInNewContext(applySource + "\\nglobalThis.applyServerRecordToState = applyServerRecordToState;", sandbox);
+
+  const submissions = {};
+  sessionKeys.forEach((key, index) => {
+    const instrumentId = sessionConfig[key].instruments[0];
+    submissions[key] = {
+      meta: { activeSessionKey: key, clientName: "Klien Uji" },
+      answers: { [instrumentId]: [index + 1] },
+      bullyingContextAnswers: ["", "", "", ""]
+    };
+  });
+  const record = {
+    clientId: "CLI-SESSION-RESTORE",
+    clientName: "Klien Uji",
+    allowedSession: "sesi13",
+    completedSessions: ["sesi13"],
+    submissions,
+    allowedQuestionnaires: {},
+    timingByInstrument: {},
+    consentLog: null,
+    soapNote: {},
+    lockedByName: true
+  };
+
+  for (const key of sessionKeys) {
+    sandbox.state.questionnaireCode = "Q".repeat(42) + String(sessionKeys.indexOf(key));
+    sandbox.state.questionnaireLink = { module: "session", type: key, sessionKey: key };
+    sandbox.state.meta.activeSessionKey = key;
+    sandbox.state.selectedIds = [];
+    sandbox.state.answers = {};
+    sandbox.state.loadedSubmission = false;
+
+    sandbox.applyServerRecordToState(record);
+
+    assert.equal(sandbox.state.meta.activeSessionKey, key, key + " signed link must remain authoritative");
+    assert.deepEqual(Array.from(sandbox.state.selectedIds), Array.from(sessionConfig[key].instruments),
+      key + " must restore only its own instrument IDs");
+    const ownInstrumentId = sessionConfig[key].instruments[0];
+    assert.equal(sandbox.state.answers[ownInstrumentId][0], sessionKeys.indexOf(key) + 1,
+      key + " must restore only its own saved answers");
+  }
+});
