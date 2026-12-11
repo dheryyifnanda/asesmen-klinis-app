@@ -2794,9 +2794,14 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (record.clientIdentity && normalizeClientIdentityName(record.clientIdentity.fullName) !== normalizeClientIdentityName(clientName)) {
       return jsonResponse({ ok:false, code:"CLIENT_IDENTITY_LOCKED", message:"Nama tidak sesuai dengan identitas klien yang tersimpan. Hubungi konselor untuk verifikasi." }, 409);
     }
+    const identityWasLocked = record.lockedByName === true;
     record.clientName = record.clientName || clientName;
     record.lockedByName = true;
-    await registerClientIdentity(env, clientId, record.clientName, "questionnaire");
+    if (!identityWasLocked) {
+      const identityTask = registerClientIdentity(env, clientId, record.clientName, "questionnaire");
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(identityTask.catch(() => {}));
+      else await identityTask;
+    }
   }
   const incomingConsent = body.consentLog && typeof body.consentLog === "object" && !Array.isArray(body.consentLog)
     ? body.consentLog : null;
@@ -2897,9 +2902,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       signatureCaptured: Boolean(consentSignatureHash)
     });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
-    await appendClinicalAudit(env, clientId, { user: "klien" },
+    const consentAuditTask = appendClinicalAudit(env, clientId, { user: "klien" },
       aiConsentSelected ? "client_gemini_ai_consent_accepted" : "client_gemini_ai_consent_not_granted",
       ["accepted","aiProcessingConsent","signatureCaptured"]);
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(consentAuditTask.catch(() => {}));
+    else await consentAuditTask;
   }
   if (accessRole !== "counselor" && containsQuestionnairePayload) {
     const evidence = record.consentsBySession && record.consentsBySession[sessionKey];
@@ -3193,7 +3200,50 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.timingByInstrument = cleanTiming;
   }
   record.updatedAt = new Date().toISOString();
-  await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  const usesClientSessionWriteLock = accessRole !== "counselor" && QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey) &&
+    body.submission !== null && body.submission !== undefined;
+  let sessionWriteLocked = false;
+  let sessionFinalizeStarted = false;
+  if (usesClientSessionWriteLock) {
+    if (completed) {
+      const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now() });
+      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Sesi sedang difinalisasi atau sudah selesai. Jawaban tetap aman; muat ulang status sesi."},409);
+      sessionFinalizeStarted = true;
+      const waitUntil = Date.now() + 1500;
+      let activeWriters = Number(lock.activeWriters) || 0;
+      while (activeWriters > 0 && Date.now() < waitUntil && !request.signal.aborted) {
+        await new Promise(resolve => setTimeout(resolve, 20));
+        const state = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now() });
+        if (!state || !state.ok) break;
+        activeWriters = Number(state.activeWriters) || 0;
+      }
+      if (request.signal.aborted || activeWriters > 0) {
+        await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, now:Date.now() }).catch(() => {});
+        return jsonResponse({ok:false,code:"SESSION_SAVE_BUSY",message:"Penyimpanan server belum selesai dalam batas waktu. Jawaban lokal tetap dipertahankan; silakan kirim ulang."},503);
+      }
+    } else {
+      const lock = await callClientAccessLock(clientId, env, { type:"client_session_draft_begin", sessionKey, now:Date.now() });
+      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_ALREADY_FINAL",message:"Sesi sudah dikirim atau sedang difinalisasi. Draf lama tidak diterapkan."},409);
+      sessionWriteLocked = true;
+    }
+  }
+  try {
+    if (request.signal.aborted) throw new Error("CLIENT_ABORTED");
+    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+    if (sessionWriteLocked) {
+      await callClientAccessLock(clientId, env, { type:"client_session_draft_end", sessionKey, now:Date.now() });
+      sessionWriteLocked = false;
+    }
+    if (sessionFinalizeStarted) {
+      const committed = await callClientAccessLock(clientId, env, { type:"client_session_finalize_commit", sessionKey, now:Date.now() });
+      if (!committed || !committed.ok) return jsonResponse({ok:false,code:"SESSION_FINALIZE_UNCONFIRMED",message:"Jawaban tersimpan, tetapi status final belum terkonfirmasi. Muat ulang status sesi."},503);
+      sessionFinalizeStarted = false;
+    }
+  } catch (error) {
+    if (sessionWriteLocked) await callClientAccessLock(clientId, env, { type:"client_session_draft_end", sessionKey, now:Date.now() }).catch(() => {});
+    if (sessionFinalizeStarted) await callClientAccessLock(clientId, env, { type:"client_session_finalize_abort", sessionKey, now:Date.now() }).catch(() => {});
+    return jsonResponse({ok:false,code:"SESSION_SAVE_FAILED",message:"Penyimpanan jawaban ke server gagal. Draf terenkripsi pada perangkat tidak dihapus; silakan kirim ulang."},503);
+  }
   if (ctx && typeof ctx.waitUntil === "function") {
     completedClientEvents.forEach(event => ctx.waitUntil(notifyCounselorOfEvent(env,event)));
   }
@@ -5341,6 +5391,7 @@ export class ClientAccessLock {
       if (body.type === "revoke") {
         await txn.delete("active");
         await txn.delete("claim");
+        for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]) await txn.delete("client-session-write:" + sessionKey);
         return { ok: true, revoked: true };
       }
       if (body.type === "issue") {
@@ -5350,7 +5401,43 @@ export class ClientAccessLock {
         return { ok: true };
       }
       if (body.type === "extend_expiry") {
-        const active = await txn.get("active");
+        if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort"].includes(body.type)) {
+        const sessionKey = String(body.sessionKey || "");
+        if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
+        const key = "client-session-write:" + sessionKey;
+        const state = await txn.get(key) || { activeWriters:0, finalizing:false, completed:false, finalizingUntil:0 };
+        const now = Number.isFinite(body.now) ? body.now : Date.now();
+        if (state.finalizing && state.finalizingUntil && now > state.finalizingUntil) { state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0; }
+        if (body.type === "client_session_draft_begin") {
+          if (state.completed) return { ok:false, reason:"completed" };
+          if (state.finalizing) return { ok:false, reason:"finalizing" };
+          state.activeWriters = Math.min(100, Math.max(0, Number(state.activeWriters) || 0) + 1);
+          await txn.put(key, state);
+          return { ok:true, activeWriters:state.activeWriters };
+        }
+        if (body.type === "client_session_draft_end") {
+          state.activeWriters = Math.max(0, (Number(state.activeWriters) || 0) - 1);
+          await txn.put(key, state);
+          return { ok:true, activeWriters:state.activeWriters };
+        }
+        if (body.type === "client_session_finalize_begin") {
+          if (state.completed) return { ok:false, reason:"completed" };
+          state.finalizing = true; state.finalizingUntil = now + 15000;
+          await txn.put(key, state);
+          return { ok:true, activeWriters:state.activeWriters };
+        }
+        if (body.type === "client_session_finalize_commit") {
+          if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
+          state.completed = true; state.finalizing = false; state.finalizingUntil = 0; state.activeWriters = 0;
+          state.completedAt = new Date(now).toISOString();
+          await txn.put(key, state);
+          return { ok:true, completed:true };
+        }
+        state.finalizing = false; state.finalizingUntil = 0;
+        await txn.put(key, state);
+        return { ok:true, aborted:true };
+      }
+      const active = await txn.get("active");
         if (!active || active.tokenHash !== body.tokenHash || !Number.isFinite(body.expiresAt)) return { ok: false };
         active.expiresAt = body.expiresAt;
         await txn.put("active", active);
