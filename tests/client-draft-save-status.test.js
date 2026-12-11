@@ -10,7 +10,7 @@ test("client questionnaire shows accessible draft-save status feedback", () => {
   assert.match(html, /id="client-draft-sync-status"/);
   assert.match(html, /role="status" aria-live="polite"/);
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=8-session-integrity"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=9-save5s"));
   assert.ok(app.includes('addEventListener("clinical:client-draft-status"'));
   assert.ok(app.includes('node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.")'));
 });
@@ -46,7 +46,7 @@ test("clinical documentation save cannot clear a newer local draft or update ano
   assert.ok(app.includes("Ada perubahan formulir saat data dimuat. Perubahan terbaru dipertahankan"));
 });
 
-test("final session submission waits for local encryption and active draft requests, then sends one authoritative completion", () => {
+test("final session submission aborts best-effort draft sync and sends the authoritative snapshot", () => {
   const complete = app.slice(app.indexOf("async function completeActiveSession()"), app.indexOf("function updateClientCompletionScreen()"));
   assert.ok(complete.indexOf("flushClientQueueAndWait") > -1);
   assert.ok(complete.indexOf("await bootstrap.flushClientQueueAndWait") < complete.indexOf("pushClientProgressToServer"));
@@ -56,12 +56,13 @@ test("final session submission waits for local encryption and active draft reque
   const prepareEnd = bootstrap.indexOf("\n  function queueClientSubmission(context)", prepareStart);
   assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
   const prepare = bootstrap.slice(prepareStart, prepareEnd);
-  assert.match(prepare, /await storageChain/);
-  assert.match(prepare, /await clientFlushPromise/);
-  assert.ok(!prepare.includes("return flushClientQueue(target)"));
-  assert.match(prepare, /final completion request carries the authoritative full answer snapshot/);
+  assert.match(prepare, /clientActiveController\.abort\(\)/);
+  assert.match(prepare, /}, 300\)/);
+  assert.doesNotMatch(prepare, /await clientFlushPromise|await clientFallbackChain/);
+  assert.match(prepare, /Final submission contains the authoritative complete answer snapshot/);
   assert.match(bootstrap, /clientFlushPromise = run/);
   assert.match(bootstrap, /Draf belum terkonfirmasi tersimpan di server/);
+ assert.match(app,/saveTimeoutMs = finalSubmission[\s\S]*?Math.max\(1,[\s\S]*?5000/);
 });
 
 

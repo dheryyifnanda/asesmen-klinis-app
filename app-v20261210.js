@@ -582,8 +582,13 @@ async function pushClientProgressToServer(payload) {
     lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
     lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
   };
+  var finalSubmission = payload.completed === true;
+  var saveTimeoutMs = finalSubmission
+    ? Math.max(1, Number.isFinite(Number(payload.submissionDeadlineAt))
+        ? Number(payload.submissionDeadlineAt) - Date.now() : 5000)
+    : 25000;
   var saveController = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, 25000) : null;
+  var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs) : null;
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
@@ -619,7 +624,9 @@ async function pushClientProgressToServer(payload) {
   } catch (e) {
     if (saveTimeout) window.clearTimeout(saveTimeout);
     if (isCurrent()) state.lastClientSaveError = e && e.name === "AbortError"
-      ? "Waktu penyimpanan melebihi 25 detik. Jawaban tetap dapat dicoba kirim ulang."
+      ? (finalSubmission
+          ? "Server belum mengonfirmasi penyimpanan dalam 5 detik. Jawaban terenkripsi tetap dipertahankan pada perangkat; silakan kirim ulang."
+          : "Waktu penyimpanan draf melebihi 25 detik. Draf terenkripsi tetap dipertahankan.")
       : (e && e.message ? e.message : "Koneksi server gagal saat menyimpan.");
     return null;
   }
@@ -1956,6 +1963,7 @@ function renderCurrentQuestion() {
 async function completeActiveSession() {
   if (clientSessionCompleting) return;
   clientSessionCompleting = true;
+  var submissionDeadlineAt = Date.now() + 5000;
   var submitButton = el("btn-next-question");
   var serverConfirmed = false;
   if (submitButton) {
@@ -1996,7 +2004,8 @@ async function completeActiveSession() {
       }
     }
 
-    await clientDraftSaveChain;
+    // The final request carries the complete in-memory answer snapshot.
+    // Never serialize it behind a best-effort draft request.
     activeKey = state.meta.activeSessionKey;
     if (!SESSION_CONFIG[activeKey]) {
       throw new Error("Sesi aktif berubah saat pengiriman berlangsung. Muat ulang tautan sesi yang benar.");
@@ -2016,6 +2025,7 @@ async function completeActiveSession() {
       clientName: state.meta.clientName,
       sessionKey: activeKey,
       completed: true,
+      submissionDeadlineAt: submissionDeadlineAt,
       consentLog: state.consentLog,
       timingByInstrument: state.timingByInstrument || {},
       submission: {
@@ -2794,7 +2804,8 @@ function openClinicianDashboard() {
   } else {
     el("clinician-auth-box").classList.remove("hidden");
     el("clinician-report-panel").classList.add("hidden");
-    // Keep the counselor username prefilled; only clear the password on a fresh login view.
+    // Do not display or retain the counselor username on the login screen.
+    if (el("clinician-username-input")) el("clinician-username-input").value = "";
     if (el("clinician-password-input")) el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }

@@ -733,15 +733,53 @@
       background:linear-gradient(180deg,#6495ED,#8B70D8) !important;
     }
     body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
-      position:fixed !important; z-index:9999 !important;
-      display:flex !important; flex-direction:column !important; align-items:stretch !important;
-      left:16px !important; right:auto !important; top:104px !important; bottom:18px !important;
-      transform:none !important; width:220px !important; min-height:0 !important; height:auto !important;
-      gap:7px !important; padding:15px 12px !important; overflow-y:auto !important;
-      border:1px solid #E9E2F8 !important; border-radius:22px !important;
-      background:rgba(255,255,255,.96) !important;
-      box-shadow:0 12px 30px rgba(83,62,145,.09) !important;
+      position:fixed !important; z-index:9999 !important; display:grid !important;
+      grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important;
+      left:50% !important; right:auto !important; top:auto !important;
+      bottom:max(.55rem,env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important;
+      width:min(920px,calc(100vw - 24px)) !important; min-height:66px !important; height:auto !important;
+      gap:4px !important; padding:7px 9px !important; overflow:visible !important;
+      border:1px solid #E9E2F8 !important; border-radius:20px !important;
+      background:rgba(255,255,255,.97) !important; box-shadow:0 12px 30px rgba(83,62,145,.14) !important;
       -webkit-backdrop-filter:blur(18px) !important; backdrop-filter:blur(18px) !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .counselor-sidebar-brand {display:none !important}
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {
+      display:flex !important; flex-direction:column !important; justify-content:center !important;
+      align-items:center !important; gap:3px !important; width:100% !important; min-width:0 !important;
+      height:50px !important; min-height:50px !important; padding:3px 2px !important;
+      border:1px solid transparent !important; border-radius:13px !important; background:transparent !important;
+      color:#716B87 !important; font-size:11px !important; font-weight:700 !important;
+      line-height:1.15 !important; text-align:center !important; text-decoration:none !important;
+      white-space:nowrap !important; overflow:hidden !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-icon {
+      display:grid !important; width:23px !important; height:23px !important; place-items:center !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon svg,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-icon svg {width:21px !important;height:21px !important}
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
+      display:block !important; color:inherit !important; font-size:10px !important; font-weight:700 !important;
+      line-height:1.1 !important; text-align:center !important; white-space:nowrap !important;
+      overflow:hidden !important; text-overflow:ellipsis !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"],
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {
+      color:#6242B5 !important; background:linear-gradient(100deg,#F0EAFE,#EEF4FF) !important;
+      border-color:#E5DDF8 !important; box-shadow:0 4px 12px rgba(118,86,201,.09) !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:hover,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link:hover {background:#F6F2FF !important;color:#6242B5 !important}
+    body.counselor-dashboard-active .dashboard-section-content {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom)) !important}
+    @media(max-width:560px) and (orientation:portrait) {
+      body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {width:calc(100vw - 12px) !important;gap:1px !important;padding:5px 3px !important;min-height:60px !important}
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab,
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {height:48px !important;min-height:48px !important;padding:2px 0 !important}
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label,
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {font-size:8px !important}
     }
     body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab {
       display:flex !important; flex-direction:row !important; justify-content:flex-start !important;
@@ -1832,7 +1870,7 @@
   
   <script src="assessmentDraftBackup.js?v=1"></script>
   <script src="reportStatusManager.js?v=1"></script>
-  <script src="app-v20261210.js?v=20261212-panas-v1"></script>
+  <script src="app-v20261210.js?v=20261212-save5s-v1"></script>
   <script src="rekam-klinis-dewasa.js?v=7"></script>
   <script src="client-journaling-v20261210.js"></script>
   <script src="dashboard-ui.js?v=20261211-lgbtq-menu-v1"></script>
@@ -1842,7 +1880,7 @@
   <script src="qrcodejs.js?v=20261211-k2-qr-v1"></script>
   <script src="hiv-psychosocial-core.js?v=20261209-hiv-report-v2"></script>
   <script src="hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1"></script>
-  <script src="clinical-hub-bootstrap.js?v=8-session-integrity"></script>
+  <script src="clinical-hub-bootstrap.js?v=9-save5s"></script>
   <script src="client-records-v20261210.js"></script>
   <script src="integrated-assessment-report-v20261210.js"></script>
   <script src="psych-tools-workflow.js?v=20261211-unified-links-v1"></script>

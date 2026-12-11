@@ -85,6 +85,12 @@ function buildWorkerHarness() {
     "async function authorizeClientRequest(request, clientId) {",
     '  return request.headers.get("X-Client-Share-Token") === "test-share-token" && request.headers.get("X-Client-Device-ID") === "test-device-token" ? "client" : null;',
     "}",
+    "async function callClientAccessLock(clientId, env, operation) {",
+    '  if (operation.type === "client_session_finalize_begin") return { ok:true, activeWriters:0 };',
+    '  if (operation.type === "client_session_finalize_commit") return { ok:true, completed:true };',
+    '  if (operation.type === "client_session_draft_begin" || operation.type === "client_session_draft_end" || operation.type === "client_session_finalize_abort") return { ok:true, activeWriters:0 };',
+    '  return { ok:true };',
+    "}",
     'function validClientId(value) { return typeof value === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value); }',
     "function defaultClientRecord(clientId) {",
     '  return { clientId, clientName: "", lockedByName: false, submissions: {}, completedSessions: [], allowedSession: "none", allowedQuestionnaires: { lgbtqHivAwareness: false, hivResearch: false } };',
@@ -109,6 +115,12 @@ function buildWorkerHarness() {
   ].join("\n");
 
   const sandbox = {
+    callClientAccessLock: async (clientId, env, operation) => {
+      if (operation.type === "client_session_finalize_begin") return { ok:true, activeWriters:0 };
+      if (operation.type === "client_session_finalize_commit") return { ok:true, completed:true };
+      if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_abort"].includes(operation.type)) return { ok:true, activeWriters:0 };
+      return { ok:true };
+    },
     crypto: webcrypto,
     TextEncoder,
     TextDecoder,

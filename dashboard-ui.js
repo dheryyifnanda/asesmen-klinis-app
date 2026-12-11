@@ -228,6 +228,14 @@
       content.appendChild(page);
     });
 
+    const telecounselingLink=document.createElement("a");
+    telecounselingLink.className="dashboard-telecounseling-link";
+    telecounselingLink.href="/telecounseling.html";
+    telecounselingLink.title="Buka ruang kerja Telekonseling";
+    telecounselingLink.setAttribute("aria-label","Telekonseling");
+    telecounselingLink.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 12.5Z"/><path d="M8 8h8M8 11h5"/></svg></span><span class="dashboard-nav-label">Telekonseling</span>';
+    nav.appendChild(telecounselingLink);
+
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
     overviewDashboard.id="dashboard-overview-dashboard";
