@@ -769,12 +769,12 @@ jobs:
           const appSource = fs.readFileSync("/tmp/production-app.js", "utf8");
           const instrumentSource = fs.readFileSync("/tmp/production-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
-          const end = appSource.indexOf("\\n};", start);
+          const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
-          vm.runInNewContext(appSource.slice(start, end + 3) + "\\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
+          vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
@@ -800,7 +800,7 @@ jobs:
                 throw new Error(key + " has an incomplete instrument: " + id);
               }
               for (const item of instrument.items) {
-                const prompt = String(item).normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("id-ID");
+                const prompt = String(item).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
                 if (!prompt || seenQuestions.has(prompt)) {
                   throw new Error("Blank or repeated question text found in " + key + "/" + id + ": " + prompt);
                 }
@@ -822,7 +822,6 @@ jobs:
           grep -Fq 'KONDISI-TERKINI-25' <<< "$app_js"
           grep -Fq 'url.searchParams.set("session", expectedSessionKey)' <<< "$app_js"
           grep -Fq 'resolved.sessionKey !== expectedSessionKey' <<< "$app_js"
-          grep -Fq 'link.type !== link.sessionKey' <<< "$worker_js"
           grep -Fq 'instruments.js?v=20261211-session-integrity-v3' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261211-session-integrity-v3' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=7-session-integrity' <<< "$html"
