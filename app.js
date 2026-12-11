@@ -292,10 +292,7 @@ function getClientShareUrl() {
   try {
     var u = new URL(window.location.href);
     u.searchParams.set("client", state.clientId);
-    var authorizedSession = state.serverRecord && SESSION_KEYS.includes(state.serverRecord.allowedSession)
-      ? state.serverRecord.allowedSession : (state.meta.activeSessionKey || "sesi1");
-    u.searchParams.set("session", authorizedSession);
-    u.searchParams.set("module", "menu");
+    throw new Error("Gunakan tautan khusus per sesi yang diterbitkan konselor.");
     u.hash = state.clientShareToken ? "access=" + encodeURIComponent(state.clientShareToken) : "";
     return u.toString();
   } catch (e) {
@@ -1429,22 +1426,39 @@ function renderSessionCards() {
 }
 
 function renderClientQuestionnaireMenu() {
-  var host=el("client-questionnaire-menu-options"); if(!host)return;
-  var permissions=state.serverRecord && state.serverRecord.allowedQuestionnaires || {};
-  var allowedSession=state.serverRecord && state.serverRecord.allowedSession || "sesi1";
-  var session=SESSION_CONFIG[allowedSession] || SESSION_CONFIG.sesi1;
-  host.innerHTML='<button type="button" data-client-module="session" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">'+escapeHtml(session.label+": "+session.title)+'</strong><span class="text-xs text-slate-600">Kuesioner sesi yang diizinkan konselor</span></button>'+
-    (permissions.lgbtqHivAwareness===true?'<button type="button" data-client-module="affirmative" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">LGBTQ+ DAN HIV AWARENESS</strong><span class="text-xs text-slate-600">Kuesioner eksplorasi afirmatif dan dukungan</span></button>':'')+
-    (permissions.hivResearch===true?'<button type="button" data-client-module="research" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">Penelitian HIV, IMS, dan Sikap Sosial</strong><span class="text-xs text-slate-600">Kuesioner penelitian sukarela</span></button>':'');
-  if(!permissions.lgbtqHivAwareness&&!permissions.hivResearch)host.insertAdjacentHTML("beforeend",'<p class="text-xs text-slate-600">Belum ada kuesioner tambahan yang diizinkan. Silakan lanjutkan sesi yang tersedia atau hubungi konselor.</p>');
-  host.querySelectorAll("[data-client-module]").forEach(function(button){button.addEventListener("click",function(){
-    var params=new URLSearchParams(window.location.search);params.set("module",button.dataset.clientModule);history.replaceState(null,"",window.location.pathname+"?"+params.toString()+window.location.hash);
-    handleSelectSession(allowedSession);
-  });});
+  var host = el("client-questionnaire-menu-options");
+  if (!host) return;
+  // A mutable client-wide allowedSession is not a safe source for a
+  // respondent questionnaire route. Legacy generic links must fail closed.
+  var signedSession = state.questionnaireCode && state.questionnaireLink &&
+    state.questionnaireLink.module === "session" &&
+    SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
+      ? state.questionnaireLink.sessionKey : "";
+  if (!signedSession) {
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–13 dari konselor.</p>';
+    return;
+  }
+  var session = SESSION_CONFIG[signedSession];
+  host.innerHTML = '<button type="button" data-client-module="session" class="glass-card w-full rounded-xl border border-slate-200 bg-white p-4 text-left"><strong class="block text-sm text-slate-900">' +
+    escapeHtml(session.label + ": " + session.title) +
+    '</strong><span class="text-xs text-slate-600">Tautan ini hanya membuka sesi yang diterbitkan konselor.</span></button>';
+  var button = host.querySelector("[data-client-module=session]");
+  if (button) button.addEventListener("click", function () { handleSelectSession(signedSession); });
 }
 async function handleSelectSession(sessionKey) {
-  if (state.questionnaireLink && state.questionnaireLink.module === "session") sessionKey = state.questionnaireLink.sessionKey;
-  if (!SESSION_CONFIG[sessionKey]) sessionKey = "sesi1";
+  var signedSession = state.questionnaireCode && state.questionnaireLink &&
+    state.questionnaireLink.module === "session" ? state.questionnaireLink.sessionKey : "";
+  if (!signedSession || SESSION_KEYS.indexOf(signedSession) === -1 || sessionKey !== signedSession) {
+    el("portal-error").textContent = "Tautan ini tidak mengunci sesi yang valid. Minta tautan khusus sesi yang benar kepada konselor.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
+  sessionKey = signedSession;
+  if (!SESSION_CONFIG[sessionKey]) {
+    el("portal-error").textContent = "Sesi tidak dikenal. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
+    el("portal-error").classList.remove("hidden");
+    return;
+  }
   if (SESSION_CONFIG[sessionKey].enabled === false) {
     el("portal-error").textContent = "Sesi ini belum tersedia pada aplikasi."
     el("portal-error").classList.remove("hidden");
