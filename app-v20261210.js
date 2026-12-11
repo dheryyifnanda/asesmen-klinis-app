@@ -571,7 +571,7 @@ async function ensureClientShareToken() {
   if (state.clientShareToken) {
     const expiry = Date.parse(state.serverRecord && state.serverRecord.linkExpiresAt || "");
     if (!Number.isFinite(expiry) || expiry <= Date.now()) return reissueClientShareToken();
-    if (expiry < Date.now() + 7 * 24 * 60 * 60 * 1000) {
+    if (expiry < Date.now() + 7 * 24 * 60 * 60 * 1000 - 60 * 1000) {
       if (!state.counselorToken) throw new Error("Login konselor diperlukan untuk memperpanjang tautan akses klien.");
       const extendResponse = await fetch("/api/client-retention", {
         method: "POST",
