@@ -96,3 +96,10 @@ WHEN OLD.note_status = 'final'
 BEGIN
   SELECT RAISE(ABORT, 'final_session_note_is_immutable');
 END;
+
+-- A unique reservation makes invitation acceptance one-time even under simultaneous requests.
+CREATE TABLE IF NOT EXISTS tc_invitation_acceptances (
+  invitation_id TEXT PRIMARY KEY REFERENCES tc_invitations(invitation_id) ON DELETE RESTRICT,
+  user_id TEXT NOT NULL UNIQUE REFERENCES tc_users(user_id) ON DELETE RESTRICT,
+  accepted_at TEXT NOT NULL
+);
