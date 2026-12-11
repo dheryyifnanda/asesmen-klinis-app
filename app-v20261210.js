@@ -3724,16 +3724,6 @@ async function initApp() {
     });
   }
 
-  if (el("btn-open-telecounseling")) {
-    el("btn-open-telecounseling").addEventListener("click", function () {
-      if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) {
-        alert("Pilih atau buat ID klien yang valid terlebih dahulu.");
-        return;
-      }
-      window.location.href = "/telekonseling.html?admin=1&clientId=" + encodeURIComponent(state.clientId);
-    });
-  }
-
   if (el("btn-new-client-id")) {
     el("btn-new-client-id").addEventListener("click", async function () {
       var button = el("btn-new-client-id");
