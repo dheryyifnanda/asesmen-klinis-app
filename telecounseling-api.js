@@ -304,6 +304,34 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     return json({ ok: true, user: { userId, email: invite.email, displayName: name, roles: ["counselor"] } }, 201, { "Set-Cookie": cookieHeader(session) });
   }
 
+
+  async function counselorProfile(request, db, user, method) {
+    if (!hasRole(user, "counselor")) return json({ ok: false, message: "Akun konselor diperlukan." }, 403);
+    if (method === "GET") {
+      const row = await db.prepare(`SELECT professional_title,profession,timezone,profile_updated_at
+        FROM tc_counselor_profiles WHERE user_id=?`).bind(user.userId).first();
+      return json({ ok: true, profile: row || { professional_title: null, profession: null, timezone: "Asia/Jakarta" } });
+    }
+    const parsed = await readBody(request, 8192);
+    if (parsed.error) return json({ ok: false, message: parsed.error }, 400);
+    const body = parsed.body || {};
+    const title = cleanName(body.professionalTitle).slice(0,100);
+    const profession = cleanName(body.profession).slice(0,100);
+    const timezone = String(body.timezone || "Asia/Jakarta");
+    if (title.length > 100 || profession.length > 100 ||
+        !["Asia/Jakarta","Asia/Makassar","Asia/Jayapura"].includes(timezone)) {
+      return json({ ok: false, message: "Gelar, profesi, atau zona waktu profil tidak valid." }, 400);
+    }
+    const now = nowIso();
+    await db.prepare(`INSERT INTO tc_counselor_profiles(user_id,professional_title,profession,timezone,profile_updated_at)
+      VALUES(?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET professional_title=excluded.professional_title,
+      profession=excluded.profession,timezone=excluded.timezone,profile_updated_at=excluded.profile_updated_at`)
+      .bind(user.userId, title || null, profession || null, timezone, now).run();
+    await audit(db, user.userId, null, "telecounseling_profile_updated", "counselor_profile", user.userId);
+    return json({ ok: true, profile: { professional_title: title || null, profession: profession || null, timezone, profile_updated_at: now } });
+  }
+
   async function adminOverview(db) {
     const [users, assignments, pending, integration] = await Promise.all([
       db.prepare("SELECT count(*) AS count FROM tc_users WHERE account_status='active' AND user_id IN (SELECT user_id FROM tc_user_roles WHERE role_code='counselor')").first(),
@@ -818,6 +846,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
       const user = auth.user;
 
       if (path === "/api/telecounseling/auth/me" && method === "GET") return json({ ok: true, user });
+      if (path === "/api/telecounseling/profile" && ["GET","POST"].includes(method)) return await counselorProfile(request, db, user, method);
       if (!user.roles.length) return json({ ok: false, message: "Akun tidak memiliki peran Telekonseling." }, 403);
 
       if (path === "/api/telecounseling/admin/overview" && method === "GET") {
