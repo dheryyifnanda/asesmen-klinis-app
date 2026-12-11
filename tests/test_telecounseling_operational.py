@@ -105,6 +105,28 @@ class TelecounselingOperationalTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE tc_session_notes SET note_ciphertext='plain' WHERE note_id='note-001'")
 
+    def test_booking_and_session_can_be_cancelled_without_deleting_history(self):
+        self.add_confirmed_session()
+        self.db.execute(
+            """UPDATE tc_bookings SET booking_status='cancelled',
+               decision_reason_code='cancelled_by_client' WHERE booking_id='booking-001'"""
+        )
+        self.db.execute(
+            """UPDATE tc_sessions SET session_status='cancelled'
+               WHERE session_id='session-001'"""
+        )
+        booking = self.db.execute(
+            "SELECT booking_status FROM tc_bookings WHERE booking_id='booking-001'"
+        ).fetchone()
+        session = self.db.execute(
+            "SELECT session_status FROM tc_sessions WHERE session_id='session-001'"
+        ).fetchone()
+        self.assertEqual(booking[0], "cancelled")
+        self.assertEqual(session[0], "cancelled")
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM tc_bookings").fetchone()[0], 1
+        )
+
     def test_note_storage_does_not_expose_plaintext_column(self):
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(tc_session_notes)")}
         self.assertIn("note_ciphertext", columns)
