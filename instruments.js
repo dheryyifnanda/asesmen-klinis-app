@@ -296,7 +296,7 @@ const INSTRUMENTS = {
     id: "PANAS-20",
     shortName: "PANAS",
     title: "Positive and Negative Affect Schedule (PANAS) — 20 Item",
-    clientInstruction: "Instruksi (terjemahan kerja Bahasa Indonesia, bukan terjemahan resmi): Berikut adalah kata-kata yang menggambarkan perasaan dan emosi. Untuk setiap kata, pilih sejauh mana Anda merasakannya saat ini. Skala: 1 = Sangat sedikit atau tidak sama sekali; 2 = Sedikit; 3 = Sedang; 4 = Cukup banyak; 5 = Sangat banyak. Pemberitahuan hak cipta: From \"Development and validation of brief measures of positive and negative affect: The PANAS scales,\" by D. Watson, L. A. Clark, and A. Tellegen, 1988, Journal of Personality and Social Psychology, 54, 1063-1070. Copyright © 1988 by the American Psychological Association. Reproduced with permission.",
+    clientInstruction: "Instruksi (terjemahan kerja Bahasa Indonesia, bukan terjemahan resmi): Berikut adalah kata-kata yang menggambarkan perasaan dan emosi. Untuk setiap kata, pilih sejauh mana Anda merasakannya saat ini. Skala: 1 = Sangat sedikit atau tidak sama sekali; 2 = Sedikit; 3 = Sedang; 4 = Cukup banyak; 5 = Sangat banyak. Pemberitahuan hak cipta: From \"Development and validation of brief measures of positive and negative affect: The PANAS scales,\" by D. Watson, L. A. Clark, and A. Tellegen, 1988, Journal of Personality and Social Psychology, 54, 1063-1070. Copyright (C) 1988 by the American Psychological Association. Reproduced with permission.",
     scale: [
       { value: 1, label: "Sangat sedikit atau tidak sama sekali" },
       { value: 2, label: "Sedikit" },
