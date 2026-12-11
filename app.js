@@ -536,8 +536,6 @@ async function pushClientProgressToServer(payload) {
     timingByInstrument: payload.timingByInstrument !== undefined ? payload.timingByInstrument : state.timingByInstrument,
     consentLog: payload.consentLog !== undefined ? payload.consentLog : state.consentLog,
     soapNote: payload.soapNote !== undefined ? payload.soapNote : (requestContext.counselorToken ? state.soapNote : undefined),
-    clientIdentity: payload.clientIdentity !== undefined ? payload.clientIdentity :
-      (state.meta.identity && state.meta.identity.fullName ? state.meta.identity : undefined),
     // Optional sensitive modules are sent only by their own explicit save action.
     // Do not let stale/legacy LGBTQ data block identity or standard-session saves.
     lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
