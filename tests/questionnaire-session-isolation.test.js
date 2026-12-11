@@ -193,6 +193,11 @@ test("active client queue flush reads only its own session and refuses mismatche
   assert.match(app, /item\.sessionKey !== state\.queueSessionKey/);
 });
 
+test("completing one session clears only that session's offline draft", () => {
+  assert.match(bootstrap, /var sessionsToClear = isClientSessionKey\(sessionKey\) \? \[sessionKey\] : CLIENT_SESSION_KEYS/);
+  assert.match(app, /clearClientSubmissionQueue\(requestContext\.clientId, requestContext\.sessionKey\)/);
+});
+
 test("service worker and HTML invalidate and pre-cache the isolated session assets", () => {
   assert.match(html, /instruments\.js\?v=20261211-session-isolation-v2/);
   assert.match(html, /app-v20261210\.js\?v=20261211-session-isolation-v2/);
