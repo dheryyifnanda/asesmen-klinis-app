@@ -5,10 +5,11 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 
-test("counselor dashboard retains all five primary workspaces", () => {
+test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
     "Ringkasan",
     "Alat Test Psikologi",
+    "LGBTQ+ dan HIV Awareness",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
@@ -25,6 +26,8 @@ test("counselor dashboard retains all five primary workspaces", () => {
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
   assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
+  assert.ok(dashboard.includes("nodes:[affirmativeTools]"));
+  assert.ok(!/<section id="clinician-lgbtq-tools" hidden/.test(html));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
   assert.ok(!dashboard.includes("Agenda konseling"));
