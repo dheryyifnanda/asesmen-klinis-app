@@ -27,7 +27,7 @@ test("K2 QR uses the server-issued one-time secret link rather than embedding id
   assert.match(dashboard, /link\.searchParams\.set\("client",data\.clientId\)/);
   assert.match(dashboard, /link\.searchParams\.set\("code",data\.code\)/);
   assert.match(dashboard, /new URLSearchParams\(\{access:data\.accessToken\}\)/);
-  assert.match(worker, /const code=clinicalAssessmentOpaqueToken\(\),accessToken=clinicalAssessmentOpaqueToken\(\)/);
+  assert.match(worker, /code=clinicalAssessmentOpaqueToken\\(\\),accessToken=clinicalAssessmentOpaqueToken\\(\\)/);
   assert.match(worker, /accessTokenHash=await sha256Hex\(accessToken\),codeHash=await sha256Hex\(code\)/);
   assert.match(worker, /clientId,instrument,assessmentId,accessTokenHash/);
 });
