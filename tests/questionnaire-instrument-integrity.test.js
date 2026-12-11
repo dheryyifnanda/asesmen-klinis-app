@@ -1,0 +1,103 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("app.js", "utf8");
+const worker = fs.readFileSync("worker.js", "utf8");
+const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+const sw = fs.readFileSync("sw-v11.js", "utf8");
+
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, "Missing start marker: " + startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.notEqual(end, -1, "Missing end marker: " + endMarker);
+  return source.slice(start, end);
+}
+
+const instrumentSandbox = { window: {} };
+vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+const catalog = instrumentSandbox.__catalog;
+
+const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
+const configSandbox = {};
+vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
+const sessionConfig = configSandbox.__config;
+
+const validationStart = worker.indexOf("  const schemas = {", worker.indexOf("function validateSessionSubmission"));
+assert.notEqual(validationStart, -1, "Worker session schema is required");
+const validationEnd = worker.indexOf("\n  };", validationStart);
+assert.notEqual(validationEnd, -1, "Worker session schema closing brace is required");
+const schemaSource = worker.slice(validationStart, validationEnd + 5)
+  .replace("const schemas =", "globalThis.__workerSchemas =");
+const workerSandbox = {};
+vm.runInNewContext(schemaSource, workerSandbox);
+const workerSchemas = workerSandbox.__workerSchemas;
+
+test("all 13 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+  const sessionKeys = Object.keys(sessionConfig);
+  assert.deepEqual(sessionKeys, Array.from({ length: 13 }, (_, index) => "sesi" + (index + 1)));
+  const assignedInstrumentIds = new Map();
+  const promptOwners = new Map();
+  let instrumentCount = 0;
+
+  for (const sessionKey of sessionKeys) {
+    const config = sessionConfig[sessionKey];
+    assert.ok(config && Array.isArray(config.instruments) && config.instruments.length > 0, sessionKey + " needs instruments");
+    const configuredIds = [...config.instruments].sort();
+    const validatedIds = Object.keys(workerSchemas[sessionKey] || {}).sort();
+    assert.deepEqual(configuredIds, validatedIds, sessionKey + " frontend and Worker instrument IDs must match");
+
+    for (const instrumentId of config.instruments) {
+      assert.equal(assignedInstrumentIds.has(instrumentId), false, instrumentId + " must belong to one session only");
+      assignedInstrumentIds.set(instrumentId, sessionKey);
+      instrumentCount += 1;
+
+      const instrument = catalog[instrumentId];
+      assert.ok(instrument, sessionKey + " is missing " + instrumentId);
+      assert.ok(typeof instrument.title === "string" && instrument.title.trim(), instrumentId + " title");
+      assert.ok(typeof instrument.clientInstruction === "string" && instrument.clientInstruction.trim(), instrumentId + " instructions");
+      assert.ok(Array.isArray(instrument.items) && instrument.items.length > 0, instrumentId + " item bank");
+      assert.ok(Array.isArray(instrument.scale) && instrument.scale.length > 1, instrumentId + " response scale");
+
+      for (const item of instrument.items) {
+        const prompt = String(item).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
+        assert.ok(prompt, instrumentId + " contains a blank prompt");
+        assert.equal(promptOwners.has(prompt), false,
+          "Repeated question found in " + sessionKey + "/" + instrumentId + ": " + prompt);
+        promptOwners.set(prompt, { sessionKey, instrumentId });
+      }
+    }
+  }
+
+  assert.equal(instrumentCount, 21, "The current 13-session catalogue must expose 21 distinct instruments");
+  assert.equal(promptOwners.size, 238, "Every instrument question must be unique across Sesi 1–13");
+});
+
+test("new links carry a session marker and refuse any server-issued session mismatch", () => {
+  assert.match(app, /data\.type !== type/);
+  assert.match(app, /data\.module !== "session"/);
+  assert.match(app, /data\.sessionKey !== expectedSessionKey/);
+  assert.match(app, /url\.searchParams\.set\("session", expectedSessionKey\)/);
+  assert.match(app, /resolved\.sessionKey !== expectedSessionKey/);
+  assert.match(app, /resolved\.type !== resolved\.sessionKey/);
+  assert.match(worker, /link\.type !== link\.sessionKey/);
+  assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
+});
+
+test("the respondent sees the selected session and instrument section in the question header", () => {
+  assert.match(app, /var activeSessionConfig = SESSION_CONFIG\[state\.meta\.activeSessionKey\]/);
+  assert.match(app, /activeSessionConfig\.label \+ " — " \+ item\.sectionTitle/);
+});
+
+test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
+  assert.match(html, /instruments\.js\?v=20261211-session-integrity-v3/);
+  assert.match(html, /app-v20261210\.js\?v=20261211-session-integrity-v3/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=7-session-integrity/);
+  assert.match(sw, /asesmen-klinis-shell-v19-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261211-session-integrity-v3/);
+  assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v3/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=7-session-integrity/);
+});
