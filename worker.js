@@ -4011,6 +4011,12 @@ function calculateServerClinicalScores(sessionKey, answers) {
       save("POLA-ASUH","Hangat (I:"+wi+"/12, A:"+wa+"/12) | Tolak (I:"+ri+"/9, A:"+ra+"/9) | Kontrol (I:"+ci+"/9, A:"+ca+"/9)","Profil deskriptif persepsi pengasuhan; bukan skala normatif","Ringkasan dimensi aplikasi, bukan skor normatif atau diagnosis pola asuh.");}
     const b=arr("BULLYING",5,0,3);if(b)save("BULLYING",sum(b)+" / 15","Frekuensi pengalaman perundungan (eksploratif; tanpa cut-off tervalidasi)","Skrining eksploratif. Konteks, durasi, ketimpangan kuasa, dampak dan keamanan perlu diwawancarai.");
   } else if(sessionKey==="sesi3"){
+    const pan=arr("PANAS-20",20,1,5);
+    if(pan){
+      const positive=[0,2,4,8,9,11,13,15,16,18].reduce((n,i)=>n+pan[i],0);
+      const negative=[1,3,5,6,7,10,12,14,17,19].reduce((n,i)=>n+pan[i],0);
+      save("PANAS-20","Afek Positif: "+positive+" / 50 | Afek Negatif: "+negative+" / 50","Dua subskala deskriptif; tidak ada cut-off diagnostik universal","Skor dihitung di server dari 20 jawaban tersimpan. Afek positif dan negatif dilaporkan terpisah dan tidak digabung. Terjemahan kerja Bahasa Indonesia belum divalidasi secara psikometrik; skor bukan diagnosis.");
+    }
     const w=arr("WHO-5",5,0,5);if(w){const raw=sum(w),pct=raw*4;save("WHO-5",pct+"% ("+raw+"/25)",pct<50?"Kesejahteraan rendah; perlu penilaian lanjutan":"Kesejahteraan relatif baik","Persentase dihitung dari skor mentah. Ambang skrining perlu diverifikasi untuk versi dan populasi; bukan diagnosis.");}
     const p=arr("PHQ-9",9,0,3);if(p){const t=sum(p);save("PHQ-9",t+" / 27; item 9: "+p[8]+" / 3",t>=20?"Rentang berat (skrining)":t>=15?"Rentang sedang-berat (skrining)":t>=10?"Rentang sedang (skrining)":t>=5?"Rentang ringan (skrining)":"Rentang minimal (skrining)","Rentang interpretasi skrining, bukan diagnosis. Item 9 positif memerlukan penilaian keselamatan langsung; skor tidak menentukan tingkat risiko.");}
     const g=arr("GAD-7",7,0,3);if(g){const t=sum(g);save("GAD-7",t+" / 21",t>=15?"Rentang berat (skrining)":t>=10?"Rentang sedang (skrining)":t>=5?"Rentang ringan (skrining)":"Rentang minimal (skrining)","Rentang skrining; verifikasi adaptasi, konteks, fungsi, dan asesmen klinis.");}
