@@ -582,8 +582,10 @@ async function pushClientProgressToServer(payload) {
     lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
     lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
   };
+  var finalSubmission = payload.completed === true;
+  var saveTimeoutMs = finalSubmission ? 5000 : 25000;
   var saveController = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, 25000) : null;
+  var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs) : null;
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
@@ -619,7 +621,9 @@ async function pushClientProgressToServer(payload) {
   } catch (e) {
     if (saveTimeout) window.clearTimeout(saveTimeout);
     if (isCurrent()) state.lastClientSaveError = e && e.name === "AbortError"
-      ? "Waktu penyimpanan melebihi 25 detik. Jawaban tetap dapat dicoba kirim ulang."
+      ? (finalSubmission
+          ? "Server belum mengonfirmasi penyimpanan dalam 5 detik. Jawaban terenkripsi tetap dipertahankan pada perangkat; silakan kirim ulang."
+          : "Waktu penyimpanan draf melebihi 25 detik. Draf terenkripsi tetap dipertahankan.")
       : (e && e.message ? e.message : "Koneksi server gagal saat menyimpan.");
     return null;
   }
@@ -1996,7 +2000,8 @@ async function completeActiveSession() {
       }
     }
 
-    await clientDraftSaveChain;
+    // The final request carries the complete in-memory answer snapshot.
+    // Never serialize it behind a best-effort draft request.
     activeKey = state.meta.activeSessionKey;
     if (!SESSION_CONFIG[activeKey]) {
       throw new Error("Sesi aktif berubah saat pengiriman berlangsung. Muat ulang tautan sesi yang benar.");
