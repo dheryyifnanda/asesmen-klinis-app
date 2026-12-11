@@ -349,13 +349,13 @@ jobs:
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
             throw new Error("All thirteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
-          if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
+          if (!html.includes("grid-template-columns: repeat(6, minmax(0, 1fr))") ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or five-column dashboard layout is incomplete.");
+            throw new Error("Clinical record integration or six-column dashboard layout is incomplete.");
           }
-          if (!html.includes("grid-template-columns: repeat(5, minmax(0, 1fr))") ||
+          if (!html.includes("grid-template-columns: repeat(6, minmax(0, 1fr))") ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
@@ -363,18 +363,19 @@ jobs:
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
+              !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
               !dashboardUi.includes("rgba(255,255,255,.72)") ||
               !dashboardUi.includes("#6495ED") ||
               !dashboardUi.includes("#8B5CF6") ||
               !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+            throw new Error("Six clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
