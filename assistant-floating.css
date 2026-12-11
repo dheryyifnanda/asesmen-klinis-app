@@ -25,7 +25,7 @@
 
 /* Full-page conversation workspace */
 #general-ai-assistant-panel{
-  position:fixed;inset:18px;width:auto;height:auto;max-height:none;min-height:0;
+  pointer-events:auto;position:fixed;inset:18px;width:auto;height:auto;max-height:none;min-height:0;
   max-width:1480px;margin:auto;box-sizing:border-box;display:none;flex-direction:column;
   overflow:hidden;isolation:isolate;color:#242044;background:
     radial-gradient(ellipse at 16% 4%,rgba(224,211,255,.62),transparent 38%),
