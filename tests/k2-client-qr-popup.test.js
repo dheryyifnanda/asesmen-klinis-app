@@ -12,7 +12,7 @@ test("K2 link requires a deliberate double tap and opens a QR dialog", () => {
   assert.match(dashboard, /k2TapCount\s*===\s*2/);
   assert.match(dashboard, /issue\("K2"\)/);
   assert.match(dashboard, /showK2QrModal\(clientId,link\.toString\(\)\)/);
-  assert.match(dashboard, /id="hiv-k2-qr-modal"/);
+  assert.match(dashboard, /backdrop\.id="hiv-k2-qr-modal"/);
 });
 
 test("K2 QR is generated locally and labels the selected client ID", () => {
