@@ -63,7 +63,9 @@ test("encrypted questionnaire draft queue carries the signed consent evidence re
   const queue = app.slice(app.indexOf("window.ClinicalHubBootstrap.queueClientSubmission({"), app.indexOf("return;", app.indexOf("window.ClinicalHubBootstrap.queueClientSubmission({")));
   assert.match(queue, /consentLog:\\s*consentSnapshot/);
   assert.match(bootstrap, /consentLog:\\s*target\\.consentLog \\|\\| undefined/);
+  assert.match(bootstrap, /consentLog:\\s*target\\.consentLog \\|\\| null/);
   assert.match(bootstrap, /signed, session-scoped consent evidence/);
+  assert.match(bootstrap, /Persist consent evidence in the same encrypted snapshot/);
 });
 
 test("draft synchronization reports the server rejection reason while retaining encrypted local data", () => {
