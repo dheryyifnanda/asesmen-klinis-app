@@ -733,15 +733,53 @@
       background:linear-gradient(180deg,#6495ED,#8B70D8) !important;
     }
     body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
-      position:fixed !important; z-index:9999 !important;
-      display:flex !important; flex-direction:column !important; align-items:stretch !important;
-      left:16px !important; right:auto !important; top:104px !important; bottom:18px !important;
-      transform:none !important; width:220px !important; min-height:0 !important; height:auto !important;
-      gap:7px !important; padding:15px 12px !important; overflow-y:auto !important;
-      border:1px solid #E9E2F8 !important; border-radius:22px !important;
-      background:rgba(255,255,255,.96) !important;
-      box-shadow:0 12px 30px rgba(83,62,145,.09) !important;
+      position:fixed !important; z-index:9999 !important; display:grid !important;
+      grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important;
+      left:50% !important; right:auto !important; top:auto !important;
+      bottom:max(.55rem,env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important;
+      width:min(920px,calc(100vw - 24px)) !important; min-height:66px !important; height:auto !important;
+      gap:4px !important; padding:7px 9px !important; overflow:visible !important;
+      border:1px solid #E9E2F8 !important; border-radius:20px !important;
+      background:rgba(255,255,255,.97) !important; box-shadow:0 12px 30px rgba(83,62,145,.14) !important;
       -webkit-backdrop-filter:blur(18px) !important; backdrop-filter:blur(18px) !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .counselor-sidebar-brand {display:none !important}
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {
+      display:flex !important; flex-direction:column !important; justify-content:center !important;
+      align-items:center !important; gap:3px !important; width:100% !important; min-width:0 !important;
+      height:50px !important; min-height:50px !important; padding:3px 2px !important;
+      border:1px solid transparent !important; border-radius:13px !important; background:transparent !important;
+      color:#716B87 !important; font-size:11px !important; font-weight:700 !important;
+      line-height:1.15 !important; text-align:center !important; text-decoration:none !important;
+      white-space:nowrap !important; overflow:hidden !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-icon {
+      display:grid !important; width:23px !important; height:23px !important; place-items:center !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon svg,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-icon svg {width:21px !important;height:21px !important}
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
+      display:block !important; color:inherit !important; font-size:10px !important; font-weight:700 !important;
+      line-height:1.1 !important; text-align:center !important; white-space:nowrap !important;
+      overflow:hidden !important; text-overflow:ellipsis !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"],
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {
+      color:#6242B5 !important; background:linear-gradient(100deg,#F0EAFE,#EEF4FF) !important;
+      border-color:#E5DDF8 !important; box-shadow:0 4px 12px rgba(118,86,201,.09) !important;
+    }
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:hover,
+    body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link:hover {background:#F6F2FF !important;color:#6242B5 !important}
+    body.counselor-dashboard-active .dashboard-section-content {padding-bottom:calc(6.5rem + env(safe-area-inset-bottom)) !important}
+    @media(max-width:560px) and (orientation:portrait) {
+      body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {width:calc(100vw - 12px) !important;gap:1px !important;padding:5px 3px !important;min-height:60px !important}
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab,
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link {height:48px !important;min-height:48px !important;padding:2px 0 !important}
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label,
+      body.counselor-dashboard-active #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {font-size:8px !important}
     }
     body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab {
       display:flex !important; flex-direction:row !important; justify-content:flex-start !important;
@@ -1151,13 +1189,6 @@
               </div>
             </div>
           </div>
-          <a id="btn-counselor-telecounseling" href="/telecounseling.html" class="inline-flex items-center gap-2 rounded-xl border border-[#D8C7E8] bg-[#F8F3FC] px-3 py-2 text-xs font-bold text-[#6B2B9A] shadow-sm transition hover:bg-[#F1E8FA]" title="Buka ruang kerja telekonseling">
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 12.5Z"/>
-              <path d="M8 8h8M8 11h5"/>
-            </svg>
-            <span>Telekonseling</span>
-          </a>
           <button id="btn-counselor-settings" type="button" aria-label="Pengaturan" aria-controls="counselor-settings-modal" class="top-icon-button" title="Pengaturan">
             <svg viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.5 4.5 0 0 0 5.9-5.9l-2.6 2.6-3-3 2.6-2.6Z"/>
