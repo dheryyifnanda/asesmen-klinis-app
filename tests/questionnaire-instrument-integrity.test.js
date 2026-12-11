@@ -83,6 +83,10 @@ test("new links carry a session marker and refuse any server-issued session mism
   assert.match(appSourceText, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appSourceText, /url\.searchParams\.set\("session", expectedSessionKey\)/);
   assert.match(appSourceText, /resolved\.sessionKey !== expectedSessionKey/);
+  assert.match(appSourceText, /var linkedSession = state\\.questionnaireCode/);
+  assert.match(appSourceText, /Reassert the signed invite after any server-record hydration/);
+  assert.match(appBundle, /Reassert the signed invite after any server-record hydration/);
+  assert.equal(appSourceText, appBundle, "the deployed app bundle must match the canonical session-safe source");
   assert.match(appSourceText, /resolved\.type !== resolved\.sessionKey/);
   assert.match(appBundle, /data\.sessionKey !== expectedSessionKey/);
   assert.match(appBundle, /url\.searchParams\.set\("session", expectedSessionKey\)/);
