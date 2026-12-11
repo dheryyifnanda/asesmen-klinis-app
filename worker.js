@@ -2680,6 +2680,8 @@ async function handleSaveClientProgress(request, env, ctx) {
   }
   if (accessRole !== "counselor") {
     const permissions = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
+    if (sessionKey === "affirmative" && !permissions.lgbtqHivAwareness) return jsonResponse({ ok:false, message:"Kuesioner LGBTQ+ dan HIV Awareness belum diizinkan oleh konselor." },403);
+    if (sessionKey === "research" && !permissions.hivResearch) return jsonResponse({ ok:false, message:"Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor." },403);
     if (body.lgbtqAffirmative !== undefined && !permissions.lgbtqHivAwareness) return jsonResponse({ ok:false, message:"Kuesioner LGBTQ+ dan HIV Awareness belum diizinkan oleh konselor." },403);
     if (body.lgbtqHivAwareness !== undefined && !permissions.hivResearch) return jsonResponse({ ok:false, message:"Kuesioner Penelitian HIV, IMS, dan Sikap Sosial belum diizinkan oleh konselor." },403);
   }
@@ -2764,8 +2766,13 @@ async function handleSaveClientProgress(request, env, ctx) {
       }
       consentSignatureHash = await sha256Hex(signatureDataUrl);
     }
-    if (consent.signatureMethod === "touchscreen-or-pointer" && !consentSignatureHash) {
-      return jsonResponse({ ok: false, message: "Tanda tangan elektronik belum diterima. Silakan bubuhkan ulang tanda tangan." }, 400);
+    if (consent.signatureMethod !== "touchscreen-or-pointer" || !consentSignatureHash) {
+      return jsonResponse({ ok: false, message: "Persetujuan baru memerlukan tanda tangan elektronik yang sah. Silakan bubuhkan tanda tangan pada sesi ini." }, 400);
+    }
+    const consentName = String(consent.clientNameAtConsent || clientName || record.clientName || "").trim();
+    const canonicalName = String(record.clientIdentity && record.clientIdentity.fullName || record.clientName || "").trim();
+    if (!canonicalName || normalizeClientIdentityName(consentName) !== normalizeClientIdentityName(canonicalName)) {
+      return jsonResponse({ ok:false, code:"CLIENT_IDENTITY_CONSENT_MISMATCH", message:"Nama pada persetujuan tidak sesuai dengan identitas klien yang tersimpan." },409);
     }
     let aiConsentSignatureHash = "";
     if (aiConsentSelected) {
@@ -2827,6 +2834,18 @@ async function handleSaveClientProgress(request, env, ctx) {
     await appendClinicalAudit(env, clientId, { user: "klien" },
       aiConsentSelected ? "client_gemini_ai_consent_accepted" : "client_gemini_ai_consent_not_granted",
       ["accepted","aiProcessingConsent","signatureCaptured"]);
+  }
+  if (accessRole !== "counselor" && containsQuestionnairePayload) {
+    const evidence = record.consentsBySession && record.consentsBySession[sessionKey];
+    if (!evidence || evidence.accepted !== true ||
+        evidence.sessionKey !== sessionKey ||
+        evidence.signatureMethod !== "touchscreen-or-pointer" ||
+        !/^[a-f0-9]{64}$/i.test(String(evidence.signatureHash || "")) ||
+        !Number.isFinite(Date.parse(String(evidence.acceptedAt || ""))) ||
+        normalizeClientIdentityName(evidence.clientNameAtConsent || "") !==
+          normalizeClientIdentityName(record.clientIdentity && record.clientIdentity.fullName || record.clientName || "")) {
+      return jsonResponse({ ok:false, code:"SESSION_CONSENT_REQUIRED", message:"Persetujuan dan tanda tangan elektronik baru wajib dicatat sebelum jawaban sesi ini disimpan." },422);
+    }
   }
   // Affirmative counseling data is optional and accepted only with its own explicit consent.
   // Store a strict allow-list; never write sensitive free text to audit logs.
@@ -3077,8 +3096,13 @@ async function handleSaveClientProgress(request, env, ctx) {
     }
     // Store the latest full answer snapshot per session; score values sent by the
     // browser are treated as untrusted and recalculated by the counselor UI.
+    const submissionMeta = Object.assign({}, body.submission.meta || {});
+    if (record.clientIdentity) {
+      submissionMeta.clientName = record.clientIdentity.fullName;
+      submissionMeta.identity = Object.assign({clientId}, record.clientIdentity);
+    }
     record.submissions[sessionKey] = {
-      meta: body.submission.meta || {},
+      meta: submissionMeta,
       answers: body.submission.answers,
       bullyingContextAnswers: Array.isArray(body.submission.bullyingContextAnswers)
         ? body.submission.bullyingContextAnswers : [],
