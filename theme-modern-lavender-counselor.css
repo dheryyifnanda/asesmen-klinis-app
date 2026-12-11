@@ -156,8 +156,8 @@ body.counselor-dashboard-active .counselor-sidebar-brand {
     padding: 1rem .85rem 1.25rem !important;
   }
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
-    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
-    width: min(430px,calc(100vw - 20px)) !important;
+    grid-template-columns: repeat(6,minmax(0,1fr)) !important;
+    width: min(560px,calc(100vw - 20px)) !important;
     background: rgba(255,255,255,.96) !important;
     border: 1px solid #e7e0f5 !important;
     box-shadow: 0 10px 28px rgba(75,60,124,.16) !important;
@@ -540,7 +540,7 @@ body.counselor-dashboard-active #clinician-report-panel .report-modal-card {
     transform:translateX(-50%) !important;
     z-index:1000 !important;
     display:grid !important;
-    grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+    grid-template-columns:repeat(6,minmax(0,1fr)) !important;
     align-items:center !important;
     justify-content:stretch !important;
     width:min(560px,calc(100vw - 188px)) !important;
@@ -624,7 +624,7 @@ body.counselor-dashboard-active #clinician-report-panel .report-modal-card {
 }
 
 
-/* Canonical counselor navigation: five icon-only items in one bottom row on every viewport.
+/* Canonical counselor navigation: six counselor sections in one bottom row on every viewport.
    This intentionally overrides legacy desktop sidebar and landscape layout rules above. */
 body.counselor-dashboard-active #clinician-report-panel {
   display:block !important;
@@ -649,12 +649,12 @@ body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
   transform:translateX(-50%) !important;
   z-index:9999 !important;
   display:grid !important;
-  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
   grid-auto-flow:row !important;
   align-items:center !important;
   justify-content:stretch !important;
   gap:4px !important;
-  width:min(390px,calc(100vw - 32px)) !important;
+  width:min(560px,calc(100vw - 32px)) !important;
   min-width:0 !important;
   max-width:calc(100vw - 32px) !important;
   height:68px !important;

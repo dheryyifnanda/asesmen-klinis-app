@@ -77,24 +77,24 @@ test("floating AI docks at the lower-right on desktop and landscape while portra
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const sections = [...dashboard.matchAll(/\{id:"[a-z-]+",label:"[^"]+"/g)];
-  assert.equal(sections.length, 5, "Dashboard must retain its five defined navigation sections.");
+  assert.equal(sections.length, 6, "Dashboard must retain its six defined navigation sections, including Telekonseling.");
   assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
-  assert.doesNotMatch(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Navigation must not reserve a sixth, empty column.");
-  assert.match(theme, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
-  const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: five icon-only"));
+  assert.match(theme, /grid-template-columns:\s*repeat\(6,minmax\(0,1fr\)\)/, "Six navigation sections must have six available columns.");
+  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261211-telecounseling-v1/);
+  const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: six counselor sections"));
   assert.match(canonicalNav, /position:fixed !important/);
   assert.match(canonicalNav, /left:50% !important/);
-  assert.match(canonicalNav, /grid-template-columns:repeat\(5,minmax\(0,1fr\)\) !important/);
+  assert.match(canonicalNav, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\) !important/);
   assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261209-modern-lavender-v6/);
+  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261211-telecounseling-v1/);
   assert.match(html, /assistant-floating\.css\?v=10/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
     "      }";
   assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
-  assert.match(html, /dashboard-ui\.js\?v=20261210-results-mount5/);
+  assert.match(html, /dashboard-ui\.js\?v=20261211-telecounseling-v1/);
 });

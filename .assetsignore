@@ -35,3 +35,4 @@ local.properties
 *.gradle.kts
 *.mjs
 assistant-provider-adapters.js
+telecounseling-worker.js
