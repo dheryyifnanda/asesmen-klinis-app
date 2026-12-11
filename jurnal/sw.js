@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_PREFIX = "jurnaling-harianku-shell-v3-";
+const CACHE_PREFIX = "jurnaling-harianku-shell-v4-";
 const SHELL_URLS = [
   "/jurnal/",
   "/jurnal/journal.webmanifest",
