@@ -29,6 +29,8 @@ test("completion is bound to a known session and a valid client access context",
   assert.match(handler, /SESSION_CONFIG\[activeKey\]/);
   assert.match(handler, /state\.clientShareToken/);
   assert.match(handler, /state\.clientDeviceId/);
+  assert.match(handler, /questionnaireCode: state\.questionnaireCode/);
+  assert.match(handler, /sessionKey: activeKey,\s*meta: state\.meta/);
   assert.match(handler, /completed:\s*true/);
 });
 

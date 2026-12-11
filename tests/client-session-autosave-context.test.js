@@ -64,6 +64,8 @@ test("client progress save sends captured credentials and never applies a stale 
   assert.match(save, /clientId: requestContext\.clientId/);
   assert.match(save, /clientShareToken/);
   assert.match(save, /clientDeviceId/);
+  assert.match(save, /questionnaireCode: payload\.questionnaireCode/);
+  assert.match(save, /requestContext\.questionnaireCode \? \{ "X-Questionnaire-Code": requestContext\.questionnaireCode \}/);
   assert.match(save, /Authorization: "Bearer " \+ requestContext\.counselorToken/);
   assert.match(save, /body: JSON\.stringify\(requestBody\)/);
   assert.match(save, /if \(!isCurrent\(\)\) return null;/);
@@ -80,6 +82,10 @@ test("debounced autosave snapshots identity, credentials, session, timing and re
   assert.match(schedule, /clientId: requestContext\.clientId/);
   assert.match(schedule, /shareToken: requestContext\.shareToken/);
   assert.match(schedule, /deviceId: requestContext\.deviceId/);
+  assert.match(schedule, /questionnaireCode: requestContext\.questionnaireCode/);
+  const bootstrapSync = between(bootstrap, "function syncClientSubmission(context)", "function flushClientQueue(context)");
+  assert.match(bootstrapSync, /target\.questionnaireCode/);
+  assert.match(bootstrapSync, /"X-Questionnaire-Code"/);
   assert.match(schedule, /sessionKey: requestContext\.sessionKey/);
   assert.match(schedule, /clinicalReview: reviewSnapshot/);
   assert.match(schedule, /consentLog: consentSnapshot/);

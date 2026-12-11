@@ -556,6 +556,7 @@ async function pushClientProgressToServer(payload) {
     shareToken: payload.clientShareToken !== undefined ? payload.clientShareToken : state.clientShareToken,
     deviceId: payload.clientDeviceId !== undefined ? payload.clientDeviceId : state.clientDeviceId,
     counselorToken: payload.counselorToken !== undefined ? payload.counselorToken : state.counselorToken,
+    questionnaireCode: payload.questionnaireCode !== undefined ? payload.questionnaireCode : state.questionnaireCode,
     sessionKey: payload.sessionKey || state.meta.activeSessionKey
   });
   if (!requestContext.clientId) return null;
@@ -588,7 +589,7 @@ async function pushClientProgressToServer(payload) {
         { "Content-Type": "application/json" },
         requestContext.shareToken ? { "X-Client-Share-Token": requestContext.shareToken } : {},
         requestContext.deviceId ? { "X-Client-Device-ID": requestContext.deviceId } : {},
-        state.questionnaireCode ? { "X-Questionnaire-Code": state.questionnaireCode } : {},
+        requestContext.questionnaireCode ? { "X-Questionnaire-Code": requestContext.questionnaireCode } : {},
         requestContext.counselorToken ? { Authorization: "Bearer " + requestContext.counselorToken } : {}
       ),
       body: JSON.stringify(requestBody)
@@ -1741,7 +1742,8 @@ function scheduleClientDraftSave() {
     window.ClinicalHubBootstrap.queueClientSubmission({
       clientId: requestContext.clientId, clientName: clientNameSnapshot,
       sessionKey: requestContext.sessionKey, shareToken: requestContext.shareToken,
-      deviceId: requestContext.deviceId, submission: snapshot,
+      deviceId: requestContext.deviceId, questionnaireCode: requestContext.questionnaireCode,
+      submission: snapshot,
       timingByInstrument: timingSnapshot,
       consentLog: consentSnapshot
     });
@@ -1755,6 +1757,7 @@ function scheduleClientDraftSave() {
         clientShareToken: requestContext.shareToken,
         clientDeviceId: requestContext.deviceId,
         counselorToken: requestContext.counselorToken,
+        questionnaireCode: requestContext.questionnaireCode,
         clientName: clientNameSnapshot,
         sessionKey: requestContext.sessionKey,
         completed: false,
@@ -1976,6 +1979,7 @@ async function completeActiveSession() {
         sessionKey: activeKey,
         shareToken: state.clientShareToken,
         deviceId: state.clientDeviceId,
+        questionnaireCode: state.questionnaireCode,
         submission: currentClientSubmission(),
         timingByInstrument: state.timingByInstrument || {},
         consentLog: state.consentLog || undefined
@@ -1999,10 +2003,16 @@ async function completeActiveSession() {
 
     var savedRecord = await pushClientProgressToServer({
       clientId: state.clientId,
+      clientShareToken: state.clientShareToken,
+      clientDeviceId: state.clientDeviceId,
+      questionnaireCode: state.questionnaireCode,
       clientName: state.meta.clientName,
       sessionKey: activeKey,
       completed: true,
+      consentLog: state.consentLog,
+      timingByInstrument: state.timingByInstrument || {},
       submission: {
+        sessionKey: activeKey,
         meta: state.meta,
         answers: state.answers,
         bullyingContextAnswers: state.bullyingContextAnswers,
