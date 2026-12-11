@@ -26,8 +26,9 @@ This foundation migration creates identity, role, assignment, availability, book
 6. `tc_client_assignments` has a partial unique index that allows at most one active assignment per client. A handover must close the old assignment before inserting the new active assignment. The booking triggers reject bookings without the current active counselor assignment.
 7. The booking approval trigger requires `approved_by = counselor_user_id` and an active assignment. The Worker must also verify that the authenticated actor matches that counselor before attempting the write.
 8. `tc_google_central_integration` stores only encrypted refresh-token ciphertext. Encryption/decryption happens in the Worker using a key held in Worker Secrets; the key itself never enters D1 or the browser. Access tokens should remain short-lived in memory.
-9. `tc_sessions.meet_url` is sensitive. Return it only to the assigned counselor and the matching client after Meet provisioning succeeds.
-10. Audit rows contain event codes and non-sensitive metadata only. Do not log passwords, OAuth codes/tokens, Meet URLs, clinical text, diagnoses, or assessment answers.
+9. Client booking requests are stored as ciphertext with an encryption-key version; do not persist free-text intake content in plaintext. Booking decisions use administrative reason codes rather than free-text clinical notes.
+10. `tc_sessions` stores the Meet URL as ciphertext with a key version. Return the decrypted URL only to the assigned counselor and the matching client after Meet provisioning succeeds.
+11. Audit rows contain event codes and non-sensitive metadata only. Do not log passwords, OAuth codes/tokens, Meet URLs, clinical text, diagnoses, or assessment answers.
 
 ## Booking concurrency and Google API behavior
 
