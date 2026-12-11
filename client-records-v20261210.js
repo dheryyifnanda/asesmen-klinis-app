@@ -287,7 +287,7 @@
       const photoInput=el("input",{id:"cw-client-photo-input",type:"file",accept:"image/jpeg,image/png,image/webp",hidden:""});
       photoInput.addEventListener("change",uploadPhoto);
       const photoUrl=String(r.examinerPhoto&&r.examinerPhoto.dataUrl||"");
-      if(/^data:image\\/(?:jpeg|png|webp);base64,/.test(photoUrl)){
+      if(/^data:image\/(?:jpeg|png|webp);base64,/.test(photoUrl)){
         const photoImage=el("img",{class:"cw-avatar",alt:"Foto klien "+String(r.identity.fullName||r.clientId)});
         photoImage.src=photoUrl;
         photoFrame.append(photoImage);
