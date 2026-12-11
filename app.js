@@ -339,15 +339,24 @@ function applyServerRecordToState(record) {
     state.clinicalReview = window.ClinicalApaExtension.applyReviewToUI(record.clinicalReview);
   }
   state.clientId = record.clientId || state.clientId;
+  // A signed client questionnaire link is authoritative even when this
+  // device still has a counselor token. Never restore another session (often
+  // the last-issued Sesi 13) over the session explicitly named by that link.
+  var linkedSession = state.questionnaireCode && state.questionnaireLink &&
+    state.questionnaireLink.module === "session" &&
+    SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
+      ? state.questionnaireLink.sessionKey : "";
   if (state.counselorToken && record.submissions && typeof record.submissions === "object") {
     var completedForRestore = Array.isArray(record.completedSessions) ? record.completedSessions : [];
     var allowedRestoreKey = SESSION_KEYS.indexOf(record.allowedSession) !== -1
       ? record.allowedSession : "";
-    var restoreKey = allowedRestoreKey && record.submissions[allowedRestoreKey]
-      ? allowedRestoreKey
-      : completedForRestore.slice().reverse().find(function (key) {
-          return SESSION_KEYS.indexOf(key) !== -1 && record.submissions[key] && record.submissions[key].answers;
-        }) || "";
+    var restoreKey = linkedSession
+      ? (record.submissions[linkedSession] && record.submissions[linkedSession].answers ? linkedSession : "")
+      : (allowedRestoreKey && record.submissions[allowedRestoreKey]
+          ? allowedRestoreKey
+          : completedForRestore.slice().reverse().find(function (key) {
+              return SESSION_KEYS.indexOf(key) !== -1 && record.submissions[key] && record.submissions[key].answers;
+            }) || "");
     var savedSubmission = restoreKey && record.submissions[restoreKey] ? record.submissions[restoreKey] : null;
     if (savedSubmission && savedSubmission.answers) {
       state.meta = Object.assign({}, state.meta, savedSubmission.meta || {});
@@ -378,15 +387,17 @@ function applyServerRecordToState(record) {
   }
 
   state.lockedOtherSessionsForClient = Boolean(record.lockedByName);
-  var linkedSession = state.questionnaireCode && state.questionnaireLink && state.questionnaireLink.module === "session" &&
-    SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1 ? state.questionnaireLink.sessionKey : "";
   var allowed = linkedSession || (SESSION_KEYS.indexOf(record.allowedSession) !== -1 ? record.allowedSession : "sesi1");
   state.sessionAccess = SESSION_KEYS.reduce(function (access, key) {
     access[key] = key === allowed;
     return access;
   }, {});
 
-  if (SESSION_KEYS.indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
+  if (linkedSession) {
+    // Reassert the signed invite after any server-record hydration/restoration.
+    state.meta.activeSessionKey = linkedSession;
+    state.selectedIds = SESSION_CONFIG[linkedSession].instruments.slice();
+  } else if (SESSION_KEYS.indexOf(allowed) !== -1 && !(state.counselorToken && state.loadedSubmission)) {
     state.meta.activeSessionKey = allowed;
     state.selectedIds = SESSION_CONFIG[allowed].instruments.slice();
   }
@@ -1500,6 +1511,17 @@ async function handleSelectSession(sessionKey) {
     el("portal-error").textContent = "Identitas belum tersimpan: " + (state.lastClientSaveError || "akses server belum dapat diverifikasi") + ". Periksa tautan dari konselor dan coba kembali.";
     el("portal-error").classList.remove("hidden");
     return;
+  }
+  if (state.questionnaireLink && state.questionnaireLink.module === "session") {
+    if (state.questionnaireLink.sessionKey !== sessionKey) {
+      el("portal-error").textContent = "Sesi pada tautan berubah saat data dimuat. Pengisian dihentikan untuk mencegah jawaban masuk ke sesi yang salah.";
+      el("portal-error").classList.remove("hidden");
+      return;
+    }
+    // Saving identity can hydrate the counselor's saved record. Re-pin the
+    // active client flow to its signed session before consent/queue creation.
+    state.meta.activeSessionKey = sessionKey;
+    state.selectedIds = SESSION_CONFIG[sessionKey].instruments.slice();
   }
 
   var launchParams = new URLSearchParams(window.location.search);
