@@ -365,7 +365,7 @@
     let nav = byId("counselor-bottom-nav");
     let content = byId("dashboard-recovery-content") || main.querySelector(".dashboard-section-content");
     let existingPages = content ? Array.from(content.querySelectorAll(".dashboard-section-panel")) : [];
-    if (nav && nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6) {
+    if (nav && nav.querySelectorAll("[data-section]").length >= 7 && existingPages.length >= 7) {
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
       nav.style.setProperty("display", "grid", "important");
