@@ -25,7 +25,7 @@
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important;
         top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important;
         transform:translateX(-50%) !important; z-index:2147482000 !important;
-        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important;
+        grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important;
         gap:3px !important; width:min(560px,calc(100vw - 24px)) !important;
         min-height:60px !important; margin:0 !important; padding:5px !important;
         border:1px solid rgba(139,116,220,.28) !important; border-radius:18px !important;
