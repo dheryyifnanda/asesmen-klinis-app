@@ -444,7 +444,7 @@ async function syncClientSessionFromServer() {
   if (!requestContext.clientId) return;
   function isCurrent() { return isClientSessionContextCurrent(requestContext); }
   try {
-    if (!requestContext.counselorToken) {
+    if (!requestContext.counselorToken || state.questionnaireCode) {
       if (!requestContext.shareToken || !requestContext.deviceId) {
         throw new Error("Link asesmen tidak valid. Buka tautan terbaru dari konselor pada perangkat yang diizinkan.");
       }
