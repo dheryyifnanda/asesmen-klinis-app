@@ -11,6 +11,7 @@
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
   var clientFlushPromise = Promise.resolve(true);
   var clientFallbackChain = Promise.resolve(true);
+  var clientActiveController = null;
 
   function el(id) { return document.getElementById(id); }
   function badge(text, tone) {
@@ -160,6 +161,7 @@
       return Promise.resolve(false);
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timeout = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+    if (controller) clientActiveController = controller;
     return fetch("/api/client-session", {
       method: "POST",
       headers: {
@@ -187,7 +189,10 @@
         notifyClientDraftStatus("success", "Draf jawaban tersimpan di server.", target);
         return true;
       });
-    }).finally(function () { if (timeout) clearTimeout(timeout); });
+    }).finally(function () {
+      if (timeout) clearTimeout(timeout);
+      if (controller && clientActiveController === controller) clientActiveController = null;
+    });
   }
   function flushClientQueue(context) {
     var target = context || clientContext;
@@ -229,23 +234,35 @@
     return run;
   }
   async function flushClientQueueAndWait(context) {
-    // The final completion request carries the authoritative full answer snapshot.
-    // Do not POST the same answers as a draft first: that doubles network/storage work.
-    // Wait for local encryption and any already-running draft request so an older
-    // draft cannot race and overwrite the completed submission.
-    await storageChain.catch(function () { return undefined; });
+    // Final submission contains the authoritative complete answer snapshot.
+    // Abort a best-effort draft request rather than making the participant wait
+    // behind its 20-second retry window. The Worker write lease prevents a late
+    // draft from overwriting a completed session.
     if (clientTimer) { clearTimeout(clientTimer); clientTimer = null; }
+    clientFlushRequested = false;
+    if (clientActiveController) {
+      try { clientActiveController.abort(); } catch (_) {}
+    }
     var target = context || clientContext;
     if (!target || !target.clientId || !target.shareToken || !target.deviceId) return false;
     if (!global.navigator.onLine) return false;
-    if (clientInFlight) {
-      clientFlushRequested = false;
-      await clientFlushPromise.catch(function () { return false; });
-    }
-    await storageChain.catch(function () { return undefined; });
-    // A failed encrypted-local fallback must not block the final authenticated POST.
-    // Wait for it to settle so it cannot race the final request.
-    await clientFallbackChain.catch(function () { return false; });
+
+    // Wait briefly for any in-progress encrypted local write. The final answer
+    // snapshot itself is in memory and is sent independently below.
+    await new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        resolve(false);
+      }, 300);
+      storageChain.catch(function () { return undefined; }).then(function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(true);
+      });
+    });
     return Boolean(global.navigator.onLine);
   }
   function queueClientSubmission(context) {
