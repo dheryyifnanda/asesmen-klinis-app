@@ -54,7 +54,7 @@
       #counselor-bottom-nav.dashboard-section-nav {
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important; top:auto !important;
         bottom:calc(10px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important;
-        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important; gap:3px !important;
+        grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important; gap:3px !important;
         width:min(560px,calc(100vw - 28px)) !important; min-height:56px !important; margin:0 !important; padding:5px 7px !important;
         background:rgba(255,255,255,.88) !important; border:1px solid rgba(139,116,220,.24) !important; border-radius:20px !important;
         box-shadow:0 9px 26px rgba(54,48,105,.16),inset 0 1px 0 rgba(255,255,255,.9) !important;
