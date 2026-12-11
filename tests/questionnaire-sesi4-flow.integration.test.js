@@ -256,7 +256,7 @@ test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independ
         clientId,clientName:"Klien Uji Integrasi",sessionKey:key,completed:true,submission
       },headersFor(key)),env,null
     );
-    assert.equal(response.status,200,key+" should save");
+    assert.equal(response.status,200,key+" should save: "+JSON.stringify(await response.clone().json().catch(()=>({body:"unreadable"}))));
     assert.equal((await response.json()).record.submissions,undefined);
   }
 
