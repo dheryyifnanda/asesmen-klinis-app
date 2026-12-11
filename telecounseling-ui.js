@@ -55,12 +55,12 @@
   }).format(date);
 
   function showLogin() {
-    show("tc-login-panel", true); show("tc-bootstrap-panel", false);
+    show("tc-login-panel", true); show("tc-bootstrap-panel", false); show("tc-invite-accept-panel", false);
     show("tc-admin-panel", false); show("tc-counselor-panel", false);
     show("tc-client-panel", false); show("tc-app-header", false);
   }
   function showApp() {
-    show("tc-login-panel", false); show("tc-bootstrap-panel", false); show("tc-client-panel", false);
+    show("tc-login-panel", false); show("tc-bootstrap-panel", false); show("tc-invite-accept-panel", false); show("tc-client-panel", false);
     show("tc-app-header", true);
     $("tc-user-name").textContent = state.user.displayName + " · " + state.user.email;
     $("tc-user-role").textContent = state.user.roles.join(" / ");
