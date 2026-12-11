@@ -868,7 +868,7 @@ jobs:
           theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
           grep -Fq 'grid-template-columns:repeat(5,minmax(0,1fr))' <<< "$theme_css"
-          grep -Fq 'Canonical counselor navigation: five icon-only' <<< "$theme_css"
+          grep -Fq 'Canonical counselor navigation: five counselor sections' <<< "$theme_css"
           grep -Fq 'position:fixed !important' <<< "$theme_css"
           grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
           grep -Fq 'display:none !important' <<< "$theme_css"
