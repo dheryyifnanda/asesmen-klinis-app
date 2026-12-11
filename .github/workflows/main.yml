@@ -220,7 +220,7 @@ jobs:
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
 
-          const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/telecounseling/invitations", "/api/telecounseling/invitation", "/api/telecounseling/host-token", "/api/telecounseling/client-join", "/api/telecounseling/revoke", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/journal/push-public-key", "/api/journal/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
+          const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/journal/push-public-key", "/api/journal/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
@@ -230,7 +230,7 @@ jobs:
             throw new Error("Login wallpaper reference or activation logic is missing.");
           }
           if (!worker.includes('"X-Frame-Options": "DENY"') ||
-              !worker.includes('"Permissions-Policy": "camera=(self), microphone=(self), geolocation=()') ||
+              !worker.includes('"Permissions-Policy": "geolocation=()"') ||
               !worker.includes('headers.set("Cross-Origin-Resource-Policy", "same-origin")')) {
             throw new Error("API and static asset security headers must protect framing and camera/microphone access.");
           }
@@ -599,9 +599,8 @@ jobs:
           }
           if (!worker.includes("function validateSessionSubmission") ||
               !worker.includes("if (completed)") ||
-              !worker.includes("expireTelecounselingInvitations") ||
               !wrangler.includes('crons = ["*/5 * * * *"]')) {
-            throw new Error("Server-side completion validation or scheduled telecounseling expiry cleanup is missing.");
+            throw new Error("Server-side completion validation or scheduled journal reminder dispatch is missing.");
           }
           const validatorStart = worker.indexOf("function validateSessionSubmission");
           const validatorEnd = worker.indexOf("async function handleSaveClientProgress", validatorStart);
@@ -665,24 +664,6 @@ jobs:
           if (!app.includes('scores["PHQ-9"] && scores["PHQ-9"].item9 >= 1') ||
               !app.includes("Respons item ini tidak menetapkan tingkat risiko dengan sendirinya")) {
             throw new Error("PHQ-9 item 9 must produce direct safety follow-up without automatic risk classification.");
-          }
-          const teleHtml = readFileSync("telekonseling.html", "utf8");
-          const teleInlineScripts = [...teleHtml.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
-          if (!teleInlineScripts.length || !teleInlineScripts.some((m) => m[1].includes("RealtimeKitClient.init"))) {
-            throw new Error("Telecounseling client page or RealtimeKit initialization is missing.");
-          }
-          if (teleHtml.includes("@cloudflare/realtimekit@latest") ||
-              teleHtml.includes("@cloudflare/realtimekit-ui@latest") ||
-              !teleHtml.includes("@cloudflare/realtimekit@2.2.0") ||
-              !teleHtml.includes("@cloudflare/realtimekit-ui@2.2.0")) {
-            throw new Error("RealtimeKit CDN dependencies must use pinned, reviewed versions instead of floating latest tags.");
-          }
-          for (let index = 0; index < teleInlineScripts.length; index += 1) {
-            const scriptPath = "/tmp/telecounseling-inline-" + index + ".mjs";
-            writeFileSync(scriptPath, teleInlineScripts[index][1], "utf8");
-            const syntax = spawnSync("node", ["--check", scriptPath], { encoding: "utf8" });
-            rmSync(scriptPath, { force: true });
-            if (syntax.status !== 0) throw new Error("Telecounseling inline module has a syntax error: " + syntax.stderr);
           }
           const assetsIgnore = readFileSync(".assetsignore", "utf8");
           if (!assetsIgnore.includes("docs/") || !assetsIgnore.includes("*.md")) {
