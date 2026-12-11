@@ -44,9 +44,9 @@
     const backdrop=el("div","fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/55 p-4");
     backdrop.id="hiv-k2-qr-modal";backdrop.setAttribute("role","presentation");
     const dialog=el("section","relative w-full max-w-sm rounded-3xl border border-violet-100 bg-white p-5 shadow-2xl");
-    dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","hiv-k2-qr-title");
+    dialog.id="hiv-k2-qr-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","hiv-k2-qr-title");
     const header=el("div","mb-4 flex items-center justify-between gap-3");
-    header.append(el("h3","text-lg font-extrabold text-violet-950","QR Code Klien"));
+    const modalTitle=el("h3","text-lg font-extrabold text-violet-950","QR Code Klien");modalTitle.id="hiv-k2-qr-title";header.append(modalTitle);
     const close=el("button","rounded-xl p-2 text-xl font-bold text-slate-500 hover:bg-violet-50","×");
     close.type="button";close.setAttribute("aria-label","Tutup QR Code");close.addEventListener("click",closeK2QrModal);
     header.appendChild(close);dialog.appendChild(header);
