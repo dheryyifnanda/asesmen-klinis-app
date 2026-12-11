@@ -3206,7 +3206,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   let sessionFinalizeStarted = false;
   if (usesClientSessionWriteLock) {
     if (completed) {
-      const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now() });
+      const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, now:Date.now(), readStatus:true });
       if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Sesi sedang difinalisasi atau sudah selesai. Jawaban tetap aman; muat ulang status sesi."},409);
       sessionFinalizeStarted = true;
       const waitUntil = Date.now() + 1500;
@@ -5422,9 +5422,14 @@ export class ClientAccessLock {
         }
         if (body.type === "client_session_finalize_begin") {
           if (state.completed) return { ok:false, reason:"completed" };
+          if (body.readStatus === true) {
+            if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
+            return { ok:true, activeWriters:state.activeWriters, finalizing:true };
+          }
+          if (state.finalizing) return { ok:false, reason:"finalizing" };
           state.finalizing = true; state.finalizingUntil = now + 15000;
           await txn.put(key, state);
-          return { ok:true, activeWriters:state.activeWriters };
+          return { ok:true, activeWriters:state.activeWriters, finalizing:true };
         }
         if (body.type === "client_session_finalize_commit") {
           if (!state.finalizing) return { ok:false, reason:"not_finalizing" };
