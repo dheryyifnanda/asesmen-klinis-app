@@ -78,6 +78,7 @@ function buildWorkerHarness() {
   const setup = [
     'const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";',
     "const auditEvents = [];",
+    "function normalizeClientIdentityName(value) { return String(value || \"\").normalize(\"NFKC\").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,\"\").replace(/\\p{Cf}/gu,\"\").trim().replace(/\\s+/gu,\" \").toLocaleLowerCase(\"id-ID\"); }",
     "async function authenticateCounselor(request) {",
     '  return request.headers.get("Authorization") === "Bearer test-counselor-token" ? { user: "synthetic-counselor" } : null;',
     "}",
