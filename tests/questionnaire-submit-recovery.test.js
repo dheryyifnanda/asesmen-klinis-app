@@ -48,7 +48,7 @@ test("final completion does not wait for a best-effort server draft request",()=
  assert.match(prepare,/}, 300\)/);
  assert.ok(!prepare.includes("await clientFlushPromise"));
  assert.ok(!prepare.includes("await clientFallbackChain"));
- assert.match(prepare,/final submission contains the authoritative complete answer snapshot/);
+ assert.match(prepare,/Final submission contains the authoritative complete answer snapshot/);
 });
 test("final questionnaire submission has a five-second server acknowledgement deadline",()=>{
  assert.match(app,/var saveTimeoutMs = finalSubmission \? 5000 : 25000/);
