@@ -582,6 +582,8 @@ async function pushClientProgressToServer(payload) {
     lgbtqAffirmative: payload.lgbtqAffirmative !== undefined ? payload.lgbtqAffirmative : undefined,
     lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
   };
+  var saveController = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, 25000) : null;
   try {
     var res = await fetch("/api/client-session", {
       method: "POST",
@@ -592,9 +594,11 @@ async function pushClientProgressToServer(payload) {
         requestContext.questionnaireCode ? { "X-Questionnaire-Code": requestContext.questionnaireCode } : {},
         requestContext.counselorToken ? { Authorization: "Bearer " + requestContext.counselorToken } : {}
       ),
-      body: JSON.stringify(requestBody)
+      body: JSON.stringify(requestBody),
+      signal: saveController ? saveController.signal : undefined
     });
     var data = await res.json().catch(function () { return null; });
+    if (saveTimeout) window.clearTimeout(saveTimeout);
     if (!isCurrent()) return null;
     if (!res.ok || !data || !data.ok || !data.record) {
       state.lastClientSaveError = ((data && data.message) || "Server menolak penyimpanan.") + " (HTTP " + res.status + ").";
@@ -613,7 +617,10 @@ async function pushClientProgressToServer(payload) {
     renderSessionCards();
     return data.record;
   } catch (e) {
-    if (isCurrent()) state.lastClientSaveError = e && e.message ? e.message : "Koneksi server gagal saat menyimpan.";
+    if (saveTimeout) window.clearTimeout(saveTimeout);
+    if (isCurrent()) state.lastClientSaveError = e && e.name === "AbortError"
+      ? "Waktu penyimpanan melebihi 25 detik. Jawaban tetap dapat dicoba kirim ulang."
+      : (e && e.message ? e.message : "Koneksi server gagal saat menyimpan.");
     return null;
   }
 }
