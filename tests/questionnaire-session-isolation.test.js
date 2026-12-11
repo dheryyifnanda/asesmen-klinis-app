@@ -202,7 +202,7 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /instruments\.js\?v=20261211-session-integrity-v5/);
   assert.match(html, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
-  assert.match(sw, /asesmen-klinis-shell-v23-/);
+  assert.match(sw, /asesmen-klinis-shell-v24-panas-/);
   assert.match(sw, /app-v20261210\.js\?v=20261211-unified-identity-v2/);
   assert.match(sw, /instruments\.js\?v=20261211-session-integrity-v5/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=8-session-integrity/);
