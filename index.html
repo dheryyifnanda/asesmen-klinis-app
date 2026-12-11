@@ -295,7 +295,7 @@
     #counselor-bottom-nav {
       position: fixed; left: 50%; bottom: max(.45rem, env(safe-area-inset-bottom));
       transform: translateX(-50%); z-index: 60; width: min(92vw, 520px);
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: .2rem; padding: .28rem; border: 1px solid #DCE7EF;
       border-radius: .85rem; background: rgba(255,255,255,.97);
       box-shadow: 0 8px 22px rgba(20,43,74,.16);
@@ -612,7 +612,7 @@
 
   </style>
   <link rel="stylesheet" href="theme-glass-violet-blue.css?v=20261206-consent-v1" />
-  <link rel="stylesheet" href="theme-modern-lavender-counselor.css?v=20261211-audit-cleanup-v1" />
+  <link rel="stylesheet" href="theme-modern-lavender-counselor.css?v=20261211-lgbtq-menu-v1" />
   <link rel="stylesheet" href="assistant-floating.css?v=10" />
   <!-- Modern Lavender Professional: scoped strictly to the authenticated counselor workspace.
        Client-facing portal, questionnaires and Jurnaling Klien page are intentionally untouched. -->
@@ -785,7 +785,7 @@
         left:50% !important; right:auto !important; top:auto !important;
         bottom:calc(8px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important;
         width:min(480px,calc(100vw - 20px)) !important; height:auto !important; min-height:62px !important;
-        display:grid !important; flex-direction:row !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+        display:grid !important; flex-direction:row !important; grid-template-columns:repeat(6,minmax(0,1fr)) !important;
         gap:3px !important; padding:5px !important; border-radius:19px !important;
       }
       body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab {
@@ -1328,7 +1328,7 @@
           <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-slate-200 pt-4"><p id="record-status" class="text-xs text-slate-500" role="status">Formulir belum dimuat.</p><div class="flex flex-wrap gap-2"><button id="btn-generate-adult-record-ai" type="button" class="rounded-xl border border-[#0F918B] px-4 py-2.5 text-xs font-semibold text-[#126C68]">Buat Draf dari Sesi</button><button id="btn-save-adult-record" type="button" class="rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-semibold">Simpan Rekam Klinis</button><button id="btn-generate-adult-record" type="button" class="rounded-xl bg-[#142B4A] px-4 py-2.5 text-xs font-semibold text-white">Generate & Cetak A4</button></div></div>
         </section>
         <div id="clinician-main-content">
-          <section id="clinician-lgbtq-tools" hidden aria-hidden="true" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <section id="clinician-lgbtq-tools" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
             
             <div id="clinician-lgbtq-summary-box" class="space-y-3">
               <div class="rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-3 text-xs text-slate-600">
@@ -1727,9 +1727,9 @@
   <script src="app-v20261210.js?v=20261211-unified-identity-v2"></script>
   <script src="rekam-klinis-dewasa.js?v=7"></script>
   <script src="client-journaling-v20261210.js"></script>
-  <script src="dashboard-ui.js?v=20261211-audit-cleanup-v1"></script>
+  <script src="dashboard-ui.js?v=20261211-lgbtq-menu-v1"></script>
   <script src="summary-journaling-card-v20261210.js"></script>
-  <script src="dashboard-recovery.js?v=20261210-results-mount5"></script>
+  <script src="dashboard-recovery.js?v=20261211-lgbtq-menu-v1"></script>
   <script type="module" src="clinical-assessment-dashboard.js?v=20261209-summary-soap-v1&catalog=20261210-active-readiness1"></script>
   <script src="qrcodejs.js?v=20261211-k2-qr-v1"></script>
   <script src="hiv-psychosocial-core.js?v=20261209-hiv-report-v2"></script>

@@ -2,7 +2,7 @@
   "use strict";
 
   // Independent dashboard recovery. This runs after dashboard-ui.js and restores
-  // the five workspaces if the primary layout script did not finish mounting.
+  // the six workspaces if the primary layout script did not finish mounting.
   const byId = (id) => document.getElementById(id);
   let recoveryMounted = false;
 
@@ -25,8 +25,8 @@
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important;
         top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important;
         transform:translateX(-50%) !important; z-index:2147482000 !important;
-        grid-template-columns:repeat(5,minmax(0,1fr)) !important; align-items:center !important;
-        gap:3px !important; width:min(480px,calc(100vw - 24px)) !important;
+        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important;
+        gap:3px !important; width:min(560px,calc(100vw - 24px)) !important;
         min-height:60px !important; margin:0 !important; padding:5px !important;
         border:1px solid rgba(139,116,220,.28) !important; border-radius:18px !important;
         background:rgba(255,255,255,.94) !important; box-shadow:0 10px 28px rgba(30,41,59,.18) !important;
@@ -365,7 +365,7 @@
     let nav = byId("counselor-bottom-nav");
     let content = byId("dashboard-recovery-content") || main.querySelector(".dashboard-section-content");
     let existingPages = content ? Array.from(content.querySelectorAll(".dashboard-section-panel")) : [];
-    if (nav && nav.querySelectorAll("[data-section]").length >= 5 && existingPages.length >= 5) {
+    if (nav && nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6) {
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
       nav.style.setProperty("display", "grid", "important");
@@ -407,6 +407,7 @@
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary, journal] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools] },
+      { id:"lgbtq-hiv-awareness", label:"LGBTQ+ dan HIV Awareness", icon:"♡", nodes:[affirmative] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[byId("integrated-results-host")] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
