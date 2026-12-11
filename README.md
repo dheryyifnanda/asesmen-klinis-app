@@ -62,7 +62,7 @@ Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 
 
 ## Validasi Otomatis
-GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API termasuk telekonseling, validasi sisi server untuk penyelesaian sesi, jadwal penutupan ruang telekonseling, serta inline module pada halaman undangan pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
+GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API, dan validasi sisi server untuk penyelesaian sesi pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
 Google Gemini hanya digunakan untuk AI Copilot umum sesuai konfigurasi provider dan persetujuan privasi eksplisit di composer. Jangan memasukkan identitas, jawaban asesmen, catatan, laporan, atau data kesehatan klien ke Copilot. Gemini diblokir sepenuhnya pada jalur AI klinis; persetujuan layanan atau catatan lama di Dokumentasi Klinis bukan izin untuk mengirim data klinis ke Gemini.
@@ -76,8 +76,6 @@ Perlindungan yang aktif:
 - TLS certificate errors dibatalkan; mixed content, akses file lokal, jendela pop-up, dan cookie pihak ketiga dinonaktifkan.
 - `FLAG_SECURE` diaktifkan oleh UI web saat alur kuesioner klien memerlukan perlindungan layar, dan dinonaktifkan pada alur konselor. Ini bukan jaminan terhadap perangkat yang di-root atau kamera eksternal.
 - Pemilih konten sistem hanya digunakan untuk unggah foto profil; unduhan berkas klinis dinonaktifkan.
-- Telekonseling WebRTC meminta izin Android `CAMERA` dan `RECORD_AUDIO` saat diperlukan. WebView hanya dapat diberi izin capture audio/video pada origin HTTPS aplikasi; resource WebView lainnya ditolak. Perangkat tetap harus memberikan izin di dialog Android.
-- Izin kamera/mikrofon bersifat fitur opsional, sehingga perangkat tanpa hardware tersebut tetap dapat memasang aplikasi dan memakai fungsi non-video.
 
 ### Build APK
 GitHub Actions membangun APK debug pada perubahan di `android/` dan menyimpan artifact selama 14 hari. Jalankan melalui **Actions → Build Secure Android WebView APK → Run workflow**.
@@ -88,11 +86,7 @@ cd android
 gradle --no-daemon assembleDebug
 ```
 
-APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build APK yang sukses hanya membuktikan kompilasi; kamera, mikrofon, dan reconnect perlu diuji pada perangkat Android nyata sebelum sesi telekonseling dengan klien.
-
-## Telekonseling
-
-Integrasi Cloudflare RealtimeKit menyediakan undangan klien tanpa akun permanen, kode akses sekali pakai, meeting audio/video, serta pencabutan akses. Implementasi, batasan keamanan, konfigurasi, dan kriteria pengujian tersedia di [TELEKONSELING-IMPLEMENTASI.md](./TELEKONSELING-IMPLEMENTASI.md).
+APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build APK yang sukses hanya membuktikan kompilasi.
 
 ## AI Assistant umum dan pemrosesan AI klinis
 
