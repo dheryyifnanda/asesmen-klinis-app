@@ -53,7 +53,7 @@ test("final session submission waits for local encryption and active draft reque
   assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
   assert.match(app, /if \(clientSessionCompleting\) return;/);
   const prepareStart = bootstrap.indexOf("async function flushClientQueueAndWait(context)");
-  const prepareEnd = bootstrap.indexOf("\\n  function queueClientSubmission(context)", prepareStart);
+  const prepareEnd = bootstrap.indexOf("\n  function queueClientSubmission(context)", prepareStart);
   assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
   const prepare = bootstrap.slice(prepareStart, prepareEnd);
   assert.match(prepare, /await storageChain/);
