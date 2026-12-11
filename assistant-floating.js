@@ -91,7 +91,13 @@
       bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
     }
     root.style.setProperty("right", "18px", "important");
-    root.style.setProperty("bottom", bottom + "px", "important");
+    // Let the CSS dock apply its safe-area-aware baseline on landscape/desktop.
+    // Only portrait needs a JS-computed offset above the bottom navigation.
+    if (isDesktop || isLandscapeWorkspace) {
+      root.style.removeProperty("bottom");
+    } else {
+      root.style.setProperty("bottom", bottom + "px", "important");
+    }
     root.style.setProperty("z-index", "2147483000", "important");
   }
 
