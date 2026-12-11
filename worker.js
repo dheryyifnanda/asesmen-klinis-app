@@ -2743,8 +2743,19 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.lockedByName = true;
     await registerClientIdentity(env, clientId, record.clientName, "questionnaire");
   }
-  if (accessRole !== "counselor" && body.consentLog && typeof body.consentLog === "object" && body.consentLog.accepted === true) {
-    const consent = body.consentLog;
+  const incomingConsent = body.consentLog && typeof body.consentLog === "object" && !Array.isArray(body.consentLog)
+    ? body.consentLog : null;
+  const priorConsentEvidence = record.consentsBySession && record.consentsBySession[sessionKey];
+  const consentSignatureReplay = accessRole !== "counselor" && incomingConsent && incomingConsent.accepted === true &&
+    !incomingConsent.signatureDataUrl &&
+    priorConsentEvidence && priorConsentEvidence.accepted === true &&
+    incomingConsent.sessionKey === sessionKey &&
+    incomingConsent.version === priorConsentEvidence.version &&
+    String(incomingConsent.signatureHash || "") === String(priorConsentEvidence.signatureHash || "") &&
+    normalizeClientIdentityName(incomingConsent.clientNameAtConsent || "") ===
+      normalizeClientIdentityName(priorConsentEvidence.clientNameAtConsent || "");
+  if (accessRole !== "counselor" && incomingConsent && incomingConsent.accepted === true && !consentSignatureReplay) {
+    const consent = incomingConsent;
     if (typeof consent.version !== "string" || consent.version.length > 80 ||
         (consent.clientNameAtConsent != null && (typeof consent.clientNameAtConsent !== "string" || consent.clientNameAtConsent.length > 160))) {
       return jsonResponse({ ok: false, message: "Catatan informed consent tidak valid." }, 400);
