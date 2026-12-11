@@ -1742,7 +1742,8 @@ function scheduleClientDraftSave() {
       clientId: requestContext.clientId, clientName: clientNameSnapshot,
       sessionKey: requestContext.sessionKey, shareToken: requestContext.shareToken,
       deviceId: requestContext.deviceId, submission: snapshot,
-      timingByInstrument: timingSnapshot
+      timingByInstrument: timingSnapshot,
+      consentLog: consentSnapshot
     });
     return;
   }
@@ -1976,7 +1977,8 @@ async function completeActiveSession() {
         shareToken: state.clientShareToken,
         deviceId: state.clientDeviceId,
         submission: currentClientSubmission(),
-        timingByInstrument: state.timingByInstrument || {}
+        timingByInstrument: state.timingByInstrument || {},
+        consentLog: state.consentLog || undefined
       });
       if (!pendingDraftsSynced) {
         throw new Error("Draf terakhir belum berhasil disinkronkan ke server. Periksa koneksi internet, lalu tekan Selesai & Kirim kembali.");
