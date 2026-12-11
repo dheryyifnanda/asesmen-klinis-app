@@ -279,6 +279,32 @@
       head.append(back,heading);shell.append(head);
       const identity=el("section",{class:"cw-report-card cw-report-identity"});
       identity.append(el("h3",{text:"1. Identitas Klien"}));
+      // Foto identitas adalah fitur internal konselor. Sumber foto hanya dibaca
+      // dari respons API yang telah melewati autentikasi konselor.
+      const photoPanel=el("div",{class:"cw-report-note", "aria-label":"Foto klien khusus konselor"});
+      const photoRow=el("div",{class:"cw-integrated-head"});
+      const photoFrame=el("label",{class:"cw-photo-frame", "aria-label":"Pilih foto klien"});
+      const photoInput=el("input",{id:"cw-client-photo-input",type:"file",accept:"image/jpeg,image/png,image/webp",hidden:""});
+      photoInput.addEventListener("change",uploadPhoto);
+      const photoUrl=String(r.examinerPhoto&&r.examinerPhoto.dataUrl||"");
+      if(/^data:image\\/(?:jpeg|png|webp);base64,/.test(photoUrl)){
+        const photoImage=el("img",{class:"cw-avatar",alt:"Foto klien "+String(r.identity.fullName||r.clientId)});
+        photoImage.src=photoUrl;
+        photoFrame.append(photoImage);
+      }else{
+        photoFrame.append(el("span",{class:"text-3xl",text:"👤"}));
+      }
+      photoFrame.append(photoInput);
+      const photoInfo=el("div",{class:"cw-integrated-title"});
+      photoInfo.append(el("strong",{text:"Foto Klien"}));
+      photoInfo.append(el("p",{class:"cw-muted",text:"Hanya terlihat di ruang kerja konselor. Tidak ditampilkan pada tautan kuesioner atau jurnal klien."}));
+      const photoStatus=el("p",{id:"cw-client-photo-status",class:"cw-muted","aria-live":"polite",text:photoUrl?"Foto tersimpan secara privat.":"Belum ada foto yang diunggah."});
+      const photoAction=el("button",{type:"button",class:"cw-soft",text:photoUrl?"Ganti Foto":"Upload Foto Klien"});
+      photoAction.addEventListener("click",()=>photoInput.click());
+      photoInfo.append(photoAction,photoStatus);
+      photoRow.append(photoFrame,photoInfo);
+      photoPanel.append(photoRow);
+      identity.append(photoPanel);
       const identityGrid=el("div",{class:"cw-report-grid cw-report-grid-3"});
       [["Nama Lengkap",r.identity.fullName||"Tidak tercatat"],["Client ID",r.clientId],["Usia",r.identity.age||"Tidak tercatat"],["Jenis Kelamin",r.identity.gender||"Tidak tercatat"],["Domisili",r.identity.address||"Tidak tercatat"],["Keluhan Utama",r.identity.chiefComplaint||"Tidak tercatat"]].forEach(([label,value])=>{const item=el("div",{class:"cw-report-field"});item.append(el("span",{class:"cw-muted",text:label}),el("strong",{text:String(value)}));identityGrid.append(item);});
       identity.append(identityGrid);shell.append(identity);
@@ -516,7 +542,7 @@
       })();
     }
     async function saveSession(e){e.preventDefault();if(!selected)return;const n=Number($("cw-session").value);const payload={label:$("cw-label").value,date:$("cw-date").value,interviewHistory:$("cw-interview").value,interventionHistory:$("cw-intervention").value,clinicalDraft:{status:"DRAF_TINJAUAN_KONSELOR",soap:{S:$("cw-soap-S").value,O:$("cw-soap-O").value,A:$("cw-soap-A").value,P:$("cw-soap-P").value}}};try{await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/sessions/"+n,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});await openClient(selected.clientId);status("Catatan sesi tersimpan sebagai draf tinjauan konselor.");}catch(err){status(err.message);}}
-    async function uploadPhoto(e){const file=e.target.files?.[0];if(!file||!selected)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){status("Format foto tidak didukung.");return;}try{const data=await new Promise((resolve,reject)=>{const img=new Image(),reader=new FileReader();reader.onerror=reject;reader.onload=()=>{img.onload=()=>{const scale=Math.min(1,320/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL("image/jpeg",.76));};img.onerror=reject;img.src=reader.result;};reader.readAsDataURL(file);});await request("/api/clients/"+encodeURIComponent(selected.clientId)+"/photo",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photoDataUrl:data})});await openClient(selected.clientId);}catch(err){status(err.message);}}
+    async function uploadPhoto(e){const file=e.target.files?.[0];if(!file||!selected)return;const input=e.target;const photoStatus=$("cw-client-photo-status");if(!["image/jpeg","image/png","image/webp"].includes(file.type)){status("Format foto tidak didukung. Gunakan JPEG, PNG, atau WebP.");if(photoStatus)photoStatus.textContent="Format foto tidak didukung.";input.value="";return;}if(file.size>8*1024*1024){status("Ukuran foto maksimal 8 MB sebelum kompresi.");if(photoStatus)photoStatus.textContent="Ukuran file melebihi 8 MB.";input.value="";return;}try{if(photoStatus)photoStatus.textContent="Mengompres dan mengunggah foto…";const data=await new Promise((resolve,reject)=>{const img=new Image(),reader=new FileReader();reader.onerror=()=>reject(new Error("File foto tidak dapat dibaca."));reader.onload=()=>{img.onload=()=>{const scale=Math.min(1,320/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const context=c.getContext("2d");if(!context){reject(new Error("Kompresi foto tidak tersedia pada perangkat ini."));return;}context.fillStyle="#ffffff";context.fillRect(0,0,c.width,c.height);context.drawImage(img,0,0,c.width,c.height);const result=c.toDataURL("image/jpeg",.76);if(result.length>350000){reject(new Error("Foto masih terlalu besar setelah kompresi. Pilih foto lain."));return;}resolve(result);};img.onerror=()=>reject(new Error("Berkas foto bukan gambar yang dapat dibaca."));img.src=reader.result;};reader.readAsDataURL(file);});const clientId=selected.clientId;await request("/api/clients/"+encodeURIComponent(clientId)+"/photo",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({photoDataUrl:data})});await openClient(clientId);status("Foto klien berhasil disimpan secara privat.");}catch(err){if(photoStatus)photoStatus.textContent=err.message||"Foto belum berhasil diunggah.";status(err.message||"Foto belum berhasil diunggah.");}finally{input.value="";}}
     // The integrated results list is refreshed when its dashboard tab is opened.
     // The existing privacy lock remains authoritative after the page is hidden.
     window.refreshIntegratedClientResults=loadList;
