@@ -58,6 +58,7 @@ jobs:
           node --input-type=module --check < assistant-provider-adapters.js
           node --check reportStatusManager.js
           node --check dashboard-ui.js
+          node --check telecounseling-dashboard.js
           node --check dashboard-recovery.js
           node --check client-records.js
           node --check integrated-assessment-report.js
@@ -81,6 +82,7 @@ jobs:
           node --check summary-journaling-card-v20261210.js
           node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
+          node --input-type=module --check < telecounseling-worker.js
           node --input-type=module --check < clinical-assessment-schema.js
           node --input-type=module --check < clinical-assessment-scoring.js
           node --input-type=module --check < clinical-assessment-client.js
@@ -109,6 +111,21 @@ jobs:
           import { spawnSync } from "node:child_process";
           import { runInNewContext } from "node:vm";
 
+          const teleWorker = readFileSync("telecounseling-worker.js", "utf8");
+          const teleDashboard = readFileSync("telecounseling-dashboard.js", "utf8");
+          const teleUi = readFileSync("dashboard-ui.js", "utf8");
+          if (!html.includes("telecounseling-dashboard.js") ||
+              !teleUi.includes('id:"telecounseling"') ||
+              !teleWorker.includes('authenticateCounselor(request,env)') ||
+              !teleWorker.includes('telecounseling:contact:') ||
+              !teleWorker.includes('TELECOUNSELING_ENCRYPTION_KEY') ||
+              !teleWorker.includes('conferenceDataVersion=1') ||
+              !teleWorker.includes('telecounseling_cancelled') ||
+              !teleWorker.includes('record.status="Dibatalkan"') ||
+              !teleDashboard.includes('/api/clients') ||
+              !teleDashboard.includes('wa.me') && !teleWorker.includes('https://wa.me/')) {
+            throw new Error("Telecounseling privacy, Google Meet, WhatsApp, or cancellation-history invariants are incomplete.");
+          }
           const html = readFileSync("index.html", "utf8");
           for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
