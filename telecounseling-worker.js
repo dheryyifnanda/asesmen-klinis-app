@@ -161,6 +161,26 @@ export function createTelecounselingApi({authenticateCounselor, validClientId, a
         const message = "Halo "+record.clientName+", berikut undangan telekonseling Anda.\nTanggal: "+displayDate+"\nWaktu: "+displayTime+"\nGoogle Meet: "+meetUrl+"\nMohon bergabung tepat waktu. Terima kasih.";
         return json({ok:true,schedule:record,whatsappUrl:"https://wa.me/"+contact.whatsapp+"?text="+encodeURIComponent(message)});
       }
+      const refreshMatch = path.match(/^\/api\/telecounseling\/schedules\/([A-Za-z0-9_-]{12,64})\/refresh$/);
+      if (refreshMatch && request.method === "POST") {
+        const key="telecounseling:schedule:"+refreshMatch[1], record=await env.ASESMEN_KV.get(key,{type:"json"});
+        if (!record) return json({ok:false,message:"Jadwal tidak ditemukan."},404);
+        if (record.status==="Dibatalkan") return json({ok:false,message:"Jadwal ini sudah dibatalkan."},409);
+        if (record.meetUrl) return json({ok:true,schedule:record});
+        try {
+          const event=await googleRequest(env,"/calendars/primary/events/"+encodeURIComponent(record.eventId));
+          if (!event.hangoutLink) return json({ok:false,code:"MEET_PENDING",message:"Google masih menyiapkan tautan Meet. Coba periksa kembali sebentar lagi."},409);
+          record.meetUrl=event.hangoutLink;record.status="Terjadwal";record.meetLinkUpdatedAt=new Date().toISOString();
+          await env.ASESMEN_KV.put(key,JSON.stringify(record));
+          const contact=await env.ASESMEN_KV.get("telecounseling:contact:"+record.clientId,{type:"json"});
+          const start=new Date(record.startAt);
+          const displayDate=new Intl.DateTimeFormat("id-ID",{dateStyle:"full",timeZone:TZ}).format(start);
+          const displayTime=new Intl.DateTimeFormat("id-ID",{hour:"2-digit",minute:"2-digit",timeZone:TZ}).format(start)+" WIB";
+          const message="Halo "+record.clientName+", berikut undangan telekonseling Anda.\nTanggal: "+displayDate+"\nWaktu: "+displayTime+"\nGoogle Meet: "+record.meetUrl+"\nMohon bergabung tepat waktu. Terima kasih.";
+          await appendClinicalAudit(env,record.clientId,actor,"telecounseling_meet_link_retrieved",["schedule_id:"+record.id]);
+          return json({ok:true,schedule:record,whatsappUrl:contact?.whatsapp?"https://wa.me/"+contact.whatsapp+"?text="+encodeURIComponent(message):""});
+        } catch(error) { return json({ok:false,message:String(error.message||"Tautan Meet belum dapat diperiksa.")},502); }
+      }
       const cancelMatch = path.match(/^\/api\/telecounseling\/schedules\/([A-Za-z0-9_-]{12,64})\/cancel$/);
       if (cancelMatch && request.method === "POST") {
         const key="telecounseling:schedule:"+cancelMatch[1], record=await env.ASESMEN_KV.get(key,{type:"json"});
