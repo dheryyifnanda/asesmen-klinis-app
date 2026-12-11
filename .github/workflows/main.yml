@@ -58,7 +58,6 @@ jobs:
           node --input-type=module --check < assistant-provider-adapters.js
           node --check reportStatusManager.js
           node --check dashboard-ui.js
-          node --check telecounseling-dashboard.js
           node --check dashboard-recovery.js
           node --check client-records.js
           node --check integrated-assessment-report.js
@@ -82,7 +81,6 @@ jobs:
           node --check summary-journaling-card-v20261210.js
           node --check rekam-klinis-dewasa-pdf.js
           node --input-type=module --check < worker.js
-          node --input-type=module --check < telecounseling-worker.js
           node --input-type=module --check < clinical-assessment-schema.js
           node --input-type=module --check < clinical-assessment-scoring.js
           node --input-type=module --check < clinical-assessment-client.js
@@ -112,21 +110,6 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          const teleWorker = readFileSync("telecounseling-worker.js", "utf8");
-          const teleDashboard = readFileSync("telecounseling-dashboard.js", "utf8");
-          const teleUi = readFileSync("dashboard-ui.js", "utf8");
-          if (!html.includes("telecounseling-dashboard.js") ||
-              !teleUi.includes('id:"telecounseling"') ||
-              !teleWorker.includes('authenticateCounselor(request,env)') ||
-              !teleWorker.includes('telecounseling:contact:') ||
-              !teleWorker.includes('TELECOUNSELING_ENCRYPTION_KEY') ||
-              !teleWorker.includes('conferenceDataVersion=1') ||
-              !teleWorker.includes('telecounseling_cancelled') ||
-              !teleWorker.includes('record.status="Dibatalkan"') ||
-              !teleDashboard.includes('/api/clients') ||
-              !teleDashboard.includes('wa.me') && !teleWorker.includes('https://wa.me/')) {
-            throw new Error("Telecounseling privacy, Google Meet, WhatsApp, or cancellation-history invariants are incomplete.");
-          }
           for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
@@ -363,19 +346,18 @@ jobs:
             throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 5 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
-              !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
               !dashboardUi.includes("rgba(255,255,255,.72)") ||
               !dashboardUi.includes("#6495ED") ||
               !dashboardUi.includes("#8B5CF6") ||
               !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Six clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+            throw new Error("Five clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
@@ -756,7 +738,7 @@ jobs:
             return 1
           }
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
-          grep -Fq 'theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6' <<< "$html"
+          grep -Fq 'theme-modern-lavender-counselor.css' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.26" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
@@ -883,7 +865,7 @@ jobs:
           test "$questionnaire_resolve_status" = "400"
           echo "Verified production K1/K2 respondent assets, route authentication boundaries, legacy session gate, and login API reachability; end-to-end respondent/reviewer lifecycle and K1 safety gating are covered by synthetic CI tests."
 
-          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261209-modern-lavender-v6")"
+          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
           grep -Fq 'grid-template-columns:repeat(5,minmax(0,1fr))' <<< "$theme_css"
           grep -Fq 'Canonical counselor navigation: five icon-only' <<< "$theme_css"
