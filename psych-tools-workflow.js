@@ -298,11 +298,13 @@
       details.append(element("small", "block text-xs text-slate-600", item.description));
       const button = element("button", "ptw-button primary", "Aktifkan Izin & Buat Tautan");
       button.type = "button";
+      button.setAttribute("data-special-questionnaire", item.type);
       const status = element("small", "ptw-muted", "Pilih dan verifikasi ID Klien terlebih dahulu.");
       button.disabled = true;
       button.addEventListener("click", async function() {
         if (button.disabled) return;
         button.disabled = true;
+        button.dataset.busy = "true";
         button.textContent = "Mengaktifkan izin…";
         status.textContent = "Memproses izin dan membuat tautan khusus…";
         try {
@@ -319,6 +321,7 @@
           button.textContent = "Coba Lagi";
         } finally {
           const latest = getState();
+          button.dataset.busy = "false";
           button.disabled = !(currentClientId() && isCounselorReady() && latest && latest.clientAccessReady === true);
         }
       });
@@ -381,6 +384,9 @@
     });
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
+    root.querySelectorAll("[data-special-questionnaire]").forEach(function(button) {
+      button.disabled = !ready || button.dataset.busy === "true";
+    });
     renderCatalog(root);
   }
 
