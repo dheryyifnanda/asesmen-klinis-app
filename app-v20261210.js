@@ -2794,7 +2794,8 @@ function openClinicianDashboard() {
   } else {
     el("clinician-auth-box").classList.remove("hidden");
     el("clinician-report-panel").classList.add("hidden");
-    // Keep the counselor username prefilled; only clear the password on a fresh login view.
+    // Do not display or retain the counselor username on the login screen.
+    if (el("clinician-username-input")) el("clinician-username-input").value = "";
     if (el("clinician-password-input")) el("clinician-password-input").value = "";
     el("pin-error").classList.add("hidden");
   }
