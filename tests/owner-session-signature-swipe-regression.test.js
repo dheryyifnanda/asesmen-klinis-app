@@ -62,5 +62,5 @@ test("dashboard removes version text and places a settings control between notif
 });
 
 test("service worker shell cache is versioned for the changed client assets", () => {
-  assert.match(sw, /asesmen-klinis-shell-v25-save5s-/);
+  assert.match(sw, /asesmen-klinis-shell-v26-save5s-nav7-/);
 });
