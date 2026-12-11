@@ -475,7 +475,8 @@ async function syncClientSessionFromServer() {
             if (!isClientSessionContextCurrent(recoveryContext)) return;
             if (!submission || typeof submission !== "object") return;
             if (submission.meta && submission.meta.clientName) state.meta.clientName = submission.meta.clientName;
-            buildQuestionQueue();
+            if (submission.sessionKey && submission.sessionKey !== recoveryContext.sessionKey) return;
+            buildQuestionQueue(recoveryContext.sessionKey);
             state.answers = submission.answers && typeof submission.answers === "object" ? submission.answers : {};
             state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
               ? submission.bullyingContextAnswers : ["", "", "", ""];
@@ -1583,6 +1584,7 @@ function resolveQuestionQueueResumeIndex(submission) {
 function currentClientSubmission() {
   var currentItem = state.queue[state.currentIndex];
   return {
+    sessionKey: state.meta.activeSessionKey,
     meta: state.meta,
     answers: state.answers,
     bullyingContextAnswers: state.bullyingContextAnswers,
@@ -1635,8 +1637,40 @@ function scheduleClientDraftSave() {
   }, 650);
 }
 
-function buildQuestionQueue() {
+function buildQuestionQueue(sessionKey) {
+  var targetSessionKey = sessionKey || state.meta.activeSessionKey;
+  var sessionConfig = SESSION_CONFIG[targetSessionKey];
+  if (!sessionConfig || targetSessionKey !== state.meta.activeSessionKey) {
+    throw new Error("Sesi kuesioner tidak cocok dengan tautan aktif. Buka kembali tautan sesi yang benar.");
+  }
+  var instrumentIds = sessionConfig.instruments.slice();
+  if (typeof INSTRUMENTS === "undefined" || !instrumentIds.length || instrumentIds.some(function (id) { return !INSTRUMENTS[id] || !Array.isArray(INSTRUMENTS[id].items) || !INSTRUMENTS[id].items.length; })) {
+    throw new Error("Bank pertanyaan " + sessionConfig.label + " belum lengkap. Pengisian dihentikan untuk mencegah salah asesmen.");
+  }
+  var assigned = Object.create(null), fingerprints = Object.create(null);
+  SESSION_KEYS.forEach(function (key) {
+    var config = SESSION_CONFIG[key];
+    if (!config || !Array.isArray(config.instruments) || !config.instruments.length) {
+      throw new Error("Pemetaan instrumen " + key + " tidak lengkap.");
+    }
+    var allItems = [];
+    config.instruments.forEach(function (id) {
+      if (assigned[id]) throw new Error("Instrumen " + id + " dipakai lebih dari satu sesi (" + assigned[id] + " dan " + key + ").");
+      assigned[id] = key;
+      var instrument = INSTRUMENTS[id];
+      if (!instrument || !Array.isArray(instrument.items) || !instrument.items.length || !Array.isArray(instrument.scale) || instrument.scale.length < 2) {
+        throw new Error("Bank pertanyaan atau skala instrumen " + id + " tidak tersedia.");
+      }
+      allItems = allItems.concat(instrument.items.map(function (text) { return String(text).trim(); }));
+    });
+    var fingerprint = JSON.stringify(allItems);
+    if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
+    fingerprints[fingerprint] = key;
+  });
+  if (SESSION_KEYS.length !== 13) throw new Error("Katalog harus memuat tepat 13 sesi.");
   var queue = [];
+  state.queueSessionKey = targetSessionKey;
+  state.selectedIds = instrumentIds;
   state.timingByInstrument = {};
   state.answers = {};
   state.bullyingContextAnswers = ["", "", "", ""];
@@ -1658,6 +1692,7 @@ function buildQuestionQueue() {
     inst.items.forEach(function (qText, idx) {
       queue.push({
         kind: inst.type === "dual-parent" ? "dual-parent" : "standard",
+        sessionKey: targetSessionKey,
         instrumentId: id,
         itemIndex: idx,
         questionText: qText,
@@ -1670,6 +1705,7 @@ function buildQuestionQueue() {
     if (inst.type === "bullying") {
       queue.push({
         kind: "bullying-context",
+        sessionKey: targetSessionKey,
         instrumentId: id,
         itemIndex: inst.items.length,
         questionText: "Pertanyaan Kontekstual (Diisi Bila Ada Pengalaman Perundungan)",
@@ -1685,7 +1721,13 @@ function buildQuestionQueue() {
 }
 
 function renderCurrentQuestion() {
+  if (state.queueSessionKey !== state.meta.activeSessionKey) {
+    throw new Error("Identitas sesi berubah ketika kuesioner masih terbuka. Pengisian dihentikan untuk melindungi jawaban.");
+  }
   var item = state.queue[state.currentIndex];
+  if (item && item.sessionKey && item.sessionKey !== state.queueSessionKey) {
+    throw new Error("Pertanyaan tidak berasal dari sesi aktif. Pengisian dihentikan.");
+  }
   if (!item) return;
   if (item.instrumentId && item.kind !== "bullying-context") {
     if (!state.timingByInstrument) state.timingByInstrument = {};
@@ -3857,7 +3899,12 @@ async function initApp() {
       showView("lgbtq");
       return;
     }
-    buildQuestionQueue();
+    try { buildQuestionQueue(state.meta.activeSessionKey); }
+    catch (queueError) {
+      el("consent-error").textContent = queueError.message || "Bank pertanyaan sesi tidak dapat diverifikasi. Silakan hubungi konselor.";
+      el("consent-error").classList.remove("hidden");
+      return;
+    }
     scheduleClientDraftSave();
     renderCurrentQuestion();
     showView("quiz");
