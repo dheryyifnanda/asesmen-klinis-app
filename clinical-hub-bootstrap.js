@@ -234,21 +234,40 @@
     return run;
   }
   async function flushClientQueueAndWait(context) {
-    // Final submission contains the authoritative complete answer snapshot.
-    // Abort a best-effort draft request rather than making the participant wait
-    // behind its 20-second retry window. The Worker write lease prevents a late
-    // draft from overwriting a completed session.
+    // The final submission carries the authoritative full answer snapshot.
+    // Abort best-effort network drafts so the final request is not queued behind
+    // their retry window. A Worker session lease prevents a late draft overwrite.
     if (clientTimer) { clearTimeout(clientTimer); clientTimer = null; }
     clientFlushRequested = false;
     if (clientActiveController) {
       try { clientActiveController.abort(); } catch (_) {}
     }
-    var target = context || clientContext;
-    if (!target || !target.clientId || !target.shareToken || !target.deviceId) return false;
-    if (!global.navigator.onLine) return false;
 
-    // Wait briefly for any in-progress encrypted local write. The final answer
-    // snapshot itself is in memory and is sent independently below.
+    var target = context || clientContext;
+    if (!target || !target.clientId || !target.shareToken || !target.deviceId ||
+        !isClientSessionKey(target.sessionKey) || !target.submission) return false;
+
+    // Persist the exact final snapshot locally before attempting the network save.
+    // This remains encrypted and scoped to the same client/session as the link.
+    var finalLocalSnapshot = {
+      clientName: target.clientName || "",
+      sessionKey: target.sessionKey,
+      submission: target.submission,
+      timingByInstrument: target.timingByInstrument || {},
+      consentLog: target.consentLog || null
+    };
+    storageChain = storageChain.catch(function () { return undefined; }).then(function () {
+      return storeEncrypted(target.clientId, finalLocalSnapshot, "client", target.sessionKey);
+    }).catch(function (error) {
+      notifyClientDraftStatus("error",
+        "Snapshot akhir belum berhasil diamankan secara terenkripsi di perangkat: " +
+        String(error && error.message || "penyimpanan lokal tidak tersedia") +
+        ". Pengiriman ke server tetap akan dicoba.", target);
+      return false;
+    });
+
+    // Bound local encryption wait to 300ms so the five-second end-to-end
+    // deadline includes this safety step without waiting indefinitely on IDB.
     await new Promise(function (resolve) {
       var settled = false;
       var timer = setTimeout(function () {
@@ -256,7 +275,7 @@
         settled = true;
         resolve(false);
       }, 300);
-      storageChain.catch(function () { return undefined; }).then(function () {
+      storageChain.then(function () {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
