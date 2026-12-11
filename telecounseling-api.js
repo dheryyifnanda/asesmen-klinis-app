@@ -547,15 +547,27 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     const now = nowIso();
     const bookingId = token(18);
     const idempotency = String(request.headers.get("Idempotency-Key") || token(24)).slice(0, 100);
+    let bookingInsert;
     try {
-      await db.batch([
+      const batch = await db.batch([
         db.prepare("INSERT INTO tc_client_links(client_id,linked_at,link_status) VALUES(?,?,'active') ON CONFLICT(client_id) DO UPDATE SET link_status='active'").bind(clientId, now),
         db.prepare(`INSERT INTO tc_bookings(booking_id,client_id,counselor_user_id,requested_start_utc,requested_end_utc,timezone,
           consultation_type,booking_status,requested_at,idempotency_key)
-          VALUES(?,?,?,?,?,?,?,'requested',?,?)`)
-          .bind(bookingId, clientId, assignment.counselor_user_id, start.toISOString(), end.toISOString(), timezone, consultationType, now, idempotency)
+          SELECT ?,?,?,?,?,?,?,'requested',?,?
+          WHERE NOT EXISTS (
+            SELECT 1 FROM tc_bookings
+            WHERE counselor_user_id=?
+              AND booking_status IN ('requested','approved','meet_pending','confirmed','reschedule_requested')
+              AND requested_start_utc < ? AND requested_end_utc > ?
+          )`)
+          .bind(bookingId, clientId, assignment.counselor_user_id, start.toISOString(), end.toISOString(),
+            timezone, consultationType, now, idempotency, assignment.counselor_user_id, end.toISOString(), start.toISOString())
       ]);
-    } catch (_) { return json({ ok: false, message: "Permintaan jadwal tidak dapat disimpan. Periksa apakah permintaan ini pernah dikirim." }, 409); }
+      bookingInsert = batch && batch[1];
+    } catch (_) { return json({ ok: false, message: "Permintaan jadwal tidak dapat disimpan. Slot mungkin baru saja diambil atau permintaan ini pernah dikirim." }, 409); }
+    if (!bookingInsert?.meta?.changes) {
+      return json({ ok: false, code: "BOOKING_SLOT_CONFLICT", message: "Slot tersebut baru saja diambil. Pilih waktu lain." }, 409);
+    }
     await audit(db, null, clientId, "telecounseling_booking_requested", "booking", bookingId, { consultationType });
     return json({ ok: true, bookingId, status: "requested", requestedStart: start.toISOString(), requestedEnd: end.toISOString() }, 201);
   }
