@@ -93,3 +93,16 @@ test("login copy, generic username hint, legal footer and horizontal back gestur
   assert.match(app,/history\.back\(\)/);
   assert.match(app,/installAsesmenAppBackNavigation\(\);/);
 });
+
+test("mobile dashboard navigation keeps readable labels in a swipeable seven-item dock", () => {
+  const copilotCss = fs.readFileSync("assistant-floating.css", "utf8");
+  const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+  assert.match(copilotCss, /@media\(max-width:600px\) and \(orientation:portrait\)/);
+  assert.match(copilotCss, /display:flex!important;flex-flow:row nowrap!important/);
+  assert.match(copilotCss, /overflow-x:auto!important/);
+  assert.match(copilotCss, /scroll-snap-type:x mandatory!important/);
+  assert.match(copilotCss, /\.dashboard-nav-label[\s\S]*white-space:normal!important/);
+  assert.match(recovery, /dashboard-nav-icon dashboard-recovery-icon/);
+  assert.match(recovery, /dashboard-nav-label/);
+  assert.match(copilotCss, /\.dashboard-telecounseling-link/);
+});
