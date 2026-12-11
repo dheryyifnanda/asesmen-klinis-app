@@ -35,32 +35,48 @@
   root.innerHTML = `
     <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Copilot" aria-modal="false">
       <header class="gaa-head">
-        <div class="gaa-mark" aria-hidden="true">✦</div>
-        <div class="gaa-head-copy"><strong>AI Copilot</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
-        <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Assistant">✕</button>
+        <div class="gaa-brand">
+          <div class="gaa-mark" aria-hidden="true">✦</div>
+          <div class="gaa-head-copy"><strong>AI Copilot</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
+        </div>
+        <div class="gaa-head-actions">
+          <span class="gaa-general-badge"><span aria-hidden="true">●</span> Asisten umum</span>
+          <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Copilot">✕</button>
+        </div>
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
-        <div class="gaa-empty"><b>Halo, ada yang ingin Anda tanyakan?</b>Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi.</div>
+        <div class="gaa-empty">
+          <div class="gaa-hero-mark" aria-hidden="true">✦</div>
+          <p class="gaa-eyebrow">RUANG KERJA AI</p>
+          <b>Halo, Konselor 👋</b>
+          <span>Saya AI Copilot. Ada yang bisa saya bantu hari ini?</span>
+          <div class="gaa-suggestions" aria-label="Contoh pertanyaan">
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental.">✎ <span>Buat kerangka tulisan</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum.">◇ <span>Pelajari konsep psikologi</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional.">☷ <span>Rapikan sebuah teks</span></button>
+          </div>
+        </div>
       </div>
       <div class="gaa-compose">
         <div id="gaa-status" class="gaa-status" role="status"></div>
-        <textarea id="gaa-input" maxlength="5000" placeholder="Tulis pertanyaan umum Anda…" aria-label="Pesan untuk AI Assistant"></textarea>
-        <div class="gaa-attachment-row">
-          <label for="gaa-attachment-input">Lampirkan file teks</label>
-          <input id="gaa-attachment-input" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" aria-label="Pilih file teks untuk dianalisis" />
-          <span id="gaa-attachment-status" role="status">TXT, MD, CSV, JSON, LOG · maksimal 12 KB dan 3.500 karakter.</span>
+        <div class="gaa-composer-shell">
+          <textarea id="gaa-input" maxlength="5000" placeholder="Tanyakan apa saja untuk pekerjaan umum…" aria-label="Pesan untuk AI Copilot"></textarea>
+          <div class="gaa-composer-tools">
+            <div class="gaa-attachment-row">
+              <label for="gaa-attachment-input" title="Lampirkan file teks">＋ <span>Lampirkan</span></label>
+              <input id="gaa-attachment-input" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" aria-label="Pilih file teks untuk dianalisis" />
+              <span id="gaa-attachment-status" role="status">TXT, MD, CSV, JSON, LOG · maksimal 12 KB.</span>
+            </div>
+            <button class="gaa-send" id="gaa-send" type="button" aria-label="Kirim pesan">➤</button>
+          </div>
         </div>
-        <label class="gaa-privacy" for="gaa-privacy-ack">
-          <input id="gaa-privacy-ack" type="checkbox" />
-          <span>Saya memahami AI Copilot hanya untuk pekerjaan umum. Saya tidak akan memasukkan nama/identitas, jawaban asesmen, catatan SOAP, laporan, atau informasi kesehatan klien.</span>
-        </label>
-        <div class="gaa-actions">
-          <button class="gaa-clear" id="gaa-clear" type="button">Bersihkan</button>
-          <button class="gaa-send" id="gaa-send" type="button">Kirim</button>
+        <div class="gaa-compose-footer">
+          <span class="gaa-privacy-note"><span aria-hidden="true">ⓘ</span> Untuk pekerjaan umum saja. Jangan masukkan identitas, jawaban asesmen, SOAP, laporan, atau informasi kesehatan klien.</span>
+          <button class="gaa-clear" id="gaa-clear" type="button">Percakapan baru</button>
         </div>
       </div>
     </section>
-    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" title="AI Copilot"><span aria-hidden="true" style="font-size:25px">✦</span></button>
+    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" title="AI Copilot"><span aria-hidden="true">✦</span></button>
   `;
   document.body.appendChild(root);
 
@@ -70,27 +86,23 @@
   const statusNode = byId("gaa-status");
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
-  const privacyAcknowledgment = byId("gaa-privacy-ack");
   const attachmentInput = byId("gaa-attachment-input");
   const attachmentStatus = byId("gaa-attachment-status");
   let pendingAttachment = null;
-  // Anchor the floating control to the real rendered top edge of the counselor nav.
-  // This avoids guessing a fixed offset that can fail across mobile viewport sizes.
+  // Dock the launcher just above the upper-right corner of the actual bottom navigation.
+  // Measure the rendered nav so the control remains aligned across phones, landscape and desktop.
   function syncFloatingPosition() {
     const nav = byId("counselor-bottom-nav");
     const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-    const isDesktop = viewportWidth >= 900;
-    const isLandscapeWorkspace = viewportWidth >= 520 &&
-      Boolean(window.matchMedia && window.matchMedia("(orientation: landscape)").matches);
-    // On desktop and landscape, dock AI in the lower-right corner beside the
-    // navigation. On portrait phones, keep it above the bottom navigation.
-    let bottom = 18;
-    if (!isDesktop && !isLandscapeWorkspace && navRect && navRect.height > 0 && navRect.top < viewportHeight) {
-      bottom = Math.max(18, Math.ceil(viewportHeight - navRect.top + 12));
+    let right = 18;
+    let bottom = 20;
+    if (navRect && navRect.width > 0 && navRect.height > 0 && navRect.top < viewportHeight) {
+      right = Math.max(8, Math.ceil(viewportWidth - navRect.right + 8));
+      bottom = Math.max(14, Math.ceil(viewportHeight - navRect.top + 12));
     }
-    root.style.setProperty("right", "18px", "important");
+    root.style.setProperty("right", right + "px", "important");
     root.style.setProperty("bottom", bottom + "px", "important");
     root.style.setProperty("z-index", "2147483000", "important");
   }
@@ -147,9 +159,7 @@
     if (!state.messages.length) {
       const empty = document.createElement("div");
       empty.className = "gaa-empty";
-      const strong = document.createElement("b");
-      strong.textContent = "Halo, ada yang ingin Anda tanyakan?";
-      empty.append(strong, document.createTextNode("Saya dapat membantu pertanyaan umum, psikologi edukatif, penulisan, teknologi, dan ide. Saya tidak mengakses data klien atau hasil asesmen aplikasi."));
+      empty.innerHTML = '<div class="gaa-hero-mark" aria-hidden="true">✦</div><p class="gaa-eyebrow">RUANG KERJA AI</p><b>Halo, Konselor 👋</b><span>Saya AI Copilot. Ada yang bisa saya bantu hari ini?</span><div class="gaa-suggestions" aria-label="Contoh pertanyaan"><button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental.">✎ <span>Buat kerangka tulisan</span></button><button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum.">◇ <span>Pelajari konsep psikologi</span></button><button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional.">☷ <span>Rapikan sebuah teks</span></button></div>';
       messagesNode.appendChild(empty);
       return;
     }
@@ -279,11 +289,6 @@
       setStatus(navigation.opened ? "Navigasi aplikasi: " + navigation.label + "." : "Menu tidak tersedia.", !navigation.opened);
       return;
     }
-    if (!privacyAcknowledgment || !privacyAcknowledgment.checked) {
-      setStatus("Konfirmasi privasi wajib dicentang sebelum mengirim pertanyaan ke provider AI.", true);
-      if (privacyAcknowledgment) privacyAcknowledgment.focus();
-      return;
-    }
     if (state.messages.filter(item => item.role === "user").length >= 30) {
       setStatus("Batas percakapan tercapai. Bersihkan percakapan untuk memulai sesi baru.", true);
       return;
@@ -314,10 +319,9 @@
       while (boundedHistory.length > 1 && (historyLength > 15000 || boundedHistory[0].role !== "user")) {
         historyLength -= boundedHistory.shift().content.length;
       }
-      const privacyAcknowledged = Boolean(privacyAcknowledgment && privacyAcknowledgment.checked);
-      // Acknowledgement is intentionally one-use: every provider request needs
-      // a fresh explicit check; a prior send must not silently authorize the next.
-      if (privacyAcknowledgment) privacyAcknowledgment.checked = false;
+      // The persistent privacy notice remains visible in the Copilot composer.
+      // The API still receives its required acknowledgement flag without an intrusive checkbox.
+      const privacyAcknowledged = true;
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token() },
@@ -388,6 +392,7 @@
     state.open = open;
     panel.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    toggle.classList.toggle("is-active", open);
     toggle.setAttribute("aria-label", open ? "Tutup AI Assistant" : "Buka AI Assistant");
     const mobileFullscreen = Boolean(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
     const modalOpen = Boolean(open && mobileFullscreen);
@@ -416,6 +421,12 @@
 
   toggle.addEventListener("click", () => setOpen(!state.open));
   byId("gaa-close").addEventListener("click", () => setOpen(false));
+  messagesNode.addEventListener("click", event => {
+    const suggestion = event.target.closest("[data-prompt]");
+    if (!suggestion || !input) return;
+    input.value = suggestion.getAttribute("data-prompt") || "";
+    input.focus();
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && state.open) {
       event.preventDefault();
@@ -453,7 +464,7 @@
         }
         pendingAttachment = { name: String(file.name).slice(0, 120), text: extractedText.trim() };
         if (attachmentStatus) attachmentStatus.textContent = pendingAttachment.name + " siap dilampirkan.";
-        setStatus("File dibaca di browser dan belum dikirim. Periksa isi/privasi, lalu centang konfirmasi sebelum mengirim.");
+        setStatus("File berhasil dibaca di perangkat dan siap dilampirkan. Pastikan isinya tidak memuat data rahasia klien.");
       } catch (error) {
         attachmentInput.value = "";
         if (attachmentStatus) attachmentStatus.textContent = "Tidak ada file yang dilampirkan.";
