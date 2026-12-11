@@ -410,7 +410,8 @@
       { id:"lgbtq-hiv-awareness", label:"LGBTQ+ dan HIV Awareness", icon:"♡", nodes:[affirmative] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[byId("integrated-results-host")] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
-      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] }
+      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] },
+      { id:"telecounseling", label:"Telekonseling", icon:"▣", nodes:[], externalHref:"/telecounseling.html" }
     ];
 
     nav = document.createElement("nav");
@@ -468,6 +469,11 @@
       const button = event.target.closest("[data-section]");
       if (!button) return;
       const selected = button.dataset.section;
+      const selectedDefinition=definitions.find(item=>item.id===selected);
+      if(selectedDefinition && selectedDefinition.externalHref){
+        window.location.assign(selectedDefinition.externalHref);
+        return;
+      }
       const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
       if(!restoringFallbackHistory&&currentTab!==button){
         try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
