@@ -118,6 +118,15 @@
 
     <section id="tc-counselor-panel" hidden>
       <article class="tc-panel">
+        <h2>Terbitkan tautan ruang klien</h2>
+        <p class="tc-muted">Tempel tautan berbagi Jurnaling/asesmen yang sudah diterbitkan. Pemrosesan dilakukan di perangkat ini; token akses tidak dikirim ke server lewat alat konversi ini.</p>
+        <label class="tc-field">Tautan pribadi klien<input id="tc-source-client-link" type="url" autocomplete="off" placeholder="Tempel tautan klien yang telah diterbitkan"></label>
+        <div class="tc-actions"><button id="tc-build-client-link" type="button" class="tc-btn tc-btn-primary">Buat tautan Telekonseling</button></div>
+        <label class="tc-field" id="tc-client-link-result-wrap" hidden>Tautan Telekonseling untuk klien<input id="tc-client-link-result" type="text" readonly></label>
+        <div class="tc-actions"><button id="tc-copy-client-link" type="button" class="tc-btn tc-btn-light" hidden>Salin tautan klien</button></div>
+        <p id="tc-client-link-status" class="tc-alert" role="status" hidden></p>
+      </article>
+      <article class="tc-panel">
         <div class="tc-topline"><div><h2>Profil profesional & zona waktu</h2><p class="tc-muted">Profil hanya berlaku untuk akun konselor yang sedang masuk.</p></div><span class="tc-state">Konselor</span></div>
         <form id="tc-profile-form" class="tc-grid">
           <label class="tc-field">Gelar profesional<input id="tc-profile-title" maxlength="100" placeholder="Contoh: S.Psi., M.Psi."></label>
