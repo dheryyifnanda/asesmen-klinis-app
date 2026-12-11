@@ -44,9 +44,6 @@ AI_ASSISTANT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
 AI_ASSISTANT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
 CLOUDFLARE_ACCOUNT_ID = "ce93322c6516395f79966d951d57ab99"
-REALTIMEKIT_APP_ID = "9440da5a-5d86-4c28-a52d-58e2f1fc68e0"
-REALTIMEKIT_HOST_PRESET = "clinical_counselor_host"
-REALTIMEKIT_CLIENT_PRESET = "clinical_client_guest"
 
 [triggers]
 crons = ["*/5 * * * *"]
@@ -95,9 +92,6 @@ AI_ASSISTANT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
 AI_ASSISTANT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
 CLOUDFLARE_ACCOUNT_ID = "preview-disabled"
-REALTIMEKIT_APP_ID = "preview-disabled"
-REALTIMEKIT_HOST_PRESET = "preview-disabled"
-REALTIMEKIT_CLIENT_PRESET = "preview-disabled"
 
 [[previews.kv_namespaces]]
 binding = "ASESMEN_KV"
