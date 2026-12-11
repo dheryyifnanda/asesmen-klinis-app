@@ -39,20 +39,30 @@ test("the production questionnaire bundle is byte-identical to the reviewed sour
 });
 
 const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
-test("completion waits for local writes and active draft requests without posting a duplicate draft",()=>{
+test("final completion does not wait for a best-effort server draft request",()=>{
  const start=bootstrap.indexOf("async function flushClientQueueAndWait(context)");
  const end=bootstrap.indexOf("\n  function queueClientSubmission(context)",start);
  assert.ok(start>=0&&end>start);
  const prepare=bootstrap.slice(start,end);
- assert.match(prepare,/await storageChain/);
- assert.match(prepare,/await clientFlushPromise/);
- assert.ok(!prepare.includes("return flushClientQueue(target)"));
- assert.match(prepare,/final completion request carries the authoritative full answer snapshot/);
+ assert.match(prepare,/clientActiveController\.abort\(\)/);
+ assert.match(prepare,/}, 300\)/);
+ assert.ok(!prepare.includes("await clientFlushPromise"));
+ assert.ok(!prepare.includes("await clientFallbackChain"));
+ assert.match(prepare,/final submission contains the authoritative complete answer snapshot/);
 });
-test("questionnaire final submission has a bounded network timeout",()=>{
- assert.ok(app.includes("window.setTimeout(function () { saveController.abort(); }, 25000)"));
- assert.match(app,/Waktu penyimpanan melebihi 25 detik/);
+test("final questionnaire submission has a five-second server acknowledgement deadline",()=>{
+ assert.match(app,/var saveTimeoutMs = finalSubmission \? 5000 : 25000/);
+ assert.ok(app.includes("window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs)"));
+ assert.match(app,/belum mengonfirmasi penyimpanan dalam 5 detik/);
  assert.ok(app.includes("signal: saveController ? saveController.signal : undefined"));
+});
+test("Worker serializes draft writes against final session completion",()=>{
+ const worker=fs.readFileSync("worker.js","utf8");
+ assert.match(worker,/client_session_draft_begin/);
+ assert.match(worker,/client_session_draft_end/);
+ assert.match(worker,/client_session_finalize_begin/);
+ assert.match(worker,/client_session_finalize_commit/);
+ assert.match(worker,/activeWriters > 0/);
 });
 test("encrypted draft synchronization has a bounded network timeout",()=>{
  assert.ok(bootstrap.includes("setTimeout(function () { controller.abort(); }, 20000)"));
