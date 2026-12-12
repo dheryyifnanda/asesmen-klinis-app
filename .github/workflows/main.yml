@@ -326,7 +326,7 @@ jobs:
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-3])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
-              !dashboardUi.includes("nodes:[affirmativeTools]") ||
+              !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools" hidden') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
@@ -337,29 +337,25 @@ jobs:
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or seven-column dashboard layout is incomplete.");
+            throw new Error("Clinical record integration or six-menu dashboard layout is incomplete.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
+            throw new Error("Hasil Asesmen integration or consent-based clinical-record handoff is missing.");
           }
           const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 7 ||
+          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
-              !dashboardUi.includes('id:"lgbtq-hiv-awareness",label:"LGBTQ+ dan HIV Awareness"') ||
+              !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
-              !dashboardUi.includes("dashboard-nav-label-popup") ||
-              !dashboardUi.includes("rgba(255,255,255,.72)") ||
-              !dashboardUi.includes("#6495ED") ||
-              !dashboardUi.includes("#8B5CF6") ||
-              !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Seven clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+              !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"')) {
+            throw new Error("Six primary dashboard menus or integrated assessment navigation are incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
@@ -867,10 +863,11 @@ jobs:
           test "$questionnaire_resolve_status" = "400"
           echo "Verified production K1/K2 respondent assets, route authentication boundaries, legacy session gate, and login API reachability; end-to-end respondent/reviewer lifecycle and K1 safety gating are covered by synthetic CI tests."
 
-          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
+          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/counselor-workspace-redesign.css?v=20261212-palette1")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
-          grep -Fq 'grid-template-columns:repeat(7,minmax(0,1fr))' <<< "$theme_css"
-          grep -Fq 'Canonical counselor navigation: seven counselor sections' <<< "$theme_css"
+          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' <<< "$theme_css"
+          grep -Fq 'background:#53275F' <<< "$theme_css"
+          grep -Fq 'background:#445EB3' <<< "$theme_css"
           grep -Fq 'position:fixed !important' <<< "$theme_css"
           grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
           grep -Fq 'display:none !important' <<< "$theme_css"
