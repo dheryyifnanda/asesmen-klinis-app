@@ -240,17 +240,6 @@ function renderCurrentQuestion() {
 
   const navigation = document.createElement("div");
   navigation.className = "qf-navigation";
-  const previous = document.createElement("button");
-  previous.type = "button";
-  previous.className = "qf-button qf-button-secondary";
-  previous.textContent = "← Sebelumnya";
-  previous.disabled = state.currentQuestionIndex === 0;
-  previous.addEventListener("click", () => {
-    if (state.currentQuestionIndex <= 0) return;
-    state.currentQuestionIndex -= 1;
-    renderCurrentQuestion();
-  });
-
   const next = document.createElement("button");
   next.type = "button";
   next.className = "qf-button qf-button-primary";
@@ -272,7 +261,7 @@ function renderCurrentQuestion() {
     setStatus("form-status", "");
     renderCurrentQuestion();
   });
-  navigation.append(previous, next);
+  navigation.append(next);
   card.append(meta, title, hint, choices, navigation);
   host.appendChild(card);
   updateProgress();

@@ -149,6 +149,8 @@ jobs:
               !hivClientPage.includes('id="consent-panel"') ||
               !hivClientPage.includes('id="quiz-panel"') ||
               !hivClientPage.includes("hiv-psychosocial-client.js") ||
+              hivClientPage.includes('id="back-btn"') || hivClientPage.includes('id="save-exit-btn"') ||
+              !hivWorkerModule.includes("if(token||deviceId)") ||
               !assessmentClientPage.includes("PENGISIAN DINONAKTIFKAN") ||
               assessmentClientPage.includes("clinical-assessment-client.js") ||
               !html.includes('id="initial-view-guard"') ||
@@ -187,6 +189,7 @@ jobs:
               !hivClientPage.includes('id="consent-panel"') ||
               !hivClientPage.includes('id="quiz-panel"') ||
               !hivClientPage.includes('hiv-psychosocial-client.js') ||
+               hivClientPage.includes('id="back-btn"') || hivClientPage.includes('id="save-exit-btn"') ||
               !assessmentClientPage.includes('PENGISIAN DINONAKTIFKAN') ||
               assessmentClientPage.includes('clinical-assessment-client.js') ||
               dash.includes('lgbtq-hiv-awareness-menu-container') ||
@@ -750,10 +753,10 @@ jobs:
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.26" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
-          grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
+          grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$www_html"
           www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.26" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
-          grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
+          grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
@@ -769,7 +772,7 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-save5s-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-no-prev-v1")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-panas-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
@@ -837,10 +840,11 @@ jobs:
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'instruments.js?v=20261212-panas-v1' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261212-save5s-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261212-no-prev-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=9-save5s' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
+          if grep -Fq 'btn-prev-question' <<< "$app_js"; then echo "::error::A previous-question control remains in the production app bundle."; exit 1; fi
           assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'PENGISIAN DINONAKTIFKAN' <<< "$assessment_html"
           grep -Fq 'Pengisian asesmen klinis dijeda' <<< "$assessment_html"
@@ -854,8 +858,11 @@ jobs:
           hiv_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'id="consent-panel"' <<< "$hiv_html"
           grep -Fq 'id="quiz-panel"' <<< "$hiv_html"
-          grep -Fq 'hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$hiv_html"
-          hiv_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1")"
+          grep -Fq 'hiv-psychosocial-client.js?v=20261212-no-prev-v1' <<< "$hiv_html"
+          hiv_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-client.js?v=20261212-no-prev-v1")"
+          grep -Fq '$("finish-btn").hidden=step!==total-1' <<< "$hiv_client_js"
+          grep -Fq '$("next-btn").hidden=step===total-1' <<< "$hiv_client_js"
+          if grep -Eq 'back-btn|save-exit-btn|Simpan sementara & keluar' <<< "$hiv_client_js"; then echo "::error::K1/K2 still exposes a previous or save-exit control."; exit 1; fi
           grep -Fq 'async function saveDraft' <<< "$hiv_client_js"
           k2_read_status="$(curl --silent --show-error --location --output /tmp/k2-read.json --write-out '%{http_code}' "$base/api/hiv-psychosocial?instrument=K2")"
           test "$k2_read_status" = "400"
@@ -905,8 +912,11 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v26-counselor-ui-v2-"' <<< "$sw_js"
-           grep -Fq '/hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v27-questionnaire-flow-v1-"' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261212-no-prev-v1' <<< "$sw_js"
+           grep -Fq '/questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$sw_js"
+           grep -Fq '/questionnaire-ui.js?v=20261212-no-prev-v1' <<< "$sw_js"
+           grep -Fq '/hiv-psychosocial-client.js?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1' <<< "$sw_js"
           journal_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/jurnal/?_deploy=${GITHUB_SHA}")"
           grep -Fq '/jurnal/journal.webmanifest' <<< "$journal_page_html"

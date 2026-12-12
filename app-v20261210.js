@@ -1956,7 +1956,6 @@ function renderCurrentQuestion() {
     el("btn-next-question").disabled = false;
   }
 
-  el("btn-prev-question").disabled = state.currentIndex === 0;
   el("btn-next-question").textContent = state.currentIndex === total - 1 ? "Selesai & Kirim" : "Berikutnya";
 }
 
@@ -4116,13 +4115,6 @@ async function initApp() {
     scheduleClientDraftSave();
     renderCurrentQuestion();
     showView("quiz");
-  });
-
-  el("btn-prev-question").addEventListener("click", function () {
-    if (state.currentIndex > 0) {
-      state.currentIndex -= 1;
-      renderCurrentQuestion();
-    }
   });
 
   el("btn-next-question").addEventListener("click", function () {

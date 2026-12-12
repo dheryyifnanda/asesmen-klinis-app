@@ -224,7 +224,7 @@ test("K1 and K2 respondent page restores consent and questionnaire UI with safet
   const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
   assert.ok(page.includes('id="consent-panel"'));
   assert.ok(page.includes('id="quiz-panel"'));
-  assert.ok(page.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
+  assert.ok(page.includes("hiv-psychosocial-client.js?v=20261212-no-prev-v1"));
   assert.ok(worker.includes('instrument !== "K1" && instrument !== "K2"'));
   assert.ok(!worker.includes("K1 tetap menunggu protokol tindak lanjut manusia"));
   assert.ok(worker.includes("hivPsychosocialApi.createLink"));
@@ -257,7 +257,7 @@ test("K1 and K2 intake routes are restored independently while clinical intake s
 test("K1 and K2 use secure shareable links and K2 generates a local client-specific QR code", () => {
   const index=fs.readFileSync("index.html","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
-  const serviceWorker=fs.readFileSync("sw.js","utf8");
+  const serviceWorker=fs.readFileSync("sw-v11.js","utf8");
   assert.ok(index.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
   assert.ok(dashboard.includes("Buat tautan K1"));
   assert.ok(dashboard.includes("Buat tautan K2"));
@@ -267,7 +267,7 @@ test("K1 and K2 use secure shareable links and K2 generates a local client-speci
   assert.ok(dashboard.includes("new window.QRCode"));
   assert.ok(!dashboard.includes("createK2QrDialog"));
   assert.ok(serviceWorker.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
-  assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
+  assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261212-no-prev-v1"));
 });
 
 test("historical HIV results and Jurnaling Klien remain available alongside K2 intake", () => {

@@ -7,8 +7,8 @@ Standar ini berlaku untuk seluruh halaman pengisian kuesioner klien yang sudah a
 1. Satu pertanyaan utama per halaman/card. Jangan merender seluruh daftar pertanyaan dalam satu halaman panjang.
 2. Tampilkan progres pengisian dengan progress bar dan nomor pertanyaan. Jangan pernah menampilkan skor/nilai jawaban kepada klien.
 3. Gunakan pilihan jawaban berbentuk kartu radio yang dapat diketuk pada seluruh area kartu; hindari dropdown native untuk skala jawaban.
-4. Sediakan navigasi Sebelumnya dan Berikutnya. Pertanyaan wajib harus dijawab sebelum dapat melanjutkan.
-5. Pada halaman terakhir, tampilkan aksi kirim/selesai. Pertahankan pemulihan draf dan simpan jawaban tanpa kehilangan jawaban yang sudah diberikan.
+4. Sediakan hanya navigasi Berikutnya. Jangan tampilkan aksi Sebelumnya pada sesi mana pun; pertanyaan wajib harus dijawab sebelum dapat melanjutkan.
+5. Tampilkan aksi Kirim jawaban hanya pada halaman terakhir. Pertahankan penyimpanan draf otomatis dan pemulihan jawaban; jangan tampilkan tombol Simpan sementara & keluar pada K1/K2.
 6. Gunakan label, instruksi, dan teks jawaban yang mudah dibaca, ramah sentuhan, responsif, dan aksesibel.
 
 ## Arah visual

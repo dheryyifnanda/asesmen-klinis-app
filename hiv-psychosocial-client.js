@@ -16,7 +16,7 @@
   let saving = false;
 
   function showPanel(id) {
-    ["consent-panel","quiz-panel","done-panel","paused-panel"].forEach(name => $(name).hidden = name !== id);
+    ["consent-panel","quiz-panel","done-panel"].forEach(name => $(name).hidden = name !== id);
   }
   function setStatus(id,message,type) {
     const node=$(id); if(!node)return;
@@ -150,7 +150,6 @@
         }));
       });
     }
-    $("back-btn").disabled=step===0;
     $("next-btn").hidden=step===total-1;
     $("finish-btn").hidden=step!==total-1;
     $("skip-btn").textContent="Lewati butir";
@@ -159,7 +158,7 @@
   async function saveDraft(completed,stepToPersist) {
     if(saving)return null;
     saving=true;
-    ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>$(id).disabled=true);
+    ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=true);
     setStatus("quiz-status",completed?"Mengirim jawaban…":"Menyimpan draf…");
     try {
       const data=await api("/api/hiv-psychosocial",{
@@ -170,7 +169,7 @@
       return data;
     } finally {
       saving=false;
-      ["next-btn","back-btn","skip-btn","finish-btn","save-exit-btn"].forEach(id=>$(id).disabled=false);
+      ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=false);
     }
   }
   async function begin() {
@@ -180,10 +179,6 @@
   }
   async function next() {
     try { const nextStep=Math.min(step+1,questionCount()-1);await saveDraft(false,nextStep);step=nextStep;renderCurrentQuestion(); }
-    catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
-  }
-  async function previous() {
-    try { const previousStep=Math.max(0,step-1);await saveDraft(false,previousStep);step=previousStep;renderCurrentQuestion(); }
     catch(error){setStatus("quiz-status",error.message||"Draf belum tersimpan. Coba kembali.","error");}
   }
   async function skip() {
@@ -227,16 +222,12 @@
       showPanel("done-panel");
     }catch(error){setStatus("quiz-status",error.message||"Jawaban belum berhasil dikirim.","error");}
   }
-  async function saveAndExit() {
-    try{await saveDraft(false);showPanel("paused-panel");}
-    catch(error){setStatus("quiz-status",error.message||"Draf belum berhasil disimpan.","error");}
-  }
   function setInstrumentHeading() {
     document.title=definition.title+" — Asesmen Klinis";
     $("page-title").textContent=definition.title;
     $("page-subtitle").textContent=definition.description;
     $("instrument-pill").textContent=instrument==="K1"?"Kuesioner independen • 21 item":"Kuesioner independen • 24 butir";
-    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Jawaban tidak anonim: seluruh jawaban akan disimpan bersama ID Klien pada tautan ini dan dapat ditinjau konselor yang berwenang. Kuesioner ini merupakan alat pengumpulan informasi internal yang belum tervalidasi sebagai alat diagnosis atau norma populasi; skor bukan diagnosis dan harus ditinjau manusia. "+(instrument==="K1"?"K1 memuat informasi sensitif tentang status/kondisi HIV, perawatan, pengalaman seksual, emosi, dan pikiran menyakiti diri. Respons q19e positif akan menjadi sinyal prioritas kepada konselor, tetapi notifikasi tidak menggantikan tindak lanjut langsung. Jika Anda tidak nyaman menjawab, hentikan dan hubungi konselor.":"K2 memuat pendapat tentang HIV, ODHIV, ARV, dan komunitas LGBTQ+; jawaban tetap terhubung dengan ID Klien, bukan anonim.")+" Anda dapat menyimpan draf dan keluar, tetapi seluruh butir perlu lengkap sebelum jawaban dapat dikirim.";
+    $("consent-description").textContent="Anda akan mengisi "+definition.title+". Jawaban tidak anonim: seluruh jawaban akan disimpan bersama ID Klien pada tautan ini dan dapat ditinjau konselor yang berwenang. Kuesioner ini merupakan alat pengumpulan informasi internal yang belum tervalidasi sebagai alat diagnosis atau norma populasi; skor bukan diagnosis dan harus ditinjau manusia. "+(instrument==="K1"?"K1 memuat informasi sensitif tentang status/kondisi HIV, perawatan, pengalaman seksual, emosi, dan pikiran menyakiti diri. Respons q19e positif akan menjadi sinyal prioritas kepada konselor, tetapi notifikasi tidak menggantikan tindak lanjut langsung. Jika Anda tidak nyaman menjawab, hentikan dan hubungi konselor.":"K2 memuat pendapat tentang HIV, ODHIV, ARV, dan komunitas LGBTQ+; jawaban tetap terhubung dengan ID Klien, bukan anonim.")+" Jawaban tersimpan sebagai draf saat Anda melanjutkan ke pertanyaan berikutnya. Seluruh butir perlu lengkap sebelum jawaban dapat dikirim.";
   }
   async function init() {
     if(!definition||!clientId||!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)){
@@ -271,9 +262,7 @@
 
   $("begin-btn").addEventListener("click",begin);
   $("next-btn").addEventListener("click",next);
-  $("back-btn").addEventListener("click",previous);
   $("skip-btn").addEventListener("click",skip);
   $("finish-btn").addEventListener("click",finish);
-  $("save-exit-btn").addEventListener("click",saveAndExit);
   init();
 })();

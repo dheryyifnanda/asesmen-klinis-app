@@ -50,19 +50,23 @@ function clinicalAssessmentLockName(invitation) {
 }
 
 async function authorizeClinicalAssessmentRequest(request, invitation, env) {
-  if (await authenticateCounselor(request, env)) return "counselor";
   const token = request.headers.get("X-Clinical-Assessment-Token") || "";
   const deviceId = request.headers.get("X-Client-Device-ID") || "";
-  if (!token || !/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
-      !deviceId || !/^[A-Fa-f0-9]{64}$/.test(deviceId)) return null;
-  const tokenHash = await sha256Hex(token);
-  if (tokenHash !== invitation.accessTokenHash) return null;
-  try {
-    const result = await callClientAccessLock(clinicalAssessmentLockName(invitation), env, {
-      type:"authorize", tokenHash, deviceHash:await sha256Hex(deviceId), now:Date.now()
-    });
-    return result && result.ok ? "client" : null;
-  } catch (_) { return null; }
+  // A signed respondent request is authoritative even when the same browser
+  // also carries the counsellor's HttpOnly session cookie.
+  if (token || deviceId) {
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(token) ||
+        !/^[A-Fa-f0-9]{64}$/.test(deviceId)) return null;
+    const tokenHash = await sha256Hex(token);
+    if (tokenHash !== invitation.accessTokenHash) return null;
+    try {
+      const result = await callClientAccessLock(clinicalAssessmentLockName(invitation), env, {
+        type:"authorize", tokenHash, deviceHash:await sha256Hex(deviceId), now:Date.now()
+      });
+      return result && result.ok ? "client" : null;
+    } catch (_) { return null; }
+  }
+  return await authenticateCounselor(request, env) ? "counselor" : null;
 }
 
 async function handleCreateClinicalAssessmentLink(request, env) {

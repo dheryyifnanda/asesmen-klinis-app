@@ -1,4 +1,5 @@
 /* Modern Gradient Focus — shared client questionnaire design system */
+[hidden] { display:none !important; }
 :root {
   --qf-violet: #6d62ce;
   --qf-violet-deep: #5748b8;
