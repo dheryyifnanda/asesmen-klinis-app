@@ -6,9 +6,9 @@ const vm = require("node:vm");
 const guideSource = fs.readFileSync("session16-counselor-guide.js", "utf8");
 const personalitySource = fs.readFileSync("session16-personality-instruments.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
-const app = fs.readFileSync("app.js", "utf8");
+const app = fs.readFileSync("app-v20261210.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
-const sw = fs.readFileSync("sw.js", "utf8");
+const sw = fs.readFileSync("sw-v11.js", "utf8");
 const mainDoc = fs.readFileSync("docs/SESI16-PSIKOLOGI-KOGNITIF.md", "utf8");
 const guideDoc = fs.readFileSync("docs/SESI16-PANDUAN-INTERPRETASI-KONSELOR.md", "utf8");
 
@@ -78,7 +78,7 @@ test("Sesi 16 guide is mounted only in the counselor's active Sesi 16 results an
   const appIndex = html.indexOf("app-v20261210.js?v=20261212-sesi16-guide-v1");
   assert.ok(guideIndex >= 0 && appIndex > guideIndex);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v22-session16-guide-/);
+  assert.match(sw, /asesmen-klinis-shell-v32-session16-guide-/);
 });
 
 test("Session 16 docs describe 19 instruments, 442 items, and responsible interpretation", () => {
