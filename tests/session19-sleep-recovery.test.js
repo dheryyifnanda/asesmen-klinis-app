@@ -134,3 +134,62 @@ test("Sesi 19 Worker accepts valid draft values but rejects incomplete final sub
   assert.equal(validationSandbox.__validate("sesi19", { answers: { "IPTP-24": Array(25).fill(2) } }, true).ok, false);
   assert.equal(validationSandbox.__validate("sesi18", validZero, true).ok, false);
 });
+
+
+test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for Sesi 19", () => {
+  function between(source, startMarker, endMarker) {
+    const start = source.indexOf(startMarker);
+    assert.notEqual(start, -1, "Missing start marker: " + startMarker);
+    const end = source.indexOf(endMarker, start);
+    assert.notEqual(end, -1, "Missing end marker: " + endMarker);
+    return source.slice(start, end);
+  }
+  const configSandbox = {};
+  const configSource = between(app, "const SESSION_CONFIG = {", "\\n};") +
+    "\\n};\\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
+  vm.runInNewContext(configSource, configSandbox);
+  const sessionConfig = configSandbox.__config;
+  const sessionKeys = Array.from(configSandbox.__keys);
+  assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
+  assert.equal(sessionKeys.length, 19);
+
+  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\\nfunction renderCurrentQuestion()");
+  const queueSandbox = {
+    SESSION_CONFIG: sessionConfig,
+    SESSION_KEYS: sessionKeys,
+    INSTRUMENTS: sandbox.__catalog,
+    state: {
+      meta: { activeSessionKey: "sesi19" },
+      queueSessionKey: "",
+      selectedIds: [],
+      timingByInstrument: {},
+      answers: {},
+      bullyingContextAnswers: [],
+      queue: [],
+      currentIndex: 0
+    }
+  };
+  vm.runInNewContext(queueSource, queueSandbox);
+  queueSandbox.buildQuestionQueue("sesi19");
+
+  const instrument = sandbox.__catalog["IPTP-24"];
+  assert.equal(queueSandbox.state.queueSessionKey, "sesi19");
+  assert.deepEqual(Array.from(queueSandbox.state.selectedIds), ["IPTP-24"]);
+  assert.equal(queueSandbox.state.queue.length, 24);
+  assert.deepEqual(
+    Array.from(queueSandbox.state.queue, item => item.questionText),
+    Array.from(instrument.items)
+  );
+  assert.ok(queueSandbox.state.queue.every(item =>
+    item.sessionKey === "sesi19" &&
+    item.instrumentId === "IPTP-24" &&
+    item.scale.length === 5 &&
+    item.instruction === instrument.clientInstruction
+  ));
+  assert.throws(() => queueSandbox.buildQuestionQueue("sesi18"), /tidak cocok dengan tautan aktif/);
+});
+
+test("client menu guidance names Sesi 19, not the obsolete Sesi 1–18 range", () => {
+  assert.match(app, /Minta tautan khusus Sesi 1–19 dari konselor/);
+  assert.doesNotMatch(app, /Minta tautan khusus Sesi 1–18 dari konselor/);
+});
