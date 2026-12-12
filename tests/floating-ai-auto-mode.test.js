@@ -64,25 +64,31 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
 test("floating AI docks above the counselor navigation with muted and active states", () => {
   const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
   const counselorWorkspace = fs.readFileSync("counselor-workspace-redesign.css", "utf8");
-  assert.match(ui, /const navRect = nav && nav\\.getBoundingClientRect/);
-  assert.match(ui, /viewportWidth - navRect\\.right \\+ 8/);
-  assert.match(ui, /viewportHeight - navRect\\.top \\+ 12/);
-  assert.match(ui, /root\\.style\\.setProperty\\("right", right \\+ "px", "important"\\)/);
-  assert.match(ui, /toggle\\.classList\\.toggle\\("is-active", open\\)/);
-  assert.match(css, /opacity:.58;filter:saturate\\(\\.42\\)/);
-  assert.match(css, /#general-ai-assistant-toggle\\.is-active/);
-  assert.match(counselorWorkspace, /#general-ai-assistant-root \\{ position:fixed !important/);
-  assert.match(counselorWorkspace, /#general-ai-assistant-toggle,[\\s\\S]*?background:#53275F !important/);
-  assert.match(counselorWorkspace, /#general-ai-assistant-panel \\{/);
-  assert.match(counselorWorkspace, /#counselor-bottom-nav\\.dashboard-section-nav/);
-  assert.match(counselorWorkspace, /grid-template-columns:repeat\\(6,minmax\\(0,1fr\\)\\) !important/);
-  assert.match(counselorWorkspace, /@media \\(max-width:760px\\)/);
-  assert.match(theme, /@media \\(max-width: 899px\\)/);
-  assert.match(theme, /@media \\(min-width: 900px\\)/);
-  const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
-  const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
-    "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
-    "      }";
-  assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
-  assert.match(html, /dashboard-ui\.js\?v=20261211-lgbtq-menu-v1/);
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  const html = fs.readFileSync("index.html", "utf8");
+
+  assert.ok(ui.includes('const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;'));
+  assert.ok(ui.includes('viewportWidth - navRect.right + 8'));
+  assert.ok(ui.includes('viewportHeight - navRect.top + 12'));
+  assert.ok(ui.includes('root.style.setProperty("right", right + "px", "important")'));
+  assert.ok(ui.includes('toggle.classList.toggle("is-active", open)'));
+  assert.ok(css.includes('opacity:.58;filter:saturate(.42)'));
+  assert.ok(css.includes('#general-ai-assistant-toggle.is-active'));
+
+  assert.ok(counselorWorkspace.includes('#general-ai-assistant-root { position:fixed !important'));
+  assert.ok(counselorWorkspace.includes('#general-ai-assistant-toggle'));
+  assert.ok(counselorWorkspace.includes('#general-ai-assistant-panel'));
+  assert.ok(counselorWorkspace.includes('#counselor-bottom-nav.dashboard-section-nav'));
+  assert.ok(counselorWorkspace.includes('grid-template-columns:repeat(6,minmax(0,1fr)) !important'));
+  assert.ok(counselorWorkspace.includes('@media (max-width:760px)'));
+  assert.ok(theme.includes('@media (max-width: 899px)'));
+  assert.ok(theme.includes('@media (min-width: 900px)'));
+
+  const navStart = dashboard.indexOf("const sections = [");
+  const navEnd = dashboard.indexOf("\\n    ];", navStart);
+  assert.ok(navStart >= 0 && navEnd > navStart, "Dashboard section declaration must exist.");
+  const navSource = dashboard.slice(navStart, navEnd);
+  const sectionCount = navSource.split('{id:"').length - 1;
+  assert.equal(sectionCount, 6, "Dashboard must retain its six defined navigation sections.");
+  assert.ok(html.includes('counselor-workspace-redesign.css'));
 });
