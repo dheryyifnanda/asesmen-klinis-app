@@ -85,7 +85,7 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.ok(theme.includes('@media (min-width: 900px)'));
 
   const navStart = dashboard.indexOf("const sections = [");
-  const navEnd = dashboard.indexOf("\\n    ];", navStart);
+  const navEnd = dashboard.indexOf("];", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart, "Dashboard section declaration must exist.");
   const navSource = dashboard.slice(navStart, navEnd);
   const sectionCount = navSource.split('{id:"').length - 1;
