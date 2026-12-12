@@ -308,7 +308,7 @@ test("Worker recalculates all Sesi 16 cognitive scores from persisted answers wi
   assert.equal(api.validateSessionSubmission("sesi16",{sessionKey:"sesi16",answers:invalid},true).ok,false);
 });
 
-test("Sesi 1–20 can each be issued, resolved, completed, and reviewed independently", async () => {
+test("Sesi 1–21 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
   const clientId="CLIENT-E2E-001",keys=Array.from({length:20},(_,index)=>"sesi"+(index+1)),links={};
   // Synthetic client fixture: one canonical identity and a separately signed
@@ -485,7 +485,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("twenty implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+test("twenty-one implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
