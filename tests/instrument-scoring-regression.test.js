@@ -17,13 +17,13 @@ const expectedIds = [
   "EKSPLORASI-AFEK-15","EKSPLORASI-MOOD-16","EKSPLORASI-TEMPERAMEN-15",
   "EKSPLORASI-KEPRIBADIAN-15","EKSPLORASI-RELASI-15","EKSPLORASI-DUKUNGAN-16",
   "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16",
-  "PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"
+  "EKSPLORASI-RELASI-SEKSUAL-28","PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"
 ];
 
 function boundaryAnswers(id, useMax) {
   const instrument = catalog[id];
   const values = instrument.scale.map(option => option.value).sort((a,b)=>a-b);
-  const value = useMax ? values[values.length-1] : values[0];
+  const value = useMax ? (id === "EKSPLORASI-RELASI-SEKSUAL-28" ? 3 : values[values.length-1]) : values[0];
   return instrument.type === "dual-parent"
     ? instrument.items.map(() => ({ibu:value,ayah:value}))
     : instrument.items.map(() => value);
@@ -128,6 +128,28 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
   }
 });
 
+
+test("Session 15 has 28 original inclusive exploratory items and omits not-applicable responses from domain averages",()=>{
+  const id="EKSPLORASI-RELASI-SEKSUAL-28";
+  const instrument=catalog[id];
+  assert.equal(instrument.items.length,28);
+  assert.equal(instrument.scale.length,5);
+  assert.equal(instrument.allowNotApplicable,true);
+  assert.deepEqual(Array.from(instrument.notApplicableIndexes),[20,21,22,23]);
+  const answers=Array(28).fill(2);
+  [20,21,22,23].forEach(index=>{answers[index]=4;});
+  const result=scorer.scoreInstrument(id,answers);
+  assert.equal(result.ok,true);
+  assert.equal(result.score.domains.length,7);
+  const sexual=result.score.domains.find(domain=>domain.name==="Kualitas pengalaman keintiman seksual");
+  assert.equal(sexual.average,null);
+  assert.equal(sexual.itemCount,0);
+  assert.equal(sexual.notApplicableCount,4);
+  assert.equal(result.score.total,undefined);
+  const invalid=answers.slice();invalid[0]=4;
+  assert.equal(scorer.scoreInstrument(id,invalid).ok,false);
+  assert.match(result.score.interpretationNote,/belum tervalidasi|belum divalidasi|bukan diagnosis/i);
+});
 
 test("Session 14 communication scales use 20 items, five options, reverse keys and descriptive-only scoring",()=>{
   const ids=["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"];

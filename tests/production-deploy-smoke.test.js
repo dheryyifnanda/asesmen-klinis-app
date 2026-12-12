@@ -8,8 +8,8 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /wait_for_api_release\(\)/);
   assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
   assert.match(workflow, /sleep 2/);
-  assert.match(workflow, /wait_for_api_release "\$base" "1\.26" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.26" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "\$base" "1\.27" "apex domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.27" "www domain"/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -19,7 +19,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261211-lgbtq-menu-v1/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 14 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);

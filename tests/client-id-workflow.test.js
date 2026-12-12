@@ -31,7 +31,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Terdapat 14 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -90,8 +90,8 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire links are issued independently for all fourteen implemented sessions", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"\]\)/);
+test("questionnaire links are issued independently for all fifteen implemented sessions", () => {
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:\s*type/);
@@ -103,9 +103,9 @@ test("questionnaire links are issued independently for all fourteen implemented 
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
-  assert.match(workflow, /Terdapat 14 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-4\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-5\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
@@ -117,8 +117,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261212-session15-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-session15-v1/);
   assert.match(sw, /\/jurnal\.html/);
 });
