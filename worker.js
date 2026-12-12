@@ -2527,7 +2527,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "S18-CRA-07": { length:25, min:1, max:5 }
     },
     sesi19: { "IPTP-24": { length:24, min:0, max:4 } },
-    sesi20: { "DKA-24": { length:24, min:0, max:4 } }
+    sesi20: { "DKA-24": { length:24, min:0, max:4 } },
+    sesi21: { "FAKP-24": { length:24, min:0, max:4 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3951,7 +3952,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4390,6 +4391,32 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["DKA-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
       out["DKA-24"].assessmentType = "self-report";
       out["DKA-24"].exploratory = true;
+    }
+  } else if (sessionKey === "sesi21") {
+    // FAKP-24 is an original exploratory self-report form; descriptive only.
+    const values = arr("FAKP-24",24,0,4);
+    if (values) {
+      const domainNames = [
+        "Pengelolaan Tuntutan dan Beban Aktivitas",
+        "Fokus, Perencanaan, dan Penyelesaian Tugas",
+        "Pengalaman Emosional dan Relasional di Lingkungan Akademik/Pekerjaan",
+        "Keterlibatan, Makna, dan Akses terhadap Sumber Daya"
+      ];
+      const domains = domainNames.map((name,index) => {
+        const domainValues = values.slice(index*6,index*6+6);
+        const total = sum(domainValues);
+        return {name,total,range:"0–24",mean:Number((total/6).toFixed(2)),itemCount:6};
+      });
+      const total = sum(values);
+      const note = "Dihitung ulang oleh Worker dari 24 jawaban tersimpan. Skor total 0–96 dan empat domain 0–24 merupakan ringkasan frekuensi deskriptif saja. FAKP-24 belum tervalidasi psikometrik dan tidak memiliki norma, cut-off, kategori keparahan, atau nilai diagnostik. Skor bukan ukuran kompetensi atau produktivitas objektif dan tidak boleh digunakan untuk keputusan penerimaan, pemutusan hubungan kerja, promosi, atau kelulusan. Tinjau konteks peran, tuntutan, aksesibilitas, lingkungan, dukungan, dan kebutuhan klien melalui wawancara.";
+      save("FAKP-24","Skor deskriptif "+total+"/96 | "+domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)").join(" | "),
+        "Ringkasan frekuensi deskriptif; tanpa norma, cut-off, kategori keparahan, atau diagnosis",note);
+      out["FAKP-24"].totalDescriptive = total;
+      out["FAKP-24"].totalRange = "0–96";
+      out["FAKP-24"].domains = domains;
+      out["FAKP-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
+      out["FAKP-24"].assessmentType = "self-report";
+      out["FAKP-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each
