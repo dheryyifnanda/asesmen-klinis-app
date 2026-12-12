@@ -39,7 +39,7 @@ const workerSchemas = workerSandbox.__workerSchemas;
 
 test("all 20 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 19 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 20 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
