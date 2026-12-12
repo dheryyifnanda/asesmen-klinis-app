@@ -66,8 +66,9 @@ test("FAKP-24 accepts endpoints and rejects malformed or out-of-range answers", 
 test("Sesi 21 is isolated in client routing, Worker validation, and server scoring", () => {
   assert.match(app, /sesi21:\{key:"sesi21",label:"Sesi 21"/);
   assert.match(app, /"FAKP-24"/);
-  assert.match(worker, /"sesi21":\s*\{\s*"FAKP-24":\s*\{\s*length:\s*24,\s*min:\s*0,\s*max:\s*4\s*\}\s*\}/);
-  assert.match(worker, /"sesi21"\]/);
+  assert.match(worker, /sessionKey === "sesi21"/);
+  assert.match(worker, /arr\("FAKP-24",24,0,4\)/);
+  assert.match(app, /SESSION_KEYS.length !== 21/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
