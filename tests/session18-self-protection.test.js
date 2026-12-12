@@ -131,7 +131,7 @@ test("browser catalog, worker allow-list/schema, and signed-link UI register Ses
     assert.ok(worker.includes('"' + id + '": { length:' + lengths[index] + ', min:1, max:5 }'), id + " server schema");
   });
   assert.ok(psychTools.includes("1[0-9]"));
-  assert.match(psychTools, /19 sesi kuesioner/);
+  assert.match(psychTools, /20 sesi kuesioner/);
   assert.match(html, /session18-self-protection-instruments\.js/);
   assert.match(sw, /session18-self-protection-instruments\.js/);
 });
