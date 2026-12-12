@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 14 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 15 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 14 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 15 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 14 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 29, "The current 14-session catalogue must expose 29 distinct instruments");
-  assert.equal(promptOwners.size, 457, "Every instrument question must be unique across Sesi 1–14");
+  assert.equal(instrumentCount, 30, "The current 15-session catalogue must expose 30 distinct instruments");
+  assert.equal(promptOwners.size, 485, "Every instrument question must be unique across Sesi 1–15");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -125,7 +125,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v28-session14-/);
+  assert.match(sw, /asesmen-klinis-shell-v29-session15-/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi14-v1/);
