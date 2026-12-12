@@ -114,8 +114,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 18);
-  assert.equal(new Set(encryptionKeys).size, 18);
+  assert.equal(new Set(queueKeys).size, 19);
+  assert.equal(new Set(encryptionKeys).size, 19);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
