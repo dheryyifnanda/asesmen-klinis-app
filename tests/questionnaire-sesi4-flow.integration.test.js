@@ -489,7 +489,7 @@ test("twenty-one implemented sessions are shareable, while HIV-specific K1/K2 li
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi21"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|20|21)$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
   assert.doesNotMatch(workflowUi,/ECR-R/);
   assert.doesNotMatch(app,/ECR-RS?/i);
   assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);
