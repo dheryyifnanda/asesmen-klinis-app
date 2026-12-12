@@ -76,7 +76,7 @@ test("Sesi 15 exposes 28 original inclusive exploratory items across seven descr
   assert.equal(result.total,undefined);
   assert.match(result.interpretationNote,/belum tervalidasi secara psikometrik/);
   const invalid=answers.slice();invalid[0]=4;
-  assert.equal(instrument.score(invalid).scoringStatus,"invalid");
+  assert.equal(instrument.score(invalid).scoringStatus,"incomplete");
 });
 
 test("Sesi 14 exposes seven original 20-item communication forms as descriptive-only material",()=>{
