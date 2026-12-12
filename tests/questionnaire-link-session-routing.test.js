@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 19,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 20,
     "Each session must receive a distinct invitation code");
 });
 
