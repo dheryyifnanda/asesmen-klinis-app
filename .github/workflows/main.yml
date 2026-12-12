@@ -646,7 +646,9 @@ jobs:
               "KOG-FK-04": [20, 1, 5], "KOG-PP-05": [20, 1, 5], "KOG-PPN-06": [20, 1, 5],
               "KOG-PL-07": [20, 1, 5], "KOG-PM-08": [20, 1, 5], "KOG-MT-09": [20, 1, 5],
               "KOG-BK-10": [20, 1, 5], "KOG-PA-11": [20, 1, 5], "KOG-DK-12": [20, 1, 5],
-              "KOG-RK-13": [20, 1, 5], "KOG-PK-14": [20, 1, 5], "KOG-PR-15": [20, 1, 5]
+              "KOG-RK-13": [20, 1, 5], "KOG-PK-14": [20, 1, 5], "KOG-PR-15": [20, 1, 5],
+              "PREF-KEPRIBADIAN-32": [32, 1, 5], "IPIP-BIG5-50-ID": [50, 1, 5],
+              "EKSPLORASI-ENAM-DIMENSI-36": [36, 1, 5], "EKSPLORASI-KEKUATAN-KARAKTER-24": [24, 1, 5]
             }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
@@ -673,7 +675,7 @@ jobs:
             }
           }
           const instrumentSandbox = { window: {} };
-          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
+          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\n" + readFileSync("session16-personality-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             for (const [id, schema] of Object.entries(instruments)) {
               const instrument = instrumentSandbox.instrumentCatalog[id];
