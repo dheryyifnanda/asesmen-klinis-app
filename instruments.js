@@ -626,9 +626,11 @@ function createAppExploratoryInstrument(spec) {
         const rawValues=spec.domains[name].map(function(index){return Number(answers[index]);});
         const values=spec.allowNotApplicable ? rawValues.filter(function(value){return value>=0&&value<=3;}) : rawValues;
         const average=values.length ? values.reduce(function(total,value){return total+value;},0)/values.length : null;
-        return {name,average:average===null?null:Number(average.toFixed(2)),itemCount:values.length,totalItems:rawValues.length,notApplicableCount:rawValues.length-values.length};
+        return spec.allowNotApplicable
+          ? {name,average:average===null?null:Number(average.toFixed(2)),itemCount:values.length,totalItems:rawValues.length,notApplicableCount:rawValues.length-values.length}
+          : {name,average:Number(average.toFixed(2)),itemCount:values.length};
       });
-      const display=domains.map(function(domain){return domain.name+": "+(domain.average===null?"belum dapat diringkas":domain.average+"/3")+" ("+domain.itemCount+"/"+domain.totalItems+" butir berlaku)";}).join(" | ");
+      const display=domains.map(function(domain){return domain.name+": "+(spec.allowNotApplicable?(domain.average===null?"belum dapat diringkas":domain.average+"/3")+" ("+domain.itemCount+"/"+domain.totalItems+" butir berlaku)":domain.average+"/3");}).join(" | ");
       return {domains,display,level:"Ringkasan deskriptif per area; tanpa norma, cut-off, atau klasifikasi klinis.",severity:"descriptive",
         safetyFollowUp:Number.isInteger(spec.safetyFollowUpItemIndex)?Number(answers[spec.safetyFollowUpItemIndex])>0:false,
         interpretationNote:spec.agreement?"Formulir eksploratif buatan aplikasi. Nilai rerata lebih tinggi berarti pernyataan kekuatan dan kesiapan dukungan lebih sesuai, bukan gejala lebih berat. Tidak ada norma atau cut-off tervalidasi; tinjau jawaban bersama wawancara dan preferensi klien.":"Formulir eksploratif buatan aplikasi. Rerata hanya merangkum jawaban dalam domain untuk membantu wawancara; tidak memiliki norma atau cut-off tervalidasi dan tidak boleh digunakan untuk diagnosis. Tinjau jawaban bersama konteks, wawancara, fungsi, dan preferensi klien."};
