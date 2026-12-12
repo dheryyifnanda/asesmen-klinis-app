@@ -407,8 +407,7 @@
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary, journal] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools] },
-      { id:"lgbtq-hiv-awareness", label:"LGBTQ+ dan HIV Awareness", icon:"♡", nodes:[affirmative] },
-      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[byId("integrated-results-host")] },
+      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[integratedResultsHost, affirmative] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] },
       { id:"telecounseling", label:"Telekonseling", icon:"▣", nodes:[], externalHref:"/telecounseling.html" }
