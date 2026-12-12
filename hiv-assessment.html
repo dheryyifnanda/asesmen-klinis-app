@@ -21,7 +21,7 @@
     .footer{font-size:11px;text-align:center;color:#7b8799;margin-top:18px}
     @media(max-width:460px){body{padding:12px 10px 24px}.glass{border-radius:18px}.grid-options{grid-template-columns:1fr}.actions .btn{flex:1 1 100%}.question{font-size:17px}}
   </style>
-  <link rel="stylesheet" href="./questionnaire-ui.css?v=20261209-gradient-focus-v1">
+  <link rel="stylesheet" href="./questionnaire-ui.css?v=20261212-no-prev-v1">
 </head>
 <body class="questionnaire-ui-active">
   <main class="shell qf-flow-shell">
@@ -48,12 +48,10 @@
       <div class="track qf-progress-track" role="progressbar" aria-label="Progres pengisian" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-fill" class="fill qf-progress-bar"></div></div>
       <div style="margin-top:20px"><div id="question-section" class="section"></div><h2 id="question-title" class="question qf-question-title"></h2><div id="question-content" class="qf-option-list"></div></div>
       <div class="actions qf-navigation">
-        <button id="back-btn" type="button" class="btn secondary qf-button qf-button-outline">Sebelumnya</button>
         <button id="skip-btn" type="button" class="btn quiet" hidden aria-hidden="true" tabindex="-1">Lewati</button>
         <button id="next-btn" type="button" class="btn primary qf-button qf-button-primary">Berikutnya</button>
         <button id="finish-btn" type="button" class="btn primary qf-button qf-button-primary" hidden>Kirim jawaban</button>
       </div>
-      <div class="actions" style="margin-top:8px"><button id="save-exit-btn" type="button" class="btn quiet">Simpan sementara & keluar</button></div>
       <p id="quiz-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="done-panel" class="glass" hidden>
@@ -86,8 +84,8 @@
     </section>
     <p class="footer">Asesmen Klinis • Jawaban tidak digunakan untuk menetapkan diagnosis secara otomatis.</p>
   </main>
-  <script src="./questionnaire-ui.js?v=20261209-gradient-focus-v1"></script>
+  <script src="./questionnaire-ui.js?v=20261212-no-prev-v1"></script>
   <script src="hiv-psychosocial-core.js?v=1"></script>
-  <script src="hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"></script>
+  <script src="hiv-psychosocial-client.js?v=20261212-no-prev-v1"></script>
 </body>
 </html>
