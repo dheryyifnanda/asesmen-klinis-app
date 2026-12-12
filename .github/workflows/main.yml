@@ -326,7 +326,7 @@ jobs:
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-3])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
-              !dashboardUi.includes("nodes:[affirmativeTools]") ||
+              !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools" hidden') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
@@ -337,29 +337,35 @@ jobs:
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or seven-column dashboard layout is incomplete.");
+            throw new Error("Clinical record integration or six-menu dashboard mapping is incomplete.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Dedicated LGBTQ+/HIV-IMS counselor menu or consent-based clinical-record handoff is missing.");
+            throw new Error("LGBTQ+/HIV-IMS consent-based clinical-record handoff is missing.");
           }
-          const navSectionDefinitions = dashboardUi.slice(dashboardUi.indexOf("const sections = ["), dashboardUi.indexOf("sections.forEach"));
-          if ((navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 7 ||
+          const counselorWorkspaceCss = readFileSync("counselor-workspace-redesign.css", "utf8");
+          const navSectionStart = dashboardUi.indexOf("const sections = [");
+          const navSectionDefinitions = dashboardUi.slice(navSectionStart, dashboardUi.indexOf("sections.forEach", navSectionStart));
+          if (navSectionStart < 0 ||
+              (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
-              !dashboardUi.includes('id:"lgbtq-hiv-awareness",label:"LGBTQ+ dan HIV Awareness"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
-              !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
+              !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
+              !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
+              dashboardUi.includes('id:"lgbtq-hiv-awareness"') ||
+              !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
-              !dashboardUi.includes("rgba(255,255,255,.72)") ||
-              !dashboardUi.includes("#6495ED") ||
-              !dashboardUi.includes("#8B5CF6") ||
-              !dashboardUi.includes("#8f14b8")) {
-            throw new Error("Seven clinical SVG navigation icons, popup labels, or glassmorphism theme are incomplete.");
+              !html.includes("counselor-workspace-redesign.css") ||
+              !counselorWorkspaceCss.includes("#FFFFFF") ||
+              !counselorWorkspaceCss.includes("#53275F") ||
+              !counselorWorkspaceCss.includes("#445EB3") ||
+              !counselorWorkspaceCss.includes("grid-template-columns:repeat(6,minmax(0,1fr)) !important")) {
+            throw new Error("Six-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
@@ -869,8 +875,8 @@ jobs:
 
           theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
-          grep -Fq 'grid-template-columns:repeat(7,minmax(0,1fr))' <<< "$theme_css"
-          grep -Fq 'Canonical counselor navigation: seven counselor sections' <<< "$theme_css"
+          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' <<< "$theme_css"
+          grep -Fq 'Canonical counselor navigation: six counselor sections' <<< "$theme_css"
           grep -Fq 'position:fixed !important' <<< "$theme_css"
           grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
           grep -Fq 'display:none !important' <<< "$theme_css"
