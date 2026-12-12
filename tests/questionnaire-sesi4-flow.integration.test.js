@@ -205,6 +205,12 @@ test("server-side summaries are generated for Sesi 5–13 and 15 without clinica
     assert.equal(Object.hasOwn(scores[ids[key]],"total"),false,key+" must not create a clinical total");
   }
   assert.equal(api.calculateServerClinicalScores("sesi12",makeSubmission("sesi12").answers)["EKSPLORASI-KELUARGA-16"].safetyFollowUp,true);
+  const sexualAnswers=makeSubmission("sesi15").answers;
+  sexualAnswers["EKSPLORASI-RELASI-SEKSUAL-28"].fill(4);
+  const noExperienceResult=api.calculateServerClinicalScores("sesi15",sexualAnswers)["EKSPLORASI-RELASI-SEKSUAL-28"];
+  assert.match(noExperienceResult.display,/Kualitas pengalaman keintiman seksual: belum dapat diringkas \(0\/4 butir berlaku\)/);
+  assert.match(noExperienceResult.interpretationNote,/nilai 4|Nilai 4/);
+
 });
 
 test("Sesi 1–13 and 15 can each be issued, resolved, completed, and reviewed independently", async () => {
@@ -378,7 +384,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-3\]\|15\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
