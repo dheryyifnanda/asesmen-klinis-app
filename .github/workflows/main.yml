@@ -321,20 +321,20 @@ jobs:
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Sesi 1–13 must issue session-scoped links while archived results remain accessible.");
+            throw new Error("Sesi 1–13 dan 15 must issue session-scoped links while archived results remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-3])$/.test(item.key)') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-3]|15)$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools" hidden') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("All thirteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
+            throw new Error("All active questionnaire sessions (1–13 and 15) must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
@@ -633,7 +633,8 @@ jobs:
             sesi10: { "EKSPLORASI-DUKUNGAN-16": [16, 0, 3] },
             sesi11: { "EKSPLORASI-INTERPERSONAL-16": [16, 0, 3] },
             sesi12: { "EKSPLORASI-KELUARGA-16": [16, 0, 3] },
-            sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": [16, 0, 3] }
+            sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": [16, 0, 3] },
+            sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": [28, 0, 4] }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             const answers = {};
@@ -760,20 +761,20 @@ jobs:
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=20261211-unified-links-v1' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261212-session15-v1' <<< "$html"
           workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261211-unified-links-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Tiga belas sesi kuesioner (Sesi 1–13) dapat dibagikan' <<< "$workflow_js"
+          grep -Fq 'Sesi kuesioner bernomor 1–13 dan 15 dapat dibagikan secara terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–13 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–13 dan Sesi 15 dapat dibagikan secara terpisah' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-no-prev-v1")"
-          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-panas-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-session15-v1")"
+          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-session15-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           node <<'NODE'
@@ -791,8 +792,8 @@ jobs:
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 13 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–13 in the required order.");
+          if (keys.length !== 14 || keys.some((key, index) => key !== (index < 13 ? "sesi" + (index + 1) : "sesi15"))) {
+            throw new Error("Production must publish Sesi 1–13 and Sesi 15 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
