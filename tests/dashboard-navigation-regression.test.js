@@ -9,10 +9,10 @@ test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
     "Ringkasan",
     "Alat Test Psikologi",
-    "LGBTQ+ dan HIV Awareness",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
+    "Telekonseling",
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
 
   for (const id of [
@@ -94,7 +94,7 @@ test("login copy, generic username hint, legal footer and horizontal back gestur
   assert.match(app,/installAsesmenAppBackNavigation\(\);/);
 });
 
-test("mobile dashboard navigation keeps readable labels in a swipeable seven-item dock", () => {
+test("mobile dashboard navigation keeps readable labels in a six-item navigation dock", () => {
   const copilotCss = fs.readFileSync("assistant-floating.css", "utf8");
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(copilotCss, /@media\(max-width:600px\) and \(orientation:portrait\)/);
