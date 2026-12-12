@@ -15,7 +15,7 @@ var scale=[
  {value:3,label:"Sering"},
  {value:4,label:"Hampir setiap hari"}
 ];
-var instruction="Pikirkan pengalaman Anda selama 14 hari terakhir. Pilih seberapa sering setiap pernyataan menggambarkan pengalaman Anda. Tidak ada jawaban benar atau salah. Formulir ini merupakan eksplorasi laporan diri yang disusun khusus untuk aplikasi, belum tervalidasi secara psikometrik, bukan instrumen baku, dan tidak digunakan untuk menetapkan diagnosis atau tingkat keparahan.";
+var instruction="Kuesioner eksploratif ini ditujukan untuk responden dewasa berusia 18 tahun ke atas. Pikirkan pengalaman Anda selama 14 hari terakhir. Pilih seberapa sering setiap pernyataan menggambarkan pengalaman Anda. Tidak ada jawaban benar atau salah. Formulir ini merupakan eksplorasi laporan diri yang disusun khusus untuk aplikasi, belum tervalidasi secara psikometrik, bukan instrumen baku, dan tidak digunakan untuk menetapkan diagnosis atau tingkat keparahan.";
 var dimensions=[
  {name:"Kesulitan Memulai dan Mempertahankan Tidur",itemNumbers:[1,2,3,4,5,6]},
  {name:"Hambatan Kebiasaan dan Rutinitas Tidur",itemNumbers:[7,8,9,10,11,12]},
@@ -58,6 +58,7 @@ var instrument={
  exploratory:true,
  version:"0.1-exploratory",
  assessmentType:"self-report",
+ targetPopulation:"Dewasa (18 tahun ke atas)",
  standardized:false,
  diagnosticUse:false,
  dimensions:dimensions,
