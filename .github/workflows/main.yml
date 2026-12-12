@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.27"' worker.js
+          grep -q 'version:"1.28"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'AsesmenKlinisApp v.1.27' app.js
-          grep -q "versionName '1.27'" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.28' app.js
+          grep -q "versionName '1.28'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -67,6 +67,7 @@ jobs:
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
           node --check communication-instruments.js
+          node --check cognitive-instruments.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
@@ -111,7 +112,7 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "communication-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "communication-instruments.js", "cognitive-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
@@ -322,20 +323,20 @@ jobs:
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Sesi 1–15 must issue session-scoped links while archived results remain accessible.");
+            throw new Error("Sesi 1–16 must issue session-scoped links while archived results remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-5])$/.test(item.key)') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-6])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools" hidden') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("All fifteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
+            throw new Error("All sixteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
@@ -639,7 +640,14 @@ jobs:
               "PK-KKI-01": [20, 1, 5], "PK-KK-02": [20, 1, 5], "PK-KD-03": [20, 1, 5],
               "PK-AK-04": [20, 1, 5], "PK-HKI-05": [20, 1, 5], "PK-PIR-06": [20, 1, 5], "PK-KKD-07": [20, 1, 5]
             },
-            sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": [28, 0, 4] }
+            sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": [28, 0, 4] },
+            sesi16: {
+              "KOG-MK-01": [20, 1, 5], "KOG-PS-02": [20, 1, 5], "KOG-KI-03": [20, 1, 5],
+              "KOG-FK-04": [20, 1, 5], "KOG-PP-05": [20, 1, 5], "KOG-PPN-06": [20, 1, 5],
+              "KOG-PL-07": [20, 1, 5], "KOG-PM-08": [20, 1, 5], "KOG-MT-09": [20, 1, 5],
+              "KOG-BK-10": [20, 1, 5], "KOG-PA-11": [20, 1, 5], "KOG-DK-12": [20, 1, 5],
+              "KOG-RK-13": [20, 1, 5], "KOG-PK-14": [20, 1, 5], "KOG-PR-15": [20, 1, 5]
+            }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             const answers = {};
@@ -665,7 +673,7 @@ jobs:
             }
           }
           const instrumentSandbox = { window: {} };
-          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
+          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             for (const [id, schema] of Object.entries(instruments)) {
               const instrument = instrumentSandbox.instrumentCatalog[id];
@@ -757,51 +765,54 @@ jobs:
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
-          api_version="$(wait_for_api_release "$base" "1.27" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.28" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$www_html"
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.27" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.28" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=20261212-session15-v1' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261212-session15-v1")"
+          grep -Fq 'psych-tools-workflow.js?v=20261212-sesi16-v1' <<< "$html"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261212-sesi16-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Terdapat 15 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
+          grep -Fq 'Terdapat 16 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–15 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–16 dapat dibagikan secara terpisah.' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-session15-v1")"
-          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-session15-v1")"
-          communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi14-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-sesi16-v1")"
+          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-sesi16-v1")"
+          communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
+          cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           printf '%s' "$communication_instruments_js" > /tmp/production-communication-instruments.js
+          printf '%s' "$cognitive_instruments_js" > /tmp/production-cognitive-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
           const appSource = fs.readFileSync("/tmp/production-app.js", "utf8");
           const instrumentSource = fs.readFileSync("/tmp/production-instruments.js", "utf8");
           const communicationInstrumentSource = fs.readFileSync("/tmp/production-communication-instruments.js", "utf8");
+          const cognitiveInstrumentSource = fs.readFileSync("/tmp/production-cognitive-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 15 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–15 in the required order.");
+          if (keys.length !== 16 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–16 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
@@ -830,11 +841,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 30 || seenQuestions.size !== 485) {
-            throw new Error("Production bank mismatch: expected 30 instruments and 485 unique prompts; got " +
+          if (instrumentCount !== 45 || seenQuestions.size !== 785) {
+            throw new Error("Production bank mismatch: expected 45 instruments and 785 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 15 ordered sessions, 30 instruments, 485 unique questions.");
+          console.log("Production respondent bank verified: 16 ordered sessions, 45 instruments, 785 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -848,10 +859,11 @@ jobs:
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
-          grep -Fq 'instruments.js?v=20261212-session15-v1' <<< "$html"
-          grep -Fq 'communication-instruments.js?v=20261212-sesi14-v1' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261212-session15-v1' <<< "$html"
-          grep -Fq 'clinical-hub-bootstrap.js?v=11-session15-isolation' <<< "$html"
+          grep -Fq 'instruments.js?v=20261212-sesi16-v1' <<< "$html"
+          grep -Fq 'communication-instruments.js?v=20261212-sesi16-v1' <<< "$html"
+          grep -Fq 'cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261212-sesi16-v1' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=12-session16-isolation' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           if grep -Fq 'btn-prev-question' <<< "$app_js"; then echo "::error::A previous-question control remains in the production app bundle."; exit 1; fi
@@ -922,10 +934,11 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v29-session15-"' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=20261212-session15-v1' <<< "$sw_js"
-           grep -Fq '/communication-instruments.js?v=20261212-sesi14-v1' <<< "$sw_js"
-           grep -Fq '/clinical-hub-bootstrap.js?v=11-session15-isolation' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v30-session16-"' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261212-sesi16-v1' <<< "$sw_js"
+           grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
+           grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
+           grep -Fq '/clinical-hub-bootstrap.js?v=12-session16-isolation' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.js?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261212-no-prev-v1' <<< "$sw_js"
@@ -995,5 +1008,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.27, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.28, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 

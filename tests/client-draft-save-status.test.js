@@ -10,7 +10,7 @@ test("client questionnaire shows accessible draft-save status feedback", () => {
   assert.match(html, /id="client-draft-sync-status"/);
   assert.match(html, /role="status" aria-live="polite"/);
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=11-session15-isolation"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=12-session16-isolation"));
   assert.ok(app.includes('addEventListener("clinical:client-draft-status"'));
   assert.ok(app.includes('node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.")'));
 });

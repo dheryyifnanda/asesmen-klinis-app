@@ -19,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 15 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 16 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 15 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 16 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 15 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 30, "The current 15-session catalogue must expose 30 distinct instruments");
-  assert.equal(promptOwners.size, 485, "Every instrument question must be unique across Sesi 1–15");
+  assert.equal(instrumentCount, 45, "The current 15-session catalogue must expose 45 distinct instruments");
+  assert.equal(promptOwners.size, 785, "Every instrument question must be unique across Sesi 1–16");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -121,13 +121,13 @@ test("the respondent sees the selected session and instrument section in the que
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
-  assert.match(html, /instruments\.js\?v=20261212-session15-v1/);
-  assert.match(html, /communication-instruments\.js\?v=20261212-sesi14-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261212-session15-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=11-session15-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v29-session15-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-session15-v1/);
-  assert.match(sw, /instruments\.js\?v=20261212-session15-v1/);
-  assert.match(sw, /communication-instruments\.js\?v=20261212-sesi14-v1/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=11-session15-isolation/);
+  assert.match(html, /instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-sesi16-v1/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=12-session16-isolation/);
+  assert.match(sw, /asesmen-klinis-shell-v30-session16-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi16-v1/);
+  assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=12-session16-isolation/);
 });

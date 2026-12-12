@@ -211,7 +211,14 @@ const SESSION_CASES = {
   sesi12: {"EKSPLORASI-KELUARGA-16":[16,0,3]},
   sesi13: {"EKSPLORASI-RENCANA-DUKUNGAN-16":[16,0,3]},
   sesi14: {"PK-KKI-01":[20,1,5],"PK-KK-02":[20,1,5],"PK-KD-03":[20,1,5],"PK-AK-04":[20,1,5],"PK-HKI-05":[20,1,5],"PK-PIR-06":[20,1,5],"PK-KKD-07":[20,1,5]},
-  sesi15: {"EKSPLORASI-RELASI-SEKSUAL-28":[28,0,4]}
+  sesi15: {"EKSPLORASI-RELASI-SEKSUAL-28":[28,0,4]},
+  sesi16: {
+    "KOG-MK-01":[20,1,5],"KOG-PS-02":[20,1,5],"KOG-KI-03":[20,1,5],
+    "KOG-FK-04":[20,1,5],"KOG-PP-05":[20,1,5],"KOG-PPN-06":[20,1,5],
+    "KOG-PL-07":[20,1,5],"KOG-PM-08":[20,1,5],"KOG-MT-09":[20,1,5],
+    "KOG-BK-10":[20,1,5],"KOG-PA-11":[20,1,5],"KOG-DK-12":[20,1,5],
+    "KOG-RK-13":[20,1,5],"KOG-PK-14":[20,1,5],"KOG-PR-15":[20,1,5]
+  }
 };
 
 function makeSubmission(key) {
@@ -271,7 +278,31 @@ test("Worker recalculates Sesi 14 instrument totals and dimensions from validate
   assert.equal(api.validateSessionSubmission("sesi14",{sessionKey:"sesi14",answers:invalid},true).ok,false);
 });
 
-test("Sesi 1–15 can each be issued, resolved, completed, and reviewed independently", async () => {
+test("Worker recalculates all Sesi 16 cognitive scores from persisted answers without clinical cut-offs",()=>{
+  const api=buildWorkerHarness();
+  const answers=makeSubmission("sesi16").answers;
+  for(const id of Object.keys(answers)) answers[id]=Array(20).fill(3);
+  answers["KOG-MK-01"][3]=5;
+  const results=api.calculateServerClinicalScores("sesi16",answers);
+  const ids=Object.keys(SESSION_CASES.sesi16);
+  assert.equal(ids.length,15);
+  for(const id of ids){
+    assert.ok(results[id],id+" server result exists");
+    assert.equal(results[id].source,"server_calculated");
+    assert.equal(results[id].assessmentType,"self-report");
+    assert.equal(results[id].totalDescriptive,id==="KOG-MK-01"?58:60);
+    assert.equal(results[id].domainSummaries.length,4);
+    assert.equal(results[id].reverseScoredItems.join(","),"4,9,14,19");
+    assert.match(results[id].level,/tanpa norma, cut-off/);
+    assert.match(results[id].interpretationNote,/bukan performa kognitif objektif/);
+  }
+  assert.match(results["KOG-MK-01"].display,/MK-D1 — Mempertahankan Informasi: 13\/25/);
+  const invalid=makeSubmission("sesi16").answers;
+  invalid["KOG-MK-01"][0]=6;
+  assert.equal(api.validateSessionSubmission("sesi16",{sessionKey:"sesi16",answers:invalid},true).ok,false);
+});
+
+test("Sesi 1–16 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
   const clientId="CLIENT-E2E-001",keys=Array.from({length:15},(_,index)=>"sesi"+(index+1)),links={};
   // Synthetic client fixture: one canonical identity and a separately signed
@@ -442,14 +473,14 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-5\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-6\]\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("fifteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"\]\)/);
+test("sixteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
   assert.match(workflowUi,/Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi/);
