@@ -45,10 +45,10 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.26"' worker.js
+          grep -q 'version:"1.27"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'AsesmenKlinisApp v.1.26' app.js
-          grep -q "versionName '1.26'" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.27' app.js
+          grep -q "versionName '1.27'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -751,10 +751,10 @@ jobs:
           html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
-          api_version="$(wait_for_api_release "$base" "1.26" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.27" "apex domain")"
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$www_html"
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.26" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.27" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
