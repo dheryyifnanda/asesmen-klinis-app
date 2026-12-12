@@ -24,7 +24,7 @@ function createLinkHarness(initialRecord) {
   const resolveSource = between(worker,
     "async function handleResolveQuestionnaireLink(url, env) {",
     "\nasync function handleAllowSession");
-  const keys = Array.from({ length: 13 }, (_, i) => "sesi" + (i + 1));
+  const keys = Array.from({ length: 13 }, (_, i) => "sesi" + (i + 1)).concat(["sesi15"]);
   const storage = new Map([["client:CLI-IDENTITY-001", JSON.stringify(initialRecord)]]);
   let token = 0;
   const sandbox = {
@@ -91,7 +91,7 @@ test("all thirteen session links retain exact session ownership while special li
     assert.equal(resolved.body.sessionKey, sessionKey);
     sessionCodes.set(sessionKey, issued.body.code);
   }
-  assert.equal(new Set(sessionCodes.values()).size, 13);
+  assert.equal(new Set(sessionCodes.values()).size, 14);
 
   for (const module of ["affirmative", "research"]) {
     const issued = await h.sandbox.createLink({ body: { clientId, type: module } }, h.env);
@@ -180,8 +180,8 @@ test("the versioned client bundle and service worker cache key include the unifi
   const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
   const sw = fs.readFileSync("sw-v11.js", "utf8");
   assert.equal(versionedApp, app);
-  assert.match(html, /app-v20261210\.js\?v=20261212-no-prev-v1/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-no-prev-v1/);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-session15-v1/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-session15-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261212-session15-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-session15-v1/);
 });
