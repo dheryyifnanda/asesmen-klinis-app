@@ -104,7 +104,7 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
       enabled: true, status: "available", statusLabel: "Siap dibagikan",
-      statusExplanation: cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen eksplorasi kognitif dan 4 instrumen preferensi/kepribadian (442 butir total). Semua merupakan laporan diri; hasil deskriptif tanpa norma atau cut-off dan bukan diagnosis. Kelompok kepribadian tidak mewakili MBTI, HEXACO, atau VIA berlisensi." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
+      statusExplanation: cfg.key === "sesi17" ? "Sesi 17 memuat empat instrumen orisinal (80 butir) untuk eksplorasi kecerdasan emosional, empati, pemecahan masalah, dan pengelolaan kemarahan. Laporan diri deskriptif; belum tervalidasi, tanpa norma atau cut-off, dan bukan diagnosis." : cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen eksplorasi kognitif dan 4 instrumen preferensi/kepribadian (442 butir total). Semua merupakan laporan diri; hasil deskriptif tanpa norma atau cut-off dan bukan diagnosis. Kelompok kepribadian tidak mewakili MBTI, HEXACO, atau VIA berlisensi." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
@@ -1519,7 +1519,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–16 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–17 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1542,7 +1542,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   sessionKey = isSessionModule ? signedLink.sessionKey : signedModule;
-  // Defense in depth: reject any value outside the canonical 16-session allow-list.
+  // Defense in depth: reject any value outside the canonical 17-session allow-list.
   if (isSessionModule && SESSION_KEYS.indexOf(sessionKey) === -1) {
     el("portal-error").textContent = "Nomor sesi pada tautan tidak dikenali. Pengisian dihentikan.";
     el("portal-error").classList.remove("hidden");
@@ -1819,7 +1819,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 16) throw new Error("Katalog harus memuat tepat 16 sesi.");
+  if (SESSION_KEYS.length !== 17) throw new Error("Katalog harus memuat tepat 17 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
@@ -4301,7 +4301,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 1–16 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
+  // Sesi 1–17 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
