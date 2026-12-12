@@ -329,7 +329,7 @@ jobs:
               !html.includes('id="questionnaires-disabled-notice"') ||
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
-              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-5])$/.test(item.key)') ||
+              !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-6])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools" hidden') ||
