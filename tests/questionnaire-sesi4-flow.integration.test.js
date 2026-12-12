@@ -485,7 +485,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
 });
 
 test("twenty implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\\.freeze\\(\\[[^\\]]*"sesi20"\\]\\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
   assert.match(workflowUi,/Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi/);
