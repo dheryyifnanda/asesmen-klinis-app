@@ -70,11 +70,11 @@ test("Sesi 18 scoring is domain-based, descriptive, and never creates a composit
 
 test("Sesi 18 uses the same authoritative server-side domain scoring as the client", () => {
   const start = worker.indexOf("function calculateServerClinicalScores(");
-  const end = worker.indexOf("\\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
+  const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start, "server scoring function must be available");
   const scoringSandbox = {};
   vm.runInNewContext(
-    worker.slice(start, end) + "\\nglobalThis.__calculate = calculateServerClinicalScores;",
+    worker.slice(start, end) + "\nglobalThis.__calculate = calculateServerClinicalScores;",
     scoringSandbox
   );
   ids.forEach((id, index) => {
@@ -100,10 +100,10 @@ test("Sesi 18 uses the same authoritative server-side domain scoring as the clie
 
 test("Sesi 18 Worker scoring rejects missing, malformed, and out-of-range answer arrays", () => {
   const start = worker.indexOf("function calculateServerClinicalScores(");
-  const end = worker.indexOf("\\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
+  const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   const scoringSandbox = {};
   vm.runInNewContext(
-    worker.slice(start, end) + "\\nglobalThis.__calculate = calculateServerClinicalScores;",
+    worker.slice(start, end) + "\nglobalThis.__calculate = calculateServerClinicalScores;",
     scoringSandbox
   );
   assert.deepEqual(
