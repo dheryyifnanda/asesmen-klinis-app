@@ -13,7 +13,8 @@ const SESSION_CONFIG = {
   sesi12:{key:"sesi12",label:"Sesi 12",title:"Keluarga, Keamanan & Fungsi Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · tinjauan keamanan konselor",instruments:["EKSPLORASI-KELUARGA-16"]},
   sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]},
   sesi14:{key:"sesi14",label:"Sesi 14",title:"Psikologi Komunikasi Interpersonal & Digital (Eksploratif)",subtitle:"7 instrumen orisinal · 140 butir · belum tervalidasi",instruments:["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]},
-    sesi15:{key:"sesi15",label:"Sesi 15",title:"Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah (Eksploratif)",subtitle:"Formulir orisinal aplikasi · 28 butir · inklusif semua orientasi seksual · non-diagnostik",instruments:["EKSPLORASI-RELASI-SEKSUAL-28"]}
+    sesi15:{key:"sesi15",label:"Sesi 15",title:"Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah (Eksploratif)",subtitle:"Formulir orisinal aplikasi · 28 butir · inklusif semua orientasi seksual · non-diagnostik",instruments:["EKSPLORASI-RELASI-SEKSUAL-28"]},
+    sesi16:{key:"sesi16",label:"Sesi 16",title:"Eksplorasi Preferensi, Kepribadian & Kekuatan Karakter",subtitle:"4 instrumen · 142 butir · eksploratif, non-diagnostik",instruments:["PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1817,7 +1818,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 15) throw new Error("Katalog harus memuat tepat 15 sesi.");
+  if (SESSION_KEYS.length !== 16) throw new Error("Katalog harus memuat tepat 16 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
