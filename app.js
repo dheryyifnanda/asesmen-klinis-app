@@ -101,7 +101,7 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
       enabled: true, status: "available", statusLabel: "Siap dibagikan",
-      statusExplanation: "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
+      statusExplanation: cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
