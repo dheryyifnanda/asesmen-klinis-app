@@ -86,6 +86,11 @@ test("question queue is built from the explicit active session, not stale select
       key + " prompt order/content"
     );
   }
+  const session15Queue=sandbox.state.queue;
+  assert.equal(session15Queue[19].scale.length,4);
+  assert.equal(session15Queue[20].scale.length,5);
+  assert.equal(session15Queue[23].scale.length,5);
+  assert.equal(session15Queue[24].scale.length,4);
 });
 
 test("offline queue and encryption key identifiers are unique for each client session", () => {
