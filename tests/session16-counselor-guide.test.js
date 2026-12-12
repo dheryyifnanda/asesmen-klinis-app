@@ -25,7 +25,7 @@ test("counselor guide covers all 19 Session 16 instruments exactly once", () => 
   vm.runInNewContext(guideSource, sandbox);
   const ids = sandbox.window.Session16CounselorGuide.entries.map(entry => entry.id);
   assert.equal(ids.length, 19);
-  assert.equal(new Set(ids).size, 19);
+  assert.equal(new Set(ids).size, 20);
   assert.deepEqual(Array.from(ids), expectedIds);
   for (const entry of sandbox.window.Session16CounselorGuide.entries) {
     assert.ok(entry.title && entry.focus && entry.caution, entry.id + " guide fields");
@@ -75,10 +75,10 @@ test("Sesi 16 guide is mounted only in the counselor's active Sesi 16 results an
   assert.match(app, /state\.meta\.activeSessionKey === "sesi16" && window\.Session16CounselorGuide/);
   assert.match(app, /Session16CounselorGuide\.render\(scores, escapeHtml\)/);
   const guideIndex = html.indexOf("session16-counselor-guide.js?v=20261212-sesi16-guide-v1");
-  const appIndex = html.indexOf("app-v20261210.js?v=20261212-sesi19-v2");
+  const appIndex = html.indexOf("app-v20261210.js?v=20261212-sesi20-v1");
   assert.ok(guideIndex >= 0 && appIndex > guideIndex);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v36-session19-menu-/);
+  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
 });
 
 test("Session 16 docs describe 19 instruments, 442 items, and responsible interpretation", () => {
