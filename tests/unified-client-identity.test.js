@@ -180,8 +180,8 @@ test("the versioned client bundle and service worker cache key include the unifi
   const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
   const sw = fs.readFileSync("sw-v11.js", "utf8");
   assert.equal(versionedApp, app);
-  assert.match(html, /app-v20261210\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi16-guide-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-sesi18-v1/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi18-v1/);
   assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi16-v1/);
 });
