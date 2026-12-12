@@ -124,10 +124,10 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261212-sesi14-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=11-session15-isolation/);
   assert.match(sw, /asesmen-klinis-shell-v29-session15-/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi14-v1/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=11-session15-isolation/);
 });
