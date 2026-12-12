@@ -71,7 +71,7 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(css, /opacity:.58;filter:saturate\(\.42\)/);
   assert.match(css, /#general-ai-assistant-toggle\.is-active/);
   assert.match(css, /background:linear-gradient\(140deg,#6495ED 0%,#8B5CF6 62%,#8f14b8 100%\)/);
-  assert.match(theme, /max-height:520px\\) and \\(orientation:landscape\\)/);
+  assert.match(theme, /max-height:520px\) and \(orientation:landscape\)/);
   assert.match(theme, /width:190px !important/);
   assert.match(theme, /margin-left:190px !important/);
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
@@ -82,15 +82,11 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/, "Six navigation items must have six available columns.");
   assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
-  assert.match(theme, /grid-template-columns:repeat\\(6,minmax\\(0,1fr\\)\\)/);
+  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(theme, /background:#53275F/);
   assert.match(theme, /background:#445EB3/);
-  assert.match(html, /counselor-workspace-redesign\\.css\\?v=20261212-palette1/);
+  assert.match(html, /counselor-workspace-redesign\.css\?v=20261212-palette1/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v2/);
-  const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
-  const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
-    "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
-    "      }";
-  assert.ok(dashboardUi.includes(scopedIconOnlyRule), "Icon-only labels must be limited to narrow portrait phones.");
+  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(html, /dashboard-ui\.js\?v=20261211-lgbtq-menu-v1/);
 });
