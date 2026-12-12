@@ -107,5 +107,5 @@ test("queued autosave status events are ignored when they belong to another clie
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=12-session16-isolation"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=13-session19-isolation"));
 });
