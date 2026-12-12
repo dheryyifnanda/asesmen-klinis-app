@@ -620,7 +620,7 @@ function createAppExploratoryInstrument(spec) {
   return {
     id:spec.id,shortName:spec.shortName,title:spec.title,
     clientInstruction:spec.instruction+" Formulir ini disusun khusus untuk eksplorasi dalam aplikasi, belum divalidasi secara psikometrik, bukan instrumen baku, dan tidak digunakan untuk menetapkan diagnosis atau tingkat keparahan.",
-    scale,items:spec.items,exploratory:true,
+    scale,items:spec.items,exploratory:true,allowNotApplicable:Boolean(spec.allowNotApplicable),notApplicableIndexes:Array.isArray(spec.notApplicableIndexes)?spec.notApplicableIndexes.slice():[],
     score:function(answers) {
       const domains=Object.keys(spec.domains).map(function(name) {
         const rawValues=spec.domains[name].map(function(index){return Number(answers[index]);});
