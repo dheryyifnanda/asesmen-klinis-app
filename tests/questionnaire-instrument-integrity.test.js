@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 20 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 21 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 20 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 21 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 20 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 62, "The 20-session catalogue must expose 62 distinct instruments");
-  assert.equal(promptOwners.size, 1235, "Every instrument question must be unique across Sesi 1–20");
+  assert.equal(instrumentCount, 63, "The 21-session catalogue must expose 62 distinct instruments");
+  assert.equal(promptOwners.size, 1259, "Every instrument question must be unique across Sesi 1–21");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -125,10 +125,10 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261212-sesi20-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-sesi21-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=13-session19-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi20-v1/);
+  assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi21-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
