@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 15,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 16,
     "Each session must receive a distinct invitation code");
 });
 
@@ -190,7 +190,7 @@ test("a resolved session link builds only that session's question queue", () => 
   }
 });
 
-test("legacy generic client link cannot select the last globally active session after all 14 invitations are issued", () => {
+test("legacy generic client link cannot select the last globally active session after all 15 invitations are issued", () => {
   const shareSource = between(
     app,
     "function getClientShareUrl() {",
