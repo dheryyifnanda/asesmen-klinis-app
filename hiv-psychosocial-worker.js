@@ -49,16 +49,21 @@ export function createHivPsychosocialApi(deps) {
     return inv;
   }
   async function authorize(request,inv,env) {
-    if(await authenticateCounselor(request,env))return "counselor";
     const token=request.headers.get("X-HIV-Assessment-Token")||"";
     const deviceId=request.headers.get("X-Client-Device-ID")||"";
-    if(!/^[A-Za-z0-9_-]{40,80}$/.test(token)||!/^[A-Fa-f0-9]{64}$/.test(deviceId))return null;
-    const tokenHash=await sha256Hex(token);
-    if(tokenHash!==inv.accessTokenHash)return null;
-    try{
-      const lock=await callClientAccessLock(lockName(inv),env,{type:"authorize",tokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()});
-      return lock&&lock.ok?"client":null;
-    }catch(_){return null;}
+    // A signed respondent context must take precedence over an owner/counsellor
+    // cookie in the same browser. Never downgrade a malformed or mismatched
+    // client context to counsellor access.
+    if(token||deviceId){
+      if(!/^[A-Za-z0-9_-]{40,80}$/.test(token)||!/^[A-Fa-f0-9]{64}$/.test(deviceId))return null;
+      const tokenHash=await sha256Hex(token);
+      if(tokenHash!==inv.accessTokenHash)return null;
+      try{
+        const lock=await callClientAccessLock(lockName(inv),env,{type:"authorize",tokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()});
+        return lock&&lock.ok?"client":null;
+      }catch(_){return null;}
+    }
+    return await authenticateCounselor(request,env)?"counselor":null;
   }
 
   function validateAnswers(instrument,raw) {
