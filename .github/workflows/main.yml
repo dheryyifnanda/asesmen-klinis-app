@@ -676,7 +676,7 @@ jobs:
             }
           }
           const instrumentSandbox = { window: {} };
-          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\n" + readFileSync("session16-personality-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
+          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\n" + readFileSync("session16-personality-instruments.js", "utf8") + "\n" + readFileSync("session17-soft-skills-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             for (const [id, schema] of Object.entries(instruments)) {
               const instrument = instrumentSandbox.instrumentCatalog[id];
