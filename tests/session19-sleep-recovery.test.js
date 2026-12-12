@@ -122,7 +122,7 @@ test("IPTP-24 accepts both valid scale endpoints, including zero, without coerci
 test("Sesi 19 Worker accepts valid draft values but rejects incomplete final submissions", () => {
   const source = extractFunction(worker, "function validateSessionSubmission(");
   const validationSandbox = {};
-  vm.runInNewContext(source + "\\nglobalThis.__validate = validateSessionSubmission;", validationSandbox);
+  vm.runInNewContext(source + "\nglobalThis.__validate = validateSessionSubmission;", validationSandbox);
   const validZero = { answers: { "IPTP-24": Array(24).fill(0) } };
   const validMax = { answers: { "IPTP-24": Array(24).fill(4) } };
   const partial = { answers: { "IPTP-24": Array(24).fill(null).map((v, i) => i === 0 ? 0 : v) } };
