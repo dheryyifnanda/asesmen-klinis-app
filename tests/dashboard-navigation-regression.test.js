@@ -26,7 +26,7 @@ test("counselor dashboard retains all six primary workspaces", () => {
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
   assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
-  assert.ok(dashboard.includes("nodes:[affirmativeTools]"));
+  assert.ok(dashboard.includes("nodes:[integratedResultsHost,affirmativeTools]"));
   assert.ok(!/<section id="clinician-lgbtq-tools" hidden/.test(html));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
@@ -34,7 +34,7 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.ok(!dashboard.includes("overview-awareness-count"));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
-  assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
+  assert.ok(dashboard.includes("nodes:[integratedResultsHost,affirmativeTools]"));
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
   assert.doesNotMatch(dashboard,/Hasil Alat Test Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
