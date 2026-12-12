@@ -17,7 +17,8 @@ vm.runInNewContext(
   fs.readFileSync("session16-personality-instruments.js", "utf8") +
   fs.readFileSync("session17-soft-skills-instruments.js", "utf8") +
   fs.readFileSync("session18-self-protection-instruments.js", "utf8") +
-  source + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
+  source +
+  fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
   sandbox
 );
 
@@ -52,7 +53,7 @@ test("IPTP-24 client scoring returns descriptive domain summaries and no clinica
 
 test("IPTP-24 Worker validation and deterministic scores match client results", () => {
   assert.match(worker, /sesi19: \{ "IPTP-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi19"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
@@ -77,7 +78,7 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(app, /sesi19:\{key:"sesi19",label:"Sesi 19"/);
   assert.match(html, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v36-session19-menu-/);
+  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
 });
 
 
@@ -151,7 +152,7 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
-  assert.equal(sessionKeys.length, 19);
+  assert.equal(sessionKeys.length, 20);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
@@ -190,6 +191,6 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
 });
 
 test("client menu guidance names Sesi 19, not the obsolete Sesi 1–18 range", () => {
-  assert.match(app, /Minta tautan khusus Sesi 1–19 dari konselor/);
+  assert.match(app, /Minta tautan khusus Sesi 1–20 dari konselor/);
   assert.doesNotMatch(app, /Minta tautan khusus Sesi 1–18 dari konselor/);
 });
