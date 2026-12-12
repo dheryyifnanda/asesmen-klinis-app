@@ -808,18 +808,19 @@ jobs:
           const communicationInstrumentSource = fs.readFileSync("/tmp/production-communication-instruments.js", "utf8");
           const cognitiveInstrumentSource = fs.readFileSync("/tmp/production-cognitive-instruments.js", "utf8");
           const personalityInstrumentSource = fs.readFileSync("/tmp/production-personality-instruments.js", "utf8");
+          const session17InstrumentSource = fs.readFileSync("/tmp/production-session17-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 16 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–16 in the required order.");
+          if (keys.length !== 17 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–17 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
@@ -848,11 +849,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 49 || seenQuestions.size !== 927) {
-            throw new Error("Production bank mismatch: expected 49 instruments and 927 unique prompts; got " +
+          if (instrumentCount !== 53 || seenQuestions.size !== 1007) {
+            throw new Error("Production bank mismatch: expected 53 instruments and 1007 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 16 ordered sessions, 49 instruments, 927 unique questions.");
+          console.log("Production respondent bank verified: 17 ordered sessions, 53 instruments, 1007 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
