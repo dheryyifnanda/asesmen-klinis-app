@@ -663,7 +663,7 @@ jobs:
               throw new Error("Missing instrument accepted for " + session + ".");
             }
           }
-          const instrumentSandbox = {};
+          const instrumentSandbox = { window: {} };
           runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             for (const [id, schema] of Object.entries(instruments)) {
