@@ -70,7 +70,7 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(ui, /toggle\.classList\.toggle\("is-active", open\)/);
   assert.match(css, /opacity:.58;filter:saturate\(\.42\)/);
   assert.match(css, /#general-ai-assistant-toggle\.is-active/);
-  assert.match(css, /background:linear-gradient\(140deg,#6495ED 0%,#8B5CF6 62%,#8f14b8 100%\)/);
+  assert.match(css, /#53275F/);\n  assert.match(css, /#445EB3/);
   assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
   assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
   assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
