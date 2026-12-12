@@ -1,7 +1,7 @@
-# Asesmen Klinis & Dukungan Intervensi (18 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.29** (web/PWA dan Android WebView).  
-**Status katalog kode:** Sesi 1–18 tercantum dalam cabang pengembangan; ketersediaan produksi mengikuti proses merge dan deployment. Ketersediaan pada produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
+# Asesmen Klinis & Dukungan Intervensi (20 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.29** (web/PWA dan Android WebView).  
+**Status katalog kode:** Sesi 1–20 tercantum dalam cabang pengembangan; ketersediaan produksi mengikuti proses merge dan deployment. Ketersediaan pada produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini menyediakan delapan belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
+Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 18 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -13,11 +13,11 @@ Aplikasi web dan *mobile wrapper* ini menyediakan delapan belas sesi kuesioner y
 - `session16-counselor-guide.js`: Panduan interpretasi deskriptif, batas penggunaan, dan pertanyaan pendalaman wawancara untuk 19 instrumen Sesi 16.
 - `communication-instruments.js`: Bank tujuh instrumen orisinal Psikologi Komunikasi untuk Sesi 14; eksploratif dan belum tervalidasi.
 
-- `session18-self-protection-instruments.js`: Tujuh instrumen orisinal Sesi 18 untuk pola pertahanan psikologis, coping, resiliensi, asertivitas, batas pribadi, perlindungan interpersonal, dan respons konflik (180 butir; domain deskriptif, belum tervalidasi).
+- `session20-grief-adaptation-instruments.js`: Satu instrumen orisinal Sesi 20, DKA-24 (24 butir; 4 domain), eksploratif dan belum tervalidasi.\n- `session19-sleep-recovery-instruments.js`: Satu instrumen orisinal Sesi 19, IPTP-24 (24 butir; 4 domain), eksploratif dan belum tervalidasi.\n- `session18-self-protection-instruments.js`: Tujuh instrumen orisinal Sesi 18 untuk pola pertahanan psikologis, coping, resiliensi, asertivitas, batas pribadi, perlindungan interpersonal, dan respons konflik (180 butir; domain deskriptif, belum tervalidasi).
 - `docs/SESI18-PERTAHANAN-DIRI.md`: Spesifikasi konstruk, skoring, batas interpretasi, dan persyaratan hak penggunaan instrumen pihak ketiga.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 18 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian 20 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -137,3 +137,4 @@ Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, term
 ## Pengujian kandidat provider klinis (sintetis)
 
 CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, bukan validasi klinis atau izin aktivasi provider. Lihat [panduan pengujian kandidat provider](./docs/PROVIDER-SYNTHETIC-VALIDATION.md).
+\n\n20. **Sesi 20 — Psikologi Duka, Kehilangan, dan Adaptasi** (`DKA-24` · 24 butir; empat domain). Instrumen laporan diri orisinal aplikasi untuk mengeksplorasi pengalaman emosional terkait kehilangan, dampak fungsi harian, kesulitan menyesuaikan diri terhadap perubahan, serta hambatan dukungan/kebutuhan pendampingan. Skala frekuensi 0–4 dengan periode acuan 30 hari; skor total 0–96 dan domain 0–24 hanya deskriptif. Belum tervalidasi psikometrik, tanpa norma/cut-off, bukan diagnosis, dan tidak membedakan duka normatif dari gangguan klinis.\n
