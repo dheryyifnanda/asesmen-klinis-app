@@ -206,11 +206,22 @@ test("server-side summaries are generated for Sesi 5–13 and 15 without clinica
   }
   assert.equal(api.calculateServerClinicalScores("sesi12",makeSubmission("sesi12").answers)["EKSPLORASI-KELUARGA-16"].safetyFollowUp,true);
   const sexualAnswers=makeSubmission("sesi15").answers;
-  sexualAnswers["EKSPLORASI-RELASI-SEKSUAL-28"].fill(4);
+  [20,21,22,23].forEach(index=>{sexualAnswers["EKSPLORASI-RELASI-SEKSUAL-28"][index]=4;});
   const noExperienceResult=api.calculateServerClinicalScores("sesi15",sexualAnswers)["EKSPLORASI-RELASI-SEKSUAL-28"];
   assert.match(noExperienceResult.display,/Kualitas pengalaman keintiman seksual: belum dapat diringkas \(0\/4 butir berlaku\)/);
   assert.match(noExperienceResult.interpretationNote,/nilai 4|Nilai 4/);
 
+});
+
+test("Session 15 exposes the non-applicable response only on sexual-experience items",()=>{
+  const s15=buildQuestionHarness();
+  s15.state.meta.activeSessionKey="sesi15";
+  s15.buildQuestionQueue("sesi15");
+  const prompts=s15.state.queue.filter(item=>item.instrumentId==="EKSPLORASI-RELASI-SEKSUAL-28");
+  assert.equal(prompts[19].scale.length,4);
+  assert.equal(prompts[20].scale.length,5);
+  assert.equal(prompts[23].scale.length,5);
+  assert.equal(prompts[24].scale.length,4);
 });
 
 test("Sesi 1–13 and 15 can each be issued, resolved, completed, and reviewed independently", async () => {
