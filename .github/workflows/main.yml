@@ -336,7 +336,7 @@ jobs:
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("All fifteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
+            throw new Error("All sixteen questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
