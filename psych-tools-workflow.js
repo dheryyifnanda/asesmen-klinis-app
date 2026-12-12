@@ -165,7 +165,7 @@
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–20 dapat dibagikan secara terpisah. Dua modul khusus LGBTQ+/HIV Awareness dan Penelitian HIV, IMS, dan Sikap Sosial juga memiliki tautan tersendiri serta memerlukan izin konselor. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–21 dapat dibagikan secara terpisah. Dua modul khusus LGBTQ+/HIV Awareness dan Penelitian HIV, IMS, dan Sikap Sosial juga memiliki tautan tersendiri serta memerlukan izin konselor. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
