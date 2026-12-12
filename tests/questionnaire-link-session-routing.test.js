@@ -76,7 +76,7 @@ const resolvedBySession = new Map();
 const clientRecordAfterIssuance = [];
 
 test("publishing a per-session invitation never changes the generic client session permission", async () => {
-  assert.equal(sessionKeys.length, 13, "The application must define exactly 13 sessions");
+  assert.equal(sessionKeys.length, 14, "The application must define Sesi 1–13 and Sesi 15");
   for (const sessionKey of sessionKeys) {
     const issued = await workerSandbox.__createLink({
       body: { clientId, type: sessionKey }
@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 13,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 14,
     "Each session must receive a distinct invitation code");
 });
 
@@ -190,7 +190,7 @@ test("a resolved session link builds only that session's question queue", () => 
   }
 });
 
-test("legacy generic client link cannot select the last globally active session after all 13 invitations are issued", () => {
+test("legacy generic client link cannot select the last globally active session after all active session invitations are issued", () => {
   const shareSource = between(
     app,
     "function getClientShareUrl() {",
