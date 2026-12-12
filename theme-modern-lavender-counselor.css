@@ -712,9 +712,9 @@ body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab > s
 }
 body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
   color:#fff !important;
-  background:linear-gradient(135deg,#6495ED 0%,#8B5CF6 68%,#8f14b8 100%) !important;
-  border-color:rgba(255,255,255,.45) !important;
-  box-shadow:0 6px 16px rgba(118,86,201,.3) !important;
+  background:#53275F !important;
+  border-color:#53275F !important;
+  box-shadow:none !important;
   transform:translateY(-1px) !important;
 }
 body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] .dashboard-nav-icon {
