@@ -220,6 +220,7 @@ test("server-side summaries are generated for Sesi 5–13 without clinical cutof
 test("Worker recalculates Sesi 14 instrument totals and dimensions from validated stored responses",()=>{
   const api=buildWorkerHarness();
   const answers=makeSubmission("sesi14").answers;
+  for(const id of Object.keys(answers)) answers[id]=Array(20).fill(3);
   const results=api.calculateServerClinicalScores("sesi14",answers);
   const ids=["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"];
   for(const id of ids){
