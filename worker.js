@@ -4335,6 +4335,64 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].reverseScoredItems=reverseItems.slice();
       out[spec.id].assessmentType="self-report";
     }
+  } else if (sessionKey === "sesi18") {
+    // Sesi 18 is an original exploratory self-report bank. Recalculate each
+    // five-item domain from the persisted answers; never create a cross-domain
+    // or cross-instrument total, norm, cut-off, severity, or diagnostic label.
+    const specs = [
+      {id:"S18-DMA-01",n:25,reverse:[],domains:[
+        "Menghindar atau mengalihkan perhatian",
+        "Menjauhkan emosi melalui penalaran",
+        "Menyusun penjelasan untuk meredakan ketegangan",
+        "Mengalihkan fokus tekanan ke luar diri",
+        "Mengolah respons secara adaptif"]},
+      {id:"S18-CSA-02",n:25,reverse:[],domains:[
+        "Pemecahan masalah terarah","Regulasi emosi dan pemulihan",
+        "Pemanfaatan dukungan sosial","Pemaknaan dan penilaian ulang",
+        "Penghindaran dan penundaan"]},
+      {id:"S18-PRA-03",n:25,reverse:[4,9,14,19,24],domains:[
+        "Fleksibilitas menghadapi perubahan","Pemulihan setelah tekanan",
+        "Keyakinan bertindak secara realistis","Mengakses sumber daya dan dukungan",
+        "Harapan dan pemaknaan realistis"]},
+      {id:"S18-AA-04",n:25,reverse:[4,9,14,19,24],domains:[
+        "Kesadaran hak dan kebutuhan diri","Ekspresi pendapat secara jelas",
+        "Penolakan dan penetapan batas","Negosiasi dan penyelesaian perbedaan",
+        "Konsistensi dan penghormatan diri"]},
+      {id:"S18-PBA-05",n:25,reverse:[4,9,14,19,24],domains:[
+        "Mengenali kebutuhan dan batas","Mengomunikasikan batas",
+        "Mempertahankan batas secara konsisten","Menghormati batas orang lain",
+        "Menyesuaikan dan memperbaiki batas"]},
+      {id:"S18-ISPA-06",n:30,reverse:[4,9,14,19,24,29],domains:[
+        "Mengenali tekanan dan perilaku mengendalikan","Persetujuan, otonomi, dan pilihan",
+        "Keamanan emosional dan batas relasional","Privasi dan perlindungan digital",
+        "Dukungan dan pencarian pertolongan","Pilihan menjauh dan perencanaan keselamatan"]},
+      {id:"S18-CRA-07",n:25,reverse:[4,9,14,19,24],domains:[
+        "Jeda dan regulasi saat konflik","Penyampaian masalah dan kebutuhan",
+        "Perspektif dan pemahaman bersama","Pemecahan masalah kolaboratif",
+        "Perbaikan relasi dan pembelajaran"]}
+    ];
+    const note = "Dihitung ulang oleh Worker dari jawaban tersimpan. Setiap domain terdiri dari lima butir dan dilaporkan terpisah; butir negatif dibalik sesuai kunci instrumen. Instrumen orisinal eksploratif ini belum divalidasi secara psikometrik, tidak memiliki norma atau cut-off, dan bukan alat diagnosis atau penilaian risiko. Skor tidak boleh digabungkan menjadi satu skor total. Tinjau bersama wawancara, konteks, observasi, keselamatan, dan pilihan klien.";
+    for (const spec of specs) {
+      const values = arr(spec.id,spec.n,1,5);
+      if (!values) continue;
+      const reverse = new Set(spec.reverse);
+      const keyed = values.map((value,index)=>reverse.has(index+1)?6-value:value);
+      const domains = spec.domains.map((name,index)=>{
+        const domainValues = keyed.slice(index*5,index*5+5);
+        const total = sum(domainValues);
+        return {name,total,range:"5–25",mean:Number((total/5).toFixed(2)),itemCount:5};
+      });
+      const summaries = domains.map(domain =>
+        domain.name + ": " + domain.total + "/25 (rerata " + domain.mean.toFixed(2) + "/5)"
+      );
+      save(spec.id,summaries.join(" | "),
+        "Ringkasan domain deskriptif; tanpa skor total gabungan, norma, cut-off, atau diagnosis",note);
+      out[spec.id].domains = domains;
+      out[spec.id].domainSummaries = summaries;
+      out[spec.id].reverseScoredItems = spec.reverse.slice();
+      out[spec.id].assessmentType = "self-report";
+      out[spec.id].exploratory = true;
+    }
   }
   return out;
 }
