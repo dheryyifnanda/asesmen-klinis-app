@@ -66,6 +66,7 @@ jobs:
           node --check psych-tools-workflow.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
+          node --check communication-instruments.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
@@ -110,7 +111,7 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "communication-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
@@ -772,27 +773,30 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-no-prev-v1")"
-          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-panas-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-sesi14-v1")"
+          instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-sesi14-v1")"
+          communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi14-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
+          printf '%s' "$communication_instruments_js" > /tmp/production-communication-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
           const appSource = fs.readFileSync("/tmp/production-app.js", "utf8");
           const instrumentSource = fs.readFileSync("/tmp/production-instruments.js", "utf8");
+          const communicationInstrumentSource = fs.readFileSync("/tmp/production-communication-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 13 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–13 in the required order.");
+          if (keys.length !== 14 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–14 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
@@ -821,11 +825,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 22 || seenQuestions.size !== 317) {
-            throw new Error("Production bank mismatch: expected 22 instruments and 317 unique prompts; got " +
+          if (instrumentCount !== 29 || seenQuestions.size !== 457) {
+            throw new Error("Production bank mismatch: expected 29 instruments and 457 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 13 ordered sessions, 22 instruments, 317 unique questions.");
+          console.log("Production respondent bank verified: 14 ordered sessions, 29 instruments, 457 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -839,9 +843,10 @@ jobs:
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
           grep -Fq 'Reassert the signed invite after any server-record hydration' <<< "$app_js"
           grep -Fq 'var linkedSession = state.questionnaireCode' <<< "$app_js"
-          grep -Fq 'instruments.js?v=20261212-panas-v1' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261212-no-prev-v1' <<< "$html"
-          grep -Fq 'clinical-hub-bootstrap.js?v=9-save5s' <<< "$html"
+          grep -Fq 'instruments.js?v=20261212-sesi14-v1' <<< "$html"
+          grep -Fq 'communication-instruments.js?v=20261212-sesi14-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261212-sesi14-v1' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=10-session14-isolation' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           if grep -Fq 'btn-prev-question' <<< "$app_js"; then echo "::error::A previous-question control remains in the production app bundle."; exit 1; fi
@@ -912,8 +917,10 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v27-questionnaire-flow-v1-"' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=20261212-no-prev-v1' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v28-session14-"' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261212-sesi14-v1' <<< "$sw_js"
+           grep -Fq '/communication-instruments.js?v=20261212-sesi14-v1' <<< "$sw_js"
+           grep -Fq '/clinical-hub-bootstrap.js?v=10-session14-isolation' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.js?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261212-no-prev-v1' <<< "$sw_js"
