@@ -69,6 +69,12 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
  assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v26-counselor-ui-v2-"/);
+ assert.ok(sw.includes('/dashboard-ui.js?v=20261212-six-menu-v2'));
+ assert.ok(sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
+ assert.ok(sw.includes('/assistant-floating.css?v=20261212-copilot-v3'));
+ assert.ok(sw.includes('/assistant-floating.js?v=20261212-copilot-v3'));
+ assert.ok(sw.includes('/counselor-workspace-redesign.css?v=20261212-palette2'));
+ assert.ok(sw.includes('/counselor-workspace-redesign.js?v=20261212-layout2'));
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
  assert.match(app,/updateViaCache:"none"/);
