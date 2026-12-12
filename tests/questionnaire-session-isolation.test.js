@@ -27,8 +27,8 @@ vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globa
 const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
-test("Sesi 1–14 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 14);
+test("Sesi 1–15 each map to a complete and exclusive question bank", () => {
+  assert.equal(sessionKeys.length, 15);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -88,6 +88,21 @@ test("question queue is built from the explicit active session, not stale select
   }
 });
 
+
+test("Session 15 shows the non-applicable choice only for sexual-experience items 21–24",()=>{
+  const sandbox={
+    SESSION_CONFIG:sessionConfig,SESSION_KEYS:sessionKeys,INSTRUMENTS:catalog,
+    state:{meta:{activeSessionKey:"sesi15"},timingByInstrument:{},answers:{},bullyingContextAnswers:[],selectedIds:[],queue:[],currentIndex:0,queueSessionKey:""}
+  };
+  const queueSource=between(app,"function buildQuestionQueue(sessionKey) {","\nfunction renderCurrentQuestion()");
+  vm.runInNewContext(queueSource,sandbox);
+  sandbox.buildQuestionQueue("sesi15");
+  assert.equal(sandbox.state.queue[19].scale.length,4);
+  assert.equal(sandbox.state.queue[20].scale.length,5);
+  assert.equal(sandbox.state.queue[23].scale.length,5);
+  assert.equal(sandbox.state.queue[24].scale.length,4);
+});
+
 test("offline queue and encryption key identifiers are unique for each client session", () => {
   const helpers = between(bootstrap, "function isClientSessionKey(sessionKey)", "function storeEncrypted(");
   const sandbox = {
@@ -98,8 +113,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 14);
-  assert.equal(new Set(encryptionKeys).size, 14);
+  assert.equal(new Set(queueKeys).size, 15);
+  assert.equal(new Set(encryptionKeys).size, 15);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
@@ -199,11 +214,11 @@ test("completing one session clears only that session's offline draft", () => {
 });
 
 test("service worker and HTML invalidate and pre-cache the isolated session assets", () => {
-  assert.match(html, /instruments\.js\?v=20261212-sesi14-v1/);
+  assert.match(html, /instruments\.js\?v=20261212-session15-v1/);
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261212-sesi14-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v28-session14-/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=11-session15-isolation/);
+  assert.match(sw, /asesmen-klinis-shell-v29-session15-/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi14-v1/);
