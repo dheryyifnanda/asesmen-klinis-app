@@ -249,7 +249,7 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && /^sesi(?:[1-9]|1[0-9])$/.test(item.key)) {
+      if (item.enabled && /^sesi(?:[1-9]|1[0-9]|20)$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");
