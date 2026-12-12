@@ -391,3 +391,31 @@ body.auth-login-active #clinician-auth-box .login-submit-button {
   padding:2px !important;
  }
 }
+
+
+/* Keep every Copilot interactive state within the approved counselor palette. */
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-compose textarea::placeholder {
+ color:rgba(83,39,95,.58) !important;
+}
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-icon-btn:hover,
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-clear:hover {
+ color:#445EB3 !important;
+ background:#FFFFFF !important;
+ border-color:#445EB3 !important;
+}
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-composer-shell:focus-within {
+ border-color:#445EB3 !important;
+ box-shadow:0 0 0 2px rgba(68,94,179,.18) !important;
+}
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-suggestion:hover,
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-attachment-row label:hover {
+ color:#53275F !important;
+ background:#FFFFFF !important;
+ border-color:#53275F !important;
+}
+body.counselor-dashboard-active #general-ai-assistant-panel a {
+ color:#445EB3 !important;
+}
+body.counselor-dashboard-active #general-ai-assistant-panel .gaa-status {
+ color:#53275F !important;
+}
