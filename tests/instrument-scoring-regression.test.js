@@ -156,7 +156,7 @@ test("Session 15 excludes non-applicable sexual-experience responses from descri
   assert.equal(scored.score.domains.length, 7);
   assert.equal(scored.score.domains.every(domain => domain.average === 0), true);
   assert.equal(scored.score.total, undefined);
-  assert.match(scored.score.interpretationNote, /belum tervalidasi|eksplorasi/i);
+  assert.match(scored.score.interpretationNote, /Formulir eksploratif/);
 
   const notApplicable = boundaryAnswers(id, false);
   [20,21,22,23].forEach(index => { notApplicable[index] = 4; });
