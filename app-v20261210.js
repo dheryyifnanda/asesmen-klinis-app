@@ -2083,6 +2083,27 @@ function computeScores() {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst || typeof inst.score !== "function") return;
     var savedAnswers = Array.isArray(answerSource[id]) ? answerSource[id] : [];
+    if (inst.session16 === true) {
+      var invalidCount = savedAnswers.filter(function (value) {
+        return !Number.isInteger(value) || value < 1 || value > 5;
+      }).length;
+      var missingCount = Math.max(0, inst.items.length - savedAnswers.length);
+      var complete = savedAnswers.length === inst.items.length && invalidCount === 0;
+      validationByInstrument[id] = {
+        ok: complete,
+        answeredCount: savedAnswers.length - invalidCount,
+        totalItems: inst.items.length,
+        missingCount: missingCount,
+        invalidCount: invalidCount,
+        message: complete ? "Seluruh jawaban lengkap. Skor deskriptif dapat ditampilkan." :
+          "Lengkapi seluruh butir dan pastikan setiap jawaban berada pada skala 1–5."
+      };
+      if (complete) {
+        var session16Score = inst.score(savedAnswers);
+        if (session16Score) results[id] = session16Score;
+      }
+      return;
+    }
     var scored = window.InstrumentScoring && typeof window.InstrumentScoring.scoreInstrument === "function"
       ? window.InstrumentScoring.scoreInstrument(id, savedAnswers, inst.type === "bullying" ? bullyingContext : undefined)
       : { ok:false, score:null, validation:{ok:false,answeredCount:0,totalItems:inst.items.length,
