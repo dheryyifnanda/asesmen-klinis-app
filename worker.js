@@ -2489,7 +2489,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "PK-PIR-06": { length:20, min:1, max:5 },
       "PK-KKD-07": { length:20, min:1, max:5 }
     },
-    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } }
+    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } },
+    sesi16: { "PREF-KEPRIBADIAN-32":{length:32,min:1,max:5}, "IPIP-BIG5-50-ID":{length:50,min:1,max:5}, "EKSPLORASI-ENAM-DIMENSI-36":{length:36,min:1,max:5}, "EKSPLORASI-KEKUATAN-KARAKTER-24":{length:24,min:1,max:5} }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3913,7 +3914,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4200,6 +4201,22 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].totalDescriptive=total;
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.reverse.slice();
+    }
+  }
+  } else if (sessionKey === "sesi16") {
+    const specs=[
+      {id:"PREF-KEPRIBADIAN-32",n:32,rev:[1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31],domains:[["Orientasi keterlibatan sosial",[0,1,2,3,4,5,6,7]],["Pendekatan terhadap informasi",[8,9,10,11,12,13,14,15]],["Pertimbangan keputusan",[16,17,18,19,20,21,22,23]],["Pengorganisasian aktivitas",[24,25,26,27,28,29,30,31]]]},
+      {id:"IPIP-BIG5-50-ID",n:50,rev:[1,3,5,7,9,11,13,15,17,19,21,23,25,27,28,29,31,33,35,37,38,39,41,43,45,47,48,49],domains:[["Ekstraversi",[0,5,10,15,20,25,30,35,40,45]],["Keramahan",[1,6,11,16,21,26,31,36,41,46]],["Ketelitian",[2,7,12,17,22,27,32,37,42,47]],["Stabilitas emosional",[3,8,13,18,23,28,33,38,43,48]],["Intelek / Imajinasi",[4,9,14,19,24,29,34,39,44,49]]]},
+      {id:"EKSPLORASI-ENAM-DIMENSI-36",n:36,rev:[],domains:[["Integritas dan keadilan",[0,1,2,3,4,5]],["Kesadaran dan pengelolaan emosi",[6,7,8,9,10,11]],["Inisiatif sosial",[12,13,14,15,16,17]],["Kesabaran dan kerja sama",[18,19,20,21,22,23]],["Disiplin dan tanggung jawab",[24,25,26,27,28,29]],["Rasa ingin tahu dan keterbukaan gagasan",[30,31,32,33,34,35]]]},
+      {id:"EKSPLORASI-KEKUATAN-KARAKTER-24",n:24,rev:[],domains:[["Pembelajaran dan perspektif",[0,1,2,3]],["Keberanian dan inisiatif",[4,5,6,7]],["Kepedulian dan hubungan",[8,9,10,11]],["Keadilan dan tanggung jawab",[12,13,14,15]],["Pengaturan diri",[16,17,18,19]],["Harapan dan makna",[20,21,22,23]]]}
+    ];
+    for(const spec of specs){
+      const values=arr(spec.id,spec.n,1,5); if(!values)continue;
+      const rev=new Set(spec.rev),keyed=values.map((v,i)=>rev.has(i)?6-v:v);
+      const domains=spec.domains.map(([name,indexes])=>{const subtotal=sum(indexes.map(i=>keyed[i]));return name+": "+subtotal+"/"+(indexes.length*5)+" (rerata "+(subtotal/indexes.length).toFixed(2)+"/5)";});
+      const note=spec.id==="IPIP-BIG5-50-ID"?"Terjemahan kerja dari 50-item Big Five Markers IPIP; belum melalui adaptasi bahasa/budaya dan validasi Indonesia. IPIP merupakan bank butir domain publik yang mengizinkan penerjemahan; versi ini tidak boleh diberi norma lokal.":spec.id==="EKSPLORASI-ENAM-DIMENSI-36"?"Kerangka enam dimensi orisinal independen; bukan HEXACO atau HEXACO-PI-R.":spec.id==="EKSPLORASI-KEKUATAN-KARAKTER-24"?"Taksonomi kekuatan orisinal; bukan VIA Survey dan tidak mengklaim ekuivalensi.":"Preferensi orisinal; bukan MBTI dan tidak menghasilkan tipe 16 kategori.";
+      save(spec.id,domains.join(" | "),"Ringkasan eksploratif deskriptif; tanpa norma, cut-off, atau diagnosis",note+" Skor dihitung Worker dari jawaban tersimpan; setiap domain dilaporkan terpisah.");
+      out[spec.id].totalDescriptive=sum(keyed);out[spec.id].domainSummaries=domains;out[spec.id].reverseScoredItems=spec.rev.slice();
     }
   }
   return out;
