@@ -477,13 +477,13 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-7\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-8\]\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("seventeen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+test("eighteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
   assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
