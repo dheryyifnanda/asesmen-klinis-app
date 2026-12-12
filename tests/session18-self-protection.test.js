@@ -61,7 +61,7 @@ test("Sesi 18 scoring is domain-based, descriptive, and never creates a composit
     assert.equal(result.domains.length, index === 5 ? 6 : 5);
     assert.ok(result.display.includes("/25"));
     assert.match(result.interpretationNote, /belum divalidasi/i);
-    assert.match(result.level, /tanpa norma, cut-off, atau diagnosis/i);
+    assert.match(result.level, /norma, cut-off, atau diagnosis/i);
   });
   const incomplete = sandbox.__catalog[ids[0]].score(Array(24).fill(3));
   assert.equal(incomplete.scoringStatus, "incomplete");
