@@ -19,7 +19,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261211-lgbtq-menu-v1/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 16 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
