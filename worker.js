@@ -4183,7 +4183,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
       });
       save(spec.id,"Total deskriptif: "+total+"/100 (rerata "+(total/20).toFixed(2)+"/5) | "+domains.join(" | "),
         "Ringkasan eksploratif komunikasi; tanpa norma, cut-off, atau klasifikasi klinis",
-        "Skor dihitung ulang oleh Worker dari 20 jawaban tersimpan dan kunci pembalikan yang ditetapkan. Instrumen orisinal Sesi 14 belum divalidasi secara psikometrik. Skor total dan dimensi hanya deskriptif untuk bahan diskusi konseling, bukan diagnosis atau ambang klinis. Keterbukaan diri tidak ditafsirkan sebagai semakin banyak informasi pribadi dibagikan; pengelolaan batas privasi juga merupakan aspek adaptif.");
+        "Instrumen belum divalidasi secara psikometrik. Skor dihitung ulang oleh Worker dari 20 jawaban tersimpan dan kunci pembalikan yang ditetapkan. Skor total dan dimensi hanya deskriptif untuk bahan diskusi konseling, bukan diagnosis atau ambang klinis. Keterbukaan diri tidak ditafsirkan sebagai semakin banyak informasi pribadi dibagikan; pengelolaan batas privasi juga merupakan aspek adaptif.");
       out[spec.id].totalDescriptive=total;
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.reverse.slice();
