@@ -24,7 +24,7 @@ const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const createLinkSource = between(
@@ -76,7 +76,7 @@ const resolvedBySession = new Map();
 const clientRecordAfterIssuance = [];
 
 test("publishing a per-session invitation never changes the generic client session permission", async () => {
-  assert.equal(sessionKeys.length, 14, "The application must define exactly 14 sessions");
+  assert.equal(sessionKeys.length, 15, "The application must define exactly 14 sessions");
   for (const sessionKey of sessionKeys) {
     const issued = await workerSandbox.__createLink({
       body: { clientId, type: sessionKey }
@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 14,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 15,
     "Each session must receive a distinct invitation code");
 });
 
