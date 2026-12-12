@@ -895,7 +895,7 @@ jobs:
           grep -Fq 'session18-self-protection-instruments.js?v=20261212-sesi18-v1' <<< "$html"
           grep -Fq 'session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261212-sesi19-v1' <<< "$html"
-          grep -Fq 'clinical-hub-bootstrap.js?v=12-session16-isolation' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=13-session19-isolation' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
           if grep -Fq 'btn-prev-question' <<< "$app_js"; then echo "::error::A previous-question control remains in the production app bundle."; exit 1; fi
@@ -975,7 +975,7 @@ jobs:
           grep -Fq '/session17-soft-skills-instruments.js?v=20261212-sesi17-v1' <<< "$sw_js"
           grep -Fq '/session18-self-protection-instruments.js?v=20261212-sesi18-v1' <<< "$sw_js"
           grep -Fq '/session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$sw_js"
-           grep -Fq '/clinical-hub-bootstrap.js?v=12-session16-isolation' <<< "$sw_js"
+           grep -Fq '/clinical-hub-bootstrap.js?v=13-session19-isolation' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.js?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/hiv-psychosocial-client.js?v=20261212-no-prev-v1' <<< "$sw_js"
