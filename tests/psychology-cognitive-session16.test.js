@@ -1,0 +1,110 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("app.js", "utf8");
+const worker = fs.readFileSync("worker.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+
+function between(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, "Missing start marker: " + startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.notEqual(end, -1, "Missing end marker: " + endMarker);
+  return source.slice(start, end);
+}
+
+const instrumentSandbox = { window: {} };
+vm.runInNewContext(
+  fs.readFileSync("instruments.js", "utf8") + "\n" +
+  fs.readFileSync("communication-instruments.js", "utf8") + "\n" +
+  fs.readFileSync("cognitive-instruments.js", "utf8") +
+  "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__cognitive = window.PsychologyCognitiveCatalog;",
+  instrumentSandbox
+);
+const catalog = instrumentSandbox.__catalog;
+const cognitive = instrumentSandbox.__cognitive;
+
+const configSource = between(app, "const SESSION_CONFIG = {", "\n};") +
+  "\n};\nglobalThis.__config = SESSION_CONFIG;";
+const configSandbox = {};
+vm.runInNewContext(configSource, configSandbox);
+const config = configSandbox.__config;
+
+const validationStart = worker.indexOf("  const schemas = {", worker.indexOf("function validateSessionSubmission"));
+assert.notEqual(validationStart, -1, "Worker session schema is required");
+const validationEnd = worker.indexOf("\n  };", validationStart);
+assert.notEqual(validationEnd, -1, "Worker session schema closing brace is required");
+const schemaSource = worker.slice(validationStart, validationEnd + 5)
+  .replace("const schemas =", "globalThis.__schemas =");
+const schemaSandbox = {};
+vm.runInNewContext(schemaSource, schemaSandbox);
+const workerSchemas = schemaSandbox.__schemas;
+
+const expectedIds = [
+  "KOG-MK-01", "KOG-PS-02", "KOG-KI-03", "KOG-FK-04", "KOG-PP-05",
+  "KOG-PPN-06", "KOG-PL-07", "KOG-PM-08", "KOG-MT-09", "KOG-BK-10",
+  "KOG-PA-11", "KOG-DK-12", "KOG-RK-13", "KOG-PK-14", "KOG-PR-15"
+];
+
+test("Sesi 16 exposes the 15 original cognitive self-report instruments in the declared order", () => {
+  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds);
+  assert.equal(cognitive.sessionKey, "sesi16");
+  assert.equal(cognitive.instrumentIds.length, 15);
+  assert.equal(cognitive.itemCount, 300);
+  assert.equal(cognitive.dimensionCount, 60);
+  assert.equal(cognitive.standardized, false);
+  assert.equal(cognitive.diagnosticUse, false);
+});
+
+test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
+  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.slice().sort());
+  const allItems = [];
+  for (const id of expectedIds) {
+    const instrument = catalog[id];
+    assert.ok(instrument, id + " must be registered");
+    assert.equal(instrument.items.length, 20, id + " item count");
+    assert.equal(instrument.scale.length, 5, id + " response scale");
+    assert.equal(instrument.dimensions.length, 4, id + " dimension count");
+    assert.equal(instrument.dimensions.reduce((sum, dimension) => sum + dimension.itemNumbers.length, 0), 20);
+    assert.equal(new Set(instrument.dimensions.flatMap(dimension => dimension.itemNumbers)).size, 20);
+    assert.equal(instrument.reverseItems.length, 4);
+    assert.equal(instrument.assessmentType, "self-report");
+    assert.equal(instrument.standardized, false);
+    assert.equal(instrument.diagnosticUse, false);
+    assert.equal(workerSchemas.sesi16[id].length, 20);
+    assert.equal(workerSchemas.sesi16[id].min, 1);
+    assert.equal(workerSchemas.sesi16[id].max, 5);
+    assert.match(instrument.clientInstruction, /bukan tes performa kognitif/);
+    allItems.push(...instrument.items);
+  }
+  assert.equal(new Set(allItems).size, 300, "Cognitive item bank must not repeat an item");
+});
+
+test("cognitive scoring is deterministic, reverse-scores the keyed items, and remains descriptive only", () => {
+  for (const id of expectedIds) {
+    const instrument = catalog[id];
+    const answers = Array(20).fill(3);
+    answers[3] = 5;
+    const result = instrument.score(answers);
+    assert.equal(result.scoringStatus, "scored", id + " completed response set");
+    assert.equal(result.total, 58, id + " reversed item must be scored as 1");
+    assert.equal(result.totalRange, "20–100");
+    assert.equal(result.domains.length, 4);
+    assert.equal(result.domains.every(domain => domain.itemCount === 5), true);
+    assert.equal(result.severity, "descriptive");
+    assert.match(result.level, /tidak tersedia norma/);
+    assert.match(result.interpretationNote, /bukan performa kognitif objektif/);
+  }
+});
+
+test("Sesi 16 loads after the base and communication banks in the web client and PWA shell", () => {
+  const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
+  const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=20261212-sesi16-v1');
+  assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261212-sesi16-v1'));
+  assert.ok(cognitiveIndex > communicationIndex);
+  assert.ok(appIndex > cognitiveIndex);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi16-v1/);
+});
