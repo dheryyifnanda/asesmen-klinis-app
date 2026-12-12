@@ -752,7 +752,7 @@ jobs:
           www_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/?_deploy=${GITHUB_SHA}")"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$www_html"
           www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.26" "www domain")"
-          grep -Fq 'assistant-floating.css?v=20261212-copilot-v2' <<< "$html"
+          grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261209-gradient-focus-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
@@ -873,7 +873,7 @@ jobs:
           test "$questionnaire_resolve_status" = "400"
           echo "Verified production K1/K2 respondent assets, route authentication boundaries, legacy session gate, and login API reachability; end-to-end respondent/reviewer lifecycle and K1 safety gating are covered by synthetic CI tests."
 
-          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css")"
+          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2")"
           grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
           grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' <<< "$theme_css"
           grep -Fq 'Canonical counselor navigation: six counselor sections' <<< "$theme_css"
@@ -881,10 +881,10 @@ jobs:
           grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
           grep -Fq 'display:none !important' <<< "$theme_css"
 
-          assistant_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.css?v=20261212-copilot-v2")"
+          assistant_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.css?v=20261212-copilot-v3")"
           grep -Fq '#general-ai-assistant-root' <<< "$assistant_css"
 
-          assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=20261212-copilot-v2")"
+          assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=20261212-copilot-v3")"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
           grep -Fq 'AI Copilot' <<< "$assistant_js"
           grep -Fq 'sessionBridge.getToken()' <<< "$assistant_js"
