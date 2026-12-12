@@ -7,7 +7,7 @@ test("Hasil Asesmen menu mounts one integrated client report instead of two resu
   const index = fs.readFileSync("index.html", "utf8");
   assert.match(index, /id="integrated-results-host"/);
   assert.match(dashboard, /const integratedResultsHost = document\.getElementById\("integrated-results-host"\)/);
-  assert.match(dashboard, /id:"documentation",label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost\]/);
+  assert.match(dashboard, /id:"documentation",label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost,affirmativeTools\]/);
   assert.doesNotMatch(dashboard, /data-results-tab="psychological"/);
   assert.doesNotMatch(dashboard, /data-results-tab="research"/);
   assert.doesNotMatch(dashboard, /Hasil Alat Test Psikologi/);
