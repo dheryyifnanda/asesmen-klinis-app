@@ -76,7 +76,7 @@ test("Sesi 15 exposes 28 original inclusive exploratory items across seven descr
   assert.equal(result.total,undefined);
   assert.match(result.interpretationNote,/belum tervalidasi secara psikometrik/);
   const invalid=answers.slice();invalid[0]=4;
-  assert.equal(instrument.score(invalid).scoringStatus,"incomplete");
+  assert.equal(instrument.score(invalid).scoringStatus,"invalid");
 });
 
 test("Sesi 14 exposes seven original 20-item communication forms as descriptive-only material",()=>{
@@ -449,7 +449,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
 });
 
 test("fifteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"\]\)/);
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
   assert.match(workflowUi,/Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi/);
