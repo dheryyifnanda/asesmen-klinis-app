@@ -4214,7 +4214,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
       const rev=new Set(spec.rev),keyed=values.map((v,i)=>rev.has(i)?6-v:v);
       const domains=spec.domains.map(([name,indexes])=>{const subtotal=sum(indexes.map(i=>keyed[i]));return name+": "+subtotal+"/"+(indexes.length*5)+" (rerata "+(subtotal/indexes.length).toFixed(2)+"/5)";});
       const note=spec.id==="IPIP-BIG5-50-ID"?"Terjemahan kerja dari 50-item Big Five Markers IPIP; belum melalui adaptasi bahasa/budaya dan validasi Indonesia. IPIP merupakan bank butir domain publik yang mengizinkan penerjemahan; versi ini tidak boleh diberi norma lokal.":spec.id==="EKSPLORASI-ENAM-DIMENSI-36"?"Kerangka enam dimensi orisinal independen; bukan HEXACO atau HEXACO-PI-R.":spec.id==="EKSPLORASI-KEKUATAN-KARAKTER-24"?"Taksonomi kekuatan orisinal; bukan VIA Survey dan tidak mengklaim ekuivalensi.":"Preferensi orisinal; bukan MBTI dan tidak menghasilkan tipe 16 kategori.";
-      save(spec.id,domains.join(" | "),"Ringkasan eksploratif deskriptif; tanpa norma, cut-off, atau diagnosis",note+" Skor dihitung Worker dari jawaban tersimpan; setiap domain dilaporkan terpisah.");
+      save(spec.id,domains.join(" | "),"Ringkasan eksploratif deskriptif; tanpa norma, cut-off, atau diagnosis",note+" Skor dihitung Worker dari jawaban tersimpan; setiap domain dilaporkan terpisah tanpa norma atau cut-off dan bukan diagnosis.");
       out[spec.id].totalDescriptive=sum(keyed);out[spec.id].domainSummaries=domains;out[spec.id].reverseScoredItems=spec.rev.slice();
     }
   }
