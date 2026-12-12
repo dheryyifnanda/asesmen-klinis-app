@@ -112,5 +112,5 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.ok(personalityIndex > cognitiveIndex);
   assert.ok(guideIndex > personalityIndex);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi16-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi20-v1/);
 });
