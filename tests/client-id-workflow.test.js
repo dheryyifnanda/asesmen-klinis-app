@@ -103,7 +103,7 @@ test("questionnaire links are issued independently for all fourteen implemented 
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
-  assert.match(workflow, /Terdapat 14 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-4\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
