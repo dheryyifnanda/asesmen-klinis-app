@@ -32,6 +32,8 @@ test("IPTP-24 registers 24 original items across four six-item dimensions", () =
   assert.equal(instrument.standardized, false);
   assert.equal(instrument.diagnosticUse, false);
   assert.equal(instrument.exploratory, true);
+  assert.equal(instrument.targetPopulation, "Dewasa (18 tahun ke atas)");
+  assert.match(instrument.clientInstruction, /18 tahun ke atas/);
 });
 
 test("IPTP-24 client scoring returns descriptive domain summaries and no clinical category", () => {
