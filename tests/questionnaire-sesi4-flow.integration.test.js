@@ -24,7 +24,7 @@ function extract(startMarker, endMarker) {
 
 function buildInstrumentHarness() {
   const sandbox = { window: {} };
-  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
   return sandbox.__instruments;
 }
 
@@ -479,7 +479,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|20|21)$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
