@@ -54,8 +54,7 @@ test("final session submission aborts best-effort draft sync and sends the autho
   assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
   assert.match(app, /if \(clientSessionCompleting\) return;/);
   const prepareStart = bootstrap.indexOf("async function flushClientQueueAndWait(context)");
-  const prepareEnd = bootstrap.indexOf("
-  function queueClientSubmission(context)", prepareStart);
+  const prepareEnd = bootstrap.indexOf("\n  function queueClientSubmission(context)", prepareStart);
   assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
   const prepare = bootstrap.slice(prepareStart, prepareEnd);
   assert.match(prepare, /clientActiveController\.abort\(\)/);
