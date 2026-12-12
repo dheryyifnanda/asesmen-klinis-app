@@ -47,8 +47,8 @@ jobs:
         run: |
           grep -q 'version:"1.27"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'AsesmenKlinisApp v.1.26' app.js
-          grep -q "versionName '1.26'" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.27' app.js
+          grep -q "versionName '1.27'" android/app/build.gradle
 
       - name: Check JavaScript syntax
         run: |
@@ -322,7 +322,7 @@ jobs:
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Sesi 1–14 must issue session-scoped links while archived results remain accessible.");
+            throw new Error("Sesi 1–15 must issue session-scoped links while archived results remain accessible.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
@@ -802,8 +802,8 @@ jobs:
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 14 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–14 in the required order.");
+          if (keys.length !== 15 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–15 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
@@ -832,11 +832,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 29 || seenQuestions.size !== 457) {
-            throw new Error("Production bank mismatch: expected 29 instruments and 457 unique prompts; got " +
+          if (instrumentCount !== 44 || seenQuestions.size !== 757) {
+            throw new Error("Production bank mismatch: expected 44 instruments and 757 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 14 ordered sessions, 29 instruments, 457 unique questions.");
+          console.log("Production respondent bank verified: 15 ordered sessions, 44 instruments, 757 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -997,5 +997,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.26, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.27, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
