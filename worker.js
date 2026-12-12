@@ -4927,7 +4927,8 @@ async function handleAiClinicalAssistant(request, env) {
 
       sesi12: ["EKSPLORASI-KELUARGA-16"],
 
-      sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
+      sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
+      sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]
     }[sessionKey];
     const instrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
       .filter(item => item && allowedInstrumentIds.includes(String(item.id || "")))
@@ -5001,7 +5002,8 @@ async function handleAiClinicalAssistant(request, env) {
 
     sesi12: ["EKSPLORASI-KELUARGA-16"],
 
-    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
+    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
+    sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]
   };
   const allowedContextIds = allowedContextIdsBySession[sessionKey] || [];
   const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
@@ -5471,7 +5473,7 @@ export class ClientAccessLock {
       if (body.type === "revoke") {
         await txn.delete("active");
         await txn.delete("claim");
-        for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]) await txn.delete("client-session-write:" + sessionKey);
+        for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"]) await txn.delete("client-session-write:" + sessionKey);
         return { ok: true, revoked: true };
       }
       if (body.type === "issue") {
