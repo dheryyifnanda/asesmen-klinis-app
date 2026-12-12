@@ -9,6 +9,7 @@ const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const session19Source = fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8");
+const session20Source = fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
