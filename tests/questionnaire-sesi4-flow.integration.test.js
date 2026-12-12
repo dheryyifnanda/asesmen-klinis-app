@@ -24,7 +24,7 @@ function extract(startMarker, endMarker) {
 
 function buildInstrumentHarness() {
   const sandbox = { window: {} };
-  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
   return sandbox.__instruments;
 }
 
@@ -306,9 +306,9 @@ test("Worker recalculates all Sesi 16 cognitive scores from persisted answers wi
   assert.equal(api.validateSessionSubmission("sesi16",{sessionKey:"sesi16",answers:invalid},true).ok,false);
 });
 
-test("Sesi 1–18 can each be issued, resolved, completed, and reviewed independently", async () => {
+test("Sesi 1–19 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
-  const clientId="CLIENT-E2E-001",keys=Array.from({length:18},(_,index)=>"sesi"+(index+1)),links={};
+  const clientId="CLIENT-E2E-001",keys=Array.from({length:19},(_,index)=>"sesi"+(index+1)),links={};
   // Synthetic client fixture: one canonical identity and a separately signed
   // consent record for every session, as required before questionnaire writes.
   const canonicalName = "Klien Uji Integrasi";
@@ -483,7 +483,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("eighteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+test("nineteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
   assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
