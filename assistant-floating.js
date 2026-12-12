@@ -98,10 +98,22 @@
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
     let right = 18;
     let bottom = 20;
-    if (navRect && navRect.width > 0 && navRect.height > 0 && navRect.top < viewportHeight) {
+
+    // A horizontal six-item bar exists on phones/tablets. Dock the launcher just above it.
+    // A vertical desktop sidebar must not be treated as a bottom bar: keep Copilot at the
+    // lower-right of the working canvas instead of moving it beside the sidebar.
+    const horizontalBottomNav = Boolean(
+      navRect &&
+      navRect.width > 0 &&
+      navRect.height > 0 &&
+      navRect.top < viewportHeight &&
+      navRect.width >= navRect.height * 2
+    );
+    if (horizontalBottomNav) {
       right = Math.max(8, Math.ceil(viewportWidth - navRect.right + 8));
       bottom = Math.max(14, Math.ceil(viewportHeight - navRect.top + 12));
     }
+
     root.style.setProperty("right", right + "px", "important");
     root.style.setProperty("bottom", bottom + "px", "important");
     root.style.setProperty("z-index", "2147483000", "important");
