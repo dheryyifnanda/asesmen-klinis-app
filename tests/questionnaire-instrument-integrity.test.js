@@ -19,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 13 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 14 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 13 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 14 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 22, "The current 13-session catalogue must expose 22 distinct instruments");
-  assert.equal(promptOwners.size, 317, "Every instrument question must be unique across Sesi 1–13");
+  assert.equal(instrumentCount, 29, "The current 14-session catalogue must expose 29 distinct instruments");
+  assert.equal(promptOwners.size, 457, "Every instrument question must be unique across Sesi 1–14");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
