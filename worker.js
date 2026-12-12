@@ -4218,6 +4218,49 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.reverse.slice();
     }
+  } else if (sessionKey === "sesi16") {
+    // Sesi 16 is an original exploratory self-report bank. The Worker
+    // recalculates descriptive results from persisted answers; it does not
+    // create normative bands, clinical cut-offs, diagnoses, or ability claims.
+    const definitions = [
+      { id:"KOG-MK-01", domains:["MK-D1 — Mempertahankan Informasi","MK-D2 — Mengolah Informasi Sambil Beraktivitas","MK-D3 — Mengingat Instruksi dan Urutan","MK-D4 — Mengelola Beban Informasi"] },
+      { id:"KOG-PS-02", domains:["PS-D1 — Memusatkan Perhatian","PS-D2 — Menyaring Gangguan","PS-D3 — Mempertahankan Fokus","PS-D4 — Mengarahkan Kembali Perhatian"] },
+      { id:"KOG-KI-03", domains:["KI-D1 — Menunda Respons","KI-D2 — Menghentikan Tindakan","KI-D3 — Mengelola Dorongan","KI-D4 — Mempertimbangkan Konsekuensi"] },
+      { id:"KOG-FK-04", domains:["FK-D1 — Mengubah Perspektif","FK-D2 — Menyesuaikan Strategi","FK-D3 — Menghadapi Perubahan","FK-D4 — Mengintegrasikan Alternatif"] },
+      { id:"KOG-PP-05", domains:["PP-D1 — Memahami Informasi","PP-D2 — Mengikuti Alur Informasi","PP-D3 — Menentukan Respons","PP-D4 — Beban dan Kelancaran Pemrosesan"] },
+      { id:"KOG-PPN-06", domains:["PPN-D1 — Menemukan Keteraturan","PPN-D2 — Menghubungkan Informasi","PPN-D3 — Mendeteksi Perubahan","PPN-D4 — Menguji Dugaan Pola"] },
+      { id:"KOG-PL-07", domains:["PL-D1 — Menilai Alasan","PL-D2 — Memeriksa Konsistensi","PL-D3 — Menilai Bukti","PL-D4 — Menarik Kesimpulan"] },
+      { id:"KOG-PM-08", domains:["PM-D1 — Mendefinisikan Masalah","PM-D2 — Menghasilkan Alternatif","PM-D3 — Melaksanakan Strategi","PM-D4 — Mengevaluasi Hasil"] },
+      { id:"KOG-MT-09", domains:["MT-D1 — Menyadari Proses Berpikir","MT-D2 — Memantau Pemahaman","MT-D3 — Mengevaluasi Strategi","MT-D4 — Mengatur Proses Belajar dan Berpikir"] },
+      { id:"KOG-BK-10", domains:["BK-D1 — Bias Konfirmasi","BK-D2 — Bias Perhatian dan Ingatan","BK-D3 — Atribusi dan Penilaian","BK-D4 — Kesadaran dan Koreksi Bias"] },
+      { id:"KOG-PA-11", domains:["PA-D1 — Pikiran Spontan tentang Diri","PA-D2 — Tafsiran terhadap Situasi Sosial","PA-D3 — Antisipasi Ancaman dan Kegagalan","PA-D4 — Mengenali dan Mengambil Jarak"] },
+      { id:"KOG-DK-12", domains:["DK-D1 — Pemikiran Dikotomis dan Generalisasi","DK-D2 — Pembesaran dan Pengecilan","DK-D3 — Membaca Pikiran dan Memprediksi","DK-D4 — Menyalahkan dan Tuntutan Kaku"] },
+      { id:"KOG-RK-13", domains:["RK-D1 — Mengarahkan Fokus Berpikir","RK-D2 — Menilai Ulang Informasi","RK-D3 — Mengelola Beban Pikiran","RK-D4 — Memilih Strategi Kognitif"] },
+      { id:"KOG-PK-14", domains:["PK-D1 — Mengidentifikasi Pilihan","PK-D2 — Menimbang Konsekuensi","PK-D3 — Menghadapi Ketidakpastian","PK-D4 — Menetapkan dan Meninjau Keputusan"] },
+      { id:"KOG-PR-15", domains:["PR-D1 — Pengulangan Pikiran tentang Masa Lalu","PR-D2 — Kekhawatiran tentang Masa Depan","PR-D3 — Kesulitan Melepaskan Pikiran","PR-D4 — Dampak terhadap Fungsi Sehari-hari"] }
+    ];
+    const reverseItems = [4,9,14,19];
+    for (const spec of definitions) {
+      const values = arr(spec.id,20,1,5);
+      if (!values) continue;
+      const reverse = new Set(reverseItems);
+      const scored = values.map((value,index)=>reverse.has(index+1)?6-value:value);
+      const total = sum(scored);
+      const domains = spec.domains.map((name,index)=>{
+        const start = index * 5;
+        const subtotal = sum(scored.slice(start,start+5));
+        return name + ": " + subtotal + "/25 (rerata " + (subtotal/5).toFixed(2) + "/5)";
+      });
+      const display = "Total deskriptif: " + total + "/100 (rerata " + (total/20).toFixed(2) + "/5) | " + domains.join(" | ");
+      const level = "Skor deskriptif laporan diri untuk bahan diskusi konseling; tanpa norma, cut-off, kategori klinis, atau diagnosis.";
+      const note = "Dihitung ulang oleh Worker dari 20 jawaban tersimpan menggunakan empat dimensi dan kunci pembalikan butir 4, 9, 14, dan 19. Instrumen orisinal eksploratif ini belum divalidasi secara psikometrik; mengukur pengalaman yang dilaporkan sendiri, bukan performa kognitif objektif. Tidak tersedia norma, ambang klinis, atau dasar untuk menyimpulkan kemampuan intelektual/neurokognitif. Tinjau contoh konkret, konteks, dampak fungsi sehari-hari, serta perspektif klien bersama konselor.";
+      save(spec.id,display,level,note);
+      out[spec.id].totalDescriptive = total;
+      out[spec.id].meanDescriptive = Number((total/20).toFixed(2));
+      out[spec.id].domainSummaries = domains;
+      out[spec.id].reverseScoredItems = reverseItems.slice();
+      out[spec.id].assessmentType = "self-report";
+    }
   }
   return out;
 }
