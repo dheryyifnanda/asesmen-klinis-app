@@ -91,7 +91,7 @@ test("client tools stay locked until the selected Client ID is verified by the s
 });
 
 test("questionnaire links are issued independently for all twenty-one implemented sessions", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi21"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:\s*type/);
@@ -117,8 +117,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261212-sesi20-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261212-sesi21-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi20-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi21-v1/);
   assert.match(sw, /\/jurnal\.html/);
 });
