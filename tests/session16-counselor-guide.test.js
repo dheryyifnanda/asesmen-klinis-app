@@ -25,7 +25,7 @@ test("counselor guide covers all 19 Session 16 instruments exactly once", () => 
   vm.runInNewContext(guideSource, sandbox);
   const ids = sandbox.window.Session16CounselorGuide.entries.map(entry => entry.id);
   assert.equal(ids.length, 19);
-  assert.equal(new Set(ids).size, 20);
+  assert.equal(new Set(ids).size, 19);
   assert.deepEqual(Array.from(ids), expectedIds);
   for (const entry of sandbox.window.Session16CounselorGuide.entries) {
     assert.ok(entry.title && entry.focus && entry.caution, entry.id + " guide fields");
