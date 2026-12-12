@@ -266,22 +266,35 @@
       return false;
     });
 
-    // Bound local encryption wait to 300ms so the five-second end-to-end
-    // deadline includes this safety step without waiting indefinitely on IDB.
+    // Give IndexedDB time to persist the encrypted final snapshot, but keep
+    // this local wait independent from the server acknowledgement timeout.
+    // A local-storage failure must not prevent an online final submission:
+    // the complete in-memory snapshot is still sent to the Worker.
+    var localSnapshotPersisted = false;
     await new Promise(function (resolve) {
       var settled = false;
       var timer = setTimeout(function () {
         if (settled) return;
         settled = true;
         resolve(false);
-      }, 300);
-      storageChain.then(function () {
+      }, 10000);
+      storageChain.then(function (result) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        localSnapshotPersisted = result !== false;
+        resolve(true);
+      }, function () {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         resolve(true);
       });
     });
+    if (!localSnapshotPersisted) {
+      notifyClientDraftStatus("warning",
+        "Snapshot lokal terenkripsi belum terkonfirmasi. Pengiriman lengkap ke server tetap dilanjutkan; jangan tutup halaman sampai server mengonfirmasi.", target);
+    }
     return Boolean(global.navigator.onLine);
   }
   function queueClientSubmission(context) {
