@@ -161,11 +161,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Tiga belas sesi kuesioner (Sesi 1–13) dapat dibagikan secara terpisah. Sesi 5–13 adalah formulir eksploratif asli aplikasi, bukan instrumen tervalidasi.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Sesi kuesioner bernomor 1–13 dan 15 dapat dibagikan secara terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi, bukan instrumen psikometrik baku atau alat diagnosis.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–13 dapat dibagikan secara terpisah. Dua modul khusus LGBTQ+/HIV Awareness dan Penelitian HIV, IMS, dan Sikap Sosial juga memiliki tautan tersendiri serta memerlukan izin konselor. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–13 dan Sesi 15 dapat dibagikan secara terpisah dengan tautan khusus per klien. Sesi 14 belum tersedia. Modul LGBTQ+/HIV Awareness dan Penelitian HIV, IMS, dan Sikap Sosial tetap menggunakan tautan tersendiri. K1 dan K2 tetap memakai jalur khusus HIV/Psikososial.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -243,13 +243,13 @@
     catalog.forEach((item, index) => {
       const row = element("div", "ptw-instrument");
       const details = element("div", "");
-      details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
+      details.append(element("strong", "", (Number(String(item.key || "").replace(/^sesi/, "")) || index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
       const tag = element("span", "ptw-tag " + (item.enabled ? "ready" : "paused"), item.statusLabel || "Belum dapat diluncurkan");
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && /^sesi(?:[1-9]|1[0-3])$/.test(item.key)) {
+      if (item.enabled && /^sesi(?:[1-9]|1[0-3]|15)$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");
