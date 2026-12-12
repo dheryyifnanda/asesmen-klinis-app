@@ -1,4 +1,4 @@
-# Asesmen Klinis & Dukungan Intervensi (16 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.27** (web/PWA dan Android WebView).  
+# Asesmen Klinis & Dukungan Intervensi (16 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.28** (web/PWA dan Android WebView).  
 **Status katalog kode:** Sesi 1–16 tercantum dalam katalog aplikasi. Ketersediaan pada produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
 Aplikasi web dan *mobile wrapper* ini menyediakan enam belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
@@ -10,6 +10,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan enam belas sesi kuesioner yang
 - `instruments.js`: Bank butir instrumen inti Sesi 1–13 dan Sesi 15.
 - `cognitive-instruments.js`: Lima belas instrumen laporan diri Psikologi Kognitif untuk Sesi 16 (300 butir; eksploratif, bukan tes performa objektif).
 - `session16-personality-instruments.js`: Empat instrumen tambahan Sesi 16 untuk preferensi, Big Five/IPIP, enam dimensi orisinal, dan kekuatan karakter (142 butir; eksploratif).
+- `session16-counselor-guide.js`: Panduan interpretasi deskriptif, batas penggunaan, dan pertanyaan pendalaman wawancara untuk 19 instrumen Sesi 16.
 - `communication-instruments.js`: Bank tujuh instrumen orisinal Psikologi Komunikasi untuk Sesi 14; eksploratif dan belum tervalidasi.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
@@ -49,7 +50,7 @@ Sesi 1–15 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 15. **Sesi 15 — Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah** (`EKSPLORASI-RELASI-SEKSUAL-28` · 28 butir; tujuh dimensi). Ditujukan bagi laki-laki dewasa 18+ belum menikah, dengan atau tanpa pasangan, inklusif heteroseksual, gay, dan biseksual. Butir orisinal aplikasi; bukan reproduksi skala pihak ketiga, belum tervalidasi secara psikometrik, tanpa norma/cut-off, dan bukan alat diagnosis. Pilihan “Belum relevan/belum memiliki pengalaman” hanya tersedia untuk butir pengalaman keintiman seksual 21–24 dan dikecualikan dari rerata.
 16. **Sesi 16 — Psikologi Kognitif, Preferensi Kepribadian & Kekuatan Karakter** (19 instrumen; 442 butir total, laporan diri eksploratif). Kelompok kognitif berisi 15 instrumen orisinal (300 butir) tentang memori kerja, perhatian, kontrol inhibisi, fleksibilitas kognitif, pemrosesan informasi, pengenalan pola, penalaran, pemecahan masalah, metakognisi, bias kognitif, pikiran otomatis, distorsi kognitif, regulasi kognitif, pengambilan keputusan, dan ruminasi. Kelompok kepribadian berisi: (a) Eksplorasi Preferensi Kepribadian 32 butir — empat preferensi kontinu, bukan MBTI; (b) IPIP Big-Five Factor Markers 50 butir — terjemahan kerja Bahasa Indonesia dari bank butir domain publik, belum melalui adaptasi bahasa/budaya atau validasi lokal; (c) Eksplorasi Enam Dimensi Kepribadian 36 butir — kerangka independen, bukan HEXACO/HEXACO-PI-R; dan (d) Eksplorasi Kekuatan Karakter 24 butir — taksonomi independen, bukan VIA Survey. Semua skor bersifat deskriptif, tanpa norma/cut-off dan bukan diagnosis.
 
-## Konfigurasi Cloudflare Worker & KV
+Panduan konselor untuk membaca skor dan melakukan pendalaman wawancara tersedia di [Panduan Interpretasi Konselor Sesi 16](docs/SESI16-PANDUAN-INTERPRETASI-KONSELOR.md).\n\n## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
 2. Pada pengaturan Worker, tambahkan binding KV dengan nama variabel `ASESMEN_KV` yang mengarah ke namespace tersebut.
 3. Pada **Settings -> Variables and Secrets**, wajib mengatur *Secret* `COUNSELOR_USERNAME`, `COUNSELOR_PASSWORD`, dan `TOKEN_SECRET`. Tidak ada kredensial bawaan di source code; login dinonaktifkan sampai seluruh Secret tersedia.

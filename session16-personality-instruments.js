@@ -69,7 +69,7 @@ reg("IPIP-BIG5-50-ID","IPIP Big-Five Factor Markers — Terjemahan Kerja Bahasa 
 "Saya sering merasa sedih.",
 "Saya dipenuhi banyak gagasan."
 ],[{name:"Ekstraversi",items:[0,5,10,15,20,25,30,35,40,45]},{name:"Keramahan",items:[1,6,11,16,21,26,31,36,41,46]},{name:"Ketelitian",items:[2,7,12,17,22,27,32,37,42,47]},{name:"Stabilitas emosional",items:[3,8,13,18,23,28,33,38,43,48]},{name:"Intelek / Imajinasi",items:[4,9,14,19,24,29,34,39,44,49]}],
-[1,5,7,9,11,13,15,17,19,21,23,25,27,28,29,31,33,35,37,38,43,45,48],
+[1,3,5,7,9,11,13,15,17,19,21,23,25,27,28,29,31,33,35,37,38,43,45,48],
 "Terjemahan kerja dari 50-item IPIP Big-Five Factor Markers. Butir mengikuti urutan sample resmi IPIP dan skor mengikuti kunci +/− resminya; terjemahan Indonesia ini belum melalui adaptasi bahasa/budaya atau validasi lokal. Skor faktor IV mengikuti arah stabilitas emosional.");
 reg("EKSPLORASI-ENAM-DIMENSI-36","Eksplorasi Enam Dimensi Kepribadian (36 butir; kerangka orisinal)",[
 "Saya berusaha menyampaikan keadaan sebenarnya meskipun hal itu tidak menguntungkan saya.","Saya menghindari mengambil keuntungan dari kekeliruan orang lain.","Saya merasa penting memperlakukan orang secara adil meskipun tidak ada yang mengawasi.","Saya bersedia mengakui kesalahan yang saya lakukan.","Saya berusaha konsisten antara perkataan dan tindakan.","Saya mempertimbangkan dampak keputusan terhadap hak orang lain.",

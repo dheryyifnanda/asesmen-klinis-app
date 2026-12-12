@@ -2433,6 +2433,12 @@ function renderClinicianReport() {
     grid.appendChild(card);
   });
 
+  if (state.meta.activeSessionKey === "sesi16" && window.Session16CounselorGuide) {
+    var guideHost = document.createElement("div");
+    guideHost.innerHTML = window.Session16CounselorGuide.render(scores, escapeHtml);
+    if (guideHost.firstElementChild) grid.appendChild(guideHost.firstElementChild);
+  }
+
   incompleteInstrumentIds.forEach(function(id) {
     var validation = state.lastInstrumentValidation[id] || {};
     var inst = INSTRUMENTS[id] || {};
