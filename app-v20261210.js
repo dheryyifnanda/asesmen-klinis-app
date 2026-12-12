@@ -1539,7 +1539,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   sessionKey = isSessionModule ? signedLink.sessionKey : signedModule;
-  // Defense in depth: reject any value outside the canonical 13-session allow-list.
+  // Defense in depth: accept only a session explicitly included in the active catalogue.
   if (isSessionModule && SESSION_KEYS.indexOf(sessionKey) === -1) {
     el("portal-error").textContent = "Nomor sesi pada tautan tidak dikenali. Pengisian dihentikan.";
     el("portal-error").classList.remove("hidden");
