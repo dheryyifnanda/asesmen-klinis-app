@@ -11,7 +11,8 @@ const SESSION_CONFIG = {
   sesi10:{key:"sesi10",label:"Sesi 10",title:"Dukungan Sosial, Stres & Adaptasi (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-DUKUNGAN-16"]},
   sesi11:{key:"sesi11",label:"Sesi 11",title:"Relasi Interpersonal & Perilaku Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-INTERPERSONAL-16"]},
   sesi12:{key:"sesi12",label:"Sesi 12",title:"Keluarga, Keamanan & Fungsi Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · tinjauan keamanan konselor",instruments:["EKSPLORASI-KELUARGA-16"]},
-  sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]}
+  sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]},
+  sesi15:{key:"sesi15",label:"Sesi 15",title:"Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki (Eksploratif)",subtitle:"Formulir orisinal aplikasi · 28 butir · inklusif semua orientasi seksual · non-diagnostik",instruments:["EKSPLORASI-RELASI-SEKSUAL-28"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
