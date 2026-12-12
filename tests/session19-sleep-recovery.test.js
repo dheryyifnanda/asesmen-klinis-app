@@ -42,7 +42,7 @@ test("IPTP-24 client scoring returns descriptive domain summaries and no clinica
   assert.equal(result.domains.length, 4);
   assert.ok(result.domains.every(domain => domain.total === 12 && domain.range === "0–24"));
   assert.equal(result.severity, "descriptive");
-  assert.match(result.level, /tanpa norma, cut-off, kategori keparahan, atau diagnosis/i);
+  assert.match(result.level, /tidak ada norma, cut-off, kategori keparahan, atau diagnosis/i);
   assert.match(result.interpretationNote, /belum tervalidasi/i);
   assert.equal(instrument.score(Array(23).fill(2)).scoringStatus, "incomplete");
   assert.equal(instrument.score(Array(24).fill(5)).scoringStatus, "incomplete");
