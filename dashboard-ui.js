@@ -54,7 +54,7 @@
       #counselor-bottom-nav.dashboard-section-nav {
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important; top:auto !important;
         bottom:calc(10px + env(safe-area-inset-bottom)) !important; transform:translateX(-50%) !important; z-index:9999 !important;
-        grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important; gap:3px !important;
+        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important; gap:3px !important;
         width:min(560px,calc(100vw - 28px)) !important; min-height:56px !important; margin:0 !important; padding:5px 7px !important;
         background:rgba(255,255,255,.88) !important; border:1px solid rgba(139,116,220,.24) !important; border-radius:20px !important;
         box-shadow:0 9px 26px rgba(54,48,105,.16),inset 0 1px 0 rgba(255,255,255,.9) !important;
@@ -181,8 +181,7 @@
     const sections = [
       {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary,journalPanel]},
       {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools]},
-      {id:"lgbtq-hiv-awareness",label:"LGBTQ+ dan HIV Awareness",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15.2c.9-.8 2-1.2 3.2-1.2 2.7 0 4.8 2.2 4.8 5"/></svg>',nodes:[affirmativeTools]},
-      {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[integratedResultsHost]},
+      {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[integratedResultsHost,affirmativeTools]},
       {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
       {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]},
       {id:"telecounseling",label:"Telekonseling",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3M7 9h5M7 13h5"/></svg>',nodes:[],externalHref:"/telecounseling.html"}
@@ -227,14 +226,6 @@
       }
       content.appendChild(page);
     });
-
-    const telecounselingLink=document.createElement("a");
-    telecounselingLink.className="dashboard-telecounseling-link";
-    telecounselingLink.href="/telecounseling.html";
-    telecounselingLink.title="Buka ruang kerja Telekonseling";
-    telecounselingLink.setAttribute("aria-label","Telekonseling");
-    telecounselingLink.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 12.5Z"/><path d="M8 8h8M8 11h5"/></svg></span><span class="dashboard-nav-label">Telekonseling</span>';
-    nav.appendChild(telecounselingLink);
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
