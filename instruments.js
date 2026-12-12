@@ -688,7 +688,8 @@ function validateInstrumentAnswers(instrumentId, answers) {
     if (value === null || value === undefined || value === "") {
       missingItems.push(index+1);
       issues.push({item:index+1, reason:"missing"});
-    } else if (!Number.isInteger(value) || allowed.indexOf(value) === -1) {
+    } else if (!Number.isInteger(value) || allowed.indexOf(value) === -1 ||
+        (value === 4 && Array.isArray(instrument.notApplicableIndexes) && instrument.notApplicableIndexes.indexOf(index) === -1)) {
       invalidItems.push(index+1);
       issues.push({item:index+1, reason:"invalid"});
     } else {
