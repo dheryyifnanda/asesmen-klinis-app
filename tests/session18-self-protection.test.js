@@ -124,9 +124,9 @@ test("Sesi 18 Worker scoring rejects missing, malformed, and out-of-range answer
 
 test("browser catalog, worker allow-list/schema, and signed-link UI register Sesi 18", () => {
   assert.match(app, /sesi18:\{key:"sesi18",label:"Sesi 18"/);
-  assert.match(app, /SESSION_KEYS\.length !== 19/);
+  assert.match(app, /SESSION_KEYS\.length !== 20/);
   assert.match(app, /Sesi 1–20/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\\.freeze\\(\\[[^\\]]*"sesi20"\\]\\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
   ids.forEach((id, index) => {
     assert.ok(worker.includes('"' + id + '": { length:' + lengths[index] + ', min:1, max:5 }'), id + " server schema");
   });
