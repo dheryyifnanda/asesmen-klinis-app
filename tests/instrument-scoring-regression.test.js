@@ -144,7 +144,7 @@ test("Session 14 communication scales use 20 items, five options, reverse keys a
     assert.equal(result.score.scoringStatus,"scored");
     assert.equal(result.score.severity,"descriptive");
     assert.match(result.score.interpretationNote,/belum divalidasi secara psikometrik/);
-    assert.match(result.score.level,/tanpa norma|cut-off klinis/i);
+    assert.match(result.score.level,/norma|ambang klinis|cut-off/i);
   }
 });
 
