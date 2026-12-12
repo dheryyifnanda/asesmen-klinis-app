@@ -91,8 +91,8 @@ test("client tools stay locked until the selected Client ID is verified by the s
 });
 
 test("questionnaire links are issued independently for all twenty implemented sessions", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\\.freeze\\(\\[[^\\]]*"sesi20"\\]\\)/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\\.freeze\\(\\[[^\\]]*"sesi20"\\]\\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi20"\]\)/);
+  assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:\s*type/);
   assert.match(worker, /A signed invitation carries its own immutable sessionKey/);
