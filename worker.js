@@ -5491,7 +5491,7 @@ export class ClientAccessLock {
       }
         if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort","client_session_mark_completed"].includes(body.type)) {
         const sessionKey = String(body.sessionKey || "");
-        if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
+        if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
         const key = "client-session-write:" + sessionKey;
         const state = await txn.get(key) || { activeWriters:0, finalizing:false, completed:false, finalizingUntil:0, finalizationHash:"", activeFinalizers:0 };
         const now = Number.isFinite(body.now) ? body.now : Date.now();
