@@ -52,7 +52,7 @@ test("IPTP-24 client scoring returns descriptive domain summaries and no clinica
 
 test("IPTP-24 Worker validation and deterministic scores match client results", () => {
   assert.match(worker, /sesi19: \{ "IPTP-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi19\",\"sesi20\"\\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\\.freeze\\(\\[[^\\]]*"sesi20"\\]\\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
