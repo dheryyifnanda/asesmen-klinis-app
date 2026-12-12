@@ -100,7 +100,7 @@ function extractFunction(source, marker) {
     const ch = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === "\\\\") escaped = true;
+      else if (ch === "\\\") escaped = true;
       else if (ch === quote) quote = "";
       continue;
     }
