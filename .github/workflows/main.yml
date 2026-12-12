@@ -830,11 +830,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 29 || seenQuestions.size !== 457) {
-            throw new Error("Production bank mismatch: expected 29 instruments and 457 unique prompts; got " +
+          if (instrumentCount !== 30 || seenQuestions.size !== 485) {
+            throw new Error("Production bank mismatch: expected 30 instruments and 485 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 14 ordered sessions, 29 instruments, 457 unique questions.");
+          console.log("Production respondent bank verified: 15 ordered sessions, 30 instruments, 485 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
