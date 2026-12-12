@@ -807,6 +807,7 @@ jobs:
           counselor_guide_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-counselor-guide.js?v=20261212-sesi16-guide-v1")"
           session17_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session17-soft-skills-instruments.js?v=20261212-sesi17-v1")"
           session18_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session18-self-protection-instruments.js?v=20261212-sesi18-v1")"
+          session19_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           printf '%s' "$communication_instruments_js" > /tmp/production-communication-instruments.js
@@ -815,6 +816,7 @@ jobs:
           printf '%s' "$counselor_guide_js" > /tmp/production-session16-counselor-guide.js
           printf '%s' "$session17_instruments_js" > /tmp/production-session17-instruments.js
           printf '%s' "$session18_instruments_js" > /tmp/production-session18-instruments.js
+          printf '%s' "$session19_instruments_js" > /tmp/production-session19-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
@@ -825,13 +827,14 @@ jobs:
           const personalityInstrumentSource = fs.readFileSync("/tmp/production-personality-instruments.js", "utf8");
           const session17InstrumentSource = fs.readFileSync("/tmp/production-session17-instruments.js", "utf8");
           const session18InstrumentSource = fs.readFileSync("/tmp/production-session18-instruments.js", "utf8");
+          const session19InstrumentSource = fs.readFileSync("/tmp/production-session19-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
