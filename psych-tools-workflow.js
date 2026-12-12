@@ -161,7 +161,7 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 14 sesi kuesioner dengan tautan terpisah. Sesi 5–13 merupakan formulir eksploratif; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi orisinal yang belum tervalidasi.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 14 sesi kuesioner dengan tautan terpisah. Sesi 5–13 adalah formulir eksploratif asli aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi orisinal yang belum tervalidasi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
