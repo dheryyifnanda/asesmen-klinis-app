@@ -18,7 +18,7 @@ vm.runInNewContext(
   fs.readFileSync("session17-soft-skills-instruments.js", "utf8") +
   fs.readFileSync("session18-self-protection-instruments.js", "utf8") +
   fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") +
-  source + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s20 = window.PsychologySession20Catalog;",
+  source + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s20 = window.PsychologySession20Catalog;",
   sandbox
 );
 
@@ -62,7 +62,7 @@ test("DKA-24 accepts both valid scale endpoints and rejects invalid values", () 
 
 test("Worker schema and session allowlist isolate DKA-24 to Sesi 20", () => {
   assert.match(worker, /sesi20: \{ "DKA-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /"sesi19","sesi20"\]\)/);
+  assert.match(worker, /QUESTIONNAIRE_SESSION_KEYS\s*=\s*Object\.freeze\(\[[\s\S]*?"sesi21"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
@@ -85,7 +85,7 @@ test("Sesi 20 is loaded in the client and PWA shell", () => {
   assert.match(app, /sesi20:\{key:"sesi20",label:"Sesi 20"/);
   assert.match(html, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
   assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
+  assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
 });
 
 function extractFunction(source, marker) {
@@ -144,7 +144,7 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi20.instruments), ["DKA-24"]);
-  assert.equal(sessionKeys.length, 20);
+  assert.equal(sessionKeys.length, 21);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
