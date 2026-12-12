@@ -309,7 +309,7 @@ test("Worker recalculates all Sesi 16 cognitive scores from persisted answers wi
 
 test("Sesi 1–20 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
-  const clientId="CLIENT-E2E-001",keys=Array.from({length:19},(_,index)=>"sesi"+(index+1)),links={};
+  const clientId="CLIENT-E2E-001",keys=Array.from({length:20},(_,index)=>"sesi"+(index+1)),links={};
   // Synthetic client fixture: one canonical identity and a separately signed
   // consent record for every session, as required before questionnaire writes.
   const canonicalName = "Klien Uji Integrasi";
