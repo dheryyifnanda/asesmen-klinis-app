@@ -650,7 +650,8 @@ jobs:
               "KOG-RK-13": [20, 1, 5], "KOG-PK-14": [20, 1, 5], "KOG-PR-15": [20, 1, 5],
               "PREF-KEPRIBADIAN-32": [32, 1, 5], "IPIP-BIG5-50-ID": [50, 1, 5],
               "EKSPLORASI-ENAM-DIMENSI-36": [36, 1, 5], "EKSPLORASI-KEKUATAN-KARAKTER-24": [24, 1, 5]
-            }
+            },
+            sesi17: { "S17-EI-01": [20, 1, 5], "S17-EMP-02": [20, 1, 5], "S17-PS-03": [20, 1, 5], "S17-AM-04": [20, 1, 5] }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             const answers = {};
