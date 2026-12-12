@@ -629,7 +629,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.28", buildId, deployedAt };
+  return { ok:true, version:"1.29", buildId, deployedAt };
 }
 
 export default {
@@ -2516,6 +2516,15 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "S17-EMP-02": { length:20, min:1, max:5 },
       "S17-PS-03": { length:20, min:1, max:5 },
       "S17-AM-04": { length:20, min:1, max:5 }
+    },
+    sesi18: {
+      "S18-DMA-01": { length:25, min:1, max:5 },
+      "S18-CSA-02": { length:25, min:1, max:5 },
+      "S18-PRA-03": { length:25, min:1, max:5 },
+      "S18-AA-04": { length:25, min:1, max:5 },
+      "S18-PBA-05": { length:25, min:1, max:5 },
+      "S18-ISPA-06": { length:30, min:1, max:5 },
+      "S18-CRA-07": { length:25, min:1, max:5 }
     }
   };
   const expected = schemas[sessionKey];
@@ -3940,7 +3949,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
