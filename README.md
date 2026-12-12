@@ -1,17 +1,17 @@
-# Asesmen Klinis & Dukungan Intervensi (15 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.27** (web/PWA dan Android WebView).  
+# Asesmen Klinis & Dukungan Intervensi (16 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.27** (web/PWA dan Android WebView).  
 **Status operasional 12 Desember 2026:** **Sesi 1–15 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini menyediakan lima belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
+Aplikasi web dan *mobile wrapper* ini menyediakan enam belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 15 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien 16 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
 - `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), autentikasi User/Password, generator dan penyalinan/pengiriman *share link* klien bertoken (`?client=...&session=...#access=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
 - `instruments.js`: Bank butir Sesi 1–13 dan 15.
 - `communication-instruments.js`: Bank tujuh instrumen orisinal Psikologi Komunikasi untuk Sesi 14; eksploratif dan belum tervalidasi.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 15 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian 16 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -45,6 +45,17 @@ Sesi 1–15 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 13. **Sesi 13 — Kebutuhan, Kekuatan & Rencana Dukungan** (`EKSPLORASI-RENCANA-DUKUNGAN-16` · 16 butir)
 14. **Sesi 14 — Psikologi Komunikasi Interpersonal & Digital** (tujuh instrumen orisinal; masing-masing 20 butir dan empat dimensi): PK-KKI-01 Kompetensi Komunikasi Interpersonal; PK-KK-02 Kecemasan Komunikasi; PK-KD-03 Keterbukaan Diri dalam Komunikasi; PK-AK-04 Asertivitas dalam Komunikasi; PK-HKI-05 Hambatan Komunikasi Interpersonal; PK-PIR-06 Pola Interaksi dan Relasi Sosial; PK-KKD-07 Kompetensi Komunikasi Digital. Skala 1–5, periode 30 hari; skor deskriptif saja tanpa norma, cut-off, atau diagnosis.
 15. **Sesi 15 — Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah** (`EKSPLORASI-RELASI-SEKSUAL-28` · 28 butir; tujuh dimensi). Ditujukan bagi laki-laki dewasa 18+ belum menikah, dengan atau tanpa pasangan, inklusif heteroseksual, gay, dan biseksual. Butir orisinal aplikasi; bukan reproduksi skala pihak ketiga, belum tervalidasi secara psikometrik, tanpa norma/cut-off, dan bukan alat diagnosis. Pilihan “Belum relevan/belum memiliki pengalaman” hanya tersedia untuk butir pengalaman keintiman seksual 21–24 dan dikecualikan dari rerata.
+
+
+
+16. **Sesi 16 — Eksplorasi Preferensi, Kepribadian & Kekuatan Karakter** (142 butir dalam empat instrumen terpisah):
+   - `PREF-KEPRIBADIAN-32`: preferensi orientasi sosial, pendekatan informasi, pertimbangan keputusan, dan pengorganisasian aktivitas; bukan MBTI dan tidak menghasilkan 16 tipe.
+   - `IPIP-BIG5-50-ID`: terjemahan kerja 50-item Big Five Markers IPIP; butir IPIP merupakan domain publik dan boleh diterjemahkan, tetapi terjemahan Indonesia ini belum melalui adaptasi budaya atau validasi lokal.
+   - `EKSPLORASI-ENAM-DIMENSI-36`: kerangka enam dimensi orisinal; bukan HEXACO/HEXACO-PI-R.
+   - `EKSPLORASI-KEKUATAN-KARAKTER-24`: taksonomi kekuatan orisinal; bukan VIA Survey dan tidak mengklaim kesetaraan dengan VIA.
+   - Semua instrumen memakai respons 1–5, pembalikan item sesuai kunci yang ditetapkan, skoring deterministik, dan laporan deskriptif per domain. Tidak ada norma, cut-off, diagnosis, atau klasifikasi tetap.
+
+**Catatan penggunaan Sesi 16:** instrumen tersedia sebagai bahan eksplorasi konseling dan refleksi diri. Khusus IPIP, sumber item dan kunci adalah 50-item Big Five Markers resmi. Redaksi Indonesia adalah terjemahan kerja aplikasi dan bukan adaptasi psikometrik tervalidasi. Tiga instrumen lain merupakan materi orisinal independen; nama MBTI, HEXACO, dan VIA tidak digunakan sebagai identitas produk atau klaim ekuivalensi. Hasil harus ditinjau konselor dan tidak boleh menjadi dasar tunggal keputusan klinis.
 
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
