@@ -75,10 +75,10 @@ test("Sesi 16 guide is mounted only in the counselor's active Sesi 16 results an
   assert.match(app, /state\.meta\.activeSessionKey === "sesi16" && window\.Session16CounselorGuide/);
   assert.match(app, /Session16CounselorGuide\.render\(scores, escapeHtml\)/);
   const guideIndex = html.indexOf("session16-counselor-guide.js?v=20261212-sesi16-guide-v1");
-  const appIndex = html.indexOf("app-v20261210.js?v=20261212-sesi18-v1");
+  const appIndex = html.indexOf("app-v20261210.js?v=20261212-sesi19-v1");
   assert.ok(guideIndex >= 0 && appIndex > guideIndex);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v34-session18-/);
+  assert.match(sw, /asesmen-klinis-shell-v35-session19-/);
 });
 
 test("Session 16 docs describe 19 instruments, 442 items, and responsible interpretation", () => {
