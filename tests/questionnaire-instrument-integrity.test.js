@@ -19,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -73,8 +73,8 @@ test("all 16 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 45, "The current 15-session catalogue must expose 45 distinct instruments");
-  assert.equal(promptOwners.size, 785, "Every instrument question must be unique across Sesi 1–16");
+  assert.equal(instrumentCount, 49, "The 16-session catalogue must expose 49 distinct instruments");
+  assert.equal(promptOwners.size, 927, "Every instrument question must be unique across Sesi 1–16");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
