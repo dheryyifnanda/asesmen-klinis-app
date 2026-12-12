@@ -5141,7 +5141,8 @@ async function handleAiClinicalAssistant(request, env) {
     sesi12: ["EKSPLORASI-KELUARGA-16"],
 
     sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
-    sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]
+    sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"],
+    sesi17: ["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"]
   };
   const allowedContextIds = allowedContextIdsBySession[sessionKey] || [];
   const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
