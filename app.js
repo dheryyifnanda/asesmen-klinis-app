@@ -1816,7 +1816,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 13) throw new Error("Katalog harus memuat tepat 13 sesi.");
+  if (SESSION_KEYS.length !== 14) throw new Error("Katalog harus memuat 14 sesi aktif (Sesi 1–13 dan Sesi 15).");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
