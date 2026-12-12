@@ -109,3 +109,18 @@ body.auth-login-active #clinician-auth-box input { background:#FFFFFF !important
  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab { min-height:38px !important; padding:6px 10px !important; }
 }
 @media (prefers-reduced-motion:reduce) { body.counselor-dashboard-active * { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+
+body.counselor-dashboard-active .counselor-workspace-top-brand { display:flex; align-items:center; gap:10px; min-width:0; margin-right:auto; }
+body.counselor-dashboard-active .counselor-workspace-top-brand img { width:38px; height:38px; object-fit:contain; }
+body.counselor-dashboard-active .counselor-workspace-top-brand strong { display:block; color:#53275F; font-size:15px; font-weight:800; }
+body.counselor-dashboard-active .counselor-workspace-top-brand span { display:block; color:#445EB3; font-size:10px; }
+body.counselor-dashboard-active .counselor-sidebar-profile { display:flex !important; align-items:center !important; gap:10px !important; width:100%; padding:12px 8px 18px !important; margin:0 0 12px !important; border-bottom:1px solid var(--cw-purple-line); }
+body.counselor-dashboard-active .counselor-sidebar-profile .counselor-avatar { width:46px !important; height:46px !important; flex:0 0 46px; border:2px solid #445EB3 !important; }
+body.counselor-dashboard-active .counselor-sidebar-profile #counselor-display-name { max-width:145px !important; color:#53275F !important; font-size:13px !important; }
+body.counselor-dashboard-active .counselor-sidebar-profile #counselor-display-profession { color:#445EB3 !important; font-size:10px !important; }
+@media(max-width:760px) {
+ body.counselor-dashboard-active .counselor-workspace-top-brand { gap:7px; }
+ body.counselor-dashboard-active .counselor-workspace-top-brand img { width:30px; height:30px; }
+ body.counselor-dashboard-active .counselor-workspace-top-brand span { display:none; }
+ body.counselor-dashboard-active .counselor-sidebar-profile { display:none !important; }
+}
