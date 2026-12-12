@@ -87,3 +87,96 @@ test("Sesi 20 is loaded in the client and PWA shell", () => {
   assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
   assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
 });
+
+function extractFunction(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, "Missing function " + marker);
+  const open = source.indexOf("{", start);
+  assert.notEqual(open, -1, "Missing function body " + marker);
+  let depth = 0;
+  let quote = "";
+  let escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === "\"" || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error("Unbalanced function body " + marker);
+}
+
+test("Worker accepts partial DKA-24 drafts but requires complete valid answers for final submission", () => {
+  const source = extractFunction(worker, "function validateSessionSubmission(");
+  const validationSandbox = {};
+  vm.runInNewContext(
+    'function schemaHasDual(schema) { return schema && schema.type === "dual"; }\\n' +
+    source + "\\nglobalThis.__validate = validateSessionSubmission;",
+    validationSandbox
+  );
+  const complete = { answers: { "DKA-24": Array(24).fill(0) } };
+  const partial = { answers: { "DKA-24": Array(24).fill(null).map((v, i) => i === 0 ? 0 : v) } };
+  assert.equal(validationSandbox.__validate("sesi20", complete, true).ok, true);
+  assert.equal(validationSandbox.__validate("sesi20", partial, false).ok, true);
+  assert.equal(validationSandbox.__validate("sesi20", partial, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi20", { answers: { "DKA-24": Array(24).fill(5) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi20", { answers: { "DKA-24": Array(25).fill(2) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi19", complete, true).ok, false);
+});
+
+test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20", () => {
+  function between(source, startMarker, endMarker) {
+    const start = source.indexOf(startMarker);
+    assert.notEqual(start, -1, "Missing start marker: " + startMarker);
+    const end = source.indexOf(endMarker, start);
+    assert.notEqual(end, -1, "Missing end marker: " + endMarker);
+    return source.slice(start, end);
+  }
+  const configSandbox = {};
+  const configSource = between(app, "const SESSION_CONFIG = {", "\\n};") +
+    "\\n};\\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
+  vm.runInNewContext(configSource, configSandbox);
+  const sessionConfig = configSandbox.__config;
+  const sessionKeys = Array.from(configSandbox.__keys);
+  assert.deepEqual(Array.from(sessionConfig.sesi20.instruments), ["DKA-24"]);
+  assert.equal(sessionKeys.length, 20);
+
+  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\\nfunction renderCurrentQuestion()");
+  const queueSandbox = {
+    SESSION_CONFIG: sessionConfig,
+    SESSION_KEYS: sessionKeys,
+    INSTRUMENTS: sandbox.__catalog,
+    state: {
+      meta: { activeSessionKey: "sesi20" },
+      queueSessionKey: "",
+      selectedIds: [],
+      timingByInstrument: {},
+      answers: {},
+      bullyingContextAnswers: [],
+      queue: [],
+      currentIndex: 0
+    }
+  };
+  vm.runInNewContext(queueSource, queueSandbox);
+  queueSandbox.buildQuestionQueue("sesi20");
+  const instrument = sandbox.__catalog["DKA-24"];
+  assert.equal(queueSandbox.state.queueSessionKey, "sesi20");
+  assert.deepEqual(Array.from(queueSandbox.state.selectedIds), ["DKA-24"]);
+  assert.equal(queueSandbox.state.queue.length, 24);
+  assert.deepEqual(
+    Array.from(queueSandbox.state.queue, item => item.questionText),
+    Array.from(instrument.items)
+  );
+  assert.ok(queueSandbox.state.queue.every(item =>
+    item.sessionKey === "sesi20" &&
+    item.instrumentId === "DKA-24" &&
+    item.scale.length === 5 &&
+    item.instruction === instrument.clientInstruction
+  ));
+  assert.throws(() => queueSandbox.buildQuestionQueue("sesi19"), /tidak cocok dengan tautan aktif/);
+});
