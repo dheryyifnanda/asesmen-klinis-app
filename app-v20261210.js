@@ -12,7 +12,8 @@ const SESSION_CONFIG = {
   sesi11:{key:"sesi11",label:"Sesi 11",title:"Relasi Interpersonal & Perilaku Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-INTERPERSONAL-16"]},
   sesi12:{key:"sesi12",label:"Sesi 12",title:"Keluarga, Keamanan & Fungsi Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · tinjauan keamanan konselor",instruments:["EKSPLORASI-KELUARGA-16"]},
   sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]},
-  sesi14:{key:"sesi14",label:"Sesi 14",title:"Psikologi Komunikasi Interpersonal & Digital (Eksploratif)",subtitle:"7 instrumen orisinal · 140 butir · belum tervalidasi",instruments:["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]}
+  sesi14:{key:"sesi14",label:"Sesi 14",title:"Psikologi Komunikasi Interpersonal & Digital (Eksploratif)",subtitle:"7 instrumen orisinal · 140 butir · belum tervalidasi",instruments:["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]},
+    sesi15:{key:"sesi15",label:"Sesi 15",title:"Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah (Eksploratif)",subtitle:"Formulir orisinal aplikasi · 28 butir · inklusif semua orientasi seksual · non-diagnostik",instruments:["EKSPLORASI-RELASI-SEKSUAL-28"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -928,7 +929,7 @@ function mountAsesmenPwaControls() {
   }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.26";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.27";});
 }
 
 async function loadCounselorNotifications() {
@@ -1816,7 +1817,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 14) throw new Error("Katalog harus memuat tepat 14 sesi.");
+  if (SESSION_KEYS.length !== 15) throw new Error("Katalog harus memuat tepat 15 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
@@ -1845,7 +1846,7 @@ function buildQuestionQueue(sessionKey) {
         instrumentId: id,
         itemIndex: idx,
         questionText: qText,
-        scale: inst.scale,
+        scale: inst.allowNotApplicable && Array.isArray(inst.notApplicableIndexes) && inst.notApplicableIndexes.indexOf(idx) === -1 ? inst.scale.filter(function(option){return option.value !== 4;}) : inst.scale,
         instruction: inst.clientInstruction,
         sectionTitle: "Bagian " + (secIdx + 1) + ": " + inst.title
       });
