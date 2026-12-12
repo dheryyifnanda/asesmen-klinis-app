@@ -13,7 +13,7 @@ const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 const uxStandard = fs.readFileSync("docs/QUESTIONNAIRE-UI-STANDARD.md", "utf8");
 
 test("all current and future main sessions use forward-only questionnaire navigation", () => {
-  assert.match(appSource, /const SESSION_KEYS = \[/);
+  assert.match(appSource, /const SESSION_KEYS = Object\.freeze\(Object\.keys\(SESSION_CONFIG\)\)/);
   assert.doesNotMatch(html, /id="btn-prev-question"/);
   assert.doesNotMatch(appSource, /btn-prev-question/);
   assert.doesNotMatch(deployedApp, /btn-prev-question/);
