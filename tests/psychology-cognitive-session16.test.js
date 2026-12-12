@@ -19,7 +19,8 @@ const instrumentSandbox = { window: {} };
 vm.runInNewContext(
   fs.readFileSync("instruments.js", "utf8") + "\n" +
   fs.readFileSync("communication-instruments.js", "utf8") + "\n" +
-  fs.readFileSync("cognitive-instruments.js", "utf8") +
+  fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" +
+  fs.readFileSync("session16-personality-instruments.js", "utf8") +
   "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__cognitive = window.PsychologyCognitiveCatalog;",
   instrumentSandbox
 );
@@ -47,9 +48,10 @@ const expectedIds = [
   "KOG-PPN-06", "KOG-PL-07", "KOG-PM-08", "KOG-MT-09", "KOG-BK-10",
   "KOG-PA-11", "KOG-DK-12", "KOG-RK-13", "KOG-PK-14", "KOG-PR-15"
 ];
+const personalityIds = ["PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"];
 
 test("Sesi 16 exposes the 15 original cognitive self-report instruments in the declared order", () => {
-  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds);
+  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds));
   assert.equal(cognitive.sessionKey, "sesi16");
   assert.equal(cognitive.instrumentIds.length, 15);
   assert.equal(cognitive.itemCount, 300);
@@ -59,7 +61,7 @@ test("Sesi 16 exposes the 15 original cognitive self-report instruments in the d
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
-  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.slice().sort());
+  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.concat(personalityIds).sort());
   const allItems = [];
   for (const id of expectedIds) {
     const instrument = catalog[id];
@@ -102,9 +104,11 @@ test("cognitive scoring is deterministic, reverse-scores the keyed items, and re
 test("Sesi 16 loads after the base and communication banks in the web client and PWA shell", () => {
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
+  const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
   const appIndex = html.indexOf('app-v20261210.js?v=20261212-sesi16-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261212-sesi16-v1'));
   assert.ok(cognitiveIndex > communicationIndex);
-  assert.ok(appIndex > cognitiveIndex);
+  assert.ok(personalityIndex > cognitiveIndex);
+  assert.ok(appIndex > personalityIndex);
   assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi16-v1/);
 });
