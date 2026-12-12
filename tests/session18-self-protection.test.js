@@ -68,6 +68,60 @@ test("Sesi 18 scoring is domain-based, descriptive, and never creates a composit
   assert.equal(incomplete.total, null);
 });
 
+test("Sesi 18 uses the same authoritative server-side domain scoring as the client", () => {
+  const start = worker.indexOf("function calculateServerClinicalScores(");
+  const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
+  assert.ok(start >= 0 && end > start, "server scoring function must be available");
+  const scoringSandbox = {};
+  vm.runInNewContext(
+    worker.slice(start, end) + "\nglobalThis.__calculate = calculateServerClinicalScores;",
+    scoringSandbox
+  );
+  ids.forEach((id, index) => {
+    const answers = Array.from({length:lengths[index]}, (_, item) => (item % 5) + 1);
+    const clientScore = sandbox.__catalog[id].score(answers);
+    const serverScore = scoringSandbox.__calculate("sesi18", {[id]:answers})[id];
+    assert.ok(serverScore, id + " must be recalculated by the Worker");
+    assert.equal(serverScore.source, "server_calculated");
+    assert.equal(serverScore.assessmentType, "self-report");
+    assert.equal(serverScore.exploratory, true);
+    assert.equal(Object.hasOwn(serverScore, "total"), false, id + " must not create a total score");
+    assert.equal(Object.hasOwn(serverScore, "totalDescriptive"), false, id + " must not create an aggregate score");
+    assert.equal(serverScore.domains.length, index === 5 ? 6 : 5);
+    const serverDomains = Array.from(serverScore.domains, domain => [domain.name, domain.total, domain.mean]);
+    const clientDomains = Array.from(clientScore.domains, domain => [domain.name, domain.total, domain.mean]);
+    assert.deepEqual(
+      serverDomains,
+      clientDomains,
+      id + " client and Worker domain scores must agree, including reverse-keyed items"
+    );
+    assert.match(serverScore.interpretationNote, /belum divalidasi secara psikometrik/i);
+    assert.match(serverScore.level, /tanpa skor total gabungan, norma, cut-off, atau diagnosis/i);
+  });
+});
+
+test("Sesi 18 Worker scoring rejects missing, malformed, and out-of-range answer arrays", () => {
+  const start = worker.indexOf("function calculateServerClinicalScores(");
+  const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
+  const scoringSandbox = {};
+  vm.runInNewContext(
+    worker.slice(start, end) + "\nglobalThis.__calculate = calculateServerClinicalScores;",
+    scoringSandbox
+  );
+  assert.deepEqual(
+    Object.keys(scoringSandbox.__calculate("sesi18", {"S18-DMA-01":Array(24).fill(3)})),
+    []
+  );
+  assert.deepEqual(
+    Object.keys(scoringSandbox.__calculate("sesi18", {"S18-DMA-01":Array(25).fill(6)})),
+    []
+  );
+  assert.deepEqual(
+    Object.keys(scoringSandbox.__calculate("sesi18", {"S18-ISPA-06":Array(29).fill(3)})),
+    []
+  );
+});
+
 test("browser catalog, worker allow-list/schema, and signed-link UI register Sesi 18", () => {
   assert.match(app, /sesi18:\{key:"sesi18",label:"Sesi 18"/);
   assert.match(app, /SESSION_KEYS\.length !== 18/);
