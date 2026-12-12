@@ -629,7 +629,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.27", buildId, deployedAt };
+  return { ok:true, version:"1.28", buildId, deployedAt };
 }
 
 export default {
@@ -2489,7 +2489,24 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "PK-PIR-06": { length:20, min:1, max:5 },
       "PK-KKD-07": { length:20, min:1, max:5 }
     },
-    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } }
+    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } },
+    sesi16: {
+      "KOG-MK-01": { length:20, min:1, max:5 },
+      "KOG-PS-02": { length:20, min:1, max:5 },
+      "KOG-KI-03": { length:20, min:1, max:5 },
+      "KOG-FK-04": { length:20, min:1, max:5 },
+      "KOG-PP-05": { length:20, min:1, max:5 },
+      "KOG-PPN-06": { length:20, min:1, max:5 },
+      "KOG-PL-07": { length:20, min:1, max:5 },
+      "KOG-PM-08": { length:20, min:1, max:5 },
+      "KOG-MT-09": { length:20, min:1, max:5 },
+      "KOG-BK-10": { length:20, min:1, max:5 },
+      "KOG-PA-11": { length:20, min:1, max:5 },
+      "KOG-DK-12": { length:20, min:1, max:5 },
+      "KOG-RK-13": { length:20, min:1, max:5 },
+      "KOG-PK-14": { length:20, min:1, max:5 },
+      "KOG-PR-15": { length:20, min:1, max:5 }
+    }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3913,7 +3930,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
