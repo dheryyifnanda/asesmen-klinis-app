@@ -161,7 +161,7 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 17 sesi kuesioner dengan tautan terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 15 instrumen laporan diri Psikologi Kognitif (300 butir), bukan tes performa objektif dan belum tervalidasi.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 17 sesi kuesioner dengan tautan terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif/kepribadian (442 butir), sedangkan Sesi 17 memuat empat instrumen orisinal (80 butir) untuk EI/EQ, empati, pemecahan masalah, dan pengelolaan kemarahan; keduanya eksploratif dan belum tervalidasi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
@@ -249,7 +249,7 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && /^sesi(?:[1-9]|1[0-6])$/.test(item.key)) {
+      if (item.enabled && /^sesi(?:[1-9]|1[0-7])$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");
