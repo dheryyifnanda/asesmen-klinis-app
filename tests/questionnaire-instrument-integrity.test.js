@@ -133,3 +133,20 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=12-session16-isolation/);
 });
+
+test("Sesi 17 AI draft context includes all four session-specific instruments", () => {
+  const marker = "const allowedContextIdsBySession = {";
+  const start = worker.indexOf(marker);
+  assert.notEqual(start, -1, "AI draft session context allow-list is required");
+  const end = worker.indexOf("\n  };", start);
+  assert.notEqual(end, -1, "AI draft session context allow-list must close");
+  const source = worker.slice(start, end + 5).replace("const allowedContextIdsBySession =", "globalThis.__contextIds =");
+  const sandbox = {};
+  vm.runInNewContext(source, sandbox);
+  assert.deepEqual(
+    Array.from(sandbox.__contextIds.sesi17),
+    ["S17-EI-01", "S17-EMP-02", "S17-PS-03", "S17-AM-04"]
+  );
+  assert.match(worker.slice(end, end + 700), /allowedContextIds\.includes\(String\(item\.id \|\| ""\)\)/);
+  assert.match(worker.slice(end, end + 1200), /response:Array\.isArray\(serverValues\)\?serverValues\[index\]:null/);
+});
