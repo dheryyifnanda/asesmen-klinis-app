@@ -100,11 +100,11 @@ function extractFunction(source, marker) {
     const ch = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === "\\\") escaped = true;
+      else if (ch === "\\\\") escaped = true;
       else if (ch === quote) quote = "";
       continue;
     }
-    if (ch === "\"" || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "\"" || ch === "'" || ch === "\`") { quote = ch; continue; }
     if (ch === "{") depth++;
     if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
   }
@@ -115,8 +115,8 @@ test("Worker accepts partial DKA-24 drafts but requires complete valid answers f
   const source = extractFunction(worker, "function validateSessionSubmission(");
   const validationSandbox = {};
   vm.runInNewContext(
-    'function schemaHasDual(schema) { return schema && schema.type === "dual"; }\\n' +
-    source + "\\nglobalThis.__validate = validateSessionSubmission;",
+    'function schemaHasDual(schema) { return schema && schema.type === "dual"; }\n' +
+    source + "\nglobalThis.__validate = validateSessionSubmission;",
     validationSandbox
   );
   const complete = { answers: { "DKA-24": Array(24).fill(0) } };
@@ -138,15 +138,15 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
     return source.slice(start, end);
   }
   const configSandbox = {};
-  const configSource = between(app, "const SESSION_CONFIG = {", "\\n};") +
-    "\\n};\\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
+  const configSource = between(app, "const SESSION_CONFIG = {", "\n};") +
+    "\n};\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
   vm.runInNewContext(configSource, configSandbox);
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi20.instruments), ["DKA-24"]);
   assert.equal(sessionKeys.length, 20);
 
-  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\\nfunction renderCurrentQuestion()");
+  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
     SESSION_CONFIG: sessionConfig,
     SESSION_KEYS: sessionKeys,
