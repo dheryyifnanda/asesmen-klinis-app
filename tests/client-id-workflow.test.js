@@ -90,7 +90,7 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire links are issued independently for all sixteen implemented sessions", () => {
+test("questionnaire links are issued independently for all seventeen implemented sessions", () => {
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
