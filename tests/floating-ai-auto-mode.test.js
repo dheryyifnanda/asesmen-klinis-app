@@ -63,6 +63,7 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
 
 test("floating AI docks above the counselor navigation with muted and active states", () => {
   const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
+  const counselorWorkspace = fs.readFileSync("counselor-workspace-redesign.css", "utf8");
   assert.match(ui, /const navRect = nav && nav\.getBoundingClientRect/);
   assert.match(ui, /viewportWidth - navRect\.right \+ 8/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
@@ -70,8 +71,8 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(ui, /toggle\.classList\.toggle\("is-active", open\)/);
   assert.match(css, /opacity:.58;filter:saturate\(\.42\)/);
   assert.match(css, /#general-ai-assistant-toggle\.is-active/);
-  assert.match(css, /#53275F/);
-  assert.match(css, /#445EB3/);
+  assert.match(counselorWorkspace, /#general-ai-assistant-toggle[\s\S]*?#53275F/);
+  assert.match(counselorWorkspace, /#general-ai-assistant-panel[\s\S]*?#445EB3/);
   assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
   assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
   assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
@@ -92,6 +93,7 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v2/);
+  assert.match(html, /counselor-workspace-redesign\.css\?v=20261212-palette1/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
     "        #counselor-bottom-nav .dashboard-section-tab > span:last-child:not(:first-child) { display:none !important; }\n" +
