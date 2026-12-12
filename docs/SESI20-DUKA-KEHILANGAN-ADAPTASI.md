@@ -19,7 +19,7 @@
 ## Batas interpretasi dan penggunaan
 DKA-24 merupakan formulir eksploratif orisinal yang belum menjalani validasi isi oleh panel ahli, uji keterbacaan, uji coba responden, analisis reliabilitas, atau validasi konstruk/kriteria. Tidak boleh disebut instrumen baku atau tervalidasi. Skor hanya merangkum frekuensi respons; bukan ukuran tahapan atau tingkat keparahan duka, dan tidak membedakan duka normatif dari gangguan klinis. Jangan gunakan untuk diagnosis, cut-off, keputusan tunggal, atau perbandingan antarindividu. Duka dipengaruhi konteks, budaya, hubungan, waktu, dan sumber daya seseorang.
 
-Responden boleh meminta jeda atau melewati pertanyaan yang terasa berat. Konselor meninjau respons bersama wawancara, observasi, konteks kehilangan/perubahan, fungsi, dan kebutuhan dukungan. Jika muncul risiko keselamatan atau kebutuhan mendesak, lakukan asesmen keselamatan langsung dan ikuti prosedur rujukan setempat.
+Responden dapat berhenti sementara dan meminta pendampingan konselor sebelum melanjutkan; mereka tidak perlu memaksakan diri menjawab pertanyaan yang terasa terlalu berat. Finalisasi formulir tetap mensyaratkan jawaban lengkap, sehingga respons dapat disimpan sebagai draf dan dilanjutkan kemudian. Konselor meninjau respons bersama wawancara, observasi, konteks kehilangan/perubahan, fungsi, dan kebutuhan dukungan. Jika muncul risiko keselamatan atau kebutuhan mendesak, lakukan asesmen keselamatan langsung dan ikuti prosedur rujukan setempat.
 
 ## Pertanyaan pendalaman konselor
 - Perubahan atau kehilangan apa yang paling memengaruhi kehidupan klien saat ini, sejauh yang bersedia diceritakan?
