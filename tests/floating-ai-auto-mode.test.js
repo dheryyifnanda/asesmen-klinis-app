@@ -71,9 +71,9 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.match(css, /opacity:.58;filter:saturate\(\.42\)/);
   assert.match(css, /#general-ai-assistant-toggle\.is-active/);
   assert.match(css, /background:linear-gradient\(140deg,#6495ED 0%,#8B5CF6 62%,#8f14b8 100%\)/);
-  assert.match(theme, /max-width:899px\) and \(orientation:landscape\)/);
-  assert.match(theme, /min-width:900px\) and \(orientation:landscape\)/);
-  assert.match(theme, /width:min\(560px,calc\(100vw - 188px\)\)/);
+  assert.match(theme, /max-height:520px\\) and \\(orientation:landscape\\)/);
+  assert.match(theme, /width:190px !important/);
+  assert.match(theme, /margin-left:190px !important/);
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const sections = [...dashboard.matchAll(/\{id:"[a-z-]+",label:"[^"]+"/g)];
