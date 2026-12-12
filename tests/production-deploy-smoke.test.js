@@ -8,8 +8,8 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /wait_for_api_release\(\)/);
   assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
   assert.match(workflow, /sleep 2/);
-  assert.match(workflow, /wait_for_api_release "\$base" "1\.28" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.28" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "\$base" "1\.29" "apex domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.29" "www domain"/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -19,12 +19,13 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261211-lgbtq-menu-v1/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 17 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 18 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
   assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
+  assert.match(workflow, /session18-self-protection-instruments\.js\?v=20261212-sesi18-v1/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
