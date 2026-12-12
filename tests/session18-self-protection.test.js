@@ -142,5 +142,5 @@ test("Sesi 1–17 remain registered and Sesi 18 does not include third-party tes
   assert.match(docs, /memerlukan pemeriksaan hak penggunaan dan izin/);
   assert.match(docs, /Konselor memegang kewenangan interpretasi/);
   assert.match(workflow, /session18-self-protection-instruments\.js/);
-  assert.match(workflow, /Sesi 1–21/);
+  assert.match(psychTools, /Terdapat 21 sesi kuesioner/);
 });
