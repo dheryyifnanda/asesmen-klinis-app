@@ -780,9 +780,9 @@ jobs:
           workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261212-sesi16-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Terdapat 16 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
+          grep -Fq 'Terdapat 17 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–16 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–17 dapat dibagikan secara terpisah.' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
@@ -793,11 +793,13 @@ jobs:
           communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
           personality_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-personality-instruments.js?v=20261212-sesi16-personality-v1")"
+          session17_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session17-soft-skills-instruments.js?v=20261212-sesi17-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           printf '%s' "$communication_instruments_js" > /tmp/production-communication-instruments.js
           printf '%s' "$cognitive_instruments_js" > /tmp/production-cognitive-instruments.js
           printf '%s' "$personality_instruments_js" > /tmp/production-personality-instruments.js
+          printf '%s' "$session17_instruments_js" > /tmp/production-session17-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
