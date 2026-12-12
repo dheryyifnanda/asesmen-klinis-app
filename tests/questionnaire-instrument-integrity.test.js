@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 13 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all active sessions (1–13 and 15) map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 13 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 13 }, (_, index) => "sesi" + (index + 1)).concat(["sesi15"]));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 13 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 22, "The current 13-session catalogue must expose 22 distinct instruments");
-  assert.equal(promptOwners.size, 317, "Every instrument question must be unique across Sesi 1–13");
+  assert.equal(instrumentCount, 23, "The current 14-session catalogue must expose 23 distinct instruments");
+  assert.equal(promptOwners.size, 345, "Every instrument question must be unique across Sesi 1–13 and 15");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -121,10 +121,10 @@ test("the respondent sees the selected session and instrument section in the que
 });
 
 test("production HTML and PWA shell request the refreshed integrity-checked assets", () => {
-  assert.match(html, /instruments\.js\?v=20261212-panas-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261212-no-prev-v1/);
+  assert.match(html, /instruments\.js\?v=20261212-session15-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-session15-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=9-save5s/);
-  assert.match(sw, /asesmen-klinis-shell-v27-questionnaire-flow-v1-/);
+  assert.match(sw, /asesmen-klinis-shell-v28-session15-v1-/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-no-prev-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-panas-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=9-save5s/);
