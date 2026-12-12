@@ -76,7 +76,7 @@ const resolvedBySession = new Map();
 const clientRecordAfterIssuance = [];
 
 test("publishing a per-session invitation never changes the generic client session permission", async () => {
-  assert.equal(sessionKeys.length, 19, "The application must define exactly 18 sessions");
+  assert.equal(sessionKeys.length, 19, "The application must define exactly 19 sessions");
   for (const sessionKey of sessionKeys) {
     const issued = await workerSandbox.__createLink({
       body: { clientId, type: sessionKey }
