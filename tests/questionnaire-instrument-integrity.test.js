@@ -73,7 +73,7 @@ test("all 18 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 60, "The 16-session catalogue must expose 53 distinct instruments");
+  assert.equal(instrumentCount, 60, "The 18-session catalogue must expose 60 distinct instruments");
   assert.equal(promptOwners.size, 1187, "Every instrument question must be unique across Sesi 1–18");
 });
 
