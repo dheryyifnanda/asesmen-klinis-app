@@ -31,7 +31,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Terdapat 14 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 15 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -117,7 +117,7 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261212-session15-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
   assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /\/jurnal\.html/);
