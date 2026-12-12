@@ -4119,7 +4119,11 @@ function calculateServerClinicalScores(sessionKey, answers) {
     const spec=specs[sessionKey],values=arr(spec.id,spec.length,0,sessionKey==="sesi15"?4:3);
     if(values){
       const summaries=Object.entries(spec.domains).map(([name,indexes])=>{
-        const applicable=indexes.map(index=>values[index]).filter(value=>sessionKey!=="sesi15"||(value>=0&&value<=3));
+        if(sessionKey!=="sesi15"){
+          const average=Number((indexes.reduce((total,index)=>total+values[index],0)/indexes.length).toFixed(2));
+          return name+": "+average+"/3";
+        }
+        const applicable=indexes.map(index=>values[index]).filter(value=>value>=0&&value<=3);
         const average=applicable.length?Number((applicable.reduce((total,value)=>total+value,0)/applicable.length).toFixed(2)):null;
         return name+": "+(average===null?"belum dapat diringkas":average+"/3")+" ("+applicable.length+"/"+indexes.length+" butir berlaku)";
       });
