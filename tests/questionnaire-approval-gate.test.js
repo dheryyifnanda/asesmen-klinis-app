@@ -6,7 +6,7 @@ const hivPage=fs.readFileSync("hiv-assessment.html","utf8");
 const hivClient=fs.readFileSync("hiv-psychosocial-client.js","utf8");
 const clinicalDashboard=fs.readFileSync("clinical-assessment-dashboard.js","utf8");
 const hivDashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
-const sw=fs.readFileSync("sw.js","utf8");
+const sw=fs.readFileSync("sw-v11.js","utf8");
 const index=fs.readFileSync("index.html","utf8");
 
 test("K1 and K2 have independent intake routes while clinical two-session intake remains fail-closed",()=>{
@@ -74,7 +74,7 @@ test("counselor dashboard issues K1 only after human coverage confirmation and r
 });
 
 test("PWA refreshes the K1/K2 respondent assets without reintroducing blocked clinical client or QR modules",()=>{
- assert.ok(sw.includes("asesmen-klinis-shell-v20-"));
+ assert.ok(sw.includes("asesmen-klinis-shell-v27-questionnaire-flow-v1-"));
  assert.ok(sw.includes("hiv-psychosocial-client.js?v=20261212-no-prev-v1"));
  assert.ok(sw.includes("hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1"));
  assert.ok(!sw.includes("clinical-assessment-client.js"));
