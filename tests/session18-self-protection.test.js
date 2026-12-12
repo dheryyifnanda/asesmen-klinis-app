@@ -76,7 +76,7 @@ test("browser catalog, worker allow-list/schema, and signed-link UI register Ses
   ids.forEach((id, index) => {
     assert.ok(worker.includes('"' + id + '": { length:' + lengths[index] + ', min:1, max:5 }'), id + " server schema");
   });
-  assert.match(psychTools, /sesi(?:[1-9]|1[0-8])/);
+  assert.ok(psychTools.includes("1[0-8]"));
   assert.match(psychTools, /18 sesi kuesioner/);
   assert.match(html, /session18-self-protection-instruments\.js/);
   assert.match(sw, /session18-self-protection-instruments\.js/);
