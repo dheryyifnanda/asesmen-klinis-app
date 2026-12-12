@@ -2510,6 +2510,12 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "IPIP-BIG5-50-ID": { length:50, min:1, max:5 },
       "EKSPLORASI-ENAM-DIMENSI-36": { length:36, min:1, max:5 },
       "EKSPLORASI-KEKUATAN-KARAKTER-24": { length:24, min:1, max:5 }
+    },
+    sesi17: {
+      "S17-EI-01": { length:20, min:1, max:5 },
+      "S17-EMP-02": { length:20, min:1, max:5 },
+      "S17-PS-03": { length:20, min:1, max:5 },
+      "S17-AM-04": { length:20, min:1, max:5 }
     }
   };
   const expected = schemas[sessionKey];
@@ -3934,7 +3940,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4292,6 +4298,32 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].totalDescriptive=sum(keyed);
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.rev.slice();
+      out[spec.id].assessmentType="self-report";
+    }
+  } else if (sessionKey === "sesi17") {
+    const specs = [
+      {id:"S17-EI-01",domains:["Mengenali emosi diri","Memahami penyebab emosi","Mengelola respons emosional","Memanfaatkan emosi secara adaptif"]},
+      {id:"S17-EMP-02",domains:["Mengambil perspektif orang lain","Kepekaan afektif","Kepedulian dan respons suportif","Empati dengan batas pribadi"]},
+      {id:"S17-PS-03",domains:["Mendefinisikan masalah","Menghasilkan dan menilai alternatif","Melaksanakan keputusan","Meninjau hasil dan belajar"]},
+      {id:"S17-AM-04",domains:["Mengenali pemicu dan tanda kemarahan","Mengendalikan impuls","Mengekspresikan kemarahan secara aman","Pemulihan dan perbaikan konflik"]}
+    ];
+    const reverseItems = [4,9,14,19];
+    for (const spec of specs) {
+      const values = arr(spec.id,20,1,5);
+      if (!values) continue;
+      const keyed = values.map((value,index)=>reverseItems.includes(index+1)?6-value:value);
+      const total = sum(keyed);
+      const domains = spec.domains.map((name,index)=>{
+        const subtotal=sum(keyed.slice(index*5,index*5+5));
+        return name+": "+subtotal+"/25 (rerata "+(subtotal/5).toFixed(2)+"/5)";
+      });
+      const note = "Instrumen laporan diri orisinal Sesi 17, belum divalidasi secara psikometrik dan tanpa norma atau cut-off. Skor deskriptif dihitung ulang oleh Worker dari jawaban tersimpan; butir 4, 9, 14, dan 19 dibalik. Hasil bukan diagnosis, ukuran kemampuan tetap, atau satu-satunya dasar keputusan klinis. Tinjau bersama wawancara, konteks, dan observasi konselor.";
+      save(spec.id,"Total deskriptif: "+total+"/100 (rerata "+(total/20).toFixed(2)+"/5) | "+domains.join(" | "),
+        "Ringkasan eksploratif deskriptif; tanpa norma, cut-off, atau diagnosis",note);
+      out[spec.id].totalDescriptive=total;
+      out[spec.id].meanDescriptive=Number((total/20).toFixed(2));
+      out[spec.id].domainSummaries=domains;
+      out[spec.id].reverseScoredItems=reverseItems.slice();
       out[spec.id].assessmentType="self-report";
     }
   }
