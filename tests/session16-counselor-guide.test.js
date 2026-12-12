@@ -68,7 +68,7 @@ test("IPIP item 4 is reverse-scored consistently in browser and Worker", () => {
   const match = workerLine.match(/rev:\[([^\]]+)\]/);
   assert.ok(match);
   const workerReverse = match[1].split(",").map(Number);
-  assert.ok(workerReverse.includes(3), "Worker uses the same item-4 reverse key");
+  assert.ok(workerReverse.includes(4), "Worker uses one-based item number 4 for reverse scoring");
 });
 
 test("Sesi 16 guide is mounted only in the counselor's active Sesi 16 results and cached by PWA", () => {
