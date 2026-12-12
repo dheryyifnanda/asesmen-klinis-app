@@ -61,13 +61,18 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
 
-test("floating AI docks above the counselor navigation with muted and active states", () => {
+test("floating AI docks relative to the correct counselor navigation orientation and uses the approved palette", () => {
   const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
   const counselorWorkspace = fs.readFileSync("counselor-workspace-redesign.css", "utf8");
+  const workspaceScript = fs.readFileSync("counselor-workspace-redesign.js", "utf8");
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
 
   assert.ok(ui.includes('const navRect = nav && nav.getBoundingClientRect ? nav.getBoundingClientRect() : null;'));
+  assert.ok(ui.includes('navRect.width >= navRect.height * 2'));
+  assert.ok(ui.includes('if (horizontalBottomNav)'));
+  assert.ok(ui.includes('let right = 18;'));
+  assert.ok(ui.includes('let bottom = 20;'));
   assert.ok(ui.includes('viewportWidth - navRect.right + 8'));
   assert.ok(ui.includes('viewportHeight - navRect.top + 12'));
   assert.ok(ui.includes('root.style.setProperty("right", right + "px", "important")'));
@@ -76,19 +81,25 @@ test("floating AI docks above the counselor navigation with muted and active sta
   assert.ok(css.includes('#general-ai-assistant-toggle.is-active'));
 
   assert.ok(counselorWorkspace.includes('#general-ai-assistant-root { position:fixed !important'));
-  assert.ok(counselorWorkspace.includes('#general-ai-assistant-toggle'));
   assert.ok(counselorWorkspace.includes('#general-ai-assistant-panel'));
   assert.ok(counselorWorkspace.includes('#counselor-bottom-nav.dashboard-section-nav'));
   assert.ok(counselorWorkspace.includes('grid-template-columns:repeat(6,minmax(0,1fr)) !important'));
-  assert.ok(counselorWorkspace.includes('@media (max-width:760px)'));
-  assert.ok(theme.includes('@media (max-width: 899px)'));
-  assert.ok(theme.includes('@media (min-width: 900px)'));
+  assert.ok(counselorWorkspace.includes('@media (max-width:899px)'));
+  assert.ok(counselorWorkspace.includes('@media (min-width:900px) and (max-height:520px) and (orientation:landscape)'));
+  assert.ok(counselorWorkspace.includes('@media (max-width:519px) and (orientation:portrait)'));
+  assert.ok(counselorWorkspace.includes('.counselor-topbar-profile'));
+  assert.ok(counselorWorkspace.includes('.dashboard-nav-label-popup:not([hidden])'));
+  assert.ok(counselorWorkspace.includes('#FFFFFF'));
+  assert.ok(counselorWorkspace.includes('#53275F'));
+  assert.ok(counselorWorkspace.includes('#445EB3'));
+  assert.ok(workspaceScript.includes('profile.classList.add("counselor-topbar-profile")'));
+  assert.ok(workspaceScript.includes('profile.classList.add("counselor-sidebar-profile")'));
+  assert.ok(theme.includes('Canonical counselor navigation: six counselor sections'));
 
   const navStart = dashboard.indexOf("const sections = [");
   const navEnd = dashboard.indexOf("];", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart, "Dashboard section declaration must exist.");
   const navSource = dashboard.slice(navStart, navEnd);
-  const sectionCount = navSource.split('{id:"').length - 1;
-  assert.equal(sectionCount, 6, "Dashboard must retain its six defined navigation sections.");
+  assert.equal(navSource.split('{id:"').length - 1, 6, "Dashboard must retain its six defined navigation sections.");
   assert.ok(html.includes('counselor-workspace-redesign.css'));
 });
