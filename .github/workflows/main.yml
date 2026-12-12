@@ -819,7 +819,7 @@ jobs:
           printf '%s' "$session17_instruments_js" > /tmp/production-session17-instruments.js
           printf '%s' "$session18_instruments_js" > /tmp/production-session18-instruments.js
           printf '%s' "$session19_instruments_js" > /tmp/production-session19-instruments.js
-          printf '%s' "$session20_instruments_js" > /tmp/production-session20-instruments.js"
+          printf '%s' "$session20_instruments_js" > /tmp/production-session20-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
