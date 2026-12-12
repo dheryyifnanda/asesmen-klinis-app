@@ -67,6 +67,23 @@ test("Sesi 5–13 and 15 have complete original exploratory forms and descriptiv
   assert.equal(family.score([1,...Array(15).fill(0)]).safetyFollowUp,true);
 });
 
+function buildQuestionHarness() {
+  const configStart=app.indexOf("const SESSION_CONFIG = {");
+  const configEnd=app.indexOf("\n};",configStart)+3;
+  assert.ok(configStart>=0&&configEnd>configStart,"SESSION_CONFIG must be present");
+  const queueStart=app.indexOf("function buildQuestionQueue(sessionKey) {");
+  const queueEnd=app.indexOf("\nfunction renderCurrentQuestion()",queueStart);
+  assert.ok(queueStart>=0&&queueEnd>queueStart,"buildQuestionQueue must be present");
+  const sandbox={
+    INSTRUMENTS:buildInstrumentHarness(),
+    state:{meta:{activeSessionKey:"sesi15"},selectedIds:[],timingByInstrument:{},answers:{},bullyingContextAnswers:[],queue:[],currentIndex:0,queueSessionKey:""}
+  };
+  const source=app.slice(configStart,configEnd)+"\nconst SESSION_KEYS=Object.freeze(Object.keys(SESSION_CONFIG));\n"+
+    app.slice(queueStart,queueEnd)+"\nglobalThis.__buildQuestionQueue=buildQuestionQueue;";
+  vm.runInNewContext(source,sandbox);
+  return {state:sandbox.state,buildQuestionQueue:sandbox.__buildQuestionQueue};
+}
+
 function buildWorkerHarness() {
   const declarations = [
     extract("function securityHeaders()", "\nfunction jsonResponse"),
@@ -210,6 +227,10 @@ test("server-side summaries are generated for Sesi 5–13 and 15 without clinica
   const noExperienceResult=api.calculateServerClinicalScores("sesi15",sexualAnswers)["EKSPLORASI-RELASI-SEKSUAL-28"];
   assert.match(noExperienceResult.display,/Kualitas pengalaman keintiman seksual: belum dapat diringkas \(0\/4 butir berlaku\)/);
   assert.match(noExperienceResult.interpretationNote,/nilai 4|Nilai 4/);
+  const invalidSexualAnswers=makeSubmission("sesi15").answers;
+  invalidSexualAnswers["EKSPLORASI-RELASI-SEKSUAL-28"][0]=4;
+  const invalidNAtResult=api.validateSessionSubmission("sesi15",{answers:invalidSexualAnswers},true);
+  assert.equal(invalidNAtResult.ok,false,"Non-applicable answers must be limited to sexual-experience items");
 
 });
 
