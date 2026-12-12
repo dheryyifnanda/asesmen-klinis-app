@@ -45,15 +45,16 @@ test("final completion does not wait for a best-effort server draft request",()=
  assert.ok(start>=0&&end>start);
  const prepare=bootstrap.slice(start,end);
  assert.match(prepare,/clientActiveController\.abort\(\)/);
- assert.match(prepare,/}, 300\)/);
+ assert.match(prepare,/}, 10000\)/);
+ assert.match(prepare,/localSnapshotPersisted = result !== false/);
  assert.ok(!prepare.includes("await clientFlushPromise"));
  assert.ok(!prepare.includes("await clientFallbackChain"));
  assert.match(prepare,/The final submission carries the authoritative full answer snapshot/);
 });
-test("final questionnaire submission has a five-second server acknowledgement deadline",()=>{
- assert.match(app,/saveTimeoutMs = finalSubmission[\s\S]*?Math.max\(1,[\s\S]*?5000/);
+test("final questionnaire submission has an independent thirty-second server acknowledgement deadline",()=>{
+ assert.match(app,/saveTimeoutMs = finalSubmission \? 30000 : 25000/);
  assert.ok(app.includes("window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs)"));
- assert.match(app,/belum mengonfirmasi penyimpanan dalam 5 detik/);
+ assert.match(app,/belum mengonfirmasi penyimpanan dalam 30 detik/);
  assert.ok(app.includes("signal: saveController ? saveController.signal : undefined"));
 });
 test("Worker serializes draft writes against final session completion",()=>{
