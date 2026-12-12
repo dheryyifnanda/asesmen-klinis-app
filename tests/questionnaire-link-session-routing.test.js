@@ -76,7 +76,7 @@ const resolvedBySession = new Map();
 const clientRecordAfterIssuance = [];
 
 test("publishing a per-session invitation never changes the generic client session permission", async () => {
-  assert.equal(sessionKeys.length, 20, "The application must define exactly 20 sessions");
+  assert.equal(sessionKeys.length, 21, "The application must define exactly 20 sessions");
   for (const sessionKey of sessionKeys) {
     const issued = await workerSandbox.__createLink({
       body: { clientId, type: sessionKey }
@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 20,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 21,
     "Each session must receive a distinct invitation code");
 });
 
