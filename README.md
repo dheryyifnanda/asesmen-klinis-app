@@ -9,7 +9,8 @@ Aplikasi web dan *mobile wrapper* ini menyediakan enam belas sesi kuesioner yang
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
 - `instruments.js`: Bank butir instrumen inti Sesi 1–13 dan Sesi 15.
 - `cognitive-instruments.js`: Lima belas instrumen laporan diri Psikologi Kognitif untuk Sesi 16 (300 butir; eksploratif, bukan tes performa objektif).
-- `session16-personality-instruments.js`: Empat instrumen tambahan Sesi 16 untuk preferensi, Big Five/IPIP, enam dimensi orisinal, dan kekuatan karakter (142 butir; eksploratif).\n- `session16-counselor-guide.js`: Panduan interpretasi deskriptif, batas penggunaan, dan pertanyaan pendalaman wawancara untuk 19 instrumen Sesi 16.
+- `session16-personality-instruments.js`: Empat instrumen tambahan Sesi 16 untuk preferensi, Big Five/IPIP, enam dimensi orisinal, dan kekuatan karakter (142 butir; eksploratif).
+- `session16-counselor-guide.js`: Panduan interpretasi deskriptif, batas penggunaan, dan pertanyaan pendalaman wawancara untuk 19 instrumen Sesi 16.
 - `communication-instruments.js`: Bank tujuh instrumen orisinal Psikologi Komunikasi untuk Sesi 14; eksploratif dan belum tervalidasi.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
