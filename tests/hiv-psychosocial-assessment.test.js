@@ -257,7 +257,7 @@ test("K1 and K2 intake routes are restored independently while clinical intake s
 test("K1 and K2 use secure shareable links and K2 generates a local client-specific QR code", () => {
   const index=fs.readFileSync("index.html","utf8");
   const dashboard=fs.readFileSync("hiv-psychosocial-dashboard.js","utf8");
-  const serviceWorker=fs.readFileSync("sw.js","utf8");
+  const serviceWorker=fs.readFileSync("sw-v11.js","utf8");
   assert.ok(index.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
   assert.ok(dashboard.includes("Buat tautan K1"));
   assert.ok(dashboard.includes("Buat tautan K2"));
