@@ -82,10 +82,10 @@ test("floating AI docks above the counselor navigation with muted and active sta
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const navStart = dashboard.indexOf("const sections = [");
-  const navEnd = dashboard.indexOf("\\n    ];", navStart);
+  const navEnd = dashboard.indexOf("\n    ];", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart, "Dashboard section declaration must exist.");
   const navSource = dashboard.slice(navStart, navEnd);
-  const sections = [...navSource.matchAll(/\\{id:"[^"]+",label:"[^"]+"/g)];
-  assert.equal(sections.length, 6, "Dashboard must retain its six defined navigation sections.");
+  const sectionCount = navSource.split('{id:"').length - 1;
+  assert.equal(sectionCount, 6, "Dashboard must retain its six defined navigation sections.");
   assert.ok(html.includes('counselor-workspace-redesign.css'));
 });
