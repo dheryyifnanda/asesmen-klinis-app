@@ -1517,7 +1517,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–14 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–15 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1540,7 +1540,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   sessionKey = isSessionModule ? signedLink.sessionKey : signedModule;
-  // Defense in depth: reject any value outside the canonical 14-session allow-list.
+  // Defense in depth: reject any value outside the canonical 15-session allow-list.
   if (isSessionModule && SESSION_KEYS.indexOf(sessionKey) === -1) {
     el("portal-error").textContent = "Nomor sesi pada tautan tidak dikenali. Pengisian dihentikan.";
     el("portal-error").classList.remove("hidden");
@@ -4299,7 +4299,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 1–14 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
+  // Sesi 1–15 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
