@@ -339,7 +339,7 @@
           level: "Skor deskriptif untuk bahan diskusi konseling; tidak tersedia norma, ambang klinis, atau kategori diagnosis.",
           severity: "descriptive",
           scoringStatus: "scored",
-          interpretationNote: spec.highMeaning + " Butir yang ditandai pada kunci dibalik dihitung dengan rumus 6 − jawaban. Hasil tidak boleh digunakan sebagai diagnosis, klasifikasi gangguan, atau satu-satunya dasar keputusan klinis. Tinjau jawaban per butir bersama wawancara, konteks, fungsi, dan perspektif klien.",
+          interpretationNote: "Instrumen belum divalidasi secara psikometrik. " + spec.highMeaning + " Butir yang ditandai pada kunci dibalik dihitung dengan rumus 6 − jawaban. Hasil tidak boleh digunakan sebagai diagnosis, klasifikasi gangguan, atau satu-satunya dasar keputusan klinis. Tinjau jawaban per butir bersama wawancara, konteks, fungsi, dan perspektif klien.",
           validation: validation
         };
       }
