@@ -183,5 +183,5 @@ test("the versioned client bundle and service worker cache key include the unifi
   assert.match(html, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-sesi14-v1/);
   assert.match(html, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=20261211-unified-links-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=20261212-sesi14-v1/);
 });
