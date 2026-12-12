@@ -583,10 +583,10 @@ async function pushClientProgressToServer(payload) {
     lgbtqHivAwareness: payload.lgbtqHivAwareness !== undefined ? payload.lgbtqHivAwareness : undefined
   };
   var finalSubmission = payload.completed === true;
-  var saveTimeoutMs = finalSubmission
-    ? Math.max(1, Number.isFinite(Number(payload.submissionDeadlineAt))
-        ? Number(payload.submissionDeadlineAt) - Date.now() : 5000)
-    : 25000;
+  // Final submissions include the complete answer snapshot and require a
+  // separate acknowledgement window; local snapshot preparation is not part
+  // of this network deadline.
+  var saveTimeoutMs = finalSubmission ? 30000 : 25000;
   var saveController = typeof AbortController !== "undefined" ? new AbortController() : null;
   var saveTimeout = saveController ? window.setTimeout(function () { saveController.abort(); }, saveTimeoutMs) : null;
   try {
@@ -625,7 +625,7 @@ async function pushClientProgressToServer(payload) {
     if (saveTimeout) window.clearTimeout(saveTimeout);
     if (isCurrent()) state.lastClientSaveError = e && e.name === "AbortError"
       ? (finalSubmission
-          ? "Server belum mengonfirmasi penyimpanan dalam 5 detik. Jawaban terenkripsi tetap dipertahankan pada perangkat; silakan kirim ulang."
+          ? "Server belum mengonfirmasi penyimpanan dalam 30 detik. Jawaban pada perangkat tetap dipertahankan; periksa status server sebelum mencoba mengirim ulang."
           : "Waktu penyimpanan draf melebihi 25 detik. Draf terenkripsi tetap dipertahankan.")
       : (e && e.message ? e.message : "Koneksi server gagal saat menyimpan.");
     return null;
@@ -1963,7 +1963,6 @@ function renderCurrentQuestion() {
 async function completeActiveSession() {
   if (clientSessionCompleting) return;
   clientSessionCompleting = true;
-  var submissionDeadlineAt = Date.now() + 5000;
   var submitButton = el("btn-next-question");
   var serverConfirmed = false;
   if (submitButton) {
@@ -2025,7 +2024,6 @@ async function completeActiveSession() {
       clientName: state.meta.clientName,
       sessionKey: activeKey,
       completed: true,
-      submissionDeadlineAt: submissionDeadlineAt,
       consentLog: state.consentLog,
       timingByInstrument: state.timingByInstrument || {},
       submission: {
