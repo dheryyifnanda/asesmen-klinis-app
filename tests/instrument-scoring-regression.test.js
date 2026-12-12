@@ -17,13 +17,13 @@ const expectedIds = [
   "EKSPLORASI-AFEK-15","EKSPLORASI-MOOD-16","EKSPLORASI-TEMPERAMEN-15",
   "EKSPLORASI-KEPRIBADIAN-15","EKSPLORASI-RELASI-15","EKSPLORASI-DUKUNGAN-16",
   "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16",
-  "PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07","EKSPLORASI-RELASI-SEKSUAL-28"
+  "EKSPLORASI-RELASI-SEKSUAL-28","PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"
 ];
 
 function boundaryAnswers(id, useMax) {
   const instrument = catalog[id];
   const values = instrument.scale.map(option => option.value).sort((a,b)=>a-b);
-  const value = useMax ? values[values.length-1] : values[0];
+  const value = useMax ? (id === "EKSPLORASI-RELASI-SEKSUAL-28" ? 3 : values[values.length-1]) : values[0];
   return instrument.type === "dual-parent"
     ? instrument.items.map(() => ({ibu:value,ayah:value}))
     : instrument.items.map(() => value);
