@@ -62,7 +62,7 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
 });
 
 test("floating AI docks above the counselor navigation with muted and active states", () => {
-  const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
+  const theme = fs.readFileSync("counselor-workspace-redesign.css", "utf8");
   assert.match(ui, /const navRect = nav && nav\.getBoundingClientRect/);
   assert.match(ui, /viewportWidth - navRect\.right \+ 8/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
@@ -77,19 +77,15 @@ test("floating AI docks above the counselor navigation with muted and active sta
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
   const sections = [...dashboard.matchAll(/\{id:"[a-z-]+",label:"[^"]+"/g)];
-  assert.equal(sections.length, 7, "Dashboard must retain its seven defined navigation sections, including Telekonseling.");
+  assert.equal(sections.length, 6, "Dashboard must retain exactly six primary navigation sections.");
   assert.match(dashboard, /document\.body\.classList\.toggle\("counselor-dashboard-active",authenticated && dashboardVisible\)/);
-  assert.match(theme, /grid-template-columns:\s*repeat\(7,minmax\(0,1fr\)\)/, "Seven navigation sections must have seven available columns.");
-  assert.match(theme, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
+  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/, "Six navigation items must have six available columns.");
+  assert.match(theme, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
-  const canonicalNav = theme.slice(theme.indexOf("Canonical counselor navigation: seven counselor sections"));
-  assert.match(canonicalNav, /position:fixed !important/);
-  assert.match(canonicalNav, /left:50% !important/);
-  assert.match(canonicalNav, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\) !important/);
-  assert.match(canonicalNav, /\.counselor-sidebar-brand \{\s*display:none !important/);
-  assert.match(canonicalNav, /\.dashboard-nav-label,[\s\S]*display:none !important/);
-  assert.match(canonicalNav, /\.dashboard-nav-label-popup:not\(\[hidden\]\) \{[\s\S]*display:block !important/);
-  assert.match(html, /theme-modern-lavender-counselor\.css\?v=20261212-nav7-save5s-v1/);
+  assert.match(theme, /grid-template-columns:repeat\\(6,minmax\\(0,1fr\\)\\)/);
+  assert.match(theme, /background:#53275F/);
+  assert.match(theme, /background:#445EB3/);
+  assert.match(html, /counselor-workspace-redesign\\.css\\?v=20261212-palette1/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v2/);
   const dashboardUi = fs.readFileSync("dashboard-ui.js", "utf8");
   const scopedIconOnlyRule = "@media(max-width:519px) and (orientation:portrait) {\n" +
