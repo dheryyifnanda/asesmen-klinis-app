@@ -1,16 +1,16 @@
-# Asesmen Klinis & Dukungan Intervensi (13 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.26** (web/PWA dan Android WebView).  
-**Status operasional 11 Desember 2026:** **Sesi 1–13 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
+# Asesmen Klinis & Dukungan Intervensi (Sesi 1–13 dan Sesi 15)\n\nVersi rilis aplikasi saat ini: **1.27** (web/PWA dan Android WebView).  
+**Status pengembangan 12 Desember 2026:** **Sesi 1–13 dan Sesi 15 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 dan Sesi 15 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini menyediakan tiga belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
+Aplikasi web dan *mobile wrapper* ini menyediakan empat belas sesi aktif bernomor 1–13 dan 15 yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 13 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien untuk sesi 1–13 dan 15, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
 - `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), autentikasi User/Password, generator dan penyalinan/pengiriman *share link* klien bertoken (`?client=...&session=...#access=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
-- `instruments.js`: Bank butir pertanyaan dan bank instrumen Sesi 1–3, check-in eksploratif Sesi 4, dan formulir eksploratif asli Sesi 5–13.
+- `instruments.js`: Bank butir pertanyaan dan bank instrumen Sesi 1–3, check-in eksploratif Sesi 4, dan formulir eksploratif asli Sesi 5–13 serta Sesi 15.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 13 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian Sesi Kuesioner (Sesi 1–13 dan 15) (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -30,7 +30,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan tiga belas sesi kuesioner yang
 4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
    - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
 
-Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tautan, validasi jawaban, penyimpanan, status selesai, dan ringkasan hasil tersendiri. Sesi 5–13 adalah formulir eksploratif asli aplikasi, bukan adaptasi atau reproduksi instrumen pihak ketiga. Hasilnya hanya berupa rerata per domain untuk memandu wawancara; tidak ada norma, cut-off, skor total klinis, atau diagnosis.
+Sesi 1–13 dan Sesi 15 merupakan formulir aktif untuk dibagikan. Sesi 14 belum tersedia dan sengaja tidak dibuat dalam perubahan ini. Setiap sesi memiliki tautan, validasi jawaban, penyimpanan, status selesai, dan ringkasan hasil tersendiri. Sesi 5–13 dan Sesi 15 adalah formulir eksploratif asli aplikasi, bukan adaptasi atau reproduksi instrumen pihak ketiga. Hasilnya hanya berupa rerata per domain untuk memandu wawancara; tidak ada norma, cut-off, skor total klinis, atau diagnosis.
 
 
 5. **Sesi 5 — Afek, Minat, Energi & Regulasi Emosi** (`EKSPLORASI-AFEK-15` · 15 butir)
@@ -42,6 +42,10 @@ Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 11. **Sesi 11 — Relasi Interpersonal & Perilaku Sosial** (`EKSPLORASI-INTERPERSONAL-16` · 16 butir)
 12. **Sesi 12 — Keluarga, Keamanan & Fungsi Sosial** (`EKSPLORASI-KELUARGA-16` · 16 butir; respons rasa tidak aman memerlukan tindak lanjut konselor)
 13. **Sesi 13 — Kebutuhan, Kekuatan & Rencana Dukungan** (`EKSPLORASI-RENCANA-DUKUNGAN-16` · 16 butir)
+15. **Sesi 15 — Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki** (`EKSPLORASI-RELASI-SEKSUAL-28` · 28 butir; inklusif untuk laki-laki heteroseksual, gay, dan biseksual; formulir eksploratif orisinal, bukan alat diagnosis). Tujuh domain: kesiapan relasional; penghargaan dan responsivitas; komunikasi dan keintiman emosional; batas pribadi dan pengelolaan konflik; penerimaan dan sikap positif terhadap seksualitas; kualitas pengalaman keintiman seksual; tanggung jawab dan kesejahteraan seksual. Butir pengalaman seksual menyediakan pilihan belum relevan/tidak memiliki pengalaman.
+
+
+**Catatan nomor sesi:** Sesi 14 tidak terdapat pada katalog aktif repositori saat perubahan ini; Sesi 15 ditambahkan sesuai penomoran yang diminta dan tidak mengubah atau menggantikan sesi sebelumnya.
 
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
@@ -59,7 +63,7 @@ Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 - Endpoint legacy untuk izin sesi/kuesioner dan asesmen klinis dua sesi tetap ditolak oleh Worker. Jalur baru K1/K2 berjalan terpisah melalui endpoint HIV/psikososial dan hanya menerima instrumen K1 atau K2.
 - K1 wajib melalui konfirmasi eksplisit konselor bahwa petugas terlatih dan prosedur tindak lanjut langsung tersedia. Tanpa konfirmasi ini server menolak penerbitan tautan. Respons q19e positif memicu flag keselamatan dan notifikasi generik sebagai pelengkap, bukan pengganti tindak lanjut manusia.
 - K2 memerlukan persetujuan responden dan tautan khusus yang berlaku tujuh hari. K1 berlaku 24 jam. Keduanya terkunci pada perangkat pertama, memvalidasi jawaban dan menghitung skor di server, lalu menempatkan hasil pada panel tinjauan pemeriksa.
-- Tautan kuesioner Sesi 1–13 diterbitkan secara terpisah dan divalidasi server berdasarkan sesi yang tercantum pada kode tautan. Sesi yang sudah selesai tetap read-only; hasil lama tidak ditimpa oleh penerbitan tautan untuk sesi lain. Data KV lama tidak otomatis dihapus atau di-reset; retensi dan penghapusan data mengikuti prosedur privasi tersendiri.
+- Tautan kuesioner Sesi 1–13 dan Sesi 15 diterbitkan secara terpisah dan divalidasi server berdasarkan sesi yang tercantum pada kode tautan. Sesi yang sudah selesai tetap read-only; hasil lama tidak ditimpa oleh penerbitan tautan untuk sesi lain. Data KV lama tidak otomatis dihapus atau di-reset; retensi dan penghapusan data mengikuti prosedur privasi tersendiri.
 
 
 ## Validasi Otomatis
