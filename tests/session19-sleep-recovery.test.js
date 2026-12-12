@@ -79,3 +79,58 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /asesmen-klinis-shell-v35-session19-/);
 });
+
+
+function extractFunction(source, marker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, "Missing function " + marker);
+  const open = source.indexOf("{", start);
+  assert.notEqual(open, -1, "Missing function body " + marker);
+  let depth = 0;
+  let quote = "";
+  let escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === "\"" || ch === "'" || ch === "`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error("Unbalanced function body " + marker);
+}
+
+test("IPTP-24 accepts both valid scale endpoints, including zero, without coercion", () => {
+  const instrument = sandbox.__catalog["IPTP-24"];
+  const zero = instrument.score(Array(24).fill(0));
+  const maximum = instrument.score(Array(24).fill(4));
+  assert.equal(zero.scoringStatus, "scored");
+  assert.equal(zero.total, 0);
+  assert.ok(zero.domains.every(domain => domain.total === 0));
+  assert.equal(maximum.scoringStatus, "scored");
+  assert.equal(maximum.total, 96);
+  assert.ok(maximum.domains.every(domain => domain.total === 24));
+  assert.equal(instrument.score(Array(24).fill(-1)).scoringStatus, "incomplete");
+  assert.equal(instrument.score(Array(24).fill(5)).scoringStatus, "incomplete");
+  assert.equal(instrument.score(Array(25).fill(2)).scoringStatus, "incomplete");
+});
+
+test("Sesi 19 Worker accepts valid draft values but rejects incomplete final submissions", () => {
+  const source = extractFunction(worker, "function validateSessionSubmission(");
+  const validationSandbox = {};
+  vm.runInNewContext(source + "\nglobalThis.__validate = validateSessionSubmission;", validationSandbox);
+  const validZero = { answers: { "IPTP-24": Array(24).fill(0) } };
+  const validMax = { answers: { "IPTP-24": Array(24).fill(4) } };
+  const partial = { answers: { "IPTP-24": Array(24).fill(null).map((v, i) => i === 0 ? 0 : v) } };
+  assert.equal(validationSandbox.__validate("sesi19", validZero, true).ok, true);
+  assert.equal(validationSandbox.__validate("sesi19", validMax, true).ok, true);
+  assert.equal(validationSandbox.__validate("sesi19", partial, false).ok, true);
+  assert.equal(validationSandbox.__validate("sesi19", partial, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi19", { answers: { "IPTP-24": Array(24).fill(5) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi19", { answers: { "IPTP-24": Array(25).fill(2) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi18", validZero, true).ok, false);
+});
