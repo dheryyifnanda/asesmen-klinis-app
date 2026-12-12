@@ -78,7 +78,7 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(app, /sesi19:\{key:"sesi19",label:"Sesi 19"/);
   assert.match(html, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
+  assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
 });
 
 
@@ -152,7 +152,7 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
-  assert.equal(sessionKeys.length, 20);
+  assert.equal(sessionKeys.length, 21);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
