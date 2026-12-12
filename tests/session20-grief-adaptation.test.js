@@ -62,7 +62,7 @@ test("DKA-24 accepts both valid scale endpoints and rejects invalid values", () 
 
 test("Worker schema and session allowlist isolate DKA-24 to Sesi 20", () => {
   assert.match(worker, /sesi20: \{ "DKA-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /"sesi19","sesi20"\]\)/);
+  assert.match(worker, /"sesi19","sesi20","sesi21"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
