@@ -44,7 +44,7 @@ test("HIV/psychosocial archive remains opt-in and is not automatically mounted a
 test("dashboard recovery does not recreate the retired two-result submenu", () => {
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(recovery, /function ensureResultsSubmenus\(host\)[\s\S]*?byId\("integrated-results-host"\)/);
-  assert.match(recovery, /nodes:\[byId\("integrated-results-host"\)\]/);
+  assert.match(recovery, /nodes:\[integratedResultsHost, affirmative\]/);
   assert.doesNotMatch(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.doesNotMatch(recovery, /data-results-tab="psychological"/);
   assert.doesNotMatch(recovery, /data-results-tab="research"/);
