@@ -2479,7 +2479,16 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi10: { "EKSPLORASI-DUKUNGAN-16": { length:16, min:0, max:3 } },
     sesi11: { "EKSPLORASI-INTERPERSONAL-16": { length:16, min:0, max:3 } },
     sesi12: { "EKSPLORASI-KELUARGA-16": { length:16, min:0, max:3 } },
-    sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": { length:16, min:0, max:3 } }
+    sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": { length:16, min:0, max:3 } },
+    sesi14: {
+      "PK-KKI-01": { length:20, min:1, max:5 },
+      "PK-KK-02": { length:20, min:1, max:5 },
+      "PK-KD-03": { length:20, min:1, max:5 },
+      "PK-AK-04": { length:20, min:1, max:5 },
+      "PK-HKI-05": { length:20, min:1, max:5 },
+      "PK-PIR-06": { length:20, min:1, max:5 },
+      "PK-KKD-07": { length:20, min:1, max:5 }
+    }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3898,7 +3907,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4123,6 +4132,61 @@ function calculateServerClinicalScores(sessionKey, answers) {
       const interpretationNote=sessionKey==="sesi13"?"Pernyataan berorientasi kekuatan dan kesiapan dukungan. Rerata lebih tinggi menunjukkan kesesuaian yang lebih tinggi, bukan gejala lebih berat; formulir belum tervalidasi dan tidak memiliki cut-off.":"Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.";
       save(spec.id,summaries.join(" | "),"Ringkasan eksploratif per domain; bukan skala tervalidasi",interpretationNote);
       if(Number.isInteger(spec.safetyIndex))out[spec.id].safetyFollowUp=values[spec.safetyIndex]>0;
+    }
+  } else if (sessionKey === "sesi14") {
+    const definitions = [
+      { id:"PK-KKI-01", reverse:[4,8,14,19], domains:[
+        {name:"KKI-D1 — Kejelasan Penyampaian Pesan",items:[1,2,3,4,5]},
+        {name:"KKI-D2 — Mendengarkan Aktif",items:[6,7,8,9,10]},
+        {name:"KKI-D3 — Konfirmasi dan Umpan Balik",items:[11,12,13,14,15]},
+        {name:"KKI-D4 — Adaptasi Komunikasi",items:[16,17,18,19,20]}] },
+      { id:"PK-KK-02", reverse:[4,9,14,19], domains:[
+        {name:"KK-D1 — Kecemasan Antisipatoris",items:[1,2,4,5,6]},
+        {name:"KK-D2 — Kecemasan Interpersonal",items:[3,7,8,9,10]},
+        {name:"KK-D3 — Kecemasan Kelompok dan Publik",items:[11,12,13,14,15]},
+        {name:"KK-D4 — Respons dan Penghindaran Komunikasi",items:[16,17,18,19,20]}] },
+      { id:"PK-KD-03", reverse:[3,5,9,14,20], domains:[
+        {name:"KD-D1 — Pengungkapan Emosi",items:[1,2,3,4,5]},
+        {name:"KD-D2 — Pengungkapan Pengalaman",items:[6,7,8,9,10]},
+        {name:"KD-D3 — Kepercayaan Interpersonal",items:[11,12,13,14,15]},
+        {name:"KD-D4 — Pengelolaan Batas Pribadi",items:[16,17,18,19,20]}] },
+      { id:"PK-AK-04", reverse:[3,5,8,10,14], domains:[
+        {name:"AK-D1 — Ekspresi Pendapat dan Kebutuhan",items:[1,2,3,4,5]},
+        {name:"AK-D2 — Penetapan Batas dan Penolakan",items:[6,7,8,9,10]},
+        {name:"AK-D3 — Pengelolaan Ketidaksetujuan",items:[11,12,13,14,15]},
+        {name:"AK-D4 — Negosiasi dan Penghargaan Hak",items:[16,17,18,19,20]}] },
+      { id:"PK-HKI-05", reverse:[4,9,14,19], domains:[
+        {name:"HKI-D1 — Hambatan Emosional",items:[1,2,3,4,5]},
+        {name:"HKI-D2 — Hambatan Kognitif dan Persepsi",items:[6,8,9,10,15]},
+        {name:"HKI-D3 — Hambatan Bahasa dan Makna",items:[7,11,12,13,14]},
+        {name:"HKI-D4 — Hambatan Situasional dan Lingkungan",items:[16,17,18,19,20]}] },
+      { id:"PK-PIR-06", reverse:[4,9,14,19], domains:[
+        {name:"PIR-D1 — Timbal Balik Komunikasi",items:[1,2,3,4,5]},
+        {name:"PIR-D2 — Kepekaan Interpersonal",items:[6,7,8,9,10]},
+        {name:"PIR-D3 — Pemeliharaan Hubungan",items:[11,12,13,14,15]},
+        {name:"PIR-D4 — Perbaikan Konflik",items:[16,17,18,19,20]}] },
+      { id:"PK-KKD-07", reverse:[4,7,8,10,18], domains:[
+        {name:"KKD-D1 — Kejelasan Komunikasi Digital",items:[1,2,3,4,5]},
+        {name:"KKD-D2 — Pengelolaan Emosi Digital",items:[6,7,8,9,10]},
+        {name:"KKD-D3 — Etika dan Keamanan Komunikasi Digital",items:[11,12,13,14,15]},
+        {name:"KKD-D4 — Batasan dan Keseimbangan Digital",items:[16,17,18,19,20]}] }
+    ];
+    for (const spec of definitions) {
+      const values = arr(spec.id,20,1,5);
+      if (!values) continue;
+      const reverse = new Set(spec.reverse);
+      const scored = values.map((value,index)=>reverse.has(index+1)?6-value:value);
+      const total = sum(scored);
+      const domains = spec.domains.map(domain=>{
+        const subtotal = sum(domain.items.map(number=>scored[number-1]));
+        return domain.name+": "+subtotal+"/25 (rerata "+(subtotal/5).toFixed(2)+"/5)";
+      });
+      save(spec.id,"Total deskriptif: "+total+"/100 (rerata "+(total/20).toFixed(2)+"/5) | "+domains.join(" | "),
+        "Ringkasan eksploratif komunikasi; tanpa norma, cut-off, atau klasifikasi klinis",
+        "Instrumen belum divalidasi secara psikometrik. Skor dihitung ulang oleh Worker dari 20 jawaban tersimpan dan kunci pembalikan yang ditetapkan. Skor total dan dimensi hanya deskriptif untuk bahan diskusi konseling, bukan diagnosis atau ambang klinis. Keterbukaan diri tidak ditafsirkan sebagai semakin banyak informasi pribadi dibagikan; pengelolaan batas privasi juga merupakan aspek adaptif.");
+      out[spec.id].totalDescriptive=total;
+      out[spec.id].domainSummaries=domains;
+      out[spec.id].reverseScoredItems=spec.reverse.slice();
     }
   }
   return out;
@@ -4863,7 +4927,8 @@ async function handleAiClinicalAssistant(request, env) {
 
       sesi12: ["EKSPLORASI-KELUARGA-16"],
 
-      sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
+      sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
+      sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]
     }[sessionKey];
     const instrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
       .filter(item => item && allowedInstrumentIds.includes(String(item.id || "")))
@@ -4937,7 +5002,8 @@ async function handleAiClinicalAssistant(request, env) {
 
     sesi12: ["EKSPLORASI-KELUARGA-16"],
 
-    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"]
+    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
+    sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]
   };
   const allowedContextIds = allowedContextIdsBySession[sessionKey] || [];
   const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
@@ -5407,7 +5473,7 @@ export class ClientAccessLock {
       if (body.type === "revoke") {
         await txn.delete("active");
         await txn.delete("claim");
-        for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]) await txn.delete("client-session-write:" + sessionKey);
+        for (const sessionKey of ["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"]) await txn.delete("client-session-write:" + sessionKey);
         return { ok: true, revoked: true };
       }
       if (body.type === "issue") {
@@ -5425,7 +5491,7 @@ export class ClientAccessLock {
       }
         if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_begin","client_session_finalize_commit","client_session_finalize_abort","client_session_mark_completed"].includes(body.type)) {
         const sessionKey = String(body.sessionKey || "");
-        if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
+        if (!["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"].includes(sessionKey)) return { ok:false, reason:"invalid_session" };
         const key = "client-session-write:" + sessionKey;
         const state = await txn.get(key) || { activeWriters:0, finalizing:false, completed:false, finalizingUntil:0, finalizationHash:"", activeFinalizers:0 };
         const now = Number.isFinite(body.now) ? body.now : Date.now();

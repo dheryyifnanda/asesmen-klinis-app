@@ -18,7 +18,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -27,8 +27,8 @@ vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globa
 const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
-test("Sesi 1–13 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 13);
+test("Sesi 1–14 each map to a complete and exclusive question bank", () => {
+  assert.equal(sessionKeys.length, 14);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -98,8 +98,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 13);
-  assert.equal(new Set(encryptionKeys).size, 13);
+  assert.equal(new Set(queueKeys).size, 14);
+  assert.equal(new Set(encryptionKeys).size, 14);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
@@ -199,13 +199,15 @@ test("completing one session clears only that session's offline draft", () => {
 });
 
 test("service worker and HTML invalidate and pre-cache the isolated session assets", () => {
-  assert.match(html, /instruments\.js\?v=20261212-panas-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261212-no-prev-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=9-save5s/);
-  assert.match(sw, /asesmen-klinis-shell-v27-questionnaire-flow-v1-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-no-prev-v1/);
-  assert.match(sw, /instruments\.js\?v=20261212-panas-v1/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=9-save5s/);
+  assert.match(html, /instruments\.js\?v=20261212-sesi14-v1/);
+  assert.match(html, /communication-instruments\.js\?v=20261212-sesi14-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261212-sesi14-v1/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
+  assert.match(sw, /asesmen-klinis-shell-v28-session14-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi14-v1/);
+  assert.match(sw, /instruments\.js\?v=20261212-sesi14-v1/);
+  assert.match(sw, /communication-instruments\.js\?v=20261212-sesi14-v1/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=10-session14-isolation/);
 });
 
 

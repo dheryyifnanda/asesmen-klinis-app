@@ -24,7 +24,7 @@ function extract(startMarker, endMarker) {
 
 function buildInstrumentHarness() {
   const sandbox = { window: {} };
-  vm.runInNewContext(instrumentsSource + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
   return sandbox.__instruments;
 }
 
@@ -56,6 +56,24 @@ test("Sesi 5–13 have complete original exploratory forms and descriptive-only 
   const family=instruments["EKSPLORASI-KELUARGA-16"];
   assert.equal(family.score(Array(16).fill(0)).safetyFollowUp,false);
   assert.equal(family.score([1,...Array(15).fill(0)]).safetyFollowUp,true);
+});
+
+test("Sesi 14 exposes seven original 20-item communication forms as descriptive-only material",()=>{
+  const instruments=buildInstrumentHarness();
+  const ids=["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"];
+  assert.equal(ids.length,7);
+  for(const id of ids){
+    const instrument=instruments[id];
+    assert.ok(instrument,id+" is registered");
+    assert.equal(instrument.items.length,20,id+" has 20 items");
+    assert.equal(instrument.scale.length,5,id+" uses five response options");
+    assert.equal(instrument.exploratory,true,id+" is exploratory");
+    const result=instrument.score(Array(20).fill(3));
+    assert.equal(result.scoringStatus,"scored");
+    assert.equal(result.total,60);
+    assert.equal(result.domains.length,4);
+    assert.match(result.interpretationNote,/belum divalidasi secara psikometrik/);
+  }
 });
 
 function buildWorkerHarness() {
@@ -170,7 +188,8 @@ const SESSION_CASES = {
   sesi10: {"EKSPLORASI-DUKUNGAN-16":[16,0,3]},
   sesi11: {"EKSPLORASI-INTERPERSONAL-16":[16,0,3]},
   sesi12: {"EKSPLORASI-KELUARGA-16":[16,0,3]},
-  sesi13: {"EKSPLORASI-RENCANA-DUKUNGAN-16":[16,0,3]}
+  sesi13: {"EKSPLORASI-RENCANA-DUKUNGAN-16":[16,0,3]},
+  sesi14: {"PK-KKI-01":[20,1,5],"PK-KK-02":[20,1,5],"PK-KD-03":[20,1,5],"PK-AK-04":[20,1,5],"PK-HKI-05":[20,1,5],"PK-PIR-06":[20,1,5],"PK-KKD-07":[20,1,5]}
 };
 
 function makeSubmission(key) {
@@ -197,9 +216,29 @@ test("server-side summaries are generated for Sesi 5–13 without clinical cutof
   assert.equal(api.calculateServerClinicalScores("sesi12",makeSubmission("sesi12").answers)["EKSPLORASI-KELUARGA-16"].safetyFollowUp,true);
 });
 
-test("Sesi 1–13 can each be issued, resolved, completed, and reviewed independently", async () => {
+
+test("Worker recalculates Sesi 14 instrument totals and dimensions from validated stored responses",()=>{
+  const api=buildWorkerHarness();
+  const answers=makeSubmission("sesi14").answers;
+  for(const id of Object.keys(answers)) answers[id]=Array(20).fill(3);
+  const results=api.calculateServerClinicalScores("sesi14",answers);
+  const ids=["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"];
+  for(const id of ids){
+    assert.ok(results[id],id+" server result exists");
+    assert.equal(results[id].source,"server_calculated");
+    assert.equal(results[id].totalDescriptive,60);
+    assert.equal(results[id].domainSummaries.length,4);
+    assert.match(results[id].level,/tanpa norma, cut-off/);
+    assert.match(results[id].interpretationNote,/belum divalidasi secara psikometrik/);
+  }
+  const invalid=makeSubmission("sesi14").answers;
+  invalid["PK-KKI-01"][0]=6;
+  assert.equal(api.validateSessionSubmission("sesi14",{sessionKey:"sesi14",answers:invalid},true).ok,false);
+});
+
+test("Sesi 1–14 can each be issued, resolved, completed, and reviewed independently", async () => {
   const api=buildWorkerHarness(),kv=makeKv(),env={ASESMEN_KV:kv.namespace};
-  const clientId="CLIENT-E2E-001",keys=Array.from({length:13},(_,index)=>"sesi"+(index+1)),links={};
+  const clientId="CLIENT-E2E-001",keys=Array.from({length:14},(_,index)=>"sesi"+(index+1)),links={};
   // Synthetic client fixture: one canonical identity and a separately signed
   // consent record for every session, as required before questionnaire writes.
   const canonicalName = "Klien Uji Integrasi";
@@ -368,14 +407,14 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
   assert.match(workflowUi,/createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflowUi,/\^sesi\(\?:\[1-9\]\|1\[0-4\]\)\$\/\.test\(item\.key\)/);
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("thirteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
+test("fourteen implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker,/const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
   assert.match(workflowUi,/Sesi 5–13 adalah formulir eksploratif asli aplikasi/);

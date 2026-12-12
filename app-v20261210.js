@@ -11,7 +11,8 @@ const SESSION_CONFIG = {
   sesi10:{key:"sesi10",label:"Sesi 10",title:"Dukungan Sosial, Stres & Adaptasi (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-DUKUNGAN-16"]},
   sesi11:{key:"sesi11",label:"Sesi 11",title:"Relasi Interpersonal & Perilaku Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-INTERPERSONAL-16"]},
   sesi12:{key:"sesi12",label:"Sesi 12",title:"Keluarga, Keamanan & Fungsi Sosial (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir · tinjauan keamanan konselor",instruments:["EKSPLORASI-KELUARGA-16"]},
-  sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]}
+  sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]},
+  sesi14:{key:"sesi14",label:"Sesi 14",title:"Psikologi Komunikasi Interpersonal & Digital (Eksploratif)",subtitle:"7 instrumen orisinal · 140 butir · belum tervalidasi",instruments:["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -100,7 +101,7 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
       enabled: true, status: "available", statusLabel: "Siap dibagikan",
-      statusExplanation: "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
+      statusExplanation: cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
@@ -1515,7 +1516,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–13 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–14 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1538,7 +1539,7 @@ async function handleSelectSession(sessionKey) {
     return;
   }
   sessionKey = isSessionModule ? signedLink.sessionKey : signedModule;
-  // Defense in depth: reject any value outside the canonical 13-session allow-list.
+  // Defense in depth: reject any value outside the canonical 14-session allow-list.
   if (isSessionModule && SESSION_KEYS.indexOf(sessionKey) === -1) {
     el("portal-error").textContent = "Nomor sesi pada tautan tidak dikenali. Pengisian dihentikan.";
     el("portal-error").classList.remove("hidden");
@@ -1815,7 +1816,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 13) throw new Error("Katalog harus memuat tepat 13 sesi.");
+  if (SESSION_KEYS.length !== 14) throw new Error("Katalog harus memuat tepat 14 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
@@ -4297,7 +4298,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 1–13 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
+  // Sesi 1–14 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {

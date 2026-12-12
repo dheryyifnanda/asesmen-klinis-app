@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const context = { window:{} };
 vm.runInNewContext(
-  fs.readFileSync("instruments.js","utf8") + "\nglobalThis.__catalog = INSTRUMENTS;",
+  fs.readFileSync("instruments.js","utf8") + "\n" + fs.readFileSync("communication-instruments.js","utf8") + "\nglobalThis.__catalog = INSTRUMENTS;",
   context
 );
 const catalog = context.__catalog;
@@ -16,7 +16,8 @@ const expectedIds = [
   "PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12",
   "EKSPLORASI-AFEK-15","EKSPLORASI-MOOD-16","EKSPLORASI-TEMPERAMEN-15",
   "EKSPLORASI-KEPRIBADIAN-15","EKSPLORASI-RELASI-15","EKSPLORASI-DUKUNGAN-16",
-  "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16"
+  "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16",
+  "PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"
 ];
 
 function boundaryAnswers(id, useMax) {
@@ -124,6 +125,26 @@ test("minimum and maximum scoring boundaries are stable for all configured instr
     }
     assert.equal(low.score.scoringStatus,"scored",id + " minimum result status");
     assert.equal(high.score.scoringStatus,"scored",id + " maximum result status");
+  }
+});
+
+
+test("Session 14 communication scales use 20 items, five options, reverse keys and descriptive-only scoring",()=>{
+  const ids=["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"];
+  for(const id of ids){
+    const instrument=catalog[id];
+    assert.equal(instrument.items.length,20,id+" item count");
+    assert.equal(instrument.scale.length,5,id+" scale count");
+    assert.equal(instrument.exploratory,true,id+" exploratory flag");
+    const result=scorer.scoreInstrument(id,Array(20).fill(3));
+    assert.equal(result.ok,true,id+" accepts a complete response set");
+    assert.equal(result.score.total,60,id+" midpoint answers produce descriptive total 60");
+    assert.equal(result.score.domains.length,4,id+" reports four dimensions");
+    assert.ok(result.score.domains.every(domain=>domain.total===15&&domain.range==="5–25"));
+    assert.equal(result.score.scoringStatus,"scored");
+    assert.equal(result.score.severity,"descriptive");
+    assert.match(result.score.interpretationNote,/belum divalidasi secara psikometrik/);
+    assert.match(result.score.level,/norma|ambang klinis|cut-off/i);
   }
 });
 
