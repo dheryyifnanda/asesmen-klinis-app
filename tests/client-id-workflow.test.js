@@ -31,7 +31,7 @@ test("Alat Tes Psikologi has five principal cards in the approved order", () => 
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Tiga belas sesi kuesioner \(Sesi 1–13\) dapat dibagikan/);
+  assert.match(workflow, /Sesi kuesioner bernomor 1–13 dan 15 dapat dibagikan/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -91,7 +91,7 @@ test("client tools stay locked until the selected Client ID is verified by the s
 });
 
 test("questionnaire links are issued independently for Sesi 1–13 and 15", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi15"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:\s*type/);
@@ -103,9 +103,9 @@ test("questionnaire links are issued independently for Sesi 1–13 and 15", () =
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
-  assert.match(workflow, /Tiga belas sesi kuesioner \(Sesi 1–13\) dapat dibagikan/);
+  assert.match(workflow, /Sesi kuesioner bernomor 1–13 dan 15 dapat dibagikan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-3\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-3\]\|15\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
