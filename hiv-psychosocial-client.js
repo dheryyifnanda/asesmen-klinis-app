@@ -16,7 +16,7 @@
   let saving = false;
 
   function showPanel(id) {
-    ["consent-panel","quiz-panel","done-panel","paused-panel"].forEach(name => $(name).hidden = name !== id);
+    ["consent-panel","quiz-panel","done-panel"].forEach(name => $(name).hidden = name !== id);
   }
   function setStatus(id,message,type) {
     const node=$(id); if(!node)return;
