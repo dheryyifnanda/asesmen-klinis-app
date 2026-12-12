@@ -1,16 +1,17 @@
-# Asesmen Klinis & Dukungan Intervensi (13 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.26** (web/PWA dan Android WebView).  
-**Status operasional 11 Desember 2026:** **Sesi 1–13 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
+# Asesmen Klinis & Dukungan Intervensi (14 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.26** (web/PWA dan Android WebView).  
+**Status operasional 11 Desember 2026:** **Sesi 1–14 dapat dibagikan melalui tautan khusus konselor, masing-masing terikat pada ID klien dan sesi yang dipilih, serta berlaku tujuh hari.** Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini menyediakan tiga belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
+Aplikasi web dan *mobile wrapper* ini menyediakan empat belas sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 13 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien 14 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
 - `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), autentikasi User/Password, generator dan penyalinan/pengiriman *share link* klien bertoken (`?client=...&session=...#access=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
-- `instruments.js`: Bank butir pertanyaan dan bank instrumen Sesi 1–3, check-in eksploratif Sesi 4, dan formulir eksploratif asli Sesi 5–13.
+- `instruments.js`: Bank butir Sesi 1–13.
+- `communication-instruments.js`: Bank tujuh instrumen orisinal Psikologi Komunikasi untuk Sesi 14; eksploratif dan belum tervalidasi.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 13 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian 14 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
@@ -30,7 +31,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan tiga belas sesi kuesioner yang
 4. **Sesi 4 — Check-in Kondisi Psikologis Terkini**
    - `KONDISI-TERKINI-25` (25 butir eksploratif buatan aplikasi; bukan instrumen tervalidasi, bukan alat diagnosis, dan tidak boleh ditafsirkan sebagai klasifikasi gangguan).
 
-Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tautan, validasi jawaban, penyimpanan, status selesai, dan ringkasan hasil tersendiri. Sesi 5–13 adalah formulir eksploratif asli aplikasi, bukan adaptasi atau reproduksi instrumen pihak ketiga. Hasilnya hanya berupa rerata per domain untuk memandu wawancara; tidak ada norma, cut-off, skor total klinis, atau diagnosis.
+Sesi 1–14 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tautan, validasi jawaban, penyimpanan, status selesai, dan ringkasan hasil tersendiri. Sesi 5–13 adalah formulir eksploratif asli aplikasi, bukan adaptasi atau reproduksi instrumen pihak ketiga. Hasilnya berupa ringkasan deskriptif per domain untuk memandu wawancara. Sesi 14 menambahkan tujuh instrumen Psikologi Komunikasi orisinal (140 butir; 28 dimensi; skala respons 1–5). Sesi 14 melaporkan skor total dan domain hanya secara deskriptif; instrumen belum divalidasi secara psikometrik, tidak memiliki norma atau cut-off, dan tidak digunakan untuk diagnosis.
 
 
 5. **Sesi 5 — Afek, Minat, Energi & Regulasi Emosi** (`EKSPLORASI-AFEK-15` · 15 butir)
@@ -42,6 +43,7 @@ Sesi 1–13 merupakan formulir aktif untuk dibagikan. Setiap sesi memiliki tauta
 11. **Sesi 11 — Relasi Interpersonal & Perilaku Sosial** (`EKSPLORASI-INTERPERSONAL-16` · 16 butir)
 12. **Sesi 12 — Keluarga, Keamanan & Fungsi Sosial** (`EKSPLORASI-KELUARGA-16` · 16 butir; respons rasa tidak aman memerlukan tindak lanjut konselor)
 13. **Sesi 13 — Kebutuhan, Kekuatan & Rencana Dukungan** (`EKSPLORASI-RENCANA-DUKUNGAN-16` · 16 butir)
+14. **Sesi 14 — Psikologi Komunikasi Interpersonal & Digital** (tujuh instrumen orisinal; masing-masing 20 butir dan empat dimensi): PK-KKI-01 Kompetensi Komunikasi Interpersonal; PK-KK-02 Kecemasan Komunikasi; PK-KD-03 Keterbukaan Diri dalam Komunikasi; PK-AK-04 Asertivitas dalam Komunikasi; PK-HKI-05 Hambatan Komunikasi Interpersonal; PK-PIR-06 Pola Interaksi dan Relasi Sosial; PK-KKD-07 Kompetensi Komunikasi Digital. Skala 1–5, periode 30 hari; skor deskriptif saja tanpa norma, cut-off, atau diagnosis.
 
 ## Konfigurasi Cloudflare Worker & KV
 1. Buat KV Namespace bernama `ASESMEN_KV` di dashboard Cloudflare (**Compute & AI -> Workers & Pages -> KV**).
