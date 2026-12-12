@@ -966,7 +966,7 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v35-session19-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v36-session19-menu-"' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261212-sesi19-v2' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
