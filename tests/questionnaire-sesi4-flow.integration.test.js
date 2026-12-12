@@ -287,7 +287,7 @@ test("Worker recalculates all Sesi 16 cognitive scores from persisted answers wi
   for(const id of Object.keys(answers)) answers[id]=Array(20).fill(3);
   answers["KOG-MK-01"][3]=5;
   const results=api.calculateServerClinicalScores("sesi16",answers);
-  const ids=Object.keys(SESSION_CASES.sesi16);
+  const ids=Object.keys(SESSION_CASES.sesi16).filter(id=>id.startsWith("KOG-"));
   assert.equal(ids.length,15);
   for(const id of ids){
     assert.ok(results[id],id+" server result exists");
