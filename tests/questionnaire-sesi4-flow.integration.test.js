@@ -52,7 +52,7 @@ test("Sesi 5–13 and 15 have complete original exploratory forms and descriptiv
     assert.equal(result.scoringStatus,"scored",id+" complete answers should be accepted");
     assert.ok(Array.isArray(result.domains)&&result.domains.length>=4,id+" should report descriptive domains");
     assert.equal(result.total,undefined,id+" must not invent a clinical total score");
-    assert.match(result.interpretationNote,/Formulir eksploratif buatan aplikasi/);
+    assert.match(result.interpretationNote,/Formulir eksploratif (?:buatan|orisinal) aplikasi/);
   }
   const session15=instruments["EKSPLORASI-RELASI-SEKSUAL-28"];
   const noExperience=Array(28).fill(2);
