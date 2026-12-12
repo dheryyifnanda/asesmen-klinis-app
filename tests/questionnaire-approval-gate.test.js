@@ -49,7 +49,7 @@ test("K1 and K2 respondent flow restores both instruments with separate consent 
  assert.ok(clinicalPage.includes("PENGISIAN DINONAKTIFKAN"));
  assert.ok(hivPage.includes('id="consent-panel"'));
  assert.ok(hivPage.includes('id="quiz-panel"'));
- assert.ok(hivPage.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
+ assert.ok(hivPage.includes("hiv-psychosocial-client.js?v=20261212-no-prev-v1"));
  assert.ok(hivPage.includes("K1 berlaku 24 jam dan K2 berlaku 7 hari"));
  assert.ok(hivClient.includes("K1_CONSENT_VERSION"));
  assert.ok(hivClient.includes("Respons ini memerlukan tindak lanjut langsung"));
@@ -75,7 +75,7 @@ test("counselor dashboard issues K1 only after human coverage confirmation and r
 
 test("PWA refreshes the K1/K2 respondent assets without reintroducing blocked clinical client or QR modules",()=>{
  assert.ok(sw.includes("asesmen-klinis-shell-v20-"));
- assert.ok(sw.includes("hiv-psychosocial-client.js?v=20261211-k1-k2-intake-v1"));
+ assert.ok(sw.includes("hiv-psychosocial-client.js?v=20261212-no-prev-v1"));
  assert.ok(sw.includes("hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1"));
  assert.ok(!sw.includes("clinical-assessment-client.js"));
  assert.ok(sw.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
