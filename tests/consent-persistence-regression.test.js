@@ -40,7 +40,7 @@ test("general consent stores a signature hash, not the raw Base64 image", () => 
 test("a server-side consent rejection is shown with the actual reason and HTTP status", () => {
   const save = between(app, "async function pushClientProgressToServer(payload)", "async function ensureClientShareToken()");
   assert.match(save, /\(data && data\.message\)[\s\S]*HTTP /);
-  const consent = between(app, 'el("btn-begin-quiz").addEventListener', 'el("btn-prev-question").addEventListener');
+  const consent = between(app, 'el("btn-begin-quiz").addEventListener', 'el("btn-next-question").addEventListener');
   assert.match(consent, /Rincian: " \+ state\.lastClientSaveError/);
 });
 
