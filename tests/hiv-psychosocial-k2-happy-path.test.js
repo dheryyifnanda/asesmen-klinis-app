@@ -114,6 +114,9 @@ test("K2 supports a complete counselor-to-respondent intake, draft resume, devic
   assert.equal(invitation.accessToken, h.accessToken);
 
   const headers = {
+    // Simulate the respondent opening the signed link in a browser that still
+    // carries the counsellor login session. Client credentials must win.
+    "Authorization": "Bearer counselor-test",
     "X-HIV-Assessment-Token": h.accessToken,
     "X-Client-Device-ID": h.firstDevice
   };
