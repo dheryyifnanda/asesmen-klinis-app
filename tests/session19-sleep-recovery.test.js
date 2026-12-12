@@ -18,7 +18,7 @@ vm.runInNewContext(
   fs.readFileSync("session17-soft-skills-instruments.js", "utf8") +
   fs.readFileSync("session18-self-protection-instruments.js", "utf8") +
   source +
-  fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
+  fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
   sandbox
 );
 
