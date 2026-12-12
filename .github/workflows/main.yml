@@ -766,7 +766,7 @@ jobs:
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
           grep -Fq 'psych-tools-workflow.js?v=20261212-sesi14-v1' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261211-unified-links-v1")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261212-sesi14-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 14 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
