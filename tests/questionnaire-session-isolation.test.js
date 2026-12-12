@@ -8,6 +8,7 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
+const session19Source = fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -18,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -27,8 +28,8 @@ vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globa
 const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
-test("Sesi 1–18 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 18);
+test("Sesi 1–19 each map to a complete and exclusive question bank", () => {
+  assert.equal(sessionKeys.length, 19);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -221,7 +222,7 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261212-sesi18-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=12-session16-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v34-session18-/);
+  assert.match(sw, /asesmen-klinis-shell-v35-session19-/);
   assert.match(sw, /app-v20261210\.js\?v=20261212-sesi18-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
