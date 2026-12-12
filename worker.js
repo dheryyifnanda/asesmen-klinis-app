@@ -4189,7 +4189,6 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].reverseScoredItems=spec.reverse.slice();
     }
   }
-  }
   return out;
 }
 
