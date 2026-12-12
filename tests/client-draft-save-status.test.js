@@ -25,7 +25,8 @@ test("secure local draft queue reports queued, server-saved, and failed states",
 
 test("clinical questionnaire fallback never stores plaintext submissions in localStorage", () => {
   assert.match(bootstrap, /storeEncrypted\(target\.clientId/);
-  assert.doesNotMatch(bootstrap, /localStorage\.setItem\([^\n]*submission/);
+  assert.doesNotMatch(bootstrap, /localStorage\.setItem\([^
+]*submission/);
   assert.match(bootstrap, /Never fall back to plaintext local storage/);
 });
 
@@ -53,16 +54,19 @@ test("final session submission aborts best-effort draft sync and sends the autho
   assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
   assert.match(app, /if \(clientSessionCompleting\) return;/);
   const prepareStart = bootstrap.indexOf("async function flushClientQueueAndWait(context)");
-  const prepareEnd = bootstrap.indexOf("\n  function queueClientSubmission(context)", prepareStart);
+  const prepareEnd = bootstrap.indexOf("
+  function queueClientSubmission(context)", prepareStart);
   assert.ok(prepareStart >= 0 && prepareEnd > prepareStart);
   const prepare = bootstrap.slice(prepareStart, prepareEnd);
   assert.match(prepare, /clientActiveController\.abort\(\)/);
-  assert.match(prepare, /}, 10000\)/);\n  assert.match(prepare, /localSnapshotPersisted = result !== false/);
+  assert.match(prepare, /}, 10000\)/);
+  assert.match(prepare, /localSnapshotPersisted = result !== false/);
   assert.doesNotMatch(prepare, /await clientFlushPromise|await clientFallbackChain/);
   assert.match(prepare, /The final submission carries the authoritative full answer snapshot/);
   assert.match(bootstrap, /clientFlushPromise = run/);
   assert.match(bootstrap, /Draf belum terkonfirmasi tersimpan di server/);
  assert.match(app, /saveTimeoutMs = finalSubmission \? 30000 : 25000/);
+  assert.match(app, /belum mengonfirmasi penyimpanan dalam 30 detik/);
 });
 
 
