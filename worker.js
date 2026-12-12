@@ -629,7 +629,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.26", buildId, deployedAt };
+  return { ok:true, version:"1.27", buildId, deployedAt };
 }
 
 export default {
@@ -2488,7 +2488,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "PK-HKI-05": { length:20, min:1, max:5 },
       "PK-PIR-06": { length:20, min:1, max:5 },
       "PK-KKD-07": { length:20, min:1, max:5 }
-    }
+    },
+    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -2525,10 +2526,15 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
         }
       }
     } else {
-      for (const value of values) {
+      for (let index=0; index<values.length; index++) {
+        const value=values[index];
         if (value === null && !requireComplete) continue;
         if (!Number.isInteger(value) || value < schema.min || value > schema.max) {
           return { ok: false, message: "Ada nilai jawaban di luar rentang instrumen " + instrumentId + "." };
+        }
+        if (value === 4 && Array.isArray(schema.allowNotApplicableAtIndexes) &&
+            !schema.allowNotApplicableAtIndexes.includes(index)) {
+          return { ok:false, message:"Pilihan belum relevan hanya dapat digunakan pada butir pengalaman keintiman seksual yang ditentukan." };
         }
       }
     }
@@ -3907,7 +3913,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4111,7 +4117,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
   } else if(sessionKey==="sesi4"){
     const a=arr("KONDISI-TERKINI-25",25,0,3);if(a){const d=ix=>sum(ix.map(i=>a[i])),na=d([0,5,10,15,20]),de=d([1,6,11,16,21]),an=d([2,7,12,17,22]),di=d([3,8,13,18,23]),ps=d([4,9,14,19,24]);
       save("KONDISI-TERKINI-25","NA:"+na+"/15 | DE:"+de+"/15 | AN:"+an+"/15 | DI:"+di+"/15 | PS:"+ps+"/15","Ringkasan eksploratif per domain; bukan instrumen tervalidasi","Butir dan domain dibuat aplikasi, tanpa norma/cut-off tervalidasi. Tidak boleh digunakan untuk klasifikasi gangguan, keparahan, atau diagnosis.");}
-  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) {
+  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi15"].includes(sessionKey)) {
     const specs = {
       sesi5:{id:"EKSPLORASI-AFEK-15",length:15,domains:{"Perubahan afek":[0,1,2],"Kesadaran emosi":[3,4,5],"Minat dan energi":[6,7,8],"Dampak fungsi":[9,10,11],"Pemulihan dan strategi koping":[12,13,14]}},
       sesi6:{id:"EKSPLORASI-MOOD-16",length:16,domains:{"Perubahan suasana hati":[0,1,2,3],"Aktivasi dan energi":[4,5,6,7],"Tidur dan ritme":[8,9,10],"Perilaku dan konsekuensi":[11,12,13,14,15]}},
@@ -4121,15 +4127,22 @@ function calculateServerClinicalScores(sessionKey, answers) {
       sesi10:{id:"EKSPLORASI-DUKUNGAN-16",length:16,domains:{"Beban stres":[0,1,2],"Ketersediaan dukungan":[3,4,5,6],"Strategi adaptasi":[7,8,9],"Dampak fungsi":[10,11,12],"Kebutuhan akses bantuan":[13,14,15]}},
       sesi11:{id:"EKSPLORASI-INTERPERSONAL-16",length:16,domains:{"Komunikasi dan konflik":[0,1,2,3],"Pemahaman perspektif":[4,5,6],"Batas dan asertivitas":[7,8,9],"Kepercayaan dan partisipasi":[10,11,12],"Perbaikan relasi dan dampak":[13,14,15]}},
       sesi12:{id:"EKSPLORASI-KELUARGA-16",length:16,domains:{"Keamanan dan privasi":[0,1,2,3],"Dinamika keluarga":[4,5,6,7],"Perawatan diri dan aktivitas":[8,9,10],"Dukungan sosial dan akses":[11,12,13,14,15]},safetyIndex:0},
-      sesi13:{id:"EKSPLORASI-RENCANA-DUKUNGAN-16",length:16,domains:{"Kejelasan kebutuhan dan tujuan":[0,1,2,3],"Kekuatan dan dukungan":[4,5,6,7],"Strategi dan kesiapan":[8,9,10,11],"Akses dan kolaborasi":[12,13,14,15]}}
+      sesi13:{id:"EKSPLORASI-RENCANA-DUKUNGAN-16",length:16,domains:{"Kejelasan kebutuhan dan tujuan":[0,1,2,3],"Kekuatan dan dukungan":[4,5,6,7],"Strategi dan kesiapan":[8,9,10,11],"Akses dan kolaborasi":[12,13,14,15]}},
+      sesi15:{id:"EKSPLORASI-RELASI-SEKSUAL-28",length:28,allowNotApplicableIndexes:[20,21,22,23],domains:{"Kesiapan dan kesadaran relasional":[0,1,2,3],"Penghargaan dan responsivitas":[4,5,6,7],"Komunikasi dan keintiman emosional":[8,9,10,11],"Batas pribadi dan pengelolaan konflik":[12,13,14,15],"Penerimaan dan sikap positif terhadap seksualitas":[16,17,18,19],"Kualitas pengalaman keintiman seksual":[20,21,22,23],"Tanggung jawab dan kesejahteraan seksual":[24,25,26,27]}}
     };
-    const spec=specs[sessionKey],values=arr(spec.id,spec.length,0,3);
+    const spec=specs[sessionKey],values=arr(spec.id,spec.length,0,sessionKey==="sesi15"?4:3);
+    if(sessionKey==="sesi15" && values && values.some((value,index)=>value===4 && !spec.allowNotApplicableIndexes.includes(index))) return out;
     if(values){
       const summaries=Object.entries(spec.domains).map(([name,indexes])=>{
-        const average=Number((indexes.reduce((total,index)=>total+values[index],0)/indexes.length).toFixed(2));
-        return name+": "+average+"/3";
+        if(sessionKey!=="sesi15"){
+          const average=Number((indexes.reduce((total,index)=>total+values[index],0)/indexes.length).toFixed(2));
+          return name+": "+average+"/3";
+        }
+        const applicable=indexes.map(index=>values[index]).filter(value=>value>=0&&value<=3);
+        const average=applicable.length?Number((applicable.reduce((total,value)=>total+value,0)/applicable.length).toFixed(2)):null;
+        return name+": "+(average===null?"belum dapat diringkas":average+"/3")+" ("+applicable.length+"/"+indexes.length+" butir berlaku)";
       });
-      const interpretationNote=sessionKey==="sesi13"?"Pernyataan berorientasi kekuatan dan kesiapan dukungan. Rerata lebih tinggi menunjukkan kesesuaian yang lebih tinggi, bukan gejala lebih berat; formulir belum tervalidasi dan tidak memiliki cut-off.":"Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.";
+      const interpretationNote=sessionKey==="sesi13"?"Pernyataan berorientasi kekuatan dan kesiapan dukungan. Rerata lebih tinggi menunjukkan kesesuaian yang lebih tinggi, bukan gejala lebih berat; formulir belum tervalidasi dan tidak memiliki cut-off.":sessionKey==="sesi15"?"Formulir orisinal aplikasi untuk laki-laki dewasa belum menikah, termasuk heteroseksual, gay, dan biseksual, baik yang memiliki pasangan maupun belum. Nilai 4 pada butir pengalaman keintiman seksual (21–24) berarti belum relevan/tidak memiliki pengalaman dan dikecualikan dari rerata domain. Skor adalah ringkasan deskriptif untuk diskusi konseling, tanpa norma atau cut-off dan bukan diagnosis. Tidak perlu mencantumkan orientasi seksual pada jawaban.":"Formulir orisinal aplikasi, belum tervalidasi secara psikometrik. Rerata hanya merangkum respons untuk membantu wawancara; tidak memiliki norma atau cut-off dan bukan diagnosis.";
       save(spec.id,summaries.join(" | "),"Ringkasan eksploratif per domain; bukan skala tervalidasi",interpretationNote);
       if(Number.isInteger(spec.safetyIndex))out[spec.id].safetyFollowUp=values[spec.safetyIndex]>0;
     }
