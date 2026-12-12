@@ -2525,7 +2525,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "S18-PBA-05": { length:25, min:1, max:5 },
       "S18-ISPA-06": { length:30, min:1, max:5 },
       "S18-CRA-07": { length:25, min:1, max:5 }
-    }
+    },
+    sesi19: { "IPTP-24": { length:24, min:0, max:4 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3949,7 +3950,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4334,6 +4335,33 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=reverseItems.slice();
       out[spec.id].assessmentType="self-report";
+    }
+  } else if (sessionKey === "sesi19") {
+    // IPTP-24 is an original exploratory sleep/recovery questionnaire.
+    // Scores are descriptive summaries only: no norm, cut-off, severity, or diagnosis.
+    const values = arr("IPTP-24",24,0,4);
+    if (values) {
+      const domainNames = [
+        "Kesulitan Memulai dan Mempertahankan Tidur",
+        "Hambatan Kebiasaan dan Rutinitas Tidur",
+        "Dampak Tidur terhadap Fungsi Sehari-hari",
+        "Pemulihan Fisik dan Psikologis"
+      ];
+      const domains = domainNames.map((name,index) => {
+        const domainValues = values.slice(index*6,index*6+6);
+        const total = sum(domainValues);
+        return {name,total,range:"0–24",mean:Number((total/6).toFixed(2)),itemCount:6};
+      });
+      const total = sum(values);
+      const note = "Dihitung ulang oleh Worker dari 24 jawaban tersimpan. Total 0–96 dan empat domain 0–24 merupakan ringkasan frekuensi deskriptif saja. IPTP-24 adalah instrumen orisinal eksploratif yang belum tervalidasi psikometrik; tidak memiliki norma, cut-off, kategori keparahan, atau nilai diagnostik. Tinjau bersama wawancara dan konteks klien. Keluhan mendengkur keras, terbangun tersedak, henti napas yang disaksikan, atau kantuk berat saat berkendara/aktivitas berisiko memerlukan tindak lanjut keselamatan dan pertimbangan pemeriksaan tenaga medis.";
+      save("IPTP-24","Skor deskriptif "+total+"/96 | "+domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)").join(" | "),
+        "Ringkasan frekuensi deskriptif; tanpa norma, cut-off, kategori keparahan, atau diagnosis",note);
+      out["IPTP-24"].totalDescriptive = total;
+      out["IPTP-24"].totalRange = "0–96";
+      out["IPTP-24"].domains = domains;
+      out["IPTP-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
+      out["IPTP-24"].assessmentType = "self-report";
+      out["IPTP-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each
