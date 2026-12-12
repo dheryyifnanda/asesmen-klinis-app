@@ -88,9 +88,11 @@ test("Sesi 18 uses the same authoritative server-side domain scoring as the clie
     assert.equal(Object.hasOwn(serverScore, "total"), false, id + " must not create a total score");
     assert.equal(Object.hasOwn(serverScore, "totalDescriptive"), false, id + " must not create an aggregate score");
     assert.equal(serverScore.domains.length, index === 5 ? 6 : 5);
+    const serverDomains = Array.from(serverScore.domains, domain => [domain.name, domain.total, domain.mean]);
+    const clientDomains = Array.from(clientScore.domains, domain => [domain.name, domain.total, domain.mean]);
     assert.deepEqual(
-      serverScore.domains.map(domain => [domain.name, domain.total, domain.mean]),
-      clientScore.domains.map(domain => [domain.name, domain.total, domain.mean]),
+      serverDomains,
+      clientDomains,
       id + " client and Worker domain scores must agree, including reverse-keyed items"
     );
     assert.match(serverScore.interpretationNote, /belum divalidasi secara psikometrik/i);
