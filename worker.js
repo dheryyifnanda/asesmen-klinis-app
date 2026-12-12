@@ -2480,7 +2480,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi11: { "EKSPLORASI-INTERPERSONAL-16": { length:16, min:0, max:3 } },
     sesi12: { "EKSPLORASI-KELUARGA-16": { length:16, min:0, max:3 } },
     sesi13: { "EKSPLORASI-RENCANA-DUKUNGAN-16": { length:16, min:0, max:3 } },
-    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4 } }
+    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": { length:28, min:0, max:4, allowNotApplicableAtIndexes:[20,21,22,23] } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -2517,10 +2517,15 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
         }
       }
     } else {
-      for (const value of values) {
+      for (let index=0; index<values.length; index++) {
+        const value=values[index];
         if (value === null && !requireComplete) continue;
         if (!Number.isInteger(value) || value < schema.min || value > schema.max) {
           return { ok: false, message: "Ada nilai jawaban di luar rentang instrumen " + instrumentId + "." };
+        }
+        if (value === 4 && Array.isArray(schema.allowNotApplicableAtIndexes) &&
+            !schema.allowNotApplicableAtIndexes.includes(index)) {
+          return { ok:false, message:"Pilihan belum relevan hanya dapat digunakan pada butir pengalaman keintiman seksual yang ditentukan." };
         }
       }
     }
@@ -4117,6 +4122,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
       sesi15:{id:"EKSPLORASI-RELASI-SEKSUAL-28",length:28,domains:{"Kesiapan dan kesadaran relasional":[0,1,2,3],"Penghargaan dan responsivitas":[4,5,6,7],"Komunikasi dan keintiman emosional":[8,9,10,11],"Batas pribadi dan pengelolaan konflik":[12,13,14,15],"Penerimaan dan sikap positif terhadap seksualitas":[16,17,18,19],"Kualitas pengalaman keintiman seksual":[20,21,22,23],"Tanggung jawab dan kesejahteraan seksual":[24,25,26,27]}}
     };
     const spec=specs[sessionKey],values=arr(spec.id,spec.length,0,sessionKey==="sesi15"?4:3);
+    if(sessionKey==="sesi15" && values && values.some((value,index)=>value===4 && ![20,21,22,23].includes(index))) return out;
     if(values){
       const summaries=Object.entries(spec.domains).map(([name,indexes])=>{
         if(sessionKey!=="sesi15"){
