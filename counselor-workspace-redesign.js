@@ -6,21 +6,50 @@
   const active=!!(view&&auth&&panel&&!view.classList.contains("hidden")&&auth.classList.contains("hidden")&&!panel.classList.contains("hidden"));
   document.body.classList.toggle("counselor-dashboard-active",active);
   if(!active||!nav)return;
+
   nav.setAttribute("aria-label","Navigasi utama konselor");
   const brand=nav.querySelector(".counselor-sidebar-brand");
-  if(brand && !brand.querySelector(".counselor-sidebar-brand-logo")) brand.innerHTML='<img class="counselor-sidebar-brand-logo" src="/assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Profesional • Komprehensif • Berbasis Bukti</span></div>';
+  if(brand && !brand.querySelector(".counselor-sidebar-brand-logo")) {
+   brand.innerHTML='<img class="counselor-sidebar-brand-logo" src="/assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Profesional • Komprehensif • Berbasis Bukti</span></div>';
+  }
+
   const actions=byId("counselor-top-actions");
   if(actions){
+   const topbarContent=actions.parentElement;
    let topBrand=byId("counselor-workspace-top-brand");
-   if(!topBrand){topBrand=document.createElement("div");topBrand.id="counselor-workspace-top-brand";topBrand.className="counselor-workspace-top-brand";topBrand.innerHTML='<img src="/assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Profesional • Komprehensif • Berbasis Bukti</span></div>';actions.parentElement.insertBefore(topBrand,actions);}
-   const profile=actions.firstElementChild;
-   if(profile && !profile.dataset.sidebarProfileMoved){profile.dataset.sidebarProfileMoved="true";profile.classList.add("counselor-sidebar-profile");if(brand)brand.after(profile);}
+   if(!topBrand){
+    topBrand=document.createElement("div");
+    topBrand.id="counselor-workspace-top-brand";
+    topBrand.className="counselor-workspace-top-brand";
+    topBrand.innerHTML='<img src="/assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Profesional • Komprehensif • Berbasis Bukti</span></div>';
+    topbarContent.insertBefore(topBrand,actions);
+   }
+
+   const avatar=byId("counselor-profile-avatar");
+   const profile=avatar&&avatar.parentElement;
+   const compact=window.matchMedia
+    ? window.matchMedia("(max-width:899px)").matches
+    : (window.innerWidth||0)<=899;
+
+   if(profile){
+    if(compact){
+     profile.classList.remove("counselor-sidebar-profile");
+     profile.classList.add("counselor-topbar-profile");
+     if(profile.parentElement!==topbarContent) topbarContent.insertBefore(profile,actions);
+    }else{
+     profile.classList.remove("counselor-topbar-profile");
+     profile.classList.add("counselor-sidebar-profile");
+     if(brand&&profile.parentElement!==nav) brand.after(profile);
+    }
+   }
   }
+
   nav.querySelectorAll(".dashboard-section-tab").forEach(tab=>{
    const label=tab.querySelector(".dashboard-nav-label");
    if(label) label.style.display="block";
   });
  }
+
  function start(){
   sync();
   const observer=new MutationObserver(sync);
