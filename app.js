@@ -18,7 +18,8 @@ const SESSION_CONFIG = {
     sesi17:{key:"sesi17",label:"Sesi 17",title:"Kecerdasan Emosional, Empati, Pemecahan Masalah & Pengelolaan Kemarahan (Eksploratif)",subtitle:"4 instrumen orisinal · 80 butir · laporan diri · belum tervalidasi psikometrik · non-diagnostik",instruments:["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"]},
     sesi18:{key:"sesi18",label:"Sesi 18",title:"Asesmen Pertahanan Diri dan Mekanisme Pertahanan Psikologis (Eksploratif)",subtitle:"7 instrumen orisinal · 180 butir · 36 domain · laporan diri · belum tervalidasi · non-diagnostik",instruments:["S18-DMA-01","S18-CSA-02","S18-PRA-03","S18-AA-04","S18-PBA-05","S18-ISPA-06","S18-CRA-07"]},
     sesi19:{key:"sesi19",label:"Sesi 19",title:"Psikologi Tidur dan Pemulihan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["IPTP-24"]},
-    sesi20:{key:"sesi20",label:"Sesi 20",title:"Psikologi Duka, Kehilangan, dan Adaptasi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["DKA-24"]}
+    sesi20:{key:"sesi20",label:"Sesi 20",title:"Psikologi Duka, Kehilangan, dan Adaptasi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["DKA-24"]},
+    sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1522,7 +1523,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–20 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–21 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1822,7 +1823,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 20) throw new Error("Katalog harus memuat tepat 20 sesi.");
+  if (SESSION_KEYS.length !== 21) throw new Error("Katalog harus memuat tepat 21 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
@@ -4310,7 +4311,7 @@ async function initApp() {
     document.addEventListener("keydown", function (event) { if (event.key === "Escape" && !finalizeModal.hidden) closeClinicalFinalizeModal(); });
   }
 
-  // Sesi 1–20 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
+  // Sesi 1–21 dapat dibagikan secara terpisah setelah ID klien terverifikasi.
   // Sesi lain tetap terkunci; K1/K2 menggunakan alur HIV/Psikososial terpisah.
 
   el("btn-print-pdf").addEventListener("click", function () {
