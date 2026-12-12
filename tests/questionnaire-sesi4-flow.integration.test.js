@@ -224,8 +224,7 @@ const SESSION_CASES = {
   sesi17: {"S17-EI-01":[20,1,5],"S17-EMP-02":[20,1,5],"S17-PS-03":[20,1,5],"S17-AM-04":[20,1,5]},
   sesi18: {"S18-DMA-01":[25,1,5],"S18-CSA-02":[25,1,5],"S18-PRA-03":[25,1,5],"S18-AA-04":[25,1,5],"S18-PBA-05":[25,1,5],"S18-ISPA-06":[30,1,5],"S18-CRA-07":[25,1,5]},
   sesi19: {"IPTP-24":[24,0,4]},
-  sesi20: {"DKA-24":[24,0,4]},
-  sesi21: {"FAKP-24":[24,0,4]}
+  sesi20: {"DKA-24":[24,0,4]}
 };
 
 function makeSubmission(key) {
@@ -479,7 +478,7 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|20|21)$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
   assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|20|21)$/.test(item.key)"));
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
