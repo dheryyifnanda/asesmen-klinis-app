@@ -14,7 +14,7 @@ const SESSION_CONFIG = {
   sesi13:{key:"sesi13",label:"Sesi 13",title:"Kebutuhan, Kekuatan & Rencana Dukungan (Eksploratif)",subtitle:"Formulir asli aplikasi · 16 butir",instruments:["EKSPLORASI-RENCANA-DUKUNGAN-16"]},
   sesi14:{key:"sesi14",label:"Sesi 14",title:"Psikologi Komunikasi Interpersonal & Digital (Eksploratif)",subtitle:"7 instrumen orisinal · 140 butir · belum tervalidasi",instruments:["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"]},
     sesi15:{key:"sesi15",label:"Sesi 15",title:"Psikologi Positif Relasi, Keintiman & Kesejahteraan Seksual Laki-Laki Belum Menikah (Eksploratif)",subtitle:"Formulir orisinal aplikasi · 28 butir · inklusif semua orientasi seksual · non-diagnostik",instruments:["EKSPLORASI-RELASI-SEKSUAL-28"]},
-    sesi16:{key:"sesi16",label:"Sesi 16",title:"Psikologi Kognitif — Fungsi Kognitif & Pola Berpikir (Eksploratif)",subtitle:"15 instrumen laporan diri orisinal · 300 butir · belum tervalidasi · bukan tes performa objektif",instruments:["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15"]}
+    sesi16:{key:"sesi16",label:"Sesi 16",title:"Psikologi Kognitif, Preferensi Kepribadian & Kekuatan Karakter (Eksploratif)",subtitle:"19 instrumen · 442 butir · laporan diri · non-diagnostik",instruments:["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15","PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -103,7 +103,7 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
       enabled: true, status: "available", statusLabel: "Siap dibagikan",
-      statusExplanation: cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen laporan diri Psikologi Kognitif (300 butir) untuk eksplorasi fungsi kognitif yang dirasakan dan pola berpikir. Bukan tes performa objektif; belum divalidasi, tidak memiliki norma/cut-off, dan tidak digunakan untuk diagnosis." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
+      statusExplanation: cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen eksplorasi kognitif dan 4 instrumen preferensi/kepribadian (442 butir total). Semua merupakan laporan diri; hasil deskriptif tanpa norma atau cut-off dan bukan diagnosis. Kelompok kepribadian tidak mewakili MBTI, HEXACO, atau VIA berlisensi." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
