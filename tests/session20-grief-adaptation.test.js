@@ -70,7 +70,7 @@ test("Worker schema and session allowlist isolate DKA-24 to Sesi 20", () => {
   vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.__calculate = calculateServerClinicalScores;", scoringSandbox);
   const answers = Array.from({length:24}, (_, index) => index % 5);
   const client = sandbox.__catalog["DKA-24"].score(answers);
-  const server = scoringSandbox.__calculate("sesi21", {"DKA-24":answers})["DKA-24"];
+  const server = scoringSandbox.__calculate("sesi20", {"DKA-24":answers})["DKA-24"];
   assert.ok(server);
   assert.equal(server.totalDescriptive, client.total);
   assert.deepEqual(
@@ -78,13 +78,13 @@ test("Worker schema and session allowlist isolate DKA-24 to Sesi 20", () => {
     Array.from(client.domains, d => [d.name,d.total,d.mean])
   );
   assert.deepEqual(Object.keys(scoringSandbox.__calculate("sesi19", {"DKA-24":answers})), []);
-  assert.deepEqual(Object.keys(scoringSandbox.__calculate("sesi21", {"DKA-24":Array(23).fill(2)})), []);
+  assert.deepEqual(Object.keys(scoringSandbox.__calculate("sesi20", {"DKA-24":Array(23).fill(2)})), []);
 });
 
 test("Sesi 20 is loaded in the client and PWA shell", () => {
-  assert.match(app, /sesi20:\{key:"sesi21",label:"Sesi 20"/);
-  assert.match(html, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi21-v1/);
-  assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi21-v1/);
+  assert.match(app, /sesi20:\{key:"sesi20",label:"Sesi 20"/);
+  assert.match(html, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
+  assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
   assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
 });
 
@@ -121,11 +121,11 @@ test("Worker accepts partial DKA-24 drafts but requires complete valid answers f
   );
   const complete = { answers: { "DKA-24": Array(24).fill(0) } };
   const partial = { answers: { "DKA-24": Array(24).fill(null).map((v, i) => i === 0 ? 0 : v) } };
-  assert.equal(validationSandbox.__validate("sesi21", complete, true).ok, true);
-  assert.equal(validationSandbox.__validate("sesi21", partial, false).ok, true);
-  assert.equal(validationSandbox.__validate("sesi21", partial, true).ok, false);
-  assert.equal(validationSandbox.__validate("sesi21", { answers: { "DKA-24": Array(24).fill(5) } }, true).ok, false);
-  assert.equal(validationSandbox.__validate("sesi21", { answers: { "DKA-24": Array(25).fill(2) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi20", complete, true).ok, true);
+  assert.equal(validationSandbox.__validate("sesi20", partial, false).ok, true);
+  assert.equal(validationSandbox.__validate("sesi20", partial, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi20", { answers: { "DKA-24": Array(24).fill(5) } }, true).ok, false);
+  assert.equal(validationSandbox.__validate("sesi20", { answers: { "DKA-24": Array(25).fill(2) } }, true).ok, false);
   assert.equal(validationSandbox.__validate("sesi19", complete, true).ok, false);
 });
 
@@ -152,7 +152,7 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
     SESSION_KEYS: sessionKeys,
     INSTRUMENTS: sandbox.__catalog,
     state: {
-      meta: { activeSessionKey: "sesi21" },
+      meta: { activeSessionKey: "sesi20" },
       queueSessionKey: "",
       selectedIds: [],
       timingByInstrument: {},
@@ -163,9 +163,9 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
     }
   };
   vm.runInNewContext(queueSource, queueSandbox);
-  queueSandbox.buildQuestionQueue("sesi21");
+  queueSandbox.buildQuestionQueue("sesi20");
   const instrument = sandbox.__catalog["DKA-24"];
-  assert.equal(queueSandbox.state.queueSessionKey, "sesi21");
+  assert.equal(queueSandbox.state.queueSessionKey, "sesi20");
   assert.deepEqual(Array.from(queueSandbox.state.selectedIds), ["DKA-24"]);
   assert.equal(queueSandbox.state.queue.length, 24);
   assert.deepEqual(
@@ -173,7 +173,7 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
     Array.from(instrument.items)
   );
   assert.ok(queueSandbox.state.queue.every(item =>
-    item.sessionKey === "sesi21" &&
+    item.sessionKey === "sesi20" &&
     item.instrumentId === "DKA-24" &&
     item.scale.length === 5 &&
     item.instruction === instrument.clientInstruction
