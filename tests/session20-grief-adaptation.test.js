@@ -85,7 +85,7 @@ test("Sesi 20 is loaded in the client and PWA shell", () => {
   assert.match(app, /sesi20:\{key:"sesi20",label:"Sesi 20"/);
   assert.match(html, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
   assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v37-session20-/);
+  assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
 });
 
 function extractFunction(source, marker) {
@@ -144,7 +144,7 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi20.instruments), ["DKA-24"]);
-  assert.equal(sessionKeys.length, 20);
+  assert.equal(sessionKeys.length, 21);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
