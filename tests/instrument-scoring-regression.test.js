@@ -16,7 +16,7 @@ const expectedIds = [
   "PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","KONDISI-TERKINI-25","WHODAS-2-12",
   "EKSPLORASI-AFEK-15","EKSPLORASI-MOOD-16","EKSPLORASI-TEMPERAMEN-15",
   "EKSPLORASI-KEPRIBADIAN-15","EKSPLORASI-RELASI-15","EKSPLORASI-DUKUNGAN-16",
-  "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16"
+  "EKSPLORASI-INTERPERSONAL-16","EKSPLORASI-KELUARGA-16","EKSPLORASI-RENCANA-DUKUNGAN-16","EKSPLORASI-RELASI-SEKSUAL-28"
 ];
 
 function boundaryAnswers(id, useMax) {
@@ -146,6 +146,27 @@ test("extra answers are rejected and not silently ignored", () => {
   const result = scorer.scoreInstrument("PHQ-9",answers);
   assert.equal(result.ok,false);
   assert.equal(result.validation.extraCount,1);
+});
+
+test("Session 15 excludes non-applicable sexual-experience responses from descriptive domain averages", () => {
+  const id = "EKSPLORASI-RELASI-SEKSUAL-28";
+  const allApplicable = boundaryAnswers(id, false);
+  const scored = scorer.scoreInstrument(id, allApplicable);
+  assert.equal(scored.ok, true);
+  assert.equal(scored.score.domains.length, 7);
+  assert.equal(scored.score.domains.every(domain => domain.average === 0), true);
+  assert.equal(scored.score.total, undefined);
+  assert.match(scored.score.interpretationNote, /belum tervalidasi|eksplorasi/i);
+
+  const notApplicable = boundaryAnswers(id, false);
+  [20,21,22,23].forEach(index => { notApplicable[index] = 4; });
+  const withNoExperience = scorer.scoreInstrument(id, notApplicable);
+  assert.equal(withNoExperience.ok, true);
+  const sexualDomain = withNoExperience.score.domains.find(domain => domain.name === "Kualitas pengalaman keintiman seksual");
+  assert.equal(sexualDomain.average, null);
+  assert.equal(sexualDomain.itemCount, 0);
+  assert.equal(sexualDomain.notApplicableCount, 4);
+  assert.match(withNoExperience.score.display, /belum dapat diringkas/);
 });
 
 test("PANAS reports the two ten-item subscales separately and never combines them", () => {
