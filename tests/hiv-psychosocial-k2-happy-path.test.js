@@ -137,6 +137,10 @@ test("K2 supports a complete counselor-to-respondent intake, draft resume, devic
 
   const getUrl = () => "https://app.test/api/hiv-psychosocial?clientId=" +
     encodeURIComponent(clientId) + "&instrument=K2&code=" + encodeURIComponent(h.code);
+  const wrongDeviceRead = await h.api.get(request(getUrl(), {
+    headers: { ...headers, "X-Client-Device-ID": h.secondDevice }
+  }), new URL(getUrl()), h.env);
+  assert.equal(wrongDeviceRead.status, 401, "a counsellor cookie must not bypass the first-device lock");
   const initial = await h.api.get(request(getUrl(), { headers }), new URL(getUrl()), h.env);
   assert.equal(initial.status, 200);
   assert.equal((await initial.json()).status, "not_started");
