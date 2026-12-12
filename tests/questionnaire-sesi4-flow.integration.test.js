@@ -24,7 +24,7 @@ function extract(startMarker, endMarker) {
 
 function buildInstrumentHarness() {
   const sandbox = { window: {} };
-  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
+  vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\nglobalThis.__instruments = INSTRUMENTS;", sandbox);
   return sandbox.__instruments;
 }
 
@@ -217,8 +217,11 @@ const SESSION_CASES = {
     "KOG-FK-04":[20,1,5],"KOG-PP-05":[20,1,5],"KOG-PPN-06":[20,1,5],
     "KOG-PL-07":[20,1,5],"KOG-PM-08":[20,1,5],"KOG-MT-09":[20,1,5],
     "KOG-BK-10":[20,1,5],"KOG-PA-11":[20,1,5],"KOG-DK-12":[20,1,5],
-    "KOG-RK-13":[20,1,5],"KOG-PK-14":[20,1,5],"KOG-PR-15":[20,1,5]
-  }
+    "KOG-RK-13":[20,1,5],"KOG-PK-14":[20,1,5],"KOG-PR-15":[20,1,5],
+    "PREF-KEPRIBADIAN-32":[32,1,5],"IPIP-BIG5-50-ID":[50,1,5],
+    "EKSPLORASI-ENAM-DIMENSI-36":[36,1,5],"EKSPLORASI-KEKUATAN-KARAKTER-24":[24,1,5]
+  },
+  sesi17: {"S17-EI-01":[20,1,5],"S17-EMP-02":[20,1,5],"S17-PS-03":[20,1,5],"S17-AM-04":[20,1,5]}
 };
 
 function makeSubmission(key) {
