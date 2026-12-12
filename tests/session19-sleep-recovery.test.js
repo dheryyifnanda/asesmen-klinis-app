@@ -145,15 +145,15 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
     return source.slice(start, end);
   }
   const configSandbox = {};
-  const configSource = between(app, "const SESSION_CONFIG = {", "\\n};") +
-    "\\n};\\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
+  const configSource = between(app, "const SESSION_CONFIG = {", "\n};") +
+    "\n};\nglobalThis.__config = SESSION_CONFIG; globalThis.__keys = Object.keys(SESSION_CONFIG);";
   vm.runInNewContext(configSource, configSandbox);
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
   assert.equal(sessionKeys.length, 19);
 
-  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\\nfunction renderCurrentQuestion()");
+  const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
     SESSION_CONFIG: sessionConfig,
     SESSION_KEYS: sessionKeys,
