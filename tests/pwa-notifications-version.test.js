@@ -77,8 +77,8 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.ok(sw.includes('/counselor-workspace-redesign.js?v=20261212-layout2'));
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
- assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261212-sesi20-v1"));
- assert.ok(sw.includes("/app-v20261210.js?v=20261212-sesi20-v1"));
+ assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261212-sesi21-v1"));
+ assert.ok(sw.includes("/app-v20261210.js?v=20261212-sesi21-v1"));
  assert.match(app,/updateViaCache:"none"/);
 });
 
