@@ -355,7 +355,7 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
   assert.equal((await blocked.json()).code,"ASSESSMENT_INCOMPLETE");
   assert.equal(JSON.parse(storage.get(key)).status,"draft");
 
-  const complete=await send(completeK1(),true);
+  const complete=await send(completeK1({q19:{q19a:0,q19b:0,q19c:0,q19d:0,q19e:1}}),true);
   assert.equal(complete.status,200);
   const completedBody=await complete.json();
   assert.equal(completedBody.status,"completed");
