@@ -18,7 +18,7 @@ vm.runInNewContext(
   fs.readFileSync("session17-soft-skills-instruments.js", "utf8") +
   fs.readFileSync("session18-self-protection-instruments.js", "utf8") +
   fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") +
-  source + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s20 = window.PsychologySession20Catalog;",
+  source + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s20 = window.PsychologySession20Catalog;", + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
   sandbox
 );
 
@@ -62,7 +62,7 @@ test("DKA-24 accepts both valid scale endpoints and rejects invalid values", () 
 
 test("Worker schema and session allowlist isolate DKA-24 to Sesi 20", () => {
   assert.match(worker, /sesi20: \{ "DKA-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /"sesi19","sesi20","sesi21","sesi22","sesi23"\]\)/);
+  assert.match(worker, /"sesi19","sesi20","sesi21","sesi22","sesi23","sesi23"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
