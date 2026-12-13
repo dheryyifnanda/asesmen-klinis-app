@@ -507,7 +507,7 @@ jobs:
           const lockSource = worker.slice(lockStart)
             .replace("export class ClientAccessLock", "class ClientAccessLock") +
             "\nglobalThis.ClientAccessLock = ClientAccessLock;";
-          const lockSandbox = { Response };
+          const lockSandbox = { Response, QUESTIONNAIRE_SESSION_KEYS: Array.from({ length: 24 }, (_, index) => "sesi" + (index + 1)) };
           runInNewContext(lockSource, lockSandbox);
           const lockStore = new Map();
           const txContext = {
