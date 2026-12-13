@@ -4265,9 +4265,9 @@ function calculateServerClinicalScores(sessionKey, answers) {
       const applicableValues = values.filter((value,index)=>!(value===4 && index>=20 && index<=23));
       const total = sum(applicableValues);
       const display = "Total deskriptif: "+total+"/"+(applicableValues.length*3)+" ("+applicableValues.length+" butir berlaku) | "+domains.map(domain=>
-        domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum relevan / belum ada pengalaman yang dilaporkan")
+        domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum dapat diringkas ("+domain.answered+"/4 butir berlaku)")
       ).join(" | ");
-      const note = "Formulir eksploratif orisinal aplikasi untuk laki-laki dewasa belum menikah, inklusif untuk semua orientasi seksual, dan belum divalidasi secara psikometrik. Jawaban 4 (belum relevan) pada butir pengalaman seksual 21–24 dikecualikan dari total dan rerata domain; jumlah butir berlaku ditampilkan. Skor hanya ringkasan deskriptif, tanpa norma atau cut-off tervalidasi, dan bukan diagnosis. Tinjau bersama wawancara, konteks, persetujuan, batas pribadi, fungsi, serta preferensi klien.";
+      const note = "Formulir eksploratif orisinal aplikasi untuk laki-laki dewasa belum menikah, inklusif untuk semua orientasi seksual, dan belum divalidasi secara psikometrik. Nilai 4 (belum relevan) pada butir pengalaman seksual 21–24 dikecualikan dari total dan rerata domain; jumlah butir berlaku ditampilkan. Skor hanya ringkasan deskriptif, tanpa norma atau cut-off tervalidasi, dan bukan diagnosis. Tinjau bersama wawancara, konteks, persetujuan, batas pribadi, fungsi, serta preferensi klien.";
       save("EKSPLORASI-RELASI-SEKSUAL-28",display,"Ringkasan deskriptif per domain; tanpa norma, cut-off, atau klasifikasi klinis",note);
       out["EKSPLORASI-RELASI-SEKSUAL-28"].totalDescriptive = total;
       out["EKSPLORASI-RELASI-SEKSUAL-28"].applicableItemCount = applicableValues.length;
