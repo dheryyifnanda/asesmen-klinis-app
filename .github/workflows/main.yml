@@ -944,7 +944,9 @@ jobs:
           grep -Fq '$("finish-btn").hidden=step!==total-1' <<< "$hiv_client_js"
           grep -Fq '$("next-btn").hidden=step===total-1' <<< "$hiv_client_js"
           if grep -Eq 'back-btn|save-exit-btn|Simpan sementara & keluar' <<< "$hiv_client_js"; then echo "::error::K1/K2 still exposes a previous or save-exit control."; exit 1; fi
-          grep -Fq 'async function saveDraft' <<< "$hiv_client_js"
+          grep -Fq 'function saveDraft' <<< "$hiv_client_js"
+          grep -Fq 'saveChain=operation' <<< "$hiv_client_js"
+          grep -Fq 'await saveDraft(false,nextStep)' <<< "$hiv_client_js"
           k2_read_status="$(curl --silent --show-error --location --output /tmp/k2-read.json --write-out '%{http_code}' "$base/api/hiv-psychosocial?instrument=K2")"
           test "$k2_read_status" = "400"
           k1_read_status="$(curl --silent --show-error --location --output /tmp/k1-read.json --write-out '%{http_code}' "$base/api/hiv-psychosocial?instrument=K1")"
