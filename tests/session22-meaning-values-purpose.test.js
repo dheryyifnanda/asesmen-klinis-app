@@ -7,7 +7,7 @@ const worker=fs.readFileSync("worker.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const sw=fs.readFileSync("sw-v11.js","utf8");
 // Session 22 regression fixtures are exercised alongside the complete 1–22 catalogue.
-const source=fs.readFileSync("session22-meaning-values-purpose-instruments.js","utf8");
+const source=fs.readFileSync("session22-meaning-values-purpose-instruments.js","utf8"); + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
 const sandbox={window:{}};
 vm.runInNewContext(
  fs.readFileSync("instruments.js","utf8")+
@@ -81,9 +81,9 @@ test("Sesi 22 is not accepted under a different session or with incomplete serve
 });
 
 test("Sesi 22 assets and PWA cache use the new version",()=>{
- assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
+ assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1')); + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
  assert.ok(html.includes('app-v20261210.js?v=20261213-sesi23-v1'));
- assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
+ assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1')); + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
  assert.ok(sw.includes('asesmen-klinis-shell-v40-session23-'));
 });
 
