@@ -9,7 +9,7 @@ async function currentCacheName() {
         const response = await fetch("/api/version",{cache:"no-store"});
         if (response.ok) {
           const data = await response.json();
-          if (data && data.version) return CACHE_PREFIX + data.version;
+          if (data && (data.buildId || data.version)) return CACHE_PREFIX + (data.buildId || data.version);
         }
       } catch (_) {}
       const names = await caches.keys();
