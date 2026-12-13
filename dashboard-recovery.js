@@ -389,7 +389,6 @@
 
     const summary = byId("dashboard-summary-view");
     const sessionTools = byId("clinician-session-access");
-    const affirmative = byId("clinician-lgbtq-tools");
     const documentation = byId("clinician-documentation");
     const summaryMenu = byId("client-summary-menu");
     const summaryWorkspace = byId("client-summary-workspace");
@@ -407,7 +406,7 @@
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary, journal] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools] },
-      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[integratedResultsHost, affirmative] },
+      { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[integratedResultsHost] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] },
       { id:"telecounseling", label:"Telekonseling", icon:"▣", nodes:[], externalHref:"/telecounseling.html" }
