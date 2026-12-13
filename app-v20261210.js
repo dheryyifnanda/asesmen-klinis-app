@@ -1524,7 +1524,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–21 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–22 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
