@@ -205,3 +205,22 @@ body.auth-login-active #clinician-auth-box .login-footer-motto, body.auth-login-
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 body.auth-login-active #clinician-auth-box .login-submit-button, body.auth-login-active #clinician-auth-box .login-submit-button * { color: #0f0a24 !important; }
+
+
+/* ---------- Permintaan aksesibilitas visual: seluruh teks berwarna hitam ---------- */
+/* Aturan diletakkan paling akhir agar mengalahkan warna teks dari tema dan komponen lama. */
+html body, html body *,
+html body *::before, html body *::after,
+html body *::placeholder,
+html body a, html body button, html body input, html body textarea, html body select,
+html body option, html body label, html body summary,
+html body [class*="text-"], html body [style*="color"] {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+html body input::placeholder,
+html body textarea::placeholder {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+}
