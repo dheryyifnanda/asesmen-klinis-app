@@ -21,6 +21,7 @@ function fixture() {
   const tabs = sectionIds.map(id => {
     const attrs = new Map();
     return {
+      id: "",
       dataset: { section: id },
       attrs,
       classList: makeClassList(),
@@ -67,6 +68,9 @@ test("initialization and each of the six menu selections show exactly one matchi
   assert.equal(tabs[0].getAttribute("role"), "tab");
   assert.equal(tabs[0].getAttribute("tabindex"), "0");
   assert.equal(tabs[1].getAttribute("tabindex"), "-1");
+  assert.equal(tabs[0].getAttribute("aria-controls"), "dashboard-section-overview");
+  assert.equal(pages[0].getAttribute("role"), "tabpanel");
+  assert.equal(pages[0].getAttribute("aria-labelledby"), tabs[0].id);
 
   for (const sectionId of ["overview", "psych-tests", "documentation", "worksheets", "adult-record", "telecounseling"]) {
     assert.equal(navigation.select(nav, content, sectionId), true, sectionId);
