@@ -162,6 +162,7 @@
     nav.className = "dashboard-section-nav no-print";
     nav.id = "counselor-bottom-nav";
     nav.setAttribute("aria-label","Navigasi utama aplikasi");
+    nav.setAttribute("role","tablist");
     const navBrand=document.createElement("div");
     navBrand.className="counselor-sidebar-brand";
     navBrand.innerHTML='<img class="counselor-sidebar-brand-logo" src="assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Ruang kerja profesional</span></div>';
@@ -352,6 +353,10 @@
     nav.classList.add("no-print");
     main.replaceChildren(content);
     panel.appendChild(nav);
+    if (window.DashboardNavigationCore) {
+      window.DashboardNavigationCore.initialize(nav, content, "overview");
+      window.DashboardNavigationCore.bindKeyboard(nav);
+    }
 
     // Mount the examiner journal after attachment. Mounting it while detached throws
     // because client-journaling.js resolves its controls through document.getElementById().
@@ -680,8 +685,12 @@
         return;
       }
       const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
+      if (window.DashboardNavigationCore && !window.DashboardNavigationCore.select(nav, content, selected)) {
+        console.error("Menu dashboard tidak memiliki panel yang cocok:", selected);
+        return;
+      }
       if(!restoringDashboardHistory&&currentTab!==button){
-        try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
+        try{history.pushState(Object.assign({},history.state||{},{asesmenAppShell:true,dashboardSection:selected}),"",window.location.href);}catch(_){}
       }
       const sectionMeta=sections.find(item=>item.id===selected);
       if(sectionMeta && navPopup) {
@@ -696,7 +705,7 @@
         navPopupTimer=window.setTimeout(()=>{navPopup.hidden=true;},1500);
       }
       nav.querySelectorAll("[data-section]").forEach(tab=>{
-        tab.setAttribute("aria-selected",tab===button?"true":"false");
+        if (!window.DashboardNavigationCore) tab.setAttribute("aria-selected",tab===button?"true":"false");
         tab.classList.remove("is-pop");
       });
       // Replay the pop animation on every activation, including the current tab.
@@ -707,12 +716,14 @@
         button.classList.remove("is-pop");
         button.removeEventListener("animationend",clearPop);
       });
-      content.querySelectorAll(".dashboard-section-panel").forEach(page=>{
-        const active = page.id === "dashboard-section-" + selected;
-        page.hidden = !active;
-        page.setAttribute("aria-hidden", active ? "false" : "true");
-        page.classList.toggle("is-active", active);
-      });
+      if (!window.DashboardNavigationCore) {
+        content.querySelectorAll(".dashboard-section-panel").forEach(page=>{
+          const active = page.id === "dashboard-section-" + selected;
+          page.hidden = !active;
+          page.setAttribute("aria-hidden", active ? "false" : "true");
+          page.classList.toggle("is-active", active);
+        });
+      }
       if(selected==="documentation") {
         const notice=document.getElementById("integrated-results-mount-status");
         try {
@@ -743,13 +754,12 @@
     });
     nav.dataset.dashboardNavigationBound = "true";
     window.addEventListener("popstate",event=>{
-      const selected=event.state&&event.state.dashboardSection;
-      if(!selected)return;
+      const requested=event.state&&event.state.dashboardSection;
+      const selected=typeof requested==="string" && sections.some(item=>item.id===requested) ? requested : "overview";
       const target=nav.querySelector('[data-section="'+selected+'"]');
       if(!target||target.getAttribute("aria-selected")==="true")return;
       restoringDashboardHistory=true;
-      target.click();
-      restoringDashboardHistory=false;
+      try { target.click(); } finally { restoringDashboardHistory=false; }
     });
     document.getElementById("btn-refresh-client-results")?.addEventListener("click",loadSubmittedClients);
     window.refreshSubmittedClients=loadSubmittedClients;
