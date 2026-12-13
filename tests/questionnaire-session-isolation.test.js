@@ -11,6 +11,7 @@ const sw = fs.readFileSync("sw-v11.js", "utf8");
 const session19Source = fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8");
 const session20Source = fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8");
 const session21Source = fs.readFileSync("session21-academic-occupational-instruments.js", "utf8");
+const session22Source = fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -21,7 +22,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -30,8 +31,8 @@ vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globa
 const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
-test("Sesi 1–21 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 21);
+test("Sesi 1–22 each map to a complete and exclusive question bank", () => {
+  assert.equal(sessionKeys.length, 22);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -116,8 +117,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 21);
-  assert.equal(new Set(encryptionKeys).size, 21);
+  assert.equal(new Set(queueKeys).size, 22);
+  assert.equal(new Set(encryptionKeys).size, 22);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
@@ -222,10 +223,10 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261212-sesi21-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261213-sesi22-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=13-session19-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v38-session21-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261212-sesi21-v1/);
+  assert.match(sw, /asesmen-klinis-shell-v39-session22-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261213-sesi22-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
