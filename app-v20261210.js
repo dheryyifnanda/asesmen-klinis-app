@@ -274,19 +274,6 @@ function isClientSessionContextCurrent(context) {
     String(state.meta.activeSessionKey || "sesi1") === context.sessionKey);
 }
 
-window.addEventListener("clinical:client-draft-status", function (event) {
-  var node = el("client-draft-sync-status");
-  if (!node) return;
-  var detail = event && event.detail || {};
-  if (detail.clientId && String(detail.clientId) !== String(state.clientId || "")) return;
-  if (detail.sessionKey && String(detail.sessionKey) !== String(state.meta.activeSessionKey || "sesi1")) return;
-  node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.");
-  node.classList.remove("hidden", "text-emerald-700", "text-amber-700", "text-red-700", "text-slate-600");
-  var tone = detail.level === "success" ? "text-emerald-700" :
-    detail.level === "error" ? "text-red-700" : "text-amber-700";
-  node.classList.add(tone);
-});
-
 function normalizeName(name) {
   return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
 }
