@@ -173,6 +173,7 @@
     window.addEventListener("resize",syncDashboardNavigationOrientation,{passive:true});
     const navBrand=document.createElement("div");
     navBrand.className="counselor-sidebar-brand";
+    navBrand.setAttribute("role","presentation");
     navBrand.innerHTML='<img class="counselor-sidebar-brand-logo" src="assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Ruang kerja profesional</span></div>';
     nav.appendChild(navBrand);
     const navPopup=document.createElement("div");
