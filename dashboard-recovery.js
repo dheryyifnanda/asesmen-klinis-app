@@ -352,7 +352,14 @@
   }
 
   function bindExistingNavigation(nav, content) {
-    if (!nav || !content || nav.dataset.dashboardNavigationBound === "true") return;
+    if (!nav || !content) return;
+    if (window.DashboardNavigationCore) {
+      const selectedTab = nav.querySelector('[data-section][aria-selected="true"]');
+      const selectedId = selectedTab ? selectedTab.dataset.section : "overview";
+      window.DashboardNavigationCore.initialize(nav, content, selectedId);
+      window.DashboardNavigationCore.bindKeyboard(nav);
+    }
+    if (nav.dataset.dashboardNavigationBound === "true") return;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
       if (!button || !nav.contains(button)) return;
@@ -361,15 +368,19 @@
         window.location.assign("/telecounseling.html");
         return;
       }
-      nav.querySelectorAll("[data-section]").forEach(tab =>
-        tab.setAttribute("aria-selected", tab === button ? "true" : "false")
-      );
-      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
-        const active = page.id === "dashboard-section-" + selected;
-        page.hidden = !active;
-        page.setAttribute("aria-hidden", active ? "false" : "true");
-        page.classList.toggle("is-active", active);
-      });
+      if (window.DashboardNavigationCore) {
+        if (!window.DashboardNavigationCore.select(nav, content, selected)) return;
+      } else {
+        nav.querySelectorAll("[data-section]").forEach(tab =>
+          tab.setAttribute("aria-selected", tab === button ? "true" : "false")
+        );
+        content.querySelectorAll(".dashboard-section-panel").forEach(page => {
+          const active = page.id === "dashboard-section-" + selected;
+          page.hidden = !active;
+          page.setAttribute("aria-hidden", active ? "false" : "true");
+          page.classList.toggle("is-active", active);
+        });
+      }
       if (selected === "overview" && typeof window.refreshSubmittedClients === "function") {
         window.refreshSubmittedClients();
       }
@@ -476,6 +487,7 @@
     nav.id = "counselor-bottom-nav";
     nav.className = "dashboard-section-nav no-print";
     nav.setAttribute("aria-label", "Navigasi utama aplikasi");
+    nav.setAttribute("role", "tablist");
 
     definitions.forEach((definition, index) => {
       const page = document.createElement("section");
@@ -524,6 +536,11 @@
       nav.appendChild(button);
     });
 
+    if (window.DashboardNavigationCore) {
+      window.DashboardNavigationCore.initialize(nav, content, "overview");
+      window.DashboardNavigationCore.bindKeyboard(nav);
+    }
+
     let restoringFallbackHistory=false;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
@@ -536,15 +553,19 @@
       }
       const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
       if(!restoringFallbackHistory&&currentTab!==button){
-        try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
+        try{history.pushState(Object.assign({},history.state||{},{asesmenAppShell:true,dashboardSection:selected}),"",window.location.href);}catch(_){}
       }
-      nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
-      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
-        const active = page.id === "dashboard-section-" + selected;
-        page.hidden = !active;
-        page.setAttribute("aria-hidden", active ? "false" : "true");
-        page.classList.toggle("is-active", active);
-      });
+      if (window.DashboardNavigationCore) {
+        if (!window.DashboardNavigationCore.select(nav, content, selected)) return;
+      } else {
+        nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
+        content.querySelectorAll(".dashboard-section-panel").forEach(page => {
+          const active = page.id === "dashboard-section-" + selected;
+          page.hidden = !active;
+          page.setAttribute("aria-hidden", active ? "false" : "true");
+          page.classList.toggle("is-active", active);
+        });
+      }
       if (selected === "documentation") {
         const notice=byId("integrated-results-mount-status");
         try {
@@ -571,13 +592,12 @@
     nav.dataset.dashboardNavigationBound = "true";
 
     window.addEventListener("popstate",event=>{
-      const selected=event.state&&event.state.dashboardSection;
-      if(!selected)return;
+      const requested=event.state&&event.state.dashboardSection;
+      const selected=typeof requested==="string" && definitions.some(item=>item.id===requested) ? requested : "overview";
       const target=nav.querySelector('[data-section="'+selected+'"]');
       if(!target||target.getAttribute("aria-selected")==="true")return;
       restoringFallbackHistory=true;
-      target.click();
-      restoringFallbackHistory=false;
+      try { target.click(); } finally { restoringFallbackHistory=false; }
     });
 
     // Keep any unrecognized original dashboard block reachable rather than discarding it.
