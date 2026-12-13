@@ -21,7 +21,8 @@ const SESSION_CONFIG = {
     sesi20:{key:"sesi20",label:"Sesi 20",title:"Psikologi Duka, Kehilangan, dan Adaptasi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["DKA-24"]},
     sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]},
     sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]},
-    sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]}
+    sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]},
+    sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
