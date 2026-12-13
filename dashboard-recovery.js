@@ -25,7 +25,7 @@
         display:grid !important; position:fixed !important; left:50% !important; right:auto !important;
         top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important;
         transform:translateX(-50%) !important; z-index:2147482000 !important;
-        grid-template-columns:repeat(7,minmax(0,1fr)) !important; align-items:center !important;
+        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important;
         gap:3px !important; width:min(560px,calc(100vw - 24px)) !important;
         min-height:60px !important; margin:0 !important; padding:5px !important;
         border:1px solid rgba(139,116,220,.28) !important; border-radius:18px !important;
@@ -48,8 +48,9 @@
         display:block !important; font-size:17px !important; line-height:1 !important;
       }
       #dashboard-recovery-content { display:flex; flex-direction:column; gap:1rem; min-width:0; }
-      #dashboard-recovery-content .dashboard-section-panel { display:none !important; min-width:0; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
-      #dashboard-recovery-content .dashboard-section-panel.is-active { display:block !important; }
+      #dashboard-recovery-content .dashboard-section-panel,
+      #dashboard-recovery-content .dashboard-section-panel[hidden] { display:none !important; min-width:0; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+      #dashboard-recovery-content .dashboard-section-panel.is-active:not([hidden]) { display:block !important; }
       #dashboard-recovery-content .dashboard-section-panel > * + * { margin-top:1rem; }
       @media(max-width:520px) {
         #counselor-bottom-nav.dashboard-section-nav { width:calc(100vw - 16px) !important; bottom:calc(5px + env(safe-area-inset-bottom)) !important; }
@@ -363,9 +364,12 @@
       nav.querySelectorAll("[data-section]").forEach(tab =>
         tab.setAttribute("aria-selected", tab === button ? "true" : "false")
       );
-      content.querySelectorAll(".dashboard-section-panel").forEach(page =>
-        page.classList.toggle("is-active", page.id === "dashboard-section-" + selected)
-      );
+      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
+        const active = page.id === "dashboard-section-" + selected;
+        page.hidden = !active;
+        page.setAttribute("aria-hidden", active ? "false" : "true");
+        page.classList.toggle("is-active", active);
+      });
       if (selected === "overview" && typeof window.refreshSubmittedClients === "function") {
         window.refreshSubmittedClients();
       }
@@ -420,6 +424,7 @@
         || existingPages.find(page => page.classList.contains("is-active"))
         || existingPages[0];
       existingPages.forEach(page => {
+        page.hidden = page !== activePage;
         page.classList.toggle("is-active", page === activePage);
         page.setAttribute("aria-hidden", page === activePage ? "false" : "true");
       });
@@ -462,8 +467,8 @@
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary, journal] },
       { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[integratedResultsHost] },
-      { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace, documentation] },
-      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord] },
+      { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace] },
+      { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord, documentation] },
       { id:"telecounseling", label:"Telekonseling", icon:"▣", nodes:[], externalHref:"/telecounseling.html" }
     ];
 
@@ -478,6 +483,8 @@
       page.className = "dashboard-section-panel" + (index === 0 ? " is-active" : "");
       page.setAttribute("role", "tabpanel");
       page.setAttribute("aria-label", definition.label);
+      page.hidden = index !== 0;
+      page.setAttribute("aria-hidden", index === 0 ? "false" : "true");
       if (definition.id === "psych-tests") {
         const questionnairePanel = document.createElement("section");
         questionnairePanel.id = "psych-tools-questionnaire";
@@ -520,7 +527,7 @@
     let restoringFallbackHistory=false;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
-      if (!button) return;
+      if (!button || !nav.contains(button)) return;
       const selected = button.dataset.section;
       const selectedDefinition=definitions.find(item=>item.id===selected);
       if(selectedDefinition && selectedDefinition.externalHref){
@@ -532,7 +539,12 @@
         try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
       }
       nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
-      content.querySelectorAll(".dashboard-section-panel").forEach(page => page.classList.toggle("is-active", page.id === "dashboard-section-" + selected));
+      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
+        const active = page.id === "dashboard-section-" + selected;
+        page.hidden = !active;
+        page.setAttribute("aria-hidden", active ? "false" : "true");
+        page.classList.toggle("is-active", active);
+      });
       if (selected === "documentation") {
         const notice=byId("integrated-results-mount-status");
         try {
