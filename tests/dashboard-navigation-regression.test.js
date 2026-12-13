@@ -35,11 +35,13 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
   assert.match(psychTools,/Sesi 1–24 dapat dibagikan secara terpisah\./);
   assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
-  assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
+  assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace]"));
+  assert.ok(dashboard.includes("nodes:[adultRecord,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
   assert.ok(!dashboard.includes("Agenda konseling"));
   assert.ok(!dashboard.includes("overview-awareness-count"));
-  assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
+  assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace]"));
+  assert.ok(dashboard.includes("nodes:[adultRecord,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
   assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
   assert.doesNotMatch(dashboard,/affirmativeTools|clinician-lgbtq-tools/);
@@ -57,16 +59,22 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.ok(contentAttachAt >= 0 && journalMountAt > contentAttachAt, "Jurnaling must mount after its form controls are attached to the live DOM.");
   assert.ok(dashboard.includes('journalPanel.dataset.examinerMounted = "true"'));
   assert.ok(dashboard.includes('"dashboard-section-panel"+(index===0'));
-  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\s*\{\s*display:none!important/);
-  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\.is-active\s*\{\s*display:block!important/);
+  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\[hidden\]\s*\{\s*display:none!important/);
+  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\.is-active:not\(\[hidden\]\)\s*\{\s*display:block!important/);
   assert.match(recovery, /const activePage = existingPages\.find\(page => page\.id === selectedPageId\)/);
   assert.match(recovery, /page\.classList\.toggle\("is-active", page === activePage\)/);
   assert.match(recovery, /tab\.setAttribute\("aria-selected", tab\.dataset\.section === activeSection \? "true" : "false"\)/);
+  assert.match(dashboard, /page\.hidden = !active/);
+  assert.match(dashboard, /page\.setAttribute\("aria-hidden", active \? "false" : "true"\)/);
+  assert.match(recovery, /page\.hidden = !active/);
+  assert.match(recovery, /page\.setAttribute\("aria-hidden", active \? "false" : "true"\)/);
+  assert.match(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
-  assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v4/);
+  assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v5/);
   assert.match(html, /assistant-floating\.js\?v=20261212-copilot-v3/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v3/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
