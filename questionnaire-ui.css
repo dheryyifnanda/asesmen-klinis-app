@@ -137,3 +137,31 @@ body.questionnaire-ui-active #view-quiz #btn-next-question { background:linear-g
 #lgbtq-hiv-hub .qf-flow-header { border-radius:20px;padding:18px;background:linear-gradient(132deg,#5e74d5,#6d62ce 48%,#963fc3);color:#fff; }
 #lgbtq-hiv-hub .qf-question-card { border-radius:22px; }
 #lgbtq-hiv-hub .qf-option { background:#fbfaff; }
+
+
+/* Responsive questionnaire canvas: readable line lengths and reliable touch targets. */
+.qf-flow-shell { width:min(100%,1080px); margin-inline:auto; }
+.qf-question-card,.qf-identity-card,.qf-consent-card,.qf-questionnaire-menu-card { min-width:0; box-sizing:border-box; }
+.qf-option,.qf-button,.qf-questionnaire-actions > button { min-height:48px; }
+.qf-option { overflow-wrap:anywhere; }
+.qf-questionnaire-actions > button { flex:1 1 190px; }
+@media (min-width:900px) {
+  .qf-flow-shell { gap:20px; }
+  .qf-flow-header { padding:clamp(24px,3vw,38px) !important; }
+  .qf-question-card { padding:clamp(22px,2.6vw,34px) !important; }
+}
+@media (max-width:600px) {
+  .qf-flow-shell { gap:12px; }
+  .qf-flow-header { padding:17px !important; border-radius:17px !important; }
+  .qf-question-card,.qf-identity-card,.qf-consent-card { padding:15px !important; border-radius:17px !important; }
+  .qf-option { min-height:52px; padding:12px !important; font-size:14px !important; line-height:1.4; }
+  .qf-questionnaire-actions { display:grid; grid-template-columns:1fr; }
+  .qf-questionnaire-actions > button { width:100%; min-height:48px; }
+  .qf-navigation { display:flex; flex-wrap:wrap; gap:8px; }
+  .qf-navigation > button { flex:1 1 125px; }
+}
+@media (max-width:360px) {
+  .qf-flow-header h1 { font-size:21px !important; }
+  .qf-question-card { padding:12px !important; }
+  .qf-option { padding:10px !important; }
+}
