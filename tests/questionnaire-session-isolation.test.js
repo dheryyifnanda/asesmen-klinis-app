@@ -31,7 +31,7 @@ vm.runInNewContext(configSource + "\nglobalThis.__config = SESSION_CONFIG; globa
 const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
-test("Sesi 1–22 each map to a complete and exclusive question bank", () => {
+test("Sesi 1–23 each map to a complete and exclusive question bank", () => {
   assert.equal(sessionKeys.length, 23);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
