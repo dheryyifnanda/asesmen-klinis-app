@@ -7,7 +7,7 @@ const app = fs.readFileSync("app-v20261210.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
-const source = fs.readFileSync("session21-academic-occupational-instruments.js", "utf8");
+const source = fs.readFileSync("session21-academic-occupational-instruments.js", "utf8"); + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
 
 const sandbox = { window: {} };
 vm.runInNewContext(
