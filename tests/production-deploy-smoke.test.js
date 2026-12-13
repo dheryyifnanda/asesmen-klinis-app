@@ -32,7 +32,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
-  assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js"/);
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
   assert.match(workflow, /session18-self-protection-instruments\.js\?v=20261212-sesi18-v1/);
   assert.ok(workflow.includes("session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1"));
