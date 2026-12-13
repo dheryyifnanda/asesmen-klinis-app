@@ -105,7 +105,7 @@ test("questionnaire links are issued independently for all twenty-four implement
   assert.match(app, /Siap dibagikan/);
   assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-3\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-4\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
