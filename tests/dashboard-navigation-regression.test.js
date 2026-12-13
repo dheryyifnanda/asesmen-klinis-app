@@ -4,6 +4,8 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
@@ -20,21 +22,31 @@ test("counselor dashboard retains all six primary workspaces", () => {
     "clinician-documentation",
     "dashboard-summary-view",
     "adult-record-panel",
-    "clinician-lgbtq-tools",
     "client-summary-menu",
     "client-summary-workspace"
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
   assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
-  assert.ok(dashboard.includes("nodes:[integratedResultsHost,affirmativeTools]"));
-  assert.ok(!/<section id="clinician-lgbtq-tools" hidden/.test(html));
+  assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
+  assert.doesNotMatch(dashboard,/affirmativeTools|clinician-lgbtq-tools/);
+  assert.doesNotMatch(recovery,/clinician-lgbtq-tools|nodes:\[integratedResultsHost, affirmative\]/);
+  assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
+  assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
+  assert.match(psychTools,/Sesi 1–24 dapat dibagikan secara terpisah\./);
+  assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
   assert.ok(!dashboard.includes("Agenda konseling"));
   assert.ok(!dashboard.includes("overview-awareness-count"));
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]"));
   assert.ok(dashboard.includes("panel.appendChild(nav)"));
-  assert.ok(dashboard.includes("nodes:[integratedResultsHost,affirmativeTools]"));
+  assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
+  assert.doesNotMatch(dashboard,/affirmativeTools|clinician-lgbtq-tools/);
+  assert.doesNotMatch(recovery,/clinician-lgbtq-tools|nodes:\[integratedResultsHost, affirmative\]/);
+  assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
+  assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
+  assert.match(psychTools,/Sesi 1–24 dapat dibagikan secara terpisah\./);
+  assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
   assert.doesNotMatch(dashboard,/Hasil Alat Test Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
