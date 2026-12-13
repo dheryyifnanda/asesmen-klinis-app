@@ -32,7 +32,7 @@ const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
 test("Sesi 1–22 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 22);
+  assert.equal(sessionKeys.length, 23);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -225,7 +225,7 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261213-sesi22-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=13-session19-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v39-session22-/);
+  assert.match(sw, /asesmen-klinis-shell-v40-session23-/);
   assert.match(sw, /app-v20261210\.js\?v=20261213-sesi22-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
