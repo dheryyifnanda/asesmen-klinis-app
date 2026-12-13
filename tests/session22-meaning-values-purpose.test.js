@@ -62,7 +62,7 @@ test("Sesi 22 is registered as its own client and Worker session",()=>{
  assert.equal(Object.keys(box.config).length,23);
  assert.deepEqual(Array.from(box.config.sesi22.instruments),["PMNT-24"]);
  assert.ok(worker.includes('sesi22: { "PMNT-24": { length:24, min:0, max:4 } }'));
- assert.ok(worker.includes('"sesi21","sesi22"])'));
+ assert.ok(worker.includes('"sesi22","sesi23"])'));
  assert.ok(worker.includes('sessionKey === "sesi22"'));
  assert.ok(worker.includes('arr("PMNT-24",24,0,4)'));
 });
@@ -82,7 +82,7 @@ test("Sesi 22 is not accepted under a different session or with incomplete serve
 
 test("Sesi 22 assets and PWA cache use the new version",()=>{
  assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(html.includes('app-v20261210.js?v=20261213-sesi22-v1'));
+ assert.ok(html.includes('app-v20261210.js?v=20261213-sesi23-v1'));
  assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
  assert.ok(sw.includes('asesmen-klinis-shell-v40-session23-'));
 });
