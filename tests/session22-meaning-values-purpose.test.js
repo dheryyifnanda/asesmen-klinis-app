@@ -19,7 +19,7 @@ vm.runInNewContext(
  fs.readFileSync("session19-sleep-recovery-instruments.js","utf8")+
  fs.readFileSync("session20-grief-adaptation-instruments.js","utf8")+
  fs.readFileSync("session21-academic-occupational-instruments.js","utf8")+
- source+fs.readFileSync("session23-digital-wellbeing-instruments.js","utf8")+"\nglobalThis.__catalog=INSTRUMENTS;globalThis.__meta=window.PsychologySession22Catalog;",
+ source+fs.readFileSync("session23-digital-wellbeing-instruments.js","utf8")+fs.readFileSync("session24-social-welfare-instruments.js","utf8")+"\nglobalThis.__catalog=INSTRUMENTS;globalThis.__meta=window.PsychologySession22Catalog;",
  sandbox
 );
 
