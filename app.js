@@ -2549,9 +2549,9 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       .replace(/\\n/g, "\n")
       .replace(/\/n/g, "\n");
     var aliases = [
-      "RINGKASAN SKOR\\s*(?:&|DAN)\\s*HASIL INSTRUMEN",
+      "(?:RINGKASAN SKOR\\s*(?:&|DAN)\\s*HASIL INSTRUMEN|HASIL SKORING)",
       "REKOMENDASI ARAH INTERVENSI KLINIS",
-      "HASIL ASESMEN PSIKOLOGIS",
+      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS)",
       "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
       "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
