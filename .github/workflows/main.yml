@@ -363,9 +363,10 @@ jobs:
           }
           const counselorWorkspaceCss = readFileSync("counselor-workspace-redesign.css", "utf8");
           const clinicalWorkspaceCss = readFileSync("clinical-workspace-ui.css", "utf8");
-          if (!html.includes("clinical-workspace-ui.css?v=20261213-workspace-v2") ||
-              !serviceWorker.includes("/clinical-workspace-ui.css?v=20261213-workspace-v2") ||
+          if (!html.includes("clinical-workspace-ui.css?v=20261213-workspace-v3") ||
+              !serviceWorker.includes("/clinical-workspace-ui.css?v=20261213-workspace-v3") ||
               !clinicalWorkspaceCss.includes("color:#111111!important") ||
+              !clinicalWorkspaceCss.includes("display:flex!important;flex-direction:column!important;align-items:stretch!important;") ||
               !clinicalWorkspaceCss.includes("#counselor-bottom-nav .counselor-sidebar-brand { display:none!important; }") ||
               (clinicalWorkspaceCss.match(/{/g) || []).length !== (clinicalWorkspaceCss.match(/}/g) || []).length) {
             throw new Error("Responsive workspace stylesheet must be linked, precached for offline PWA use, use black typography, and have balanced CSS blocks.");
@@ -1101,9 +1102,11 @@ jobs:
           grep -Fq '#FFFFFF' <<< "$workspace_css"
           grep -Fq '#53275F' <<< "$workspace_css"
           grep -Fq '#445EB3' <<< "$workspace_css"
-          grep -Fq 'clinical-workspace-ui.css?v=20261213-workspace-v2' <<< "$html"
-          clinical_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-ui.css?v=20261213-workspace-v2")"
+          grep -Fq 'clinical-workspace-ui.css?v=20261213-workspace-v3' <<< "$html"
+          clinical_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-ui.css?v=20261213-workspace-v3")"
           grep -Fq 'color:#111111!important' <<< "$clinical_workspace_css"
+          grep -Fq 'display:flex!important;flex-direction:column!important;align-items:stretch!important;' <<< "$clinical_workspace_css"
+          grep -Fq '#dashboard-overview-dashboard>section' <<< "$clinical_workspace_css"
           grep -Fq '@media(max-width:899px)' <<< "$clinical_workspace_css"
           grep -Fq '#counselor-bottom-nav .counselor-sidebar-brand { display:none!important; }' <<< "$clinical_workspace_css"
           grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr)) !important' <<< "$workspace_css"
@@ -1122,7 +1125,7 @@ jobs:
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v50-responsive-workspace-v1-"' <<< "$sw_js"
-          grep -Fq '/clinical-workspace-ui.css?v=20261213-workspace-v2' <<< "$sw_js"
+          grep -Fq '/clinical-workspace-ui.css?v=20261213-workspace-v3' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261213-submitfix-v2' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"

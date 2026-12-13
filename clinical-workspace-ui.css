@@ -113,8 +113,11 @@ body.counselor-dashboard-active #dashboard-overview-dashboard>section:first-chil
   color:var(--cw-ink)!important;
 }
 body.counselor-dashboard-active #dashboard-overview-dashboard {
-  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
-  gap:16px!important;margin-bottom:18px!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;gap:16px!important;margin-bottom:18px!important;
+}
+body.counselor-dashboard-active #dashboard-overview-dashboard>section {
+  width:100%!important;min-width:0!important;max-width:none!important;
 }
 body.counselor-dashboard-active #dashboard-overview-dashboard>section:first-child {
   grid-column:1/-1!important;padding:24px!important;
