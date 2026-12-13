@@ -74,12 +74,18 @@ test("counselor dashboard retains all six primary workspaces", () => {
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
-  assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v5/);
+  assert.match(html, /dashboard-recovery\.js\?v=20261213-navcore-v6/);
   assert.match(html, /assistant-floating\.js\?v=20261212-copilot-v3/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v3/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
+  assert.ok(html.includes('dashboard-navigation-core.js?v=20261213-navcore-v1'));
+  assert.ok(dashboard.includes("DashboardNavigationCore.select(nav, content, selected)"));
+  assert.ok(dashboard.includes("DashboardNavigationCore.bindKeyboard(nav)"));
+  assert.ok(dashboard.includes('nav.setAttribute("role","tablist")'));
   assert.ok(dashboard.includes('nav.dataset.dashboardNavigationBound = "true"'));
   assert.ok(recovery.includes('function bindExistingNavigation(nav, content)'));
+  assert.ok(recovery.includes("DashboardNavigationCore.select(nav, content, selected)"));
+  assert.ok(recovery.includes("DashboardNavigationCore.bindKeyboard(nav)"));
   assert.ok(recovery.includes('bindExistingNavigation(nav, content);'));
   assert.ok(recovery.includes('nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6'));
   assert.ok(!recovery.includes('nav.querySelectorAll("[data-section]").length >= 7'));
