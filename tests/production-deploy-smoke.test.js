@@ -38,7 +38,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.match(workflow, /24 ordered sessions, 66 instruments, 1331 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v49-no-special-questionnaires-v4-/);
+  assert.match(workflow, /asesmen-klinis-shell-v50-responsive-workspace-v1-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
