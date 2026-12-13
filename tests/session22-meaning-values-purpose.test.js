@@ -88,12 +88,12 @@ test("Sesi 22 assets and PWA cache use the new version",()=>{
 
 test("Sesi 22 client queue includes exactly 24 PMNT-24 items",()=>{
  const start=app.indexOf("const SESSION_CONFIG = {");
- const end=app.indexOf("\\n};",start);
+ const end=app.indexOf("\n};",start);
  const box={};
- vm.runInNewContext(app.slice(start,end+3)+"\\nglobalThis.config=SESSION_CONFIG;globalThis.keys=Object.keys(SESSION_CONFIG);",box);
+ vm.runInNewContext(app.slice(start,end+3)+"\nglobalThis.config=SESSION_CONFIG;globalThis.keys=Object.keys(SESSION_CONFIG);",box);
  const config=box.config,keys=Array.from(box.keys);
  const qStart=app.indexOf("function buildQuestionQueue(sessionKey) {");
- const qEnd=app.indexOf("\\nfunction renderCurrentQuestion()",qStart);
+ const qEnd=app.indexOf("\nfunction renderCurrentQuestion()",qStart);
  const queue={SESSION_CONFIG:config,SESSION_KEYS:keys,INSTRUMENTS:sandbox.__catalog,state:{meta:{activeSessionKey:"sesi22"},queueSessionKey:"",selectedIds:[],timingByInstrument:{},answers:{},bullyingContextAnswers:[],queue:[],currentIndex:0}};
  vm.runInNewContext(app.slice(qStart,qEnd),queue);
  queue.buildQuestionQueue("sesi22");
