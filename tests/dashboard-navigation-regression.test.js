@@ -11,7 +11,7 @@ const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
     "Ringkasan",
-    "Alat Test Psikologi",
+    "Alat Tes Psikologi",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
@@ -52,7 +52,7 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
-  assert.doesNotMatch(dashboard,/Hasil Alat Test Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.doesNotMatch(dashboard,/Hasil Alat Tes Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
   const journalMountAt = dashboard.indexOf("window.ClientJournaling.mountExaminer(journalPanel);");
   const contentAttachAt = dashboard.indexOf("main.replaceChildren(content);");
@@ -66,15 +66,24 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(recovery, /tab\.setAttribute\("aria-selected", tab\.dataset\.section === activeSection \? "true" : "false"\)/);
   assert.match(dashboard, /page\.hidden = !active/);
   assert.match(dashboard, /page\.setAttribute\("aria-hidden", active \? "false" : "true"\)/);
+  assert.match(dashboard, /nav\.setAttribute\("role","tablist"\)/);
+  assert.match(dashboard, /page\.setAttribute\("aria-labelledby",button\.id\)/);
+  assert.match(dashboard, /button\.tabIndex=index===0\?0:-1/);
+  assert.match(dashboard, /const activateDashboardSection = selected =>/);
+  assert.match(dashboard, /if\(!activeTab\|\|!activePage\)/);
+  assert.match(dashboard, /nav\.addEventListener\("keydown"/);
   assert.match(recovery, /page\.hidden = !active/);
   assert.match(recovery, /page\.setAttribute\("aria-hidden", active \? "false" : "true"\)/);
+  assert.match(recovery, /function setActiveDashboardSection\(nav, content, selected\)/);
+  assert.match(recovery, /function ensureDashboardTabSemantics\(nav, content\)/);
+  assert.match(recovery, /function bindDashboardKeyboardNavigation\(nav\)/);
   assert.match(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
-  assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v5/);
+  assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
   assert.match(html, /assistant-floating\.js\?v=20261212-copilot-v3/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v3/);
   assert.ok(dashboard.includes('nav.id = "counselor-bottom-nav"'));
@@ -92,7 +101,7 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(assistant.includes('id="general-ai-assistant-toggle"'));
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
-  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
+  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Tes Psikologi"'));
 
   assert.ok(recovery.includes("nodes:[summary, journal]"));
   assert.ok(recovery.includes("nodes:[sessionTools]"));
