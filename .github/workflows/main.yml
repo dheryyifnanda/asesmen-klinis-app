@@ -827,7 +827,7 @@ jobs:
           printf '%s' "$session20_instruments_js" > /tmp/production-session20-instruments.js
           printf '%s' "$session21_instruments_js" > /tmp/production-session21-instruments.js
           printf '%s' "$session22_instruments_js" > /tmp/production-session22-instruments.js
-          printf '%s' "$session23_instruments_js" > /tmp/production-session23-instruments.js"
+          printf '%s' "$session23_instruments_js" > /tmp/production-session23-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
@@ -908,7 +908,7 @@ jobs:
           grep -Fq 'session16-counselor-guide.js?v=20261212-sesi16-guide-v1' <<< "$html"
           grep -Fq 'session17-soft-skills-instruments.js?v=20261212-sesi17-v1' <<< "$html"
           grep -Fq 'session18-self-protection-instruments.js?v=20261212-sesi18-v1' <<< "$html"
-          # Sesi 1–22 are registered as isolated, counselor-issued questionnaire links.
+          # Sesi 1–23 are registered as isolated, counselor-issued questionnaire links.
           grep -Fq 'session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$html"
           grep -Fq 'session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1' <<< "$html"
           grep -Fq 'session21-academic-occupational-instruments.js?v=20261212-sesi21-v1' <<< "$html"
