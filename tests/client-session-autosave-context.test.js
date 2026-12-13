@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const app = fs.readFileSync("app.js", "utf8");
+const liveApp = fs.readFileSync("app-v20261210.js", "utf8");
 const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
@@ -105,5 +106,26 @@ test("queued autosave status events are not rendered in the client questionnaire
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=13-session19-isolation"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
+});
+
+
+test("encrypted client draft queue accepts all 24 counselling sessions", () => {
+  const allowlist = bootstrap.match(/var CLIENT_SESSION_KEYS = Object\.freeze\(([^;]+)\);/);
+  assert.ok(allowlist, "client session allowlist exists");
+  assert.match(allowlist[1], /length: 24/);
+  assert.match(bootstrap, /function isClientSessionKey\(sessionKey\)/);
+});
+
+test("final submit is not blocked by a failed best-effort draft flush", () => {
+  const complete = between(liveApp, "async function completeActiveSession()", "function ");
+  assert.match(complete, /flushClientQueueAndWait/);
+  assert.match(complete, /best-effort only/);
+  assert.doesNotMatch(complete, /if \(!pendingDraftsSynced\)\s*\{\s*throw/);
+  assert.ok(complete.indexOf("pushClientProgressToServer({") > complete.indexOf("flushClientQueueAndWait"));
+});
+
+test("static assets use fresh cache keys for the session 1-24 submission fix", () => {
+  assert.match(html, /app-v20261210\.js\?v=20261213-submitfix-v2/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=14-sessions24-submitfix/);
 });
