@@ -166,16 +166,12 @@ test("a signed questionnaire link stays client-scoped even when a counselor cook
   assert.match(app, /headers\["X-Questionnaire-Code"\] = state\.questionnaireCode/);
 });
 
-test("the counselor can issue special module links only after enabling module-specific permission", () => {
+test("special module permission API remains available while retired special questionnaire cards are absent", () => {
   assert.match(app, /async function createAndCopySpecialQuestionnaireLink\(type\)/);
   assert.match(app, /await requestQuestionnairePermission\(questionnaireKey, true\)/);
   assert.match(app, /window\.createAndCopySpecialQuestionnaireLink = createAndCopySpecialQuestionnaireLink/);
-  assert.match(workflow, /data-special-questionnaire/);
-  assert.match(workflow, /createAndCopySpecialQuestionnaireLink\(item\.type\)/);
-  assert.match(workflow, /LGBTQ\+ dan HIV Awareness/);
-  assert.match(workflow, /Penelitian HIV, IMS, dan Sikap Sosial/);
+  assert.doesNotMatch(workflow, /data-special-questionnaire|createAndCopySpecialQuestionnaireLink|Kuesioner Khusus|LGBTQ\+ dan HIV Awareness|Penelitian HIV, IMS, dan Sikap Sosial/);
 });
-
 test("the versioned client bundle and service worker cache key include the unified identity changes", () => {
   const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
   const sw = fs.readFileSync("sw-v11.js", "utf8");
