@@ -16,6 +16,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh empat sesi kuesioner
 - `session20-grief-adaptation-instruments.js`: Satu instrumen orisinal Sesi 20, DKA-24 (24 butir; 4 domain), eksploratif dan belum tervalidasi.\n- `session19-sleep-recovery-instruments.js`: Satu instrumen orisinal Sesi 19, IPTP-24 (24 butir; 4 domain), eksploratif dan belum tervalidasi.\n- `session18-self-protection-instruments.js`: Tujuh instrumen orisinal Sesi 18 untuk pola pertahanan psikologis, coping, resiliensi, asertivitas, batas pribadi, perlindungan interpersonal, dan respons konflik (180 butir; domain deskriptif, belum tervalidasi).
 - `docs/SESI18-PERTAHANAN-DIRI.md`: Spesifikasi konstruk, skoring, batas interpretasi, dan persyaratan hak penggunaan instrumen pihak ketiga.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
+- `theme-glass-light.css`: Tema Glass Light (ungu + cornflower, mode terang); tidak dimuat pada jurnal harian klien (`jurnal.html` dan `/jurnal/`).
 
 ## Rancangan Pembagian 24 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
