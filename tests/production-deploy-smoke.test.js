@@ -6,10 +6,15 @@ const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
 
 test("production smoke test waits for the new Worker API release on both custom domains", () => {
   assert.match(workflow, /wait_for_api_release\(\)/);
+  assert.match(workflow, /wait_for_page_content\(\)/);
+  assert.match(workflow, /expected_build_id="\$\{4:-\}"/);
   assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain" "\$apex_build_id"/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v3'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-ui\.css\?v=20261213-workspace-v6'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v3'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -27,7 +32,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
-  assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js"/);
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
   assert.match(workflow, /session18-self-protection-instruments\.js\?v=20261212-sesi18-v1/);
   assert.ok(workflow.includes("session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1"));
