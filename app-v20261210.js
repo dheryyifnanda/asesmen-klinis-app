@@ -21,7 +21,8 @@ const SESSION_CONFIG = {
     sesi20:{key:"sesi20",label:"Sesi 20",title:"Psikologi Duka, Kehilangan, dan Adaptasi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["DKA-24"]},
     sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]},
     sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]},
-    sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]}
+    sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]},
+    sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -110,7 +111,7 @@ window.getPsychToolsSessionCatalog = function () {
     return {
       key: cfg.key, label: cfg.label, title: cfg.title, subtitle: cfg.subtitle,
       enabled: true, status: "available", statusLabel: "Siap dibagikan",
-      statusExplanation: cfg.key === "sesi20" ? "Sesi 20 memuat DKA-24, satu instrumen orisinal (24 butir, 4 dimensi) untuk eksplorasi pengalaman emosional terkait kehilangan, dampak fungsi harian, penyesuaian terhadap perubahan, serta hambatan dukungan. Skor deskriptif saja; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi19" ? "Sesi 19 memuat IPTP-24, satu instrumen orisinal (24 butir, 4 dimensi) untuk eksplorasi pola tidur, hambatan rutinitas, dampak fungsi harian, dan pemulihan. Skor deskriptif saja; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi18" ? "Sesi 18 memuat tujuh instrumen orisinal (180 butir, 36 domain) untuk eksplorasi pola pertahanan psikologis, coping, resiliensi, asertivitas, batas pribadi, perlindungan interpersonal, dan respons konflik. Domain dilaporkan terpisah; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi17" ? "Sesi 17 memuat empat instrumen orisinal (80 butir) untuk eksplorasi kecerdasan emosional, empati, pemecahan masalah, dan pengelolaan kemarahan. Laporan diri deskriptif; belum tervalidasi, tanpa norma atau cut-off, dan bukan diagnosis." : cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen eksplorasi kognitif dan 4 instrumen preferensi/kepribadian (442 butir total). Semua merupakan laporan diri; hasil deskriptif tanpa norma atau cut-off dan bukan diagnosis. Kelompok kepribadian tidak mewakili MBTI, HEXACO, atau VIA berlisensi." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
+      statusExplanation: cfg.key === "sesi24" ? "Sesi 24 memuat KSM-24, formulir eksploratif orisinal 24 butir dalam enam domain untuk pemetaan kebutuhan kesejahteraan sosial masyarakat. Skor total dan domain bersifat deskriptif, tanpa norma atau cut-off, belum tervalidasi, bukan instrumen resmi pemerintah, dan bukan dasar tunggal keputusan bantuan sosial." : cfg.key === "sesi20" ? "Sesi 20 memuat DKA-24, satu instrumen orisinal (24 butir, 4 dimensi) untuk eksplorasi pengalaman emosional terkait kehilangan, dampak fungsi harian, penyesuaian terhadap perubahan, serta hambatan dukungan. Skor deskriptif saja; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi19" ? "Sesi 19 memuat IPTP-24, satu instrumen orisinal (24 butir, 4 dimensi) untuk eksplorasi pola tidur, hambatan rutinitas, dampak fungsi harian, dan pemulihan. Skor deskriptif saja; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi18" ? "Sesi 18 memuat tujuh instrumen orisinal (180 butir, 36 domain) untuk eksplorasi pola pertahanan psikologis, coping, resiliensi, asertivitas, batas pribadi, perlindungan interpersonal, dan respons konflik. Domain dilaporkan terpisah; belum tervalidasi, tanpa norma/cut-off, dan bukan diagnosis." : cfg.key === "sesi17" ? "Sesi 17 memuat empat instrumen orisinal (80 butir) untuk eksplorasi kecerdasan emosional, empati, pemecahan masalah, dan pengelolaan kemarahan. Laporan diri deskriptif; belum tervalidasi, tanpa norma atau cut-off, dan bukan diagnosis." : cfg.key === "sesi16" ? "Sesi 16 memuat 15 instrumen eksplorasi kognitif dan 4 instrumen preferensi/kepribadian (442 butir total). Semua merupakan laporan diri; hasil deskriptif tanpa norma atau cut-off dan bukan diagnosis. Kelompok kepribadian tidak mewakili MBTI, HEXACO, atau VIA berlisensi." : cfg.key === "sesi15" ? "Sesi 15 memuat satu instrumen eksploratif relasi dan kesejahteraan seksual (28 butir), bukan alat diagnosis." : cfg.key === "sesi14" ? "Sesi 14 memuat tujuh instrumen orisinal (140 butir) untuk eksplorasi komunikasi. Instrumen belum tervalidasi secara psikometrik dan tidak menghasilkan diagnosis atau cut-off klinis." : "Formulir " + cfg.label + " tersedia dan dapat dibagikan dengan tautan khusus."
     };
   });
 };
@@ -1525,7 +1526,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–23 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–24 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1825,7 +1826,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 23) throw new Error("Katalog harus memuat tepat 23 sesi.");
+  if (SESSION_KEYS.length !== 24) throw new Error("Katalog harus memuat tepat 24 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;

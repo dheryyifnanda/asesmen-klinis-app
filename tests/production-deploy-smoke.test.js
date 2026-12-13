@@ -19,7 +19,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-recovery\.js\?v=20261211-lgbtq-menu-v1/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 23 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.ok(workflow.includes("grep -Fq '2[0-3]' <<< \"$workflow_js\""));
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
@@ -32,9 +32,11 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1"));
   assert.ok(workflow.includes("session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1"));
   assert.ok(workflow.includes("session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1"));
-  assert.match(workflow, /23 ordered sessions, 65 instruments, 1307 unique questions/);
+  assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
+  assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
+  assert.match(workflow, /24 ordered sessions, 66 instruments, 1331 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v40-session23-/);
+  assert.match(workflow, /asesmen-klinis-shell-v41-session24-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);

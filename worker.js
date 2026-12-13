@@ -2530,7 +2530,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi20: { "DKA-24": { length:24, min:0, max:4 } },
     sesi21: { "FAKP-24": { length:24, min:0, max:4 } },
     sesi22: { "PMNT-24": { length:24, min:0, max:4 } },
-    sesi23: { "KSD-24": { length:24, min:0, max:4 } }
+    sesi23: { "KSD-24": { length:24, min:0, max:4 } },
+    sesi24: { "KSM-24": { length:24, min:1, max:5 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3954,7 +3955,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4471,6 +4472,34 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["KSD-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
       out["KSD-24"].assessmentType = "self-report";
       out["KSD-24"].exploratory = true;
+    }
+  } else if (sessionKey === "sesi24") {
+    // KSM-24 is an original exploratory social-welfare form; descriptive only.
+    const values = arr("KSM-24",24,1,5);
+    if (values) {
+      const domainNames = [
+        "Pemenuhan Kebutuhan Dasar",
+        "Keberfungsian Keluarga dan Dukungan Terdekat",
+        "Dukungan dan Hubungan Sosial",
+        "Partisipasi Sosial Masyarakat",
+        "Akses Pelayanan Sosial",
+        "Kemandirian dan Ketahanan Sosial"
+      ];
+      const domains = domainNames.map((name,index) => {
+        const domainValues = values.slice(index*4,index*4+4);
+        const total = sum(domainValues);
+        return {name,total,range:"4–20",mean:Number((total/4).toFixed(2)),itemCount:4};
+      });
+      const total = sum(values);
+      const note = "Dihitung ulang oleh Worker dari 24 jawaban tersimpan. KSM-24 adalah formulir eksploratif orisinal, belum tervalidasi psikometrik, tanpa norma, cut-off, atau kategori kesejahteraan. Skor total 24–120 dan enam domain 4–20 hanya ringkasan respons yang dilaporkan, bukan ukuran objektif atau klasifikasi baku. Jangan gunakan skor sebagai satu-satunya dasar pemberian, penolakan, atau prioritas bantuan sosial. Tinjau jawaban per butir dan kebutuhan mendesak melalui asesmen profesional, wawancara, observasi, dan verifikasi konteks. KSM-24 bukan instrumen resmi pemerintah dan bukan diagnosis.";
+      save("KSM-24","Ringkasan respons KSM-24 "+total+"/120 | "+domains.map(d=>d.name+": "+d.total+"/20 (rerata "+d.mean+"/5)").join(" | "),
+        "Ringkasan deskriptif; tanpa norma, cut-off, kategori kesejahteraan, atau diagnosis",note);
+      out["KSM-24"].totalDescriptive = total;
+      out["KSM-24"].totalRange = "24–120";
+      out["KSM-24"].domains = domains;
+      out["KSM-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/20 (rerata "+d.mean+"/5)");
+      out["KSM-24"].assessmentType = "self-report";
+      out["KSM-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each

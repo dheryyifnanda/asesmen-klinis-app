@@ -24,7 +24,7 @@ const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\n" + fs.readFileSync("session24-social-welfare-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const createLinkSource = between(
@@ -76,7 +76,7 @@ const resolvedBySession = new Map();
 const clientRecordAfterIssuance = [];
 
 test("publishing a per-session invitation never changes the generic client session permission", async () => {
-  assert.equal(sessionKeys.length, 23, "The application must define exactly 23 sessions");
+  assert.equal(sessionKeys.length, 24, "The application must define exactly 24 sessions");
   for (const sessionKey of sessionKeys) {
     const issued = await workerSandbox.__createLink({
       body: { clientId, type: sessionKey }
@@ -107,7 +107,7 @@ test("publishing a per-session invitation never changes the generic client sessi
       "Issuing " + sessionKey + " must not overwrite the independent generic-link permission"
     );
   }
-  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 23,
+  assert.equal(new Set(Array.from(issuedBySession.values()).map(value => value.code)).size, 24,
     "Each session must receive a distinct invitation code");
 });
 
@@ -190,7 +190,7 @@ test("a resolved session link builds only that session's question queue", () => 
   }
 });
 
-test("legacy generic client link cannot select the last globally active session after all 23 invitations are issued", () => {
+test("legacy generic client link cannot select the last globally active session after all 24 invitations are issued", () => {
   const shareSource = between(
     app,
     "function getClientShareUrl() {",
