@@ -14,7 +14,7 @@ test("counselor report enumerates every configured session through session 24", 
   assert.match(report, /Urutan sesi selalu Sesi 1–24/);
   assert.equal(alias, report, "legacy report alias must stay byte-for-byte synchronized");
   for (let n = 14; n <= 24; n++) {
-    assert.match(app, new RegExp("sesi" + n + ":\\{key:\\"sesi" + n + "\\", "i"));
+    assert.ok(app.includes("sesi" + n + ":{key:\"sesi" + n + "\""), "missing app configuration for session " + n);
   }
 });
 
