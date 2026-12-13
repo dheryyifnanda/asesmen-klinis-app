@@ -84,6 +84,23 @@ test("Worker recalculates KSD-24 domain summaries and rejects cross-session answ
  assert.deepEqual(Object.keys(box.calculate("sesi23",{"KSD-24":Array(24).fill(5)})),[]);
 });
 
+test("Sesi 23 client question queue contains exactly the KSD-24 items",()=>{
+ const start=app.indexOf("const SESSION_CONFIG = {");
+ const end=app.indexOf("\\n};",start);
+ const box={};
+ vm.runInNewContext(app.slice(start,end+3)+"\\nglobalThis.config=SESSION_CONFIG;globalThis.keys=Object.keys(SESSION_CONFIG);",box);
+ const qStart=app.indexOf("function buildQuestionQueue(sessionKey) {");
+ const qEnd=app.indexOf("\\nfunction renderCurrentQuestion()",qStart);
+ const queue={SESSION_CONFIG:box.config,SESSION_KEYS:Array.from(box.keys),INSTRUMENTS:sandbox.__catalog,state:{meta:{activeSessionKey:"sesi23"},queueSessionKey:"",selectedIds:[],timingByInstrument:{},answers:{},bullyingContextAnswers:[],queue:[],currentIndex:0}};
+ vm.runInNewContext(app.slice(qStart,qEnd),queue);
+ queue.buildQuestionQueue("sesi23");
+ assert.equal(queue.state.queue.length,24);
+ assert.deepEqual(Array.from(queue.state.selectedIds),["KSD-24"]);
+ assert.deepEqual(Array.from(queue.state.queue,q=>q.questionText),Array.from(sandbox.__catalog["KSD-24"].items));
+ assert.ok(queue.state.queue.every(q=>q.sessionKey==="sesi23"&&q.instrumentId==="KSD-24"));
+ assert.throws(()=>queue.buildQuestionQueue("sesi22"),/tidak cocok dengan tautan aktif/);
+});
+
 test("Sesi 23 assets and PWA cache are versioned and loaded",()=>{
  assert.ok(html.includes('session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1'));
  assert.ok(html.includes('app-v20261210.js?v=20261213-sesi23-v1'));
