@@ -554,6 +554,77 @@ jobs:
           if (invalidSessionLock.ok || invalidSessionLock.reason !== "invalid_session") {
             throw new Error("Client session lock must reject keys outside the 24-session catalog.");
           }
+
+          // Exercise failure, retry, and concurrency edges of the finalization
+          // state machine using synthetic payload hashes only.
+          const edgeLockStore = new Map();
+          const edgeTxContext = {
+            get: async (key) => edgeLockStore.get(key),
+            put: async (key, value) => { edgeLockStore.set(key, structuredClone(value)); },
+            delete: async (key) => { edgeLockStore.delete(key); }
+          };
+          let edgeTransactionQueue = Promise.resolve();
+          const edgeLock = new lockSandbox.ClientAccessLock({
+            storage: {
+              transaction: (callback) => {
+                const task = edgeTransactionQueue.then(() => callback(edgeTxContext));
+                edgeTransactionQueue = task.catch(() => undefined);
+                return task;
+              }
+            }
+          }, {});
+          const edgeSessionLock = async (type, sessionKey, submissionHash, now) => {
+            const response = await edgeLock.fetch(new Request("https://client-access-lock/session-finalization-edge", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type, sessionKey, submissionHash, now })
+            }));
+            return response.json();
+          };
+          const hashA = "a".repeat(64);
+          const hashB = "b".repeat(64);
+          const hashC = "c".repeat(64);
+          const firstFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi1", hashA, 4000000);
+          const conflictingFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi1", hashB, 4000001);
+          const draftDuringFinalize = await edgeSessionLock("client_session_draft_begin", "sesi1", hashA, 4000002);
+          const duplicateFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi1", hashA, 4000003);
+          const firstAbort = await edgeSessionLock("client_session_finalize_abort", "sesi1", hashA, 4000004);
+          const finalCommit = await edgeSessionLock("client_session_finalize_commit", "sesi1", hashA, 4000005);
+          const duplicateCommit = await edgeSessionLock("client_session_finalize_commit", "sesi1", hashA, 4000006);
+          const duplicateBeginAfterCommit = await edgeSessionLock("client_session_finalize_begin", "sesi1", hashA, 4000007);
+          const conflictingBeginAfterCommit = await edgeSessionLock("client_session_finalize_begin", "sesi1", hashB, 4000008);
+          const draftAfterCommit = await edgeSessionLock("client_session_draft_begin", "sesi1", hashA, 4000009);
+          if (!firstFinalize.ok || conflictingFinalize.ok || conflictingFinalize.reason !== "finalizing_conflict" ||
+              draftDuringFinalize.ok || draftDuringFinalize.reason !== "finalizing" ||
+              !duplicateFinalize.ok || duplicateFinalize.coalesced !== true || duplicateFinalize.activeFinalizers !== 2 ||
+              !firstAbort.ok || firstAbort.activeFinalizers !== 1 ||
+              !finalCommit.ok || finalCommit.completed !== true ||
+              !duplicateCommit.ok || duplicateCommit.idempotent !== true ||
+              !duplicateBeginAfterCommit.ok || duplicateBeginAfterCommit.idempotent !== true ||
+              conflictingBeginAfterCommit.ok || conflictingBeginAfterCommit.reason !== "completed" ||
+              draftAfterCommit.ok || draftAfterCommit.reason !== "completed") {
+            throw new Error("Finalization must reject conflicting snapshots, coalesce identical retries, and remain idempotent after commit.");
+          }
+
+          const abortFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi2", hashC, 4100000);
+          const abortRelease = await edgeSessionLock("client_session_finalize_abort", "sesi2", hashC, 4100001);
+          const draftAfterAbort = await edgeSessionLock("client_session_draft_begin", "sesi2", hashC, 4100002);
+          const draftRelease = await edgeSessionLock("client_session_draft_end", "sesi2", hashC, 4100003);
+          if (!abortFinalize.ok || !abortRelease.ok || abortRelease.aborted !== true ||
+              !draftAfterAbort.ok || draftAfterAbort.activeWriters !== 1 ||
+              !draftRelease.ok || draftRelease.activeWriters !== 0) {
+            throw new Error("Aborted finalization must release its lease and permit a subsequent draft save.");
+          }
+
+          const expiredFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi3", hashA, 4200000);
+          const draftAfterExpiredLease = await edgeSessionLock("client_session_draft_begin", "sesi3", hashA, 4216000);
+          if (!expiredFinalize.ok || !draftAfterExpiredLease.ok || draftAfterExpiredLease.activeWriters !== 1) {
+            throw new Error("An expired finalization lease must recover without permanently blocking draft saves.");
+          }
+          const expiredDraftRelease = await edgeSessionLock("client_session_draft_end", "sesi3", hashA, 4216001);
+          if (!expiredDraftRelease.ok || expiredDraftRelease.activeWriters !== 0) {
+            throw new Error("Recovered draft writer must release its lock cleanly.");
+          }
+
           const rateAttempt = async (now) => {
             const request = new Request("https://client-access-lock/rate", {
               method: "POST",
