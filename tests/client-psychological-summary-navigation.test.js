@@ -51,6 +51,6 @@ test("dashboard recovery does not recreate the retired two-result submenu", () =
 });
 test("unrelated client summary and clinical documentation menus remain mounted", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
-  assert.match(dashboard, /id:"worksheets",label:"Lembar Kerja Ringkasan"[\s\S]*?nodes:\[clientSummaryMenu,clientSummaryWorkspace,documentation\]/);
-  assert.match(dashboard, /id:"adult-record",label:"Rekam Klien"/);
+  assert.match(dashboard, /id:"worksheets",label:"Lembar Kerja Ringkasan"[\s\S]*?nodes:\[clientSummaryMenu,clientSummaryWorkspace\]/);
+  assert.match(dashboard, /id:"adult-record",label:"Rekam Klien"[\s\S]*?nodes:\[adultRecord,documentation\]/);
 });
