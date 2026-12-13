@@ -507,7 +507,7 @@ jobs:
           const lockSource = worker.slice(lockStart)
             .replace("export class ClientAccessLock", "class ClientAccessLock") +
             "\nglobalThis.ClientAccessLock = ClientAccessLock;";
-          const lockSandbox = { Response };
+          const lockSandbox = { Response, QUESTIONNAIRE_SESSION_KEYS: Array.from({ length: 24 }, (_, index) => "sesi" + (index + 1)) };
           runInNewContext(lockSource, lockSandbox);
           const lockStore = new Map();
           const txContext = {
@@ -525,6 +525,35 @@ jobs:
               }
             }
           }, {});
+          const questionnaireSessions = Array.from({ length: 24 }, (_, index) => "sesi" + (index + 1));
+          for (let index = 0; index < questionnaireSessions.length; index++) {
+            const sessionKey = questionnaireSessions[index];
+            const submissionHash = "0123456789abcdef"[index % 16].repeat(64);
+            const callSessionLock = async (type, now) => {
+              const response = await lock.fetch(new Request("https://client-access-lock/session-lock", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ type, sessionKey, submissionHash, now })
+              }));
+              return response.json();
+            };
+            const draftStarted = await callSessionLock("client_session_draft_begin", 3000000);
+            const draftEnded = await callSessionLock("client_session_draft_end", 3000001);
+            const finalizing = await callSessionLock("client_session_finalize_begin", 3000002);
+            const committed = await callSessionLock("client_session_finalize_commit", 3000003);
+            const lateDraft = await callSessionLock("client_session_draft_begin", 3000004);
+            if (!draftStarted.ok || draftStarted.activeWriters !== 1 || !draftEnded.ok ||
+                draftEnded.activeWriters !== 0 || !finalizing.ok || !committed.ok ||
+                committed.completed !== true || lateDraft.ok || lateDraft.reason !== "completed") {
+              throw new Error("Draft/finalize/commit lock lifecycle failed for " + sessionKey + ".");
+            }
+          }
+          const invalidSessionLock = await lock.fetch(new Request("https://client-access-lock/session-invalid", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "client_session_draft_begin", sessionKey: "sesi25", now: 3000005 })
+          })).then(response => response.json());
+          if (invalidSessionLock.ok || invalidSessionLock.reason !== "invalid_session") {
+            throw new Error("Client session lock must reject keys outside the 24-session catalog.");
+          }
           const rateAttempt = async (now) => {
             const request = new Request("https://client-access-lock/rate", {
               method: "POST",
@@ -663,7 +692,13 @@ jobs:
               "S18-DMA-01": [25, 1, 5], "S18-CSA-02": [25, 1, 5], "S18-PRA-03": [25, 1, 5],
               "S18-AA-04": [25, 1, 5], "S18-PBA-05": [25, 1, 5], "S18-ISPA-06": [30, 1, 5],
               "S18-CRA-07": [25, 1, 5]
-            }
+            },
+            sesi19: { "IPTP-24": [24, 0, 4] },
+            sesi20: { "DKA-24": [24, 0, 4] },
+            sesi21: { "FAKP-24": [24, 0, 4] },
+            sesi22: { "PMNT-24": [24, 0, 4] },
+            sesi23: { "KSD-24": [24, 0, 4] },
+            sesi24: { "KSM-24": [24, 1, 5] }
           };
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             const answers = {};
@@ -689,7 +724,7 @@ jobs:
             }
           }
           const instrumentSandbox = { window: {} };
-          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\n" + readFileSync("session16-personality-instruments.js", "utf8") + "\n" + readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
+          runInNewContext(readFileSync("instruments.js", "utf8") + "\n" + readFileSync("communication-instruments.js", "utf8") + "\n" + readFileSync("cognitive-instruments.js", "utf8") + "\n" + readFileSync("session16-personality-instruments.js", "utf8") + "\n" + readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\n" + readFileSync("session24-social-welfare-instruments.js", "utf8") + "\nglobalThis.instrumentCatalog = INSTRUMENTS;", instrumentSandbox);
           for (const [session, instruments] of Object.entries(sessionSchemas)) {
             for (const [id, schema] of Object.entries(instruments)) {
               const instrument = instrumentSandbox.instrumentCatalog[id];
