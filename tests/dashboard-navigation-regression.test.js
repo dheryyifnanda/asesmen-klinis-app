@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
+const workspaceCss = fs.readFileSync("clinical-workspace-ui.css", "utf8");
 const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 test("counselor dashboard retains all six primary workspaces", () => {
@@ -56,6 +57,11 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.ok(contentAttachAt >= 0 && journalMountAt > contentAttachAt, "Jurnaling must mount after its form controls are attached to the live DOM.");
   assert.ok(dashboard.includes('journalPanel.dataset.examinerMounted = "true"'));
   assert.ok(dashboard.includes('"dashboard-section-panel"+(index===0'));
+  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\s*\{\s*display:none!important/);
+  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\.is-active\s*\{\s*display:block!important/);
+  assert.match(recovery, /const activePage = existingPages\.find\(page => page\.id === selectedPageId\)/);
+  assert.match(recovery, /page\.classList\.toggle\("is-active", page === activePage\)/);
+  assert.match(recovery, /tab\.setAttribute\("aria-selected", tab\.dataset\.section === activeSection \? "true" : "false"\)/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {

@@ -414,9 +414,21 @@
       nav.style.setProperty("display", "grid", "important");
       nav.style.setProperty("z-index", "2147482000", "important");
       nav.classList.add("dashboard-section-nav");
-      existingPages.forEach((page, index) => {
-        page.classList.toggle("is-active", page.classList.contains("is-active") || (!existingPages.some(p => p.classList.contains("is-active")) && index === 0));
+      const selectedTab = nav.querySelector('[data-section][aria-selected="true"]');
+      const selectedPageId = selectedTab ? "dashboard-section-" + selectedTab.dataset.section : "";
+      const activePage = existingPages.find(page => page.id === selectedPageId)
+        || existingPages.find(page => page.classList.contains("is-active"))
+        || existingPages[0];
+      existingPages.forEach(page => {
+        page.classList.toggle("is-active", page === activePage);
+        page.setAttribute("aria-hidden", page === activePage ? "false" : "true");
       });
+      if (activePage) {
+        const activeSection = activePage.id.replace(/^dashboard-section-/, "");
+        nav.querySelectorAll("[data-section]").forEach(tab => {
+          tab.setAttribute("aria-selected", tab.dataset.section === activeSection ? "true" : "false");
+        });
+      }
       const existingDocumentationPage = byId("dashboard-section-documentation");
       const integratedResultsHost = byId("integrated-results-host");
       if (existingDocumentationPage && integratedResultsHost && integratedResultsHost.parentElement !== existingDocumentationPage) {

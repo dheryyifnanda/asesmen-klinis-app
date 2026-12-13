@@ -86,9 +86,16 @@ body.counselor-dashboard-active #app-topbar * {
   color:#111111!important;
 }
 body.counselor-dashboard-active #clinician-main-content,
-body.counselor-dashboard-active .dashboard-section-content,
-body.counselor-dashboard-active .dashboard-section-panel {
+body.counselor-dashboard-active .dashboard-section-content {
   display:block;min-width:0!important;width:100%;
+}
+/* Only the selected workspace is visible. This selector intentionally outranks
+   the general dashboard layout rules so inactive tabs cannot leak into the page. */
+body.counselor-dashboard-active .dashboard-section-panel {
+  display:none!important;min-width:0!important;width:100%;
+}
+body.counselor-dashboard-active .dashboard-section-panel.is-active {
+  display:block!important;
 }
 body.counselor-dashboard-active #clinician-main-content { display:flex!important;flex-direction:column;gap:18px!important; }
 body.counselor-dashboard-active .dashboard-section-panel.is-active>*+* { margin-top:18px!important; }
