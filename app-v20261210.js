@@ -2536,9 +2536,9 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
   var sectionHost = el("clinical-report-editor") || el("ai-clinical-sections");
   if (sectionHost) {
     var sectionTitles = [
-      "Hasil Skoring",
+      "Ringkasan Skor & Hasil Instrumen",
       "Rekomendasi Arah Intervensi Klinis",
-      "Interpretasi Skor terhadap Norma & Batasan Klinis",
+      "Hasil Asesmen Psikologis",
       "Evaluasi Validitas Protokol & Kualitas Respons",
       "Validitas Silang (Triangulasi Data)",
       "Formulasi Kasus (Case Conceptualization)",
@@ -2549,9 +2549,9 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       .replace(/\\n/g, "\n")
       .replace(/\/n/g, "\n");
     var aliases = [
-      "HASIL SKORING",
+      "(?:RINGKASAN SKOR\\s*(?:&|DAN)\\s*HASIL INSTRUMEN|HASIL SKORING)",
       "REKOMENDASI ARAH INTERVENSI KLINIS",
-      "INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS",
+      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS)",
       "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
       "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
       "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
