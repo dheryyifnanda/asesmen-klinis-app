@@ -16,7 +16,7 @@ function between(source, startMarker, endMarker) {
 }
 
 test("client session request context captures client, share, device, counselor and session identity", () => {
-  const helperSource = between(app, "function captureClientSessionContext(overrides)", "window.addEventListener(\"clinical:client-draft-status\"");
+  const helperSource = between(app, "function captureClientSessionContext(overrides)", "function normalizeName");
   const sandbox = {
     state: {
       clientId: "CLI-A",
@@ -95,14 +95,12 @@ test("debounced autosave snapshots identity, credentials, session, timing and re
   assert.match(schedule, /counselorToken: requestContext\.counselorToken/);
 });
 
-test("queued autosave status events are ignored when they belong to another client or session", () => {
-  const handler = between(app, "window.addEventListener(\"clinical:client-draft-status\"", "function normalizeName");
-  assert.match(handler, /detail\.clientId/);
-  assert.match(handler, /detail\.sessionKey/);
-  assert.match(handler, /return;/);
+test("queued autosave status events are not rendered in the client questionnaire UI", () => {
+  assert.doesNotMatch(app, /clinical:client-draft-status/);
+  assert.doesNotMatch(html, /client-draft-sync-status/);
   const notify = between(bootstrap, "function notifyClientDraftStatus(level, message, target)", "function bytesToB64");
-  assert.match(notify, /clientId: target && target\.clientId/);
-  assert.match(notify, /sessionKey: target && target\.sessionKey/);
+  assert.match(notify, /clientId: target && target\\.clientId/);
+  assert.match(notify, /sessionKey: target && target\\.sessionKey/);
 });
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
