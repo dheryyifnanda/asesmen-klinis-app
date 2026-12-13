@@ -21,6 +21,37 @@
     .tc-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.tc-password-note{font-size:11px;color:var(--muted);font-weight:500}.tc-hidden{display:none!important}
     @media(max-width:740px){.tc-shell{padding:17px 13px 40px}.tc-panel{padding:17px;border-radius:17px}.tc-grid,.tc-grid-3{grid-template-columns:1fr}.tc-slot-row{grid-template-columns:1fr 1fr}.tc-slot-row label:nth-child(4){grid-column:1/2}.tc-slot-row button{grid-column:2/3}.tc-note-grid{grid-template-columns:1fr}.tc-brand{margin-bottom:20px}}
     @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  
+    /* Responsive telecounseling workspace refinement */
+    .tc-shell{width:min(100%,1480px);padding-inline:clamp(13px,2.5vw,36px)}
+    .tc-panel{min-width:0}
+    .tc-grid>*,.tc-grid-3>*,.tc-slot-row>*{min-width:0}
+    .tc-field input,.tc-field select,.tc-field textarea,.tc-form-input{box-sizing:border-box;min-width:0;max-width:100%}
+    .tc-actions>.tc-btn{min-height:44px}
+    @media(min-width:1100px){
+      .tc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+      .tc-grid-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+      .tc-panel{padding:clamp(20px,2vw,30px)}
+    }
+    @media(max-width:740px){
+      .tc-shell{padding:14px 12px calc(34px + env(safe-area-inset-bottom))}
+      .tc-title{font-size:clamp(22px,6vw,29px)}
+      .tc-panel{padding:15px;margin:12px 0;border-radius:16px}
+      .tc-grid,.tc-grid-3,.tc-note-grid{grid-template-columns:minmax(0,1fr)}
+      .tc-slot-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .tc-slot-row label:nth-child(4){grid-column:1/-1}
+      .tc-slot-row button{grid-column:1/-1;width:100%;min-height:44px}
+      .tc-actions{align-items:stretch}
+      .tc-actions>.tc-btn{flex:1 1 100%}
+      .tc-row-card,.tc-booking-card header{align-items:flex-start;flex-wrap:wrap}
+    }
+    @media(max-width:380px){
+      .tc-shell{padding-inline:10px}
+      .tc-panel{padding:13px}
+      .tc-slot-row{grid-template-columns:minmax(0,1fr)}
+      .tc-slot-row label:nth-child(4),.tc-slot-row button{grid-column:auto}
+    }
+
   </style>
   <link rel="stylesheet" href="theme-glass-light.css?v=20261213-glass-light-v1" />
 </head>
