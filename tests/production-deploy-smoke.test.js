@@ -29,7 +29,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1"));
   assert.ok(workflow.includes("session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1"));
   assert.ok(workflow.includes("session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1"));
-  assert.match(workflow, /22 ordered sessions, 65 instruments, 1307 unique questions/);
+  assert.match(workflow, /23 ordered sessions, 65 instruments, 1307 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v40-session23-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
