@@ -37,7 +37,7 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 22 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 23 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
   assert.deepEqual(sessionKeys, Array.from({ length: 23 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
@@ -73,8 +73,8 @@ test("all 22 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 64, "The 22-session catalogue must expose 64 distinct instruments");
-  assert.equal(promptOwners.size, 1283, "Every instrument question must be unique across Sesi 1–22");
+  assert.equal(instrumentCount, 65, "The 23-session catalogue must expose 65 distinct instruments");
+  assert.equal(promptOwners.size, 1307, "Every instrument question must be unique across Sesi 1–23");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
