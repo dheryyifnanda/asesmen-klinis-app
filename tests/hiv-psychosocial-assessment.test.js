@@ -355,10 +355,20 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
   assert.equal((await blocked.json()).code,"ASSESSMENT_INCOMPLETE");
   assert.equal(JSON.parse(storage.get(key)).status,"draft");
 
-  const complete=await send(completeK1(),true);
+  const complete=await send(completeK1({q19:{q19a:0,q19b:0,q19c:0,q19d:0,q19e:1}}),true);
   assert.equal(complete.status,200);
-  assert.equal((await complete.json()).status,"completed");
+  const completedBody=await complete.json();
+  assert.equal(completedBody.status,"completed");
   assert.equal(JSON.parse(storage.get(key)).scoringResult.complete,true);
+
+  const readRequest=new Request("https://example.test/api/hiv-psychosocial?clientId=CLI-TEST-001&instrument=K1&code="+codeK1,{
+    headers:{"X-HIV-Assessment-Token":tokenK1,"X-Client-Device-ID":deviceId}
+  });
+  const read=await api.get(readRequest,new URL(readRequest.url),env);
+  assert.equal(read.status,200);
+  const restored=await read.json();
+  assert.equal(restored.status,"completed","K1 server read must confirm the completed record after persistence");
+  assert.equal(restored.safetyPriority,true);
 });
 
 test("K2 server endpoint refuses a partial set of answers marked as completed", async () => {
