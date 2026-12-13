@@ -350,6 +350,54 @@
     loadResultsFallback();
   }
 
+  function bindExistingNavigation(nav, content) {
+    if (!nav || !content || nav.dataset.dashboardNavigationBound === "true") return;
+    nav.addEventListener("click", event => {
+      const button = event.target.closest("[data-section]");
+      if (!button || !nav.contains(button)) return;
+      const selected = button.dataset.section;
+      if (selected === "telecounseling") {
+        window.location.assign("/telecounseling.html");
+        return;
+      }
+      nav.querySelectorAll("[data-section]").forEach(tab =>
+        tab.setAttribute("aria-selected", tab === button ? "true" : "false")
+      );
+      content.querySelectorAll(".dashboard-section-panel").forEach(page =>
+        page.classList.toggle("is-active", page.id === "dashboard-section-" + selected)
+      );
+      if (selected === "overview" && typeof window.refreshSubmittedClients === "function") {
+        window.refreshSubmittedClients();
+      }
+      if (selected === "documentation") {
+        const notice = byId("integrated-results-mount-status");
+        try {
+          if (typeof window.mountIntegratedClientResults === "function") {
+            const mounted = window.mountIntegratedClientResults();
+            if (mounted === false && notice) notice.textContent = "Modul Hasil Asesmen belum menemukan area tampilan yang sesuai.";
+            else if (notice) notice.remove();
+          } else if (notice) {
+            notice.textContent = "Modul Hasil Asesmen belum berhasil dimuat. Periksa koneksi lalu coba kembali.";
+          }
+          if (typeof window.refreshIntegratedClientResults === "function") window.refreshIntegratedClientResults();
+          else if (typeof window.refreshSubmittedClients === "function") window.refreshSubmittedClients();
+        } catch (error) {
+          if (notice) notice.textContent = "Hasil Asesmen gagal dibuka: " + String(error && error.message || "kesalahan tidak diketahui");
+          console.error("Pemulihan navigasi Hasil Asesmen gagal:", error);
+        }
+      }
+      if (selected === "adult-record") {
+        const adultRecord = byId("adult-record-panel");
+        if (adultRecord) adultRecord.classList.remove("hidden");
+        if (typeof window.openAdultClinicalRecord === "function") {
+          window.requestAnimationFrame(() => window.openAdultClinicalRecord());
+        }
+      }
+      window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail: { section: selected } }));
+    });
+    nav.dataset.dashboardNavigationBound = "true";
+  }
+
   function mountFallback() {
     if (!isAuthenticatedDashboard()) return;
     const panel = byId("clinician-report-panel");
@@ -360,6 +408,7 @@
     let content = byId("dashboard-recovery-content") || main.querySelector(".dashboard-section-content");
     let existingPages = content ? Array.from(content.querySelectorAll(".dashboard-section-panel")) : [];
     if (nav && nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6) {
+      bindExistingNavigation(nav, content);
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
       nav.style.setProperty("display", "grid", "important");
@@ -495,6 +544,7 @@
       }
       window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail:{ section:selected } }));
     });
+    nav.dataset.dashboardNavigationBound = "true";
 
     window.addEventListener("popstate",event=>{
       const selected=event.state&&event.state.dashboardSection;

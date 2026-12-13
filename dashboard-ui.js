@@ -734,6 +734,7 @@
         }
       }
     });
+    nav.dataset.dashboardNavigationBound = "true";
     window.addEventListener("popstate",event=>{
       const selected=event.state&&event.state.dashboardSection;
       if(!selected)return;
