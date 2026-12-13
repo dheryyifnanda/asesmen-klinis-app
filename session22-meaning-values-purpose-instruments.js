@@ -46,7 +46,7 @@ var items=[
  "Tujuan yang saya kejar terasa lebih banyak ditentukan oleh tuntutan lingkungan daripada pilihan saya sendiri.",
  "Saya kesulitan memecah tujuan pribadi menjadi langkah kecil yang realistis.",
  "Saya menunda langkah menuju tujuan karena takut gagal atau tidak yakin harus memulai dari mana.",
- "Saya merasa perlu meninjau kembali tujuan atau arah hidup agar lebih sesuai dengan keadaan dan nilai saya saat ini."
+ "Saya kesulitan meninjau kembali tujuan atau arah hidup agar sesuai dengan keadaan dan nilai saya saat ini."
 ];
 var instrument={
  id:"PMNT-24",shortName:"PMNT-24",
