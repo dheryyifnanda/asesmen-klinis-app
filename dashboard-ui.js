@@ -165,6 +165,7 @@
     nav.setAttribute("role","tablist");
     const navBrand=document.createElement("div");
     navBrand.className="counselor-sidebar-brand";
+    navBrand.setAttribute("role","presentation");
     navBrand.innerHTML='<img class="counselor-sidebar-brand-logo" src="assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Ruang kerja profesional</span></div>';
     nav.appendChild(navBrand);
     const navPopup=document.createElement("div");
@@ -754,8 +755,9 @@
     });
     nav.dataset.dashboardNavigationBound = "true";
     window.addEventListener("popstate",event=>{
-      const requested=event.state&&event.state.dashboardSection;
-      const selected=typeof requested==="string" && sections.some(item=>item.id===requested) ? requested : "overview";
+      const selected=window.DashboardNavigationCore
+        ? window.DashboardNavigationCore.resolveHistorySection(event.state, sections.map(item=>item.id), "overview")
+        : (event.state && sections.some(item=>item.id===event.state.dashboardSection) ? event.state.dashboardSection : "overview");
       const target=nav.querySelector('[data-section="'+selected+'"]');
       if(!target||target.getAttribute("aria-selected")==="true")return;
       restoringDashboardHistory=true;
