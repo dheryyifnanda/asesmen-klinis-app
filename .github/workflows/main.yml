@@ -557,8 +557,24 @@ jobs:
 
           // Exercise failure, retry, and concurrency edges of the finalization
           // state machine using synthetic payload hashes only.
+          const edgeLockStore = new Map();
+          const edgeTxContext = {
+            get: async (key) => edgeLockStore.get(key),
+            put: async (key, value) => { edgeLockStore.set(key, structuredClone(value)); },
+            delete: async (key) => { edgeLockStore.delete(key); }
+          };
+          let edgeTransactionQueue = Promise.resolve();
+          const edgeLock = new lockSandbox.ClientAccessLock({
+            storage: {
+              transaction: (callback) => {
+                const task = edgeTransactionQueue.then(() => callback(edgeTxContext));
+                edgeTransactionQueue = task.catch(() => undefined);
+                return task;
+              }
+            }
+          }, {});
           const edgeSessionLock = async (type, sessionKey, submissionHash, now) => {
-            const response = await lock.fetch(new Request("https://client-access-lock/session-finalization-edge", {
+            const response = await edgeLock.fetch(new Request("https://client-access-lock/session-finalization-edge", {
               method: "POST", headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ type, sessionKey, submissionHash, now })
             }));
