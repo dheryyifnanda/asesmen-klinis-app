@@ -66,7 +66,7 @@ test("Sesi 23 is registered in client routing, Worker validation, and questionna
  assert.ok(worker.includes('"sesi22","sesi23"])'));
  assert.ok(worker.includes('sessionKey === "sesi23"'));
  assert.ok(worker.includes('arr("KSD-24",24,0,4)'));
- assert.ok(worker.includes('QUESTIONNAIRE_SESSION_KEYS.includes(type)'));
+ assert.ok(worker.includes("const sessionKeys = QUESTIONNAIRE_SESSION_KEYS"));
  assert.ok(worker.includes('QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey)'));
 });
 
