@@ -3480,9 +3480,9 @@ function defaultClinicalRecommendationDirection() {
 
 function formatClinicalReportSections(sections) {
   const titles = {
-    scoringResult: "HASIL SKORING",
+    scoringResult: "RINGKASAN SKOR & HASIL INSTRUMEN",
     recommendationDirection: "REKOMENDASI ARAH INTERVENSI KLINIS",
-    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    normAndCutoffInterpretation: "HASIL ASESMEN PSIKOLOGIS",
     protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
     crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
     caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
@@ -4580,9 +4580,9 @@ function mergeDeterministicClinicalDraftWithCounselorEdits(generatedDraft, exist
   const mergedSections = Object.assign({}, source.sections);
   for (const key of editedKeys) mergedSections[key] = existingDraft.sections[key];
   const sectionTitles = {
-    scoringResult: "HASIL SKORING",
+    scoringResult: "RINGKASAN SKOR & HASIL INSTRUMEN",
     recommendationDirection: "REKOMENDASI ARAH INTERVENSI KLINIS",
-    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    normAndCutoffInterpretation: "HASIL ASESMEN PSIKOLOGIS",
     protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
     crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
     caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
@@ -4608,7 +4608,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   const dataWarnings = [];
 
   for (const sessionKey of allowedSessions) {
-    if (!completed.includes(sessionKey)) continue;
+    if (sessionKey !== requestedSessionKey || !completed.includes(sessionKey)) continue;
     const submission = submissions[sessionKey];
     const validation = validateSessionSubmission(sessionKey, submission, true);
     if (!validation.ok) {
@@ -4682,9 +4682,9 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   sections.clinicalIssuesAndFollowUp = followUp.join("\n");
 
   const titles = {
-    scoringResult: "HASIL SKORING",
+    scoringResult: "RINGKASAN SKOR & HASIL INSTRUMEN",
     recommendationDirection: "REKOMENDASI ARAH INTERVENSI KLINIS",
-    normAndCutoffInterpretation: "INTERPRETASI SKOR TERHADAP NORMA & BATASAN KLINIS",
+    normAndCutoffInterpretation: "HASIL ASESMEN PSIKOLOGIS",
     protocolValidityEvaluation: "EVALUASI VALIDITAS PROTOKOL & KUALITAS RESPONS",
     crossValidationTriangulation: "VALIDITAS SILANG (TRIANGULASI DATA)",
     caseConceptualization: "FORMULASI KASUS (CASE CONCEPTUALIZATION)",
