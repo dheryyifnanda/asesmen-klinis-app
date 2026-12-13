@@ -340,9 +340,6 @@
     });
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
-    root.querySelectorAll("[data-special-questionnaire]").forEach(function(button) {
-      button.disabled = !ready || button.dataset.busy === "true";
-    });
     renderCatalog(root);
   }
 
