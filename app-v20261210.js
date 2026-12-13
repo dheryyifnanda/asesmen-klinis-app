@@ -1526,7 +1526,7 @@ function renderClientQuestionnaireMenu() {
     SESSION_KEYS.indexOf(state.questionnaireLink.sessionKey) !== -1
       ? state.questionnaireLink.sessionKey : "";
   if (!signedSession) {
-    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–23 dari konselor.</p>';
+    host.innerHTML = '<p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Tautan menu umum sudah tidak digunakan karena tidak mengunci satu sesi. Minta tautan khusus Sesi 1–24 dari konselor.</p>';
     return;
   }
   var session = SESSION_CONFIG[signedSession];
@@ -1826,7 +1826,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 23) throw new Error("Katalog harus memuat tepat 23 sesi.");
+  if (SESSION_KEYS.length !== 24) throw new Error("Katalog harus memuat tepat 24 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
