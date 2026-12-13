@@ -171,7 +171,9 @@ jobs:
               !app.includes('hasExplicitClientLink')) {
             throw new Error("Initial route guard must show counselor login by default while preserving explicit client links.");
           }
-          if (!html.includes('id="clinician-lgbtq-tools"') ||
+          if (html.includes('id="clinician-lgbtq-tools"') ||
+              readFileSync("psych-tools-workflow.js", "utf8").includes("Kuesioner Khusus") ||
+              readFileSync("psych-tools-workflow.js", "utf8").includes("data-special-questionnaire") ||
               !html.includes('id="questionnaires-disabled-notice"') ||
               !html.includes('id="retired-questionnaire-controls"') ||
               !app.includes('function showQuestionnairesDisabled()') ||
@@ -339,8 +341,8 @@ jobs:
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-9]|2[0-4])$/.test(item.key)') ||
               (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
-              !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
-              html.includes('id="clinician-lgbtq-tools" hidden') ||
+              dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
+              html.includes('id="clinician-lgbtq-tools"') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
@@ -371,7 +373,7 @@ jobs:
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
               !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
               dashboardUi.includes('id:"lgbtq-hiv-awareness"') ||
-              !dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
+              dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
               !html.includes("counselor-workspace-redesign.css") ||
               !counselorWorkspaceCss.includes("#FFFFFF") ||
@@ -896,13 +898,18 @@ jobs:
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=20261213-sesi24-v1' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261213-sesi24-v1")"
+          grep -Fq 'psych-tools-workflow.js?v=20261213-no-special-questionnaires-v1' <<< "$html"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261213-no-special-questionnaires-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 24 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
           grep -Fq 'Sesi 1–24 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV' <<< "$workflow_js"
+          if grep -Eq 'Kuesioner Khusus|data-special-questionnaire|Aktifkan Izin & Buat Tautan|LGBTQ\\+ dan HIV Awareness|Penelitian HIV, IMS, dan Sikap Sosial' <<< "$workflow_js"; then
+            echo 'Retired special questionnaire UI is still present in production assets.'
+            exit 1
+          fi
           grep -Fq '2[0-4]' <<< "$workflow_js"
           grep -Fq 'KSD-24' <<< "$workflow_js"
           grep -Fq 'KSM-24' <<< "$workflow_js"
