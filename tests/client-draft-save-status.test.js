@@ -6,13 +6,11 @@ const html = fs.readFileSync("index.html", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
 const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 
-test("client questionnaire shows accessible draft-save status feedback", () => {
-  assert.match(html, /id="client-draft-sync-status"/);
-  assert.match(html, /role="status" aria-live="polite"/);
-  assert.match(html, /app-v20261210\.js/);
+test("client questionnaire does not display draft-sync notifications", () => {
+  assert.doesNotMatch(html, /id="client-draft-sync-status"/);
+  assert.doesNotMatch(app, /addEventListener\\("clinical:client-draft-status"/);
+  assert.match(html, /app-v20261210\\.js\\?v=20261213-saveflow-v1/);
   assert.ok(html.includes("clinical-hub-bootstrap.js?v=13-session19-isolation"));
-  assert.ok(app.includes('addEventListener("clinical:client-draft-status"'));
-  assert.ok(app.includes('node.textContent = String(detail.message || "Status penyimpanan draf belum tersedia.")'));
 });
 
 test("secure local draft queue reports queued, server-saved, and failed states", () => {
