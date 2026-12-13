@@ -311,3 +311,57 @@ body.counselor-dashboard-active #general-ai-assistant-panel {
   body.counselor-dashboard-active *::before,
   body.counselor-dashboard-active *::after { transition:none!important;animation:none!important;scroll-behavior:auto!important; }
 }
+/* Full-screen clinical workspace: remove the outer white page sheet and use
+   all available viewport width. Inner cards/forms retain their own surfaces. */
+body.counselor-dashboard-active > main {
+  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;
+}
+body.counselor-dashboard-active #view-clinician,
+body.counselor-dashboard-active #clinician-report-panel,
+body.counselor-dashboard-active #clinician-main-content,
+body.counselor-dashboard-active .dashboard-section-content,
+body.counselor-dashboard-active .dashboard-section-panel {
+  background:transparent!important;background-image:none!important;
+}
+body.counselor-dashboard-active #clinician-report-panel {
+  display:block!important;box-sizing:border-box!important;
+  width:calc(100% - 248px)!important;max-width:none!important;min-width:0!important;
+  margin:0 0 0 248px!important;
+  padding:clamp(16px,2vw,30px) clamp(12px,1.8vw,28px) 44px!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+body.counselor-dashboard-active #clinician-report-panel > #clinician-main-content {
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;padding:0!important;background:transparent!important;
+  box-shadow:none!important;border:0!important;
+}
+body.counselor-dashboard-active #app-topbar {
+  width:calc(100% - 248px)!important;margin-left:248px!important;
+}
+@media(min-width:1500px) {
+  body.counselor-dashboard-active #clinician-report-panel { padding-inline:clamp(28px,2vw,48px)!important; }
+}
+@media(min-width:900px) and (max-width:1199px) {
+  body.counselor-dashboard-active #clinician-report-panel { width:calc(100% - 218px)!important;margin-left:218px!important; }
+  body.counselor-dashboard-active #app-topbar { width:calc(100% - 218px)!important;margin-left:218px!important; }
+}
+@media(max-width:899px) {
+  body.counselor-dashboard-active > main { width:100%!important;max-width:none!important;margin:0!important;padding:0!important; }
+  body.counselor-dashboard-active #view-clinician { width:100%!important;max-width:none!important;margin:0!important;padding:0!important; }
+  body.counselor-dashboard-active #clinician-report-panel {
+    display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+    margin:0!important;padding:12px 8px calc(104px + env(safe-area-inset-bottom))!important;
+  }
+  body.counselor-dashboard-active #clinician-report-panel > #clinician-main-content {
+    width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+  }
+  body.counselor-dashboard-active #app-topbar { width:100%!important;max-width:none!important;margin:0!important; }
+}
+@media(max-width:380px) {
+  body.counselor-dashboard-active #clinician-report-panel { padding-inline:6px!important; }
+}
+@media(orientation:landscape) and (max-height:560px) and (max-width:1100px) {
+  body.counselor-dashboard-active #clinician-report-panel { width:100%!important;margin:0!important; }
+}
+
