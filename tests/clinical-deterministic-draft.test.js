@@ -13,7 +13,7 @@ function extractFunction(name) {
 }
 const sandbox = {};
 vm.runInNewContext(
-  'const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"]);\n' +
+  'const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24"]);\n' +
   extractFunction("schemaHasDual") + "\n" +
   extractFunction("validateSessionSubmission") + "\n" +
   extractFunction("calculateServerClinicalScores") + "\n" +
@@ -258,6 +258,40 @@ test("deterministic report emits seven sections in requested order and readable 
   assert.ok(result.draft.content.includes("1. RINGKASAN SKOR & HASIL INSTRUMEN" + newline));
   assert.ok(result.draft.content.includes("2. REKOMENDASI ARAH INTERVENSI KLINIS" + newline));
   assert.ok(result.draft.content.includes("7. RUMUSAN MASALAH KLINIS"));
+});
+
+test("sessions 14–24 produce server-calculated instrument results, including applicable-item handling", () => {
+  const fixtures = {
+    sesi14: Object.fromEntries(["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"].map(id=>[id,Array(20).fill(3)])),
+    sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": [...Array(20).fill(2),4,4,4,4,...Array(4).fill(2)] },
+    sesi16: Object.fromEntries(["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15"].map(id=>[id,Array(20).fill(3)]).concat([["PREF-KEPRIBADIAN-32",Array(32).fill(3)],["IPIP-BIG5-50-ID",Array(50).fill(3)],["EKSPLORASI-ENAM-DIMENSI-36",Array(36).fill(3)],["EKSPLORASI-KEKUATAN-KARAKTER-24",Array(24).fill(3)]])),
+    sesi17: Object.fromEntries(["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"].map(id=>[id,Array(20).fill(3)])),
+    sesi18: Object.fromEntries([["S18-DMA-01",25],["S18-CSA-02",25],["S18-PRA-03",25],["S18-AA-04",25],["S18-PBA-05",25],["S18-ISPA-06",30],["S18-CRA-07",25]].map(([id,n])=>[id,Array(n).fill(3)])),
+    sesi19: { "IPTP-24": Array(24).fill(2) },
+    sesi20: { "DKA-24": Array(24).fill(2) },
+    sesi21: { "FAKP-24": Array(24).fill(2) },
+    sesi22: { "PMNT-24": Array(24).fill(2) },
+    sesi23: { "KSD-24": Array(24).fill(2) },
+    sesi24: { "KSM-24": Array(24).fill(3) }
+  };
+  for (const [sessionKey,answers] of Object.entries(fixtures)) {
+    const submission = { answers };
+    const validation = sandbox.validateSessionSubmission(sessionKey,submission,true);
+    assert.equal(validation.ok,true,sessionKey+" fixture must satisfy the Worker schema");
+    const scores = sandbox.calculateServerClinicalScores(sessionKey,answers);
+    assert.equal(Object.keys(scores).length,Object.keys(answers).length,sessionKey+" must score every configured instrument");
+    for (const [instrumentId,score] of Object.entries(scores)) {
+      assert.equal(score.source,"server_calculated",sessionKey+"/"+instrumentId+" must be calculated by Worker");
+      assert.ok(score.display && score.interpretationNote,sessionKey+"/"+instrumentId+" must have a readable result and limitation note");
+    }
+  }
+  const relationship = sandbox.calculateServerClinicalScores("sesi15",fixtures.sesi15)["EKSPLORASI-RELASI-SEKSUAL-28"];
+  assert.equal(relationship.applicableItemCount,24);
+  assert.match(relationship.display,/Kualitas pengalaman keintiman seksual: belum relevan/);
+  assert.match(relationship.interpretationNote,/dikecualikan dari total dan rerata domain/);
+  const social = sandbox.calculateServerClinicalScores("sesi24",fixtures.sesi24)["KSM-24"];
+  assert.match(social.display,/72\/120/);
+  assert.match(social.display,/Kemandirian dan Ketahanan Sosial: 12\/20/);
 });
 
 test("server scoring calculates PANAS Positive and Negative Affect separately", () => {
