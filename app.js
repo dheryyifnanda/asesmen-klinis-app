@@ -1995,9 +1995,10 @@ async function completeActiveSession() {
         timingByInstrument: state.timingByInstrument || {},
         consentLog: state.consentLog || undefined
       });
-      if (!pendingDraftsSynced) {
-        throw new Error("Draf terakhir belum berhasil disinkronkan ke server. Periksa koneksi internet, lalu tekan Selesai & Kirim kembali.");
-      }
+      // Draft synchronization is best-effort only. The authoritative final
+      // snapshot below is sent directly to the Worker and must not be blocked
+      // by an earlier draft timeout or local queue failure.
+      void pendingDraftsSynced;
     }
 
     // The final request carries the complete in-memory answer snapshot.
