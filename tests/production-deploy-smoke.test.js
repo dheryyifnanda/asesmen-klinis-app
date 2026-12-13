@@ -21,7 +21,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /client-records-v20261210\.js/);
   assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
-  assert.ok(workflow.includes("grep -Fq '2[0-3]' <<< \"$workflow_js\""));
+  assert.ok(workflow.includes("grep -Fq '2[0-4]' <<< \"$workflow_js\""));
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
@@ -36,7 +36,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.match(workflow, /24 ordered sessions, 66 instruments, 1331 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v41-session24-/);
+  assert.match(workflow, /asesmen-klinis-shell-v42-saveflow-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
