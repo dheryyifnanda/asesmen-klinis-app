@@ -35,6 +35,6 @@ test("questionnaire PWA cache is rotated and precaches the corrected client asse
   assert.match(serviceWorker, /asesmen-klinis-shell-v42-saveflow-/);
   assert.match(serviceWorker, /app-v20261210\.js\?v=20261213-saveflow-v1/);
   assert.match(serviceWorker, /hiv-psychosocial-client\.js\?v=20261213-saveflow-v1/);
-  assert.match(serviceWorker, /questionnaire-ui\.css\?v=20261213-saveflow-v1/);
-  assert.match(serviceWorker, /questionnaire-ui\.js\?v=20261213-saveflow-v1/);
+  assert.match(serviceWorker, /questionnaire-ui\.css\?v=20261212-no-prev-v1/);
+  assert.match(serviceWorker, /questionnaire-ui\.js\?v=20261212-no-prev-v1/);
 });
