@@ -63,6 +63,7 @@ test("initialization and each of the six menu selections show exactly one matchi
   const { nav, content, tabs, pages } = fixture();
   assert.equal(navigation.initialize(nav, content, "overview"), true);
   assert.equal(nav.getAttribute("role"), "tablist");
+  assert.equal(nav.getAttribute("aria-orientation"), "horizontal");
   assert.equal(tabs[0].getAttribute("role"), "tab");
   assert.equal(tabs[0].getAttribute("tabindex"), "0");
   assert.equal(tabs[1].getAttribute("tabindex"), "-1");
@@ -77,6 +78,14 @@ test("initialization and each of the six menu selections show exactly one matchi
     assert.equal(tabs.filter(tab => tab.getAttribute("aria-selected") === "true").length, 1);
     assert.equal(pages.filter(page => page.classList.contains("is-active")).length, 1);
   }
+});
+
+test("browser history restores the selected menu and defaults an empty entry to Ringkasan", () => {
+  const allowed = ["overview", "psych-tests", "documentation", "worksheets", "adult-record", "telecounseling"];
+  assert.equal(navigation.resolveHistorySection({ dashboardSection: "worksheets" }, allowed, "overview"), "worksheets");
+  assert.equal(navigation.resolveHistorySection(null, allowed, "overview"), "overview");
+  assert.equal(navigation.resolveHistorySection({ dashboardSection: "not-a-menu" }, allowed, "overview"), "overview");
+  assert.equal(navigation.resolveHistorySection({}, ["adult-record"], "overview"), "adult-record");
 });
 
 test("unknown menu IDs fail closed without changing the currently visible workspace", () => {
