@@ -13,7 +13,8 @@
   let answers = {};
   let consent = null;
   let step = 0;
-  let saving = false;
+  let saveChain = Promise.resolve();
+  let pendingSaves = 0;
 
   function showPanel(id) {
     ["consent-panel","quiz-panel","done-panel"].forEach(name => $(name).hidden = name !== id);
@@ -155,22 +156,35 @@
     $("skip-btn").textContent="Lewati butir";
     setStatus("quiz-status","");
   }
-  async function saveDraft(completed,stepToPersist) {
-    if(saving)return null;
-    saving=true;
-    ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=true);
-    setStatus("quiz-status",completed?"Mengirim jawaban…":"Menyimpan draf…");
-    try {
-      const data=await api("/api/hiv-psychosocial",{
-        method:"POST",headers:headers(true),
-        body:JSON.stringify({clientId,instrument,code,answers,consent,completed:Boolean(completed),currentStep:Number.isInteger(stepToPersist)?stepToPersist:step})
-      });
-      setStatus("quiz-status",completed?"Jawaban berhasil dikirim.":"Draf berhasil disimpan.","success");
-      return data;
-    } finally {
-      saving=false;
-      ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=false);
-    }
+  function saveDraft(completed,stepToPersist) {
+    // Serialize every save, including a final submission queued behind an
+    // in-flight draft. Never resolve a navigation request with an empty result.
+    const operation=saveChain.catch(()=>undefined).then(async()=>{
+      pendingSaves++;
+      ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=true);
+      setStatus("quiz-status",completed?"Mengirim jawaban…":"Menyimpan draf…");
+      try {
+        const payload={
+          clientId,instrument,code,
+          answers:JSON.parse(JSON.stringify(answers)),
+          consent:consent?Object.assign({},consent):null,
+          completed:Boolean(completed),
+          currentStep:Number.isInteger(stepToPersist)?stepToPersist:step
+        };
+        const data=await api("/api/hiv-psychosocial",{
+          method:"POST",headers:headers(true),body:JSON.stringify(payload)
+        });
+        setStatus("quiz-status",completed?"Jawaban berhasil dikirim.":"Draf berhasil disimpan.","success");
+        return data;
+      } finally {
+        pendingSaves=Math.max(0,pendingSaves-1);
+        if(pendingSaves===0){
+          ["next-btn","skip-btn","finish-btn"].forEach(id=>$(id).disabled=false);
+        }
+      }
+    });
+    saveChain=operation;
+    return operation;
   }
   async function begin() {
     if(!$("accept-consent").checked){setStatus("consent-status","Persetujuan perlu dicentang sebelum melanjutkan.","error");return;}
