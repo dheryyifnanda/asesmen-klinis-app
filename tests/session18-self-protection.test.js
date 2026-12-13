@@ -126,7 +126,7 @@ test("browser catalog, worker allow-list/schema, and signed-link UI register Ses
   assert.match(app, /sesi18:\{key:"sesi18",label:"Sesi 18"/);
   assert.match(app, /SESSION_KEYS\.length !== 22/);
   assert.match(app, /Sesi 1–23/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi22"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi23"\]\)/);
   ids.forEach((id, index) => {
     assert.ok(worker.includes('"' + id + '": { length:' + lengths[index] + ', min:1, max:5 }'), id + " server schema");
   });
