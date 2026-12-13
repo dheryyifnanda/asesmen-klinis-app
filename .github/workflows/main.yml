@@ -797,6 +797,8 @@ jobs:
           grep -Fq 'Terdapat 23 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
           grep -Fq 'Sesi 1–23 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq '2[0-3]' <<< "$workflow_js"
+          grep -Fq 'KSD-24' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
