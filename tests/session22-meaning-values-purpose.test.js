@@ -7,7 +7,7 @@ const worker=fs.readFileSync("worker.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const sw=fs.readFileSync("sw-v11.js","utf8");
 // Session 22 regression fixtures are exercised alongside the complete 1–22 catalogue.
-const source=fs.readFileSync("session22-meaning-values-purpose-instruments.js","utf8"); + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8")
+const source=fs.readFileSync("session22-meaning-values-purpose-instruments.js","utf8");
 const sandbox={window:{}};
 vm.runInNewContext(
  fs.readFileSync("instruments.js","utf8")+
@@ -19,7 +19,7 @@ vm.runInNewContext(
  fs.readFileSync("session19-sleep-recovery-instruments.js","utf8")+
  fs.readFileSync("session20-grief-adaptation-instruments.js","utf8")+
  fs.readFileSync("session21-academic-occupational-instruments.js","utf8")+
- source+"\nglobalThis.__catalog=INSTRUMENTS;globalThis.__meta=window.PsychologySession22Catalog;",
+ source+"\n"+fs.readFileSync("session23-digital-wellbeing-instruments.js","utf8")+"\nglobalThis.__catalog=INSTRUMENTS;globalThis.__meta=window.PsychologySession22Catalog;",
  sandbox
 );
 
