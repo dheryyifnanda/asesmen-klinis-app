@@ -4,6 +4,74 @@
   // Independent dashboard recovery. This runs after dashboard-ui.js and restores
   // the six workspaces if the primary layout script did not finish mounting.
   const byId = (id) => document.getElementById(id);
+
+  function setActiveDashboardSection(nav, content, selected) {
+    if(!nav||!content)return false;
+    const tabs=Array.from(nav.querySelectorAll("[data-section]"));
+    const pages=Array.from(content.querySelectorAll(".dashboard-section-panel"));
+    const activeTab=tabs.find(tab=>tab.dataset.section===selected);
+    const activePage=pages.find(page=>page.id==="dashboard-section-"+selected);
+    if(!activeTab||!activePage){
+      console.error("Pemulihan navigasi dashboard ditolak; target tidak lengkap:",selected);
+      return false;
+    }
+    tabs.forEach(tab=>{
+      const active=tab===activeTab;
+      tab.setAttribute("aria-selected",active?"true":"false");
+      tab.tabIndex=active?0:-1;
+    });
+    pages.forEach(page=>{
+      const active=page===activePage;
+      page.hidden=!active;
+      page.setAttribute("aria-hidden",active?"false":"true");
+      page.classList.toggle("is-active",active);
+    });
+    return true;
+  }
+
+  function ensureDashboardTabSemantics(nav, content) {
+    if(!nav||!content)return;
+    nav.setAttribute("role","tablist");
+    const vertical=window.matchMedia
+      ? window.matchMedia("(min-width:900px) and (min-height:561px)").matches
+      : window.innerWidth>=900&&window.innerHeight>560;
+    nav.setAttribute("aria-orientation",vertical?"vertical":"horizontal");
+    const pages=Array.from(content.querySelectorAll(".dashboard-section-panel"));
+    nav.querySelectorAll("[data-section]").forEach(tab=>{
+      const section=tab.dataset.section;
+      const page=pages.find(item=>item.id==="dashboard-section-"+section);
+      tab.setAttribute("role","tab");
+      if(!tab.id)tab.id="dashboard-tab-"+section;
+      if(page){
+        tab.setAttribute("aria-controls",page.id);
+        page.setAttribute("role","tabpanel");
+        page.setAttribute("aria-labelledby",tab.id);
+      }
+      tab.tabIndex=tab.getAttribute("aria-selected")==="true"?0:-1;
+    });
+  }
+
+  function bindDashboardKeyboardNavigation(nav) {
+    if(!nav||nav.dataset.dashboardKeyboardBound==="true")return;
+    nav.addEventListener("keydown",event=>{
+      if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+      const current=event.target.closest("[data-section]");
+      if(!current||!nav.contains(current))return;
+      const tabs=Array.from(nav.querySelectorAll("[data-section]"));
+      const index=tabs.indexOf(current);
+      if(index<0||!tabs.length)return;
+      let nextIndex=index;
+      if(event.key==="Home")nextIndex=0;
+      else if(event.key==="End")nextIndex=tabs.length-1;
+      else if(event.key==="ArrowRight"||event.key==="ArrowDown")nextIndex=(index+1)%tabs.length;
+      else nextIndex=(index-1+tabs.length)%tabs.length;
+      event.preventDefault();
+      const next=tabs[nextIndex];
+      if(next){next.focus();next.click();}
+    });
+    nav.dataset.dashboardKeyboardBound="true";
+  }
+
   let recoveryMounted = false;
 
   function isAuthenticatedDashboard() {
@@ -352,7 +420,10 @@
   }
 
   function bindExistingNavigation(nav, content) {
-    if (!nav || !content || nav.dataset.dashboardNavigationBound === "true") return;
+    if (!nav || !content) return;
+    ensureDashboardTabSemantics(nav,content);
+    bindDashboardKeyboardNavigation(nav);
+    if (nav.dataset.dashboardNavigationBound === "true") return;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
       if (!button || !nav.contains(button)) return;
@@ -361,15 +432,7 @@
         window.location.assign("/telecounseling.html");
         return;
       }
-      nav.querySelectorAll("[data-section]").forEach(tab =>
-        tab.setAttribute("aria-selected", tab === button ? "true" : "false")
-      );
-      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
-        const active = page.id === "dashboard-section-" + selected;
-        page.hidden = !active;
-        page.setAttribute("aria-hidden", active ? "false" : "true");
-        page.classList.toggle("is-active", active);
-      });
+      if(!setActiveDashboardSection(nav,content,selected))return;
       if (selected === "overview" && typeof window.refreshSubmittedClients === "function") {
         window.refreshSubmittedClients();
       }
@@ -413,6 +476,7 @@
     let existingPages = content ? Array.from(content.querySelectorAll(".dashboard-section-panel")) : [];
     if (nav && nav.querySelectorAll("[data-section]").length >= 6 && existingPages.length >= 6) {
       bindExistingNavigation(nav, content);
+      ensureDashboardTabSemantics(nav,content);
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
       nav.style.setProperty("display", "grid", "important");
@@ -423,16 +487,9 @@
       const activePage = existingPages.find(page => page.id === selectedPageId)
         || existingPages.find(page => page.classList.contains("is-active"))
         || existingPages[0];
-      existingPages.forEach(page => {
-        page.hidden = page !== activePage;
-        page.classList.toggle("is-active", page === activePage);
-        page.setAttribute("aria-hidden", page === activePage ? "false" : "true");
-      });
       if (activePage) {
         const activeSection = activePage.id.replace(/^dashboard-section-/, "");
-        nav.querySelectorAll("[data-section]").forEach(tab => {
-          tab.setAttribute("aria-selected", tab.dataset.section === activeSection ? "true" : "false");
-        });
+        setActiveDashboardSection(nav,content,activeSection);
       }
       const existingDocumentationPage = byId("dashboard-section-documentation");
       const integratedResultsHost = byId("integrated-results-host");
@@ -465,7 +522,7 @@
 
     const definitions = [
       { id:"overview", label:"Ringkasan", icon:"▦", nodes:[summary, journal] },
-      { id:"psych-tests", label:"Alat Test Psikologi", icon:"☷", nodes:[sessionTools] },
+      { id:"psych-tests", label:"Alat Tes Psikologi", icon:"☷", nodes:[sessionTools] },
       { id:"documentation", label:"Hasil Asesmen", icon:"▤", nodes:[integratedResultsHost] },
       { id:"worksheets", label:"Lembar Kerja Ringkasan", icon:"▧", nodes:[summaryMenu, summaryWorkspace] },
       { id:"adult-record", label:"Rekam Klien", icon:"✚", nodes:[adultRecord, documentation] },
@@ -476,6 +533,11 @@
     nav.id = "counselor-bottom-nav";
     nav.className = "dashboard-section-nav no-print";
     nav.setAttribute("aria-label", "Navigasi utama aplikasi");
+    nav.setAttribute("role", "tablist");
+    const vertical=window.matchMedia
+      ? window.matchMedia("(min-width:900px) and (min-height:561px)").matches
+      : window.innerWidth>=900&&window.innerHeight>560;
+    nav.setAttribute("aria-orientation",vertical?"vertical":"horizontal");
 
     definitions.forEach((definition, index) => {
       const page = document.createElement("section");
@@ -516,8 +578,11 @@
       button.type = "button";
       button.className = "dashboard-section-tab";
       button.dataset.section = definition.id;
+      button.id = "dashboard-tab-" + definition.id;
+      button.tabIndex = index === 0 ? 0 : -1;
       button.setAttribute("role", "tab");
       button.setAttribute("aria-controls", page.id);
+      page.setAttribute("aria-labelledby", button.id);
       button.setAttribute("aria-selected", index === 0 ? "true" : "false");
       button.setAttribute("aria-label", definition.label);
       button.innerHTML = '<span class="dashboard-nav-icon dashboard-recovery-icon" aria-hidden="true">' + definition.icon + '</span><span class="dashboard-nav-label">' + definition.label + '</span>';
@@ -535,16 +600,11 @@
         return;
       }
       const currentTab=nav.querySelector('[data-section][aria-selected="true"]');
+      if(!setActiveDashboardSection(nav,content,selected))return;
       if(!restoringFallbackHistory&&currentTab!==button){
         try{history.pushState({asesmenAppShell:true,dashboardSection:selected},"",window.location.href);}catch(_){}
       }
-      nav.querySelectorAll("[data-section]").forEach(tab => tab.setAttribute("aria-selected", tab === button ? "true" : "false"));
-      content.querySelectorAll(".dashboard-section-panel").forEach(page => {
-        const active = page.id === "dashboard-section-" + selected;
-        page.hidden = !active;
-        page.setAttribute("aria-hidden", active ? "false" : "true");
-        page.classList.toggle("is-active", active);
-      });
+
       if (selected === "documentation") {
         const notice=byId("integrated-results-mount-status");
         try {
@@ -569,6 +629,7 @@
       window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail:{ section:selected } }));
     });
     nav.dataset.dashboardNavigationBound = "true";
+    bindDashboardKeyboardNavigation(nav);
 
     window.addEventListener("popstate",event=>{
       const selected=event.state&&event.state.dashboardSection;
