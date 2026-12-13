@@ -92,7 +92,7 @@ test("saving and finalizing report sections cannot overwrite deterministic scori
   assert.equal(merged.scoringResult, "Skor server terkini");
   assert.equal(merged.caseConceptualization, "Formulasi konselor");
   const content = runtime.formatClinicalReportSections(merged);
-  assert.match(content, /1\. HASIL SKORING\nSkor server terkini/);
+  assert.match(content, /1\. RINGKASAN SKOR & HASIL INSTRUMEN\nSkor server terkini/);
   assert.doesNotMatch(content, /Skor lama dari editor/);
 });
 
@@ -134,9 +134,9 @@ test("report editor displays seven sections in requested order and maps legacy s
   assert.notEqual(end, -1);
   const ui = appSource.slice(start, end);
   const labels = [
-    "Hasil Skoring",
+    "Ringkasan Skor & Hasil Instrumen",
     "Rekomendasi Arah Intervensi Klinis",
-    "Interpretasi Skor terhadap Norma & Batasan Klinis",
+    "Hasil Asesmen Psikologis",
     "Evaluasi Validitas Protokol & Kualitas Respons",
     "Validitas Silang (Triangulasi Data)",
     "Formulasi Kasus (Case Conceptualization)",

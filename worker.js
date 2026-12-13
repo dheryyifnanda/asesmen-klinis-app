@@ -4159,7 +4159,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
   } else if(sessionKey==="sesi4"){
     const a=arr("KONDISI-TERKINI-25",25,0,3);if(a){const d=ix=>sum(ix.map(i=>a[i])),na=d([0,5,10,15,20]),de=d([1,6,11,16,21]),an=d([2,7,12,17,22]),di=d([3,8,13,18,23]),ps=d([4,9,14,19,24]);
       save("KONDISI-TERKINI-25","NA:"+na+"/15 | DE:"+de+"/15 | AN:"+an+"/15 | DI:"+di+"/15 | PS:"+ps+"/15","Ringkasan eksploratif per domain; bukan instrumen tervalidasi","Butir dan domain dibuat aplikasi, tanpa norma/cut-off tervalidasi. Tidak boleh digunakan untuk klasifikasi gangguan, keparahan, atau diagnosis.");}
-  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi15"].includes(sessionKey)) {
+  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) {
     const specs = {
       sesi5:{id:"EKSPLORASI-AFEK-15",length:15,domains:{"Perubahan afek":[0,1,2],"Kesadaran emosi":[3,4,5],"Minat dan energi":[6,7,8],"Dampak fungsi":[9,10,11],"Pemulihan dan strategi koping":[12,13,14]}},
       sesi6:{id:"EKSPLORASI-MOOD-16",length:16,domains:{"Perubahan suasana hati":[0,1,2,3],"Aktivasi dan energi":[4,5,6,7],"Tidur dan ritme":[8,9,10],"Perilaku dan konsekuensi":[11,12,13,14,15]}},
@@ -4242,6 +4242,39 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].totalDescriptive=total;
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.reverse.slice();
+    }
+  } else if (sessionKey === "sesi15") {
+    // EKSPLORASI-RELASI-SEKSUAL-28 is exploratory and non-diagnostic.
+    // "Belum relevan" answers are excluded from domain means and denominators.
+    const values = arr("EKSPLORASI-RELASI-SEKSUAL-28",28,0,4);
+    if (values) {
+      const domainSpecs = [
+        {name:"Kesiapan dan kesadaran relasional",start:0,count:4},
+        {name:"Penghargaan dan responsivitas",start:4,count:4},
+        {name:"Komunikasi dan keintiman emosional",start:8,count:4},
+        {name:"Batas pribadi dan pengelolaan konflik",start:12,count:4},
+        {name:"Penerimaan dan sikap positif terhadap seksualitas",start:16,count:4},
+        {name:"Kualitas pengalaman keintiman seksual",start:20,count:4},
+        {name:"Tanggung jawab dan kesejahteraan seksual",start:24,count:4}
+      ];
+      const domains = domainSpecs.map(spec => {
+        const applicable = values.slice(spec.start,spec.start+spec.count).filter(value=>value!==4);
+        const total = sum(applicable);
+        return {name:spec.name,total,answered:applicable.length,maximum:applicable.length*3,mean:applicable.length?Number((total/applicable.length).toFixed(2)):null};
+      });
+      const applicableValues = values.filter((value,index)=>!(value===4 && index>=20 && index<=23));
+      const total = sum(applicableValues);
+      const display = "Total deskriptif: "+total+"/"+(applicableValues.length*3)+" ("+applicableValues.length+" butir berlaku) | "+domains.map(domain=>
+        domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum dapat diringkas ("+domain.answered+"/4 butir berlaku)")
+      ).join(" | ");
+      const note = "Formulir eksploratif orisinal aplikasi untuk laki-laki dewasa belum menikah, inklusif untuk semua orientasi seksual, dan belum divalidasi secara psikometrik. Nilai 4 (belum relevan) pada butir pengalaman seksual 21–24 dikecualikan dari total dan rerata domain; jumlah butir berlaku ditampilkan. Skor hanya ringkasan deskriptif, tanpa norma atau cut-off tervalidasi, dan bukan diagnosis. Tinjau bersama wawancara, konteks, persetujuan, batas pribadi, fungsi, serta preferensi klien.";
+      save("EKSPLORASI-RELASI-SEKSUAL-28",display,"Ringkasan deskriptif per domain; tanpa norma, cut-off, atau klasifikasi klinis",note);
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].totalDescriptive = total;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].applicableItemCount = applicableValues.length;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].domains = domains;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].domainSummaries = domains.map(domain=>domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum relevan / belum ada pengalaman yang dilaporkan"));
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].assessmentType = "self-report";
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].exploratory = true;
     }
   } else if (sessionKey === "sesi16") {
     // Sesi 16 is an original exploratory self-report bank. The Worker
@@ -4617,9 +4650,6 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     }
     const scores = calculateServerClinicalScores(sessionKey, submission.answers);
     scoresBySession[sessionKey] = scores;
-    // Keep all completed sessions available for safety flags and case context,
-    // but show score/interpretation details only for the report's requested session.
-    if (sessionKey !== requestedSessionKey) continue;
     scoreLines.push(sessionKey.toUpperCase() + " — " + (Object.keys(scores).length ? "hasil skoring" : "tidak ada hasil skoring yang tersedia"));
     for (const [instrumentId, score] of Object.entries(scores)) {
       scoreLines.push("- " + instrumentId + ": " + score.display + " — " + score.level);
