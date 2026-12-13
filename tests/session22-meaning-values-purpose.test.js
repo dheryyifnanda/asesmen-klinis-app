@@ -58,10 +58,10 @@ test("Sesi 22 is registered as its own client and Worker session",()=>{
  const configEnd=app.indexOf("\n};",configStart);
  const box={};
  vm.runInNewContext(app.slice(configStart,configEnd+3)+"\nglobalThis.config=SESSION_CONFIG;",box);
- assert.equal(Object.keys(box.config).length,22);
+ assert.equal(Object.keys(box.config).length,23);
  assert.deepEqual(Array.from(box.config.sesi22.instruments),["PMNT-24"]);
  assert.ok(worker.includes('sesi22: { "PMNT-24": { length:24, min:0, max:4 } }'));
- assert.ok(worker.includes('"sesi21","sesi22"])'));
+ assert.ok(worker.includes('"sesi22","sesi23"])'));
  assert.ok(worker.includes('sessionKey === "sesi22"'));
  assert.ok(worker.includes('arr("PMNT-24",24,0,4)'));
 });
