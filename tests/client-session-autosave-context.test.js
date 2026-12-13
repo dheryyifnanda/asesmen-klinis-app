@@ -106,7 +106,7 @@ test("queued autosave status events are not rendered in the client questionnaire
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=13-session19-isolation"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
 });
 
 
