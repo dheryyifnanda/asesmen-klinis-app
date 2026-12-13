@@ -225,7 +225,7 @@ const SESSION_CASES = {
   sesi18: {"S18-DMA-01":[25,1,5],"S18-CSA-02":[25,1,5],"S18-PRA-03":[25,1,5],"S18-AA-04":[25,1,5],"S18-PBA-05":[25,1,5],"S18-ISPA-06":[30,1,5],"S18-CRA-07":[25,1,5]},
   sesi19: {"IPTP-24":[24,0,4]},
   sesi20: {"DKA-24":[24,0,4]},
-  sesi21: {"FAKP-24":[24,0,4]}
+  sesi21: {"FAKP-24":[24,0,4]},\n  sesi22: {"PMNT-24":[24,0,4]},\n  sesi23: {"KSD-24":[24,0,4]}
 };
 
 function makeSubmission(key) {
@@ -479,18 +479,18 @@ test("browser opens the exact session encoded in the signed invitation", () => {
   assert.match(app,/SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app,/var linkedSession = state\.questionnaireCode[\s\S]*state\.questionnaireLink\.sessionKey/);
   assert.match(app,/state\.serverRecord\.completedSessions\.includes\(sessionKey\)[\s\S]*showView\("done"\)/);
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[0-3])$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[0-3])$/.test(item.key)"));
   assert.match(recordsUi,/Object\.entries\(r\.questionnaires\s*\|\|\s*\{\}\)/);
   assert.match(recordsUi,/inst\.score/);
   assert.equal(appRelease,app,"versioned app must be identical to app.js");
 });
 
-test("twenty-one implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi21"\]\)/);
+test("twenty-three implemented sessions are shareable, while HIV-specific K1/K2 links remain separate", () => {
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi23"\]\)/);
   assert.match(worker,/questionnaireLink\.sessionKey !== sessionKey/);
   assert.doesNotMatch(worker,/const sessionKeys = \["sesi4"\]/);
-  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[01])$/.test(item.key)"));
+  assert.ok(workflowUi.includes("/^sesi(?:[1-9]|1[0-9]|2[0-3])$/.test(item.key)"));
   assert.doesNotMatch(workflowUi,/ECR-R/);
   assert.doesNotMatch(app,/ECR-RS?/i);
   assert.match(worker,/Ringkasan eksploratif per domain; bukan skala tervalidasi/);
