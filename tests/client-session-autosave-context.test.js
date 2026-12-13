@@ -99,8 +99,8 @@ test("queued autosave status events are not rendered in the client questionnaire
   assert.doesNotMatch(app, /clinical:client-draft-status/);
   assert.doesNotMatch(html, /client-draft-sync-status/);
   const notify = between(bootstrap, "function notifyClientDraftStatus(level, message, target)", "function bytesToB64");
-  assert.match(notify, /clientId: target && target\.clientId/);
-  assert.match(notify, /sessionKey: target && target\.sessionKey/);
+  assert.ok(notify.includes("clientId: target && target.clientId || \"\""));
+  assert.ok(notify.includes("sessionKey: target && target.sessionKey || \"\""));
 });
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
