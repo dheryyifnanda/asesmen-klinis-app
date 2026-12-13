@@ -207,6 +207,9 @@ body.counselor-dashboard-active #general-ai-assistant-panel {
   border:1px solid var(--cw-border)!important;border-radius:16px!important;
   box-shadow:0 12px 36px rgba(17,24,39,.14)!important;
 }
+@media(min-width:900px) {
+  body.counselor-dashboard-active #app-topbar { margin-left:248px!important; }
+}
 @media(max-width:1100px) and (min-width:900px) {
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { width:220px!important;padding-inline:12px!important; }
   body.counselor-dashboard-active #clinician-report-panel { margin-left:220px!important;padding-inline:22px!important; }
@@ -270,7 +273,8 @@ body.counselor-dashboard-active #general-ai-assistant-panel {
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab>span:last-child { font-size:7.5px!important; }
 }
 @media(orientation:landscape) and (max-height:560px) and (max-width:1100px) {
-  body.counselor-dashboard-active #clinician-report-panel { padding-bottom:78px!important; }
+  body.counselor-dashboard-active #app-topbar { margin-left:0!important; }
+  body.counselor-dashboard-active #clinician-report-panel { margin-left:0!important;padding-bottom:78px!important; }
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
     position:fixed!important;inset:auto 8px 6px 8px!important;width:auto!important;
     height:54px!important;min-height:54px!important;display:grid!important;
