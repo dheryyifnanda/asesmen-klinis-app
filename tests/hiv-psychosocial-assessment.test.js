@@ -399,7 +399,36 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
   const response=await api.save(request,env);
   assert.equal(response.status,422);
   assert.equal((await response.json()).code,"ASSESSMENT_INCOMPLETE");
-  assert.equal(storage.has("hiv-psychosocial:CLI-TEST-002:K2:ASSESS-K2-001"),false);
+  const key="hiv-psychosocial:CLI-TEST-002:K2:ASSESS-K2-001";
+  assert.equal(storage.has(key),false,"an incomplete submission must never be persisted as completed");
+
+  const completeAnswers=Object.fromEntries(Array.from({length:24},(_,index)=>[
+    "k2_"+String(index+1).padStart(2,"0"),2
+  ]));
+  const completedRequest=new Request("https://example.test/api/hiv-psychosocial/submit",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-HIV-Assessment-Token":token,"X-Client-Device-ID":deviceId},
+    body:JSON.stringify({clientId:"CLI-TEST-002",code,instrument:"K2",completed:true,
+      consent:{accepted:true,version:"hiv-psychosocial-consent-2026-12-v2"},answers:completeAnswers})
+  });
+  const saved=await api.save(completedRequest,env);
+  assert.equal(saved.status,200);
+  const savedBody=await saved.json();
+  assert.equal(savedBody.ok,true);
+  assert.equal(savedBody.status,"completed");
+  assert.equal(savedBody.answeredCount,24);
+  const stored=JSON.parse(storage.get(key));
+  assert.equal(stored.status,"completed");
+  assert.equal(stored.scoringResult.complete,true);
+  assert.equal(Object.keys(stored.answers).length,24);
+
+  const readRequest=new Request("https://example.test/api/hiv-psychosocial?clientId=CLI-TEST-002&instrument=K2&code="+code,{
+    headers:{"X-HIV-Assessment-Token":token,"X-Client-Device-ID":deviceId}
+  });
+  const read=await api.get(readRequest,new URL(readRequest.url),env);
+  assert.equal(read.status,200);
+  const restored=await read.json();
+  assert.equal(restored.status,"completed","the server read must confirm the completed record after persistence");
 });
 
 
