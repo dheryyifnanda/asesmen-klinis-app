@@ -12,16 +12,16 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain" "\$apex_build_id"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v3'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v4'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-ui\.css\?v=20261213-workspace-v6'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v3'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'dashboard-ui\.js\?v=20261213-six-menu-navfix-v4'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
-  assert.match(workflow, /dashboard-ui\.js\?v=20261213-six-menu-navfix-v3/);
-  assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v5/);
+  assert.match(workflow, /dashboard-ui\.js\?v=20261213-six-menu-navfix-v4/);
+  assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=20261213-no-special-questionnaires-v2/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
@@ -43,7 +43,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.match(workflow, /24 ordered sessions, 66 instruments, 1331 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v51-fullscreen-workspace-v1-/);
+  assert.match(workflow, /asesmen-klinis-shell-v52-a11y-navigation-v1-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
