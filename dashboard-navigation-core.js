@@ -43,12 +43,16 @@
       && window.matchMedia("(min-width: 900px)").matches;
     nav.setAttribute("aria-orientation", desktop ? "vertical" : "horizontal");
     if (!nav.getAttribute("aria-label")) nav.setAttribute("aria-label", "Navigasi utama aplikasi");
-    const pages = new Set(Array.from(content.querySelectorAll(".dashboard-section-panel")).map(page => page.id));
+    const pages = Array.from(content.querySelectorAll(".dashboard-section-panel"));
     Array.from(nav.querySelectorAll("[data-section]")).forEach(tab => {
       const sectionId = tab.dataset.section;
+      const page = pages.find(item => item.id === "dashboard-section-" + sectionId);
       tab.setAttribute("role", "tab");
-      if (pages.has("dashboard-section-" + sectionId)) {
-        tab.setAttribute("aria-controls", "dashboard-section-" + sectionId);
+      if (!tab.id) tab.id = "dashboard-tab-" + sectionId;
+      if (page) {
+        tab.setAttribute("aria-controls", page.id);
+        page.setAttribute("role", "tabpanel");
+        page.setAttribute("aria-labelledby", tab.id);
       }
     });
     return select(nav, content, initialSection || "overview");
