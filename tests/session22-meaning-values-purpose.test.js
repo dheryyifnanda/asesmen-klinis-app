@@ -6,7 +6,7 @@ const app=fs.readFileSync("app-v20261210.js","utf8");
 const worker=fs.readFileSync("worker.js","utf8");
 const html=fs.readFileSync("index.html","utf8");
 const sw=fs.readFileSync("sw-v11.js","utf8");
-// Session 22 regression fixtures are exercised alongside the complete 1–22 catalogue.
+// Session 22 regression fixtures are exercised alongside the complete 1–24 catalogue.
 const source=fs.readFileSync("session22-meaning-values-purpose-instruments.js","utf8");
 const sandbox={window:{}};
 vm.runInNewContext(
@@ -59,10 +59,10 @@ test("Sesi 22 is registered as its own client and Worker session",()=>{
  const configEnd=app.indexOf("\n};",configStart);
  const box={};
  vm.runInNewContext(app.slice(configStart,configEnd+3)+"\nglobalThis.config=SESSION_CONFIG;",box);
- assert.equal(Object.keys(box.config).length,23);
+ assert.equal(Object.keys(box.config).length,24);
  assert.deepEqual(Array.from(box.config.sesi22.instruments),["PMNT-24"]);
  assert.ok(worker.includes('sesi22: { "PMNT-24": { length:24, min:0, max:4 } }'));
- assert.ok(worker.includes('"sesi22","sesi23"])'));
+ assert.ok(worker.includes('"sesi22","sesi23","sesi24"])'));
  assert.ok(worker.includes('sessionKey === "sesi22"'));
  assert.ok(worker.includes('arr("PMNT-24",24,0,4)'));
 });
@@ -82,9 +82,9 @@ test("Sesi 22 is not accepted under a different session or with incomplete serve
 
 test("Sesi 22 assets and PWA cache use the new version",()=>{
  assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(html.includes('app-v20261210.js?v=20261213-sesi23-v1'));
+ assert.ok(html.includes('app-v20261210.js?v=20261213-sesi24-v1'));
  assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(sw.includes('asesmen-klinis-shell-v40-session23-'));
+ assert.ok(sw.includes('asesmen-klinis-shell-v41-session24-'));
 });
 
 test("Sesi 22 client queue includes exactly 24 PMNT-24 items",()=>{
