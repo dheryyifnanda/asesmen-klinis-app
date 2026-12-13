@@ -68,11 +68,12 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 });
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
- assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v52-dashboard-navigation-core-v1-"/);
+ assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v51-fullscreen-workspace-v1-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261213-navcore-v4'));
  assert.ok(sw.includes('/psych-tools-workflow.js?v=20261213-no-special-questionnaires-v2'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261213-navcore-v6'));
  assert.ok(sw.includes('/dashboard-navigation-core.js?v=20261213-navcore-v1'));
+ assert.match(sw,/data\.buildId \|\| data\.version/);
  assert.ok(sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
  assert.ok(sw.includes('/assistant-floating.css?v=20261212-copilot-v3'));
  assert.ok(sw.includes('/assistant-floating.js?v=20261212-copilot-v3'));
@@ -111,7 +112,7 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
  assert.ok(fs.existsSync("sw-v11.js"));
- assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v52-dashboard-navigation-core-v1-"'));
+ assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v51-fullscreen-workspace-v1-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
