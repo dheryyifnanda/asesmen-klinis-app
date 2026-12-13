@@ -59,16 +59,10 @@
     document.head.appendChild(style);
   }
 
-  function ensureResultsSubmenus(host) {
+  function createResultsPanel(host) {
     const root = byId("integrated-results-host") || host;
     if (root) root.setAttribute("aria-label","Hasil Asesmen Terintegrasi");
-    return {root,psychological:root,research:null};
-  }
-
-  function createResultsPanel(host) {
-    // The previous two result submenus have been retired. The authenticated
-    // client-records workspace now owns the single integrated report view.
-    return ensureResultsSubmenus(host).root;
+    return root;
   }
 
   async function renderFallbackClientResult(client, record) {
