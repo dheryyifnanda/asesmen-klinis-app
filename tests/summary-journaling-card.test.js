@@ -2,13 +2,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
-test("Jurnaling Klien is available from Ringkasan, not Alat Test Psikologi", () => {
+test("Jurnaling Klien is available from Ringkasan, not Alat Tes Psikologi", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(dashboard, /id:"overview",label:"Ringkasan"[\s\S]*?nodes:\[summary,journalPanel\]/);
-  assert.match(dashboard, /id:"psych-tests",label:"Alat Test Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
+  assert.match(dashboard, /id:"psych-tests",label:"Alat Tes Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
   assert.match(recovery, /id:"overview", label:"Ringkasan"[\s\S]*?nodes:\[summary, journal\]/);
-  assert.match(recovery, /id:"psych-tests", label:"Alat Test Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
+  assert.match(recovery, /id:"psych-tests", label:"Alat Tes Psikologi"[\s\S]*?nodes:\[sessionTools\]/);
   assert.doesNotMatch(dashboard, /data-psych-tools-tab="journal"/);
   assert.doesNotMatch(recovery, /data-psych-tools-tab="journal"/);
 });
