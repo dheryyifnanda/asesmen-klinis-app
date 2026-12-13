@@ -2529,7 +2529,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi19: { "IPTP-24": { length:24, min:0, max:4 } },
     sesi20: { "DKA-24": { length:24, min:0, max:4 } },
     sesi21: { "FAKP-24": { length:24, min:0, max:4 } },
-    sesi22: { "PMNT-24": { length:24, min:0, max:4 } }
+    sesi22: { "PMNT-24": { length:24, min:0, max:4 } },
+    sesi23: { "KSD-24": { length:24, min:0, max:4 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3953,7 +3954,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4444,6 +4445,32 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["PMNT-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
       out["PMNT-24"].assessmentType = "self-report";
       out["PMNT-24"].exploratory = true;
+    }
+  } else if (sessionKey === "sesi23") {
+    // KSD-24 is an original exploratory self-report form; descriptive only.
+    const values = arr("KSD-24",24,0,4);
+    if (values) {
+      const domainNames = [
+        "Pola Penggunaan dan Kesadaran Digital",
+        "Distraksi Digital dan Pengelolaan Perhatian",
+        "Regulasi Emosi dan Tekanan Sosial Digital",
+        "Batas Digital, Pemulihan, dan Keseimbangan Aktivitas"
+      ];
+      const domains = domainNames.map((name,index) => {
+        const domainValues = values.slice(index*6,index*6+6);
+        const total = sum(domainValues);
+        return {name,total,range:"0–24",mean:Number((total/6).toFixed(2)),itemCount:6};
+      });
+      const total = sum(values);
+      const note = "Dihitung ulang oleh Worker dari 24 jawaban tersimpan. KSD-24 belum tervalidasi psikometrik dan tidak memiliki norma, cut-off, kategori keparahan, atau nilai diagnostik. Skor hanya merangkum frekuensi pengalaman yang dilaporkan, bukan ukuran kecanduan, gangguan mental, produktivitas, atau diagnosis. Durasi layar saja tidak menentukan apakah penggunaan digital bermasalah. Tafsirkan bersama konteks kebutuhan pekerjaan/pendidikan, aksesibilitas, kondisi sosial, budaya, pola tidur, relasi, dan tujuan penggunaan teknologi.";
+      save("KSD-24","Skor frekuensi pengalaman digital deskriptif "+total+"/96 | "+domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)").join(" | "),
+        "Ringkasan frekuensi deskriptif; tanpa norma, cut-off, kategori keparahan, atau diagnosis",note);
+      out["KSD-24"].totalDescriptive = total;
+      out["KSD-24"].totalRange = "0–96";
+      out["KSD-24"].domains = domains;
+      out["KSD-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
+      out["KSD-24"].assessmentType = "self-report";
+      out["KSD-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each
