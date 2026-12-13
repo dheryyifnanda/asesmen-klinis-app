@@ -287,7 +287,7 @@ test("sessions 14–24 produce server-calculated instrument results, including a
   }
   const relationship = sandbox.calculateServerClinicalScores("sesi15",fixtures.sesi15)["EKSPLORASI-RELASI-SEKSUAL-28"];
   assert.match(relationship.display,/Total deskriptif: 48\/72 \(24 butir berlaku\)/);
-  assert.match(relationship.display,/Kualitas pengalaman keintiman seksual: belum relevan/);
+  assert.match(relationship.display,/Kualitas pengalaman keintiman seksual: belum dapat diringkas \\(0\\/4 butir berlaku\\)/);
   assert.match(relationship.interpretationNote,/dikecualikan dari total dan rerata domain/);
   const social = sandbox.calculateServerClinicalScores("sesi24",fixtures.sesi24)["KSM-24"];
   assert.match(social.display,/72\/120/);
