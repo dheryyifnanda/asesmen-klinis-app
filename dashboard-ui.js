@@ -181,8 +181,8 @@
       {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary,journalPanel]},
       {id:"psych-tests",label:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[integratedResultsHost]},
-      {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace,documentation]},
-      {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord]},
+      {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace]},
+      {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord,documentation]},
       {id:"telecounseling",label:"Telekonseling",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3M7 9h5M7 13h5"/></svg>',nodes:[],externalHref:"/telecounseling.html"}
     ];
     sections.forEach((section,index) => {
@@ -200,6 +200,8 @@
       page.id="dashboard-section-"+section.id;
       page.setAttribute("role","tabpanel");
       page.setAttribute("aria-label",section.label);
+      page.hidden = index !== 0;
+      page.setAttribute("aria-hidden", index === 0 ? "false" : "true");
       if(section.id==="psych-tests"){
         const questionnairePanel=document.createElement("section");
         questionnairePanel.id="psych-tools-questionnaire";
@@ -670,7 +672,7 @@
 
     let restoringDashboardHistory=false;
     nav.addEventListener("click",event=>{
-      const button=event.target.closest("[data-section]");if(!button)return;
+      const button=event.target.closest("[data-section]");if(!button||!nav.contains(button))return;
       const selected=button.dataset.section;
       const selectedSection=sections.find(item=>item.id===selected);
       if(selectedSection && selectedSection.externalHref){
@@ -705,7 +707,12 @@
         button.classList.remove("is-pop");
         button.removeEventListener("animationend",clearPop);
       });
-      content.querySelectorAll(".dashboard-section-panel").forEach(page=>page.classList.toggle("is-active",page.id==="dashboard-section-"+selected));
+      content.querySelectorAll(".dashboard-section-panel").forEach(page=>{
+        const active = page.id === "dashboard-section-" + selected;
+        page.hidden = !active;
+        page.setAttribute("aria-hidden", active ? "false" : "true");
+        page.classList.toggle("is-active", active);
+      });
       if(selected==="documentation") {
         const notice=document.getElementById("integrated-results-mount-status");
         try {

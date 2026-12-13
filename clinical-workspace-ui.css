@@ -91,10 +91,11 @@ body.counselor-dashboard-active .dashboard-section-content {
 }
 /* Only the selected workspace is visible. This selector intentionally outranks
    the general dashboard layout rules so inactive tabs cannot leak into the page. */
-body.counselor-dashboard-active .dashboard-section-panel {
+body.counselor-dashboard-active .dashboard-section-panel,
+body.counselor-dashboard-active .dashboard-section-panel[hidden] {
   display:none!important;min-width:0!important;width:100%;
 }
-body.counselor-dashboard-active .dashboard-section-panel.is-active {
+body.counselor-dashboard-active .dashboard-section-panel.is-active:not([hidden]) {
   display:block!important;
 }
 body.counselor-dashboard-active #clinician-main-content { display:flex!important;flex-direction:column;gap:18px!important; }
