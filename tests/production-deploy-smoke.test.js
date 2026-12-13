@@ -21,6 +21,8 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /client-records-v20261210\.js/);
   assert.match(workflow, /Terdapat 23 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
+  assert.ok(workflow.includes("grep -Fq '2[0-3]' <<< \"$workflow_js\""));
+  assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
   assert.ok(workflow.includes("$base/sw-v11.js?_deploy=${GITHUB_SHA}"));
