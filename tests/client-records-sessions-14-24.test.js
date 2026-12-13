@@ -27,6 +27,6 @@ test("report sections use the same 1–24 session list for scores, analysis draf
 });
 
 test("service worker refreshes the report asset and cache namespace", () => {
-  assert.match(serviceWorker, /asesmen-klinis-shell-v50-responsive-workspace-v1-/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v51-fullscreen-workspace-v1-/);
   assert.match(serviceWorker, /client-records-v20261210\.js\?v=20261213-sessions24-report-v1/);
 });
