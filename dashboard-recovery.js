@@ -418,9 +418,10 @@
       window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail: { section: selected } }));
     });
     window.addEventListener("popstate", event => {
-      const requested = event.state && event.state.dashboardSection;
-      const selected = typeof requested === "string" && nav.querySelector('[data-section="' + requested + '"]')
-        ? requested : "overview";
+      const sectionIds = Array.from(nav.querySelectorAll("[data-section]")).map(tab => tab.dataset.section);
+      const selected = window.DashboardNavigationCore
+        ? window.DashboardNavigationCore.resolveHistorySection(event.state, sectionIds, "overview")
+        : (event.state && sectionIds.includes(event.state.dashboardSection) ? event.state.dashboardSection : "overview");
       const target = nav.querySelector('[data-section="' + selected + '"]');
       if (!target || target.getAttribute("aria-selected") === "true") return;
       restoringExistingHistory = true;
@@ -613,8 +614,9 @@
     nav.dataset.dashboardNavigationBound = "true";
 
     window.addEventListener("popstate",event=>{
-      const requested=event.state&&event.state.dashboardSection;
-      const selected=typeof requested==="string" && definitions.some(item=>item.id===requested) ? requested : "overview";
+      const selected=window.DashboardNavigationCore
+        ? window.DashboardNavigationCore.resolveHistorySection(event.state, definitions.map(item=>item.id), "overview")
+        : (event.state && definitions.some(item=>item.id===event.state.dashboardSection) ? event.state.dashboardSection : "overview");
       const target=nav.querySelector('[data-section="'+selected+'"]');
       if(!target||target.getAttribute("aria-selected")==="true")return;
       restoringFallbackHistory=true;
