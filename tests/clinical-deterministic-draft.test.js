@@ -292,6 +292,16 @@ test("sessions 14–24 produce server-calculated instrument results, including a
   const social = sandbox.calculateServerClinicalScores("sesi24",fixtures.sesi24)["KSM-24"];
   assert.match(social.display,/72\/120/);
   assert.match(social.display,/Kemandirian dan Ketahanan Sosial: 12\/20/);
+  const report = sandbox.buildDeterministicClinicalDraftFromStoredRecord(
+    "CLI-SYNTHETIC-SESSION-24",
+    "sesi24",
+    { completedSessions:["sesi24"], submissions:{sesi24:{answers:fixtures.sesi24}} },
+    null
+  );
+  assert.equal(report.ok,true);
+  assert.match(report.draft.content,/1\. RINGKASAN SKOR & HASIL INSTRUMEN/);
+  assert.match(report.draft.content,/3\. HASIL ASESMEN PSIKOLOGIS/);
+  assert.match(report.draft.sections.scoringResult,/KSM-24: Ringkasan respons KSM-24 72\/120/);
 });
 
 test("server scoring calculates PANAS Positive and Negative Affect separately", () => {
