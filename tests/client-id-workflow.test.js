@@ -90,7 +90,7 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire links are issued independently for all twenty-three implemented sessions", () => {
+test("questionnaire links are issued independently for all twenty-four implemented sessions", () => {
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi24"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
@@ -105,7 +105,7 @@ test("questionnaire links are issued independently for all twenty-three implemen
   assert.match(app, /Siap dibagikan/);
   assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
-  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-3\]\)\$\/\.test\(item\.key\)/);
+  assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-4\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
   assert.match(hivDashboard, /querySelector\("#psych-tools-hiv-tools"\)/);
 });
