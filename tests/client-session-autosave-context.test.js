@@ -118,7 +118,7 @@ test("encrypted client draft queue accepts all 24 counselling sessions", () => {
 });
 
 test("final submit is not blocked by a failed best-effort draft flush", () => {
-  const complete = between(liveApp, "async function completeActiveSession()", "function ");
+  const complete = between(liveApp, "async function completeActiveSession()", "function updateClientCompletionScreen()");
   assert.match(complete, /flushClientQueueAndWait/);
   assert.match(complete, /best-effort only/);
   assert.doesNotMatch(complete, /if \(!pendingDraftsSynced\)\s*\{\s*throw/);

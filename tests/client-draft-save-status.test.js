@@ -9,8 +9,8 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 test("client questionnaire does not display draft-sync notifications", () => {
   assert.doesNotMatch(html, /id="client-draft-sync-status"/);
   assert.doesNotMatch(app, /addEventListener\("clinical:client-draft-status"/);
-  assert.match(html, /app-v20261210\.js\?v=20261213-saveflow-v1/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=13-session19-isolation"));
+  assert.match(html, /app-v20261210\.js\?v=20261213-submitfix-v2/);
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
 });
 
 test("secure local draft queue reports queued, server-saved, and failed states", () => {
@@ -48,7 +48,9 @@ test("final session submission aborts best-effort draft sync and sends the autho
   const complete = app.slice(app.indexOf("async function completeActiveSession()"), app.indexOf("function updateClientCompletionScreen()"));
   assert.ok(complete.indexOf("flushClientQueueAndWait") > -1);
   assert.ok(complete.indexOf("await bootstrap.flushClientQueueAndWait") < complete.indexOf("pushClientProgressToServer"));
-  assert.match(complete, /if \(!pendingDraftsSynced\)[\s\S]*?clientSessionCompleting = false/);
+  assert.match(complete, /best-effort only/);
+  assert.doesNotMatch(complete, /if \(!pendingDraftsSynced\)[\s\S]*?throw new Error/);
+  assert.ok(complete.indexOf("pushClientProgressToServer") > complete.indexOf("flushClientQueueAndWait"));
   assert.match(app, /if \(clientSessionCompleting\) return;/);
   const prepareStart = bootstrap.indexOf("async function flushClientQueueAndWait(context)");
   const prepareEnd = bootstrap.indexOf("\n  function queueClientSubmission(context)", prepareStart);
