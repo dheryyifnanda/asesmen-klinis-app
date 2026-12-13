@@ -2528,7 +2528,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     },
     sesi19: { "IPTP-24": { length:24, min:0, max:4 } },
     sesi20: { "DKA-24": { length:24, min:0, max:4 } },
-    sesi21: { "FAKP-24": { length:24, min:0, max:4 } }
+    sesi21: { "FAKP-24": { length:24, min:0, max:4 } },
+    sesi22: { "PMNT-24": { length:24, min:0, max:4 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -3952,7 +3953,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4417,6 +4418,32 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["FAKP-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
       out["FAKP-24"].assessmentType = "self-report";
       out["FAKP-24"].exploratory = true;
+    }
+  } else if (sessionKey === "sesi22") {
+    // PMNT-24 is an original exploratory self-report form; descriptive only.
+    const values = arr("PMNT-24",24,0,4);
+    if (values) {
+      const domainNames = [
+        "Kejelasan dan Kesadaran Nilai Pribadi",
+        "Makna, Kebermaknaan, dan Sumber Motivasi",
+        "Keselarasan Nilai dengan Pilihan dan Tindakan",
+        "Arah Kehidupan, Tujuan, dan Langkah Bermakna"
+      ];
+      const domains = domainNames.map((name,index) => {
+        const domainValues = values.slice(index*6,index*6+6);
+        const total = sum(domainValues);
+        return {name,total,range:"0–24",mean:Number((total/6).toFixed(2)),itemCount:6};
+      });
+      const total = sum(values);
+      const note = "Dihitung ulang oleh Worker dari 24 jawaban tersimpan. Skor total 0–96 dan empat domain 0–24 hanya merangkum frekuensi kesulitan atau ketidakjelasan yang dilaporkan. PMNT-24 belum tervalidasi psikometrik dan tidak memiliki norma, cut-off, kategori keparahan, atau nilai diagnostik. Skor bukan ukuran objektif kebermaknaan, kualitas hidup, kematangan, atau keberhasilan seseorang; tidak menetapkan krisis eksistensial atau gangguan mental. Bahas jawaban per butir dengan mempertimbangkan budaya, keyakinan, kondisi sosial, perubahan hidup, pilihan pribadi, dan konteks relasional. Jangan mengasumsikan setiap orang harus memiliki satu tujuan hidup atau tujuan yang sama.";
+      save("PMNT-24","Skor frekuensi kesulitan deskriptif "+total+"/96 | "+domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)").join(" | "),
+        "Ringkasan frekuensi deskriptif; tanpa norma, cut-off, kategori keparahan, atau diagnosis",note);
+      out["PMNT-24"].totalDescriptive = total;
+      out["PMNT-24"].totalRange = "0–96";
+      out["PMNT-24"].domains = domains;
+      out["PMNT-24"].domainSummaries = domains.map(d=>d.name+": "+d.total+"/24 (rerata "+d.mean+"/4)");
+      out["PMNT-24"].assessmentType = "self-report";
+      out["PMNT-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each

@@ -19,7 +19,8 @@ const SESSION_CONFIG = {
     sesi18:{key:"sesi18",label:"Sesi 18",title:"Asesmen Pertahanan Diri dan Mekanisme Pertahanan Psikologis (Eksploratif)",subtitle:"7 instrumen orisinal · 180 butir · 36 domain · laporan diri · belum tervalidasi · non-diagnostik",instruments:["S18-DMA-01","S18-CSA-02","S18-PRA-03","S18-AA-04","S18-PBA-05","S18-ISPA-06","S18-CRA-07"]},
     sesi19:{key:"sesi19",label:"Sesi 19",title:"Psikologi Tidur dan Pemulihan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["IPTP-24"]},
     sesi20:{key:"sesi20",label:"Sesi 20",title:"Psikologi Duka, Kehilangan, dan Adaptasi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["DKA-24"]},
-    sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]}
+    sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]},
+    sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1823,7 +1824,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 21) throw new Error("Katalog harus memuat tepat 21 sesi.");
+  if (SESSION_KEYS.length !== 22) throw new Error("Katalog harus memuat tepat 22 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;

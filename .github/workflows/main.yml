@@ -74,6 +74,8 @@ jobs:
           node --check session18-self-protection-instruments.js
           node --check session19-sleep-recovery-instruments.js
           node --check session20-grief-adaptation-instruments.js
+          node --check session21-academic-occupational-instruments.js
+          node --check session22-meaning-values-purpose-instruments.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
@@ -788,19 +790,19 @@ jobs:
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=20261212-sesi21-v1' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261212-sesi21-v1")"
+          grep -Fq 'psych-tools-workflow.js?v=20261213-sesi22-v1' <<< "$html"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261213-sesi22-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Terdapat 21 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
+          grep -Fq 'Terdapat 22 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Sesi 1–21 dapat dibagikan secara terpisah.' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–22 dapat dibagikan secara terpisah.' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261212-sesi21-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261213-sesi22-v1")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261212-sesi16-v1")"
           communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
@@ -811,6 +813,7 @@ jobs:
           session19_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1")"
           session20_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1")"
           session21_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session21-academic-occupational-instruments.js?v=20261212-sesi21-v1")"
+          session22_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
           printf '%s' "$communication_instruments_js" > /tmp/production-communication-instruments.js
@@ -822,6 +825,7 @@ jobs:
           printf '%s' "$session19_instruments_js" > /tmp/production-session19-instruments.js
           printf '%s' "$session20_instruments_js" > /tmp/production-session20-instruments.js
           printf '%s' "$session21_instruments_js" > /tmp/production-session21-instruments.js
+          printf '%s' "$session22_instruments_js" > /tmp/production-session22-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
           const vm = require("node:vm");
@@ -835,18 +839,19 @@ jobs:
           const session19InstrumentSource = fs.readFileSync("/tmp/production-session19-instruments.js", "utf8");
           const session20InstrumentSource = fs.readFileSync("/tmp/production-session20-instruments.js", "utf8");
           const session21InstrumentSource = fs.readFileSync("/tmp/production-session21-instruments.js", "utf8");
+          const session22InstrumentSource = fs.readFileSync("/tmp/production-session22-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
           if (start < 0 || end < 0) throw new Error("Production session map is missing.");
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\n" + session22InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
-          if (keys.length !== 21 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
-            throw new Error("Production must publish exactly Sesi 1–21 in the required order.");
+          if (keys.length !== 22 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
+            throw new Error("Production must publish exactly Sesi 1–22 in the required order.");
           }
           const seenIds = new Set();
           const seenQuestions = new Set();
@@ -875,11 +880,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 63 || seenQuestions.size !== 1259) {
-            throw new Error("Production bank mismatch: expected 63 instruments and 1259 unique prompts; got " +
+          if (instrumentCount !== 64 || seenQuestions.size !== 1283) {
+            throw new Error("Production bank mismatch: expected 64 instruments and 1283 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 21 ordered sessions, 63 instruments, 1259 unique questions.");
+          console.log("Production respondent bank verified: 22 ordered sessions, 64 instruments, 1283 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -900,11 +905,12 @@ jobs:
           grep -Fq 'session16-counselor-guide.js?v=20261212-sesi16-guide-v1' <<< "$html"
           grep -Fq 'session17-soft-skills-instruments.js?v=20261212-sesi17-v1' <<< "$html"
           grep -Fq 'session18-self-protection-instruments.js?v=20261212-sesi18-v1' <<< "$html"
-          # Sesi 1–21 are registered as isolated, counselor-issued questionnaire links.
+          # Sesi 1–22 are registered as isolated, counselor-issued questionnaire links.
           grep -Fq 'session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$html"
           grep -Fq 'session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1' <<< "$html"
           grep -Fq 'session21-academic-occupational-instruments.js?v=20261212-sesi21-v1' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261212-sesi21-v1' <<< "$html"
+          grep -Fq 'session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261213-sesi22-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=13-session19-isolation' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -976,8 +982,8 @@ jobs:
           sw_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/sw-v11.js?_deploy=${GITHUB_SHA}")"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v38-session21-"' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=20261212-sesi21-v1' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v39-session22-"' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261213-sesi22-v1' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/session16-personality-instruments.js?v=20261212-sesi16-personality-v1' <<< "$sw_js"
@@ -987,6 +993,7 @@ jobs:
           grep -Fq '/session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$sw_js"
           grep -Fq '/session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1' <<< "$sw_js"
           grep -Fq '/session21-academic-occupational-instruments.js?v=20261212-sesi21-v1' <<< "$sw_js"
+          grep -Fq '/session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1' <<< "$sw_js"
            grep -Fq '/clinical-hub-bootstrap.js?v=13-session19-isolation' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.css?v=20261212-no-prev-v1' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.js?v=20261212-no-prev-v1' <<< "$sw_js"
