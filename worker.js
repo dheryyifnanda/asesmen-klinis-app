@@ -4159,7 +4159,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
   } else if(sessionKey==="sesi4"){
     const a=arr("KONDISI-TERKINI-25",25,0,3);if(a){const d=ix=>sum(ix.map(i=>a[i])),na=d([0,5,10,15,20]),de=d([1,6,11,16,21]),an=d([2,7,12,17,22]),di=d([3,8,13,18,23]),ps=d([4,9,14,19,24]);
       save("KONDISI-TERKINI-25","NA:"+na+"/15 | DE:"+de+"/15 | AN:"+an+"/15 | DI:"+di+"/15 | PS:"+ps+"/15","Ringkasan eksploratif per domain; bukan instrumen tervalidasi","Butir dan domain dibuat aplikasi, tanpa norma/cut-off tervalidasi. Tidak boleh digunakan untuk klasifikasi gangguan, keparahan, atau diagnosis.");}
-  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi15"].includes(sessionKey)) {
+  } else if (["sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13"].includes(sessionKey)) {
     const specs = {
       sesi5:{id:"EKSPLORASI-AFEK-15",length:15,domains:{"Perubahan afek":[0,1,2],"Kesadaran emosi":[3,4,5],"Minat dan energi":[6,7,8],"Dampak fungsi":[9,10,11],"Pemulihan dan strategi koping":[12,13,14]}},
       sesi6:{id:"EKSPLORASI-MOOD-16",length:16,domains:{"Perubahan suasana hati":[0,1,2,3],"Aktivasi dan energi":[4,5,6,7],"Tidur dan ritme":[8,9,10],"Perilaku dan konsekuensi":[11,12,13,14,15]}},
