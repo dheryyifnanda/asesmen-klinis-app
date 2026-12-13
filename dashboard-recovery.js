@@ -360,6 +360,7 @@
       window.DashboardNavigationCore.bindKeyboard(nav);
     }
     if (nav.dataset.dashboardNavigationBound === "true") return;
+    let restoringExistingHistory = false;
     nav.addEventListener("click", event => {
       const button = event.target.closest("[data-section]");
       if (!button || !nav.contains(button)) return;
@@ -368,6 +369,7 @@
         window.location.assign("/telecounseling.html");
         return;
       }
+      const currentTab = nav.querySelector('[data-section][aria-selected="true"]');
       if (window.DashboardNavigationCore) {
         if (!window.DashboardNavigationCore.select(nav, content, selected)) return;
       } else {
@@ -380,6 +382,11 @@
           page.setAttribute("aria-hidden", active ? "false" : "true");
           page.classList.toggle("is-active", active);
         });
+      }
+      if (!restoringExistingHistory && currentTab !== button) {
+        try {
+          history.pushState(Object.assign({}, history.state || {}, { asesmenAppShell: true, dashboardSection: selected }), "", window.location.href);
+        } catch (_) {}
       }
       if (selected === "overview" && typeof window.refreshSubmittedClients === "function") {
         window.refreshSubmittedClients();
@@ -409,6 +416,15 @@
         }
       }
       window.dispatchEvent(new CustomEvent("dashboard:section-changed", { detail: { section: selected } }));
+    });
+    window.addEventListener("popstate", event => {
+      const requested = event.state && event.state.dashboardSection;
+      const selected = typeof requested === "string" && nav.querySelector('[data-section="' + requested + '"]')
+        ? requested : "overview";
+      const target = nav.querySelector('[data-section="' + selected + '"]');
+      if (!target || target.getAttribute("aria-selected") === "true") return;
+      restoringExistingHistory = true;
+      try { target.click(); } finally { restoringExistingHistory = false; }
     });
     nav.dataset.dashboardNavigationBound = "true";
   }
@@ -441,9 +457,14 @@
       });
       if (activePage) {
         const activeSection = activePage.id.replace(/^dashboard-section-/, "");
-        nav.querySelectorAll("[data-section]").forEach(tab => {
-          tab.setAttribute("aria-selected", tab.dataset.section === activeSection ? "true" : "false");
-        });
+        if (window.DashboardNavigationCore) {
+          window.DashboardNavigationCore.initialize(nav, content, activeSection);
+          window.DashboardNavigationCore.bindKeyboard(nav);
+        } else {
+          nav.querySelectorAll("[data-section]").forEach(tab => {
+            tab.setAttribute("aria-selected", tab.dataset.section === activeSection ? "true" : "false");
+          });
+        }
       }
       const existingDocumentationPage = byId("dashboard-section-documentation");
       const integratedResultsHost = byId("integrated-results-host");
