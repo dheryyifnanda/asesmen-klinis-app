@@ -28,9 +28,20 @@
     return true;
   }
 
+  function resolveHistorySection(state, sectionIds, defaultSection) {
+    const allowed = Array.isArray(sectionIds) ? sectionIds : [];
+    const fallback = typeof defaultSection === "string" && allowed.includes(defaultSection)
+      ? defaultSection : (allowed[0] || "overview");
+    const requested = state && state.dashboardSection;
+    return typeof requested === "string" && allowed.includes(requested) ? requested : fallback;
+  }
+
   function initialize(nav, content, initialSection) {
     if (!nav || !content) return false;
     nav.setAttribute("role", "tablist");
+    const desktop = typeof window !== "undefined" && typeof window.matchMedia === "function"
+      && window.matchMedia("(min-width: 900px)").matches;
+    nav.setAttribute("aria-orientation", desktop ? "vertical" : "horizontal");
     if (!nav.getAttribute("aria-label")) nav.setAttribute("aria-label", "Navigasi utama aplikasi");
     const pages = new Set(Array.from(content.querySelectorAll(".dashboard-section-panel")).map(page => page.id));
     Array.from(nav.querySelectorAll("[data-section]")).forEach(tab => {
@@ -70,5 +81,5 @@
     nav.dataset.dashboardKeyboardBound = "true";
   }
 
-  return { select, initialize, bindKeyboard };
+  return { select, initialize, bindKeyboard, resolveHistorySection };
 });
