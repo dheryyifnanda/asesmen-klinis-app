@@ -11,7 +11,7 @@ const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 test("counselor dashboard retains all six primary workspaces", () => {
   for (const label of [
     "Ringkasan",
-    "Alat Test Psikologi",
+    "Alat Tes Psikologi",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
@@ -52,7 +52,7 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
-  assert.doesNotMatch(dashboard,/Hasil Alat Test Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.doesNotMatch(dashboard,/Hasil Alat Tes Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.ok(!dashboard.includes('documentation.classList.add("hidden")'));
   const journalMountAt = dashboard.indexOf("window.ClientJournaling.mountExaminer(journalPanel);");
   const contentAttachAt = dashboard.indexOf("main.replaceChildren(content);");
@@ -102,7 +102,7 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(assistant.includes('id="general-ai-assistant-toggle"'));
   assert.ok(!dashboard.includes('removeChild(document.getElementById("assistant-floating-button"))'));
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
-  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Test Psikologi"'));
+  assert.ok(recovery.includes('id:"psych-tests", label:"Alat Tes Psikologi"'));
 
   assert.ok(recovery.includes("nodes:[summary, journal]"));
   assert.ok(recovery.includes("nodes:[sessionTools]"));
