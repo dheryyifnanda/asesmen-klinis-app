@@ -43,11 +43,12 @@ test("HIV/psychosocial archive remains opt-in and is not automatically mounted a
 
 test("dashboard recovery does not recreate the retired two-result submenu", () => {
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
-  assert.match(recovery, /id:"documentation", label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost\]/);\n  assert.doesNotMatch(recovery, /ensureResultsSubmenus|affirmative/);\n  assert.doesNotMatch(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.match(recovery, /id:"documentation", label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost\]/);
+  assert.doesNotMatch(recovery, /ensureResultsSubmenus|affirmative/);
+  assert.doesNotMatch(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.doesNotMatch(recovery, /data-results-tab="psychological"/);
   assert.doesNotMatch(recovery, /data-results-tab="research"/);
 });
-
 test("unrelated client summary and clinical documentation menus remain mounted", () => {
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   assert.match(dashboard, /id:"worksheets",label:"Lembar Kerja Ringkasan"[\s\S]*?nodes:\[clientSummaryMenu,clientSummaryWorkspace,documentation\]/);
