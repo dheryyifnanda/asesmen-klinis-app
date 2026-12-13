@@ -12,6 +12,7 @@ const session19Source = fs.readFileSync("session19-sleep-recovery-instruments.js
 const session20Source = fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8");
 const session21Source = fs.readFileSync("session21-academic-occupational-instruments.js", "utf8");
 const session22Source = fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8");
+const session23Source = fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -22,7 +23,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\n" + session23Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -117,8 +118,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 22);
-  assert.equal(new Set(encryptionKeys).size, 22);
+  assert.equal(new Set(queueKeys).size, 23);
+  assert.equal(new Set(encryptionKeys).size, 23);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
