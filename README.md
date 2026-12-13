@@ -17,7 +17,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh empat sesi kuesioner
 - `docs/SESI18-PERTAHANAN-DIRI.md`: Spesifikasi konstruk, skoring, batas interpretasi, dan persyaratan hak penggunaan instrumen pihak ketiga.
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 
-## Rancangan Pembagian 22 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian 24 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
