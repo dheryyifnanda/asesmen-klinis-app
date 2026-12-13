@@ -4608,7 +4608,7 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
   const dataWarnings = [];
 
   for (const sessionKey of allowedSessions) {
-    if (sessionKey !== requestedSessionKey || !completed.includes(sessionKey)) continue;
+    if (!completed.includes(sessionKey)) continue;
     const submission = submissions[sessionKey];
     const validation = validateSessionSubmission(sessionKey, submission, true);
     if (!validation.ok) {
@@ -4617,6 +4617,9 @@ function buildDeterministicClinicalDraftFromStoredRecord(clientId, requestedSess
     }
     const scores = calculateServerClinicalScores(sessionKey, submission.answers);
     scoresBySession[sessionKey] = scores;
+    // Keep all completed sessions available for safety flags and case context,
+    // but show score/interpretation details only for the report's requested session.
+    if (sessionKey !== requestedSessionKey) continue;
     scoreLines.push(sessionKey.toUpperCase() + " — " + (Object.keys(scores).length ? "hasil skoring" : "tidak ada hasil skoring yang tersedia"));
     for (const [instrumentId, score] of Object.entries(scores)) {
       scoreLines.push("- " + instrumentId + ": " + score.display + " — " + score.level);
