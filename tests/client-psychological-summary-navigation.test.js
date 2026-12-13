@@ -7,7 +7,7 @@ test("Hasil Asesmen menu mounts one integrated client report instead of two resu
   const index = fs.readFileSync("index.html", "utf8");
   assert.match(index, /id="integrated-results-host"/);
   assert.match(dashboard, /const integratedResultsHost = document\.getElementById\("integrated-results-host"\)/);
-  assert.match(dashboard, /id:"documentation",label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost,affirmativeTools\]/);
+  assert.match(dashboard, /id:"documentation",label:"Hasil Asesmen"[\s\S]*?nodes:\[integratedResultsHost\]/);
   assert.doesNotMatch(dashboard, /data-results-tab="psychological"/);
   assert.doesNotMatch(dashboard, /data-results-tab="research"/);
   assert.doesNotMatch(dashboard, /Hasil Alat Test Psikologi/);
@@ -43,9 +43,7 @@ test("HIV/psychosocial archive remains opt-in and is not automatically mounted a
 
 test("dashboard recovery does not recreate the retired two-result submenu", () => {
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
-  assert.match(recovery, /function ensureResultsSubmenus\(host\)[\s\S]*?byId\("integrated-results-host"\)/);
-  assert.match(recovery, /nodes:\[integratedResultsHost, affirmative\]/);
-  assert.doesNotMatch(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
+  assert.match(recovery, /id:"documentation", label:"Hasil Asesmen"[\\s\\S]*?nodes:\\[integratedResultsHost\\]/);\n  assert.doesNotMatch(recovery, /ensureResultsSubmenus|affirmative/);\n  assert.doesNotMatch(recovery, /2\. Hasil Asesmen Klinis &amp; Psikososial HIV/);
   assert.doesNotMatch(recovery, /data-results-tab="psychological"/);
   assert.doesNotMatch(recovery, /data-results-tab="research"/);
 });
