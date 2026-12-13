@@ -144,7 +144,7 @@ test("the client question queue builds exactly the 24 DKA-24 items for Sesi 20",
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi20.instruments), ["DKA-24"]);
-  assert.equal(sessionKeys.length, 22);
+  assert.equal(sessionKeys.length, 23);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
