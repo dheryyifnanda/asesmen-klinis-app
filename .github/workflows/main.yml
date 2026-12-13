@@ -383,7 +383,7 @@ jobs:
           if (navSectionStart < 0 ||
               (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
-              !dashboardUi.includes('id:"psych-tests",label:"Alat Test Psikologi"') ||
+              !dashboardUi.includes('id:"psych-tests",label:"Alat Tes Psikologi"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
