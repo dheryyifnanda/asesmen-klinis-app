@@ -4243,6 +4243,39 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.reverse.slice();
     }
+  } else if (sessionKey === "sesi15") {
+    // EKSPLORASI-RELASI-SEKSUAL-28 is exploratory and non-diagnostic.
+    // "Belum relevan" answers are excluded from domain means and denominators.
+    const values = arr("EKSPLORASI-RELASI-SEKSUAL-28",28,0,4);
+    if (values) {
+      const domainSpecs = [
+        {name:"Kesiapan dan kesadaran relasional",start:0,count:4},
+        {name:"Penghargaan dan responsivitas",start:4,count:4},
+        {name:"Komunikasi dan keintiman emosional",start:8,count:4},
+        {name:"Batas pribadi dan pengelolaan konflik",start:12,count:4},
+        {name:"Penerimaan dan sikap positif terhadap seksualitas",start:16,count:4},
+        {name:"Kualitas pengalaman keintiman seksual",start:20,count:4},
+        {name:"Tanggung jawab dan kesejahteraan seksual",start:24,count:4}
+      ];
+      const domains = domainSpecs.map(spec => {
+        const applicable = values.slice(spec.start,spec.start+spec.count).filter(value=>value!==4);
+        const total = sum(applicable);
+        return {name:spec.name,total,answered:applicable.length,maximum:applicable.length*3,mean:applicable.length?Number((total/applicable.length).toFixed(2)):null};
+      });
+      const applicableValues = values.filter((value,index)=>!(value===4 && index>=20 && index<=23));
+      const total = sum(applicableValues);
+      const display = "Total deskriptif: "+total+"/"+(applicableValues.length*3)+" ("+applicableValues.length+" butir berlaku) | "+domains.map(domain=>
+        domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum relevan / belum ada pengalaman yang dilaporkan")
+      ).join(" | ");
+      const note = "Formulir eksploratif orisinal aplikasi untuk laki-laki dewasa belum menikah, inklusif untuk semua orientasi seksual, dan belum divalidasi secara psikometrik. Jawaban 4 (belum relevan) pada butir pengalaman seksual 21–24 dikecualikan dari total dan rerata domain; jumlah butir berlaku ditampilkan. Skor hanya ringkasan deskriptif, tanpa norma atau cut-off tervalidasi, dan bukan diagnosis. Tinjau bersama wawancara, konteks, persetujuan, batas pribadi, fungsi, serta preferensi klien.";
+      save("EKSPLORASI-RELASI-SEKSUAL-28",display,"Ringkasan deskriptif per domain; tanpa norma, cut-off, atau klasifikasi klinis",note);
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].totalDescriptive = total;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].applicableItemCount = applicableValues.length;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].domains = domains;
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].domainSummaries = domains.map(domain=>domain.name+": "+(domain.answered?domain.total+"/"+domain.maximum+" (rerata "+domain.mean+"/3)":"belum relevan / belum ada pengalaman yang dilaporkan"));
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].assessmentType = "self-report";
+      out["EKSPLORASI-RELASI-SEKSUAL-28"].exploratory = true;
+    }
   } else if (sessionKey === "sesi16") {
     // Sesi 16 is an original exploratory self-report bank. The Worker
     // recalculates descriptive results from persisted answers; it does not
