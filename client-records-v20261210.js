@@ -248,7 +248,7 @@
     function orderedSessionKeys(){
       const configured=typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG?Object.keys(SESSION_CONFIG):[];
       const candidates=configured.length?configured:Array.from({length:24},(_,index)=>"sesi"+(index+1));
-      return candidates.filter(key=>/^sesi(?:[1-9]|1[0-9]|2[0-4])$/i.test(String(key))).sort((a,b)=>Number(String(a).replace(/^sesi/i,""))-Number(String(b).replace(/^sesi/i,"")));
+      return candidates.filter(key=>/^sesi(?:[1-9]|1\d|2[0-4])$/i.test(String(key))).sort((a,b)=>Number(String(a).replace(/^sesi/i,""))-Number(String(b).replace(/^sesi/i,"")));
     }
     function canonicalSessionKey(value){
       const text=String(value||"").trim().toLowerCase();
