@@ -32,6 +32,7 @@
   function ensureDashboardTabSemantics(nav, content) {
     if(!nav||!content)return;
     nav.setAttribute("role","tablist");
+    Array.from(nav.children).filter(child=>!child.matches("[data-section]")).forEach(child=>child.setAttribute("role","presentation"));
     const vertical=window.matchMedia
       ? window.matchMedia("(min-width:900px) and (min-height:561px)").matches
       : window.innerWidth>=900&&window.innerHeight>560;
