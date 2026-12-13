@@ -18,7 +18,7 @@ vm.runInNewContext(
   fs.readFileSync("session17-soft-skills-instruments.js", "utf8") +
   fs.readFileSync("session18-self-protection-instruments.js", "utf8") +
   source +
-  fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
+  fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__s19 = window.PsychologySession19Catalog;",
   sandbox
 );
 
@@ -53,7 +53,7 @@ test("IPTP-24 client scoring returns descriptive domain summaries and no clinica
 
 test("IPTP-24 Worker validation and deterministic scores match client results", () => {
   assert.match(worker, /sesi19: \{ "IPTP-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi22"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi23"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
@@ -152,7 +152,7 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
-  assert.equal(sessionKeys.length, 22);
+  assert.equal(sessionKeys.length, 23);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
