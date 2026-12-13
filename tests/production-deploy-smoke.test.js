@@ -15,8 +15,10 @@ test("production smoke test waits for the new Worker API release on both custom 
 });
 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
-  assert.match(workflow, /dashboard-ui\.js\?v=20261212-six-menu-v2/);
-  assert.match(workflow, /dashboard-recovery\.js\?v=20261211-lgbtq-menu-v1/);
+  assert.match(workflow, /dashboard-ui\.js\?v=20261213-six-menu-no-special-v1/);
+  assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-no-special-v2/);
+  assert.match(workflow, /psych-tools-workflow\.js\?v=20261213-no-special-questionnaires-v2/);
+  assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
   assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
@@ -36,7 +38,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.match(workflow, /24 ordered sessions, 66 instruments, 1331 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v45-report-sessions-/);
+  assert.match(workflow, /asesmen-klinis-shell-v49-no-special-questionnaires-v4-/);
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
