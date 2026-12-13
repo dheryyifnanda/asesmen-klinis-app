@@ -2374,22 +2374,6 @@ function renderClinicianReport() {
     "ID: " + state.clientId + " - Klien: " + clientLabel + identitySummary + " - Sesi Aktif: " + sessLabel + " - Selesai: " + (doneList.length ? doneList.join(", ").toUpperCase() : "Belum ada");
   el("report-client-title").textContent = clientLabel;
   el("report-meta").textContent = "ID Klien: " + state.clientId + " - Sesi: " + sessLabel + " - Waktu: " + state.lastComputed.timestamp;
-  var affirmativeBox = el("clinician-lgbtq-summary-box");
-  if (affirmativeBox && window.LgbtqAffirmativeModule) {
-    affirmativeBox.innerHTML = window.LgbtqAffirmativeModule.renderClinicianLgbtqSummaryHtml(state.lgbtqAffirmative);
-    var saveAffirmativeNotes = el("btn-save-clinician-lgbtq-notes");
-    if (saveAffirmativeNotes && !saveAffirmativeNotes.dataset.bound) {
-      saveAffirmativeNotes.dataset.bound = "1";
-      saveAffirmativeNotes.addEventListener("click", async function () {
-        var next = Object.assign({}, state.lgbtqAffirmative || {}, { clinicianAffirmativeNotes: el("clinician-lgbtq-notes") ? el("clinician-lgbtq-notes").value.trim() : "" });
-        var status = el("clinician-lgbtq-save-status");
-        var saved = await pushClientProgressToServer({ completed: false, lgbtqAffirmative: next });
-        if (saved) { state.lgbtqAffirmative = next; if (status) status.textContent = "Catatan konselor tersimpan."; }
-        else if (status) status.textContent = "Gagal menyimpan. Periksa koneksi dan akses konselor.";
-      });
-    }
-  }
-
   var alertBox = el("clinical-alerts");
   alertBox.innerHTML = "";
   gen.alerts.forEach(function (a) {
