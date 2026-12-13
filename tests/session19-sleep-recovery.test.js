@@ -78,7 +78,7 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(app, /sesi19:\{key:"sesi19",label:"Sesi 19"/);
   assert.match(html, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v39-session22-/);
+  assert.match(sw, /asesmen-klinis-shell-v40-session23-/);
 });
 
 
@@ -191,6 +191,6 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
 });
 
 test("client menu guidance names Sesi 19, not the obsolete Sesi 1–18 range", () => {
-  assert.match(app, /Minta tautan khusus Sesi 1–22 dari konselor/);
+  assert.match(app, /Minta tautan khusus Sesi 1–23 dari konselor/);
   assert.doesNotMatch(app, /Minta tautan khusus Sesi 1–18 dari konselor/);
 });
