@@ -401,3 +401,14 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
   assert.equal((await response.json()).code,"ASSESSMENT_INCOMPLETE");
   assert.equal(storage.has("hiv-psychosocial:CLI-TEST-002:K2:ASSESS-K2-001"),false);
 });
+
+
+test("K1/K2 draft and final saves are serialized and navigation awaits server acknowledgement", () => {
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  assert.match(client,/let saveChain = Promise\\.resolve\\(\\)/);
+  assert.match(client,/const operation=saveChain\\.catch\\(\\(\\)=>undefined\\)\\.then\\(async\\(\\)=>/);
+  assert.match(client,/saveChain=operation;\\s*return operation;/);
+  assert.doesNotMatch(client,/if\\(saving\\)return null/);
+  assert.match(client,/await saveDraft\\(false,nextStep\\);step=nextStep;renderCurrentQuestion\\(\\)/);
+  assert.match(client,/pendingSaves===0/);
+});
