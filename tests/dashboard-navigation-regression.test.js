@@ -81,6 +81,10 @@ test("dashboard and floating AI Copilot scripts remain loaded by the main app", 
   assert.ok(html.includes('dashboard-navigation-core.js?v=20261213-navcore-v1'));
   assert.ok(dashboard.includes("DashboardNavigationCore.select(nav, content, selected)"));
   assert.ok(dashboard.includes("DashboardNavigationCore.bindKeyboard(nav)"));
+  assert.ok(dashboard.includes("resolveHistorySection"));
+  assert.ok(recovery.includes("resolveHistorySection"));
+  assert.ok(dashboard.includes("Object.assign({},history.state||{}"));
+  assert.ok(recovery.includes("Object.assign({}, history.state || {}"));
   assert.ok(dashboard.includes('nav.setAttribute("role","tablist")'));
   assert.ok(dashboard.includes('nav.dataset.dashboardNavigationBound = "true"'));
   assert.ok(recovery.includes('function bindExistingNavigation(nav, content)'));
