@@ -19,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -37,9 +37,9 @@ const workerSandbox = {};
 vm.runInNewContext(schemaSource, workerSandbox);
 const workerSchemas = workerSandbox.__workerSchemas;
 
-test("all 22 sessions map to their own complete instrument banks and exact Worker schemas", () => {
+test("all 23 sessions map to their own complete instrument banks and exact Worker schemas", () => {
   const sessionKeys = Object.keys(sessionConfig);
-  assert.deepEqual(sessionKeys, Array.from({ length: 22 }, (_, index) => "sesi" + (index + 1)));
+  assert.deepEqual(sessionKeys, Array.from({ length: 23 }, (_, index) => "sesi" + (index + 1)));
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
@@ -73,8 +73,8 @@ test("all 22 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 64, "The 22-session catalogue must expose 64 distinct instruments");
-  assert.equal(promptOwners.size, 1283, "Every instrument question must be unique across Sesi 1–22");
+  assert.equal(instrumentCount, 65, "The 23-session catalogue must expose 65 distinct instruments");
+  assert.equal(promptOwners.size, 1307, "Every instrument question must be unique across Sesi 1–23");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -125,10 +125,10 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261213-sesi22-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261213-sesi23-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=13-session19-isolation/);
-  assert.match(sw, /asesmen-klinis-shell-v39-session22-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261213-sesi22-v1/);
+  assert.match(sw, /asesmen-klinis-shell-v40-session23-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261213-sesi23-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
