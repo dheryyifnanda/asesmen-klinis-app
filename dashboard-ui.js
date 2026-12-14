@@ -178,8 +178,8 @@
     nav.setAttribute("role","tablist");
     const syncDashboardNavigationOrientation=()=>{
       const vertical=window.matchMedia
-        ? window.matchMedia("(min-width:600px) and (orientation:landscape), (min-width:900px)").matches
-        : window.innerWidth>=900||(window.innerWidth>=600&&window.innerWidth>window.innerHeight);
+        ? window.matchMedia("(min-width:480px) and (orientation:landscape), (min-width:900px)").matches
+        : window.innerWidth>=900||(window.innerWidth>=480&&window.innerWidth>window.innerHeight);
       nav.setAttribute("aria-orientation",vertical?"vertical":"horizontal");
     };
     syncDashboardNavigationOrientation();
