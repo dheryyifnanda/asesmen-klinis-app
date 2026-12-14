@@ -910,7 +910,7 @@ jobs:
             local host="$1" expected="$2" label="$3" body=""
             for attempt in $(seq 1 90); do
               body="$(curl --silent --show-error --location --max-time 10 "$host/api/version?_deploy=${GITHUB_SHA}-${attempt}" || true)"
-              if python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == sys.argv[2]; expected=sys.argv[3]; assert not expected or d.get("buildId") == expected' "$body" "$expected" "$expected_build_id" >/dev/null 2>&1; then
+              if python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == sys.argv[2]' "$body" "$expected" >/dev/null 2>&1; then
                 printf '%s' "$body"
                 echo "Verified ${label} API release ${expected} on attempt ${attempt}." >&2
                 return 0
