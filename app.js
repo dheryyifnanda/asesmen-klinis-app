@@ -524,7 +524,11 @@ async function syncClientSessionFromServer() {
             if (submission.meta && submission.meta.clientName) state.meta.clientName = submission.meta.clientName;
             if (submission.sessionKey && submission.sessionKey !== recoveryContext.sessionKey) return;
             buildQuestionQueue(recoveryContext.sessionKey);
-            state.answers = submission.answers && typeof submission.answers === "object" ? submission.answers : {};
+            if (recoveryContext.sessionKey === "sesi25") {
+              restoreSession25DraftAnswers(submission.answers);
+            } else {
+              state.answers = submission.answers && typeof submission.answers === "object" ? submission.answers : state.answers;
+            }
             state.bullyingContextAnswers = Array.isArray(submission.bullyingContextAnswers)
               ? submission.bullyingContextAnswers : ["", "", "", ""];
             state.timingByInstrument = timingByInstrument && typeof timingByInstrument === "object" ? timingByInstrument : {};
@@ -1713,6 +1717,36 @@ function findFirstUnansweredQuestionIndex(queue) {
     }
   }
   return Math.max(0, queue.length - 1);
+}
+function restoreSession25DraftAnswers(savedAnswers) {
+  // Keep initialized defaults for missing legacy/partial instrument arrays.
+  // Restore only valid snapshots so a recovered queue cannot dereference holes.
+  if (!savedAnswers || typeof savedAnswers !== "object" || Array.isArray(savedAnswers)) return;
+  ["ACE-IQ-ID-29", "MACE-52-WORKING-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"].forEach(function (id) {
+    var instrument = INSTRUMENTS && INSTRUMENTS[id];
+    var values = savedAnswers[id];
+    if (!instrument || !Array.isArray(values) || values.length !== instrument.items.length) return;
+    if (id === "ACE-IQ-ID-29") {
+      state.answers[id] = values.map(function (value, index) {
+        var scale = Array.isArray(instrument.itemScales && instrument.itemScales[index])
+          ? instrument.itemScales[index] : instrument.scale;
+        var allowed = scale.map(function (option) { return option.value; });
+        return Number.isInteger(value) && allowed.indexOf(value) !== -1 ? value : null;
+      });
+    } else if (id === "MACE-52-WORKING-ID") {
+      state.answers[id] = values.map(function (ages) {
+        if (!Array.isArray(ages)) return [];
+        return Array.from(new Set(ages.filter(function (age) {
+          return Number.isInteger(age) && age >= 1 && age <= 18;
+        }))).sort(function (left, right) { return left - right; });
+      });
+    } else {
+      var maxLength = instrument.maxLength || (id === "NARASI-TEMATIK-04" ? 3000 : 2000);
+      state.answers[id] = values.map(function (value) {
+        return typeof value === "string" && value.length <= maxLength ? value : "";
+      });
+    }
+  });
 }
 function resolveQuestionQueueResumeIndex(submission) {
   submission = submission && typeof submission === "object" ? submission : {};
