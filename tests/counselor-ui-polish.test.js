@@ -16,6 +16,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.match(sw, /asesmen-klinis-shell-v59-uiux-stabilization-/);
   assert.ok(workflow.includes("asesmen-klinis-shell-v59-uiux-stabilization-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
+  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-uiux-v1"), "Production smoke checks must verify the new stylesheet");
+  assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
 test("desktop counselor layout uses one consistent 248px sidebar and content offset", () => {
