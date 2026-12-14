@@ -98,8 +98,10 @@
           const ages = values[index];
           if (Array.isArray(ages) && ages.length === 1 && ages[0] === -1) {
             response = "Tidak ingin menjawab";
+          } else if (Array.isArray(ages) && ages.length === 1 && ages[0] === 0) {
+            response = "Tidak pernah / tidak ada usia yang sesuai (pilihan aplikasi)";
           } else if (Array.isArray(ages) && ages.every(age => Number.isInteger(age) && age >= 1 && age <= 18)) {
-            response = ages.length ? "Usia " + ages.join(", ") : "Tidak ada usia yang ditandai; klarifikasi diperlukan (bukan bukti bahwa pengalaman tidak pernah terjadi).";
+            response = ages.length ? "Usia " + ages.join(", ") : "Tidak ada respons; butir belum lengkap.";
           }
         }
         return "<tr><td>" + esc(String(index + 1)) + "</td><td>" + esc(prompt) + "</td><td>" + esc(response) + "</td></tr>";
