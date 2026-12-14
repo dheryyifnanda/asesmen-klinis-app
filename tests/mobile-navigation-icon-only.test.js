@@ -16,3 +16,12 @@ test("collapsed mobile navigation is icon-only and drawer labels remain accessib
   assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v3/);
   assert.match(sw, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v3/);
 });
+
+
+test("collapsed mobile labels are hidden at runtime despite competing workspace CSS", () => {
+  const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
+  assert.match(drawer, /label\.style\.setProperty\("display", "none", "important"\)/);
+  assert.match(drawer, /label\.hidden = true/);
+  assert.match(drawer, /syncNavLabels\(nav\)/);
+  assert.match(drawer, /labelObserver\.observe\(nav, \{ childList: true, subtree: true \}\)/);
+});
