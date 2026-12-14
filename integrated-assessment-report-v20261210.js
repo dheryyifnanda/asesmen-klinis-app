@@ -92,6 +92,32 @@
       para(record.examinerNotes,"Tidak ada catatan umum sesi.")+
       '<p class="muted">Bagian ini merupakan dokumentasi administratif dan narasi verbatim/observasi. Tidak ada skor, inferensi proyektif, kesimpulan tentang trauma/alam bawah sadar, atau diagnosis otomatis. Interpretasi, bila dilakukan, harus ditetapkan pemeriksa berwenang berdasarkan protokol dan sumber data lain.</p>');
   }
+  const SSCT_REPORT_AREAS=[
+    ["Sikap terhadap Ibu",[14,29,44,59]],["Sikap terhadap Ayah",[1,16,31,46]],
+    ["Sikap terhadap Unit Keluarga",[12,27,42,57]],["Sikap terhadap Wanita",[10,25,40,55]],
+    ["Sikap terhadap Hubungan Heteroseksual",[11,26,41,56]],["Sikap terhadap Teman dan Kenalan",[8,23,38,53]],
+    ["Sikap terhadap Atasan / Figur Otoritas",[6,21,36,51]],["Sikap terhadap Bawahan",[4,19,34,48]],
+    ["Sikap terhadap Teman Sejawat / Rekan Kerja",[13,28,43,58]],["Ketakutan-ketakutan",[7,22,37,52]],
+    ["Perasaan Bersalah",[15,30,45,60]],["Sikap terhadap Kemampuan Diri",[2,17,32,47]],
+    ["Sikap terhadap Masa Lalu",[9,24,39,54]],["Sikap terhadap Masa Depan",[5,20,35,50]],
+    ["Tujuan Hidup dan Cita-cita",[3,18,33,49]]
+  ];
+  function session25SsctExaminerSection(ssct,clientRecord) {
+    const review=ssct&&ssct.record;
+    if(!review||review.instrumentId!=="SSCT-SACKS-60-ID"||!Array.isArray(review.ratings)||review.ratings.length!==60) return "";
+    const answers=clientRecord&&clientRecord.questionnaires&&clientRecord.questionnaires.sesi25&&clientRecord.questionnaires.sesi25.answers&&clientRecord.questionnaires.sesi25.answers["SSCT-SACKS-60-ID"];
+    const labels={"2":"2 · Sangat terganggu","1":"1 · Cukup / agak terganggu","0":"0 · Tidak terganggu","X":"X · Tidak dapat diidentifikasi / bukti tidak cukup","":"Belum dinilai"};
+    const sections=SSCT_REPORT_AREAS.map(([name,items],i)=>{
+      const rows=items.map(itemNo=>{
+        const rating=review.ratings.find(x=>x.itemNo===itemNo);
+        const response=Array.isArray(answers)&&typeof answers[itemNo-1]==="string"?answers[itemNo-1]:"";
+        return "<tr><td>"+esc(itemNo)+"</td><td>"+para(response,"Tidak ada respons klien tersimpan.")+"</td><td>"+esc(labels[rating?rating.rating:""]||"Rating tidak valid")+"</td></tr>";
+      }).join("");
+      return "<section><h3>"+esc((i+1)+". "+name)+"</h3><table><thead><tr><th>Butir</th><th>Respons klien</th><th>Rating pemeriksa</th></tr></thead><tbody>"+rows+"</tbody></table>"+para(Array.isArray(review.areaNotes)?review.areaNotes[i]:"","Tidak ada catatan inquiry untuk daerah sikap ini.")+"</section>";
+    }).join("");
+    return panel("Rating Pemeriksa SSCT — 15 Daerah Sikap",'<p><b>Pemeriksa:</b> '+esc(review.examinerName||"Tidak tercatat")+' · <b>Revisi:</b> '+esc(review.revision)+' · <b>Terakhir diperbarui:</b> '+esc(fmtDate(review.updatedAt))+'</p>'+sections+para(review.examinerNotes,"Tidak ada catatan umum pemeriksa.")+
+      '<p class="muted">Rating per respons dimasukkan secara manual oleh pemeriksa. Dokumen tidak menjumlahkan rating, membuat kategori total, atau menghasilkan interpretasi/diagnosis otomatis. Telaah profesional harus mempertimbangkan inquiry, konteks, observasi, dan keterbatasan instrumen.</p>');
+  }
   function session25TraumaDetailSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
     if (!submission || submission.completed !== true) return "";
@@ -211,7 +237,7 @@
       return '<article class="recommend"><h3>'+esc(item.instrument||"Instrumen HIV/psikososial")+' · '+esc(fmtDate(item.submittedAt||item.updatedAt))+'</h3>'+table(["Komponen","Skor","Kategori"],rows)+reports+'<p class="muted">Status laporan: '+esc(item.reportStatus||"Belum ditinjau")+'</p></article>';
     }).join(""));
   }
-  function renderDocument(record,journal,clinical,hiv,tat) {
+  function renderDocument(record,journal,clinical,hiv,tat,ssct) {
     const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
@@ -227,6 +253,7 @@
       session25NarrativeSections(record)+
       session25TraumaDetailSections(record)+
       session25TatExaminerSection(tat)+
+      session25SsctExaminerSection(ssct,record)+
       panel("4. Hasil Asesmen Psikologis",para(assessmentNarrative,"Interpretasi belum tersedia. Skor tidak ditafsirkan otomatis pada dokumen ini."))+
       (hivSection||"")+
       panel("5. Ringkasan Jurnal Klien",'<p><b>Periode:</b> '+esc(journalReport.period)+' · <b>Total entri:</b> '+journalReport.count+'</p>'+journalReport.body)+
@@ -251,11 +278,12 @@
     button.disabled=true;button.textContent="Menyiapkan laporan…";
     let reportOpened=false;
     try {
-      const [client,journal,clinical,tat]=await Promise.all([
+      const [client,journal,clinical,tat,ssct]=await Promise.all([
         api("/api/clients/"+encodeURIComponent(clientId)),
         api("/api/journal/30days?clientId="+encodeURIComponent(clientId)),
         api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId)),
-        api("/api/session25/tat?clientId="+encodeURIComponent(clientId))
+        api("/api/session25/tat?clientId="+encodeURIComponent(clientId)),
+        api("/api/session25/ssct-review?clientId="+encodeURIComponent(clientId))
       ]);
       if(!client.record||String(client.record.clientId||"")!==String(clientId))throw new Error("Data identitas klien tidak cocok dengan klien yang dipilih.");
       if(!journal||String(journal.client_id||"")!==String(clientId))throw new Error("Data jurnaling tidak cocok dengan Client ID yang dipilih. PDF tidak dibuat agar sumber tidak tertukar.");
@@ -267,7 +295,7 @@
         hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
         if(!hiv||String(hiv.clientId||"")!==String(clientId)||!Array.isArray(hiv.assessments))throw new Error("Arsip HIV/psikososial tidak cocok dengan Client ID atau formatnya tidak valid.");
       }
-      const html=renderDocument(record,journal,clinical,hiv,tat);
+      const html=renderDocument(record,journal,clinical,hiv,tat,ssct);
       popup.document.open();popup.document.write(html);popup.document.close();
       reportOpened=true;
       button.textContent="Cetak Laporan A4";
