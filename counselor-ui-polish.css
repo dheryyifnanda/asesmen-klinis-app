@@ -1,13 +1,21 @@
 /* UI/UX stabilization layer — 2026-12-14
    Single final override for counselor workspace and login.
    Visual-only: does not alter assessment, clinical, auth, persistence or API logic. */
-:root { color-scheme: light; }
-html, body { max-width:100%; overflow-x:clip; }
-*, *::before, *::after { box-sizing:border-box; }
-img, svg, video, canvas { max-width:100%; }
-button, input, select, textarea { font:inherit; }
-button { touch-action:manipulation; }
-:focus-visible { outline:3px solid rgba(100,149,237,.7); outline-offset:2px; }
+body.auth-login-active,
+body.counselor-dashboard-active { max-width:100%; overflow-x:clip; }
+body.auth-login-active *, body.auth-login-active *::before, body.auth-login-active *::after,
+body.counselor-dashboard-active *, body.counselor-dashboard-active *::before,
+body.counselor-dashboard-active *::after { box-sizing:border-box; }
+body.auth-login-active img, body.auth-login-active svg, body.auth-login-active video, body.auth-login-active canvas,
+body.counselor-dashboard-active img, body.counselor-dashboard-active svg,
+body.counselor-dashboard-active video, body.counselor-dashboard-active canvas { max-width:100%; }
+body.auth-login-active button, body.auth-login-active input, body.auth-login-active select, body.auth-login-active textarea,
+body.counselor-dashboard-active button, body.counselor-dashboard-active input,
+body.counselor-dashboard-active select, body.counselor-dashboard-active textarea { font:inherit; }
+body.auth-login-active button, body.counselor-dashboard-active button { touch-action:manipulation; }
+body.auth-login-active :focus-visible, body.counselor-dashboard-active :focus-visible {
+  outline:3px solid rgba(100,149,237,.7); outline-offset:2px;
+}
 
 /* Counselor login */
 body.auth-login-active { min-height:100svh; overflow-x:clip; }
