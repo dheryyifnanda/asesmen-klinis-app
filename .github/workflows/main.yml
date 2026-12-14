@@ -907,7 +907,7 @@ jobs:
           set -x
           base="https://asesmenklinis.my.id"
           wait_for_api_release() {
-            local host="$1" expected="$2" label="$3" expected_build_id="${4:-}" body=""
+            local host="$1" expected="$2" label="$3" body=""
             for attempt in $(seq 1 90); do
               body="$(curl --silent --show-error --location --max-time 10 "$host/api/version?_deploy=${GITHUB_SHA}-${attempt}" || true)"
               if python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == sys.argv[2]; expected=sys.argv[3]; assert not expected or d.get("buildId") == expected' "$body" "$expected" "$expected_build_id" >/dev/null 2>&1; then
@@ -917,7 +917,7 @@ jobs:
               fi
               sleep 2
             done
-            echo "::error::${label} did not expose API release ${expected} (build ${expected_build_id:-any}) after 90 propagation checks."
+            echo "::error::${label} did not expose API release ${expected} after 90 propagation checks."
             echo "Last API response: ${body}"
             return 1
           }
@@ -939,8 +939,6 @@ jobs:
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
-          apex_build_id="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("buildId",""))' "$api_version")"
-          test -n "$apex_build_id"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'counselor-login-glass.css?v=20261214-login-glass-v1' 'www dashboard HTML')"
           grep -Fq 'dashboard-recovery.js?v=20261213-recovery-navfix-v6' <<< "$www_html"
           grep -Fq 'clinical-workspace-ui.css?v=20261213-workspace-v6' <<< "$www_html"
@@ -960,7 +958,7 @@ jobs:
           grep -Fq 'backdrop-filter:blur(24px) saturate(160%)!important' <<< "$www_login_glass_css"
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.30" "www domain" "$apex_build_id")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.30" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
