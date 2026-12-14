@@ -391,7 +391,7 @@ body.auth-login-active #clinician-auth-box .login-copyright p {margin:2px 0!impo
   body.auth-login-active #clinician-auth-box .login-brand-mark img {width:38px!important;height:38px!important}
   body.auth-login-active #clinician-auth-box .login-title-accent {margin:5px auto 7px!important}
   body.auth-login-active #clinician-auth-box .login-welcome {margin-bottom:8px!important}
-  body.auth-login-active #clinician-auth-box .login-fields {grid-template-columns:1fr 1fr!important;gap:10px!important}
+  body.auth-login-active #clinician-auth-box .login-fields {grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
   body.auth-login-active #clinician-auth-box .login-actions {margin-top:10px!important}
   body.auth-login-active #clinician-auth-box .login-copyright {margin-top:8px!important}
 }
