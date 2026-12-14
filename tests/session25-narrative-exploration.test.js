@@ -175,3 +175,30 @@ test("TAT administration catalog preserves all 20 coded slots and the special bl
 });
 
 test("TAT is examiner-only and excluded from client self-completion queue",()=>{const tat=sandbox.catalog["TAT-ADMIN-20"];assert.equal(tat.administrationMode,"examiner-only");const configBox={};const configStart=app.indexOf("const SESSION_CONFIG = {"),configEnd=app.indexOf("\n};",configStart);vm.runInNewContext(app.slice(configStart,configEnd+3)+"\nglobalThis.config=SESSION_CONFIG;globalThis.keys=Object.keys(SESSION_CONFIG);",configBox);const box={SESSION_CONFIG:configBox.config,SESSION_KEYS:configBox.keys,INSTRUMENTS:sandbox.catalog,state:{meta:{activeSessionKey:"sesi25"},timingByInstrument:{},answers:{},bullyingContextAnswers:[]}};const start=app.indexOf("function buildQuestionQueue(sessionKey) {"),end=app.indexOf("\nfunction renderCurrentQuestion()",start);vm.runInNewContext(app.slice(start,end)+"\nglobalThis.build=buildQuestionQueue;",box);box.build("sesi25");assert.equal(box.state.queue.some(x=>x.instrumentId==="TAT-ADMIN-20"),false);assert.equal(box.state.answers["TAT-ADMIN-20"].length,20);});
+
+test("CECA.Q 68-item mapping, response scales, reverse-keyed subscales, and screening remain descriptive",()=>{
+ const c=sandbox.catalog["CECAQ-ID-WORKING"],api=sandbox.window.InstrumentScoring;
+ assert.equal(c.items.length,68);assert.equal(c.itemScales.length,68);
+ assert.equal(c.items[0].startsWith("1A."),true);assert.equal(c.items[15].startsWith("Figur ibu:"),true);assert.equal(c.items[31].startsWith("Figur ayah:"),true);
+ assert.equal(c.itemScales[0].some(x=>x.value===1),true);assert.equal(c.itemScales[6].some(x=>x.value===-2),true);
+ const answers=c.itemScales.map(scale=>scale[0].value);
+ assert.equal(api.validateAnswers("CECAQ-ID-WORKING",answers).ok,true);
+ const invalid=answers.slice();invalid[0]=99;assert.equal(api.validateAnswers("CECAQ-ID-WORKING",invalid).ok,false);
+ answers[0]=1;answers[1]=1;
+ [11,7,8,13,14,16,20].forEach(i=>{if(i<answers.length)answers[i]=5;});
+ answers[11]=5;answers[38]=1;answers[41]=1;answers[49]=1;answers[57]=1;
+ const score=c.score(answers);
+ assert.equal(score.numericScoreAvailable,false);assert.equal(score.subscales.figurIbu.antipathy,8);assert.equal(score.subscales.figurIbu.neglect,8);
+ assert.equal(score.screeningFlags.kekerasanFisik,"Perlu ditelaah");assert.equal(score.screeningFlags.pengalamanSeksual,"Perlu ditelaah");
+ assert.equal(score.thresholdReview.antipatiIbu,false);
+});
+test("CECA.Q, ACE-IQ, and MACE-52 retain all item responses in the PDF mapper",()=>{
+ const start=reportPdf.indexOf("function session25TraumaDetailSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
+ const box={INSTRUMENTS:{
+  "ACE-IQ-ID-29":{title:"ACE-IQ",items:["ACE item"],itemScales:[[{value:1,label:"Ya"}]],scale:[]},
+  "CECAQ-ID-WORKING":{title:"CECA.Q",items:["CECA item 1","CECA item 2"],itemScales:[[{value:1,label:"Ya"}],[{value:-1,label:"Tidak ingin menjawab"}]],scale:[]},
+  "MACE-52-WORKING-ID":{title:"MACE-52",items:["MACE item"]}
+ },esc:value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])),panel:(title,body)=>"<section>"+title+body+"</section>"};
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.html=session25TraumaDetailSections(record);",Object.assign(box,{record:{questionnaires:{sesi25:{completed:true,answers:{"ACE-IQ-ID-29":[1],"CECAQ-ID-WORKING":[1,-1],"MACE-52-WORKING-ID":[[4]]}}}}}));
+ assert.match(box.html,/CECA item 1/);assert.match(box.html,/CECA item 2/);assert.match(box.html,/Tidak ingin menjawab/);assert.match(box.html,/MACE item/);assert.match(box.html,/ACE item/);
+});
