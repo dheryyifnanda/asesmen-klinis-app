@@ -8,6 +8,7 @@ if(typeof INSTRUMENTS==="undefined"||!window.InstrumentScoring)throw new Error("
 var yesNo=[{value:0,label:"Tidak"},{value:1,label:"Ya"},{value:-1,label:"Tidak ingin menjawab"}];
 var ageScale=Array.from({length:17},function(_,i){return{value:i,label:"Usia "+i+" tahun"};}).concat([{value:-2,label:"Tidak berlaku / tidak terjadi"},{value:-1,label:"Tidak ingin menjawab"}]);
 var likert=[1,2,3,4,5].map(function(v){return{value:v,label:["Tidak sama sekali","Jarang","Ragu-ragu / kadang-kadang","Sering","Ya, sangat benar"][v-1]};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
+var caregiverScale=[{value:0,label:"Tidak ada figur tersebut"},{value:1,label:"Orang tua kandung"},{value:2,label:"Orang tua tiri"},{value:3,label:"Orang tua angkat/adopsi"},{value:4,label:"Kerabat lain"},{value:5,label:"Pengasuh panti / lainnya"},{value:-1,label:"Tidak ingin menjawab"}];
 var parentItems=[
 "Ia sangat sulit untuk dipuaskan atau dibuat senang oleh saya.",
 "Ia tertarik pada siapa saja teman-teman saya.",
