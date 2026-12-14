@@ -1257,7 +1257,7 @@ jobs:
           grep -Fq 'nodes:[sessionTools]' <<< "$dashboard_js"
           grep -Fq 'dashboard-overview-dashboard' <<< "$dashboard_js"
           grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$fullscreen_css"
-          grep -Fq '--ak-sidebar:156px' <<< "$fullscreen_css"
+          grep -Fq -- '--ak-sidebar:156px' <<< "$fullscreen_css"
           grep -Fq '(max-width: 479px)' <<< "$drawer_js"
           grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$dashboard_js"
           grep -Fq '(max-width:479px)' <<< "$dashboard_js"
