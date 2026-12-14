@@ -70,10 +70,12 @@ const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
-  const appScriptTag = html.split("\n").find(line => line.includes('<script src="app-v20261210.js?v='));
-  const script = appScriptTag && appScriptTag.match(/src="([^"]+)"/);
-  assert.ok(script, "Sesi 25 app script must be present in index.html");
-  assert.ok(serviceWorker.includes("/" + script[1]), "Service Worker must precache the exact app script URL");
+  const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
+  assert.ok(appSrcStart >= 0, "Sesi 25 app script must be present in index.html");
+  const appSrcEnd = html.indexOf('"', appSrcStart + 5);
+  const appScriptUrl = html.slice(appSrcStart + 5, appSrcEnd);
+  assert.ok(serviceWorker.includes("/" + appScriptUrl), "Service Worker must precache the exact app script URL");
+  assert.ok(workflow.includes(appScriptUrl), "Production smoke must request and verify the exact app script URL");
   assert.ok(workflow.includes(script[1]), "Production smoke must request and verify the exact app script URL");
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v1"));
