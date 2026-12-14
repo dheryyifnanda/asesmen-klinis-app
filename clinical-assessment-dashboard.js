@@ -272,12 +272,15 @@
       appendText(host,"p","text-xs text-slate-500","ID Klien: " + clientId + " • " + data.assessments.length + " hasil asesmen");
       if (!data.assessments.length) {
         appendText(host,"p","mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-600","Belum ada pengisian kuesioner yang selesai untuk ID Klien ini.");
+        window.dispatchEvent(new CustomEvent("clinical:assessment-results-rendered"));
         return;
       }
       data.assessments.forEach(record => host.appendChild(renderResultCard(record,clientId)));
+      window.dispatchEvent(new CustomEvent("clinical:assessment-results-rendered"));
     } catch (error) {
       host.replaceChildren();
       appendText(host,"p","text-sm text-rose-700",error.message || "Hasil asesmen belum dapat dimuat.");
+      window.dispatchEvent(new CustomEvent("clinical:assessment-results-rendered"));
     }
   }
   function mount() {
