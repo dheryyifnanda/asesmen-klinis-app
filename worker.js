@@ -3361,7 +3361,11 @@ const CLINICAL_DOCUMENTATION_FIELDS = {
   riskSuicidalIdeation: 5, riskIntentPlan: 5, riskProtectiveFactor: 5,
   clinicianSafetyPlan: 6000, refSpkjSomatic: 5, refSpkjPsychoticDissoc: 5,
   refSpkjPharmacotherapy: 5, clinicianSpkjNotes: 5000,
-  ccPredisposing: 6000, ccPrecipitating: 6000, ccMaintaining: 6000, ccProtective: 6000
+  ccPredisposing: 6000, ccPrecipitating: 6000, ccMaintaining: 6000, ccProtective: 6000,
+  s25InterviewReadiness: 3000, s25InterviewNarrative: 6000, s25InterviewTimeline: 4000,
+  s25InterviewImpact: 4000, s25InterviewTriggers: 4000, s25InterviewCoping: 4000,
+  s25ThemeCandidates: 4000, s25ThemeEvidence: 5000, s25ThemeCounterevidence: 4000,
+  s25ThemeClientCheck: 3000, s25ThemeFormulation: 5000, s25ThemeNextSteps: 3000
 };
 
 
