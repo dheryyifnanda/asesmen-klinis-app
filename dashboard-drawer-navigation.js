@@ -9,6 +9,25 @@
     ? window.matchMedia("(max-width: 899px)").matches
     : window.innerWidth < 900;
 
+  // Enforce icon-only mode on the collapsed mobile bar at runtime. Inline
+  // !important wins over legacy workspace styles that re-display labels.
+  const syncNavLabels = nav => {
+    if (!nav) return;
+    const collapsed = isMobileDrawer() && !document.body.classList.contains(OPEN_CLASS);
+    const labels = nav.querySelectorAll(
+      ".dashboard-nav-label, .dashboard-section-tab > span:last-child:not(.dashboard-nav-icon), .dashboard-telecounseling-link > span:last-child:not(.dashboard-nav-icon)"
+    );
+    labels.forEach(label => {
+      if (collapsed) {
+        label.hidden = true;
+        label.style.setProperty("display", "none", "important");
+      } else {
+        label.hidden = false;
+        label.style.removeProperty("display");
+      }
+    });
+  };
+
   const init = () => {
     const nav = document.getElementById(NAV_ID);
     const topActions = document.getElementById("counselor-top-actions");
@@ -58,6 +77,7 @@
         backdrop.hidden = !open;
         nav.setAttribute("aria-orientation", "vertical");
       }
+      syncNavLabels(nav);
     };
 
     const close = (fromPopState = false, restoreFocus = true) => {
@@ -68,6 +88,7 @@
       nav.inert = isMobileDrawer();
       nav.setAttribute("aria-hidden", isMobileDrawer() ? "true" : "false");
       backdrop.hidden = true;
+      syncNavLabels(nav);
       if (wasOpen && historyEntryActive && !fromPopState) {
         historyEntryActive = false;
         window.history.back();
@@ -85,6 +106,7 @@
       nav.inert = false;
       nav.setAttribute("aria-hidden", "false");
       backdrop.hidden = false;
+      syncNavLabels(nav);
       if (!historyEntryActive) {
         try {
           window.history.pushState({ ...(window.history.state || {}), counselorDrawerOpen: true }, "", window.location.href);
@@ -126,6 +148,8 @@
     window.addEventListener("resize", syncMode, { passive: true });
     window.addEventListener("orientationchange", syncMode, { passive: true });
 
+    const labelObserver = new MutationObserver(() => syncNavLabels(nav));
+    labelObserver.observe(nav, { childList: true, subtree: true });
     nav.dataset.drawerNavigationReady = "true";
     syncMode();
     return true;
