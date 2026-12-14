@@ -908,7 +908,7 @@ jobs:
           base="https://asesmenklinis.my.id"
           wait_for_api_release() {
             local host="$1" expected="$2" label="$3" expected_build_id="${4:-}" body=""
-            for attempt in $(seq 1 30); do
+            for attempt in $(seq 1 90); do
               body="$(curl --silent --show-error --location --max-time 10 "$host/api/version?_deploy=${GITHUB_SHA}-${attempt}" || true)"
               if python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("ok") is True and d.get("version") == sys.argv[2]; expected=sys.argv[3]; assert not expected or d.get("buildId") == expected' "$body" "$expected" "$expected_build_id" >/dev/null 2>&1; then
                 printf '%s' "$body"
@@ -917,7 +917,7 @@ jobs:
               fi
               sleep 2
             done
-            echo "::error::${label} did not expose API release ${expected} (build ${expected_build_id:-any}) after 30 propagation checks."
+            echo "::error::${label} did not expose API release ${expected} (build ${expected_build_id:-any}) after 90 propagation checks."
             echo "Last API response: ${body}"
             return 1
           }
