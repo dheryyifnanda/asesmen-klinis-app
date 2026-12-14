@@ -75,6 +75,23 @@
     return panel("Jawaban Naratif Sesi 25", sections.join("") +
       '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. TAT memerlukan kartu stimulus resmi yang ditampilkan pemeriksa. SSCT menampilkan 60 respons dan pemetaan 15 daerah sikap; rating 0/1/2/X wajib ditetapkan pemeriksa, tidak dihitung otomatis. SCT yang tersedia tetap formulir eksploratif terpisah. Narasi bukan bukti kejadian atau trauma dan tidak menghasilkan diagnosis. Interpretasi memerlukan inquiry serta konfirmasi kontekstual.</p>');
   }
+  function session25TatExaminerSection(tat) {
+    const record=tat && tat.record;
+    if(!record || record.instrumentId!=="TAT-ADMIN-20" || record.administrationMode!=="examiner-administered" || !Array.isArray(record.slots)) return "";
+    const rows=record.slots.map(slot=>{
+      const status=slot.status==="completed"?"Selesai dicatat":slot.status==="skipped"?"Dilewati":"Belum diadministrasikan";
+      return '<article class="recommend"><h3>Slot '+esc(slot.index)+' · Kode '+esc(slot.cardCode||"Tidak tercatat")+' · '+esc(status)+'</h3>'+
+        '<p><b>Varian:</b> '+esc(slot.variant||"Tidak tercatat")+' · <b>Waktu reaksi:</b> '+esc(slot.reactionTimeSeconds==null?"Tidak tercatat":fmtScore(slot.reactionTimeSeconds)+" detik")+'</p>'+
+        '<h4>Transkrip verbatim</h4>'+para(slot.narrative)+
+        '<h4>Observasi nonverbal / intonasi</h4>'+para(slot.observations)+
+        '<h4>Inquiry dan respons</h4>'+para(slot.inquiryNotes)+
+        '<h4>Catatan Needs–Press–Afek</h4>'+para(slot.needsPressAffectNotes)+'</article>';
+    }).join("");
+    return panel("Catatan Administrasi TAT oleh Pemeriksa",'<p><b>Pemeriksa:</b> '+esc(record.examinerName||"Tidak tercatat")+' · <b>Tanggal:</b> '+esc(fmtDate(record.sessionDate))+'</p>'+
+      '<p><b>Revisi arsip:</b> '+esc(record.revision)+' · <b>Terakhir diperbarui:</b> '+esc(fmtDate(record.updatedAt))+'</p>'+rows+
+      para(record.examinerNotes,"Tidak ada catatan umum sesi.")+
+      '<p class="muted">Bagian ini merupakan dokumentasi administratif dan narasi verbatim/observasi. Tidak ada skor, inferensi proyektif, kesimpulan tentang trauma/alam bawah sadar, atau diagnosis otomatis. Interpretasi, bila dilakukan, harus ditetapkan pemeriksa berwenang berdasarkan protokol dan sumber data lain.</p>');
+  }
   function session25TraumaDetailSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
     if (!submission || submission.completed !== true) return "";
@@ -194,7 +211,7 @@
       return '<article class="recommend"><h3>'+esc(item.instrument||"Instrumen HIV/psikososial")+' · '+esc(fmtDate(item.submittedAt||item.updatedAt))+'</h3>'+table(["Komponen","Skor","Kategori"],rows)+reports+'<p class="muted">Status laporan: '+esc(item.reportStatus||"Belum ditinjau")+'</p></article>';
     }).join(""));
   }
-  function renderDocument(record,journal,clinical,hiv) {
+  function renderDocument(record,journal,clinical,hiv,tat) {
     const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
@@ -209,6 +226,7 @@
         (legacyRows.length||newRows.length?"":'<p class="muted">Belum ada hasil instrumen lengkap yang dapat dimasukkan.</p>'))+
       session25NarrativeSections(record)+
       session25TraumaDetailSections(record)+
+      session25TatExaminerSection(tat)+
       panel("4. Hasil Asesmen Psikologis",para(assessmentNarrative,"Interpretasi belum tersedia. Skor tidak ditafsirkan otomatis pada dokumen ini."))+
       (hivSection||"")+
       panel("5. Ringkasan Jurnal Klien",'<p><b>Periode:</b> '+esc(journalReport.period)+' · <b>Total entri:</b> '+journalReport.count+'</p>'+journalReport.body)+
@@ -233,10 +251,11 @@
     button.disabled=true;button.textContent="Menyiapkan laporan…";
     let reportOpened=false;
     try {
-      const [client,journal,clinical]=await Promise.all([
+      const [client,journal,clinical,tat]=await Promise.all([
         api("/api/clients/"+encodeURIComponent(clientId)),
         api("/api/journal/30days?clientId="+encodeURIComponent(clientId)),
-        api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId))
+        api("/api/clinical-assessment/results?clientId="+encodeURIComponent(clientId)),
+        api("/api/session25/tat?clientId="+encodeURIComponent(clientId))
       ]);
       if(!client.record||String(client.record.clientId||"")!==String(clientId))throw new Error("Data identitas klien tidak cocok dengan klien yang dipilih.");
       if(!journal||String(journal.client_id||"")!==String(clientId))throw new Error("Data jurnaling tidak cocok dengan Client ID yang dipilih. PDF tidak dibuat agar sumber tidak tertukar.");
@@ -248,7 +267,7 @@
         hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
         if(!hiv||String(hiv.clientId||"")!==String(clientId)||!Array.isArray(hiv.assessments))throw new Error("Arsip HIV/psikososial tidak cocok dengan Client ID atau formatnya tidak valid.");
       }
-      const html=renderDocument(record,journal,clinical,hiv);
+      const html=renderDocument(record,journal,clinical,hiv,tat);
       popup.document.open();popup.document.write(html);popup.document.close();
       reportOpened=true;
       button.textContent="Cetak Laporan A4";
