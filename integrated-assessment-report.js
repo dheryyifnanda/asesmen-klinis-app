@@ -32,7 +32,9 @@
       ids.forEach(id=>{
         const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
-        const complete=inst.type==="dual-parent"
+        const complete=inst.type==="age-chronology"
+          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))
+          : inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
           : inst.type==="free-text"
             ? values.length===inst.items.length&&values.every(x=>typeof x==="string"&&x.length<=(inst.maxLength||2000))
