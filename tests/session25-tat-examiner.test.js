@@ -1,0 +1,21 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const worker=fs.readFileSync("worker.js","utf8"),ui=fs.readFileSync("session25-tat-examiner.js","utf8"),report=fs.readFileSync("integrated-assessment-report-v20261210.js","utf8"),html=fs.readFileSync("index.html","utf8"),sw=fs.readFileSync("sw-v11.js","utf8");
+const start=worker.indexOf("async function handleSession25TatRecord("),end=worker.indexOf("\nasync function handleClientJournal30(",start);
+assert.ok(start>=0&&end>start,"TAT examiner API handler must exist");
+function makeHarness({authorized=true,initial=null}={}){
+ const store=new Map();if(initial)store.set("session25-tat:CLI-TEST01",JSON.stringify(initial));const audits=[];
+ const box={authenticateCounselor:async()=>authorized?{user:"examiner-test"}:null,validClientId:id=>/^CLI-[A-Z0-9]{4,}$/.test(id),
+ jsonResponse:(body,status=200)=>({body,status}),readJson:async(req)=>({body:req.body||{}}),
+ appendClinicalAudit:async(...args)=>audits.push(args),env:null};
+ box.env={ASESMEN_KV:{get:async k=>store.get(k)||null,put:async(k,v)=>store.set(k,v)}};
+ vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.handler=handleSession25TatRecord;",box);
+ return {box,store,audits,call:(method,body)=>box.handler({method,body},new URL("https://app.test/api/session25/tat?clientId=CLI-TEST01"),box.env)};
+}
+const validBody=()=>({expectedRevision:0,examinerName:"Pemeriksa Uji",sessionDate:"2026-12-14",examinerNotes:"Catatan administrasi uji sintetis",slots:Array.from({length:20},(_,i)=>({cardCode:String(i+1),status:i===0?"completed":"not-administered",narrative:i===0?"Narasi sintetis untuk uji alur.":"",reactionTimeSeconds:i===0?12.5:null}))});
+test("TAT examiner endpoint rejects unauthenticated access",async()=>{const h=makeHarness({authorized:false});const r=await h.call("GET");assert.equal(r.status,401);assert.equal(r.body.ok,false);});
+test("TAT examiner endpoint returns an empty archive without creating client responses",async()=>{const h=makeHarness();const r=await h.call("GET");assert.equal(r.status,200);assert.equal(r.body.record,null);assert.equal(h.store.size,0);});
+test("TAT examiner endpoint validates 20 slots and stores qualitative records without scoring",async()=>{const h=makeHarness();const r=await h.call("POST",validBody());assert.equal(r.status,200);assert.equal(r.body.ok,true);assert.equal(r.body.record.revision,1);assert.equal(r.body.record.slots.length,20);assert.equal(r.body.record.slots[0].narrative,"Narasi sintetis untuk uji alur.");assert.equal(r.body.record.scoring.available,false);assert.equal(r.body.record.scoring.automaticInterpretation,false);assert.equal(h.audits.length,1);});
+test("TAT examiner endpoint rejects completed slots without verbatim narrative",async()=>{const h=makeHarness(),body=validBody();body.slots[0].narrative="";const r=await h.call("POST",body);assert.equal(r.status,400);assert.match(r.body.message,/Transkrip narasi wajib/);});
+test("TAT examiner endpoint rejects stale revisions to prevent overwriting",async()=>{const h=makeHarness();const first=await h.call("POST",validBody());assert.equal(first.status,200);const stale=validBody();stale.expectedRevision=0;const r=await h.call("POST",stale);assert.equal(r.status,409);assert.equal(r.body.conflict,true);});
+test("TAT examiner UI is separate from client questionnaire and has no interpretation engine",()=>{assert.match(html,/session25-tat-examiner\.js\?v=20261214-tat-examiner-v1/);assert.match(sw,/session25-tat-examiner\.js\?v=20261214-tat-examiner-v1/);assert.match(ui,/SESI 25 · PEMERIKSA/);assert.match(ui,/api\/session25\/tat/);assert.match(ui,/Transkrip cerita verbatim/);assert.match(ui,/Tidak ada skor atau interpretasi otomatis/);assert.doesNotMatch(ui,/scoreInstrument|interpret|diagnos/i);});
+test("TAT examiner record is added to PDF as descriptive documentation only",()=>{assert.match(report,/function session25TatExaminerSection\(tat\)/);assert.match(report,/Catatan Administrasi TAT oleh Pemeriksa/);assert.match(report,/Transkrip verbatim/);assert.match(report,/Tidak ada skor, inferensi proyektif/);assert.match(report,/api\/session25\/tat/);});
