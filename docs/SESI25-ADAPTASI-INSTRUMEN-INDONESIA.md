@@ -1,6 +1,6 @@
 # Sesi 25 — Lembar Kerja Adaptasi Instrumen Bahasa Indonesia
 
-Status dokumen: **bahan integrasi / belum diaktifkan di aplikasi**  
+Status dokumen: **integrasi tersedia pada branch PR #347; belum dirilis ke produksi**  
 Tanggal peninjauan sumber: 14 Desember 2026  
 Ruang lingkup: ACE-IQ Indonesia dan persiapan MACE. Dokumen ini bukan protokol asesmen klinis dan bukan pengganti manual resmi.
 
