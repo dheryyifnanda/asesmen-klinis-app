@@ -357,7 +357,7 @@
               ?values.length===inst.items.length&&values.every(x=>typeof x==="string"&&(inst.maxLength===undefined||x.length<=inst.maxLength))
               :inst.type==="dual-parent"
                 ?values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
-                :values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x)));
+                :values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x))));
             if(complete){
               try{
                 const score=inst.type==="bullying"?inst.score(values,submission.bullyingContextAnswers||[]):inst.score(values);
