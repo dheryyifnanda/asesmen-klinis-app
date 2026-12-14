@@ -656,6 +656,13 @@ function validateInstrumentAnswers(instrumentId, answers) {
   var missingItems = [], invalidItems = [], answeredCount = 0, issues = [];
   instrument.items.forEach(function(_, index) {
     var value = answers[index];
+    var itemAllowed = Array.isArray(instrument.itemScales) && Array.isArray(instrument.itemScales[index]) ? instrument.itemScales[index].map(function(option){return option.value;}) : allowed;
+    if (instrument.type === "age-chronology") {
+      if (value === null || value === undefined) { missingItems.push(index+1); issues.push({item:index+1,reason:"missing"}); }
+      else if (!Array.isArray(value) || value.some(function(age){return !Number.isInteger(age)||itemAllowed.indexOf(age)===-1;}) || new Set(value).size!==value.length) { invalidItems.push(index+1); issues.push({item:index+1,reason:"invalid_age_selection"}); }
+      else { answeredCount++; if(value.length===0) issues.push({item:index+1,reason:"no_age_marked"}); }
+      return;
+    }
     if (instrument.type === "free-text") {
       if (value === null || value === undefined) { missingItems.push(index+1); issues.push({item:index+1,reason:"missing"}); }
       else if (typeof value !== "string" || value.length > (instrument.maxLength || 2000)) { invalidItems.push(index+1); issues.push({item:index+1,reason:"invalid_text"}); }
@@ -695,7 +702,7 @@ function validateInstrumentAnswers(instrumentId, answers) {
     if (value === null || value === undefined || value === "") {
       missingItems.push(index+1);
       issues.push({item:index+1, reason:"missing"});
-    } else if (!Number.isInteger(value) || allowed.indexOf(value) === -1 ||
+    } else if (!Number.isInteger(value) || itemAllowed.indexOf(value) === -1 ||
         (value === 4 && Array.isArray(instrument.notApplicableIndexes) && instrument.notApplicableIndexes.indexOf(index) === -1)) {
       invalidItems.push(index+1);
       issues.push({item:index+1, reason:"invalid"});
