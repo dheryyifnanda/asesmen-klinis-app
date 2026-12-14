@@ -73,13 +73,13 @@
     });
     if (!sections.length) return "";
     return panel("Jawaban Naratif Sesi 25", sections.join("") +
-      '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. Ini adalah formulir eksploratif orisinal aplikasi, bukan TAT/SCT terstandar, bukan bukti kejadian atau trauma, dan tidak menghasilkan skor diagnostik. Interpretasi memerlukan tinjauan pemeriksa serta konfirmasi kontekstual.</p>');
+      '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. TAT memerlukan kartu stimulus resmi yang ditampilkan pemeriksa; SCT yang tersedia adalah formulir eksploratif, bukan versi terstandar. Narasi bukan bukti kejadian atau trauma dan tidak menghasilkan skor diagnostik. Interpretasi memerlukan tinjauan pemeriksa serta konfirmasi kontekstual.</p>');
   }
   function session25TraumaDetailSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
     if (!submission || submission.completed !== true) return "";
     const answers = submission.answers || {};
-    const ids = ["ACE-IQ-ID-29", "MACE-52-WORKING-ID"];
+    const ids = ["ACE-IQ-ID-29", "CECAQ-ID-WORKING", "MACE-52-WORKING-ID"];
     const sections = [];
     ids.forEach(id => {
       const instrument = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
@@ -88,7 +88,7 @@
           values.length !== instrument.items.length) return;
       const rows = instrument.items.map((prompt, index) => {
         let response = "Tidak ada respons tersimpan.";
-        if (id === "ACE-IQ-ID-29") {
+        if (id === "ACE-IQ-ID-29" || id === "CECAQ-ID-WORKING") {
           const value = values[index];
           const scale = Array.isArray(instrument.itemScales && instrument.itemScales[index])
             ? instrument.itemScales[index] : instrument.scale;
@@ -112,7 +112,7 @@
         : '<p class="muted">Jawaban ditampilkan sesuai pilihan klien. Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi. Ringkasan tidak membuktikan kejadian dan bukan diagnosis.</p>';
       sections.push("<section><h3>" + esc(title) + '</h3><table><thead><tr><th>No.</th><th>Butir</th><th>Respons</th></tr></thead><tbody>' + rows + "</tbody></table>" + note + "</section>");
     });
-    return sections.length ? panel("Rincian Jawaban ACE-IQ dan MACE-52", sections.join("")) : "";
+    return sections.length ? panel("Rincian Jawaban ACE-IQ, CECA.Q, dan MACE-52", sections.join("")) : "";
   }
   function newAssessmentRows(records) {
     const rows=[];
