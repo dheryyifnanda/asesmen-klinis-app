@@ -191,3 +191,27 @@ body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
 @media (prefers-reduced-motion:reduce) {
   body.counselor-dashboard-active #counselor-bottom-nav { transition:none !important; }
 }
+/* Compact icon-only navigation while the mobile bar is collapsed.
+   Keep the text in the DOM for accessible names; reveal it again inside the open drawer. */
+@media (max-width:899px) {
+  body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label,
+  body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
+    position:absolute !important;
+    width:1px !important;
+    height:1px !important;
+    padding:0 !important;
+    margin:-1px !important;
+    overflow:hidden !important;
+    clip:rect(0,0,0,0) !important;
+    white-space:nowrap !important;
+    border:0 !important;
+  }
+  body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-section-tab,
+  body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-telecounseling-link {
+    justify-content:center !important;
+    gap:0 !important;
+  }
+  body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-nav-icon {
+    margin-inline:auto !important;
+  }
+}
