@@ -102,8 +102,8 @@ test("cognitive scoring is deterministic, reverse-scores the keyed items, and re
 });
 
 test("Sesi 16 loads after the base and communication banks in the web client and PWA shell", () => {
-  const communicationIndex = html.indexOf('communication-instruments.js?v=20261214-sesi25-trauma-v1');
-  const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261214-sesi25-trauma-v1');
+  const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
+  const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
   const appIndex = html.indexOf('app-v20261210.js?v=20261214-sesi25-trauma-v1');
