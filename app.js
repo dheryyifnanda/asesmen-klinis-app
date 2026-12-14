@@ -1736,6 +1736,7 @@ function restoreSession25DraftAnswers(savedAnswers) {
     } else if (id === "MACE-52-WORKING-ID") {
       state.answers[id] = values.map(function (ages) {
         if (!Array.isArray(ages)) return [];
+        if (ages.indexOf(-1) !== -1) return [-1];
         return Array.from(new Set(ages.filter(function (age) {
           return Number.isInteger(age) && age >= 1 && age <= 18;
         }))).sort(function (left, right) { return left - right; });
@@ -1944,9 +1945,9 @@ function renderCurrentQuestion() {
   if (item.kind === "age-chronology") {
     var selectedAges=Array.isArray(state.answers[item.instrumentId][item.itemIndex])?state.answers[item.instrumentId][item.itemIndex]:[];
     var cw=document.createElement("div"), note=document.createElement("p"), grid=document.createElement("div");
-    cw.className="space-y-3"; note.className="text-xs text-slate-600"; note.textContent="Pilih semua usia yang sesuai. Tidak memilih usia berarti tidak ada usia yang ditandai, bukan konfirmasi bahwa peristiwa tidak pernah terjadi.";
+    cw.className="space-y-3"; note.className="text-xs text-slate-600"; note.textContent="Pilih semua usia yang sesuai, atau pilih “Tidak ingin menjawab”. Pilihan tersebut saling eksklusif. Jika tidak ada usia yang ditandai, klarifikasi diperlukan; kosong bukan bukti bahwa pengalaman tidak pernah terjadi.";
     grid.className="grid grid-cols-3 sm:grid-cols-6 gap-2";
-    item.scale.forEach(function(opt){var label=document.createElement("label"),input=document.createElement("input"),span=document.createElement("span");label.className="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm";input.type="checkbox";input.value=String(opt.value);input.checked=selectedAges.indexOf(opt.value)!==-1;input.addEventListener("change",function(){var next=state.answers[item.instrumentId][item.itemIndex].slice();if(input.checked){if(next.indexOf(opt.value)===-1)next.push(opt.value);}else{next=next.filter(function(v){return v!==opt.value;});}next.sort(function(a,b){return a-b;});state.answers[item.instrumentId][item.itemIndex]=next;scheduleClientDraftSave();});span.textContent=opt.label;label.append(input,span);grid.appendChild(label);});
+    item.scale.forEach(function(opt){var label=document.createElement("label"),input=document.createElement("input"),span=document.createElement("span");label.className="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm";input.type="checkbox";input.value=String(opt.value);input.checked=selectedAges.indexOf(opt.value)!==-1;input.addEventListener("change",function(){var next=state.answers[item.instrumentId][item.itemIndex].slice();if(input.checked){if(opt.value===-1){next=[-1];}else{next=next.filter(function(v){return v!==-1;});if(next.indexOf(opt.value)===-1)next.push(opt.value);}}else{next=next.filter(function(v){return v!==opt.value;});}next.sort(function(a,b){return a-b;});state.answers[item.instrumentId][item.itemIndex]=next;scheduleClientDraftSave();});span.textContent=opt.label;label.append(input,span);grid.appendChild(label);});
     cw.append(note,grid);optionsBox.appendChild(cw);el("btn-next-question").disabled=false;
   } else if (item.kind === "standard") {
     var currentAnswer = state.answers[item.instrumentId][item.itemIndex];
