@@ -102,18 +102,22 @@ test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answe
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
  assert.ok(start>=0&&end>start,"Sesi 25 narrative report mapper must exist");
  const box={INSTRUMENTS:{
+  "SSCT-SACKS-60-ID":{type:"free-text",title:"SSCT 60 butir",items:Array(60).fill("Butir SSCT"),score:()=>({display:"SSCT: 1 dari 60"})},
   "SCT-EKSPLORASI-08":{type:"free-text",title:"SCT eksploratif",items:["Prompt masa kecil","Prompt relasi"],score:()=>({display:"Jawaban naratif: 1 dari 2"})},
   "NARASI-TEMATIK-04":{type:"free-text",title:"Narasi tematik",items:["Skenario dukungan"],score:()=>({display:"Jawaban naratif: 1 dari 1"})}
  },esc:value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':'&quot;',"'" :"&#39;"}[ch])),para:(value,empty)=>'<p>'+String(value||empty).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;')+'</p>',panel:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>'};
  vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.html=session25NarrativeSections(record);",Object.assign(box,{record:{questionnaires:{sesi25:{completed:true,answers:{
+  "SSCT-SACKS-60-ID":Array.from({length:60},(_,i)=>i===0?"Jawaban SSCT <script>alert(1)</script>":""),
   "SCT-EKSPLORASI-08":["Jawaban klien <script>alert(1)</script>",""],
   "NARASI-TEMATIK-04":["Saya membutuhkan dukungan."]
  }}}}}));
+ assert.match(box.html,/Butir SSCT/);
+ assert.match(box.html,/Jawaban SSCT &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
  assert.match(box.html,/Prompt masa kecil/);
  assert.match(box.html,/Jawaban klien &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
  assert.match(box.html,/Dilewati \/ tidak ada jawaban/);
  assert.match(box.html,/Saya membutuhkan dukungan/);
- assert.match(box.html,/SCT yang tersedia adalah formulir eksploratif, bukan versi terstandar/);
+ assert.match(box.html,/rating 0\/1\/2\/X wajib ditetapkan pemeriksa/);
 });
 test("Sesi 25 PDF narrative section is omitted for incomplete or unsubmitted drafts",()=>{
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
