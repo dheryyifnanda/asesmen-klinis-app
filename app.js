@@ -2879,6 +2879,7 @@ function openClinicianDashboard() {
   loadCounselorProfile();
   updateWallpaperBackground();
   updateCounselorHeader();
+  window.dispatchEvent(new Event("counselor:dashboard-ready"));
 }
 
 async function allowSessionFromClinician(targetKey) {
@@ -4342,6 +4343,7 @@ async function initApp() {
       el("pin-error").classList.add("hidden");
       el("clinician-auth-box").classList.add("hidden");
       el("clinician-report-panel").classList.remove("hidden");
+      window.dispatchEvent(new Event("counselor:dashboard-ready"));
       updateWallpaperBackground();
       updateCounselorHeader();
       await syncClientSessionFromServer();
