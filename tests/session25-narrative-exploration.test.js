@@ -61,7 +61,7 @@ test("MACE-52 distinguishes voluntary nonresponse from an unmarked chronology",(
 test("Worker accepts explicit MACE nonresponse only as a standalone sentinel",()=>{
  const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\nasync function readClientGeminiConsent",start),box={};
  vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.validate=validateSessionSubmission;",box);
- const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("")};
+ const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[0]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("")};
  answers["MACE-52-WORKING-ID"][0]=[-1];
  assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);
  answers["MACE-52-WORKING-ID"][0]=[-1,4];
