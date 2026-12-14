@@ -156,7 +156,7 @@
       .dashboard-nav-label-popup[hidden] { display:none !important; }
 
       /* Production fix: collapsed mobile bar is icon-only; labels are shown only in the open drawer. */
-      @media(max-width:899px) {
+      @media(max-width:899px) and (orientation:portrait), (max-width:479px) {
         body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-section-tab > .dashboard-nav-label,
         body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
           display:none !important;
