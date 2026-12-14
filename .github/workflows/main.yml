@@ -76,6 +76,8 @@ jobs:
           node --check session20-grief-adaptation-instruments.js
           node --check session21-academic-occupational-instruments.js
           node --check session22-meaning-values-purpose-instruments.js
+          node --check session25-trauma-instruments.js
+          node --check session25-narrative-exploration.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
           node --check sos-tele-summary.js
