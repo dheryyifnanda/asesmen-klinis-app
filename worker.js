@@ -4585,7 +4585,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
     if(Array.isArray(ceca)&&ceca.length===68){
       function cecaParent(start,caregiverIndex){
         const anti=[0,3,4,9,11,13,15,5],neg=[1,2,6,7,8,10,12,14],reverse={1:true,2:true,5:true,7:true,8:true,10:true,14:true};
-        if(ceca[caregiverIndex]===0)return{antipathy:null,neglect:null};
+        if(ceca[caregiverIndex]===0||ceca[caregiverIndex]===-1)return{antipathy:null,neglect:null};
         function total(ix){const vals=ix.map(i=>{const v=ceca[start+i];return reverse[i]?6-v:v;});return vals.every(v=>Number.isInteger(v)&&v>=1&&v<=5)?vals.reduce((a,b)=>a+b,0):null;}
         return {antipathy:total(anti),neglect:total(neg)};
       }
