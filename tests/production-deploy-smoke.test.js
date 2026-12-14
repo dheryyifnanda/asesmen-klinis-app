@@ -47,8 +47,8 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v59-uiux-stabilization-/);
-  assert.match(workflow, /counselor-ui-polish\\.css\\?v=20261214-uiux-v1/);
-  assert.match(workflow, /grid-template-columns:repeat\\(3,minmax\\(0,1fr\\)\\)!important/);
+  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-uiux-v1"));
+  assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
