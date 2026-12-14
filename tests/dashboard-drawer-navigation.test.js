@@ -20,11 +20,11 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(drawer, /addEventListener\("popstate"/);
   assert.match(drawer, /event\.key === "Escape"/);
   assert.match(drawer, /event\.target\.closest\("#" \+ NAV_ID \+ " \[data-section\]"/);
-  assert.match(css, /@media \(max-width:1400px\)/);
+  assert.match(css, /@media \(max-width:899px\)/);
   assert.match(css, /translateX\(-105%\)/);
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav/);
   assert.match(css, /margin-right:0 !important/);
-  assert.match(css, /@media \(orientation:landscape\) and \(min-width:600px\) and \(max-width:899px\)/);
+  assert.match(css, /@media \(orientation:landscape\) and \(min-width:600px\) and \(max-width:1400px\)/);
   assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 599px\)/);
   assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v5/);
   assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v5/);
