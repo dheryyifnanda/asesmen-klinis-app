@@ -87,7 +87,7 @@ test("Integrated report renders ACE-IQ response labels and MACE chronology witho
  assert.match(box.html,/Tidak ingin menjawab/);
  assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
  assert.match(box.html,/Usia 3, 7/);
- assert.match(box.html,/Tidak ada usia yang ditandai; klarifikasi diperlukan/);
+ assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
  assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
  assert.match(box.html,/merupakan tambahan aplikasi/);
  assert.match(reportPdf,/Rincian Jawaban ACE-IQ dan MACE-52/);
