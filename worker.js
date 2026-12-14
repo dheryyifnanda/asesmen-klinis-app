@@ -2537,6 +2537,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "MACE-52-WORKING-ID": { length:52, type:"age-chronology", minAge:1, maxAge:18 },
       "CECAQ-ID-WORKING": { length:68, type:"item-scale", allowedByIndex:Array.from({length:68},(_,i)=>(i<2?[0,1,2,3,4,5]:[3,5,39,44,52,60].includes(i)?Array.from({length:17},(_,j)=>j).concat([-2]):[40,45].includes(i)?[0,1]:i>=6&&i<38?[1,2,3,4,5,-2]:[0,1]).concat([-1])) },
       "TAT-ADMIN-20": { length:20, type:"text", maxLength:6000 },
+      "SSCT-SACKS-60-ID": { length:60, type:"text", maxLength:2000 },
       "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
       "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
     }
