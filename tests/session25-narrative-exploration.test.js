@@ -49,6 +49,29 @@ test("Sesi 25 recovery normalizer is used only for its own questionnaire session
  assert.match(recovery,/state\.answers = submission\.answers[\s\S]*?: state\.answers/);
 });
 
+test("MACE-52 distinguishes voluntary nonresponse from an unmarked chronology",()=>{
+ const source=trauma;
+ const box={INSTRUMENTS:{},window:{InstrumentScoring:{}}};
+ vm.runInNewContext(source+"\\nglobalThis.mace=INSTRUMENTS['MACE-52-WORKING-ID'];",Object.assign(box,{INSTRUMENTS:{}}));
+ assert.equal(box.mace.scale[0].value,-1);
+ assert.equal(box.mace.scale[0].label,"Tidak ingin menjawab");
+ assert.equal(box.mace.scale.length,19);
+});
+test("Worker accepts explicit MACE nonresponse only as a standalone sentinel",()=>{
+ const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\\nasync function readClientGeminiConsent",start),box={};
+ vm.runInNewContext(worker.slice(start,end)+"\\nglobalThis.validate=validateSessionSubmission;",box);
+ const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("")};
+ answers["MACE-52-WORKING-ID"][0]=[-1];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);
+ answers["MACE-52-WORKING-ID"][0]=[-1,4];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,false);
+});
+test("Integrated report includes item-level ACE-IQ labels and MACE chronology",()=>{
+ assert.match(report,/function session25TraumaDetailSections/);
+ assert.match(report,/Rincian Jawaban ACE-IQ dan MACE-52/);
+ assert.match(report,/Tidak ada usia yang ditandai; klarifikasi diperlukan/);
+ assert.match(report,/Tidak ingin menjawab/);
+});
 test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answers safely",()=>{
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
  assert.ok(start>=0&&end>start,"Sesi 25 narrative report mapper must exist");
