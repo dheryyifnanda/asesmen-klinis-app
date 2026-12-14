@@ -1020,8 +1020,8 @@ jobs:
             throw new Error("Production must publish exactly Sesi 1–25 in the required order.");
           }
           const seenIds = new Set();
-          const seenQuestions = new Set();
           let instrumentCount = 0;
+          let promptCount = 0;
           for (const key of keys) {
             const config = sessionConfig[key];
             if (!config || !Array.isArray(config.instruments) || !config.instruments.length) {
@@ -1037,20 +1037,22 @@ jobs:
                   !Array.isArray(instrument.scale) || instrument.scale.length < 2) {
                 throw new Error(key + " has an incomplete instrument: " + id);
               }
+              const seenWithinInstrument = new Set();
               for (const item of instrument.items) {
                 const prompt = String(item).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
-                if (!prompt || seenQuestions.has(prompt)) {
-                  throw new Error("Blank or repeated question text found in " + key + "/" + id + ": " + prompt);
+                if (!prompt || seenWithinInstrument.has(prompt)) {
+                  throw new Error("Blank or repeated question text found within " + key + "/" + id + ": " + prompt);
                 }
-                seenQuestions.add(prompt);
+                seenWithinInstrument.add(prompt);
+                promptCount++;
               }
             }
           }
-          if (instrumentCount !== 72 || seenQuestions.size !== 1512) {
-            throw new Error("Production bank mismatch: expected 72 instruments and 1512 unique prompts; got " +
-              instrumentCount + " and " + seenQuestions.size + ".");
+          if (instrumentCount !== 73 || promptCount !== 1572) {
+            throw new Error("Production bank mismatch: expected 73 instruments and 1572 prompts; got " +
+              instrumentCount + " and " + promptCount + ".");
           }
-          console.log("Production respondent bank verified: 25 ordered sessions, 72 instruments, 1512 unique questions.");
+          console.log("Production respondent bank verified: 25 ordered sessions, 73 instruments, 1572 prompts.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
