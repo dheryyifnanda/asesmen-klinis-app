@@ -13,8 +13,8 @@ test("collapsed mobile navigation is icon-only and drawer labels remain accessib
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav[\s\S]*?dashboard-nav-label[\s\S]*?display:block !important/);
   assert.doesNotMatch(workspace, /label\.style\.display/);
   assert.match(dashboard, /button\.setAttribute\("aria-label",section\.label\)/);
-  assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v4/);
-  assert.match(sw, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v4/);
+  assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v5/);
+  assert.match(sw, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v5/);
 });
 
 
