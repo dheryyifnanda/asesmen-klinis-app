@@ -80,7 +80,7 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
  assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261214-sesi25-trauma-v1"));
- assert.ok(sw.includes("/app-v20261210.js?v=20261214-sesi25-interview-analysis-v1"));
+ assert.ok(sw.includes("/app-v20261210.js?v=20261214-sesi25-trauma-v1"));
  assert.match(app,/updateViaCache:"none"/);
 });
 
