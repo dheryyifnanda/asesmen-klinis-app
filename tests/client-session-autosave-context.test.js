@@ -106,14 +106,14 @@ test("queued autosave status events are not rendered in the client questionnaire
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=15-sessions25-narrative"));
 });
 
 
 test("encrypted client draft queue accepts all 25 counselling sessions", () => {
   const allowlist = bootstrap.match(/var CLIENT_SESSION_KEYS = Object\.freeze\(([^;]+)\);/);
   assert.ok(allowlist, "client session allowlist exists");
-  assert.match(allowlist[1], /length: 24/);
+  assert.match(allowlist[1], /length: 25/);
   assert.match(bootstrap, /function isClientSessionKey\(sessionKey\)/);
 });
 
