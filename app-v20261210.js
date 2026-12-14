@@ -1882,7 +1882,8 @@ function buildQuestionQueue(sessionKey) {
     // Examiner-administered instruments must never be presented as self-report items to clients.
     // Their response slots remain in the submission schema for a separate clinician workflow.
     if (inst.administrationMode === "examiner-only") return;
-\n    inst.items.forEach(function (qText, idx) {
+
+    inst.items.forEach(function (qText, idx) {
       queue.push({
         kind: inst.type === "age-chronology" ? "age-chronology" : (inst.type === "dual-parent" ? "dual-parent" : (inst.type === "free-text" ? "free-text" : "standard")),
         sessionKey: targetSessionKey,
