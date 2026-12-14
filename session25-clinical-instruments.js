@@ -103,5 +103,252 @@ var tatCards=[
 ];
 var tatItems=tatCards.map(function(card,i){return "Slot kartu "+(i+1)+" — kode "+card.code+". Pemeriksa menampilkan kartu stimulus resmi yang sesuai (deskripsi visual tidak ditampilkan kepada klien). Catat waktu reaksi, transkrip cerita verbatim (awal/masa lalu, kejadian kini, pikiran dan perasaan tokoh, akhir cerita), serta observasi nonverbal/intonasi dan catatan Needs–Press–Afek."+(i===15?" Gunakan instruksi khusus kartu kosong.":"");});
 INSTRUMENTS["TAT-ADMIN-20"]={id:"TAT-ADMIN-20",shortName:"TAT — Lembar Administrasi 20 kartu",title:"Thematic Apperception Test (TAT) — Pencatatan Narasi Terstruktur",type:"free-text",maxLength:6000,scale:[{value:"text",label:"Jawaban naratif"},{value:"skip",label:"Lewati kartu"}],clientInstruction:"TAT diadministrasikan secara individual oleh pemeriksa terlatih. Instruksi verbal: “Ini adalah tes imajinasi. Saya akan memperlihatkan beberapa gambar satu per satu. Buatlah cerita untuk setiap gambar: apa yang mengarah pada peristiwa itu, apa yang sedang terjadi, apa yang dirasakan/dipikirkan tokoh, dan bagaimana akhirnya. Ungkapkan pikiran Anda secara bebas. Anda memiliki waktu sekitar lima menit untuk setiap gambar.” Pemeriksa memilih varian kartu sesuai sasaran, menampilkan kartu stimulus resmi yang sah, dan mencatat respons verbatim. Aplikasi tidak menampilkan atau menggantikan gambar kartu. Pemeriksa dapat memilih 8–12 kartu atau rangkaian 20 kartu sesuai rencana. Untuk kartu 16, katakan: “Coba lihat apa yang dapat Anda lihat pada kartu kosong ini. Bayangkan ada sebuah gambar di sana dan ceritakan kepada saya secara terperinci.” Catat waktu reaksi, jeda, intonasi, ekspresi nonverbal, dan respons terhadap pertanyaan netral.",items:tatItems,score:function(a){var n=a.filter(function(v){return typeof v==="string"&&v.trim();}).length;return{total:null,numericScoreAvailable:false,answeredCount:n,skippedCount:a.length-n,display:"Narasi TAT tercatat: "+n+" dari "+a.length+" kartu",level:"Analisis kualitatif oleh pemeriksa",severity:"descriptive",assessmentType:"projective-narrative-record",exploratory:true,interpretationNote:"Lembar administrasi memerlukan kartu stimulus TAT resmi yang ditampilkan pemeriksa secara terpisah. Tidak ada inferensi otomatis tentang alam bawah sadar, trauma, atau diagnosis. Interpretasi dilakukan psikolog terlatih dan diintegrasikan dengan sumber data lain."};}};
-window.Session25ClinicalCatalog=Object.freeze({version:"0.1-working-adaptation",sessionKey:"sesi25",cecaqItemCount:cecaItems.length,tatCardSlots:tatItems.length,tatCards:tatCards,cecaqStandardized:false,tatImageCardsIncluded:false,numericScoring:false});
+
+var ssctItems=[
+  "1. Saya merasa bahwa ayah saya jarang",
+  "2. Apabila keadaan tidak menguntungkan bagi saya",
+  "3. Saya selalu mempunyai keinginan untuk",
+  "4. Umpamanya saya ditugaskan untuk memimpin orang lain",
+  "5. Bagi saya hari depan terlihat",
+  "6. Orang-orang yang menjadi atasan saya",
+  "7. Saya sadar bahwa hal itu janggal, tetapi saya takut akan",
+  "8. Saya merasa bahwa seorang teman sejati",
+  "9. Waktu saya masih kecil",
+  "10. Saya gambarkan sebagai seorang wanita sempurna adalah",
+  "11. Bila saya melihat seorang wanita dan seorang pria bersama-sama",
+  "12. Dibandingkan dengan kebanyakan keluarga, keluarga saya",
+  "13. Di tempat kerja, saya paling cocok dengan",
+  "14. Ibu saya",
+  "15. Saya mau berbuat apa saja untuk melupakan waktu di mana saya",
+  "16. Sekiranya ayah saya sudi",
+  "17. Saya yakin bahwa saya mempunyai kemampuan untuk",
+  "18. Saya dapat merasa betul-betul senang kalau",
+  "19. Bila orang bekerja untuk saya",
+  "20. Saya menantikan dengan penuh harapan akan",
+  "21. Di sekolah, guru-guru saya",
+  "22. Kebanyakan teman-teman saya tidak tahu bahwa saya takut akan",
+  "23. Saya tidak senang kepada orang yang",
+  "24. Dahulu, waktu saya masih muda",
+  "25. Saya kira kebanyakan anak perempuan",
+  "26. Mengenai kehidupan perkawinan, perasaan saya adalah",
+  "27. Keluarga saya memperlakukan saya sebagai",
+  "28. Mereka yang bekerja bersama saya adalah",
+  "29. Ibu saya dan saya",
+  "30. Kesalahan saya yang terbesar adalah",
+  "31. Saya ingin ayah saya",
+  "32. Kelemahan saya yang terbesar adalah",
+  "33. Cita-cita rahasia dalam hidup saya adalah",
+  "34. Orang-orang yang bekerja di bawah pimpinan saya",
+  "35. Pada suatu hari kelak saya",
+  "36. Bila saya melihat atasan saya datang",
+  "37. Saya ingin sekali menghilangkan ketakutan saya akan",
+  "38. Orang-orang yang paling saya sukai adalah",
+  "39. Seandainya saya menjadi muda kembali",
+  "40. Saya percaya bahwa kebanyakan wanita",
+  "41. Umpamanya saya mempunyai hubungan seksual",
+  "42. Kebanyakan keluarga yang saya kenal",
+  "43. Saya suka bekerja dengan orang-orang yang",
+  "44. Saya kira kebanyakan ibu",
+  "45. Waktu saya masih kecil, saya merasa bersalah tentang",
+  "46. Saya rasa bahwa ayah saya",
+  "47. Bila nasib malang menimpa diri saya",
+  "48. Dalam memberikan perintah kepada orang lain, saya merasa",
+  "49. Yang paling saya inginkan dalam hidup ini adalah",
+  "50. Bila saya sudah lebih tua",
+  "51. Orang-orang yang saya anggap lebih tinggi kedudukannya daripada saya",
+  "52. Rasa ketakutan saya kadang-kadang memaksa saya untuk",
+  "53. Bila saya tidak hadir, teman-teman saya",
+  "54. Ingatan masa kanak-kanak saya yang paling jelas adalah",
+  "55. Tentang soal wanita, saya sama sekali tidak menyukai",
+  "56. Kehidupan seksual saya",
+  "57. Waktu saya masih kecil, keluarga saya",
+  "58. Orang-orang yang bekerja bersama saya biasanya",
+  "59. Saya suka kepada ibu saya, tetapi",
+  "60. Perbuatan paling buruk yang pernah saya lakukan adalah"
+];
+var ssctAreas=[
+  {
+    "n": 1,
+    "name": "Sikap terhadap Ibu",
+    "items": [
+      14,
+      29,
+      44,
+      59
+    ],
+    "field": "Keluarga"
+  },
+  {
+    "n": 2,
+    "name": "Sikap terhadap Ayah",
+    "items": [
+      1,
+      16,
+      31,
+      46
+    ],
+    "field": "Keluarga"
+  },
+  {
+    "n": 3,
+    "name": "Sikap terhadap Unit Keluarga",
+    "items": [
+      12,
+      27,
+      42,
+      57
+    ],
+    "field": "Keluarga"
+  },
+  {
+    "n": 4,
+    "name": "Sikap terhadap Wanita",
+    "items": [
+      10,
+      25,
+      40,
+      55
+    ],
+    "field": "Seksualitas"
+  },
+  {
+    "n": 5,
+    "name": "Sikap terhadap Hubungan Heteroseksual",
+    "items": [
+      11,
+      26,
+      41,
+      56
+    ],
+    "field": "Seksualitas"
+  },
+  {
+    "n": 6,
+    "name": "Sikap terhadap Teman dan Kenalan",
+    "items": [
+      8,
+      23,
+      38,
+      53
+    ],
+    "field": "Hubungan Interpersonal"
+  },
+  {
+    "n": 7,
+    "name": "Sikap terhadap Atasan / Figur Otoritas",
+    "items": [
+      6,
+      21,
+      36,
+      51
+    ],
+    "field": "Hubungan Interpersonal"
+  },
+  {
+    "n": 8,
+    "name": "Sikap terhadap Bawahan",
+    "items": [
+      4,
+      19,
+      34,
+      48
+    ],
+    "field": "Hubungan Interpersonal"
+  },
+  {
+    "n": 9,
+    "name": "Sikap terhadap Teman Sejawat / Rekan Kerja",
+    "items": [
+      13,
+      28,
+      43,
+      58
+    ],
+    "field": "Hubungan Interpersonal"
+  },
+  {
+    "n": 10,
+    "name": "Ketakutan-ketakutan",
+    "items": [
+      7,
+      22,
+      37,
+      52
+    ],
+    "field": "Konsep Diri"
+  },
+  {
+    "n": 11,
+    "name": "Perasaan Bersalah",
+    "items": [
+      15,
+      30,
+      45,
+      60
+    ],
+    "field": "Konsep Diri"
+  },
+  {
+    "n": 12,
+    "name": "Sikap terhadap Kemampuan Diri",
+    "items": [
+      2,
+      17,
+      32,
+      47
+    ],
+    "field": "Konsep Diri"
+  },
+  {
+    "n": 13,
+    "name": "Sikap terhadap Masa Lalu",
+    "items": [
+      9,
+      24,
+      39,
+      54
+    ],
+    "field": "Konsep Diri"
+  },
+  {
+    "n": 14,
+    "name": "Sikap terhadap Masa Depan",
+    "items": [
+      5,
+      20,
+      35,
+      50
+    ],
+    "field": "Konsep Diri"
+  },
+  {
+    "n": 15,
+    "name": "Tujuan Hidup dan Cita-cita",
+    "items": [
+      3,
+      18,
+      33,
+      49
+    ],
+    "field": "Konsep Diri"
+  }
+];
+INSTRUMENTS["SSCT-SACKS-60-ID"]={
+ id:"SSCT-SACKS-60-ID",
+ shortName:"SSCT — Sacks 60 Butir",
+ title:"Sacks Sentence Completion Test (SSCT) — 60 Butir",
+ type:"free-text",
+ maxLength:2000,
+ scale:[{value:"text",label:"Pelengkapan kalimat"},{value:"skip",label:"Lewati / kembali nanti"}],
+ clientInstruction:"Lengkapi setiap potongan kalimat dengan gagasan atau perasaan pertama yang muncul sehingga menjadi kalimat utuh. Bekerjalah spontan; tidak ada jawaban benar atau salah. Jika sulit, tandai untuk dilewati dan kembali lagi. Anda boleh tidak menjawab atau meminta jeda. Instrumen ini perlu ditinjau pemeriksa terlatih melalui inquiry; jawaban tidak ditafsirkan otomatis oleh aplikasi.",
+ items:ssctItems,
+ areas:ssctAreas,
+ scoringGuide:{2:"Sangat terganggu",1:"Cukup / agak terganggu",0:"Tidak terganggu",X:"Tidak dapat diidentifikasi / bukti tidak cukup"},
+ score:function(a){
+  var n=a.filter(function(v){return typeof v==="string"&&v.trim();}).length;
+  return {total:null,numericScoreAvailable:false,answeredCount:n,skippedCount:a.length-n,display:"SSCT: "+n+" dari 60 respons tercatat",level:"Menunggu penilaian klinis pemeriksa",severity:"descriptive",assessmentType:"sentence-completion-projective",exploratory:true,areaCount:15,scoringGuide:{2:"Sangat terganggu",1:"Cukup / agak terganggu",0:"Tidak terganggu",X:"Tidak dapat diidentifikasi / bukti tidak cukup"},interpretationNote:"Aplikasi menyimpan respons dan pemetaan 15 daerah sikap, tetapi tidak memberi skor otomatis. Pemeriksa menilai empat respons dalam setiap daerah sikap, menetapkan rating kategori 0/1/2/X, melakukan inquiry, dan mengintegrasikan hasil dengan wawancara, observasi, serta instrumen lain. Rating bukan diagnosis dan bukan bukti objektif trauma."};
+ }
+};
+
+window.Session25ClinicalCatalog=Object.freeze({version:"0.1-working-adaptation",sessionKey:"sesi25",cecaqItemCount:cecaItems.length,tatCardSlots:tatItems.length,ssctItemCount:ssctItems.length,ssctAreaCount:ssctAreas.length,tatCards:tatCards,cecaqStandardized:false,tatImageCardsIncluded:false,numericScoring:false});
 })();
