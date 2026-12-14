@@ -10,7 +10,7 @@ test("client questionnaire does not display draft-sync notifications", () => {
   assert.doesNotMatch(html, /id="client-draft-sync-status"/);
   assert.doesNotMatch(app, /addEventListener\("clinical:client-draft-status"/);
   assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-text-v1/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=15-sessions25-narrative"));
 });
 
 test("secure local draft queue reports queued, server-saved, and failed states", () => {
