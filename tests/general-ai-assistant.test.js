@@ -61,12 +61,12 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
   assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
-test("only user-approved general assistant providers are enabled", () => {
-  assert.match(wrangler, /AI_ASSISTANT_OPENAI_ENABLED = "true"/);
-  assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "true"/);
+test("production general assistant uses Cloudflare Workers AI only and disables paid external providers", () => {
+  assert.match(wrangler, /AI_ASSISTANT_OPENAI_ENABLED = "false"/);
+  assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"/);
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"/);
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
   assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
 });
