@@ -109,10 +109,11 @@
       const fields=[];
       items.forEach(itemNo=>{
         const row=el("div","grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_180px]");
-        row.appendChild(el("span","text-xs text-slate-700","Butir "+itemNo));
+        const responseNode=el("p","text-xs leading-relaxed text-slate-600","Memuat respons klien…");
+        const responseWrap=el("div","min-w-0 space-y-1");responseWrap.appendChild(el("span","block text-[11px] font-semibold text-slate-500","Butir "+itemNo));responseWrap.appendChild(responseNode);row.appendChild(responseWrap);
         const select=el("select","w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm");
         [["","Belum dinilai"],["2","2 · Sangat terganggu"],["1","1 · Cukup / agak terganggu"],["0","0 · Tidak terganggu"],["X","X · Tidak cukup bukti"]].forEach(([v,l])=>{const o=el("option","",l);o.value=v;select.appendChild(o);});
-        row.appendChild(select);rows.appendChild(row);fields.push({itemNo,select});
+        row.appendChild(select);rows.appendChild(row);fields.push({itemNo,select,responseNode});
       });
       const areaNote=field(rows,"Inquiry / catatan daerah sikap","textarea","",3000,"Catat inquiry dan konteks yang relevan, bukan inferensi otomatis.");
       section.appendChild(rows);list.appendChild(section);ssctFields.push({items:fields,areaNote});
@@ -133,10 +134,12 @@
     ssctClient=clientId;ssctStatus("Memuat penilaian SSCT…");
     try{
       const data=await ssctApi(clientId),record=data.record||{};ssctRevision=Number.isInteger(record.revision)?record.revision:0;
+      let clientAnswers=[];
+      try{const response=await fetch("/api/clients/"+encodeURIComponent(clientId),{headers:{Authorization:"Bearer "+String(ctx.counselorToken||"")},cache:"no-store"});const clientData=await response.json().catch(()=>({}));if(response.ok&&clientData.ok===true){const submission=clientData.record?.questionnaires?.sesi25;clientAnswers=submission?.answers?.["SSCT-SACKS-60-ID"]||[];}}catch(_){}
       const panel=document.getElementById("session25-ssct-examiner-panel");
       panel.querySelector('[data-ssct-meta="examinerName"]').value=record.examinerName||ctx.counselorName||"";
       panel.querySelector('[data-ssct-meta="examinerNotes"]').value=record.examinerNotes||"";
-      ssctFields.forEach((area,i)=>{const saved=record.ratings||[];area.items.forEach(item=>{const value=saved.find(x=>x.itemNo===item.itemNo);item.select.value=value?value.rating:"";});area.areaNote.value=Array.isArray(record.areaNotes)?record.areaNotes[i]||"":"";});
+      ssctFields.forEach((area,i)=>{const saved=record.ratings||[];area.items.forEach(item=>{const value=saved.find(x=>x.itemNo===item.itemNo);item.select.value=value?value.rating:"";item.responseNode.textContent=typeof clientAnswers[item.itemNo-1]==="string"&&clientAnswers[item.itemNo-1].trim()?clientAnswers[item.itemNo-1]:"Respons klien belum tersedia.";});area.areaNote.value=Array.isArray(record.areaNotes)?record.areaNotes[i]||"":"";});
       ssctStatus(record.updatedAt?"Penilaian dimuat · revisi "+ssctRevision+" · "+new Date(record.updatedAt).toLocaleString("id-ID"):"Belum ada rating pemeriksa tersimpan untuk klien ini.");
     }catch(error){ssctStatus(error.message,true);}
   }
