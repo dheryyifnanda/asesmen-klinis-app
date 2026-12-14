@@ -59,6 +59,7 @@ jobs:
           node --check reportStatusManager.js
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
+          node --check dashboard-drawer-navigation.js
           node --check client-records.js
           node --check integrated-assessment-report.js
           node --check summary-journaling-card.js
