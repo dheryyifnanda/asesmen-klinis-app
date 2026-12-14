@@ -1258,12 +1258,12 @@ jobs:
           grep -Fq 'dashboard-overview-dashboard' <<< "$dashboard_js"
           grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$fullscreen_css"
           grep -Fq -- '--ak-sidebar:156px' <<< "$fullscreen_css"
-          grep -Fq '(max-width: 479px)' <<< "$drawer_js"
           grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$dashboard_js"
           grep -Fq '(max-width:479px)' <<< "$dashboard_js"
           manifest_json="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/manifest.webmanifest")"
           python3 -c 'import json,sys; assert json.loads(sys.argv[1]).get("orientation") == "any"' "$manifest_json"
           drawer_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-drawer-navigation.js?v=20261214-landscape-fullscreen-v6")"
+          grep -Fq '(max-width: 479px)' <<< "$drawer_js"
           grep -Fq '(max-width: 899px) and (orientation: portrait), (max-width: 479px)' <<< "$drawer_js"
 
           grep -Fq 'role","tablist' <<< "$dashboard_js"
