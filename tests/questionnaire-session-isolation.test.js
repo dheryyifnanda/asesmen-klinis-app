@@ -35,7 +35,7 @@ const sessionConfig = configSandbox.__config;
 const sessionKeys = Array.from(configSandbox.__keys);
 
 test("Sesi 1–25 each map to a complete and exclusive question bank", () => {
-  assert.equal(sessionKeys.length, 24);
+  assert.equal(sessionKeys.length, 25);
   const instrumentOwners = new Map();
   const contentFingerprints = new Map();
 
@@ -120,8 +120,8 @@ test("offline queue and encryption key identifiers are unique for each client se
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
   const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
   const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 24);
-  assert.equal(new Set(encryptionKeys).size, 24);
+  assert.equal(new Set(queueKeys).size, 25);
+  assert.equal(new Set(encryptionKeys).size, 25);
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
@@ -226,16 +226,16 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261213-submitfix-v2/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=14-sessions24-submitfix/);
-  assert.match(sw, /asesmen-klinis-shell-v52-a11y-navigation-v1-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261213-submitfix-v2/);
+  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-text-v1/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
+  assert.match(sw, /asesmen-klinis-shell-v53-sesi25-narrative-v1-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261214-sesi25-text-v1/);
   assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=14-sessions24-submitfix/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
 });
 
 
