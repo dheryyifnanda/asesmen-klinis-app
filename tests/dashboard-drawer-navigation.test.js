@@ -49,7 +49,7 @@ test("collapsed mobile menu hides labels and drawer retains readable labels", ()
   assert.match(css, /dashboard-section-tab > \.dashboard-nav-label[\s\S]*?display:none !important/);
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav[\s\S]*?dashboard-nav-label[\s\S]*?display:block !important/);
   assert.doesNotMatch(workspace, /label\.style\.display/);
-  assert.match(dashboardUI, /counselor-dashboard-active:not\\(\\.counselor-drawer-open\\)[\\s\\S]*?dashboard-nav-label[\\s\\S]*?display:none !important/);
-  assert.match(dashboardUI, /counselor-dashboard-active\\.counselor-drawer-open[\\s\\S]*?dashboard-nav-label[\\s\\S]*?display:block !important/);
+  assert.match(dashboardUI, /counselor-dashboard-active:not\(\.counselor-drawer-open\)[\s\S]*?dashboard-nav-label[\s\S]*?display:none !important/);
+  assert.match(dashboardUI, /counselor-dashboard-active\.counselor-drawer-open[\s\S]*?dashboard-nav-label[\s\S]*?display:block !important/);
   assert.match(dashboardUI, /aria-label/);
 });
