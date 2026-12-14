@@ -52,7 +52,8 @@ test("Sesi 25 recovery normalizer is used only for its own questionnaire session
 });
 
 test("MACE-52 distinguishes voluntary nonresponse from an unmarked chronology",()=>{
- const ceca=sandbox.catalog["CECAQ-ID-WORKING"];assert.equal(ceca.items.length,69);assert.equal(ceca.itemScales.length,69);assert.equal(sandbox.catalog["TAT-ADMIN-20"].items.length,20);assert.equal(sandbox.catalog["TAT-ADMIN-20"].type,"free-text");\n const mace=sandbox.catalog["MACE-52-WORKING-ID"];
+ const ceca=sandbox.catalog["CECAQ-ID-WORKING"];assert.equal(ceca.items.length,69);assert.equal(ceca.itemScales.length,69);assert.equal(sandbox.catalog["TAT-ADMIN-20"].items.length,20);assert.equal(sandbox.catalog["TAT-ADMIN-20"].type,"free-text");
+ const mace=sandbox.catalog["MACE-52-WORKING-ID"];
  assert.equal(mace.scale[0].value,-1);
  assert.equal(mace.scale[0].label,"Tidak ingin menjawab");
  assert.equal(mace.scale[1].value,0);
