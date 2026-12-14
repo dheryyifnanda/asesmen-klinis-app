@@ -23,7 +23,7 @@ const SESSION_CONFIG = {
     sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]},
     sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]},
     sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]},
-    sesi25:{key:"sesi25",label:"Sesi 25",title:"Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional (Eksploratif)",subtitle:"SCT orisinal aplikasi · narasi tematik berbasis skenario · 12 respons bebas · boleh dilewati · tanpa skor atau diagnosis",instruments:["SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]}
+    sesi25:{key:"sesi25",label:"Sesi 25",title:"Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional (Eksploratif)",subtitle:"SCT orisinal aplikasi · narasi tematik berbasis skenario · 12 respons bebas · boleh dilewati · tanpa skor atau diagnosis",instruments:["ACE-IQ-ID-29","MACE-52-WORKING-ID","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1830,7 +1830,7 @@ function buildQuestionQueue(sessionKey) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst) return;
 
-    if (inst.type === "dual-parent") {
+    if (inst.type === "age-chronology") {\n      state.answers[id] = inst.items.map(function () { return []; });\n    } else if (inst.type === "dual-parent") {
       state.answers[id] = inst.items.map(function () {
         return { ibu: null, ayah: null };
       });
@@ -1842,12 +1842,12 @@ function buildQuestionQueue(sessionKey) {
 
     inst.items.forEach(function (qText, idx) {
       queue.push({
-        kind: inst.type === "dual-parent" ? "dual-parent" : (inst.type === "free-text" ? "free-text" : "standard"),
+        kind: inst.type === "age-chronology" ? "age-chronology" : (inst.type === "dual-parent" ? "dual-parent" : (inst.type === "free-text" ? "free-text" : "standard")),
         sessionKey: targetSessionKey,
         instrumentId: id,
         itemIndex: idx,
         questionText: qText,
-        scale: inst.allowNotApplicable && Array.isArray(inst.notApplicableIndexes) && inst.notApplicableIndexes.indexOf(idx) === -1 ? inst.scale.filter(function(option){return option.value !== 4;}) : inst.scale,
+        scale: Array.isArray(inst.itemScales) && Array.isArray(inst.itemScales[idx]) ? inst.itemScales[idx] : (inst.allowNotApplicable && Array.isArray(inst.notApplicableIndexes) && inst.notApplicableIndexes.indexOf(idx) === -1 ? inst.scale.filter(function(option){return option.value !== 4;}) : inst.scale),
         instruction: inst.clientInstruction,
         maxLength: inst.maxLength || 2000,
         sectionTitle: "Bagian " + (secIdx + 1) + ": " + inst.title
@@ -1905,7 +1905,14 @@ function renderCurrentQuestion() {
   var optionsBox = el("quiz-options");
   optionsBox.innerHTML = "";
 
-  if (item.kind === "standard") {
+  if (item.kind === "age-chronology") {
+    var selectedAges=Array.isArray(state.answers[item.instrumentId][item.itemIndex])?state.answers[item.instrumentId][item.itemIndex]:[];
+    var cw=document.createElement("div"), note=document.createElement("p"), grid=document.createElement("div");
+    cw.className="space-y-3"; note.className="text-xs text-slate-600"; note.textContent="Pilih semua usia yang sesuai. Tidak memilih usia berarti tidak ada usia yang ditandai, bukan konfirmasi bahwa peristiwa tidak pernah terjadi.";
+    grid.className="grid grid-cols-3 sm:grid-cols-6 gap-2";
+    item.scale.forEach(function(opt){var label=document.createElement("label"),input=document.createElement("input"),span=document.createElement("span");label.className="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm";input.type="checkbox";input.value=String(opt.value);input.checked=selectedAges.indexOf(opt.value)!==-1;input.addEventListener("change",function(){var next=state.answers[item.instrumentId][item.itemIndex].slice();if(input.checked){if(next.indexOf(opt.value)===-1)next.push(opt.value);}else{next=next.filter(function(v){return v!==opt.value;});}next.sort(function(a,b){return a-b;});state.answers[item.instrumentId][item.itemIndex]=next;scheduleClientDraftSave();});span.textContent=opt.label;label.append(input,span);grid.appendChild(label);});
+    cw.append(note,grid);optionsBox.appendChild(cw);el("btn-next-question").disabled=false;
+  } else if (item.kind === "standard") {
     var currentAnswer = state.answers[item.instrumentId][item.itemIndex];
     window.QuestionnaireUI.renderChoices(optionsBox, {
       name: "quiz-" + item.instrumentId + "-" + item.itemIndex,
