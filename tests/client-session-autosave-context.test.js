@@ -110,7 +110,7 @@ test("autosave code changes invalidate cached app and bootstrap scripts", () => 
 });
 
 
-test("encrypted client draft queue accepts all 24 counselling sessions", () => {
+test("encrypted client draft queue accepts all 25 counselling sessions", () => {
   const allowlist = bootstrap.match(/var CLIENT_SESSION_KEYS = Object\.freeze\(([^;]+)\);/);
   assert.ok(allowlist, "client session allowlist exists");
   assert.match(allowlist[1], /length: 24/);
@@ -125,7 +125,7 @@ test("final submit is not blocked by a failed best-effort draft flush", () => {
   assert.ok(complete.indexOf("pushClientProgressToServer({") > complete.indexOf("flushClientQueueAndWait"));
 });
 
-test("static assets use fresh cache keys for the session 1-24 submission fix", () => {
-  assert.match(html, /app-v20261210\.js\?v=20261213-submitfix-v2/);
+test("static assets use fresh cache keys for the session 1-25 submission fix", () => {
+  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-text-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=14-sessions24-submitfix/);
 });

@@ -9,7 +9,7 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 test("client questionnaire does not display draft-sync notifications", () => {
   assert.doesNotMatch(html, /id="client-draft-sync-status"/);
   assert.doesNotMatch(app, /addEventListener\("clinical:client-draft-status"/);
-  assert.match(html, /app-v20261210\.js\?v=20261213-submitfix-v2/);
+  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-text-v1/);
   assert.ok(html.includes("clinical-hub-bootstrap.js?v=14-sessions24-submitfix"));
 });
 
