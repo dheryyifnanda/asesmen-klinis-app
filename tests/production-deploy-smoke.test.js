@@ -41,8 +41,9 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.ok(workflow.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
+  assert.ok(workflow.includes("session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
-  assert.match(workflow, /25 ordered sessions, 70 instruments, 1424 unique questions/);
+  assert.match(workflow, /25 ordered sessions, 72 instruments, 1513 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);
@@ -77,11 +78,13 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(serviceWorker.includes("/" + appScriptUrl), "Service Worker must precache the exact app script URL");
   assert.ok(workflow.includes(appScriptUrl), "Production smoke must request and verify the exact app script URL");
   assert.ok(html.includes("session25-trauma-instruments.js?v=20261215-sesi25-explicit-skip-v2"));
+  assert.ok(html.includes("session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1"));
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(html.includes("communication-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(html.includes("cognitive-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(serviceWorker.includes("/session25-trauma-instruments.js?v=20261215-sesi25-explicit-skip-v2"));
+  assert.ok(serviceWorker.includes("/session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(serviceWorker.includes("/communication-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/cognitive-instruments.js?v=20261212-sesi16-v1"));
