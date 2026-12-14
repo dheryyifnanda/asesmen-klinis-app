@@ -29,14 +29,16 @@ test("Sesi 25 draft recovery preserves defaults and sanitizes partial or malform
  }}};
  vm.runInNewContext(app.slice(start,end)+"\nrestoreSession25DraftAnswers(saved);",Object.assign(box,{saved:{
   "ACE-IQ-ID-29":[4,99,...Array(27).fill(-1)],
-  "MACE-52-WORKING-ID":[[8,3,3,19],null,...Array(50).fill([])],
+  "MACE-52-WORKING-ID":[[8,3,3,19],[-1,8],[0,7],...Array(49).fill([])],
   "SCT-EKSPLORASI-08":["valid",42,...Array(6).fill("")]
  }}));
  assert.equal(box.state.answers["ACE-IQ-ID-29"][0],4);
  assert.equal(box.state.answers["ACE-IQ-ID-29"][1],null);
  assert.equal(box.state.answers["ACE-IQ-ID-29"][2],-1);
  assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][0]),[3,8]);
- assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][1]),[]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][1]),[-1]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][2]),[0]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][3]),[]);
  assert.equal(box.state.answers["SCT-EKSPLORASI-08"][0],"valid");
  assert.equal(box.state.answers["SCT-EKSPLORASI-08"][1],"");
  assert.equal(box.state.answers["NARASI-TEMATIK-04"].length,4);
