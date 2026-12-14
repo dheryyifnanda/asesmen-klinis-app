@@ -9,7 +9,7 @@ const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 
 test("counselor report enumerates every configured session through session 25", () => {
   assert.match(report, /const candidates=configured\.length\?configured:Array\.from\(\{length:25\}/);
-  assert.match(report, /2\[0-4\]/);
+  assert.match(report, /2\[0-5\]/);
   assert.match(report, /number<=25/);
   assert.match(report, /Urutan sesi selalu Sesi 1–25/);
   assert.equal(alias, report, "legacy report alias must stay byte-for-byte synchronized");
