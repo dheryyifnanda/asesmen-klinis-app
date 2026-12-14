@@ -51,7 +51,7 @@
   function session25NarrativeSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
     if (!submission || submission.completed !== true) return "";
-    const ids = ["TAT-ADMIN-20", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"];
+    const ids = ["TAT-ADMIN-20", "SSCT-SACKS-60-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"];
     const sections = [];
     ids.forEach(id => {
       const instrument = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
@@ -73,7 +73,7 @@
     });
     if (!sections.length) return "";
     return panel("Jawaban Naratif Sesi 25", sections.join("") +
-      '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. TAT memerlukan kartu stimulus resmi yang ditampilkan pemeriksa; SCT yang tersedia adalah formulir eksploratif, bukan versi terstandar. Narasi bukan bukti kejadian atau trauma dan tidak menghasilkan skor diagnostik. Interpretasi memerlukan tinjauan pemeriksa serta konfirmasi kontekstual.</p>');
+      '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. TAT memerlukan kartu stimulus resmi yang ditampilkan pemeriksa. SSCT menampilkan 60 respons dan pemetaan 15 daerah sikap; rating 0/1/2/X wajib ditetapkan pemeriksa, tidak dihitung otomatis. SCT yang tersedia tetap formulir eksploratif terpisah. Narasi bukan bukti kejadian atau trauma dan tidak menghasilkan diagnosis. Interpretasi memerlukan inquiry serta konfirmasi kontekstual.</p>');
   }
   function session25TraumaDetailSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
