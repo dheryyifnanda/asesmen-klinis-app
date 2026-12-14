@@ -76,7 +76,6 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   const appScriptUrl = html.slice(appSrcStart + 5, appSrcEnd);
   assert.ok(serviceWorker.includes("/" + appScriptUrl), "Service Worker must precache the exact app script URL");
   assert.ok(workflow.includes(appScriptUrl), "Production smoke must request and verify the exact app script URL");
-  assert.ok(workflow.includes(script[1]), "Production smoke must request and verify the exact app script URL");
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v1"));
 });
