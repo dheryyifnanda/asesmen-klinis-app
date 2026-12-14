@@ -18,7 +18,7 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.match(sw, /asesmen-klinis-shell-v60-login-glass-compact-/);
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
-  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-login-glass-compact-v2"), "Production smoke checks must verify the new stylesheet");
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
@@ -64,8 +64,9 @@ test("counselor login is compact, frosted-glass, and has no clear button", () =>
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
   assert.match(css, /body\.auth-login-active #clinician-auth-box\.login-premium-card/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.match(css, /grid-template-columns:minmax\(0,\.85fr\) minmax\(0,1\.15fr\)!important/);
+  assert.match(loginCss, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(loginCss, /min-height:46px!important/);
+  assert.match(loginCss, /@media\(max-width:420px\)/);
   assert.ok(html.includes('id="clinician-username-input"'));
   assert.ok(html.includes('id="clinician-password-input"'));
   assert.ok(html.includes('id="btn-verify-pin"'));
