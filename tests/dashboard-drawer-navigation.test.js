@@ -24,14 +24,16 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(css, /translateX\(-105%\)/);
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav/);
   assert.match(css, /margin-right:0 !important/);
-  assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v3/);
-  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-icon-only-runtime-v3/);
+  assert.match(css, /@media \(orientation:landscape\) and \(min-width:600px\) and \(max-width:899px\)/);
+  assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 599px\)/);
+  assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v4/);
+  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v4/);
   const drawerCssIndex = stylesheets.findIndex(href => href.startsWith("dashboard-drawer-navigation.css?"));
   const polishCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-ui-polish.css?"));
   const loginCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(drawerCssIndex > polishCssIndex && drawerCssIndex < loginCssIndex, "Drawer styles must follow dashboard styles while preserving login CSS as the final stylesheet.");
-  assert.match(shell, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v3/);
-  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-icon-only-runtime-v3/);
+  assert.match(shell, /dashboard-drawer-navigation\.css\?v=20261214-landscape-fullscreen-v4/);
+  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v4/);
 });
 
 test("drawer controls are accessible and do not replace section navigation handlers", () => {
