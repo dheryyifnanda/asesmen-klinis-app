@@ -23,13 +23,13 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav/);
   assert.match(css, /margin-right:0 !important/);
   assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v1/);
-  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v1/);
+  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v2/);
   const drawerCssIndex = stylesheets.findIndex(href => href.startsWith("dashboard-drawer-navigation.css?"));
   const polishCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-ui-polish.css?"));
   const loginCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(drawerCssIndex > polishCssIndex && drawerCssIndex < loginCssIndex, "Drawer styles must follow dashboard styles while preserving login CSS as the final stylesheet.");
   assert.match(shell, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v1/);
-  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v1/);
+  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v2/);
 });
 
 test("drawer controls are accessible and do not replace section navigation handlers", () => {
