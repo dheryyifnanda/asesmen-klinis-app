@@ -6,6 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
 const css = fs.readFileSync("dashboard-drawer-navigation.css", "utf8");
 const shell = fs.readFileSync("sw-v11.js", "utf8");
+const stylesheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
 
 test("responsive drawer navigation preserves existing dashboard workspaces", () => {
   for (const id of ["overview", "psych-tests", "documentation", "worksheets", "adult-record", "telecounseling"]) {
@@ -23,6 +24,10 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(css, /margin-right:0 !important/);
   assert.match(html, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v1/);
   assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v1/);
+  const drawerCssIndex = stylesheets.findIndex(href => href.startsWith("dashboard-drawer-navigation.css?"));
+  const polishCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-ui-polish.css?"));
+  const loginCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-login-glass.css?"));
+  assert.ok(drawerCssIndex > polishCssIndex && drawerCssIndex < loginCssIndex, "Drawer styles must follow dashboard styles while preserving login CSS as the final stylesheet.");
   assert.match(shell, /dashboard-drawer-navigation\.css\?v=20261214-drawer-v1/);
   assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-drawer-v1/);
 });
