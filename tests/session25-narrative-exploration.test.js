@@ -16,7 +16,7 @@ test("Worker validates narrative arrays and permits voluntary blank answers",()=
  const invalidAge=Object.assign({},answers,{"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[19]:[])});assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:invalidAge},true).ok,false);});
 test("Worker scoring stores qualitative metadata without numeric totals",()=>{const start=worker.indexOf("function calculateServerClinicalScores("),end=worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits",start),box={};vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.calculate=calculateServerClinicalScores;",box);const r=box.calculate("sesi25",{"SCT-EKSPLORASI-08":["Refleksi",...Array(7).fill("")],"NARASI-TEMATIK-04":Array(4).fill("Cerita")});assert.equal(r["SCT-EKSPLORASI-08"].answeredCount,1);assert.equal(r["SCT-EKSPLORASI-08"].skippedCount,7);assert.equal(r["SCT-EKSPLORASI-08"].numericScoreAvailable,false);assert.equal(r["SCT-EKSPLORASI-08"].total,undefined);
  const full=box.calculate("sesi25",{"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[7,8]:[])});assert.equal(full["ACE-IQ-ID-29"].numericScoreAvailable,false);assert.equal(full["MACE-52-WORKING-ID"].markedItemCount,1);assert.equal(full["MACE-52-WORKING-ID"].numericScoreAvailable,false);});
-test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(sw,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v2/);assert.match(sw,/asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);});
+test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-trauma-instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);assert.match(sw,/session25-trauma-instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v2/);assert.match(sw,/asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);});
 
 test("Sesi 25 draft recovery preserves defaults and sanitizes partial or malformed instrument arrays",()=>{
  const start=app.indexOf("function restoreSession25DraftAnswers("),end=app.indexOf("\nfunction resolveQuestionQueueResumeIndex",start);
@@ -57,8 +57,8 @@ test("MACE-52 distinguishes voluntary nonresponse from an unmarked chronology",(
  assert.equal(sandbox.trauma.maceTranslationVerifiedAgainstS2,false);
 });
 test("Worker accepts explicit MACE nonresponse only as a standalone sentinel",()=>{
- const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\\nasync function readClientGeminiConsent",start),box={};
- vm.runInNewContext(worker.slice(start,end)+"\\nglobalThis.validate=validateSessionSubmission;",box);
+ const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\nasync function readClientGeminiConsent",start),box={};
+ vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.validate=validateSessionSubmission;",box);
  const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("")};
  answers["MACE-52-WORKING-ID"][0]=[-1];
  assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);
