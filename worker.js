@@ -4569,8 +4569,9 @@ function calculateServerClinicalScores(sessionKey, answers) {
   } else if (sessionKey === "sesi25") {
     const ace=answers["ACE-IQ-ID-29"];
     if(Array.isArray(ace)&&ace.length===29&&ace.every((v,i)=>Number.isInteger(v)&&(v===-1||(i<2&&v>=0&&v<=4)||([2,3,4].includes(i)&&v>=0&&v<=3)||([5,6,7,8,9].includes(i)&&v>=0&&v<=1)|| (i>=10&&v>=0&&v<=3)))) {
-      save("ACE-IQ-ID-29","Respons tersimpan: 29 butir; tanpa skor domain otomatis","Ringkasan deskriptif; bukan diagnosis","Adaptasi Indonesia merujuk Rahapsari, Puri, & Putri (2021). Penghitungan domain tidak diaktifkan karena pengodean dan ambang harus diverifikasi. Tidak membuktikan kejadian dan bukan ukuran keparahan.");
-      out["ACE-IQ-ID-29"].numericScoreAvailable=false;out["ACE-IQ-ID-29"].answeredCount=29;out["ACE-IQ-ID-29"].exploratory=true;
+      const aceAnswered=ace.filter(v=>v!==-1).length;
+      save("ACE-IQ-ID-29","Respons tercatat: "+aceAnswered+" dari 29 butir; tanpa skor domain otomatis","Ringkasan deskriptif; bukan diagnosis","Adaptasi Indonesia merujuk Rahapsari, Puri, & Putri (2021). Pilihan 'Tidak ingin menjawab' tidak dihitung sebagai respons instrumen. Penghitungan domain tidak diaktifkan karena pengodean dan ambang harus diverifikasi. Tidak membuktikan kejadian dan bukan ukuran keparahan.");
+      out["ACE-IQ-ID-29"].numericScoreAvailable=false;out["ACE-IQ-ID-29"].answeredCount=aceAnswered;out["ACE-IQ-ID-29"].skippedCount=29-aceAnswered;out["ACE-IQ-ID-29"].exploratory=true;
     }
     const mace=answers["MACE-52-WORKING-ID"];
     if(Array.isArray(mace)&&mace.length===52&&mace.every(v=>Array.isArray(v)&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)&&new Set(v).size===v.length)) {
