@@ -97,7 +97,17 @@
     backdrop.addEventListener("click", () => close());
     document.addEventListener("click", event => {
       if (!isMobileDrawer() || !document.body.classList.contains(OPEN_CLASS)) return;
-      if (event.target.closest("#" + NAV_ID + " [data-section]")) close(false, false);
+      if (event.target.closest("#" + NAV_ID + " [data-section]")) {
+        // Replace the temporary drawer history state before the existing tab
+        // handler pushes its own workspace state; this avoids a back/forward race.
+        if (historyEntryActive) {
+          historyEntryActive = false;
+          try {
+            window.history.replaceState({ ...(window.history.state || {}), counselorDrawerOpen: false }, "", window.location.href);
+          } catch (_) {}
+        }
+        close(true, false);
+      }
     }, true);
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && document.body.classList.contains(OPEN_CLASS)) {
