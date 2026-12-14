@@ -64,7 +64,7 @@
       save.addEventListener("click",saveRecord);reload.addEventListener("click",()=>loadRecord(true));
       host.prepend(panel);
     }
-    loadRecord(false);
+    loadRecord(true);
     mountSsct(host);
   }
 
@@ -123,7 +123,7 @@
     actions.append(save,reload);panel.appendChild(actions);
     const feedback=el("p","text-xs text-slate-600","Pilih klien untuk memuat penilaian SSCT.");feedback.id="session25-ssct-feedback";feedback.setAttribute("role","status");panel.appendChild(feedback);
     save.addEventListener("click",saveSsct);reload.addEventListener("click",()=>loadSsct(true));
-    host.appendChild(panel);loadSsct(false);
+    host.appendChild(panel);loadSsct(true);
   }
   function ssctStatus(message,error=false){const node=document.getElementById("session25-ssct-feedback");if(node){node.textContent=message;node.className="text-xs "+(error?"text-rose-700":"text-slate-600");}}
   async function loadSsct(force){
