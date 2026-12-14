@@ -6,12 +6,12 @@
 "use strict";
 if(typeof INSTRUMENTS==="undefined"||!window.InstrumentScoring)throw new Error("Bank instrumen/validator belum tersedia.");
 var yesNo=[{value:0,label:"Tidak"},{value:1,label:"Ya"},{value:-1,label:"Tidak ingin menjawab"}];
-var ageScale=Array.from({length:17},function(_,i){return{value:i,label:"Usia "+i+" tahun"};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
+var ageScale=Array.from({length:17},function(_,i){return{value:i,label:"Usia "+i+" tahun"};}).concat([{value:-2,label:"Tidak berlaku / tidak terjadi"},{value:-1,label:"Tidak ingin menjawab"}]);
 var likert=[1,2,3,4,5].map(function(v){return{value:v,label:["Tidak sama sekali","Jarang","Ragu-ragu / kadang-kadang","Sering","Ya, sangat benar"][v-1]};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
 var parentItems=[
 "Ia sangat sulit untuk dipuaskan atau dibuat senang oleh saya.",
 "Ia tertarik pada siapa saja teman-teman saya.",
-"Ia tertarik pada keadaan dan perkembangan saya di sekolah.",
+"Ia tertarik pada bagaimana keadaan dan perkembangan saya di sekolah.",
 "Ia sering mengkritik saya.",
 "Ia membuat saya merasa tidak diinginkan.",
 "Ia berusaha membuat saya merasa lebih baik ketika saya sedang sedih atau kesal.",
@@ -98,6 +98,7 @@ var tatCards=[
  {code:"19",description:"Lukisan surealis kabin tertutup salju tebal di bawah awan badai dan bentuk mirip hantu di langit malam."},
  {code:"20",description:"Sosok pria bersandar di tiang lampu jalan pada malam berkabut dan remang-remang."}
 ];
-var tatItems=tatCards.map(function(card,i){return "Slot kartu "+(i+1)+" — kode "+card.code+". Pemeriksa menampilkan kartu stimulus resmi yang sesuai (deskripsi visual tidak ditampilkan kepada klien). Catat waktu reaksi, transkrip cerita verbatim (awal/masa lalu, kejadian kini, pikiran dan perasaan tokoh, akhir cerita), serta observasi nonverbal/intonasi dan catatan Needs–Press–Afek.";});
+var tatItems=tatCards.map(function(card,i){return "Slot kartu "+(i+1)+" — kode "+card.code+". Pemeriksa menampilkan kartu stimulus resmi yang sesuai (deskripsi visual tidak ditampilkan kepada klien). Catat waktu reaksi, transkrip cerita verbatim (awal/masa lalu, kejadian kini, pikiran dan perasaan tokoh, akhir cerita), serta observasi nonverbal/intonasi dan catatan Needs–Press–Afek."+(i===15?" Gunakan instruksi khusus kartu kosong.":"");});
+INSTRUMENTS["TAT-ADMIN-20"]={id:"TAT-ADMIN-20",shortName:"TAT — Lembar Administrasi 20 kartu",title:"Thematic Apperception Test (TAT) — Pencatatan Narasi Terstruktur",type:"free-text",maxLength:6000,scale:[{value:"text",label:"Jawaban naratif"},{value:"skip",label:"Lewati kartu"}],clientInstruction:"TAT diadministrasikan secara individual oleh pemeriksa terlatih. Instruksi verbal: “Ini adalah tes imajinasi. Saya akan memperlihatkan beberapa gambar satu per satu. Buatlah cerita untuk setiap gambar: apa yang mengarah pada peristiwa itu, apa yang sedang terjadi, apa yang dirasakan/dipikirkan tokoh, dan bagaimana akhirnya. Ungkapkan pikiran Anda secara bebas. Anda memiliki waktu sekitar lima menit untuk setiap gambar.” Pemeriksa memilih varian kartu sesuai sasaran, menampilkan kartu stimulus resmi yang sah, dan mencatat respons verbatim. Aplikasi tidak menampilkan atau menggantikan gambar kartu. Pemeriksa dapat memilih 8–12 kartu atau rangkaian 20 kartu sesuai rencana. Untuk kartu 16, katakan: “Coba lihat apa yang dapat Anda lihat pada kartu kosong ini. Bayangkan ada sebuah gambar di sana dan ceritakan kepada saya secara terperinci.” Catat waktu reaksi, jeda, intonasi, ekspresi nonverbal, dan respons terhadap pertanyaan netral.",items:tatItems,score:function(a){var n=a.filter(function(v){return typeof v==="string"&&v.trim();}).length;return{total:null,numericScoreAvailable:false,answeredCount:n,skippedCount:a.length-n,display:"Narasi TAT tercatat: "+n+" dari "+a.length+" kartu",level:"Analisis kualitatif oleh pemeriksa",severity:"descriptive",assessmentType:"projective-narrative-record",exploratory:true,interpretationNote:"Lembar administrasi memerlukan kartu stimulus TAT resmi yang ditampilkan pemeriksa secara terpisah. Tidak ada inferensi otomatis tentang alam bawah sadar, trauma, atau diagnosis. Interpretasi dilakukan psikolog terlatih dan diintegrasikan dengan sumber data lain."};}};
 window.Session25ClinicalCatalog=Object.freeze({version:"0.1-working-adaptation",sessionKey:"sesi25",cecaqItemCount:cecaItems.length,tatCardSlots:tatItems.length,tatCards:tatCards,cecaqStandardized:false,tatImageCardsIncluded:false,numericScoring:false});
 })();
