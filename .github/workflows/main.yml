@@ -98,6 +98,7 @@ jobs:
           node --input-type=module --check < clinical-assessment-scoring.js
           node --input-type=module --check < clinical-assessment-client.js
           node --input-type=module --check < clinical-assessment-dashboard.js
+          node --check session25-tat-examiner.js
           node --check hiv-psychosocial-core.js
           node --check hiv-psychosocial-client.js
           node --check qrcodejs.js
@@ -123,12 +124,17 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "psych-tools-workflow.js", "communication-instruments.js", "cognitive-instruments.js", "session16-personality-instruments.js", "session16-counselor-guide.js", "session17-soft-skills-instruments.js", "session18-self-protection-instruments.js", "session19-sleep-recovery-instruments.js", "session20-grief-adaptation-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "session25-tat-examiner.js", "psych-tools-workflow.js", "communication-instruments.js", "cognitive-instruments.js", "session16-personality-instruments.js", "session16-counselor-guide.js", "session17-soft-skills-instruments.js", "session18-self-protection-instruments.js", "session19-sleep-recovery-instruments.js", "session20-grief-adaptation-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
           const clinicalAssessmentDashboard = readFileSync("clinical-assessment-dashboard.js", "utf8");
-          if (!clinicalAssessmentWorker.includes("pausedQuestionnaireApi") ||
+          const session25TatExaminer = readFileSync("session25-tat-examiner.js", "utf8");
+          const integratedReport = readFileSync("integrated-assessment-report-v20261210.js", "utf8");
+          if (!clinicalAssessmentWorker.includes("handleSession25TatRecord") ||
+              !clinicalAssessmentWorker.includes("/api/session25/tat") ||
+              !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools") ||
+              !clinicalAssessmentWorker.includes("pausedQuestionnaireApi") ||
               !clinicalAssessmentWorker.includes("archivedQuestionnaireRead") ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/results"') ||
               !clinicalAssessmentWorker.includes('"/api/clinical-assessment/review"') ||
@@ -136,6 +142,12 @@ jobs:
               !clinicalAssessmentDashboard.includes("STATUS PENGISIAN") ||
               clinicalAssessmentDashboard.includes("/api/clinical-assessment/link")) {
             throw new Error("Unapproved two-session intake must be blocked while historical results remain reviewable.");
+          }
+          if (!session25TatExaminer.includes("SESI 25 · PEMERIKSA") ||
+              !session25TatExaminer.includes("/api/session25/tat") ||
+              !integratedReport.includes("session25TatExaminerSection") ||
+              !integratedReport.includes("Tidak ada skor, inferensi proyektif")) {
+            throw new Error("Examiner-only TAT capture and descriptive-only report integration are incomplete.");
           }
           const app = readFileSync("app.js", "utf8");
           const worker = readFileSync("worker.js", "utf8");
