@@ -2535,7 +2535,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi25: {
       "ACE-IQ-ID-29": { length:29, type:"item-scale", allowedByIndex:Array.from({length:29},(_,i)=>(i<2?[0,1,2,3,4]:[2,3,4].includes(i)?[0,1,2,3]:[5,6,7,8,9].includes(i)?[0,1]:[0,1,2,3]).concat([-1])) },
       "MACE-52-WORKING-ID": { length:52, type:"age-chronology", minAge:1, maxAge:18 },
-      "CECAQ-ID-WORKING": { length:69, type:"item-scale", allowedByIndex:Array.from({length:69},(_,i)=>(i<2?[0,1,2,3,4,5]:i<7?[0,1]:i<39?[1,2,3,4,5]:i===40||i===45||i===53||i===61?Array.from({length:16},(_,j)=>j+1):i===41||i===46?[0,1]:[0,1]).concat([-1])) },
+      "CECAQ-ID-WORKING": { length:68, type:"item-scale", allowedByIndex:Array.from({length:68},(_,i)=>(i<2?[0,1,2,3,4,5]:[3,5,39,44,52,60].includes(i)?Array.from({length:17},(_,j)=>j):[40,45].includes(i)?[0,1]:i>=6&&i<38?[1,2,3,4,5,-2]:[0,1]).concat([-1])) },
       "TAT-ADMIN-20": { length:20, type:"text", maxLength:6000 },
       "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
       "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
@@ -4582,30 +4582,29 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["MACE-52-WORKING-ID"].numericScoreAvailable=false;out["MACE-52-WORKING-ID"].markedItemCount=marked;out["MACE-52-WORKING-ID"].exploratory=true;
     }
     const ceca=answers["CECAQ-ID-WORKING"];
-    if(Array.isArray(ceca)&&ceca.length===69){
-      function cecaParent(start){
+    if(Array.isArray(ceca)&&ceca.length===68){
+      function cecaParent(start,caregiverIndex){
         const anti=[0,3,4,9,11,13,15,5],neg=[1,2,6,7,8,10,12,14],reverse={1:true,2:true,5:true,7:true,8:true,10:true,14:true};
+        if(ceca[caregiverIndex]===0)return{antipathy:null,neglect:null};
         function total(ix){const vals=ix.map(i=>{const v=ceca[start+i];return reverse[i]?6-v:v;});return vals.every(v=>Number.isInteger(v)&&v>=1&&v<=5)?vals.reduce((a,b)=>a+b,0):null;}
         return {antipathy:total(anti),neglect:total(neg)};
       }
-      const mother=cecaParent(7),father=cecaParent(23);
-      const physicalScreen=ceca[39]===1;
-      const physicalSeverity=[42,43,44,47,48,49].filter(i=>ceca[i]===1).length;
-      const sexualScreen=[50,51,52].some(i=>ceca[i]===1);
-      const sexualDetail=[58,59,60,66,67,68].some(i=>ceca[i]===1);
+      const mother=cecaParent(6,0),father=cecaParent(22,1);
+      const physicalScreen=ceca[38]===1;
+      const physicalSeverityMother=[41,42,43].filter(i=>ceca[i]===1).length;
+      const physicalSeverityFather=[46,47,48].filter(i=>ceca[i]===1).length;
+      const sexualScreen=[49,50,51].some(i=>ceca[i]===1);
+      const sexualSeverityFirst=[53,54,55,56,57,58,59].filter(i=>ceca[i]===1).length;
+      const sexualSeverityOther=[61,62,63,64,65,66,67].filter(i=>ceca[i]===1).length;
+      const sexualDetail=[57,58,59,65,66,67].some(i=>ceca[i]===1);
       const answered=ceca.filter(v=>v!==-1&&v!==null&&v!==undefined).length;
-      save("CECAQ-ID-WORKING","Respons tercatat: "+answered+" dari 69; Antipati ibu/ayah: "+(mother.antipathy===null?"belum lengkap":mother.antipathy)+"/"+(father.antipathy===null?"belum lengkap":father.antipathy)+"; Pengabaian ibu/ayah: "+(mother.neglect===null?"belum lengkap":mother.neglect)+"/"+(father.neglect===null?"belum lengkap":father.neglect),
+      save("CECAQ-ID-WORKING","Respons tercatat: "+answered+" dari 68; Antipati ibu/ayah: "+(mother.antipathy===null?"tidak tersedia":mother.antipathy)+"/"+(father.antipathy===null?"tidak tersedia":father.antipathy)+"; Pengabaian ibu/ayah: "+(mother.neglect===null?"tidak tersedia":mother.neglect)+"/"+(father.neglect===null?"tidak tersedia":father.neglect),
         "Ringkasan subskala kerja; bukan diagnosis atau bukti objektif",
         "Adaptasi kerja dari CECA.Q Bahasa Indonesia yang diunggah. Skor antipati dan pengabaian mengikuti daftar pembalikan dan ambang pada dokumen sumber; validitas adaptasi belum dibuktikan. Flag kekerasan hanya pemicu telaah klinis, bukan kesimpulan kejadian. Jawaban sensitif harus diklarifikasi dengan persetujuan klien.");
       out["CECAQ-ID-WORKING"].numericScoreAvailable=false;out["CECAQ-ID-WORKING"].exploratory=true;out["CECAQ-ID-WORKING"].answeredCount=answered;out["CECAQ-ID-WORKING"].subscales={figurIbu:mother,figurAyah:father};
-      out["CECAQ-ID-WORKING"].screeningFlags={physicalAbuseReview:physicalScreen&&physicalSeverity>0,sexualExperienceReview:sexualScreen&&sexualDetail};
+      out["CECAQ-ID-WORKING"].screeningFlags={physicalAbuseReview:physicalScreen&&(physicalSeverityMother>0||physicalSeverityFather>0),sexualExperienceReview:sexualScreen&&sexualDetail};
+      out["CECAQ-ID-WORKING"].severityIndicators={physicalMother:physicalSeverityMother,physicalFather:physicalSeverityFather,sexualFirst:sexualSeverityFirst,sexualOther:sexualSeverityOther};
       out["CECAQ-ID-WORKING"].thresholdReview={antipathyMother:mother.antipathy!==null&&mother.antipathy>=25,antipathyFather:father.antipathy!==null&&father.antipathy>=25,neglectMother:mother.neglect!==null&&mother.neglect>=22,neglectFather:father.neglect!==null&&father.neglect>=24};
-    }
-    const tat=answers["TAT-ADMIN-20"];
-    if(Array.isArray(tat)&&tat.length===20&&tat.every(v=>typeof v==="string"&&v.length<=6000)){
-      const answered=tat.filter(v=>v.trim()).length;
-      save("TAT-ADMIN-20","Narasi tercatat: "+answered+" dari 20 slot kartu","Pencatatan naratif; tanpa skor otomatis","Lembar administrasi memerlukan kartu stimulus TAT resmi yang ditampilkan pemeriksa secara terpisah. Tidak ada gambar kartu resmi di aplikasi. Analisis dilakukan pemeriksa terlatih; tidak boleh menyimpulkan trauma, konflik bawah sadar, atau diagnosis dari satu cerita.");
-      out["TAT-ADMIN-20"].numericScoreAvailable=false;out["TAT-ADMIN-20"].exploratory=true;out["TAT-ADMIN-20"].answeredCount=answered;out["TAT-ADMIN-20"].skippedCount=20-answered;
     }
     const narrativeSpecs=[{id:"SCT-EKSPLORASI-08",length:8,maxLength:2000,label:"SCT orisinal aplikasi"},{id:"NARASI-TEMATIK-04",length:4,maxLength:3000,label:"Narasi tematik berbasis skenario"}];
     narrativeSpecs.forEach(spec=>{
