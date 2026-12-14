@@ -6,7 +6,7 @@
 "use strict";
 if(typeof INSTRUMENTS==="undefined"||!window.InstrumentScoring)throw new Error("Bank instrumen/validator belum tersedia.");
 var yesNo=[{value:0,label:"Tidak"},{value:1,label:"Ya"},{value:-1,label:"Tidak ingin menjawab"}];
-var ageScale=Array.from({length:16},function(_,i){return{value:i+1,label:"Usia "+(i+1)+" tahun"};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
+var ageScale=Array.from({length:17},function(_,i){return{value:i,label:"Usia "+i+" tahun"};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
 var likert=[1,2,3,4,5].map(function(v){return{value:v,label:["Tidak sama sekali","Jarang","Ragu-ragu / kadang-kadang","Sering","Ya, sangat benar"][v-1]};}).concat([{value:-1,label:"Tidak ingin menjawab"}]);
 var parentItems=[
 "Ia sangat sulit untuk dipuaskan atau dibuat senang oleh saya.",
