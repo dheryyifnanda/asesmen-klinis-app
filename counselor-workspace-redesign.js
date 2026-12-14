@@ -44,10 +44,6 @@
    }
   }
 
-  nav.querySelectorAll(".dashboard-section-tab").forEach(tab=>{
-   const label=tab.querySelector(".dashboard-nav-label");
-   if(label) label.style.display="block";
-  });
  }
 
  function start(){
