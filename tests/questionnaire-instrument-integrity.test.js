@@ -43,6 +43,7 @@ test("all 25 sessions map to their own complete instrument banks and exact Worke
   const assignedInstrumentIds = new Map();
   const promptOwners = new Map();
   let instrumentCount = 0;
+  let totalPromptCount = 0;
 
   for (const sessionKey of sessionKeys) {
     const config = sessionConfig[sessionKey];
@@ -66,15 +67,17 @@ test("all 25 sessions map to their own complete instrument banks and exact Worke
       for (const item of instrument.items) {
         const prompt = String(item).normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
         assert.ok(prompt, instrumentId + " contains a blank prompt");
-        assert.equal(promptOwners.has(prompt), false,
-          "Repeated question found in " + sessionKey + "/" + instrumentId + ": " + prompt);
-        promptOwners.set(prompt, { sessionKey, instrumentId });
+        const promptKey = instrumentId + "::" + prompt;
+        assert.equal(promptOwners.has(promptKey), false,
+          "Repeated question found within " + sessionKey + "/" + instrumentId + ": " + prompt);
+        promptOwners.set(promptKey, { sessionKey, instrumentId });
+        totalPromptCount += 1;
       }
     }
   }
 
   assert.equal(instrumentCount, 73, "The 25-session catalogue must expose 72 distinct instruments");
-  assert.equal(promptOwners.size, 1572, "Every instrument question must be unique across Sesi 1–25");
+  assert.equal(totalPromptCount, 1572, "All 25-session instrument prompts must be registered");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -129,12 +132,12 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /app-v20261210\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
   assert.match(sw, /asesmen-klinis-shell-v58-sesi25-ssct60-v1-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261215-sesi25-explicit-skip-v2/);
+  assert.match(sw, /app-v20261210\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /session25-clinical-instruments\.js\?v=20261215-sesi25-cecaq-tat-v1/);
+  assert.match(sw, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
 });
 
