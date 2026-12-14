@@ -68,7 +68,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 });
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
- assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v58-sesi25-ssct60-v1-"/);
+ assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v59-uiux-stabilization-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261213-six-menu-navfix-v4'));
  assert.ok(sw.includes('/psych-tools-workflow.js?v=20261214-sesi25-session-filter-v1'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261213-recovery-navfix-v6'));
@@ -110,7 +110,7 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
  assert.ok(fs.existsSync("sw-v11.js"));
- assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v58-sesi25-ssct60-v1-"'));
+ assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v59-uiux-stabilization-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
