@@ -113,7 +113,7 @@ test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answe
  assert.match(box.html,/Jawaban klien &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
  assert.match(box.html,/Dilewati \/ tidak ada jawaban/);
  assert.match(box.html,/Saya membutuhkan dukungan/);
- assert.match(box.html,/bukan TAT\/SCT terstandar/);
+ assert.match(box.html,/SCT yang tersedia adalah formulir eksploratif, bukan versi terstandar/);
 });
 test("Sesi 25 PDF narrative section is omitted for incomplete or unsubmitted drafts",()=>{
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
