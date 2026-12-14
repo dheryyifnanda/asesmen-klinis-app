@@ -355,7 +355,17 @@ body.auth-login-active #clinician-auth-box .login-submit-button {
   font-size:11px !important;
  }
  body.counselor-dashboard-active .counselor-topbar-profile #counselor-display-profession {
-  display:none !important;
+  display:block !important;
+  max-width:108px !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  color:#445EB3 !important;
+  font-size:9px !important;
+  font-weight:600 !important;
+  line-height:1.3 !important;
+  letter-spacing:.025em !important;
+  text-transform:none !important;
  }
  body.counselor-dashboard-active #counselor-top-actions {
   display:flex !important;
