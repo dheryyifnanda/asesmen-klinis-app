@@ -151,10 +151,10 @@ test("CECA.Q browser and Worker summaries stay aligned for subscales and abuse r
  answers[49]=1;answers[57]=1;
  const client=sandbox.catalog["CECAQ-ID-WORKING"].score(answers);
  const start=worker.indexOf("function calculateServerClinicalScores(");
- const end=worker.indexOf("\\nfunction mergeDeterministicClinicalDraftWithCounselorEdits",start);
+ const end=worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits",start);
  assert.ok(start>=0&&end>start);
  const box={};
- vm.runInNewContext(worker.slice(start,end)+"\\nglobalThis.calculate=calculateServerClinicalScores;",box);
+ vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.calculate=calculateServerClinicalScores;",box);
  const server=box.calculate("sesi25",{"CECAQ-ID-WORKING":answers})["CECAQ-ID-WORKING"];
  assert.deepEqual(JSON.parse(JSON.stringify(client.subscales)),JSON.parse(JSON.stringify(server.subscales)));
  assert.equal(client.subscales.figurIbu.antipathy,24);
