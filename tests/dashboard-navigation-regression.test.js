@@ -81,6 +81,23 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
+test("desktop and landscape layouts activate below 600 CSS pixels without forcing portrait navigation", () => {
+  const fullscreen = fs.readFileSync("dashboard-fullscreen-layout.css", "utf8");
+  const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
+  const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
+  const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+  assert.match(fullscreen, /\(min-width:480px\) and \(orientation:landscape\)/);
+  assert.match(fullscreen, /--ak-sidebar:156px/);
+  assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 479px\)/);
+  assert.match(dashboard, /\(min-width:480px\) and \(orientation:landscape\)/);
+  assert.match(dashboard, /@media\(max-width:899px\) and \(orientation:portrait\), \(max-width:479px\)/);
+  assert.equal(manifest.orientation, "any");
+  assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
+  assert.match(html, /dashboard-ui\.js\?v=20261214-overview-loading-v2/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v61-landscape-viewport-/);
+  assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
+});
+
 test("dashboard overview refresh is explicitly triggered after counselor authentication", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(dashboard, /counselor:dashboard-ready/);
