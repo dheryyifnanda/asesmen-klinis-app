@@ -66,7 +66,9 @@ function parentScores(a,start,caregiverIndex){
 }
 function cecaScore(a){
  var m=parentScores(a,motherStart,0),f=parentScores(a,fatherStart,1);
- var physicalSeverityMother=physicalDetail.ibu.slice(2).filter(function(i){return a[i]===1;}).length;\n var physicalSeverityFather=physicalDetail.ayah.slice(2).filter(function(i){return a[i]===1;}).length;\n var physicalIndicators=physicalSeverityMother+physicalSeverityFather;
+ var physicalSeverityMother=physicalDetail.ibu.slice(2).filter(function(i){return a[i]===1;}).length;
+ var physicalSeverityFather=physicalDetail.ayah.slice(2).filter(function(i){return a[i]===1;}).length;
+ var physicalIndicators=physicalSeverityMother+physicalSeverityFather;
  var physical=a[physicalScreen]===1&&physicalIndicators>0;
  var sexualAnswered=[a[sexualScreen],a[sexualScreen+1],a[sexualScreen+2]].some(function(v){return v===1;});
  var sexualConfirmed=sexualAnswered&&[sexualDetail,sexualOther].some(function(ix){return [ix[5],ix[6],ix[7]].some(function(i){return a[i]===1;});});
