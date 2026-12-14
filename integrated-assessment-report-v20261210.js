@@ -33,7 +33,7 @@
         const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
         const complete=inst.type==="age-chronology"
-          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))
+          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&((x.length===1&&x[0]===-1)||x.every(age=>Number.isInteger(age)&&age>=1&&age<=18)))
           : inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
           : inst.type==="free-text"
