@@ -26,7 +26,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 24 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Terdapat 25 sesi kuesioner dengan tautan terpisah/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.ok(workflow.includes("grep -Fq '2[0-4]' <<< \"$workflow_js\""));
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
