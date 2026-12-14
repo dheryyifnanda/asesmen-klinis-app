@@ -154,6 +154,19 @@
         font:700 12px/1.2 ui-sans-serif,system-ui,sans-serif; white-space:nowrap; pointer-events:none;
       }
       .dashboard-nav-label-popup[hidden] { display:none !important; }
+
+      /* Production fix: collapsed mobile bar is icon-only; labels are shown only in the open drawer. */
+      @media(max-width:899px) {
+        body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-section-tab > .dashboard-nav-label,
+        body.counselor-dashboard-active:not(.counselor-drawer-open) #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
+          display:none !important;
+        }
+        body.counselor-dashboard-active.counselor-drawer-open #counselor-bottom-nav .dashboard-section-tab > .dashboard-nav-label,
+        body.counselor-dashboard-active.counselor-drawer-open #counselor-bottom-nav .dashboard-telecounseling-link .dashboard-nav-label {
+          display:block !important;
+        }
+      }
+
       @media(prefers-reduced-motion:reduce) { .dashboard-section-panel.is-active, .dashboard-section-tab, #clients-results-list button { animation:none; transition:none; } }
     `;
     if (!document.getElementById(style.id)) document.head.appendChild(style);
