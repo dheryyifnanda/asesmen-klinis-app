@@ -51,7 +51,7 @@
   function session25NarrativeSections(record) {
     const submission = record && record.questionnaires && record.questionnaires.sesi25;
     if (!submission || submission.completed !== true) return "";
-    const ids = ["TAT-ADMIN-20", "SSCT-SACKS-60-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"];
+    const ids = ["SSCT-SACKS-60-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"];
     const sections = [];
     ids.forEach(id => {
       const instrument = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
