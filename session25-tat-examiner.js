@@ -182,4 +182,5 @@
   window.addEventListener("clinical:client-changed",()=>{activeClient="";revision=0;ssctClient="";ssctRevision=0;window.setTimeout(()=>{loadRecord(true);loadSsct(true);},120);});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>window.setTimeout(mount,200),{once:true});else window.setTimeout(mount,200);
   document.addEventListener("click",event=>{if(event.target.closest('[data-results-tab="psychological"]'))window.setTimeout(mount,180);});
+  window.addEventListener("clinical:assessment-results-rendered",()=>window.setTimeout(mount,0));
 })();
