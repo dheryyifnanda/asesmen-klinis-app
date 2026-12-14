@@ -101,9 +101,9 @@ test("Sesi 23 submission validation rejects wrong IDs, missing items, and out-of
 
 test("Sesi 23 is included in the HTML and service-worker shell with a fresh cache namespace",()=>{
  assert.match(html,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
- assert.match(html,/app-v20261210\.js\?v=20261215-sesi25-explicit-skip-v2/);
+ assert.match(html,/app-v20261210\.js\?v=20261215-sesi25-ssct60-v1/);
  assert.match(sw,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
- assert.match(sw,/asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);
+ assert.match(sw,/asesmen-klinis-shell-v58-sesi25-ssct60-v1-/);
 });
 
 test("Sesi 23 client queue contains exactly 24 KSD-24 items and does not leak into other sessions",()=>{
