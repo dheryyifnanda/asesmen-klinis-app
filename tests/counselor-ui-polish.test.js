@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("counselor-ui-polish.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
+const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
 
 test("final counselor UI override is loaded after all existing theme layers", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
@@ -13,6 +14,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.ok(polishIndex === links.length - 1, "UI stabilization stylesheet must be the final stylesheet");
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
   assert.match(sw, /asesmen-klinis-shell-v59-uiux-stabilization-/);
+  assert.ok(workflow.includes("asesmen-klinis-shell-v59-uiux-stabilization-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
 });
 
 test("desktop counselor layout uses one consistent 248px sidebar and content offset", () => {
