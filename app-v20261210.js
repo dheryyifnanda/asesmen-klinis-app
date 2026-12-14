@@ -22,7 +22,8 @@ const SESSION_CONFIG = {
     sesi21:{key:"sesi21",label:"Sesi 21",title:"Psikologi Fungsi Akademik dan Pekerjaan (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["FAKP-24"]},
     sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]},
     sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]},
-    sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]}
+    sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]},
+    sesi25:{key:"sesi25",label:"Sesi 25",title:"Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional (Eksploratif)",subtitle:"SCT orisinal aplikasi · narasi tematik berbasis skenario · 12 respons bebas · boleh dilewati · tanpa skor atau diagnosis",instruments:["SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1813,7 +1814,7 @@ function buildQuestionQueue(sessionKey) {
     if (fingerprints[fingerprint]) throw new Error("Bank pertanyaan " + key + " terduplikasi dengan " + fingerprints[fingerprint] + ". Pengisian dihentikan.");
     fingerprints[fingerprint] = key;
   });
-  if (SESSION_KEYS.length !== 24) throw new Error("Katalog harus memuat tepat 24 sesi.");
+  if (SESSION_KEYS.length !== 25) throw new Error("Katalog harus memuat tepat 25 sesi.");
   var queue = [];
   state.queueSessionKey = targetSessionKey;
   state.selectedIds = instrumentIds;
@@ -1837,13 +1838,14 @@ function buildQuestionQueue(sessionKey) {
 
     inst.items.forEach(function (qText, idx) {
       queue.push({
-        kind: inst.type === "dual-parent" ? "dual-parent" : "standard",
+        kind: inst.type === "dual-parent" ? "dual-parent" : (inst.type === "free-text" ? "free-text" : "standard"),
         sessionKey: targetSessionKey,
         instrumentId: id,
         itemIndex: idx,
         questionText: qText,
         scale: inst.allowNotApplicable && Array.isArray(inst.notApplicableIndexes) && inst.notApplicableIndexes.indexOf(idx) === -1 ? inst.scale.filter(function(option){return option.value !== 4;}) : inst.scale,
         instruction: inst.clientInstruction,
+        maxLength: inst.maxLength || 2000,
         sectionTitle: "Bagian " + (secIdx + 1) + ": " + inst.title
       });
     });
@@ -1938,6 +1940,19 @@ function renderCurrentQuestion() {
       optionsBox.appendChild(block);
     });
     el("btn-next-question").disabled = currentPair.ibu === null || currentPair.ayah === null;
+  } else if (item.kind === "free-text") {
+    var currentNarrative = state.answers[item.instrumentId][item.itemIndex];
+    if (currentNarrative === null || currentNarrative === undefined) { currentNarrative = ""; state.answers[item.instrumentId][item.itemIndex] = ""; }
+    var narrativeWrap = document.createElement("div"), narrativeHint = document.createElement("p"), narrativeInput = document.createElement("textarea");
+    narrativeWrap.className = "space-y-2"; narrativeHint.className = "text-xs text-slate-600";
+    narrativeHint.textContent = "Jawaban bersifat sukarela. Anda boleh melewati pertanyaan ini atau menulis sesingkat yang Anda inginkan.";
+    narrativeInput.className = "glass-input w-full min-h-36 px-3.5 py-3 rounded-xl focus:outline-none text-sm";
+    narrativeInput.maxLength = item.maxLength || 2000; narrativeInput.rows = 6;
+    narrativeInput.setAttribute("aria-label", "Jawaban naratif untuk pertanyaan " + (item.itemIndex + 1));
+    narrativeInput.placeholder = "Tuliskan jawaban Anda di sini (opsional)…"; narrativeInput.value = currentNarrative;
+    narrativeInput.addEventListener("input", function (event) { state.answers[item.instrumentId][item.itemIndex] = event.target.value; scheduleClientDraftSave(); });
+    narrativeWrap.append(narrativeHint, narrativeInput); optionsBox.appendChild(narrativeWrap);
+    el("btn-next-question").disabled = false;
   } else if (item.kind === "bullying-context") {
     item.questions.forEach(function (qLabel, qIdx) {
       var wrap = document.createElement("div");

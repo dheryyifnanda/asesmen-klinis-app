@@ -5,7 +5,7 @@
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
   var CLIENT_QUEUE_PREFIX = "asesmen_client_queue_v2_";
-  var CLIENT_SESSION_KEYS = Object.freeze(Array.from({ length: 24 }, function (_, index) { return "sesi" + (index + 1); }));
+  var CLIENT_SESSION_KEYS = Object.freeze(Array.from({ length: 25 }, function (_, index) { return "sesi" + (index + 1); }));
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();

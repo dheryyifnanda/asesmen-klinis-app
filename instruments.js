@@ -656,6 +656,13 @@ function validateInstrumentAnswers(instrumentId, answers) {
   var missingItems = [], invalidItems = [], answeredCount = 0, issues = [];
   instrument.items.forEach(function(_, index) {
     var value = answers[index];
+    if (instrument.type === "free-text") {
+      if (value === null || value === undefined) { missingItems.push(index+1); issues.push({item:index+1,reason:"missing"}); }
+      else if (typeof value !== "string" || value.length > (instrument.maxLength || 2000)) { invalidItems.push(index+1); issues.push({item:index+1,reason:"invalid_text"}); }
+      else if (value.trim().length > 0) answeredCount++;
+      else issues.push({item:index+1,reason:"voluntary_skip"});
+      return;
+    }
     if (instrument.type === "dual-parent") {
       if (!value || typeof value !== "object" || Array.isArray(value)) {
         if (value === null || value === undefined) {
@@ -705,7 +712,8 @@ function validateInstrumentAnswers(instrumentId, answers) {
     ok:ok, instrumentId:instrumentId, answeredCount:answeredCount, totalItems:instrument.items.length,
     missingCount:missingCount, invalidCount:invalidCount, extraCount:extraCount,
     missingItems:missingItems, invalidItems:invalidItems, issues:issues,
-    message:ok ? "Seluruh butir memiliki jawaban valid." :
+    skippedCount:instrument.type === "free-text" ? Math.max(0, instrument.items.length - answeredCount - missingCount - invalidCount) : 0,
+    message:ok ? (instrument.type === "free-text" ? "Jawaban naratif valid; butir kosong merupakan pilihan sukarela untuk melewati." : "Seluruh butir memiliki jawaban valid.") :
       "Skor tidak dihitung: " + missingCount + " butir belum lengkap dan " + invalidCount + " butir tidak valid."
   };
 }

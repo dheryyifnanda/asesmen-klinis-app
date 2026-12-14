@@ -1,7 +1,7 @@
-# Asesmen Klinis & Dukungan Intervensi (24 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.29** (web/PWA dan Android WebView).  
+# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.29** (web/PWA dan Android WebView).  
 **Status katalog kode:** Sesi 1–24 tercantum dalam cabang pengembangan; ketersediaan produksi mengikuti proses merge dan deployment. Ketersediaan pada produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
-Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh empat sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
+Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh lima sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
 - `index.html`: Antarmuka portal klien 18 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
@@ -142,3 +142,12 @@ CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dal
 
 22. **Sesi 22 — Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi** (`PMNT-24` · 24 butir · 4 domain). Formulir laporan diri orisinal untuk mengeksplorasi kejelasan nilai pribadi, makna dan sumber motivasi, keselarasan nilai dengan tindakan, serta arah kehidupan dan tujuan. Skala frekuensi 0–4 dengan periode 30 hari; skor total dan domain hanya ringkasan deskriptif frekuensi kesulitan/ketidakjelasan, tanpa norma, cut-off, kategori keparahan, atau diagnosis. Belum tervalidasi secara psikometrik; bukan ukuran objektif kebermaknaan atau dasar keputusan berisiko tinggi.
 \n\n## Sesi 24 — Kesejahteraan Sosial Masyarakat\n- `session24-social-welfare-instruments.js`: KSM-24, formulir eksploratif orisinal 24 butir dalam enam domain untuk pemetaan kebutuhan kesejahteraan sosial masyarakat. Belum tervalidasi, tanpa norma/cut-off, bukan instrumen resmi pemerintah, dan bukan dasar tunggal keputusan bantuan sosial.\n- `docs/SESI24-KSM24.md`: spesifikasi, administrasi, dan batas interpretasi KSM-24.\n
+
+## Sesi 25 — Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional
+
+- Sasaran: klien dewasa usia 18 tahun ke atas.
+- `SCT-EKSPLORASI-08`: delapan kalimat tidak lengkap orisinal aplikasi untuk refleksi pengalaman dan kebutuhan emosional.
+- `NARASI-TEMATIK-04`: empat stimulus skenario teks orisinal untuk eksplorasi naratif. Ini bukan kartu atau administrasi TAT resmi.
+- Kedua formulir menggunakan jawaban bebas, dapat dilewati, memiliki batas karakter, dan tidak menghasilkan skor numerik.
+- Keduanya bukan instrumen SCT/TAT terstandar, belum tervalidasi psikometrik, tanpa norma/cut-off, dan bukan alat diagnosis. Tidak boleh digunakan untuk menyimpulkan trauma tersembunyi atau konflik bawah sadar.
+- Interpretasi tema dilakukan oleh pemeriksa kompeten melalui klarifikasi bersama klien, konteks, dan wawancara. Penggunaan TAT formal memerlukan materi berlisensi dan prosedur administrasi yang sesuai.

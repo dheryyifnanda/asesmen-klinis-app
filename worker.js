@@ -2531,7 +2531,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi21: { "FAKP-24": { length:24, min:0, max:4 } },
     sesi22: { "PMNT-24": { length:24, min:0, max:4 } },
     sesi23: { "KSD-24": { length:24, min:0, max:4 } },
-    sesi24: { "KSM-24": { length:24, min:1, max:5 } }
+    sesi24: { "KSM-24": { length:24, min:1, max:5 } },
+    sesi25: { "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 }, "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 } }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -2567,6 +2568,12 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
           }
         }
       }
+    } else if (schema.type === "text") {
+      for (let index=0; index<values.length; index++) {
+        const value=values[index];
+        if (value === null && !requireComplete) continue;
+        if (typeof value !== "string" || value.length > schema.maxLength) return { ok:false, message:"Jawaban naratif pada " + instrumentId + " tidak valid atau melebihi batas karakter." };
+      }
     } else {
       for (let index=0; index<values.length; index++) {
         const value=values[index];
@@ -2585,7 +2592,9 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     const missing = Object.keys(expected).filter(id => !Array.isArray(answers[id]) ||
       (schemaHasDual(expected[id])
         ? !answers[id].every(pair => pair && Number.isInteger(pair.ibu) && Number.isInteger(pair.ayah))
-        : !answers[id].every(Number.isInteger)));
+        : expected[id].type === "text"
+          ? !answers[id].every(value => typeof value === "string" && value.length <= expected[id].maxLength)
+          : !answers[id].every(Number.isInteger)));
     if (missing.length) return { ok: false, message: "Sesi belum lengkap. Periksa kembali: " + missing.join(", ") + "." };
   }
   if (sessionKey === "sesi2" && requireComplete) {
@@ -3955,7 +3964,7 @@ async function handleAllowQuestionnaire(request, env) {
   return jsonResponse({ ok:true, record });
 }
 
-const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24"]);
+const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24","sesi25"]);
 
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -4534,6 +4543,16 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["KSM-24"].assessmentType = "self-report";
       out["KSM-24"].exploratory = true;
     }
+  } else if (sessionKey === "sesi25") {
+    const narrativeSpecs=[{id:"SCT-EKSPLORASI-08",length:8,maxLength:2000,label:"SCT orisinal aplikasi"},{id:"NARASI-TEMATIK-04",length:4,maxLength:3000,label:"Narasi tematik berbasis skenario"}];
+    narrativeSpecs.forEach(spec=>{
+      const values=answers[spec.id];
+      if(!Array.isArray(values)||values.length!==spec.length||!values.every(value=>typeof value==="string"&&value.length<=spec.maxLength))return;
+      const answered=values.filter(value=>value.trim().length>0).length,skipped=spec.length-answered;
+      const note=spec.label+" merupakan formulir eksploratif orisinal aplikasi, bukan tes SCT/TAT terstandar dan belum tervalidasi psikometrik. Jawaban naratif bersifat subjektif dan tidak membuktikan kejadian, trauma, konflik bawah sadar, atau diagnosis. Tinjau tema secara kontekstual melalui wawancara, klarifikasi bersama klien, dan observasi relevan. Jawaban kosong adalah pilihan sukarela untuk melewati pertanyaan.";
+      save(spec.id,"Jawaban naratif: "+answered+" dari "+spec.length+" butir diisi; "+skipped+" dilewati","Analisis kualitatif oleh pemeriksa; tanpa skor numerik",note);
+      out[spec.id].assessmentType="narrative";out[spec.id].exploratory=true;out[spec.id].numericScoreAvailable=false;out[spec.id].answeredCount=answered;out[spec.id].skippedCount=skipped;
+    });
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each
     // five-item domain from the persisted answers; never create a cross-domain
