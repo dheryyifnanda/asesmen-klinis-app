@@ -33,7 +33,7 @@
         const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
         const complete=inst.type==="age-chronology"
-          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&((x.length===1&&x[0]===-1)||x.every(age=>Number.isInteger(age)&&age>=1&&age<=18)))
+          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&((x.length===1&&(x[0]===-1||x[0]===0))||(x.length>0&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))))
           : inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
           : inst.type==="free-text"
@@ -106,7 +106,7 @@
       }).join("");
       const title = instrument.title || instrument.shortName || id;
       const note = id === "MACE-52-WORKING-ID"
-        ? '<p class="muted">Kronologi ini adalah laporan retrospektif. Tidak ada usia yang ditandai harus diklarifikasi; hal itu tidak boleh ditafsirkan sebagai “tidak pernah”. Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi, bukan kategori asli MACE-52.</p>'
+        ? '<p class="muted">Kronologi ini adalah laporan retrospektif. “Tidak pernah / tidak ada usia yang sesuai” dan “Tidak ingin menjawab” merupakan tambahan aplikasi, bukan kategori respons asli MACE-52. Usia kosong tidak diterima pada pengiriman akhir.</p>'
         : '<p class="muted">Jawaban ditampilkan sesuai pilihan klien. Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi. Ringkasan tidak membuktikan kejadian dan bukan diagnosis.</p>';
       sections.push("<section><h3>" + esc(title) + '</h3><table><thead><tr><th>No.</th><th>Butir</th><th>Respons</th></tr></thead><tbody>' + rows + "</tbody></table>" + note + "</section>");
     });
