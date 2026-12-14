@@ -135,3 +135,41 @@ test("integrated PDF includes saved free-text results from Sesi 25",()=>{
  assert.match(box.rows[0][2],/2 dari 8/);
  assert.match(box.rows[0][1],/SESI25/);
 });
+
+test("SSCT maps all 60 stems to exactly one of 15 four-item attitude areas",()=>{
+ const instrument=sandbox.catalog["SSCT-SACKS-60-ID"];
+ assert.equal(instrument.items.length,60);
+ assert.equal(instrument.areas.length,15);
+ assert.ok(instrument.areas.every(area=>Array.isArray(area.items)&&area.items.length===4));
+ const mapped=instrument.areas.flatMap(area=>area.items).slice().sort((a,b)=>a-b);
+ assert.deepEqual(mapped,Array.from({length:60},(_,i)=>i+1));
+});
+test("CECA.Q browser and Worker summaries stay aligned for subscales and abuse review flags",()=>{
+ const answers=Array(68).fill(3);
+ answers[0]=1;answers[1]=1;
+ answers[38]=1;answers[41]=1;
+ answers[49]=1;answers[57]=1;
+ const client=sandbox.catalog["CECAQ-ID-WORKING"].score(answers);
+ const start=worker.indexOf("function calculateServerClinicalScores(");
+ const end=worker.indexOf("\\nfunction mergeDeterministicClinicalDraftWithCounselorEdits",start);
+ assert.ok(start>=0&&end>start);
+ const box={};
+ vm.runInNewContext(worker.slice(start,end)+"\\nglobalThis.calculate=calculateServerClinicalScores;",box);
+ const server=box.calculate("sesi25",{"CECAQ-ID-WORKING":answers})["CECAQ-ID-WORKING"];
+ assert.deepEqual(JSON.parse(JSON.stringify(client.subscales)),JSON.parse(JSON.stringify(server.subscales)));
+ assert.equal(client.subscales.figurIbu.antipathy,24);
+ assert.equal(client.subscales.figurIbu.neglect,24);
+ assert.equal(server.screeningFlags.physicalAbuseReview,true);
+ assert.equal(server.screeningFlags.sexualExperienceReview,true);
+ assert.equal(server.severityIndicators.physicalMother,1);
+ assert.equal(server.severityIndicators.sexualFirst,1);
+});
+test("TAT administration catalog preserves all 20 coded slots and the special blank-card instruction",()=>{
+ const tat=sandbox.catalog["TAT-ADMIN-20"];
+ assert.equal(tat.items.length,20);
+ assert.equal(sandbox.clinical.tatCardSlots,20);
+ assert.equal(sandbox.clinical.tatCards.length,20);
+ assert.equal(sandbox.clinical.tatImageCardsIncluded,false);
+ assert.ok(sandbox.clinical.tatCards.every(card=>String(card.code).trim()&&String(card.description).trim()));
+ assert.match(tat.items[15],/instruksi khusus kartu kosong/i);
+});
