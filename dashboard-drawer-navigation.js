@@ -7,8 +7,8 @@
 
   // Landscape tablets use the desktop sidebar; portrait tablets and phones use the drawer.
   const isMobileDrawer = () => window.matchMedia
-    ? window.matchMedia("(max-width: 899px) and (orientation: portrait), (max-width: 599px)").matches
-    : window.innerWidth < 600 || (window.innerWidth < 900 && window.innerHeight > window.innerWidth);
+    ? window.matchMedia("(max-width: 899px) and (orientation: portrait), (max-width: 479px)").matches
+    : window.innerWidth < 480 || (window.innerWidth < 900 && window.innerHeight > window.innerWidth);
 
   // Enforce icon-only mode on the collapsed mobile bar at runtime. Inline
   // !important wins over legacy workspace styles that re-display labels.
