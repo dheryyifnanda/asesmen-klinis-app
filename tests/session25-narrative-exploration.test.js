@@ -142,7 +142,7 @@ test("SSCT maps all 60 stems to exactly one of 15 four-item attitude areas",()=>
  assert.equal(instrument.areas.length,15);
  assert.ok(instrument.areas.every(area=>Array.isArray(area.items)&&area.items.length===4));
  const mapped=instrument.areas.flatMap(area=>area.items).slice().sort((a,b)=>a-b);
- assert.deepEqual(mapped,Array.from({length:60},(_,i)=>i+1));
+ assert.deepEqual(Array.from(mapped),Array.from({length:60},(_,i)=>i+1));
 });
 test("CECA.Q browser and Worker summaries stay aligned for subscales and abuse review flags",()=>{
  const answers=Array(68).fill(3);
