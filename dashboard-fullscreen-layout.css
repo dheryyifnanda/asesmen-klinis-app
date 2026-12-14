@@ -1,7 +1,7 @@
 /* Full-screen desktop and landscape workspace.
    Counselor-only layout: no changes to client journal or assessment flows. */
 :root { --ak-sidebar:248px; }
-@media (min-width:600px) and (orientation:landscape), (min-width:900px) {
+@media (min-width:480px) and (orientation:landscape), (min-width:900px) {
   html, body { min-height:100%; width:100%; overflow-x:clip; }
   body.counselor-dashboard-active {
     min-height:100dvh!important; width:100%!important; margin:0!important;
@@ -124,6 +124,20 @@
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { padding:12px 9px!important; gap:5px!important; }
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab { min-height:40px!important; padding:7px!important; gap:7px!important; }
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label { font-size:11px!important; }
+}
+@media (min-width:480px) and (max-width:599px) and (orientation:landscape) {
+  :root { --ak-sidebar:156px; }
+  body.counselor-dashboard-active #app-topbar,
+  body.counselor-dashboard-active #clinician-report-panel { width:calc(100% - var(--ak-sidebar))!important; margin-left:var(--ak-sidebar)!important; }
+  body.counselor-dashboard-active #app-topbar { min-height:56px!important; }
+  body.counselor-dashboard-active #app-topbar>div { min-height:56px!important; padding:6px 10px!important; }
+  body.counselor-dashboard-active #clinician-report-panel { padding:10px 10px 40px!important; }
+  body.counselor-dashboard-active #dashboard-overview-dashboard>section[aria-label="Statistik utama"] { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  body.counselor-dashboard-active #dashboard-overview-dashboard>section:nth-of-type(3),
+  body.counselor-dashboard-active #dashboard-overview-dashboard>section:nth-of-type(4) { grid-template-columns:1fr!important; }
+  body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav { padding:8px 7px!important; gap:3px!important; }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab { min-height:38px!important; padding:6px!important; gap:5px!important; }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label { font-size:10px!important; }
 }
 @media (min-width:900px) and (max-width:1199px) {
   :root { --ak-sidebar:220px; }
