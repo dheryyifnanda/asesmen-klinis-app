@@ -58,7 +58,7 @@ Sumber dasar:
 - Teicher & Parigger (2015), *The ‘Maltreatment and Abuse Chronology of Exposure’ (MACE) Scale for the Retrospective Assessment of Abuse and Neglect During Development*. PLOS ONE. https://doi.org/10.1371/journal.pone.0117423
 - Artikel menyediakan materi pendukung untuk MAES 52 butir, MACE 52 butir dengan penanda usia paparan 1–18 tahun, MACE-X 75 butir, lembar skoring, serta perangkat R dan manualnya. Materi disebut tersedia sebagai open access atau GPLv2 untuk perangkat lunak MACEscore.
 
-**Status saat ini:** belum ada versi Bahasa Indonesia MACE yang tervalidasi yang berhasil diverifikasi dalam penelusuran ini. MACE tidak boleh diberi label “versi Indonesia tervalidasi”. Terjemahan kerja harus mempertahankan:
+**Status saat ini:** belum ada versi Bahasa Indonesia MACE yang tervalidasi yang berhasil diverifikasi dalam penelusuran ini. MACE tidak boleh diberi label “versi Indonesia tervalidasi”. Pada branch integrasi Sesi 25, 52 deskripsi butir dari tabel artikel sudah dimasukkan sebagai terjemahan kerja dengan pilihan usia paparan 1–18. Teks tersebut belum dicocokkan dengan formulir suplemen resmi S2; skoring Rasch, severity, multiplicity, norma, dan cut-off tetap dinonaktifkan. Terjemahan kerja harus mempertahankan:
 - perbedaan MAES, MACE, dan MACE-X (jangan mencampur jumlah butir atau fitur kronologi);
 - sepuluh subtipe paparan dan penanda usia 1–18 tahun pada MACE;
 - butir positif yang memerlukan pembalikan skor sesuai manual sumber;
@@ -68,12 +68,15 @@ Jangan membuat skor atau bobot pengganti. Sebelum terjemahan MACE dimasukkan ke 
 
 ## 3. Keputusan implementasi Sesi 25
 
-Belum ada perubahan pada alur kuesioner produksi dalam tahap ini. Alasannya:
-1. Mesin kuesioner saat ini memakai skala respons pada tingkat instrumen; ACE-IQ Indonesia memakai tiga pola respons berbeda menurut domain. Mengaktifkannya hanya dengan menambahkan ID instrumen akan menghasilkan UI/validasi yang keliru.
-2. Penskoran domain ACE-IQ memerlukan verifikasi pengodean butir dan ambang yang tidak boleh ditebak.
-3. MACE memerlukan pemilihan versi dan berkas sumber resmi sebelum menerjemahkan item dan mengimplementasikan algoritme skoring.
+**Status implementasi branch:** ACE-IQ Indonesia (29 butir) dan MACE-52 (52 butir) sudah didaftarkan ke konfigurasi Sesi 25. Mesin klien mendukung skala per butir ACE-IQ dan multi-pilihan usia 1–18 untuk MACE; validasi server, penyimpanan draf, metadata hasil deskriptif, pemetaan laporan PDF, aset PWA, dan uji regresi ditambahkan. Ini belum sama dengan rilis produksi atau validasi psikometrik baru.
 
-Tahap implementasi yang disyaratkan:
+Batas yang tetap diberlakukan:
+1. ACE-IQ menampilkan opsi tambahan “Tidak ingin menjawab” sebagai perlindungan pengguna; opsi ini bukan kategori respons asli dan tidak dihitung sebagai jawaban instrumen.
+2. Skor domain ACE-IQ otomatis belum aktif sampai pengodean butir dan ambang kategori diverifikasi secara independen.
+3. MACE masih memakai terjemahan kerja deskripsi tabel artikel, bukan formulir S2 lengkap; skoring Rasch, severity, multiplicity, norma, dan cut-off tidak dihitung.
+4. TAT, CECA.Q, dan versi SCT terstandar belum diaktifkan sebagai instrumen klien. Konten, versi, manual, dan izin penggunaan yang sah harus tersedia sebelum implementasi item atau stimulus terlindungi.
+
+Tahap implementasi berikutnya:
 - dukungan skala respons per butir dan pengodean domain;
 - validasi umur minimal 18 tahun dan persetujuan terinformasi;
 - opsi melewati item, menghentikan sesi, serta prosedur respons distres;
