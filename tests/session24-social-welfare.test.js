@@ -98,9 +98,9 @@ test("Worker submission validation rejects wrong IDs, incomplete data and out-of
 
 test("Sesi 24 assets and PWA shell use the new version namespace",()=>{
  assert.match(html,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(html,/app-v20261210\.js\?v=20261215-sesi25-explicit-skip-v2/);
+ assert.match(html,/app-v20261210\.js\?v=20261215-sesi25-ssct60-v1/);
  assert.match(sw,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(sw,/asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);
+ assert.match(sw,/asesmen-klinis-shell-v58-sesi25-ssct60-v1-/);
 });
 
 test("Sesi 24 question queue contains exactly 24 KSM-24 items and stays isolated",()=>{
