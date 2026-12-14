@@ -10,10 +10,10 @@ test("Worker scoring stores qualitative metadata without numeric totals",()=>{co
 test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v1/);assert.match(sw,/session25-narrative-exploration\.js\?v=20261214-sesi25-v1/);assert.match(sw,/asesmen-klinis-shell-v55-sesi25-interview-analysis-v1-/);});
 
 test("integrated PDF includes saved free-text results from Sesi 25",()=>{
- const start=reportPdf.indexOf("function legacyInstrumentRows(record)"),end=reportPdf.indexOf("\\n  function newAssessmentRows",start);
+ const start=reportPdf.indexOf("function legacyInstrumentRows(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
  assert.ok(start>=0&&end>start,"PDF legacy instrument mapper must exist");
  const box={SESSION_CONFIG:{sesi25:{instruments:["SCT-EKSPLORASI-08"]}},INSTRUMENTS:{"SCT-EKSPLORASI-08":{type:"free-text",items:Array(8).fill("item"),maxLength:2000,shortName:"SCT eksploratif",score:answers=>({display:"Jawaban naratif: 2 dari 8 butir diisi; 6 dilewati",level:"Analisis kualitatif"})}},esc:value=>String(value),fmtDate:()=> "14 Desember 2026"};
- vm.runInNewContext(reportPdf.slice(start,end)+"\\nglobalThis.rows=legacyInstrumentRows({questionnaires:{sesi25:{completed:true,answers:{\"SCT-EKSPLORASI-08\":[\"jawaban 1\",\"jawaban 2\",\"\",\"\",\"\",\"\",\"\",\"\"]},savedAt:\"2026-12-14\"}}});",box);
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.rows=legacyInstrumentRows({questionnaires:{sesi25:{completed:true,answers:{\"SCT-EKSPLORASI-08\":[\"jawaban 1\",\"jawaban 2\",\"\",\"\",\"\",\"\",\"\",\"\"]},savedAt:\"2026-12-14\"}}});",box);
  assert.equal(box.rows.length,1);
  assert.match(box.rows[0][2],/2 dari 8/);
  assert.match(box.rows[0][1],/SESI25/);
