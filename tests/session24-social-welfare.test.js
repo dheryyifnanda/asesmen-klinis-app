@@ -61,7 +61,7 @@ test("Sesi 24 is registered in client routing and Worker allowlists",()=>{
  const end=app.indexOf("\n};",start);
  const box={};
  vm.runInNewContext(app.slice(start,end+3)+"\nglobalThis.config=SESSION_CONFIG;",box);
- assert.equal(Object.keys(box.config).length,24);
+ assert.equal(Object.keys(box.config).length,25);
  assert.deepEqual(Array.from(box.config.sesi24.instruments),["KSM-24"]);
  assert.ok(worker.includes('sesi24: { "KSM-24": { length:24, min:1, max:5 } }'));
  assert.ok(worker.includes('"sesi22","sesi23","sesi24"])'));
