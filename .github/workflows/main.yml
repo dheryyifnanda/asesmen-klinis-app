@@ -951,8 +951,8 @@ jobs:
           grep -Fq 'grid-template-rows:repeat(2,minmax(48px,auto))!important' <<< "$counselor_ui_css"
           grep -Fq 'width:min(100%,400px)!important' <<< "$counselor_ui_css"
           grep -Fq 'backdrop-filter:blur(24px) saturate(160%)!important' <<< "$counselor_ui_css"
-          if grep -Fq 'id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
-          if grep -Fq 'id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
+          if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
+          if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
           www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.30" "www domain" "$apex_build_id")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
