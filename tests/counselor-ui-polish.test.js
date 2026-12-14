@@ -12,11 +12,11 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   const polishIndex = links.findIndex(href => href.startsWith("counselor-ui-polish.css?"));
   assert.ok(polishIndex >= 0, "UI stabilization stylesheet must be loaded");
   assert.ok(polishIndex === links.length - 1, "UI stabilization stylesheet must be the final stylesheet");
-  assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
-  assert.match(sw, /asesmen-klinis-shell-v59-uiux-stabilization-/);
-  assert.ok(workflow.includes("asesmen-klinis-shell-v59-uiux-stabilization-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-login-glass-compact-v2"), "PWA shell must precache the exact UI stylesheet");
+  assert.match(sw, /asesmen-klinis-shell-v60-login-glass-compact-/);
+  assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
-  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-uiux-v1"), "Production smoke checks must verify the new stylesheet");
+  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-login-glass-compact-v2"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
@@ -44,6 +44,19 @@ test("clinical form controls remain full-width, touch-friendly and keyboard-visi
   assert.match(css, /min-height:44px/);
   assert.match(css, /textarea \{ min-height:104px; resize:vertical; \}/);
   assert.match(css, /:focus-visible/);
+});
+
+test("counselor login is compact, frosted-glass, and has no clear button", () => {
+  assert.ok(!html.includes('id="btn-cancel-pin"'), "Clear button must be removed from the login DOM");
+  assert.ok(html.includes('id="btn-verify-pin"'), "Login action must remain available");
+  assert.ok(html.includes('id="btn-toggle-login-password"'), "Password visibility control must remain available");
+  assert.match(css, /width:min\(100%,400px\)!important/);
+  assert.match(css, /max-width:400px!important/);
+  assert.match(css, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.ok(workflow.includes("id=\\"btn-cancel-pin\\""), "Production smoke must reject the removed clear button");
+  assert.ok(workflow.includes("20261214-login-glass-compact-v2"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
 });
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
