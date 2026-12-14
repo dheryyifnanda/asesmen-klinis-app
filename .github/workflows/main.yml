@@ -132,7 +132,9 @@ jobs:
           const session25TatExaminer = readFileSync("session25-tat-examiner.js", "utf8");
           const integratedReport = readFileSync("integrated-assessment-report-v20261210.js", "utf8");
           if (!clinicalAssessmentWorker.includes("handleSession25TatRecord") ||
+              !clinicalAssessmentWorker.includes("handleSession25SsctReview") ||
               !clinicalAssessmentWorker.includes("/api/session25/tat") ||
+              !clinicalAssessmentWorker.includes("/api/session25/ssct-review") ||
               !clinicalAssessmentDashboard.includes("clinical-assessment-link-tools") ||
               !clinicalAssessmentWorker.includes("pausedQuestionnaireApi") ||
               !clinicalAssessmentWorker.includes("archivedQuestionnaireRead") ||
@@ -145,7 +147,9 @@ jobs:
           }
           if (!session25TatExaminer.includes("SESI 25 · PEMERIKSA") ||
               !session25TatExaminer.includes("/api/session25/tat") ||
+              !session25TatExaminer.includes("/api/session25/ssct-review") ||
               !integratedReport.includes("session25TatExaminerSection") ||
+              !integratedReport.includes("session25SsctExaminerSection") ||
               !integratedReport.includes("Tidak ada skor, inferensi proyektif")) {
             throw new Error("Examiner-only TAT capture and descriptive-only report integration are incomplete.");
           }
