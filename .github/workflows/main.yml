@@ -1078,6 +1078,7 @@ jobs:
           grep -Fq 'session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1' <<< "$html"
           grep -Fq 'session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1' <<< "$html"
           grep -Fq 'session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$html"
+          grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261215-sesi25-cecaq-tat-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
