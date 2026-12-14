@@ -81,6 +81,13 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
+test("dashboard overview refresh is explicitly triggered after counselor authentication", () => {
+  const app = fs.readFileSync("app.js", "utf8");
+  assert.match(dashboard, /counselor:dashboard-ready/);
+  assert.match(app, /dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
+  assert.match(dashboard, /loadSubmittedClients\(\)/);
+});
+
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
   assert.match(html, /dashboard-ui\.js\?v=20/);
   assert.match(html, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
