@@ -48,11 +48,12 @@
         const statusWrap=el("label","block text-xs font-semibold text-slate-700");statusWrap.appendChild(el("span","mb-1 block","Status slot"));statusWrap.appendChild(status);grid.appendChild(statusWrap);
         const variant=field(grid,"Varian kartu (jika relevan)","text","",24,"Mis. 3BM, 3GF, 12BG");
         const reaction=field(grid,"Waktu reaksi (detik)","number","",8,"0");reaction.min="0";reaction.max="3600";reaction.step="0.1";
+        details.appendChild(grid);
         const narrative=field(details,"Transkrip cerita verbatim","textarea","",6000,"Catat kata-kata klien sedekat mungkin dengan ucapan asli. Jangan mengganti dengan interpretasi.");
         const observations=field(details,"Observasi nonverbal / intonasi","textarea","",3000,"Perilaku yang benar-benar diamati; hindari inferensi.");
         const inquiry=field(details,"Pertanyaan inquiry netral dan respons","textarea","",3000,"Pertanyaan klarifikasi yang diajukan dan jawaban klien.");
         const needs=field(details,"Catatan Needs–Press–Afek (catatan pemeriksa)","textarea","",3000,"Catatan deskriptif untuk telaah pemeriksa terlatih; bukan skor otomatis.");
-        details.appendChild(grid);slotHost.appendChild(details);
+        slotHost.appendChild(details);
         slotFields.push({status,variant,reaction,narrative,observations,inquiry,needs});
       });
       const actions=el("div","flex flex-wrap items-center gap-2");
