@@ -6,6 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
 const css = fs.readFileSync("dashboard-drawer-navigation.css", "utf8");
 const shell = fs.readFileSync("sw-v11.js", "utf8");
+const workspace = fs.readFileSync("counselor-workspace-redesign.js", "utf8");
 const stylesheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
 
 test("responsive drawer navigation preserves existing dashboard workspaces", () => {
@@ -41,4 +42,10 @@ test("drawer controls are accessible and do not replace section navigation handl
   assert.match(css, /:focus-visible/);
   assert.match(css, /env\(safe-area-inset-top\)/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
+});
+test("collapsed mobile menu hides labels and drawer retains readable labels", () => {
+  assert.match(css, /dashboard-section-tab > \\.dashboard-nav-label[\\s\\S]*?display:none !important/);
+  assert.match(css, /counselor-drawer-open #counselor-bottom-nav[\\s\\S]*?dashboard-nav-label[\\s\\S]*?display:block !important/);
+  assert.doesNotMatch(workspace, /label\\.style\\.display/);
+  assert.match(fs.readFileSync("dashboard-ui.js", "utf8"), /aria-label/);
 });
