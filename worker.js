@@ -408,6 +408,78 @@ async function handleSaveClinicalAssessmentReview(request, env) {
   return jsonResponse({ok:true,review:record.review,updatedAt:now});
 }
 
+
+async function handleSession25TatRecord(request,url,env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi login pemeriksa tidak valid atau kedaluwarsa."},401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const key = "session25-tat:" + clientId;
+  if (request.method === "GET") {
+    let record = null;
+    try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+    catch (_) { return jsonResponse({ok:false,message:"Arsip TAT tidak dapat dibaca."},500); }
+    if (record && record.clientId !== clientId) return jsonResponse({ok:false,message:"Arsip TAT tidak cocok dengan ID klien."},409);
+    return jsonResponse({ok:true,clientId,record});
+  }
+  if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+  const parsed = await readJson(request,220000);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const examinerName = String(body.examinerName || "").trim();
+  const sessionDate = String(body.sessionDate || "").trim();
+  const examinerNotes = String(body.examinerNotes || "").trim();
+  if (examinerName.length < 2 || examinerName.length > 160) return jsonResponse({ok:false,message:"Nama pemeriksa wajib diisi (2–160 karakter)."},400);
+  if (sessionDate && !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) return jsonResponse({ok:false,message:"Tanggal administrasi tidak valid."},400);
+  if (examinerNotes.length > 12000 || !Array.isArray(body.slots) || body.slots.length !== 20) return jsonResponse({ok:false,message:"Catatan maksimal 12.000 karakter dan tepat 20 slot harus dikirim."},400);
+  const allowedStatus = new Set(["not-administered","completed","skipped"]);
+  const slots = [];
+  for (let index=0; index<20; index++) {
+    const source = body.slots[index];
+    if (!source || typeof source !== "object" || Array.isArray(source)) return jsonResponse({ok:false,message:"Format slot TAT tidak valid pada slot "+(index+1)+"."},400);
+    const clip = (value,max) => typeof value === "string" ? value.trim().slice(0,max) : "";
+    const status = String(source.status || "not-administered");
+    const reaction = source.reactionTimeSeconds === "" || source.reactionTimeSeconds === null || source.reactionTimeSeconds === undefined ? null : Number(source.reactionTimeSeconds);
+    if (!allowedStatus.has(status) || (reaction !== null && (!Number.isFinite(reaction) || reaction < 0 || reaction > 3600))) return jsonResponse({ok:false,message:"Status atau waktu reaksi slot "+(index+1)+" tidak valid."},400);
+    const slot = {
+      index:index+1,
+      cardCode:clip(source.cardCode,24),
+      variant:clip(source.variant,24),
+      status,
+      reactionTimeSeconds:reaction,
+      narrative:clip(source.narrative,6000),
+      observations:clip(source.observations,3000),
+      inquiryNotes:clip(source.inquiryNotes,3000),
+      needsPressAffectNotes:clip(source.needsPressAffectNotes,3000)
+    };
+    if (status === "completed" && !slot.narrative) return jsonResponse({ok:false,message:"Transkrip narasi wajib diisi untuk slot yang ditandai selesai (slot "+(index+1)+")."},400);
+    slots.push(slot);
+  }
+  let previous = null;
+  try { previous = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Arsip TAT lama tidak dapat dibaca; penyimpanan dihentikan agar data tidak tertimpa."},500); }
+  const currentRevision = previous && Number.isInteger(previous.revision) ? previous.revision : 0;
+  const expectedRevision = Number.isInteger(body.expectedRevision) ? body.expectedRevision : 0;
+  if (expectedRevision !== currentRevision) return jsonResponse({ok:false,conflict:true,message:"Arsip TAT berubah sejak terakhir dimuat. Muat ulang sebelum menyimpan agar catatan terbaru tidak tertimpa."},409);
+  const now = new Date().toISOString();
+  const record = {
+    schemaVersion:"1.0.0",clientId,sessionKey:"sesi25",instrumentId:"TAT-ADMIN-20",
+    administrationMode:"examiner-administered",examinerName,sessionDate:sessionDate || now.slice(0,10),
+    examinerNotes,slots,revision:currentRevision+1,updatedAt:now,
+    updatedBy:String(actor.user || "pemeriksa").slice(0,120),
+    scoring:{available:false,automaticInterpretation:false},
+    interpretationPolicy:"Verbatim and observational record only; no automated projective interpretation or diagnosis."
+  };
+  try {
+    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    await appendClinicalAudit(env,clientId,actor,"save_session25_tat_examiner_record",[
+      "revision_"+record.revision,"completed_"+slots.filter(s=>s.status==="completed").length,
+      "skipped_"+slots.filter(s=>s.status==="skipped").length
+    ]);
+  } catch (_) { return jsonResponse({ok:false,message:"Catatan TAT belum berhasil disimpan."},503); }
+  return jsonResponse({ok:true,record});
+}
+
 async function handleClientJournal30(request, url, env, ctx) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok:false, message:"ID klien tidak valid." },400);
@@ -644,7 +716,8 @@ export default {
       (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") ||
       (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") ||
       (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") ||
-      (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST");
+      (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") ||
+      (url.pathname === "/api/session25/tat" && ["GET","POST"].includes(request.method));
     const hivIntakeRoute =
       (url.pathname === "/api/hiv-psychosocial/link" && request.method === "POST") ||
       (url.pathname === "/api/hiv-psychosocial/claim" && request.method === "POST") ||
@@ -667,6 +740,7 @@ export default {
     if (pausedQuestionnaireApi && !archivedQuestionnaireRead) {
       return jsonResponse({ ok:false, disabled:true, message:"Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan. Arsip hasil lama tetap dapat ditinjau pemeriksa; Jurnaling Klien tetap tersedia." },410);
     }
+    if (url.pathname === "/api/session25/tat" && ["GET","POST"].includes(request.method)) return handleSession25TatRecord(request,url,env);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
