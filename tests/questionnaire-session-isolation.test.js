@@ -14,6 +14,7 @@ const session21Source = fs.readFileSync("session21-academic-occupational-instrum
 const session22Source = fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8");
 const session23Source = fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8");
 const session24Source = fs.readFileSync("session24-social-welfare-instruments.js", "utf8");
+const session25TraumaSource = fs.readFileSync("session25-trauma-instruments.js", "utf8");
 const session25Source = fs.readFileSync("session25-narrative-exploration.js", "utf8");
 
 function between(source, startMarker, endMarker) {
@@ -25,7 +26,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\n" + session23Source + "\n" + session24Source + "\n" + session25Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\n" + session23Source + "\n" + session24Source + "\n" + session25TraumaSource + "\n" + session25Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -221,16 +222,16 @@ test("completing one session clears only that session's offline draft", () => {
 });
 
 test("service worker and HTML invalidate and pre-cache the isolated session assets", () => {
-  assert.match(html, /instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(html, /instruments\.js\?v=20261214-sesi25-trauma-v1/);
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-interview-analysis-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-trauma-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
-  assert.match(sw, /asesmen-klinis-shell-v55-sesi25-interview-analysis-v1-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261214-sesi25-interview-analysis-v1/);
-  assert.match(sw, /instruments\.js\?v=20261212-sesi16-v1/);
+  assert.match(sw, /asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261214-sesi25-trauma-v1/);
+  assert.match(sw, /instruments\.js\?v=20261214-sesi25-trauma-v1/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);

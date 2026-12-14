@@ -2532,7 +2532,12 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi22: { "PMNT-24": { length:24, min:0, max:4 } },
     sesi23: { "KSD-24": { length:24, min:0, max:4 } },
     sesi24: { "KSM-24": { length:24, min:1, max:5 } },
-    sesi25: { "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 }, "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 } }
+    sesi25: {
+      "ACE-IQ-ID-29": { length:29, type:"item-scale", allowedByIndex:Array.from({length:29},(_,i)=>(i<2?[0,1,2,3,4]:[2,3,4].includes(i)?[0,1,2,3]:[5,6,7,8,9].includes(i)?[0,1]:[0,1,2,3]).concat([-1])) },
+      "MACE-52-WORKING-ID": { length:52, type:"age-chronology", minAge:1, maxAge:18 },
+      "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
+      "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
+    }
   };
   const expected = schemas[sessionKey];
   if (!expected || !submission || typeof submission !== "object" || Array.isArray(submission) ||
@@ -2568,6 +2573,18 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
           }
         }
       }
+    } else if (schema.type === "age-chronology") {
+      for (let index=0; index<values.length; index++) {
+        const value=values[index];
+        if (value === null && !requireComplete) continue;
+        if (!Array.isArray(value) || value.some(age=>!Number.isInteger(age)||age<schema.minAge||age>schema.maxAge) || new Set(value).size!==value.length) return {ok:false,message:"Kronologi usia pada butir "+(index+1)+" instrumen "+instrumentId+" tidak valid."};
+      }
+    } else if (schema.type === "item-scale") {
+      for (let index=0; index<values.length; index++) {
+        const value=values[index];
+        if (value === null && !requireComplete) continue;
+        if (!Number.isInteger(value) || !schema.allowedByIndex[index].includes(value)) return {ok:false,message:"Pilihan respons pada butir "+(index+1)+" instrumen "+instrumentId+" tidak valid."};
+      }
     } else if (schema.type === "text") {
       for (let index=0; index<values.length; index++) {
         const value=values[index];
@@ -2594,7 +2611,9 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
         ? !answers[id].every(pair => pair && Number.isInteger(pair.ibu) && Number.isInteger(pair.ayah))
         : expected[id].type === "text"
           ? !answers[id].every(value => typeof value === "string" && value.length <= expected[id].maxLength)
-          : !answers[id].every(Number.isInteger)));
+          : expected[id].type === "age-chronology"
+            ? !answers[id].every(value => Array.isArray(value))
+            : !answers[id].every(Number.isInteger)));
     if (missing.length) return { ok: false, message: "Sesi belum lengkap. Periksa kembali: " + missing.join(", ") + "." };
   }
   if (sessionKey === "sesi2" && requireComplete) {
@@ -4548,6 +4567,18 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["KSM-24"].exploratory = true;
     }
   } else if (sessionKey === "sesi25") {
+    const ace=answers["ACE-IQ-ID-29"];
+    if(Array.isArray(ace)&&ace.length===29&&ace.every((v,i)=>Number.isInteger(v)&&(v===-1||(i<2&&v>=0&&v<=4)||([2,3,4].includes(i)&&v>=0&&v<=3)||([5,6,7,8,9].includes(i)&&v>=0&&v<=1)|| (i>=10&&v>=0&&v<=3)))) {
+      const aceAnswered=ace.filter(v=>v!==-1).length;
+      save("ACE-IQ-ID-29","Respons tercatat: "+aceAnswered+" dari 29 butir; tanpa skor domain otomatis","Ringkasan deskriptif; bukan diagnosis","Adaptasi Indonesia merujuk Rahapsari, Puri, & Putri (2021). Pilihan 'Tidak ingin menjawab' tidak dihitung sebagai respons instrumen. Penghitungan domain tidak diaktifkan karena pengodean dan ambang harus diverifikasi. Tidak membuktikan kejadian dan bukan ukuran keparahan.");
+      out["ACE-IQ-ID-29"].numericScoreAvailable=false;out["ACE-IQ-ID-29"].answeredCount=aceAnswered;out["ACE-IQ-ID-29"].skippedCount=29-aceAnswered;out["ACE-IQ-ID-29"].exploratory=true;
+    }
+    const mace=answers["MACE-52-WORKING-ID"];
+    if(Array.isArray(mace)&&mace.length===52&&mace.every(v=>Array.isArray(v)&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)&&new Set(v).size===v.length)) {
+      const marked=mace.filter(v=>v.length>0).length;
+      save("MACE-52-WORKING-ID","Kronologi tersimpan: "+marked+" dari 52 butir memiliki usia yang ditandai","Deskriptif; skor Rasch tidak dihitung","Terjemahan kerja dari deskripsi artikel, belum dicocokkan dengan S2 dan belum divalidasi di Indonesia. Tidak ada skor severity, multiplicity, norma, cut-off, atau diagnosis.");
+      out["MACE-52-WORKING-ID"].numericScoreAvailable=false;out["MACE-52-WORKING-ID"].markedItemCount=marked;out["MACE-52-WORKING-ID"].exploratory=true;
+    }
     const narrativeSpecs=[{id:"SCT-EKSPLORASI-08",length:8,maxLength:2000,label:"SCT orisinal aplikasi"},{id:"NARASI-TEMATIK-04",length:4,maxLength:3000,label:"Narasi tematik berbasis skenario"}];
     narrativeSpecs.forEach(spec=>{
       const values=answers[spec.id];
