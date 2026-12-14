@@ -566,7 +566,7 @@ jobs:
           }
           const invalidSessionLock = await lock.fetch(new Request("https://client-access-lock/session-invalid", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type: "client_session_draft_begin", sessionKey: "sesi25", now: 3000005 })
+            body: JSON.stringify({ type: "client_session_draft_begin", sessionKey: "sesi26", now: 3000005 })
           })).then(response => response.json());
           if (invalidSessionLock.ok || invalidSessionLock.reason !== "invalid_session") {
             throw new Error("Client session lock must reject keys outside the 25-session catalog.");
@@ -1246,5 +1246,5 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
 
-          echo "Production smoke test passed: app v1.30, 24 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.30, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 
