@@ -2533,7 +2533,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     sesi23: { "KSD-24": { length:24, min:0, max:4 } },
     sesi24: { "KSM-24": { length:24, min:1, max:5 } },
     sesi25: {
-      "ACE-IQ-ID-29": { length:29, type:"item-scale", allowedByIndex:Array.from({length:29},(_,i)=>i<2?[0,1,2,3,4]:[2,3,4].includes(i)?[0,1,2,3]:[5,6,7,8,9].includes(i)?[0,1]:[0,1,2,3]) },
+      "ACE-IQ-ID-29": { length:29, type:"item-scale", allowedByIndex:Array.from({length:29},(_,i)=>(i<2?[0,1,2,3,4]:[2,3,4].includes(i)?[0,1,2,3]:[5,6,7,8,9].includes(i)?[0,1]:[0,1,2,3]).concat([-1])) },
       "MACE-52-WORKING-ID": { length:52, type:"age-chronology", minAge:1, maxAge:18 },
       "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
       "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
@@ -4568,7 +4568,7 @@ function calculateServerClinicalScores(sessionKey, answers) {
     }
   } else if (sessionKey === "sesi25") {
     const ace=answers["ACE-IQ-ID-29"];
-    if(Array.isArray(ace)&&ace.length===29&&ace.every((v,i)=>Number.isInteger(v)&&((i<2&&v>=0&&v<=4)||([2,3,4].includes(i)&&v>=0&&v<=3)||([5,6,7,8,9].includes(i)&&v>=0&&v<=1)|| (i>=10&&v>=0&&v<=3)))) {
+    if(Array.isArray(ace)&&ace.length===29&&ace.every((v,i)=>Number.isInteger(v)&&(v===-1||(i<2&&v>=0&&v<=4)||([2,3,4].includes(i)&&v>=0&&v<=3)||([5,6,7,8,9].includes(i)&&v>=0&&v<=1)|| (i>=10&&v>=0&&v<=3)))) {
       save("ACE-IQ-ID-29","Respons tersimpan: 29 butir; tanpa skor domain otomatis","Ringkasan deskriptif; bukan diagnosis","Adaptasi Indonesia merujuk Rahapsari, Puri, & Putri (2021). Penghitungan domain tidak diaktifkan karena pengodean dan ambang harus diverifikasi. Tidak membuktikan kejadian dan bukan ukuran keparahan.");
       out["ACE-IQ-ID-29"].numericScoreAvailable=false;out["ACE-IQ-ID-29"].answeredCount=29;out["ACE-IQ-ID-29"].exploratory=true;
     }
