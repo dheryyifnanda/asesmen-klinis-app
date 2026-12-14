@@ -65,7 +65,92 @@
       host.prepend(panel);
     }
     loadRecord(false);
+    mountSsct(host);
   }
+
+  const SSCT_AREAS=[
+    ["Sikap terhadap Ibu",[14,29,44,59]],["Sikap terhadap Ayah",[1,16,31,46]],
+    ["Sikap terhadap Unit Keluarga",[12,27,42,57]],["Sikap terhadap Wanita",[10,25,40,55]],
+    ["Sikap terhadap Hubungan Heteroseksual",[11,26,41,56]],["Sikap terhadap Teman dan Kenalan",[8,23,38,53]],
+    ["Sikap terhadap Atasan / Figur Otoritas",[6,21,36,51]],["Sikap terhadap Bawahan",[4,19,34,48]],
+    ["Sikap terhadap Teman Sejawat / Rekan Kerja",[13,28,43,58]],["Ketakutan-ketakutan",[7,22,37,52]],
+    ["Perasaan Bersalah",[15,30,45,60]],["Sikap terhadap Kemampuan Diri",[2,17,32,47]],
+    ["Sikap terhadap Masa Lalu",[9,24,39,54]],["Sikap terhadap Masa Depan",[5,20,35,50]],
+    ["Tujuan Hidup dan Cita-cita",[3,18,33,49]]
+  ];
+  let ssctRevision=0,ssctClient="";
+  const ssctFields=[];
+  const ssctApi=async(clientId,method="GET",body)=>{
+    const ctx=context();const response=await fetch("/api/session25/ssct-review?clientId="+encodeURIComponent(clientId),{
+      method,cache:"no-store",headers:{Authorization:"Bearer "+String(ctx.counselorToken||""),"Content-Type":"application/json"},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok!==true)throw new Error(data.message||"Permintaan penilaian SSCT gagal.");
+    return data;
+  };
+  function mountSsct(host){
+    if(document.getElementById("session25-ssct-examiner-panel"))return;
+    const panel=el("section","mt-4 rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 space-y-4");
+    panel.id="session25-ssct-examiner-panel";
+    panel.appendChild(el("p","text-xs font-bold uppercase tracking-wider text-sky-700","SESI 25 · PEMERIKSA"));
+    panel.appendChild(el("h3","text-base font-bold text-slate-900","Penilaian Pemeriksa SSCT — 60 Respons / 15 Daerah Sikap"));
+    panel.appendChild(el("p","text-xs leading-relaxed text-slate-600","Pilih rating secara manual untuk setiap respons setelah membaca jawaban klien dan melakukan inquiry. Rating yang tersedia: 2 (sangat terganggu), 1 (cukup/agak terganggu), 0 (tidak terganggu), X (tidak dapat diidentifikasi/bukti tidak cukup). Aplikasi tidak menjumlahkan skor atau menghasilkan interpretasi otomatis."));
+    const meta=el("div","grid grid-cols-1 gap-3 sm:grid-cols-2");
+    const name=field(meta,"Nama pemeriksa","text","","160","Nama lengkap pemeriksa");name.dataset.ssctMeta="examinerName";
+    const note=field(panel,"Catatan umum penilaian SSCT","textarea","",12000,"Dasar pertimbangan profesional, batasan data, dan tindak lanjut; tuliskan hanya hal yang benar-benar ditelaah.");note.dataset.ssctMeta="examinerNotes";
+    panel.appendChild(meta);
+    const list=el("div","space-y-3");list.id="session25-ssct-area-list";panel.appendChild(list);
+    ssctFields.length=0;
+    SSCT_AREAS.forEach(([area,items],areaIndex)=>{
+      const section=el("details","rounded-xl border border-slate-200 bg-slate-50 p-3");section.open=areaIndex===0;
+      section.appendChild(el("summary","cursor-pointer text-sm font-semibold text-slate-900",(areaIndex+1)+". "+area+" · Butir "+items.join(", ")));
+      const rows=el("div","mt-3 space-y-2");
+      const fields=[];
+      items.forEach(itemNo=>{
+        const row=el("div","grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-[1fr_180px]");
+        row.appendChild(el("span","text-xs text-slate-700","Butir "+itemNo));
+        const select=el("select","w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm");
+        [["","Belum dinilai"],["2","2 · Sangat terganggu"],["1","1 · Cukup / agak terganggu"],["0","0 · Tidak terganggu"],["X","X · Tidak cukup bukti"]].forEach(([v,l])=>{const o=el("option","",l);o.value=v;select.appendChild(o);});
+        row.appendChild(select);rows.appendChild(row);fields.push({itemNo,select});
+      });
+      const areaNote=field(rows,"Inquiry / catatan daerah sikap","textarea","",3000,"Catat inquiry dan konteks yang relevan, bukan inferensi otomatis.");
+      section.appendChild(rows);list.appendChild(section);ssctFields.push({items:fields,areaNote});
+    });
+    const actions=el("div","flex flex-wrap items-center gap-2");
+    const save=el("button","rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white","Simpan penilaian SSCT");save.type="button";save.id="session25-ssct-save";
+    const reload=el("button","rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800","Muat ulang");reload.type="button";
+    actions.append(save,reload);panel.appendChild(actions);
+    const feedback=el("p","text-xs text-slate-600","Pilih klien untuk memuat penilaian SSCT.");feedback.id="session25-ssct-feedback";feedback.setAttribute("role","status");panel.appendChild(feedback);
+    save.addEventListener("click",saveSsct);reload.addEventListener("click",()=>loadSsct(true));
+    host.appendChild(panel);loadSsct(false);
+  }
+  function ssctStatus(message,error=false){const node=document.getElementById("session25-ssct-feedback");if(node){node.textContent=message;node.className="text-xs "+(error?"text-rose-700":"text-slate-600");}}
+  async function loadSsct(force){
+    const ctx=context(),clientId=String(ctx.clientId||"").trim();if(!clientId){ssctClient="";ssctStatus("Pilih ID klien untuk memuat penilaian SSCT.");return;}
+    if(!ctx.counselorToken){ssctStatus("Autentikasi pemeriksa diperlukan.",true);return;}
+    if(!force&&ssctClient===clientId&&ssctRevision>0)return;
+    ssctClient=clientId;ssctStatus("Memuat penilaian SSCT…");
+    try{
+      const data=await ssctApi(clientId),record=data.record||{};ssctRevision=Number.isInteger(record.revision)?record.revision:0;
+      const panel=document.getElementById("session25-ssct-examiner-panel");
+      panel.querySelector('[data-ssct-meta="examinerName"]').value=record.examinerName||ctx.counselorName||"";
+      panel.querySelector('[data-ssct-meta="examinerNotes"]').value=record.examinerNotes||"";
+      ssctFields.forEach((area,i)=>{const saved=record.ratings||[];area.items.forEach(item=>{const value=saved.find(x=>x.itemNo===item.itemNo);item.select.value=value?value.rating:"";});area.areaNote.value=Array.isArray(record.areaNotes)?record.areaNotes[i]||"":"";});
+      ssctStatus(record.updatedAt?"Penilaian dimuat · revisi "+ssctRevision+" · "+new Date(record.updatedAt).toLocaleString("id-ID"):"Belum ada rating pemeriksa tersimpan untuk klien ini.");
+    }catch(error){ssctStatus(error.message,true);}
+  }
+  async function saveSsct(){
+    const ctx=context(),clientId=String(ctx.clientId||"").trim();if(!clientId||clientId!==ssctClient){ssctStatus("Pilih ulang klien dan muat penilaian sebelum menyimpan.",true);return;}
+    const panel=document.getElementById("session25-ssct-examiner-panel"),button=panel.querySelector("#session25-ssct-save");
+    const ratings=ssctFields.flatMap(area=>area.items.map(item=>({itemNo:item.itemNo,rating:item.select.value})));
+    const body={expectedRevision:ssctRevision,examinerName:panel.querySelector('[data-ssct-meta="examinerName"]').value,examinerNotes:panel.querySelector('[data-ssct-meta="examinerNotes"]').value,ratings,areaNotes:ssctFields.map(area=>area.areaNote.value)};
+    button.disabled=true;button.textContent="Menyimpan…";ssctStatus("Menyimpan rating pemeriksa…");
+    try{const data=await ssctApi(clientId,"POST",body);ssctRevision=data.record.revision;ssctStatus("Rating SSCT berhasil disimpan · revisi "+ssctRevision+". Tidak ada skor total atau interpretasi otomatis.");}
+    catch(error){ssctStatus(error.message,true);}
+    finally{button.disabled=false;button.textContent="Simpan penilaian SSCT";}
+  }
+
   function setStatus(message,error=false){const node=document.getElementById("session25-tat-feedback");if(node){node.textContent=message;node.className="text-xs "+(error?"text-rose-700":"text-slate-600");}}
   async function loadRecord(force){
     const ctx=context(),clientId=String(ctx.clientId||"").trim();
@@ -93,8 +178,8 @@
     catch(error){setStatus(error.message,true);}
     finally{button.disabled=false;button.textContent="Simpan catatan TAT";}
   }
-  document.addEventListener("clinical:client-selected",()=>{activeClient="";revision=0;window.setTimeout(()=>loadRecord(true),120);});
-  window.addEventListener("clinical:client-changed",()=>{activeClient="";revision=0;window.setTimeout(()=>loadRecord(true),120);});
+  document.addEventListener("clinical:client-selected",()=>{activeClient="";revision=0;ssctClient="";ssctRevision=0;window.setTimeout(()=>{loadRecord(true);loadSsct(true);},120);});
+  window.addEventListener("clinical:client-changed",()=>{activeClient="";revision=0;ssctClient="";ssctRevision=0;window.setTimeout(()=>{loadRecord(true);loadSsct(true);},120);});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>window.setTimeout(mount,200),{once:true});else window.setTimeout(mount,200);
   document.addEventListener("click",event=>{if(event.target.closest('[data-results-tab="psychological"]'))window.setTimeout(mount,180);});
 })();
