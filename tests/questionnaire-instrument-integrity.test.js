@@ -19,7 +19,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\n" + fs.readFileSync("session24-social-welfare-instruments.js", "utf8") + "\n" + fs.readFileSync("session25-trauma-instruments.js", "utf8") + "\n" + fs.readFileSync("session25-narrative-exploration.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8") + "\n" + fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8") + "\n" + fs.readFileSync("session21-academic-occupational-instruments.js", "utf8") + "\n" + fs.readFileSync("session22-meaning-values-purpose-instruments.js", "utf8") + "\n" + fs.readFileSync("session23-digital-wellbeing-instruments.js", "utf8") + "\n" + fs.readFileSync("session24-social-welfare-instruments.js", "utf8") + "\n" + fs.readFileSync("session25-trauma-instruments.js", "utf8") + "\n" + fs.readFileSync("session25-clinical-instruments.js", "utf8") + "\n" + fs.readFileSync("session25-narrative-exploration.js", "utf8") + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(appSourceText, "const SESSION_CONFIG = {", "\n};") + "\n};";
@@ -73,8 +73,8 @@ test("all 25 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 70, "The 25-session catalogue must expose 70 distinct instruments");
-  assert.equal(promptOwners.size, 1424, "Every instrument question must be unique across Sesi 1–25");
+  assert.equal(instrumentCount, 72, "The 25-session catalogue must expose 72 distinct instruments");
+  assert.equal(promptOwners.size, 1512, "Every instrument question must be unique across Sesi 1–25");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
@@ -125,6 +125,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
+  assert.match(html, /session25-clinical-instruments\.js\?v=20261215-sesi25-cecaq-tat-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
   assert.match(sw, /asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);
@@ -133,6 +134,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
+  assert.match(sw, /session25-clinical-instruments\.js\?v=20261215-sesi25-cecaq-tat-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
 });
 

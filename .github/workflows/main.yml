@@ -77,6 +77,7 @@ jobs:
           node --check session21-academic-occupational-instruments.js
           node --check session22-meaning-values-purpose-instruments.js
           node --check session25-trauma-instruments.js
+          node --check session25-clinical-instruments.js
           node --check session25-narrative-exploration.js
           node --check lgbtq-affirmative-questionnaire.js
           node --check lgbtq-hiv-awareness-hub.js
@@ -967,6 +968,7 @@ jobs:
           session23_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1")"
           session24_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session24-social-welfare-instruments.js?v=20261213-sesi24-v1")"
           session25_trauma_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session25-trauma-instruments.js?v=20261215-sesi25-explicit-skip-v2")"
+          session25_clinical_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1")"
           session25_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session25-narrative-exploration.js?v=20261214-sesi25-v2")"
           printf '%s' "$app_js" > /tmp/production-app.js
           printf '%s' "$instruments_js" > /tmp/production-instruments.js
@@ -983,6 +985,7 @@ jobs:
           printf '%s' "$session23_instruments_js" > /tmp/production-session23-instruments.js
           printf '%s' "$session24_instruments_js" > /tmp/production-session24-instruments.js
           printf '%s' "$session25_trauma_js" > /tmp/production-session25-trauma-instruments.js
+          printf '%s' "$session25_clinical_js" > /tmp/production-session25-clinical-instruments.js
           printf '%s' "$session25_instruments_js" > /tmp/production-session25-instruments.js
           node <<'NODE'
           const fs = require("node:fs");
@@ -1001,6 +1004,7 @@ jobs:
           const session23InstrumentSource = fs.readFileSync("/tmp/production-session23-instruments.js", "utf8");
           const session24InstrumentSource = fs.readFileSync("/tmp/production-session24-instruments.js", "utf8");
           const session25TraumaInstrumentSource = fs.readFileSync("/tmp/production-session25-trauma-instruments.js", "utf8");
+          const session25ClinicalInstrumentSource = fs.readFileSync("/tmp/production-session25-clinical-instruments.js", "utf8");
           const session25InstrumentSource = fs.readFileSync("/tmp/production-session25-instruments.js", "utf8");
           const start = appSource.indexOf("const SESSION_CONFIG = {");
           const end = appSource.indexOf("\n};", start);
@@ -1008,7 +1012,7 @@ jobs:
           const configSandbox = {};
           vm.runInNewContext(appSource.slice(start, end + 3) + "\nglobalThis.__config = SESSION_CONFIG;", configSandbox);
           const instrumentSandbox = { window: {} };
-          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\n" + session22InstrumentSource + "\n" + session23InstrumentSource + "\n" + session24InstrumentSource + "\n" + session25TraumaInstrumentSource + "\n" + session25InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+          vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\n" + session22InstrumentSource + "\n" + session23InstrumentSource + "\n" + session24InstrumentSource + "\n" + session25TraumaInstrumentSource + "\n" + session25ClinicalInstrumentSource + "\n" + session25InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
           const keys = Object.keys(sessionConfig);
@@ -1042,11 +1046,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 70 || seenQuestions.size !== 1424) {
-            throw new Error("Production bank mismatch: expected 70 instruments and 1424 unique prompts; got " +
+          if (instrumentCount !== 72 || seenQuestions.size !== 1512) {
+            throw new Error("Production bank mismatch: expected 72 instruments and 1512 unique prompts; got " +
               instrumentCount + " and " + seenQuestions.size + ".");
           }
-          console.log("Production respondent bank verified: 25 ordered sessions, 70 instruments, 1424 unique questions.");
+          console.log("Production respondent bank verified: 25 ordered sessions, 72 instruments, 1512 unique questions.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
@@ -1074,6 +1078,7 @@ jobs:
           grep -Fq 'session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1' <<< "$html"
           grep -Fq 'session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1' <<< "$html"
           grep -Fq 'session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$html"
+          grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261215-sesi25-explicit-skip-v2' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
@@ -1175,6 +1180,7 @@ jobs:
            grep -Fq '/session23-digital-wellbeing-instruments.js?v=20261213-sesi23-v1' <<< "$sw_js"
            grep -Fq '/session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$sw_js"
            grep -Fq '/session25-trauma-instruments.js?v=20261215-sesi25-explicit-skip-v2' <<< "$sw_js"
+           grep -Fq '/session25-clinical-instruments.js?v=20261215-sesi25-cecaq-tat-v1' <<< "$sw_js"
            grep -Fq '/session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$sw_js"
            grep -Fq '/clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$sw_js"
            grep -Fq '/questionnaire-ui.css?v=20261213-responsive-v1' <<< "$sw_js"

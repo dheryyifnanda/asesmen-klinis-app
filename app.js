@@ -23,7 +23,7 @@ const SESSION_CONFIG = {
     sesi22:{key:"sesi22",label:"Sesi 22",title:"Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["PMNT-24"]},
     sesi23:{key:"sesi23",label:"Sesi 23",title:"Psikologi Kesejahteraan Digital (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 4 dimensi · laporan diri · belum tervalidasi · non-diagnostik",instruments:["KSD-24"]},
     sesi24:{key:"sesi24",label:"Sesi 24",title:"Kesejahteraan Sosial Masyarakat (Eksploratif)",subtitle:"1 instrumen orisinal · 24 butir · 6 domain · laporan diri atau pendampingan petugas · belum tervalidasi · non-diagnostik",instruments:["KSM-24"]},
-    sesi25:{key:"sesi25",label:"Sesi 25",title:"Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional (Eksploratif)",subtitle:"ACE-IQ Indonesia 29 butir · MACE-52 kronologi usia 1–18 (terjemahan kerja) · SCT/narasi eksploratif · tanpa skor psikometrik otomatis",instruments:["ACE-IQ-ID-29","MACE-52-WORKING-ID","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]}
+    sesi25:{key:"sesi25",label:"Sesi 25",title:"Eksplorasi Trauma, Pengalaman Masa Lalu & Narasi Emosional (Eksploratif)",subtitle:"ACE-IQ 29 · MACE-52 52 · CECA.Q 68 · TAT 20 slot · SCT eksploratif · narasi tematik",instruments:["ACE-IQ-ID-29","MACE-52-WORKING-ID","CECAQ-ID-WORKING","TAT-ADMIN-20","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]}
 };
 
 const SESSION_KEYS = Object.freeze(Object.keys(SESSION_CONFIG));
@@ -1723,11 +1723,11 @@ function restoreSession25DraftAnswers(savedAnswers) {
   // Keep initialized defaults for missing legacy/partial instrument arrays.
   // Restore only valid snapshots so a recovered queue cannot dereference holes.
   if (!savedAnswers || typeof savedAnswers !== "object" || Array.isArray(savedAnswers)) return;
-  ["ACE-IQ-ID-29", "MACE-52-WORKING-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"].forEach(function (id) {
+  ["ACE-IQ-ID-29", "MACE-52-WORKING-ID", "CECAQ-ID-WORKING", "TAT-ADMIN-20", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"].forEach(function (id) {
     var instrument = INSTRUMENTS && INSTRUMENTS[id];
     var values = savedAnswers[id];
     if (!instrument || !Array.isArray(values) || values.length !== instrument.items.length) return;
-    if (id === "ACE-IQ-ID-29") {
+    if (id === "ACE-IQ-ID-29" || id === "CECAQ-ID-WORKING") {
       state.answers[id] = values.map(function (value, index) {
         var scale = Array.isArray(instrument.itemScales && instrument.itemScales[index])
           ? instrument.itemScales[index] : instrument.scale;
