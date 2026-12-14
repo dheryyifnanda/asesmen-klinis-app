@@ -4592,13 +4592,14 @@ function calculateServerClinicalScores(sessionKey, answers) {
       const physicalScreen=ceca[39]===1;
       const physicalSeverity=[42,43,44,47,48,49].filter(i=>ceca[i]===1).length;
       const sexualScreen=[50,51,52].some(i=>ceca[i]===1);
-      const sexualDetail=[54,55,56,57,58,59,60,63,64,65,66,67,68].some(i=>ceca[i]===1);
+      const sexualDetail=[58,59,60,66,67,68].some(i=>ceca[i]===1);
       const answered=ceca.filter(v=>v!==-1&&v!==null&&v!==undefined).length;
       save("CECAQ-ID-WORKING","Respons tercatat: "+answered+" dari 69; Antipati ibu/ayah: "+(mother.antipathy===null?"belum lengkap":mother.antipathy)+"/"+(father.antipathy===null?"belum lengkap":father.antipathy)+"; Pengabaian ibu/ayah: "+(mother.neglect===null?"belum lengkap":mother.neglect)+"/"+(father.neglect===null?"belum lengkap":father.neglect),
         "Ringkasan subskala kerja; bukan diagnosis atau bukti objektif",
         "Adaptasi kerja dari CECA.Q Bahasa Indonesia yang diunggah. Skor antipati dan pengabaian mengikuti daftar pembalikan dan ambang pada dokumen sumber; validitas adaptasi belum dibuktikan. Flag kekerasan hanya pemicu telaah klinis, bukan kesimpulan kejadian. Jawaban sensitif harus diklarifikasi dengan persetujuan klien.");
       out["CECAQ-ID-WORKING"].numericScoreAvailable=false;out["CECAQ-ID-WORKING"].exploratory=true;out["CECAQ-ID-WORKING"].answeredCount=answered;out["CECAQ-ID-WORKING"].subscales={figurIbu:mother,figurAyah:father};
       out["CECAQ-ID-WORKING"].screeningFlags={physicalAbuseReview:physicalScreen&&physicalSeverity>0,sexualExperienceReview:sexualScreen&&sexualDetail};
+      out["CECAQ-ID-WORKING"].thresholdReview={antipathyMother:mother.antipathy!==null&&mother.antipathy>=25,antipathyFather:father.antipathy!==null&&father.antipathy>=25,neglectMother:mother.neglect!==null&&mother.neglect>=22,neglectFather:father.neglect!==null&&father.neglect>=24};
     }
     const tat=answers["TAT-ADMIN-20"];
     if(Array.isArray(tat)&&tat.length===20&&tat.every(v=>typeof v==="string"&&v.length<=6000)){
