@@ -47,14 +47,15 @@ test("clinical form controls remain full-width, touch-friendly and keyboard-visi
 });
 
 test("counselor login is compact, frosted-glass, and has no clear button", () => {
-  assert.ok(!html.includes('id="btn-cancel-pin"'), "Clear button must be removed from the login DOM");
+  assert.ok(!html.includes('<button id="btn-cancel-pin"'), "Clear button must be removed from the login DOM");
+  assert.ok(html.includes('<span id="btn-cancel-pin" hidden'), "Only a hidden compatibility anchor remains for the legacy listener");
   assert.ok(html.includes('id="btn-verify-pin"'), "Login action must remain available");
   assert.ok(html.includes('id="btn-toggle-login-password"'), "Password visibility control must remain available");
   assert.match(css, /width:min\(100%,400px\)!important/);
   assert.match(css, /max-width:400px!important/);
   assert.match(css, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.ok(workflow.includes('id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
+  assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
   assert.ok(workflow.includes("20261214-login-glass-compact-v2"));
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
 });
