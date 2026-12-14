@@ -406,6 +406,7 @@
     if(authBox)navVisibilityObserver.observe(authBox,{attributes:true,attributeFilter:["class"]});
     if(clinicianView)navVisibilityObserver.observe(clinicianView,{attributes:true,attributeFilter:["class"]});
     window.refreshCounselorNavVisibility=syncNavVisibility;
+    window.addEventListener("counselor:dashboard-ready",syncNavVisibility);
     panel.dataset.sectioned="true";
 
     async function loadSubmittedClients() {
