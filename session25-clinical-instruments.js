@@ -27,49 +27,48 @@ var parentItems=[
 "Ia sering memperlakukan saya secara tidak adil dibandingkan saudara yang lain."
 ];
 var cecaItems=[
-"Siapakah figur ibu/pengasuh utama yang paling lama membesarkan Anda sebelum usia 17 tahun?",
-"Siapakah figur ayah/pengasuh utama yang paling lama membesarkan Anda sebelum usia 17 tahun?",
-"Apakah ibu atau figur pengganti ibu meninggal sebelum Anda berusia 17 tahun?",
-"Apakah ayah atau figur pengganti ayah meninggal sebelum Anda berusia 17 tahun?",
-"Apakah Anda pernah berpisah dari salah satu atau kedua orang tua/pengasuh selama satu tahun atau lebih sebelum usia 17 tahun?",
-"Apakah figur ibu/pengganti ibu pernah tidak tinggal bersama Anda selama satu tahun atau lebih?",
-"Apakah figur ayah/pengganti ayah pernah tidak tinggal bersama Anda selama satu tahun atau lebih?"
+"1A. Figur ibu/pengasuh utama yang paling lama membesarkan Anda sebelum usia 17 tahun.",
+"1A. Figur ayah/pengasuh utama yang paling lama membesarkan Anda sebelum usia 17 tahun.",
+"1B. Apakah ibu atau ayah Anda meninggal dunia sebelum Anda berusia 17 tahun?",
+"1B. Jika ya, pada usia berapa peristiwa kematian orang tua tersebut terjadi?",
+"1B. Apakah Anda pernah berpisah dari salah satu atau kedua orang tua selama 1 tahun atau lebih (misalnya perceraian, dirawat di rumah sakit, atau diasuh kerabat)?",
+"1B. Jika ya, pada usia berapa perpisahan tersebut terjadi?"
 ];
-var caregiverScale=[{value:0,label:"Tidak ada figur tersebut"},{value:1,label:"Orang tua kandung"},{value:2,label:"Orang tua tiri"},{value:3,label:"Orang tua angkat/adopsi"},{value:4,label:"Kerabat lain"},{value:5,label:"Pengasuh lain"},{value:-1,label:"Tidak ingin menjawab"}];
-var scales=cecaItems.map(function(_,i){return i<2?caregiverScale:yesNo;});
+var scales=cecaItems.map(function(_,i){return i<2?caregiverScale:i===3||i===5?ageScale:yesNo;});
 var motherStart=cecaItems.length;
-parentItems.forEach(function(q){cecaItems.push("Figur ibu: "+q);scales.push(likert);});
+parentItems.forEach(function(q){cecaItems.push("Figur ibu: "+q);scales.push(likert.concat([{value:-2,label:"Tidak memiliki figur ibu ini"}]));});
 var fatherStart=cecaItems.length;
-parentItems.forEach(function(q){cecaItems.push("Figur ayah: "+q);scales.push(likert);});
-var physicalScreen=cecaItems.length;cecaItems.push("Sebelum usia 17 tahun, apakah Anda pernah dipukul berulang kali dengan benda, ditinju, ditendang, atau dibakar oleh salah satu orang tua/pengasuh?");scales.push(yesNo);
+parentItems.forEach(function(q){cecaItems.push("Figur ayah: "+q);scales.push(likert.concat([{value:-2,label:"Tidak memiliki figur ayah ini"}]));});
+var physicalScreen=cecaItems.length;cecaItems.push("Bagian 4A. Sebelum usia 17 tahun, apakah Anda pernah dipukul berulang kali dengan benda (misalnya ikat pinggang, tongkat, rotan), ditinju, ditendang, atau dibakar oleh salah satu atau kedua orang tua/pengasuh?");scales.push(yesNo);
 var physicalDetail={};
 ["ibu","ayah"].forEach(function(role){
  physicalDetail[role]=[];
- ["Pada usia berapa kejadian pertama kali dimulai?","Seberapa sering kekerasan terjadi?","Apakah digunakan benda atau pukulan keras?","Apakah Anda mengalami cedera (misalnya memar berat, luka berdarah, atau patah tulang)?","Apakah pelaku tampak kehilangan kendali emosi/kemarahan saat melakukannya?"].forEach(function(q,i){
+ ["Pada usia berapa kejadian pertama kali dimulai?","Seberapa sering pemukulan/kekerasan terjadi?","Apakah pemukulan dilakukan dengan alat atau pukulan keras?","Apakah Anda mengalami cedera (memar berat, luka berdarah, patah tulang)?","Apakah pelaku tampak kehilangan kendali emosi/kemarahan saat melakukannya?"].forEach(function(q,i){
   physicalDetail[role].push(cecaItems.length);cecaItems.push("Rincian kekerasan fisik — figur "+role+": "+q);
   scales.push(i===0?ageScale:i===1?[{value:0,label:"Sesekali"},{value:1,label:"Sering"},{value:-1,label:"Tidak ingin menjawab"}]:yesNo);
  });
 });
 var sexualScreen=cecaItems.length;
-["Sebelum usia 17 tahun, apakah Anda pernah mengalami pengalaman seksual yang tidak Anda inginkan dengan siapa pun?","Sebelum usia 17 tahun, apakah orang dewasa atau seseorang yang jauh lebih tua pernah memaksa atau membujuk Anda melakukan kontak fisik/seksual?","Sebelum usia 17 tahun, apakah Anda pernah melakukan hubungan seksual atau kontak intim dengan seseorang yang memiliki hubungan keluarga/kerabat?"].forEach(function(q){cecaItems.push(q);scales.push(yesNo);});
-var sexualDetail=[];
-["Usia Anda saat peristiwa dimulai","Apakah Anda mengenal pelaku tersebut?","Apakah pelaku anggota keluarga/kerabat?","Apakah pelaku tinggal serumah dengan Anda saat itu?","Apakah peristiwa terjadi lebih dari satu kali?","Apakah melibatkan sentuhan fisik langsung?","Apakah melibatkan penetrasi atau hubungan seksual penuh?","Apakah pelaku menggunakan paksaan fisik atau ancaman?"].forEach(function(q,i){
- sexualDetail.push(cecaItems.length);cecaItems.push("Rincian pengalaman seksual — pengalaman pertama/terberat: "+q);scales.push(i===0?ageScale:yesNo);
-});
-var sexualOther=[];
-["Usia Anda saat pengalaman lain/terberat","Apakah Anda mengenal pelaku?","Apakah pelaku anggota keluarga/kerabat?","Apakah pelaku tinggal serumah dengan Anda saat itu?","Apakah peristiwa terjadi lebih dari satu kali?","Apakah melibatkan sentuhan fisik langsung?","Apakah melibatkan penetrasi atau hubungan seksual penuh?","Apakah pelaku menggunakan paksaan fisik atau ancaman?"].forEach(function(q,i){
- sexualOther.push(cecaItems.length);cecaItems.push("Rincian pengalaman lain/terberat — "+q);scales.push(i===0?ageScale:yesNo);
-});
-function parentScores(a,start){
+["Bagian 5. Sebelum usia 17 tahun, apakah Anda pernah mengalami pengalaman seksual yang tidak Anda inginkan dengan siapa pun?","Bagian 5. Sebelum usia 17 tahun, apakah orang dewasa atau seseorang yang jauh lebih tua pernah memaksa atau membujuk Anda melakukan kontak fisik/seksual?","Bagian 5. Sebelum usia 17 tahun, apakah Anda pernah melakukan hubungan seksual atau kontak intim dengan seseorang yang memiliki hubungan keluarga/kerabat?"].forEach(function(q){cecaItems.push(q);scales.push(yesNo);});
+var sexualDetail=[],sexualOther=[];
+function addSexualDetail(target,label){
+ ["Usia Anda saat peristiwa dimulai","Apakah Anda mengenal pelaku tersebut?","Apakah pelaku anggota keluarga/kerabat?","Apakah pelaku tinggal serumah dengan Anda saat itu?","Apakah peristiwa terjadi lebih dari satu kali?","Apakah melibatkan sentuhan fisik langsung pada tubuh Anda atau tubuh pelaku?","Apakah melibatkan penetrasi atau hubungan seksual penuh?","Apakah pelaku menggunakan paksaan fisik atau ancaman?"].forEach(function(q,i){
+  target.push(cecaItems.length);cecaItems.push(label+": "+q);scales.push(i===0?ageScale:yesNo);
+ });
+}
+addSexualDetail(sexualDetail,"Rincian pengalaman seksual — pengalaman pertama");
+addSexualDetail(sexualOther,"Rincian pengalaman seksual — pengalaman lain/terberat");
+function parentScores(a,start,caregiverIndex){
  var anti=[0,3,4,9,11,13,15,5],neg=[1,2,6,7,8,10,12,14],reverse={1:true,2:true,5:true,7:true,8:true,10:true,14:true};
+ if(a[caregiverIndex]===0)return{antipathy:null,neglect:null};
  function sum(indices){var vals=indices.map(function(i){var v=a[start+i];return reverse[i]?6-v:v;});return vals.every(function(v){return Number.isInteger(v)&&v>=1&&v<=5;})?vals.reduce(function(x,y){return x+y;},0):null;}
  return {antipathy:sum(anti),neglect:sum(neg)};
 }
 function cecaScore(a){
- var m=parentScores(a,motherStart),f=parentScores(a,fatherStart);
+ var m=parentScores(a,motherStart,0),f=parentScores(a,fatherStart,1);
  var physical=[physicalDetail.ibu,physicalDetail.ayah].some(function(ix){return a[physicalScreen]===1&&ix.slice(2).some(function(i){return a[i]===1;});});
  var sexualAnswered=[a[sexualScreen],a[sexualScreen+1],a[sexualScreen+2]].some(function(v){return v===1;});
- var sexualConfirmed=sexualAnswered&&[sexualDetail,sexualOther].some(function(ix){return [ix[5],ix[6],ix[7]].some(function(i){return a[i]===1;});});
+ var sexualConfirmed=sexualAnswered&&[sexualDetail,sexualOther].some(function(ix){return [ix[6],ix[7]].some(function(i){return a[i]===1;});});
  var answered=a.filter(function(v){return v!==null&&v!==undefined&&v!==-1;}).length;
  return {total:null,numericScoreAvailable:false,answeredCount:answered,skippedCount:a.length-answered,display:"CECA.Q: "+answered+" dari "+a.length+" respons tercatat",level:"Deskriptif; telaah profesional diperlukan",severity:"descriptive",assessmentType:"retrospective-care-abuse",exploratory:true,subscales:{figurIbu:m,figurAyah:f},screeningFlags:{kekerasanFisik:physical?"Perlu ditelaah":"Tidak terkonfirmasi dari aturan ringkas ini",pengalamanSeksual:sexualConfirmed?"Perlu ditelaah":"Tidak terkonfirmasi dari aturan ringkas ini"},thresholdReview:{antipatiIbu:m.antipathy!==null&&m.antipathy>=25,antipatiAyah:f.antipathy!==null&&f.antipathy>=25,pengabaianIbu:m.neglect!==null&&m.neglect>=22,pengabaianAyah:f.neglect!==null&&f.neglect>=24},interpretationNote:"Adaptasi Bahasa Indonesia dari lembar kerja yang diunggah. Ambang dan butir pembalikan mengikuti lembar tersebut, tetapi belum ada bukti validasi psikometrik adaptasi ini. Jangan gunakan sebagai diagnosis atau bukti objektif; tinjau jawaban, konteks, dan keselamatan bersama klien."};
 }
