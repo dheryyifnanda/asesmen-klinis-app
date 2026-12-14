@@ -58,7 +58,7 @@ test("production smoke verifies the exact integrated results scripts and Service
 test("production smoke verifies compact glass login and removal of the clear button", () => {
   assert.ok(workflow.includes("width:min(100%,400px)!important"));
   assert.ok(workflow.includes("backdrop-filter:blur(24px) saturate(160%)!important"));
-  assert.ok(workflow.includes('id="btn-cancel-pin"'));
+  assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
   assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-login-glass-compact-v2"));
 });
