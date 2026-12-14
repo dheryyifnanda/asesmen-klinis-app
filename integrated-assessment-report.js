@@ -34,7 +34,9 @@
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
         const complete=inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
-          : values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x));
+          : inst.type==="free-text"
+            ? values.length===inst.items.length&&values.every(x=>typeof x==="string"&&x.length<=(inst.maxLength||2000))
+            : values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x));
         if(!complete)return;
         try{
           const score=inst.type==="bullying"?inst.score(values,submission.bullyingContextAnswers||[]):inst.score(values);
