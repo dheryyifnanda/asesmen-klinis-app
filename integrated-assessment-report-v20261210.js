@@ -32,7 +32,9 @@
       ids.forEach(id=>{
         const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
         if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
-        const complete=inst.type==="age-chronology"\n          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))\n          : inst.type==="dual-parent"
+        const complete=inst.type==="age-chronology"
+          ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))
+          : inst.type==="dual-parent"
           ? values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
           : inst.type==="free-text"
             ? values.length===inst.items.length&&values.every(x=>typeof x==="string"&&x.length<=(inst.maxLength||2000))
@@ -130,8 +132,12 @@
     const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
-    const aiSummary=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.caseConceptualization||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("\n\n");
-    const assessmentNarrative=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.normAndCutoffInterpretation||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("\n\n");
+    const aiSummary=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.caseConceptualization||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("
+
+");
+    const assessmentNarrative=Object.values(record.aiAssessments||{}).map(x=>x?.sections?.normAndCutoffInterpretation||"").filter(Boolean).concat((clinical.assessments||[]).map(x=>x?.scoringResult?.draftFormulation?.summaryNarrative||"").filter(Boolean)).join("
+
+");
     const logo='<img src="/assets/logo-asesmen-klinis.png" alt="" />';
     const hivSection=hiv?buildHiv(hiv):"";
     const pages=[
@@ -172,7 +178,9 @@
       if(!journal||String(journal.client_id||"")!==String(clientId))throw new Error("Data jurnaling tidak cocok dengan Client ID yang dipilih. PDF tidak dibuat agar sumber tidak tertukar.");
       if(!clinical||String(clinical.clientId||"")!==String(clientId)||!Array.isArray(clinical.assessments))throw new Error("Arsip hasil asesmen tidak cocok dengan Client ID atau formatnya tidak valid. PDF tidak dibuat agar hasil tidak terlewat.");
       const record=client.record;
-      const includeHiv=window.confirm("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial pada PDF ini?\n\nPilih OK hanya bila data tersebut relevan, tersedia, dan persetujuan serta kewenangan aksesnya telah diverifikasi. Pilih Batal untuk tidak menyertakannya.");
+      const includeHiv=window.confirm("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial pada PDF ini?
+
+Pilih OK hanya bila data tersebut relevan, tersedia, dan persetujuan serta kewenangan aksesnya telah diverifikasi. Pilih Batal untuk tidak menyertakannya.");
       let hiv=null;
       if(includeHiv){
         hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
