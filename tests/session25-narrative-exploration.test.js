@@ -19,7 +19,7 @@ test("Worker scoring stores qualitative metadata without numeric totals",()=>{co
 test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(sw,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v2/);assert.match(sw,/asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);});
 
 test("Sesi 25 draft recovery preserves defaults and sanitizes partial or malformed instrument arrays",()=>{
- const start=app.indexOf("function restoreSession25DraftAnswers("),end=app.indexOf("\\nfunction resolveQuestionQueueResumeIndex",start);
+ const start=app.indexOf("function restoreSession25DraftAnswers("),end=app.indexOf("\nfunction resolveQuestionQueueResumeIndex",start);
  assert.ok(start>=0&&end>start,"Sesi 25 draft recovery normalizer must exist");
  const box={INSTRUMENTS:sandbox.catalog,state:{answers:{
   "ACE-IQ-ID-29":Array(29).fill(null),
@@ -27,7 +27,7 @@ test("Sesi 25 draft recovery preserves defaults and sanitizes partial or malform
   "SCT-EKSPLORASI-08":Array(8).fill(null),
   "NARASI-TEMATIK-04":Array(4).fill(null)
  }}};
- vm.runInNewContext(app.slice(start,end)+"\\nrestoreSession25DraftAnswers(saved);",Object.assign(box,{saved:{
+ vm.runInNewContext(app.slice(start,end)+"\nrestoreSession25DraftAnswers(saved);",Object.assign(box,{saved:{
   "ACE-IQ-ID-29":[4,99,...Array(27).fill(-1)],
   "MACE-52-WORKING-ID":[[8,3,3,19],null,...Array(50).fill([])],
   "SCT-EKSPLORASI-08":["valid",42,...Array(6).fill("")]
@@ -45,8 +45,8 @@ test("Sesi 25 recovery normalizer is used only for its own questionnaire session
  const start=app.indexOf('if (recoveryContext.sessionKey === "sesi25")');
  const end=app.indexOf("state.bullyingContextAnswers",start);
  const recovery=app.slice(start,end);
- assert.match(recovery,/restoreSession25DraftAnswers\\(submission\\.answers\\)/);
- assert.match(recovery,/state\\.answers = submission\\.answers[\\s\\S]*?: state\\.answers/);
+ assert.match(recovery,/restoreSession25DraftAnswers\(submission\.answers\)/);
+ assert.match(recovery,/state\.answers = submission\.answers[\s\S]*?: state\.answers/);
 });
 
 test("integrated PDF includes saved free-text results from Sesi 25",()=>{
