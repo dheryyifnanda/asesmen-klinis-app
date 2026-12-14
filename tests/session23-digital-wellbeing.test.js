@@ -60,10 +60,10 @@ test("Sesi 23 is registered in client routing, Worker validation, and questionna
  const end=app.indexOf("\n};",start);
  const box={};
  vm.runInNewContext(app.slice(start,end+3)+"\nglobalThis.config=SESSION_CONFIG;",box);
- assert.equal(Object.keys(box.config).length,24);
+ assert.equal(Object.keys(box.config).length,25);
  assert.deepEqual(Array.from(box.config.sesi23.instruments),["KSD-24"]);
  assert.ok(worker.includes('sesi23: { "KSD-24": { length:24, min:0, max:4 } }'));
- assert.ok(worker.includes('"sesi22","sesi23","sesi24"])'));
+ assert.ok(worker.includes('"sesi22","sesi23","sesi24","sesi25"])'));
  assert.ok(worker.includes('sessionKey === "sesi23"'));
  assert.ok(worker.includes('arr("KSD-24",24,0,4)'));
  assert.ok(worker.includes("const sessionKeys = QUESTIONNAIRE_SESSION_KEYS"));
@@ -101,9 +101,9 @@ test("Sesi 23 submission validation rejects wrong IDs, missing items, and out-of
 
 test("Sesi 23 is included in the HTML and service-worker shell with a fresh cache namespace",()=>{
  assert.match(html,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
- assert.match(html,/app-v20261210\.js\?v=20261213-submitfix-v2/);
+ assert.match(html,/app-v20261210\.js\?v=20261214-sesi25-text-v1/);
  assert.match(sw,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
- assert.match(sw,/asesmen-klinis-shell-v52-a11y-navigation-v1-/);
+ assert.match(sw,/asesmen-klinis-shell-v53-sesi25-narrative-v1-/);
 });
 
 test("Sesi 23 client queue contains exactly 24 KSD-24 items and does not leak into other sessions",()=>{

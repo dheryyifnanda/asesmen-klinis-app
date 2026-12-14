@@ -64,7 +64,7 @@ test("Sesi 24 is registered in client routing and Worker allowlists",()=>{
  assert.equal(Object.keys(box.config).length,25);
  assert.deepEqual(Array.from(box.config.sesi24.instruments),["KSM-24"]);
  assert.ok(worker.includes('sesi24: { "KSM-24": { length:24, min:1, max:5 } }'));
- assert.ok(worker.includes('"sesi22","sesi23","sesi24"])'));
+ assert.ok(worker.includes('"sesi22","sesi23","sesi24","sesi25"])'));
  assert.ok(worker.includes('sessionKey === "sesi24"'));
  assert.ok(worker.includes('arr("KSM-24",24,1,5)'));
 });
@@ -98,9 +98,9 @@ test("Worker submission validation rejects wrong IDs, incomplete data and out-of
 
 test("Sesi 24 assets and PWA shell use the new version namespace",()=>{
  assert.match(html,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(html,/app-v20261210\.js\?v=20261213-submitfix-v2/);
+ assert.match(html,/app-v20261210\.js\?v=20261214-sesi25-text-v1/);
  assert.match(sw,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(sw,/asesmen-klinis-shell-v52-a11y-navigation-v1-/);
+ assert.match(sw,/asesmen-klinis-shell-v53-sesi25-narrative-v1-/);
 });
 
 test("Sesi 24 question queue contains exactly 24 KSM-24 items and stays isolated",()=>{

@@ -247,7 +247,7 @@
     }
     function orderedSessionKeys(){
       const configured=typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG?Object.keys(SESSION_CONFIG):[];
-      const candidates=configured.length?configured:Array.from({length:24},(_,index)=>"sesi"+(index+1));
+      const candidates=configured.length?configured:Array.from({length:25},(_,index)=>"sesi"+(index+1));
       return candidates.filter(key=>/^sesi(?:[1-9]|1\d|2[0-4])$/i.test(String(key))).sort((a,b)=>Number(String(a).replace(/^sesi/i,""))-Number(String(b).replace(/^sesi/i,"")));
     }
     function canonicalSessionKey(value){
@@ -265,7 +265,7 @@
     }
     function sessionKeyFromRecordSession(item){
       const number=Number(item&&item.sessionNumber);
-      return Number.isInteger(number)&&number>=1&&number<=24?"sesi"+number:canonicalSessionKey(item&&item.label);
+      return Number.isInteger(number)&&number>=1&&number<=25?"sesi"+number:canonicalSessionKey(item&&item.label);
     }
     function renderDetail(){
       const r=selected;if(!r)return;
@@ -353,9 +353,11 @@
             const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null;
             if(!inst)return;
             const values=submission&&submission.answers?submission.answers[id]:null;
-            const complete=Boolean(submission&&submission.completed===true&&Array.isArray(values)&&(inst.type==="dual-parent"
-              ?values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
-              :values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x))));
+            const complete=Boolean(submission&&submission.completed===true&&Array.isArray(values)&&(inst.type==="free-text"
+              ?values.length===inst.items.length&&values.every(x=>typeof x==="string"&&(inst.maxLength===undefined||x.length<=inst.maxLength))
+              :inst.type==="dual-parent"
+                ?values.length===inst.items.length&&values.every(x=>x&&typeof x.ibu==="number"&&typeof x.ayah==="number")
+                :values.length===inst.items.length&&values.every(x=>typeof x==="number"&&Number.isFinite(x))));
             if(complete){
               try{
                 const score=inst.type==="bullying"?inst.score(values,submission.bullyingContextAnswers||[]):inst.score(values);

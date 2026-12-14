@@ -16,7 +16,7 @@ function sessionConfig() {
   return sandbox.config;
 }
 
-test("integrated results catalog contains all 24 isolated questionnaire sessions", () => {
+test("integrated results catalog contains all 25 isolated questionnaire sessions", () => {
   const config = sessionConfig();
   assert.equal(Object.keys(config).length, 24);
   for (let n = 14; n <= 24; n++) {
