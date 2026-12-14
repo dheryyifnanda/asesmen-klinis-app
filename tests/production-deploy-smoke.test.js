@@ -8,7 +8,7 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /wait_for_api_release\(\)/);
   assert.match(workflow, /wait_for_page_content\(\)/);
   assert.match(workflow, /expected_build_id="\$\{4:-\}"/);
-  assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
+  assert.match(workflow, /for attempt in \$\(seq 1 90\)/);
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain" "\$apex_build_id"/);
