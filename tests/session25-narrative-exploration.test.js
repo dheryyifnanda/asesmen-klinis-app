@@ -93,7 +93,7 @@ test("Integrated report renders ACE-IQ response labels and MACE chronology witho
  assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
  assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
  assert.match(box.html,/merupakan tambahan aplikasi/);
- assert.match(reportPdf,/Rincian Jawaban ACE-IQ dan MACE-52/);
+ assert.match(reportPdf,/Rincian Jawaban ACE-IQ, CECA.Q, dan MACE-52/);
 });
 test("Legacy score summary still accepts MACE explicit nonresponse markers",()=>{
  assert.match(reportPdf,/x\.length>0&&x\.every/);
