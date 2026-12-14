@@ -1830,7 +1830,9 @@ function buildQuestionQueue(sessionKey) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
     if (!inst) return;
 
-    if (inst.type === "age-chronology") {\n      state.answers[id] = inst.items.map(function () { return []; });\n    } else if (inst.type === "dual-parent") {
+    if (inst.type === "age-chronology") {
+      state.answers[id] = inst.items.map(function () { return []; });
+    } else if (inst.type === "dual-parent") {
       state.answers[id] = inst.items.map(function () {
         return { ibu: null, ayah: null };
       });
