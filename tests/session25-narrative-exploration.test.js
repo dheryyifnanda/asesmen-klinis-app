@@ -49,6 +49,30 @@ test("Sesi 25 recovery normalizer is used only for its own questionnaire session
  assert.match(recovery,/state\.answers = submission\.answers[\s\S]*?: state\.answers/);
 });
 
+test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answers safely",()=>{
+ const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
+ assert.ok(start>=0&&end>start,"Sesi 25 narrative report mapper must exist");
+ const box={INSTRUMENTS:{
+  "SCT-EKSPLORASI-08":{type:"free-text",title:"SCT eksploratif",items:["Prompt masa kecil","Prompt relasi"],score:()=>({display:"Jawaban naratif: 1 dari 2"})},
+  "NARASI-TEMATIK-04":{type:"free-text",title:"Narasi tematik",items:["Skenario dukungan"],score:()=>({display:"Jawaban naratif: 1 dari 1"})}
+ },esc:value=>String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':'&quot;',"'" :"&#39;"}[ch])),para:(value,empty)=>'<p>'+(value||empty)+'</p>',panel:(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>'};
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.html=session25NarrativeSections(record);",Object.assign(box,{record:{questionnaires:{sesi25:{completed:true,answers:{
+  "SCT-EKSPLORASI-08":["Jawaban klien <script>alert(1)</script>",""],
+  "NARASI-TEMATIK-04":["Saya membutuhkan dukungan."]
+ }}}}}));
+ assert.match(box.html,/Prompt masa kecil/);
+ assert.match(box.html,/Jawaban klien &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+ assert.match(box.html,/Dilewati \/ tidak ada jawaban/);
+ assert.match(box.html,/Saya membutuhkan dukungan/);
+ assert.match(box.html,/bukan TAT\/SCT terstandar/);
+});
+test("Sesi 25 PDF narrative section is omitted for incomplete or unsubmitted drafts",()=>{
+ const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
+ const box={INSTRUMENTS:{},esc:String,para:String,panel:(title,body)=>body};
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.empty=session25NarrativeSections({questionnaires:{sesi25:{completed:false,answers:{}}}});",box);
+ assert.equal(box.empty,"");
+});
+
 test("integrated PDF includes saved free-text results from Sesi 25",()=>{
  const start=reportPdf.indexOf("function legacyInstrumentRows(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
  assert.ok(start>=0&&end>start,"PDF legacy instrument mapper must exist");
