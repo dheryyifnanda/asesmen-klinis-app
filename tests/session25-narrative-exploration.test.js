@@ -65,11 +65,28 @@ test("Worker accepts explicit MACE nonresponse only as a standalone sentinel",()
  answers["MACE-52-WORKING-ID"][0]=[-1,4];
  assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,false);
 });
-test("Integrated report includes item-level ACE-IQ labels and MACE chronology",()=>{
- assert.match(reportPdf,/function session25TraumaDetailSections/);
+test("Integrated report renders ACE-IQ response labels and MACE chronology without conflating blanks",()=>{
+ const start=reportPdf.indexOf("function session25TraumaDetailSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
+ assert.ok(start>=0&&end>start);
+ const esc=value=>String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ const box={INSTRUMENTS:{
+  "ACE-IQ-ID-29":{title:"ACE-IQ",items:["Butir ACE 1","Butir ACE 2","Butir ACE 3"],itemScales:[[{value:0,label:"Tidak pernah"}],[{value:-1,label:"Tidak ingin menjawab"}],[{value:1,label:"Ya"}]],scale:[]},
+  "MACE-52-WORKING-ID":{title:"MACE-52",items:["Butir MACE 1","Butir MACE 2","Butir MACE 3"]}
+ },esc,panel:(title,body)=>'<section><h2>'+esc(title)+'</h2>'+body+'</section>'};
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.html=session25TraumaDetailSections(record);",Object.assign(box,{record:{questionnaires:{sesi25:{completed:true,answers:{
+  "ACE-IQ-ID-29":[0,-1,1],
+  "MACE-52-WORKING-ID":[[3,7],[-1],[]]
+ }}}}}));
+ assert.match(box.html,/Tidak pernah/);
+ assert.match(box.html,/Tidak ingin menjawab/);
+ assert.match(box.html,/Usia 3, 7/);
+ assert.match(box.html,/Tidak ada usia yang ditandai; klarifikasi diperlukan/);
+ assert.match(box.html,/bukan bukti bahwa pengalaman tidak pernah terjadi/);
+ assert.match(box.html,/Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi/);
  assert.match(reportPdf,/Rincian Jawaban ACE-IQ dan MACE-52/);
- assert.match(reportPdf,/Tidak ada usia yang ditandai; klarifikasi diperlukan/);
- assert.match(reportPdf,/Tidak ingin menjawab/);
+});
+test("Legacy score summary still accepts MACE explicit nonresponse markers",()=>{
+ assert.match(reportPdf,/\(\(x\.length===1&&x\[0\]===-1\)\|\|x\.every/);
 });
 test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answers safely",()=>{
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
