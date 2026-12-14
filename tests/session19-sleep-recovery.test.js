@@ -191,6 +191,6 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
 });
 
 test("client menu guidance names Sesi 19, not the obsolete Sesi 1–18 range", () => {
-  assert.match(app, /Minta tautan khusus Sesi 1–24 dari konselor/);
+  assert.match(app, /Minta tautan khusus Sesi 1–25 dari konselor/);
   assert.doesNotMatch(app, /Minta tautan khusus Sesi 1–18 dari konselor/);
 });
