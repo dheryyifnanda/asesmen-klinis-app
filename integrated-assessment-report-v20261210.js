@@ -48,6 +48,33 @@
     });
     return rows;
   }
+  function session25NarrativeSections(record) {
+    const submission = record && record.questionnaires && record.questionnaires.sesi25;
+    if (!submission || submission.completed !== true) return "";
+    const ids = ["SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"];
+    const sections = [];
+    ids.forEach(id => {
+      const instrument = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+      const answers = submission.answers && submission.answers[id];
+      if (!instrument || instrument.type !== "free-text" || !Array.isArray(instrument.items) ||
+          !Array.isArray(answers) || answers.length !== instrument.items.length) return;
+      const rows = instrument.items.map((item, index) => {
+        const prompt = item && typeof item === "object"
+          ? (item.prompt || item.text || item.label || ("Butir " + (index + 1)))
+          : (item || ("Butir " + (index + 1)));
+        const answer = typeof answers[index] === "string" ? answers[index].trim() : "";
+        return '<article class="recommend"><h3>' + esc("Butir " + (index + 1) + " · " + prompt) + '</h3>' +
+          para(answer, "Dilewati / tidak ada jawaban.") + '</article>';
+      }).join("");
+      const score = typeof instrument.score === "function" ? instrument.score(answers) : null;
+      const status = score && score.display ? '<p class="muted">' + esc(score.display) + '</p>' : "";
+      sections.push('<section><h3>' + esc(instrument.title || instrument.shortName || id) + '</h3>' +
+        status + rows + '</section>');
+    });
+    if (!sections.length) return "";
+    return panel("Jawaban Naratif Sesi 25", sections.join("") +
+      '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. Ini adalah formulir eksploratif orisinal aplikasi, bukan TAT/SCT terstandar, bukan bukti kejadian atau trauma, dan tidak menghasilkan skor diagnostik. Interpretasi memerlukan tinjauan pemeriksa serta konfirmasi kontekstual.</p>');
+  }
   function newAssessmentRows(records) {
     const rows=[];
     (records||[]).forEach((record,index)=>{
@@ -141,6 +168,7 @@
       '<div class="identity"><div><h2>1. Identitas Klien</h2><b>'+esc(clientName)+'</b><p>Client ID: '+esc(clientId)+'</p><p>Usia: '+esc(identity.age||"Tidak tercatat")+' · Jenis kelamin: '+esc(identity.gender||"Tidak tercatat")+'</p><p>Keluhan utama: '+esc(identity.chiefComplaint||"Tidak tercatat")+'</p></div><aside><h2>2. Ringkasan Eksekutif</h2>'+para(aiSummary||assessmentNarrative,"Belum ada ringkasan analisis yang disimpan. Pemeriksa perlu melengkapi bagian ini.")+'</aside></div>'+
       panel("3. Ringkasan Skor & Hasil Instrumen",table(["Instrumen","Sesi","Skor","Hasil / Interpretasi","Tanggal"],legacyRows.concat(newRows))+
         (legacyRows.length||newRows.length?"":'<p class="muted">Belum ada hasil instrumen lengkap yang dapat dimasukkan.</p>'))+
+      session25NarrativeSections(record)+
       panel("4. Hasil Asesmen Psikologis",para(assessmentNarrative,"Interpretasi belum tersedia. Skor tidak ditafsirkan otomatis pada dokumen ini."))+
       (hivSection||"")+
       panel("5. Ringkasan Jurnal Klien",'<p><b>Periode:</b> '+esc(journalReport.period)+' · <b>Total entri:</b> '+journalReport.count+'</p>'+journalReport.body)+
