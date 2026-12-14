@@ -1,0 +1,126 @@
+(() => {
+  "use strict";
+
+  const NAV_ID = "counselor-bottom-nav";
+  const OPEN_CLASS = "counselor-drawer-open";
+  let historyEntryActive = false;
+
+  const isMobileDrawer = () => window.matchMedia
+    ? window.matchMedia("(max-width: 899px)").matches
+    : window.innerWidth < 900;
+
+  const init = () => {
+    const nav = document.getElementById(NAV_ID);
+    const topActions = document.getElementById("counselor-top-actions");
+    const profile = document.getElementById("counselor-profile-avatar");
+    if (!nav || !topActions || !profile || nav.dataset.drawerNavigationReady === "true") return false;
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = "counselor-nav-toggle";
+    toggle.className = "counselor-nav-toggle";
+    toggle.setAttribute("aria-label", "Buka navigasi utama");
+    toggle.setAttribute("aria-controls", NAV_ID);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    topActions.insertBefore(toggle, profile);
+
+    const backdrop = document.createElement("button");
+    backdrop.type = "button";
+    backdrop.id = "counselor-nav-backdrop";
+    backdrop.className = "counselor-nav-backdrop";
+    backdrop.setAttribute("aria-label", "Tutup navigasi");
+    backdrop.tabIndex = -1;
+    document.body.appendChild(backdrop);
+
+    nav.setAttribute("aria-label", "Navigasi utama aplikasi");
+    nav.setAttribute("aria-orientation", "vertical");
+
+    const syncMode = () => {
+      const mobile = isMobileDrawer();
+      document.body.classList.toggle(OPEN_CLASS, mobile && document.body.classList.contains(OPEN_CLASS));
+      if (!mobile) {
+        document.body.classList.remove(OPEN_CLASS);
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Navigasi utama");
+        nav.inert = false;
+        nav.removeAttribute("aria-hidden");
+        backdrop.hidden = true;
+      } else {
+        const open = document.body.classList.contains(OPEN_CLASS);
+        nav.inert = !open;
+        nav.setAttribute("aria-hidden", open ? "false" : "true");
+        backdrop.hidden = !open;
+        nav.setAttribute("aria-orientation", "vertical");
+      }
+    };
+
+    const close = (fromPopState = false, restoreFocus = true) => {
+      const wasOpen = document.body.classList.contains(OPEN_CLASS);
+      document.body.classList.remove(OPEN_CLASS);
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Buka navigasi utama");
+      nav.inert = isMobileDrawer();
+      nav.setAttribute("aria-hidden", isMobileDrawer() ? "true" : "false");
+      backdrop.hidden = true;
+      if (wasOpen && historyEntryActive && !fromPopState) {
+        historyEntryActive = false;
+        window.history.back();
+      } else if (fromPopState) {
+        historyEntryActive = false;
+      }
+      if (wasOpen && restoreFocus && isMobileDrawer()) toggle.focus({ preventScroll: true });
+    };
+
+    const open = () => {
+      if (!isMobileDrawer()) return;
+      document.body.classList.add(OPEN_CLASS);
+      toggle.setAttribute("aria-expanded", "true");
+      toggle.setAttribute("aria-label", "Tutup navigasi utama");
+      nav.inert = false;
+      nav.setAttribute("aria-hidden", "false");
+      backdrop.hidden = false;
+      if (!historyEntryActive) {
+        try {
+          window.history.pushState({ ...(window.history.state || {}), counselorDrawerOpen: true }, "", window.location.href);
+          historyEntryActive = true;
+        } catch (_) {}
+      }
+      const activeTab = nav.querySelector('[data-section][aria-selected="true"]');
+      if (activeTab) activeTab.focus({ preventScroll: true });
+    };
+
+    toggle.addEventListener("click", () => {
+      if (document.body.classList.contains(OPEN_CLASS)) close();
+      else open();
+    });
+    backdrop.addEventListener("click", () => close());
+    document.addEventListener("click", event => {
+      if (!isMobileDrawer() || !document.body.classList.contains(OPEN_CLASS)) return;
+      if (event.target.closest("#" + NAV_ID + " [data-section]")) close(false, false);
+    }, true);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && document.body.classList.contains(OPEN_CLASS)) {
+        event.preventDefault();
+        close();
+      }
+    });
+    window.addEventListener("popstate", () => {
+      if (historyEntryActive) close(true);
+    });
+    window.addEventListener("resize", syncMode, { passive: true });
+    window.addEventListener("orientationchange", syncMode, { passive: true });
+
+    nav.dataset.drawerNavigationReady = "true";
+    syncMode();
+    return true;
+  };
+
+  if (!init()) {
+    const observer = new MutationObserver(() => {
+      if (init()) observer.disconnect();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    window.setTimeout(() => observer.disconnect(), 20000);
+  }
+})();
