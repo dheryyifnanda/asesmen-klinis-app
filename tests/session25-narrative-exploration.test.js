@@ -5,38 +5,40 @@ vm.runInNewContext(["instruments.js","communication-instruments.js","cognitive-i
 test("ACE-IQ and MACE-52 working instruments register with per-item scales and age chronology",()=>{
  assert.equal(sandbox.trauma.sessionKey,"sesi25");assert.equal(sandbox.trauma.aceItemCount,29);assert.equal(sandbox.trauma.maceItemCount,52);assert.equal(sandbox.trauma.maceTranslationVerifiedAgainstS2,false);
  assert.equal(sandbox.catalog["ACE-IQ-ID-29"].items.length,29);assert.equal(sandbox.catalog["ACE-IQ-ID-29"].itemScales.length,29);assert.equal(sandbox.catalog["MACE-52-WORKING-ID"].items.length,52);
- const api=sandbox.window.InstrumentScoring,ace=Array(29).fill(0),mace=Array.from({length:52},()=>[]);
+ const api=sandbox.window.InstrumentScoring,ace=Array(29).fill(0),mace=Array.from({length:52},()=>[0]);
  assert.equal(api.validateAnswers("ACE-IQ-ID-29",ace).ok,true);assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,true);
- mace[0]=[1,18];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,true);mace[0]=[0];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,false);mace[0]=[1,1];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,false);
+ mace[0]=[1,18];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,true);mace[0]=[0];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,true);mace[0]=[-1];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,true);mace[0]=[0,1];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,false);mace[0]=[];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,false);mace[0]=[1,1];assert.equal(api.validateAnswers("MACE-52-WORKING-ID",mace).ok,false);
 });
 test("Sesi 25 registers original narrative forms without numeric scoring",()=>{assert.equal(sandbox.meta.sessionKey,"sesi25");assert.equal(sandbox.meta.ageMinimum,18);assert.equal(sandbox.meta.itemCount,12);assert.equal(sandbox.meta.standardized,false);assert.equal(sandbox.meta.numericScoring,false);assert.equal(sandbox.catalog["SCT-EKSPLORASI-08"].items.length,8);assert.equal(sandbox.catalog["NARASI-TEMATIK-04"].items.length,4);});
 test("free-text validation accepts voluntary skips and rejects invalid or oversized answers",()=>{const api=sandbox.window.InstrumentScoring,id="SCT-EKSPLORASI-08",valid=["Refleksi",...Array(7).fill("")];assert.equal(api.validateAnswers(id,valid).ok,true);assert.equal(api.validateAnswers(id,Array(8).fill("x".repeat(2001))).ok,false);assert.equal(api.validateAnswers(id,[1,2,3,4,5,6,7,8]).ok,false);const scored=api.scoreInstrument(id,valid).score;assert.equal(scored.numericScoreAvailable,false);assert.equal(scored.skippedCount,7);});
 test("Sesi 25 is registered in the app queue as twelve free-text items",()=>{const start=app.indexOf("const SESSION_CONFIG = {"),end=app.indexOf("\n};",start),box={};vm.runInNewContext(app.slice(start,end+3)+"\nglobalThis.config=SESSION_CONFIG;globalThis.keys=Object.keys(SESSION_CONFIG);",box);assert.equal(box.keys.length,25);assert.deepEqual(Array.from(box.config.sesi25.instruments),["ACE-IQ-ID-29","MACE-52-WORKING-ID","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]);const qs=app.indexOf("function buildQuestionQueue(sessionKey) {"),qe=app.indexOf("\nfunction renderCurrentQuestion()",qs),q={SESSION_CONFIG:box.config,SESSION_KEYS:Array.from(box.keys),INSTRUMENTS:sandbox.catalog,state:{meta:{activeSessionKey:"sesi25"},queueSessionKey:"",selectedIds:[],timingByInstrument:{},answers:{},bullyingContextAnswers:[],queue:[],currentIndex:0}};vm.runInNewContext(app.slice(qs,qe),q);q.buildQuestionQueue("sesi25");assert.equal(q.state.queue.length,93);assert.equal(q.state.queue.filter(x=>x.kind==="standard").length,29);assert.equal(q.state.queue.filter(x=>x.kind==="age-chronology").length,52);assert.equal(q.state.queue.filter(x=>x.kind==="free-text").length,12);});
-test("Worker validates narrative arrays and permits voluntary blank answers",()=>{const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\nasync function readClientGeminiConsent",start),box={};vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.validate=validateSessionSubmission;",box);const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("cerita singkat")};assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:Object.assign({},answers,{"SCT-EKSPLORASI-08":Array(7).fill("")})},true).ok,false);assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:Object.assign({},answers,{"SCT-EKSPLORASI-08":Array(8).fill("x".repeat(2001))})},true).ok,false);assert.equal(box.validate("sesi24",{sessionKey:"sesi25",answers},true).ok,false);
- const invalidAge=Object.assign({},answers,{"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[19]:[])});assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:invalidAge},true).ok,false);});
+test("Worker requires an explicit MACE chronology response before final submission",()=>{const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\nasync function readClientGeminiConsent",start),box={};vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.validate=validateSessionSubmission;",box);const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[0]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("cerita singkat")};assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);const blankMace=Object.assign({},answers,{"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[]:[0])});assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:blankMace},true).ok,false);assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:Object.assign({},answers,{"SCT-EKSPLORASI-08":Array(7).fill("")})},true).ok,false);assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:Object.assign({},answers,{"SCT-EKSPLORASI-08":Array(8).fill("x".repeat(2001))})},true).ok,false);assert.equal(box.validate("sesi24",{sessionKey:"sesi25",answers},true).ok,false);
+ const invalidAge=Object.assign({},answers,{"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[19]:[0])});assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers:invalidAge},true).ok,false);});
 test("Worker scoring stores qualitative metadata without numeric totals",()=>{const start=worker.indexOf("function calculateServerClinicalScores("),end=worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits",start),box={};vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.calculate=calculateServerClinicalScores;",box);const r=box.calculate("sesi25",{"SCT-EKSPLORASI-08":["Refleksi",...Array(7).fill("")],"NARASI-TEMATIK-04":Array(4).fill("Cerita")});assert.equal(r["SCT-EKSPLORASI-08"].answeredCount,1);assert.equal(r["SCT-EKSPLORASI-08"].skippedCount,7);assert.equal(r["SCT-EKSPLORASI-08"].numericScoreAvailable,false);assert.equal(r["SCT-EKSPLORASI-08"].total,undefined);
  const full=box.calculate("sesi25",{"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},(_,i)=>i===0?[7,8]:[])});assert.equal(full["ACE-IQ-ID-29"].numericScoreAvailable,false);assert.equal(full["MACE-52-WORKING-ID"].markedItemCount,1);assert.equal(full["MACE-52-WORKING-ID"].numericScoreAvailable,false);});
-test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(sw,/session25-trauma-instruments\.js\?v=20261214-sesi25-integration-v1/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v2/);assert.match(sw,/asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);});
+test("Sesi 25 is in worker access, draft queue and PWA shell",()=>{assert.match(worker,/QUESTIONNAIRE_SESSION_KEYS[\s\S]*?"sesi25"/);assert.match(hub,/Array\.from\(\{ length: 25 \}/);assert.match(html,/session25-trauma-instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);assert.match(sw,/session25-trauma-instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);assert.match(html,/session25-narrative-exploration\.js\?v=20261214-sesi25-v2/);assert.match(sw,/asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);});
 
 test("Sesi 25 draft recovery preserves defaults and sanitizes partial or malformed instrument arrays",()=>{
  const start=app.indexOf("function restoreSession25DraftAnswers("),end=app.indexOf("\nfunction resolveQuestionQueueResumeIndex",start);
  assert.ok(start>=0&&end>start,"Sesi 25 draft recovery normalizer must exist");
  const box={INSTRUMENTS:sandbox.catalog,state:{answers:{
   "ACE-IQ-ID-29":Array(29).fill(null),
-  "MACE-52-WORKING-ID":Array.from({length:52},()=>[]),
+  "MACE-52-WORKING-ID":Array.from({length:52},()=>[0]),
   "SCT-EKSPLORASI-08":Array(8).fill(null),
   "NARASI-TEMATIK-04":Array(4).fill(null)
  }}};
  vm.runInNewContext(app.slice(start,end)+"\nrestoreSession25DraftAnswers(saved);",Object.assign(box,{saved:{
   "ACE-IQ-ID-29":[4,99,...Array(27).fill(-1)],
-  "MACE-52-WORKING-ID":[[8,3,3,19],null,...Array(50).fill([])],
+  "MACE-52-WORKING-ID":[[8,3,3,19],[-1,8],[0,7],...Array(49).fill([])],
   "SCT-EKSPLORASI-08":["valid",42,...Array(6).fill("")]
  }}));
  assert.equal(box.state.answers["ACE-IQ-ID-29"][0],4);
  assert.equal(box.state.answers["ACE-IQ-ID-29"][1],null);
  assert.equal(box.state.answers["ACE-IQ-ID-29"][2],-1);
  assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][0]),[3,8]);
- assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][1]),[]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][1]),[-1]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][2]),[0]);
+ assert.deepEqual(Array.from(box.state.answers["MACE-52-WORKING-ID"][3]),[]);
  assert.equal(box.state.answers["SCT-EKSPLORASI-08"][0],"valid");
  assert.equal(box.state.answers["SCT-EKSPLORASI-08"][1],"");
  assert.equal(box.state.answers["NARASI-TEMATIK-04"].length,4);
@@ -49,6 +51,52 @@ test("Sesi 25 recovery normalizer is used only for its own questionnaire session
  assert.match(recovery,/state\.answers = submission\.answers[\s\S]*?: state\.answers/);
 });
 
+test("MACE-52 distinguishes voluntary nonresponse from an unmarked chronology",()=>{
+ const mace=sandbox.catalog["MACE-52-WORKING-ID"];
+ assert.equal(mace.scale[0].value,-1);
+ assert.equal(mace.scale[0].label,"Tidak ingin menjawab");
+ assert.equal(mace.scale[1].value,0);
+ assert.equal(mace.scale[1].label,"Tidak pernah / tidak ada usia yang sesuai");
+ assert.equal(mace.scale.length,20);
+ assert.equal(sandbox.trauma.maceTranslationVerifiedAgainstS2,false);
+});
+test("Worker accepts explicit MACE nonresponse only as a standalone sentinel",()=>{
+ const start=worker.indexOf("function validateSessionSubmission("),end=worker.indexOf("\nasync function readClientGeminiConsent",start),box={};
+ vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.validate=validateSessionSubmission;",box);
+ const answers={"ACE-IQ-ID-29":Array(29).fill(0),"MACE-52-WORKING-ID":Array.from({length:52},()=>[0]),"SCT-EKSPLORASI-08":Array(8).fill(""),"NARASI-TEMATIK-04":Array(4).fill("")};
+ answers["MACE-52-WORKING-ID"][0]=[-1];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);
+ answers["MACE-52-WORKING-ID"][0]=[-1,4];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,false);
+ answers["MACE-52-WORKING-ID"][0]=[];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,false);
+ answers["MACE-52-WORKING-ID"][0]=[0];
+ assert.equal(box.validate("sesi25",{sessionKey:"sesi25",answers},true).ok,true);
+});
+test("Integrated report renders ACE-IQ response labels and MACE chronology without conflating blanks",()=>{
+ const start=reportPdf.indexOf("function session25TraumaDetailSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
+ assert.ok(start>=0&&end>start);
+ const esc=value=>String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ const box={INSTRUMENTS:{
+  "ACE-IQ-ID-29":{title:"ACE-IQ",items:["Butir ACE 1","Butir ACE 2","Butir ACE 3"],itemScales:[[{value:0,label:"Tidak pernah"}],[{value:-1,label:"Tidak ingin menjawab"}],[{value:1,label:"Ya"}]],scale:[]},
+  "MACE-52-WORKING-ID":{title:"MACE-52",items:["Butir MACE 1","Butir MACE 2","Butir MACE 3"]}
+ },esc,panel:(title,body)=>'<section><h2>'+esc(title)+'</h2>'+body+'</section>'};
+ vm.runInNewContext(reportPdf.slice(start,end)+"\nglobalThis.html=session25TraumaDetailSections(record);",Object.assign(box,{record:{questionnaires:{sesi25:{completed:true,answers:{
+  "ACE-IQ-ID-29":[0,-1,1],
+  "MACE-52-WORKING-ID":[[3,7],[-1],[0]]
+ }}}}}));
+ assert.match(box.html,/Tidak pernah/);
+ assert.match(box.html,/Tidak ingin menjawab/);
+ assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
+ assert.match(box.html,/Usia 3, 7/);
+ assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
+ assert.match(box.html,/Tidak pernah \/ tidak ada usia yang sesuai/);
+ assert.match(box.html,/merupakan tambahan aplikasi/);
+ assert.match(reportPdf,/Rincian Jawaban ACE-IQ dan MACE-52/);
+});
+test("Legacy score summary still accepts MACE explicit nonresponse markers",()=>{
+ assert.match(reportPdf,/x\.length>0&&x\.every/);
+});
 test("Sesi 25 PDF report prints saved SCT and narrative prompts and client answers safely",()=>{
  const start=reportPdf.indexOf("function session25NarrativeSections(record)"),end=reportPdf.indexOf("\n  function newAssessmentRows",start);
  assert.ok(start>=0&&end>start,"Sesi 25 narrative report mapper must exist");

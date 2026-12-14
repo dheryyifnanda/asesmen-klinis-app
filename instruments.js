@@ -658,9 +658,10 @@ function validateInstrumentAnswers(instrumentId, answers) {
     var value = answers[index];
     var itemAllowed = Array.isArray(instrument.itemScales) && Array.isArray(instrument.itemScales[index]) ? instrument.itemScales[index].map(function(option){return option.value;}) : allowed;
     if (instrument.type === "age-chronology") {
-      if (value === null || value === undefined) { missingItems.push(index+1); issues.push({item:index+1,reason:"missing"}); }
-      else if (!Array.isArray(value) || value.some(function(age){return !Number.isInteger(age)||itemAllowed.indexOf(age)===-1;}) || new Set(value).size!==value.length) { invalidItems.push(index+1); issues.push({item:index+1,reason:"invalid_age_selection"}); }
-      else { answeredCount++; if(value.length===0) issues.push({item:index+1,reason:"no_age_marked"}); }
+      var sentinels = Array.isArray(instrument.ageResponseSentinels) ? instrument.ageResponseSentinels : [];
+      if (value === null || value === undefined || (Array.isArray(value) && value.length===0)) { missingItems.push(index+1); issues.push({item:index+1,reason:"missing_age_response"}); }
+      else if (!Array.isArray(value) || (value.some(function(age){return sentinels.indexOf(age)!==-1;}) && (value.length!==1 || sentinels.indexOf(value[0])===-1)) || value.some(function(age){return !Number.isInteger(age)||itemAllowed.indexOf(age)===-1;}) || new Set(value).size!==value.length) { invalidItems.push(index+1); issues.push({item:index+1,reason:"invalid_age_selection"}); }
+      else { answeredCount++; }
       return;
     }
     if (instrument.type === "free-text") {

@@ -82,9 +82,9 @@ test("Sesi 22 is not accepted under a different session or with incomplete serve
 
 test("Sesi 22 assets and PWA cache use the new version",()=>{
  assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(html.includes('app-v20261210.js?v=20261214-sesi25-trauma-v1'));
+ assert.ok(html.includes('app-v20261210.js?v=20261215-sesi25-explicit-skip-v2'));
  assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(sw.includes('asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-'));
+ assert.ok(sw.includes('asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-'));
 });
 
 test("Sesi 22 client queue includes exactly 24 PMNT-24 items",()=>{

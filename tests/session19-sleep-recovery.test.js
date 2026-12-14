@@ -78,7 +78,7 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(app, /sesi19:\{key:"sesi19",label:"Sesi 19"/);
   assert.match(html, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);
+  assert.match(sw, /asesmen-klinis-shell-v57-sesi25-trauma-detail-v2-/);
 });
 
 

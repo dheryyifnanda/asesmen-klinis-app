@@ -2577,7 +2577,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       for (let index=0; index<values.length; index++) {
         const value=values[index];
         if (value === null && !requireComplete) continue;
-        if (!Array.isArray(value) || value.some(age=>!Number.isInteger(age)||age<schema.minAge||age>schema.maxAge) || new Set(value).size!==value.length) return {ok:false,message:"Kronologi usia pada butir "+(index+1)+" instrumen "+instrumentId+" tidak valid."};
+        if (!Array.isArray(value) || (requireComplete && value.length===0) || (value.some(age=>age===-1||age===0) && (value.length!==1 || (value[0]!==-1 && value[0]!==0))) || value.some(age=>age!==-1&&age!==0&&(!Number.isInteger(age)||age<schema.minAge||age>schema.maxAge)) || new Set(value).size!==value.length) return {ok:false,message:"Kronologi usia pada butir "+(index+1)+" instrumen "+instrumentId+" tidak valid atau belum dijawab."};
       }
     } else if (schema.type === "item-scale") {
       for (let index=0; index<values.length; index++) {
