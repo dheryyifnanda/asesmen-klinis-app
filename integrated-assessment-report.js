@@ -75,6 +75,43 @@
     return panel("Jawaban Naratif Sesi 25", sections.join("") +
       '<p class="muted">Jawaban ditampilkan sebagaimana diisi klien. Ini adalah formulir eksploratif orisinal aplikasi, bukan TAT/SCT terstandar, bukan bukti kejadian atau trauma, dan tidak menghasilkan skor diagnostik. Interpretasi memerlukan tinjauan pemeriksa serta konfirmasi kontekstual.</p>');
   }
+  function session25TraumaDetailSections(record) {
+    const submission = record && record.questionnaires && record.questionnaires.sesi25;
+    if (!submission || submission.completed !== true) return "";
+    const answers = submission.answers || {};
+    const ids = ["ACE-IQ-ID-29", "MACE-52-WORKING-ID"];
+    const sections = [];
+    ids.forEach(id => {
+      const instrument = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
+      const values = answers[id];
+      if (!instrument || !Array.isArray(instrument.items) || !Array.isArray(values) ||
+          values.length !== instrument.items.length) return;
+      const rows = instrument.items.map((prompt, index) => {
+        let response = "Tidak ada respons tersimpan.";
+        if (id === "ACE-IQ-ID-29") {
+          const value = values[index];
+          const scale = Array.isArray(instrument.itemScales && instrument.itemScales[index])
+            ? instrument.itemScales[index] : instrument.scale;
+          const option = Array.isArray(scale) ? scale.find(item => item.value === value) : null;
+          response = option ? option.label : "Respons tidak tersedia / perlu verifikasi.";
+        } else {
+          const ages = values[index];
+          if (Array.isArray(ages) && ages.length === 1 && ages[0] === -1) {
+            response = "Tidak ingin menjawab";
+          } else if (Array.isArray(ages) && ages.every(age => Number.isInteger(age) && age >= 1 && age <= 18)) {
+            response = ages.length ? "Usia " + ages.join(", ") : "Tidak ada usia yang ditandai; klarifikasi diperlukan (bukan bukti bahwa pengalaman tidak pernah terjadi).";
+          }
+        }
+        return "<tr><td>" + esc(String(index + 1)) + "</td><td>" + esc(prompt) + "</td><td>" + esc(response) + "</td></tr>";
+      }).join("");
+      const title = instrument.title || instrument.shortName || id;
+      const note = id === "MACE-52-WORKING-ID"
+        ? '<p class="muted">Kronologi ini adalah laporan retrospektif. Tidak ada usia yang ditandai harus diklarifikasi; hal itu tidak boleh ditafsirkan sebagai “tidak pernah”. Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi, bukan kategori asli MACE-52.</p>'
+        : '<p class="muted">Jawaban ditampilkan sesuai pilihan klien. Opsi “Tidak ingin menjawab” merupakan tambahan aplikasi. Ringkasan tidak membuktikan kejadian dan bukan diagnosis.</p>';
+      sections.push("<section><h3>" + esc(title) + '</h3><table><thead><tr><th>No.</th><th>Butir</th><th>Respons</th></tr></thead><tbody>' + rows + "</tbody></table>" + note + "</section>");
+    });
+    return sections.length ? panel("Rincian Jawaban ACE-IQ dan MACE-52", sections.join("")) : "";
+  }
   function newAssessmentRows(records) {
     const rows=[];
     (records||[]).forEach((record,index)=>{
@@ -169,6 +206,7 @@
       panel("3. Ringkasan Skor & Hasil Instrumen",table(["Instrumen","Sesi","Skor","Hasil / Interpretasi","Tanggal"],legacyRows.concat(newRows))+
         (legacyRows.length||newRows.length?"":'<p class="muted">Belum ada hasil instrumen lengkap yang dapat dimasukkan.</p>'))+
       session25NarrativeSections(record)+
+      session25TraumaDetailSections(record)+
       panel("4. Hasil Asesmen Psikologis",para(assessmentNarrative,"Interpretasi belum tersedia. Skor tidak ditafsirkan otomatis pada dokumen ini."))+
       (hivSection||"")+
       panel("5. Ringkasan Jurnal Klien",'<p><b>Periode:</b> '+esc(journalReport.period)+' · <b>Total entri:</b> '+journalReport.count+'</p>'+journalReport.body)+
