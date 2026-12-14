@@ -54,7 +54,7 @@ test("counselor login is compact, frosted-glass, and has no clear button", () =>
   assert.match(css, /max-width:400px!important/);
   assert.match(css, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.ok(workflow.includes("id=\\"btn-cancel-pin\\""), "Production smoke must reject the removed clear button");
+  assert.ok(workflow.includes('id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
   assert.ok(workflow.includes("20261214-login-glass-compact-v2"));
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
 });
