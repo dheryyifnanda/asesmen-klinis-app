@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("counselor-ui-polish.css", "utf8");
+const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
 
@@ -11,12 +12,13 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
   const polishIndex = links.findIndex(href => href.startsWith("counselor-ui-polish.css?"));
   assert.ok(polishIndex >= 0, "UI stabilization stylesheet must be loaded");
-  assert.ok(polishIndex === links.length - 1, "UI stabilization stylesheet must be the final stylesheet");
-  assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-login-glass-compact-v2"), "PWA shell must precache the exact UI stylesheet");
+  const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
+  assert.ok(polishIndex >= 0 && loginIndex === links.length - 1 && loginIndex > polishIndex, "Dedicated login glass stylesheet must be loaded last");
+  assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
   assert.match(sw, /asesmen-klinis-shell-v60-login-glass-compact-/);
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
-  assert.ok(workflow.includes("counselor-ui-polish.css?v=20261214-login-glass-compact-v2"), "Production smoke checks must verify the new stylesheet");
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
@@ -51,19 +53,20 @@ test("counselor login is compact, frosted-glass, and has no clear button", () =>
   assert.ok(html.includes('<span id="btn-cancel-pin" hidden'), "Only a hidden compatibility anchor remains for the legacy listener");
   assert.ok(html.includes('id="btn-verify-pin"'), "Login action must remain available");
   assert.ok(html.includes('id="btn-toggle-login-password"'), "Password visibility control must remain available");
-  assert.match(css, /width:min\(100%,400px\)!important/);
-  assert.match(css, /max-width:400px!important/);
-  assert.match(css, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(loginCss, /width:min\(100%,400px\)!important/);
+  assert.match(loginCss, /max-width:400px!important/);
+  assert.match(loginCss, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
+  assert.match(loginCss, /grid-template-columns:minmax\(0,1fr\)!important/);
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
-  assert.ok(workflow.includes("20261214-login-glass-compact-v2"));
+  assert.ok(workflow.includes("20261214-login-glass-v1"));
   assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
 });
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
   assert.match(css, /body\.auth-login-active #clinician-auth-box\.login-premium-card/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\)!important/);
-  assert.match(css, /grid-template-columns:minmax\(0,\.85fr\) minmax\(0,1\.15fr\)!important/);
+  assert.match(loginCss, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.match(loginCss, /min-height:46px!important/);
+  assert.match(loginCss, /@media\(max-width:420px\)/);
   assert.ok(html.includes('id="clinician-username-input"'));
   assert.ok(html.includes('id="clinician-password-input"'));
   assert.ok(html.includes('id="btn-verify-pin"'));
