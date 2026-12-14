@@ -4607,12 +4607,12 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["CECAQ-ID-WORKING"].severityIndicators={physicalMother:physicalSeverityMother,physicalFather:physicalSeverityFather,sexualFirst:sexualSeverityFirst,sexualOther:sexualSeverityOther};
       out["CECAQ-ID-WORKING"].thresholdReview={antipathyMother:mother.antipathy!==null&&mother.antipathy>=25,antipathyFather:father.antipathy!==null&&father.antipathy>=25,neglectMother:mother.neglect!==null&&mother.neglect>=22,neglectFather:father.neglect!==null&&father.neglect>=24};
     }
-    const narrativeSpecs=[{id:"SCT-EKSPLORASI-08",length:8,maxLength:2000,label:"SCT orisinal aplikasi"},{id:"NARASI-TEMATIK-04",length:4,maxLength:3000,label:"Narasi tematik berbasis skenario"}];
+    const narrativeSpecs=[{id:"SSCT-SACKS-60-ID",length:60,maxLength:2000,label:"SSCT 60 butir"},{id:"SCT-EKSPLORASI-08",length:8,maxLength:2000,label:"SCT orisinal aplikasi"},{id:"NARASI-TEMATIK-04",length:4,maxLength:3000,label:"Narasi tematik berbasis skenario"}];
     narrativeSpecs.forEach(spec=>{
       const values=answers[spec.id];
       if(!Array.isArray(values)||values.length!==spec.length||!values.every(value=>typeof value==="string"&&value.length<=spec.maxLength))return;
       const answered=values.filter(value=>value.trim().length>0).length,skipped=spec.length-answered;
-      const note=spec.label+" merupakan formulir eksploratif orisinal aplikasi, bukan tes SCT/TAT terstandar dan belum tervalidasi psikometrik. Jawaban naratif bersifat subjektif dan tidak membuktikan kejadian, trauma, konflik bawah sadar, atau diagnosis. Tinjau tema secara kontekstual melalui wawancara, klarifikasi bersama klien, dan observasi relevan. Jawaban kosong adalah pilihan sukarela untuk melewati pertanyaan.";
+      const note=spec.id==="SSCT-SACKS-60-ID"?"SSCT 60 butir disimpan sebagai respons verbatim. Server tidak menetapkan rating 0/1/2/X; pemeriksa harus menilai 15 daerah sikap secara manual berdasarkan empat respons per kategori, melakukan inquiry, dan mengintegrasikan data dengan wawancara serta observasi. Hasil bukan diagnosis atau bukti objektif trauma.":"Formulir eksploratif orisinal aplikasi, bukan tes SCT/TAT terstandar dan belum tervalidasi psikometrik. Jawaban naratif bersifat subjektif dan tidak membuktikan kejadian, trauma, konflik bawah sadar, atau diagnosis. Tinjau tema secara kontekstual melalui wawancara, klarifikasi bersama klien, dan observasi relevan. Jawaban kosong adalah pilihan sukarela untuk melewati pertanyaan.";
       save(spec.id,"Jawaban naratif: "+answered+" dari "+spec.length+" butir diisi; "+skipped+" dilewati","Analisis kualitatif oleh pemeriksa; tanpa skor numerik",note);
       out[spec.id].assessmentType="narrative";out[spec.id].exploratory=true;out[spec.id].numericScoreAvailable=false;out[spec.id].answeredCount=answered;out[spec.id].skippedCount=skipped;
     });
