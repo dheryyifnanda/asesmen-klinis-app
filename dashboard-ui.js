@@ -411,11 +411,25 @@
     async function loadSubmittedClients() {
       const status=document.getElementById("clients-results-status");
       const host=document.getElementById("clients-results-list");
-      if(!status||!host)return;
-      if(!state.counselorToken){status.textContent="Silakan login kembali untuk melihat data klien.";return;}
+      const overviewStatus=document.getElementById("overview-last-updated");
+      const refreshButton=document.getElementById("btn-refresh-overview");
+      const showOverviewError=message=>{
+        if(overviewStatus)overviewStatus.textContent="Data dashboard gagal dimuat: "+message;
+        ["overview-priority-list","overview-recent-list","overview-activity-chart"].forEach(id=>{
+          const node=document.getElementById(id);
+          if(node){node.replaceChildren();const p=document.createElement("p");p.className="text-xs text-slate-600";p.textContent=message;node.appendChild(p);}
+        });
+      };
+      if(!status||!host){showOverviewError("Komponen daftar klien tidak tersedia. Muat ulang halaman.");return;}
+      if(refreshButton?.disabled)return;
+      if(!state.counselorToken){const message="Sesi login konselor tidak tersedia. Silakan login kembali.";status.textContent=message;showOverviewError(message);return;}
+      if(refreshButton){refreshButton.disabled=true;refreshButton.setAttribute("aria-busy","true");refreshButton.textContent="Memuat…";}
       status.textContent="Memuat daftar klien…";
+      if(overviewStatus)overviewStatus.textContent="Memuat data dashboard…";
+      const controller=new AbortController();
+      const timeoutId=window.setTimeout(()=>controller.abort(),15000);
       try {
-        const response=await fetch("/api/clients",{headers:{Authorization:"Bearer "+state.counselorToken}});
+        const response=await fetch("/api/clients",{headers:{Authorization:"Bearer "+state.counselorToken,Accept:"application/json"},cache:"no-store",signal:controller.signal});
         const data=await response.json();
         if(!response.ok||!data.ok)throw new Error(data.message||"Gagal memuat daftar klien.");
         host.replaceChildren();
@@ -449,7 +463,16 @@
           });
           row.append(button,remove);host.appendChild(row);
         });
-      } catch(error){status.textContent=error.message||"Gagal memuat daftar klien.";}
+      } catch(error){
+        const message=error&&error.name==="AbortError"
+          ?"Server tidak merespons dalam 15 detik. Periksa koneksi lalu pilih Perbarui data."
+          :(error&&error.message)||"Gagal memuat daftar klien.";
+        status.textContent=message;
+        showOverviewError(message);
+      } finally {
+        window.clearTimeout(timeoutId);
+        if(refreshButton){refreshButton.disabled=false;refreshButton.removeAttribute("aria-busy");refreshButton.textContent="↻ Perbarui data";}
+      }
     }
 
     async function showClientResult(client) {
