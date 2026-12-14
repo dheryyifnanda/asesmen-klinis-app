@@ -126,6 +126,6 @@ test("final submit is not blocked by a failed best-effort draft flush", () => {
 });
 
 test("static assets use fresh cache keys for the session 1-25 submission fix", () => {
-  assert.match(html, /app-v20261210\.js\?v=20261214-sesi25-trauma-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
 });
