@@ -77,7 +77,9 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(serviceWorker.includes("/" + appScriptUrl), "Service Worker must precache the exact app script URL");
   assert.ok(workflow.includes(appScriptUrl), "Production smoke must request and verify the exact app script URL");
   assert.ok(html.includes("session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
+  assert.ok(html.includes("session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
+  assert.ok(serviceWorker.includes("/session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
   assert.ok(serviceWorker.includes("/session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
 });
