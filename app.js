@@ -1805,8 +1805,12 @@ function buildQuestionQueue(sessionKey) {
       if (assigned[id]) throw new Error("Instrumen " + id + " dipakai lebih dari satu sesi (" + assigned[id] + " dan " + key + ").");
       assigned[id] = key;
       var instrument = INSTRUMENTS[id];
+      // A missing bank in another session must not block the currently selected
+      // session. The active session was validated above; a selected missing bank
+      // is still a hard failure. Full catalog integrity is checked when assets load.
       if (!instrument || !Array.isArray(instrument.items) || !instrument.items.length || !Array.isArray(instrument.scale) || instrument.scale.length < 2) {
-        throw new Error("Bank pertanyaan atau skala instrumen " + id + " tidak tersedia.");
+        if (key === targetSessionKey) throw new Error("Bank pertanyaan atau skala instrumen " + id + " tidak tersedia.");
+        return;
       }
       allItems = allItems.concat(instrument.items.map(function (text) { return String(text).trim(); }));
     });
