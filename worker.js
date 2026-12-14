@@ -480,6 +480,44 @@ async function handleSession25TatRecord(request,url,env) {
   return jsonResponse({ok:true,record});
 }
 
+
+async function handleSession25SsctReview(request,url,env) {
+  const actor=await authenticateCounselor(request,env);
+  if(!actor)return jsonResponse({ok:false,message:"Sesi login pemeriksa tidak valid atau kedaluwarsa."},401);
+  const clientId=String(url.searchParams.get("clientId")||"").trim();
+  if(!validClientId(clientId))return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const key="session25-ssct-review:"+clientId;
+  if(request.method==="GET"){
+    let record=null;try{record=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}
+    catch(_){return jsonResponse({ok:false,message:"Arsip penilaian SSCT tidak dapat dibaca."},500);}
+    if(record&&record.clientId!==clientId)return jsonResponse({ok:false,message:"Arsip SSCT tidak cocok dengan ID klien."},409);
+    return jsonResponse({ok:true,clientId,record});
+  }
+  if(request.method!=="POST")return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+  const parsed=await readJson(request,160000);if(parsed.error)return jsonResponse({ok:false,message:parsed.error},400);
+  const body=parsed.body||{},examinerName=String(body.examinerName||"").trim(),examinerNotes=String(body.examinerNotes||"").trim();
+  if(examinerName.length<2||examinerName.length>160||examinerNotes.length>12000)return jsonResponse({ok:false,message:"Nama pemeriksa wajib diisi dan catatan maksimal 12.000 karakter."},400);
+  if(!Array.isArray(body.ratings)||body.ratings.length!==60||!Array.isArray(body.areaNotes)||body.areaNotes.length!==15)return jsonResponse({ok:false,message:"Penilaian harus memuat 60 rating respons dan 15 catatan daerah sikap."},400);
+  const allowed=new Set(["","0","1","2","X"]);
+  const ratings=[];
+  for(let i=0;i<60;i++){
+    const item=body.ratings[i];
+    if(!item||Number(item.itemNo)!==i+1||!allowed.has(String(item.rating??"")))return jsonResponse({ok:false,message:"Rating SSCT tidak valid pada butir "+(i+1)+"."},400);
+    ratings.push({itemNo:i+1,rating:String(item.rating??"")});
+  }
+  const areaNotes=body.areaNotes.map((value,i)=>typeof value==="string"?value.trim().slice(0,3000):"");
+  let previous=null;try{previous=JSON.parse(await env.ASESMEN_KV.get(key)||"null");}
+  catch(_){return jsonResponse({ok:false,message:"Arsip SSCT lama tidak dapat dibaca; penyimpanan dihentikan."},500);}
+  const currentRevision=previous&&Number.isInteger(previous.revision)?previous.revision:0;
+  const expectedRevision=Number.isInteger(body.expectedRevision)?body.expectedRevision:0;
+  if(expectedRevision!==currentRevision)return jsonResponse({ok:false,conflict:true,message:"Arsip SSCT berubah sejak terakhir dimuat. Muat ulang sebelum menyimpan."},409);
+  const now=new Date().toISOString();
+  const record={schemaVersion:"1.0.0",clientId,sessionKey:"sesi25",instrumentId:"SSCT-SACKS-60-ID",examinerName,ratings,areaNotes,examinerNotes,revision:currentRevision+1,updatedAt:now,updatedBy:String(actor.user||"pemeriksa").slice(0,120),scoring:{automatic:false,aggregateScore:null},interpretationPolicy:"Examiner-entered item ratings and notes only; no automated interpretation or diagnosis."};
+  try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"save_session25_ssct_examiner_ratings",["revision_"+record.revision,"ratings_"+ratings.filter(x=>x.rating!=="").length]);}
+  catch(_){return jsonResponse({ok:false,message:"Penilaian SSCT belum berhasil disimpan."},503);}
+  return jsonResponse({ok:true,record});
+}
+
 async function handleClientJournal30(request, url, env, ctx) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok:false, message:"ID klien tidak valid." },400);
@@ -741,6 +779,7 @@ export default {
       return jsonResponse({ ok:false, disabled:true, message:"Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan. Arsip hasil lama tetap dapat ditinjau pemeriksa; Jurnaling Klien tetap tersedia." },410);
     }
     if (url.pathname === "/api/session25/tat" && ["GET","POST"].includes(request.method)) return handleSession25TatRecord(request,url,env);
+    if (url.pathname === "/api/session25/ssct-review" && ["GET","POST"].includes(request.method)) return handleSession25SsctReview(request,url,env);
     if (url.pathname === "/api/clinical-assessment/results" && request.method === "GET") return handleListClinicalAssessments(request, url, env);
     if (url.pathname === "/api/clinical-assessment/review" && request.method === "POST") return handleSaveClinicalAssessmentReview(request, env);
     if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
