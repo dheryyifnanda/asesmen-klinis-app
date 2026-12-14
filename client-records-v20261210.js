@@ -248,7 +248,7 @@
     function orderedSessionKeys(){
       const configured=typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG?Object.keys(SESSION_CONFIG):[];
       const candidates=configured.length?configured:Array.from({length:25},(_,index)=>"sesi"+(index+1));
-      return candidates.filter(key=>/^sesi(?:[1-9]|1\d|2[0-4])$/i.test(String(key))).sort((a,b)=>Number(String(a).replace(/^sesi/i,""))-Number(String(b).replace(/^sesi/i,"")));
+      return candidates.filter(key=>/^sesi(?:[1-9]|1\d|2[0-5])$/i.test(String(key))).sort((a,b)=>Number(String(a).replace(/^sesi/i,""))-Number(String(b).replace(/^sesi/i,"")));
     }
     function canonicalSessionKey(value){
       const text=String(value||"").trim().toLowerCase();
@@ -342,7 +342,7 @@
           if(journalError)sourceStatus.append(el("p",{class:"cw-report-muted-box",role:"status",text:"Jurnaling klien: "+journalError}));
           shell.append(sourceStatus);
         }
-        const scores=makeCard("2. Ringkasan Skor & Hasil Instrumen","Skor ditampilkan sesuai instrumen dan data yang benar-benar tersimpan; hasil yang belum lengkap tidak dihitung. Urutan sesi selalu Sesi 1–24.");
+        const scores=makeCard("2. Ringkasan Skor & Hasil Instrumen","Skor ditampilkan sesuai instrumen dan data yang benar-benar tersimpan; hasil yang belum lengkap tidak dihitung. Urutan sesi selalu Sesi 1–25.");
         const sessionKeys=orderedSessionKeys();
         const scoreRowsBySession=new Map(sessionKeys.map(key=>[key,[]]));
         Object.entries(r.questionnaires||{}).forEach(([rawSessionKey,submission])=>{
@@ -415,7 +415,7 @@
           t.append(tbody);table.append(t);scores.append(table);
         }else scores.append(el("p",{class:"cw-muted",text:clinicalError||"Belum ada hasil instrumen lengkap yang dapat ditampilkan."}));
         shell.append(scores);
-        const psych=makeCard("3. Hasil Asesmen Psikologis","Draf analisis dan interpretasi yang tersimpan. Bukan diagnosis otomatis; tetap perlu ditinjau pemeriksa. Urutan sesi selalu Sesi 1–24.");
+        const psych=makeCard("3. Hasil Asesmen Psikologis","Draf analisis dan interpretasi yang tersimpan. Bukan diagnosis otomatis; tetap perlu ditinjau pemeriksa. Urutan sesi selalu Sesi 1–25.");
         const aiDrafts=r.aiAssessments||{};
         const aiErrors=r.aiAssessmentErrors||{};
         const clinicalBySession=new Map(sessionKeys.map(key=>[key,[]]));
@@ -495,7 +495,7 @@
           if(reflections.length){const list=el("div",{class:"cw-report-note"});list.append(el("strong",{text:"Refleksi terbaru"}));reflections.forEach(e=>list.append(el("p",{text:"Hari "+(e.day_number||"—")+": "+e.counseling_reflection.reflection_text})));journalCard.append(list);}
         }
         shell.append(journalCard);
-        const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–24.");
+        const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
         const recordSessionsByKey=new Map(sessionKeys.map(key=>[key,[]]));
         (r.sessions||[]).forEach(item=>{const key=sessionKeyFromRecordSession(item);if(key&&recordSessionsByKey.has(key))recordSessionsByKey.get(key).push(item);});
         sessionKeys.forEach(sessionKey=>{

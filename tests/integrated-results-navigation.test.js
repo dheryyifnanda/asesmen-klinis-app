@@ -10,10 +10,10 @@ const index = readFileSync("index.html", "utf8");
 const serviceWorker = readFileSync("sw-v11.js", "utf8");
 const worker = readFileSync("worker.js", "utf8");
 
-test("Hasil Asesmen aggregates all twenty-four sessions in canonical order across scores, psychology drafts, and recommendations",()=>{
-  assert.match(clientRecords,/function orderedSessionKeys\(\)[\s\S]{0,240}length:24/);
+test("Hasil Asesmen aggregates all twenty-five sessions in canonical order across scores, psychology drafts, and recommendations",()=>{
+  assert.match(clientRecords,/function orderedSessionKeys\(\)[\s\S]{0,240}length:25/);
   assert.match(clientRecords,/function canonicalSessionKey\([\s\S]{0,240}sesi/);
-  assert.match(clientRecords,/Urutan sesi selalu Sesi 1–24/);
+  assert.match(clientRecords,/Urutan sesi selalu Sesi 1–25/);
   assert.match(clientRecords,/sessionKeys\.forEach\(sessionKey=>\{[\s\S]{0,500}scoreRowsBySession/);
   assert.match(clientRecords,/const psych=makeCard\("3\. Hasil Asesmen Psikologis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
   assert.match(clientRecords,/const rec=makeCard\("6\. Rekomendasi Arah Intervensi Klinis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);

@@ -13,7 +13,7 @@ const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
 test("questionnaire link issuance supports all twenty-five implemented sessions with strict session scope", () => {
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]\.includes\(url\.pathname\)/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi24"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi25"\]\)/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);
   assert.match(app, /function showQuestionnairesDisabled\(\)/);
   assert.match(app, /SESSION_KEYS\.indexOf\(sessionKey\) !== -1/);

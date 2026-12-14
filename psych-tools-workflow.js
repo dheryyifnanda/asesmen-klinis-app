@@ -165,7 +165,7 @@
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–24 dapat dibagikan secara terpisah. K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–25 dapat dibagikan secara terpisah. K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
@@ -249,7 +249,7 @@
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
       const explanation = element("small", "ptw-muted", item.statusExplanation || "Sesi belum dapat diluncurkan.");
       details.append(explanation);
-      if (item.enabled && /^sesi(?:[1-9]|1[0-9]|2[0-4])$/.test(item.key)) {
+      if (item.enabled && /^sesi(?:[1-9]|1[0-9]|2[0-5])$/.test(item.key)) {
         const clientState = getState();
         const canIssue = Boolean(currentClientId() && isCounselorReady() && clientState && clientState.clientAccessReady === true);
         const actions = element("div", "ptw-row");

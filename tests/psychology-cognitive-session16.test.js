@@ -106,11 +106,11 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
-  const appIndex = html.indexOf('app-v20261210.js?v=20261214-sesi25-text-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=20261214-sesi25-text-v2');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261212-sesi16-v1'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
   assert.ok(guideIndex > personalityIndex);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261213-no-special-questionnaires-v2/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261214-sesi25-session-filter-v1/);
 });

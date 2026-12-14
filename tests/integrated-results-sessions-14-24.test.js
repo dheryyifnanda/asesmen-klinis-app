@@ -18,8 +18,8 @@ function sessionConfig() {
 
 test("integrated results catalog contains all 25 isolated questionnaire sessions", () => {
   const config = sessionConfig();
-  assert.equal(Object.keys(config).length, 24);
-  for (let n = 14; n <= 24; n++) {
+  assert.equal(Object.keys(config).length, 25);
+  for (let n = 14; n <= 25; n++) {
     const key = "sesi" + n;
     assert.ok(config[key], key + " must be registered");
     assert.equal(config[key].key, key);
@@ -27,16 +27,16 @@ test("integrated results catalog contains all 25 isolated questionnaire sessions
   }
 });
 
-test("integrated results orders sessions 1 through 24 without truncating at session 13", () => {
+test("integrated results orders sessions 1 through 25 without truncating at session 13", () => {
   const start = resultsUi.indexOf("function orderedSessionKeys(){");
   const end = resultsUi.indexOf("\n    function canonicalSessionKey", start);
   assert.ok(start >= 0 && end > start, "orderedSessionKeys must exist");
   const runtime = { SESSION_CONFIG: sessionConfig() };
   vm.runInNewContext(resultsUi.slice(start, end) + "\nglobalThis.getKeys = orderedSessionKeys;", runtime);
   const keys = Array.from(runtime.getKeys());
-  assert.equal(keys.length, 24);
-  assert.deepEqual(keys, Array.from({ length: 24 }, (_, i) => "sesi" + (i + 1)));
-  assert.deepEqual(keys.slice(13), Array.from({ length: 11 }, (_, i) => "sesi" + (i + 14)));
+  assert.equal(keys.length, 25);
+  assert.deepEqual(keys, Array.from({ length: 25 }, (_, i) => "sesi" + (i + 1)));
+  assert.deepEqual(keys.slice(13), Array.from({ length: 12 }, (_, i) => "sesi" + (i + 14)));
 });
 
 test("score summary consumes stored submissions for every configured session", () => {
@@ -68,7 +68,7 @@ test("psychological results and recommendations render one entry per session 1â€
   assert.ok(resultsUi.slice(recStart, recEnd).includes("sessionKeys.forEach(sessionKey=>"));
 });
 
-test("integrated PDF summary maps saved questionnaire scores through the 24-session catalog", () => {
+test("integrated PDF summary maps saved questionnaire scores through the 25-session catalog", () => {
   const start = reportPdf.indexOf("function legacyInstrumentRows(record)");
   const end = reportPdf.indexOf("\n  function newAssessmentRows", start);
   assert.ok(start >= 0 && end > start, "legacyInstrumentRows must exist");

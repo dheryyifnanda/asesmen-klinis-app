@@ -53,7 +53,7 @@ test("IPTP-24 client scoring returns descriptive domain summaries and no clinica
 
 test("IPTP-24 Worker validation and deterministic scores match client results", () => {
   assert.match(worker, /sesi19: \{ "IPTP-24": \{ length:24, min:0, max:4 \} \}/);
-  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi24"\]\)/);
+  assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi25"\]\)/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
@@ -78,7 +78,7 @@ test("Sesi 19 is loaded by the client and PWA shell with its own cache version",
   assert.match(app, /sesi19:\{key:"sesi19",label:"Sesi 19"/);
   assert.match(html, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
   assert.match(sw, /session19-sleep-recovery-instruments\.js\?v=20261212-sesi19-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v53-sesi25-narrative-v1-/);
+  assert.match(sw, /asesmen-klinis-shell-v54-sesi25-session-routing-v1-/);
 });
 
 
@@ -152,7 +152,7 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
   const sessionConfig = configSandbox.__config;
   const sessionKeys = Array.from(configSandbox.__keys);
   assert.deepEqual(Array.from(sessionConfig.sesi19.instruments), ["IPTP-24"]);
-  assert.equal(sessionKeys.length, 24);
+  assert.equal(sessionKeys.length, 25);
 
   const queueSource = between(app, "function buildQuestionQueue(sessionKey) {", "\nfunction renderCurrentQuestion()");
   const queueSandbox = {
@@ -191,6 +191,6 @@ test("the deployed app bundle builds exactly the 24 IPTP-24 client questions for
 });
 
 test("client menu guidance names Sesi 19, not the obsolete Sesi 1–18 range", () => {
-  assert.match(app, /Minta tautan khusus Sesi 1–24 dari konselor/);
+  assert.match(app, /Minta tautan khusus Sesi 1–25 dari konselor/);
   assert.doesNotMatch(app, /Minta tautan khusus Sesi 1–18 dari konselor/);
 });

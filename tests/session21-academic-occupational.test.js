@@ -67,7 +67,7 @@ test("Sesi 21 is isolated in client routing, Worker validation, and server scori
   assert.match(app, /sesi21:\{key:"sesi21",label:"Sesi 21"/);
   assert.match(app, /"FAKP-24"/);
   assert.match(worker, /sesi21:\s*\{\s*"FAKP-24":\s*\{\s*length:\s*24,\s*min:\s*0,\s*max:\s*4\s*\}\s*\}/);
-  assert.match(worker, /"sesi24"\]/);
+  assert.match(worker, /"sesi25"\]/);
   const start = worker.indexOf("function calculateServerClinicalScores(");
   const end = worker.indexOf("\nfunction mergeDeterministicClinicalDraftWithCounselorEdits", start);
   assert.ok(start >= 0 && end > start);
@@ -86,5 +86,5 @@ test("Sesi 21 is isolated in client routing, Worker validation, and server scori
 test("Sesi 21 instrument is loaded in the client and PWA cache with a new version", () => {
   assert.match(html,/session21-academic-occupational-instruments\.js\?v=20261212-sesi21-v1/);
   assert.match(sw,/session21-academic-occupational-instruments\.js\?v=20261212-sesi21-v1/);
-  assert.match(sw,/asesmen-klinis-shell-v53-sesi25-narrative-v1-/);
+  assert.match(sw,/asesmen-klinis-shell-v54-sesi25-session-routing-v1-/);
 });
