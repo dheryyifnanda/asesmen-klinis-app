@@ -42,7 +42,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
   assert.ok(workflow.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
-  assert.match(workflow, /25 ordered sessions, 68 instruments, 1343 unique questions/);
+  assert.match(workflow, /25 ordered sessions, 70 instruments, 1424 unique questions/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v56-sesi25-trauma-instruments-v1-/);
@@ -78,8 +78,12 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(workflow.includes(appScriptUrl), "Production smoke must request and verify the exact app script URL");
   assert.ok(html.includes("session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
   assert.ok(html.includes("session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
+  assert.ok(html.includes("communication-instruments.js?v=20261214-sesi25-trauma-v1"));
+  assert.ok(html.includes("cognitive-instruments.js?v=20261214-sesi25-trauma-v1"));
   assert.ok(html.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(serviceWorker.includes("/session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
   assert.ok(serviceWorker.includes("/session25-trauma-instruments.js?v=20261214-sesi25-integration-v1"));
+  assert.ok(serviceWorker.includes("/communication-instruments.js?v=20261214-sesi25-trauma-v1"));
+  assert.ok(serviceWorker.includes("/cognitive-instruments.js?v=20261214-sesi25-trauma-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
 });
