@@ -423,7 +423,7 @@ async function handleSession25TatRecord(request,url,env) {
     return jsonResponse({ok:true,clientId,record});
   }
   if (request.method !== "POST") return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
-  const parsed = await readJson(request,220000);
+  const parsed = await readJson(request,360000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
   const examinerName = String(body.examinerName || "").trim();
