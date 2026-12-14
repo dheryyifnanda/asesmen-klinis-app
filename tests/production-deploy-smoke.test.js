@@ -65,3 +65,15 @@ test("production smoke reports the exact failing command instead of an opaque ex
   assert.match(workflow, /trap .*Production smoke verification failed.*BASH_COMMAND.* ERR/);
   assert.match(workflow, /set -x/);
 });
+
+const html = fs.readFileSync("index.html", "utf8");
+const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+
+test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
+  const script = html.match(/<script src="(app-v20261210\\.js\\?v=[^"]+)"/);
+  assert.ok(script, "Sesi 25 app script must be present in index.html");
+  assert.ok(serviceWorker.includes("/" + script[1]), "Service Worker must precache the exact app script URL");
+  assert.ok(workflow.includes(script[1]), "Production smoke must request and verify the exact app script URL");
+  assert.match(html, /session25-narrative-exploration\\.js\\?v=20261214-sesi25-v1/);
+  assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v1"));
+});
