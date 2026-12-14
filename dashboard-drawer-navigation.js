@@ -23,7 +23,12 @@
     toggle.setAttribute("aria-controls", NAV_ID);
     toggle.setAttribute("aria-expanded", "false");
     toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-    topActions.insertBefore(toggle, profile);
+    // The workspace redesign moves the profile out of #counselor-top-actions
+    // into the header row on mobile. Insert beside the profile in its actual
+    // parent instead of assuming it is still a child of the action group.
+    const headerRow = profile.parentElement;
+    if (!headerRow) return false;
+    headerRow.insertBefore(toggle, profile);
 
     const backdrop = document.createElement("button");
     backdrop.type = "button";
