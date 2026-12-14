@@ -214,7 +214,18 @@ body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
 }
 
 /* Tablet landscape: use the full-height workspace sidebar, not the phone bottom bar. */
-@media (orientation:landscape) and (min-width:600px) and (max-width:899px) {
+@media (orientation:landscape) and (min-width:600px) and (max-width:1400px) {
+  body.counselor-dashboard-active,
+  body.counselor-dashboard-active > main,
+  body.counselor-dashboard-active #view-clinician {
+    width:100%!important; max-width:none!important; min-width:0!important;
+    min-height:100dvh!important; margin:0!important; padding:0!important;
+    overflow-x:clip!important;
+  }
+  body.counselor-dashboard-active #clinician-report-panel {
+    min-height:calc(100dvh - 68px)!important;
+  }
+
   body.counselor-dashboard-active { min-height:100dvh!important; padding-bottom:0!important; overflow-x:hidden!important; }
   body.counselor-dashboard-active > main { display:block!important; width:100%!important; max-width:none!important; min-width:0!important; margin:0!important; padding:0!important; }
   body.counselor-dashboard-active #app-topbar {
