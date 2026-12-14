@@ -20,7 +20,7 @@ test("production smoke test waits for the new Worker API release on both custom 
 });
 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
-  assert.match(workflow, /dashboard-ui\.js\?v=20261214-icon-only-nav-v5/);
+  assert.match(workflow, /dashboard-ui\.js\?v=20261214-overview-loading-v1/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=20261214-sesi25-session-filter-v1/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
