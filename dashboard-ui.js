@@ -133,8 +133,26 @@
     const billingMenu=document.createElement("div");
     billingMenu.className="ruangteduh-extra-menu-wrap";
     billingMenu.setAttribute("role","presentation");
-    billingMenu.innerHTML='<button class="dashboard-section-tab" type="button" disabled aria-disabled="true" aria-label="Billing — Belum tersedia" title="Billing — Belum tersedia"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="dashboard-nav-label">Billing</span></button>';
+    billingMenu.innerHTML='<button class="dashboard-section-tab" type="button" data-section="billing" aria-label="Billing" title="Billing"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="dashboard-nav-label">Billing</span></button>';
     nav.querySelector('[data-section="telecounseling"]')?.after(billingMenu);
+
+    const billingPage=document.createElement("section");
+    billingPage.className="dashboard-section-panel";
+    billingPage.id="dashboard-section-billing";
+    billingPage.setAttribute("role","tabpanel");
+    billingPage.setAttribute("aria-labelledby","dashboard-tab-billing");
+    billingPage.setAttribute("aria-label","Billing");
+    billingPage.hidden=true;
+    billingPage.setAttribute("aria-hidden","true");
+    if(window.RuangTeduhBilling && typeof window.RuangTeduhBilling.createDashboardPanel==="function") {
+      billingPage.appendChild(window.RuangTeduhBilling.createDashboardPanel());
+    } else {
+      const billingError=document.createElement("p");
+      billingError.className="rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-700";
+      billingError.textContent="Modul Billing belum berhasil dimuat. Muat ulang halaman untuk mencoba kembali.";
+      billingPage.appendChild(billingError);
+    }
+    content.appendChild(billingPage);
 
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");

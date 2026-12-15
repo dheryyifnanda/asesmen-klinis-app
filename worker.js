@@ -3,6 +3,10 @@ import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssist
 import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
+import { createBillingApi, BillingLedger } from "./billing-worker.js";
+export { BillingLedger };
+
+const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -737,12 +741,14 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.31", buildId, deployedAt };
+  return { ok:true, version:"1.32", buildId, deployedAt };
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const billingResponse = await billingApi.handle(request, url, env);
+    if (billingResponse) return billingResponse;
     if (["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)) {
       return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
     }
