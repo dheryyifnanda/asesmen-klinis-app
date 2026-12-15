@@ -137,7 +137,7 @@ body.counselor-dashboard-active #btn-counselor-notifications.has-unread::after {
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
     background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.12)!important;color:#fff!important;
   }
-  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:disabled {opacity:.55!important;cursor:not-allowed!important;transform:none!important;}
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:disabled {opacity:1!important;color:#E3DDF5!important;cursor:not-allowed!important;transform:none!important;}
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:disabled:hover {background:transparent!important;}
   body.counselor-dashboard-active .counselor-nav-toggle,
   body.counselor-dashboard-active .counselor-nav-backdrop {display:none!important;}
@@ -165,7 +165,7 @@ body.counselor-dashboard-active #btn-counselor-notifications.has-unread::after {
   body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
     position:fixed!important;inset:0 auto 0 0!important;z-index:1200!important;display:flex!important;
     flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:7px!important;
-    width:290px!important;min-width:290px!important;max-width:min(290px,88vw)!important;
+    width:min(290px,88vw)!important;min-width:0!important;max-width:min(290px,88vw)!important;
     height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;
     padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
     overflow-x:hidden!important;overflow-y:auto!important;border:0!important;border-right:1px solid rgba(255,255,255,.2)!important;
@@ -212,7 +212,7 @@ body.counselor-dashboard-active #btn-counselor-notifications.has-unread::after {
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
     background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.12)!important;color:#fff!important;
   }
-  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:disabled {opacity:.55!important;cursor:not-allowed!important;}
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab:disabled {opacity:1!important;color:#E3DDF5!important;cursor:not-allowed!important;}
   body.counselor-dashboard-active .counselor-nav-backdrop:not([hidden]) {
     display:block!important;position:fixed!important;inset:0!important;z-index:1190!important;width:100%!important;height:100%!important;
     margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
