@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const root = new URL("../", import.meta.url);
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
 const assetsIgnore = readFileSync(new URL("../.assetsignore", import.meta.url), "utf8")
