@@ -107,14 +107,21 @@ test("counselor Menu 6 activates every supported module and retrieves results by
 });
 
 test("PWA shell precaches all standalone Menu 6 assets under the active v65 cache namespace", () => {
-  assert.match(sw, /asesmen-klinis-shell-v65-menu6-personality-relations-/);
+  assert.match(sw, /asesmen-klinis-shell-v66-menu6-personality-relations-/);
   assert.ok(sw.includes("/personality-assessment.html"));
   assert.ok(sw.includes("/personality-assessments.js?v=menu6-assessments-v1"));
   assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(sw.includes("/personality.html"));
-  assert.ok(sw.includes("/personality-client.js?v=menu6-mbti40-v3"));
+  assert.ok(sw.includes("/personality-client.js?v=menu6-mbti40-v4"));
   assert.ok(mbtiPage.includes("mbti-instrument.js?v=menu6-mbti40-v4"));
-  assert.ok(mbtiPage.includes("personality-client.js?v=menu6-mbti40-v3"));
+  assert.ok(mbtiPage.includes("personality-client.js?v=menu6-mbti40-v4"));
   assert.match(mbtiClient, /signatureDrawn/);
   assert.match(mbtiClient, /result\.requiresCounselorReview\?"Kode sementara · ":"Kode · "/);
+});
+
+
+test("MBTI client presentation and signature ink use only the approved white, purple, and blue palette", () => {
+  const colors = [...new Set([...mbtiPage.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(match => match[0].toUpperCase()))].sort();
+  assert.deepEqual(colors, ["#445EB3", "#53275F", "#FFFFFF"]);
+  assert.match(mbtiClient, /signatureContext\.strokeStyle="#53275F"/);
 });
