@@ -134,7 +134,7 @@ test("special module issuance and resolution fail closed when counselor permissi
 });
 
 test("frontend emits exact module metadata and accepts only a correctly signed session or special-module invitation", () => {
-  assert.match(app, /const expectedModule = expectedSessionKey \? "session" : \(\["affirmative","research","personality-mbti40"\]/);
+  assert.match(app, /const expectedModule = expectedSessionKey \? "session" : \(\["affirmative","research","personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"\]/);
   assert.match(app, /url\.searchParams\.set\("module", expectedModule\)/);
   assert.match(app, /const isSessionLink = resolved\.module === "session"/);
   assert.match(app, /const isSpecialModuleLink = \["affirmative","research"\]/);
