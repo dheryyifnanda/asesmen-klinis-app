@@ -1,5 +1,5 @@
 /* RuangTeduh dashboard skin. Strictly scoped to the authenticated counselor workspace. */
-:root {
+body.counselor-dashboard-active {
   --rt-purple:#5B3FA0; --rt-purple-dark:#2A1F4D; --rt-purple-text:#4F4670;
   --rt-purple-light:#E3DDF5; --rt-background:#F6F3FB; --rt-line:#8E84B5;
   --rt-white:#FFFFFF; --rt-notification:#C2255C;
