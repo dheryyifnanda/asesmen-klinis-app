@@ -40,10 +40,14 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.30"' worker.js
+          grep -q 'version:"1.31"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'AsesmenKlinisApp v.1.30' app.js
-          grep -q "versionName '1.30'" android/app/build.gradle
+          grep -q 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' index.html
+          grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
+          grep -q '/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' sw-v11.js
+          grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
+          grep -q 'AsesmenKlinisApp v.1.31' app.js
+          grep -q "versionName '1.31'" android/app/build.gradle
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
@@ -54,6 +58,7 @@ jobs:
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
           node --check dashboard-drawer-navigation.js
+          node --check ruangteduh-dashboard.js
           node --check client-records.js
           node --check integrated-assessment-report.js
           node --check summary-journaling-card.js
