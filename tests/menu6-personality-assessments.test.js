@@ -105,7 +105,7 @@ test("all seven Menu 6 instruments are active with separate link issuance and co
 
 test("exploratory module links remain distinct from Sesi 1–25 and require their own signed invitation", () => {
   assert.match(worker, /PERSONALITY_MODULE_IDS\.includes\(type\)/);
-  assert.match(worker, /link\.module === type/);
+  assert.match(worker, /link\\.module !== type/);
   assert.match(worker, /!link\.sessionKey/);
   assert.match(assessmentClient, /signatureDataUrl/);
   assert.match(assessmentClient, /consent/);
