@@ -147,8 +147,8 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
-  assert.ok(mbtiIndex > personalityIndex);
-  assert.ok(guideIndex > mbtiIndex);
+  assert.equal(mbtiIndex, -1, "MBTI must load only on its standalone Menu 6 page, not the Sesi 16 questionnaire shell.");
+  assert.ok(guideIndex > personalityIndex);
   assert.equal(catalog["MBTI-40-ID"].session16, false);
   assert.equal(catalog["MBTI-40-ID"].standaloneModule, true);
   assert.ok(appIndex > guideIndex);
