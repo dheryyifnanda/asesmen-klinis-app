@@ -448,10 +448,11 @@
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
     renderCatalog(root);
-    const issueMbti = $("psych-tools-mbti40-issue", root);
-    const resultsMbti = $("psych-tools-mbti40-results", root);
-    if(issueMbti) issueMbti.disabled = !ready;
-    if(resultsMbti) resultsMbti.disabled = !ready;
+    if (root && typeof root.querySelectorAll === "function") {
+      root.querySelectorAll("[data-personality-issue], [data-personality-results]").forEach(function(button){
+        button.disabled = !ready;
+      });
+    }
   }
 
   function bind(root) {
