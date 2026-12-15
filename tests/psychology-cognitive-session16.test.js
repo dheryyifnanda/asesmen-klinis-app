@@ -84,7 +84,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
 
 test("MBTI-40 matches PDF item 39 and flags 5–5 dimensions as provisional", () => {
   const instrument = catalog["MBTI-40-ID"];
-  assert.equal(instrument.items[38], "39. Ketika sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  assert.equal(instrument.items[38], "39. Ketika sebuah proyek sudah berjalan, Anda lebih suka:\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
   const answers = Array(40).fill(1);
   answers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
   const tied = instrument.score(answers);
