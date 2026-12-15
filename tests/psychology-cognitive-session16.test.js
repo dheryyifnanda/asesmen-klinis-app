@@ -6,6 +6,8 @@ const vm = require("node:vm");
 const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const personalityClient = fs.readFileSync("personality-client.js", "utf8");
+const workflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -78,6 +80,24 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(Object.keys(instrument.profiles).length, 16);
   assert.equal(instrument.score(Array(39).fill(1)), null);
   assert.match(allA.interpretationNote, /bukan diagnosis/);
+});
+
+test("MBTI-40 matches PDF item 39 and marks 5–5 dimensions provisional until counselor clarification", () => {
+  const instrument = catalog["MBTI-40-ID"];
+  assert.equal(instrument.items[38], "39. Ketika sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  const answers = Array(40).fill(1);
+  answers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
+  const result = instrument.score(answers);
+  assert.equal(result.code, "ESTJ");
+  assert.equal(result.codeStatus, "provisional");
+  assert.equal(result.needsTieClarification, true);
+  assert.equal(result.tieClarification.length, 1);
+  assert.equal(result.tieClarification[0].itemNumber, 1);
+  assert.equal(result.dimensions[0].tied, true);
+  assert.match(result.dimensions[0].tieRule, /tinjau kembali butir 1/);
+  assert.match(personalityClient, /Kode sementara/);
+  assert.match(workflow, /Kode sementara/);
+  assert.match(worker, /codeStatus:needsTieClarification \? "provisional" : "final"/);
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
