@@ -1058,7 +1058,7 @@ jobs:
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
           personality_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-personality-instruments.js?v=20261212-sesi16-personality-v1")"
           mbti_instrument_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/mbti-instrument.js?v=menu6-mbti40-v4")"
-          personality_assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment.html")"
+          personality_assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment.html?_deploy=${GITHUB_SHA}")"
           personality_assessments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessments.js?v=menu6-assessments-v1")"
           personality_assessment_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment-client.js?v=menu6-assessments-v2")"
           grep -Fq 'personality-assessments.js?v=menu6-assessments-v1' <<< "$personality_assessment_html"
