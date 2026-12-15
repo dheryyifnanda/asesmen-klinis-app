@@ -245,7 +245,11 @@
         months.forEach(month=>{
           const col=document.createElement("div");col.className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1";
           const value=document.createElement("span");value.className="text-[10px] font-semibold text-slate-600";value.textContent=month.count;
-          const bar=document.createElement("div");bar.className="overview-bar w-full";bar.style.height=Math.max(4,Math.round(month.count/max*82))+"%";bar.title=month.count+" klien";
+          const bar=document.createElement("div");bar.className="overview-bar rt-activity-bar";bar.style.height=Math.max(4,Math.round(month.count/max*82))+"%";
+          const palette=["#8B75D1","#6F56B5","#A78BDF","#8064C8","#B39AE8","#5B3FA0"];
+          const shade=palette[months.indexOf(month)%palette.length];
+          bar.style.background="linear-gradient(180deg,"+shade+" 0%,#D9CFF1 100%)";
+          bar.title=month.label+": "+month.count+" klien";bar.setAttribute("role","img");bar.setAttribute("aria-label",month.label+": "+month.count+" klien");
           const label=document.createElement("span");label.className="text-[10px] text-slate-500";label.textContent=month.label;
           col.append(value,bar,label);chart.appendChild(col);
         });
@@ -326,15 +330,14 @@
         status.textContent=data.clients.length+" klien telah mengirim jawaban.";
         renderOverviewDashboard(data.clients);
         data.clients.forEach(client=>{
-          const row=document.createElement("div");row.className="flex items-stretch gap-2";
-          const button=document.createElement("button");button.type="button";
-          button.className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 text-left hover:border-teal-300 focus:outline-none focus:ring-2 focus:ring-teal-500";
-          const name=document.createElement("div");name.className="font-bold text-sm text-slate-900";name.textContent=client.clientName||"Klien";
-          const meta=document.createElement("div");meta.className="mt-1 text-xs text-slate-600";
+          const row=document.createElement("div");row.className="rt-client-result-row";
+          const button=document.createElement("button");button.type="button";button.className="rt-client-result-open";
+          const name=document.createElement("span");name.className="rt-client-result-name";name.textContent=client.clientName||"Klien";
+          const meta=document.createElement("span");meta.className="rt-client-result-meta";
           const resultSessions=(client.sessions||[]).filter(x=>["sesi1","sesi2","sesi3"].includes(x));
           meta.textContent=(client.clientId||"")+" • "+(resultSessions.length?resultSessions.map(x=>x.toUpperCase()).join(", "):"Belum ada kuesioner Sesi 1–3")+" • "+(client.journalEntries?"Jurnal "+client.journalEntries+"/30 • ":"")+"Terakhir: "+String(resultSessions.includes(client.latestSession)?client.latestSession:(resultSessions[resultSessions.length-1]||"—")).toUpperCase();
           button.append(name,meta);button.addEventListener("click",()=>showClientResult(client));
-          const remove=document.createElement("button");remove.type="button";remove.className="shrink-0 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50";remove.textContent="Hapus";remove.setAttribute("aria-label","Hapus klien "+client.clientId);
+          const remove=document.createElement("button");remove.type="button";remove.className="rt-client-result-delete";remove.textContent="Hapus";remove.setAttribute("aria-label","Hapus klien "+(client.clientName||client.clientId));
           remove.addEventListener("click",async(event)=>{
             event.preventDefault();event.stopPropagation();
             if(!window.confirm("Hapus permanen seluruh data klien "+client.clientId+", termasuk jawaban, hasil asesmen, dan rekam klinis? Tindakan ini tidak dapat dibatalkan."))return;
