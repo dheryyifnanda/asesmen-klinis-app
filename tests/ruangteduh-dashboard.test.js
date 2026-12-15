@@ -58,6 +58,18 @@ test("AI Copilot keeps its engine while adopting the floating 60px launcher and 
   assert.ok(assistantUi.includes('title.textContent.trim() !== "Dashboard"'));
 });
 
+test("client result cards keep long names and identifiers inside a bounded row and style activity bars", () => {
+  assert.ok(dashboard.includes('className="rt-client-result-row"'));
+  assert.ok(dashboard.includes('className="rt-client-result-open"'));
+  assert.ok(dashboard.includes('className="rt-client-result-delete"'));
+  assert.ok(dashboard.includes('rt-activity-bar'));
+  assert.ok(dashboard.includes('bar.setAttribute("aria-label"'));
+  assert.ok(css.includes("grid-template-columns:minmax(0,1fr) 76px!important"));
+  assert.ok(css.includes("overflow-wrap:anywhere!important"));
+  assert.ok(css.includes("width:64px!important"));
+  assert.ok(css.includes("linear-gradient(180deg,#FBF9FF 0%,#FFFFFF 100%)"));
+});
+
 test("dashboard styling is isolated from login and the new assets are included in the PWA shell", () => {
   assert.ok(css.includes("body.counselor-dashboard-active"));
   assert.ok(!css.includes("body.auth-login-active"));
