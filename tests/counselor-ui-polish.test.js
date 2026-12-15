@@ -6,6 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("counselor-ui-polish.css", "utf8");
 const dashboardUiCss = fs.readFileSync("ui-ux-consistency.css", "utf8");
 const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
+const referenceCss = fs.readFileSync("reference-workspace-design.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
 
@@ -21,7 +22,7 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.match(sw, /asesmen-klinis-shell-v66-menu6-personality-relations-/);
   assert.ok(sw.includes("asesmen-klinis-shell-v66-menu6-personality-relations-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"), "Production smoke checks must verify the new stylesheet");
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
@@ -120,4 +121,27 @@ test("dashboard visual repair removes closed-drawer blur and fixes compact navig
   assert.ok(dashboardUiCss.includes("background: #FFFFFF !important"));
   assert.ok(dashboardUiCss.includes("width:44px !important; height:44px !important"));
   assert.ok(!dashboardUiCss.includes("body.auth-login-active"), "Dashboard repair must not target the login view");
+});
+
+
+test("reference-led split login is rendered from real existing authentication elements", () => {
+  assert.ok(html.includes('class="login-visual-panel"'));
+  assert.ok(html.includes('src="/assets/counseling-illustration.svg"'));
+  assert.ok(html.includes('id="clinician-username-input"'));
+  assert.ok(html.includes('id="clinician-password-input"'));
+  assert.ok(loginCss.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
+  assert.ok(loginCss.includes("body.auth-login-active .login-visual-panel"));
+  assert.ok(loginCss.includes("@media (max-width:900px)"));
+  assert.ok(!loginCss.includes("id=\\"btn-verify-pin\\""), "Login styling must not create or replace auth handlers");
+});
+
+test("reference lavender workspace uses a left desktop sidebar and readable mobile navigation", () => {
+  assert.ok(referenceCss.includes("width:258px !important"));
+  assert.ok(referenceCss.includes("margin:0 0 0 258px !important"));
+  assert.ok(referenceCss.includes("grid-template-columns:repeat(4,minmax(0,1fr)) !important"));
+  assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
+  assert.ok(referenceCss.includes("overflow-x:auto !important"));
+  assert.ok(referenceCss.includes("#general-ai-assistant-panel"));
+  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-reference-v1"));
+  assert.ok(sw.includes("/assets/counseling-illustration.svg"));
 });
