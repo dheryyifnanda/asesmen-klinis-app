@@ -159,3 +159,126 @@ body.counselor-dashboard-active .counselor-nav-backdrop { display:none !importan
 @media (prefers-reduced-motion:reduce) {
   body.counselor-dashboard-active *, body.counselor-dashboard-active *::before, body.counselor-dashboard-active *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
 }
+
+
+/* Dashboard must never inherit the split-login artwork after authentication. */
+body.counselor-dashboard-active #view-clinician > .login-visual-panel {
+  display:none !important;
+}
+body.counselor-dashboard-active #view-clinician #clinician-auth-box {
+  display:none !important;
+}
+
+/* Tablet landscape: use a real left rail instead of the cramped mobile dock. */
+@media (min-width:600px) and (max-width:899px) and (orientation:landscape) {
+  body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
+    position:fixed !important;
+    inset:0 auto 0 0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    justify-content:flex-start !important;
+    box-sizing:border-box !important;
+    width:208px !important;
+    max-width:208px !important;
+    height:100dvh !important;
+    min-height:100dvh !important;
+    max-height:100dvh !important;
+    padding:16px 10px !important;
+    gap:6px !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    border:0 !important;
+    border-right:1px solid #E6E0EF !important;
+    border-radius:0 !important;
+    background:#FFFFFF !important;
+    box-shadow:2px 0 14px rgba(54,42,83,.06) !important;
+    transform:none !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  body.counselor-dashboard-active #counselor-bottom-nav .counselor-sidebar-brand {
+    display:flex !important;
+    align-items:center !important;
+    gap:9px !important;
+    margin:0 0 8px !important;
+    padding:0 5px 12px !important;
+    border-bottom:1px solid #E6E0EF !important;
+  }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab {
+    display:flex !important;
+    flex:0 0 auto !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:42px !important;
+    height:auto !important;
+    padding:8px 9px !important;
+    gap:9px !important;
+    border:1px solid transparent !important;
+    border-radius:10px !important;
+    background:transparent !important;
+    color:#38334A !important;
+    font-size:12px !important;
+    line-height:1.25 !important;
+    text-align:left !important;
+    white-space:normal !important;
+    overflow:visible !important;
+  }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-icon {
+    display:grid !important;
+    flex:0 0 20px !important;
+    width:20px !important;
+    height:20px !important;
+    place-items:center !important;
+  }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab .dashboard-nav-label {
+    display:block !important;
+    width:auto !important;
+    max-width:none !important;
+    font-size:11px !important;
+    line-height:1.25 !important;
+    text-align:left !important;
+    white-space:normal !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    writing-mode:horizontal-tb !important;
+    overflow-wrap:anywhere !important;
+  }
+  body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab[aria-selected="true"] {
+    color:#513A89 !important;
+    background:#EDE7F8 !important;
+    border-color:#DDD2F0 !important;
+    box-shadow:inset 3px 0 0 #7650C9 !important;
+  }
+  body.counselor-dashboard-active #app-topbar {
+    width:calc(100% - 208px) !important;
+    margin:0 0 0 208px !important;
+    min-height:62px !important;
+    padding:0 12px !important;
+  }
+  body.counselor-dashboard-active #app-topbar > div {
+    min-width:0 !important;
+    gap:8px !important;
+    padding:8px 10px !important;
+  }
+  body.counselor-dashboard-active #clinician-report-panel {
+    width:calc(100% - 208px) !important;
+    margin:0 0 0 208px !important;
+    padding:16px 14px 32px !important;
+  }
+  body.counselor-dashboard-active #clinician-main-content {
+    display:flex !important;
+    flex-direction:column !important;
+    gap:14px !important;
+  }
+  body.counselor-dashboard-active #dashboard-overview-dashboard > section[aria-label="Statistik utama"] {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+  body.counselor-dashboard-active #dashboard-overview-dashboard > section:nth-of-type(3),
+  body.counselor-dashboard-active #dashboard-overview-dashboard > section:nth-of-type(4) {
+    grid-template-columns:1fr !important;
+  }
+}
