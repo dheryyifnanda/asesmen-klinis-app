@@ -6,6 +6,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
 const workspaceCss = fs.readFileSync("clinical-workspace-ui.css", "utf8");
+const referenceWorkspaceCss = fs.readFileSync("reference-workspace-design.css", "utf8");
 const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 test("counselor dashboard retains all six primary workspaces", () => {
@@ -77,7 +78,9 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(recovery, /function setActiveDashboardSection\(nav, content, selected\)/);
   assert.match(recovery, /function ensureDashboardTabSemantics\(nav, content\)/);
   assert.match(recovery, /function bindDashboardKeyboardNavigation\(nav\)/);
-  assert.match(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(referenceWorkspaceCss, /width:208px !important/);
+  assert.match(referenceWorkspaceCss, /display:flex !important/);
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
@@ -94,7 +97,7 @@ test("desktop and landscape layouts activate below 600 CSS pixels without forcin
   assert.equal(manifest.orientation, "any");
   assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
   assert.match(html, /dashboard-ui\.js\?v=20261214-overview-loading-v2/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v69-reference-dashboard-repair-/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v70-responsive-navigation-repair-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
 });
 
