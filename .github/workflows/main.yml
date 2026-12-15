@@ -992,11 +992,11 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'reference-workspace-design.css?v=20261216-dashboard-fix3' 'apex HTML with reference login and workspace styles')"
+          html="$(wait_for_page_content "$base/" 'reference-workspace-design.css?v=20261216-dashboard-fix2' 'apex HTML with reference login and workspace styles')"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'reference-workspace-design.css?v=20261216-dashboard-fix3' 'www HTML with reference login and workspace styles')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'reference-workspace-design.css?v=20261216-dashboard-fix2' 'www HTML with reference login and workspace styles')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261214-overview-loading-v2' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261213-recovery-navfix-v6' <<< "$www_html"
@@ -1022,9 +1022,9 @@ jobs:
           grep -Fq 'grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)' <<< "$login_glass_css"
           grep -Fq '.login-visual-panel' <<< "$login_glass_css"
           grep -Fq 'Masuk ke Workspace Konselor' <<< "$html"
-          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$html"
-          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$www_html"
-          reference_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/reference-workspace-design.css?v=20261216-dashboard-fix3")"
+          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix2' <<< "$html"
+          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix2' <<< "$www_html"
+          reference_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/reference-workspace-design.css?v=20261216-dashboard-fix2")"
           grep -Fq 'width:258px !important' <<< "$reference_workspace_css"
           grep -Fq 'grid-template-columns:repeat(4,minmax(0,1fr)) !important' <<< "$reference_workspace_css"
           grep -Fq 'grid-template-columns:1fr !important' <<< "$reference_workspace_css"
@@ -1315,10 +1315,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-ui.css?v=20261213-workspace-v6' 'Service Worker shell')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$sw_js"
-          grep -Fq "asesmen-klinis-shell-v69-reference-dashboard-repair-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v68-dashboard-layout-fix-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v69-reference-dashboard-repair-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v68-dashboard-layout-fix-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
@@ -1334,7 +1334,7 @@ jobs:
           glass_theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-glass-violet-blue.css?v=20261206-consent-v1")"
           grep -Fq -- '--color-violet: #8f14b8' <<< "$glass_theme_css"
           grep -Fq '/ui-ux-consistency.css?v=20261215-dashboard-repair-v1' <<< "$sw_js"
-          grep -Fq '/reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$sw_js"
+          grep -Fq '/reference-workspace-design.css?v=20261216-dashboard-fix2' <<< "$sw_js"
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-split-login-v1' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261215-mbti40-v1' <<< "$sw_js"
