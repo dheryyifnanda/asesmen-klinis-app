@@ -68,7 +68,7 @@
     ["Saat bepergian atau berlibur, Anda lebih nyaman bila:","Rencana utama, akomodasi, dan agenda sudah tersusun sebelumnya.","Banyak bagian diputuskan spontan sesuai situasi di tempat tujuan."],
     ["Dalam menghadapi tugas yang panjang, Anda lebih terbantu dengan:","Pembagian tahapan kerja dan target waktu yang pasti.","Kebebasan bereksplorasi tanpa tekanan aturan yang terlalu ketat."],
     ["Pandangan Anda terhadap aturan dan prosedur adalah:","Penting untuk menjaga keteraturan, kejelasan, dan kepastian.","Berguna sebagai acuan, tetapi sebaiknya tidak membatasi adaptasi."],
-    ["Ketika sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkan proyek menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
+    ["Ketika sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkannya menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
     ["Pernyataan yang lebih menggambarkan ritme kerja Anda:","Selesaikan dulu bagiannya, baru melangkah ke hal berikutnya.","Biarkan proses mengalir dan terbuka pada kejutan yang muncul."]
   ];
   const scale = [
@@ -99,13 +99,18 @@
         const dominantCount=dominant===d.left?left:right;
         const diff=Math.abs(left-right);
         const strength=diff>=8?"Sangat dominan":diff>=4?"Jelas / kuat":diff===2?"Moderat / cukup":"Seimbang / situasional";
-        return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant:dominant,dominantCount:dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied:tied,strength:strength,tieRule:tied?"Skor seri: huruf sementara mengikuti jawaban butir pertama dimensi; perlu ditinjau bersama peserta.":""};
+        return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant:dominant,dominantCount:dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied:tied,firstItemNumber:d.start+1,strength:strength,tieRule:tied?"Skor seri 5–5: tinjau kembali butir "+(d.start+1)+" dan klarifikasi kecenderungan alami peserta sebelum menetapkan kode.":""};
       });
       const code=resultDimensions.map(function(d){return d.dominant;}).join("");
       const profile=profiles[code];
+      const needsTieClarification=resultDimensions.some(function(d){return d.tied;});
+      const tieClarification=resultDimensions.filter(function(d){return d.tied;}).map(function(d){return {name:d.name,itemNumber:d.firstItemNumber,leftLetter:d.leftLetter,rightLetter:d.rightLetter,provisional:d.dominant};});
       return {
         totalAnswered:40,
         code:code,
+        codeStatus:needsTieClarification?"provisional":"final",
+        needsTieClarification:needsTieClarification,
+        tieClarification:tieClarification,
         dimensions:resultDimensions,
         profile:profile,
         display:code+" — "+profile.nickname+" | "+resultDimensions.map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%; "+d.strength+")";}).join("; ")+" | Kekuatan: "+profile.strength+" | Area pengembangan: "+profile.growth,
