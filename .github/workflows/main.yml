@@ -1028,6 +1028,14 @@ jobs:
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 25 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
+          grep -Fq 'psych-tools-personality-card' <<< "$workflow_js"
+          grep -Fq 'MBTI berbasis dikotomi — 40 butir' <<< "$workflow_js"
+          personality_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality.html?_deploy=${GITHUB_SHA}")"
+          grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v2' <<< "$personality_html"
+          grep -Fq 'personality-client.js?v=menu6-mbti40-v1' <<< "$personality_html"
+          personality_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-client.js?v=menu6-mbti40-v1")"
+          grep -Fq 'api/personality-submission' <<< "$personality_client_js"
+          grep -Fq 'personality-reflection-consent-v1' <<< "$personality_client_js"
           grep -Fq 'Sesi 1–25 dapat dibagikan secara terpisah.' <<< "$workflow_js"
           grep -Fq 'K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV' <<< "$workflow_js"
           if grep -Eq 'Kuesioner Khusus|data-special-questionnaire|Aktifkan Izin & Buat Tautan|LGBTQ\\+ dan HIV Awareness|Penelitian HIV, IMS, dan Sikap Sosial' <<< "$workflow_js"; then
@@ -1140,11 +1148,11 @@ jobs:
               }
             }
           }
-          if (instrumentCount !== 74 || promptCount !== 1612) {
-            throw new Error("Production bank mismatch: expected 74 instruments and 1612 prompts; got " +
+          if (instrumentCount !== 73 || promptCount !== 1572) {
+            throw new Error("Production bank mismatch: expected 73 instruments and 1572 prompts; got " +
               instrumentCount + " and " + promptCount + ".");
           }
-          console.log("Production respondent bank verified: 25 ordered sessions, 74 instruments, 1612 prompts.");
+          console.log("Production respondent bank verified: 25 ordered sessions, 73 instruments, 1572 prompts.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
