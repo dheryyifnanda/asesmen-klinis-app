@@ -60,8 +60,11 @@ test("the generic respondent page binds a signed invitation to the requested mod
   assert.match(pageClient, /api\/personality-submission/);
   assert.match(pageClient, /signatureDataUrl:canvas\.toDataURL\("image\/png"\)/);
   assert.match(pageClient, /signed=false/);
-  assert.match(pageClient, /pointermove[\s\S]*?signed=true/);
-  assert.doesNotMatch(pageClient, /pointerdown[\s\S]*?signed=true/);
+  const pointerDown = pageClient.match(/canvas\.addEventListener\("pointerdown",function\(event\)\{([\s\S]*?)\}\);/);
+  const pointerMove = pageClient.match(/canvas\.addEventListener\("pointermove",function\(event\)\{([\s\S]*?)\}\);/);
+  assert.ok(pointerDown && pointerMove, "signature pointer handlers must exist");
+  assert.doesNotMatch(pointerDown[1], /signed\s*=\s*true/);
+  assert.match(pointerMove[1], /signed\s*=\s*true/);
 });
 
 test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 module separately", () => {
@@ -99,7 +102,8 @@ test("counselor Menu 6 activates every supported module and retrieves results by
   assert.match(workflow, /Hasil terbaru/);
   assert.match(workflow, /Kode sementara · /);
   assert.match(workflow, /klarifikasi butir/);
-  assert.match(workflow, /bukan alat ukur tervalidasi/);
+  assert.match(workflow, /tidak dinormakan/);
+  assert.match(workflow, /tidak memiliki cut-off klinis/);
 });
 
 test("PWA shell precaches all standalone Menu 6 assets under the active v65 cache namespace", () => {
