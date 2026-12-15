@@ -1,6 +1,6 @@
 name: Repository validation
 # Validate application invariants, privacy boundaries, version consistency, and production assets.
-# RuangTeduh login integration: verify the minimal branded login and its PWA cache entry.
+# RuangTeduh login integration: verify the minimal branded login, hidden compatibility hooks, and PWA cache entry.
 on:
   push:
     branches: [main]
