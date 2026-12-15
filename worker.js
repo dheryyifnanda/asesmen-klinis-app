@@ -4497,6 +4497,36 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].reverseScoredItems=spec.rev.slice();
       out[spec.id].assessmentType="self-report";
     }
+    const mbtiAnswers = arr("MBTI-40-ID",40,1,2);
+    if (mbtiAnswers) {
+      const dimensions = [
+        {name:"Sumber Energi",left:"E",right:"I",start:0},
+        {name:"Pengolahan Informasi",left:"S",right:"N",start:10},
+        {name:"Pengambilan Keputusan",left:"T",right:"F",start:20},
+        {name:"Gaya Hidup & Struktur",left:"J",right:"P",start:30}
+      ];
+      const dimensionResults = dimensions.map(spec => {
+        const segment = mbtiAnswers.slice(spec.start,spec.start+10);
+        const leftScore = segment.filter(value=>value===1).length;
+        const rightScore = 10-leftScore;
+        const tied = leftScore===rightScore;
+        const dominant = tied ? (segment[0]===1?spec.left:spec.right) : (leftScore>rightScore?spec.left:spec.right);
+        const dominantCount = dominant===spec.left?leftScore:rightScore;
+        const difference = Math.abs(leftScore-rightScore);
+        const strength = difference>=8?"Sangat dominan":difference>=4?"Jelas / kuat":difference===2?"Moderat / cukup":"Seimbang / situasional";
+        return {name:spec.name,leftLetter:spec.left,rightLetter:spec.right,leftScore,rightScore,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied?"Skor seri: huruf sementara mengikuti jawaban butir pertama dimensi; perlu ditinjau bersama peserta.":""};
+      });
+      const code = dimensionResults.map(dimension=>dimension.dominant).join("");
+      const display = code+" — Profil preferensi deskriptif | "+dimensionResults.map(dimension=>dimension.name+": "+dimension.dominant+" ("+dimension.dominantPercent+"%; "+dimension.strength+")").join(" | ");
+      const note = "Hasil dihitung ulang oleh Worker dari 40 jawaban A/B. Setiap 10 butir membentuk satu dimensi E/I, S/N, T/F, atau J/P. Pada skor seri 5:5, huruf sementara mengikuti jawaban butir pertama dimensi dan wajib diklarifikasi bersama peserta. Instrumen ini adaptasi eksploratif, bukan MBTI resmi berlisensi, belum memiliki norma atau validasi psikometrik lokal, bukan diagnosis, dan tidak boleh menjadi dasar tunggal keputusan klinis.";
+      save("MBTI-40-ID",display,"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",note);
+      out["MBTI-40-ID"].profileCode = code;
+      out["MBTI-40-ID"].dimensions = dimensionResults;
+      out["MBTI-40-ID"].totalAnswered = 40;
+      out["MBTI-40-ID"].assessmentType = "self-report";
+      out["MBTI-40-ID"].exploratory = true;
+      out["MBTI-40-ID"].severity = "descriptive";
+    }
   } else if (sessionKey === "sesi17") {
     const specs = [
       {id:"S17-EI-01",domains:["Mengenali emosi diri","Memahami penyebab emosi","Mengelola respons emosional","Memanfaatkan emosi secara adaptif"]},

@@ -24,7 +24,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
   assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
-  assert.match(workflow, /psych-tools-workflow\.js\?v=20261214-sesi25-session-filter-v1/);
+  assert.match(workflow, /psych-tools-workflow\.js\?v=20261215-mbti-submenu-v1/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
@@ -45,7 +45,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(workflow.includes("session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
-  assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
+  assert.match(workflow, /25 ordered sessions, 74 instruments, 1612 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v60-login-glass-compact-/);

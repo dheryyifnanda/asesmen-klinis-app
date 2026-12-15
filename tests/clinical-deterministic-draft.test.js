@@ -264,7 +264,7 @@ test("sessions 14–24 produce server-calculated instrument results, including a
   const fixtures = {
     sesi14: Object.fromEntries(["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"].map(id=>[id,Array(20).fill(3)])),
     sesi15: { "EKSPLORASI-RELASI-SEKSUAL-28": [...Array(20).fill(2),4,4,4,4,...Array(4).fill(2)] },
-    sesi16: Object.fromEntries(["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15"].map(id=>[id,Array(20).fill(3)]).concat([["PREF-KEPRIBADIAN-32",Array(32).fill(3)],["IPIP-BIG5-50-ID",Array(50).fill(3)],["EKSPLORASI-ENAM-DIMENSI-36",Array(36).fill(3)],["EKSPLORASI-KEKUATAN-KARAKTER-24",Array(24).fill(3)]])),
+    sesi16: Object.fromEntries(["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15"].map(id=>[id,Array(20).fill(3)]).concat([["PREF-KEPRIBADIAN-32",Array(32).fill(3)],["IPIP-BIG5-50-ID",Array(50).fill(3)],["EKSPLORASI-ENAM-DIMENSI-36",Array(36).fill(3)],["EKSPLORASI-KEKUATAN-KARAKTER-24",Array(24).fill(3)],["MBTI-40-ID",Array(40).fill(1)]])),
     sesi17: Object.fromEntries(["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"].map(id=>[id,Array(20).fill(3)])),
     sesi18: Object.fromEntries([["S18-DMA-01",25],["S18-CSA-02",25],["S18-PRA-03",25],["S18-AA-04",25],["S18-PBA-05",25],["S18-ISPA-06",30],["S18-CRA-07",25]].map(([id,n])=>[id,Array(n).fill(3)])),
     sesi19: { "IPTP-24": Array(24).fill(2) },
@@ -285,6 +285,18 @@ test("sessions 14–24 produce server-calculated instrument results, including a
       assert.ok(score.display && score.interpretationNote,sessionKey+"/"+instrumentId+" must have a readable result and limitation note");
     }
   }
+  const mbtiA = sandbox.calculateServerClinicalScores("sesi16",fixtures.sesi16)["MBTI-40-ID"];
+  assert.equal(mbtiA.profileCode,"ESTJ");
+  assert.equal(mbtiA.totalAnswered,40);
+  assert.equal(mbtiA.dimensions.length,4);
+  assert.equal(mbtiA.dimensions.every(dimension=>dimension.dominantPercent===100),true);
+  const mbtiBAnswers = Object.assign({},fixtures.sesi16,{"MBTI-40-ID":Array(40).fill(2)});
+  const mbtiB = sandbox.calculateServerClinicalScores("sesi16",mbtiBAnswers)["MBTI-40-ID"];
+  assert.equal(mbtiB.profileCode,"INFP");
+  const mbtiTieAnswers = Object.assign({},fixtures.sesi16,{"MBTI-40-ID":Array.from({length:40},(_,index)=>index%10<5?1:2)});
+  const mbtiTie = sandbox.calculateServerClinicalScores("sesi16",mbtiTieAnswers)["MBTI-40-ID"];
+  assert.equal(mbtiTie.dimensions.every(dimension=>dimension.tied===true),true);
+  assert.match(mbtiTie.interpretationNote,/skor seri 5:5/);
   const relationship = sandbox.calculateServerClinicalScores("sesi15",fixtures.sesi15)["EKSPLORASI-RELASI-SEKSUAL-28"];
   assert.match(relationship.display,/Total deskriptif: 48\/72 \(24 butir berlaku\)/);
   assert.ok(relationship.display.includes("Kualitas pengalaman keintiman seksual: belum dapat diringkas (0/4 butir berlaku)"));
