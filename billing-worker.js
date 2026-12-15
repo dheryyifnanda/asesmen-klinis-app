@@ -204,6 +204,7 @@ export class BillingLedger {
         if (url.pathname === "/payments/manual" && request.method === "POST") {
           const invoice = await txn.get("invoice:" + body.invoiceId);
           if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, status: 404, message: "Invoice tidak tersedia untuk pembayaran." };
+          if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, status: 409, message: "Masih ada pembayaran yang menunggu penyelesaian atau verifikasi." };
           const payment = { id: "PAY-" + randomToken().slice(0, 18), method: body.method, status: "pending_verification", reference: body.reference || "", createdAt: new Date().toISOString(), createdBy: body.actor };
           invoice.payments = invoice.payments || [];
           invoice.payments.push(payment);
@@ -232,6 +233,7 @@ export class BillingLedger {
         if (url.pathname === "/payments/online" && request.method === "POST") {
           const invoice = await txn.get("invoice:" + body.invoiceId);
           if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, status: 404, message: "Invoice tidak tersedia." };
+          if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, status: 409, message: "Masih ada transaksi pembayaran yang belum selesai." };
           invoice.payments = invoice.payments || [];
           invoice.payments.push({ id: body.paymentId, orderId: body.orderId, method: "online", status: "pending", amount: body.amount, createdAt: new Date().toISOString() });
           invoice.status = "pending";
