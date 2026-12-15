@@ -45,10 +45,10 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(workflow.includes("session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
-  assert.match(workflow, /25 ordered sessions, 74 instruments, 1612 prompts/);
+  assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v60-login-glass-compact-/);
+  assert.match(workflow, /asesmen-klinis-shell-v61-menu6-personality-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
@@ -61,7 +61,7 @@ test("production smoke verifies compact glass login and removal of the clear but
   assert.ok(workflow.includes("width:min(100%,400px)!important"));
   assert.ok(workflow.includes("backdrop-filter:blur(24px) saturate(160%)!important"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v60-login-glass-compact-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v61-menu6-personality-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
 });
 
@@ -81,6 +81,16 @@ test("production smoke reports the exact failing command instead of an opaque ex
 
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const personalityHtml = fs.readFileSync("personality.html", "utf8");
+
+test("Menu 6 MBTI page loads the exact precached assets and remains standalone from Sesi 16", () => {
+  assert.match(personalityHtml, /mbti-instrument\\.js\\?v=menu6-mbti40-v2/);
+  assert.match(personalityHtml, /personality-client\\.js\\?v=menu6-mbti40-v1/);
+  assert.ok(serviceWorker.includes("/personality.html"));
+  assert.ok(serviceWorker.includes("/mbti-instrument.js?v=menu6-mbti40-v2"));
+  assert.ok(serviceWorker.includes("/personality-client.js?v=menu6-mbti40-v1"));
+  assert.match(workflow, /personality-client\\.js\\?v=menu6-mbti40-v1/);
+});
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
