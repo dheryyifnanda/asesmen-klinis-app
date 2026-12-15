@@ -51,6 +51,7 @@ jobs:
           grep -q 'AsesmenKlinisApp v.1.32' app.js
           grep -q 'AsesmenKlinisApp v.1.32' app-v20261210.js
           grep -q "versionName '1.32'" android/app/build.gradle
+          grep -q "versionCode 13" android/app/build.gradle
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
