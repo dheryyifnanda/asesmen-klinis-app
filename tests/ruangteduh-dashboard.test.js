@@ -1,0 +1,68 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const html = fs.readFileSync("index.html", "utf8");
+const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
+const workspace = fs.readFileSync("counselor-workspace-redesign.js", "utf8");
+const css = fs.readFileSync("ruangteduh-dashboard.css", "utf8");
+const shell = fs.readFileSync("sw-v11.js", "utf8");
+const assistant = fs.readFileSync("assistant-floating.js", "utf8");
+const assistantUi = fs.readFileSync("ruangteduh-dashboard.js", "utf8");
+
+test("RuangTeduh keeps six authenticated workspace panels and adds Jurnaling Harianku and Billing", () => {
+  assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
+  assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
+  assert.ok(dashboard.includes('href="/jurnal/"'));
+  assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
+  assert.ok(dashboard.includes('Billing — Belum tersedia'));
+  assert.ok(dashboard.includes('disabled aria-disabled="true"'));
+  assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telecounseling)"/g) || []).length, 6);
+  assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telecounseling"]\')?.after(billingMenu)'));
+  assert.ok(dashboard.includes('aria-current","page"'));
+});
+
+test("the responsive purple shell uses a 76px desktop rail and a sub-900px drawer", () => {
+  for (const token of ["--rt-purple:#5B3FA0","--rt-purple-dark:#2A1F4D","--rt-purple-text:#4F4670","--rt-purple-light:#E3DDF5","--rt-background:#F6F3FB","--rt-line:#8E84B5","--rt-notification:#C2255C"]) assert.ok(css.includes(token), token);
+  assert.ok(css.includes("width:76px!important"));
+  assert.ok(css.includes("width:248px!important"));
+  assert.ok(css.includes("width:min(290px,88vw)!important"));
+  assert.ok(css.includes("@media (min-width:900px)"));
+  assert.ok(css.includes("@media (max-width:899px)"));
+  assert.match(drawer, /window\.innerWidth < 900/);
+  assert.ok(css.includes("prefers-reduced-motion:reduce"));
+});
+
+test("existing profile, notifications, authentication and API-backed dashboard metrics are retained", () => {
+  assert.ok(workspace.includes('profile.classList.add("counselor-topbar-profile")'));
+  assert.ok(html.includes('id="counselor-profile-avatar"'));
+  assert.ok(html.includes('id="btn-counselor-notifications"'));
+  assert.ok(html.includes('id="btn-counselor-logout"'));
+  for (const id of ["overview-total-clients","overview-total-sessions","overview-completed-sessions","overview-pending-sessions"]) assert.ok(dashboard.includes('id="' + id + '"'));
+});
+
+test("AI Copilot keeps its engine while adopting the floating 60px launcher and compact panel", () => {
+  assert.ok(assistant.includes('aria-controls="general-ai-assistant-panel"'));
+  assert.ok(assistant.includes('panel.inert = !open'));
+  assert.ok(assistant.includes('panel.setAttribute("aria-hidden", open ? "false" : "true")'));
+  assert.ok(css.includes("width:60px!important"));
+  assert.ok(css.includes("min-width:44px!important"));
+  assert.ok(css.includes("min-height:44px!important"));
+  assert.ok(css.includes("visibility:hidden!important"));
+  assert.ok(css.includes("visibility:visible!important"));
+  assert.ok(css.includes("3.2s ease-in-out infinite"));
+  assert.ok(css.includes("transform:rotate(90deg)!important"));
+  assert.ok(css.includes("width:340px!important"));
+  assert.ok(css.includes("inset:auto 16px calc(96px + env(safe-area-inset-bottom)) 16px!important"));
+  assert.ok(assistantUi.includes('title.textContent.trim() !== "Dashboard"'));
+});
+
+test("dashboard styling is isolated from login and the new assets are included in the PWA shell", () => {
+  assert.ok(css.includes("body.counselor-dashboard-active"));
+  assert.ok(!css.includes("body.auth-login-active"));
+  assert.ok(html.includes('id="ruangteduh-dashboard-skin"'));
+  assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
+});
