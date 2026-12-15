@@ -38,7 +38,7 @@ const genericSandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync("personality-assessments.js", "utf8"), genericSandbox);
 const genericCatalog = genericSandbox.window.PERSONALITY_ASSESSMENTS;
 const genericScore = genericSandbox.window.scorePersonalityAssessment;
-const exploratoryConfigSource = between(worker, "const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({", "\\n});") +
+const exploratoryConfigSource = between(worker, "const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({", "\n});") + "\n});\nglobalThis.__configs = PERSONALITY_EXPLORATORY_CONFIGS;";
   "\\n});\\nglobalThis.__configs = PERSONALITY_EXPLORATORY_CONFIGS;";
 const exploratoryConfigSandbox = {};
 vm.runInNewContext(exploratoryConfigSource, exploratoryConfigSandbox);
@@ -81,7 +81,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const instrument = catalog["MBTI-40-ID"];
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
-  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
   const tieAnswers = Array(40).fill(1);
   for (let i = 0; i < 5; i += 1) tieAnswers[i] = 2;
   const tieResult = instrument.score(tieAnswers);
@@ -91,8 +91,8 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(tieResult.provisional, true);
   assert.match(tieResult.dimensions[0].tieRule, /butir nomor 1/);
   const saveStart = worker.indexOf("async function handleSavePersonalitySubmission");
-  const saveEnd = worker.indexOf("\\nasync function handleGetPersonalitySubmissions", saveStart);
-  assert.match(worker.slice(saveStart, saveEnd), /readJson\\(request, 160000\\)/);
+  const saveEnd = worker.indexOf("\nasync function handleGetPersonalitySubmissions", saveStart);
+  assert.match(worker.slice(saveStart, saveEnd), /readJson\(request, 160000\)/);
   assert.match(mbtiClient, /Kode 4 huruf masih sementara karena ada skor seri/);
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
   assert.equal(instrument.session16, false);
