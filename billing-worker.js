@@ -91,11 +91,17 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
     }
 
     if (path === "/api/billing/config" && method === "GET") {
-      return jsonResponse({ ok: true, onlineEnabled: Boolean(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_SIGNATURE_KEY), manualEnabled: true });
-    }
-
-    if (path === "/api/billing/config" && method === "GET") {
-      return jsonResponse({ ok: true, onlineEnabled: Boolean(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_SIGNATURE_KEY), manualEnabled: true });
+      const production = String(env.MIDTRANS_ENV || "sandbox").toLowerCase() === "production";
+      const configured = Boolean(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_SIGNATURE_KEY && env.MIDTRANS_CLIENT_KEY);
+      return jsonResponse({
+        ok: true,
+        onlineEnabled: configured,
+        manualEnabled: true,
+        clientKey: configured ? env.MIDTRANS_CLIENT_KEY : null,
+        snapJsUrl: production
+          ? "https://app.midtrans.com/snap/snap.js"
+          : "https://app.sandbox.midtrans.com/snap/snap.js"
+      });
     }
 
     if (path === "/api/billing/public" && method === "GET") {
@@ -140,7 +146,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const token = clean((parsed.body || {}).token, 100);
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return jsonResponse({ ok: false, message: "Tautan invoice tidak valid." }, 400);
-      if (!env.MIDTRANS_SERVER_KEY || !env.MIDTRANS_SIGNATURE_KEY) return jsonResponse({ ok: false, message: "Pembayaran online belum diaktifkan. Pengelola perlu mengonfigurasi Server Key dan Signature Secret Key Midtrans." }, 503);
+      if (!env.MIDTRANS_SERVER_KEY || !env.MIDTRANS_SIGNATURE_KEY || !env.MIDTRANS_CLIENT_KEY) return jsonResponse({ ok: false, message: "Pembayaran online belum diaktifkan. Pengelola perlu mengonfigurasi Server Key, Signature Secret Key, dan Client Key Midtrans." }, 503);
       let invoice;
       try { invoice = (await ledgerJson(env, "/public?hash=" + encodeURIComponent(await sha256Hex(token)))).invoice; }
       catch (_) { return jsonResponse({ ok: false, message: "Invoice tidak ditemukan atau sudah tidak tersedia." }, 404); }
@@ -157,12 +163,12 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
           body: JSON.stringify({ transaction_details: { order_id: orderId, gross_amount: invoice.amount }, item_details: [{ id: invoice.id.slice(0, 50), price: invoice.amount, quantity: 1, name: invoice.description.slice(0, 50) }], customer_details: { first_name: invoice.clientName.slice(0, 50) } })
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.redirect_url) {
+        if (!response.ok || !result.redirect_url || !result.token) {
           await ledgerJson(env, "/payments/failed", "POST", { paymentId, reason: "midtrans_request_failed" }).catch(() => {});
-          return jsonResponse({ ok: false, message: "Midtrans belum dapat membuat halaman pembayaran. Periksa konfigurasi akun dan kredensial." }, 502);
+          return jsonResponse({ ok: false, message: "Midtrans belum dapat membuat token pembayaran Snap. Periksa konfigurasi akun dan kredensial." }, 502);
         }
         await ledgerJson(env, "/payments/redirect", "POST", { paymentId, redirectUrl: result.redirect_url });
-        return jsonResponse({ ok: true, redirectUrl: result.redirect_url });
+        return jsonResponse({ ok: true, token: result.token, redirectUrl: result.redirect_url });
       } catch (error) { return jsonResponse({ ok: false, message: error.message }, 502); }
     }
 
