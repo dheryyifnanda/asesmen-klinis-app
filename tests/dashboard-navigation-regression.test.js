@@ -83,38 +83,38 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
-test("desktop and landscape layouts activate below 600 CSS pixels without forcing portrait navigation", () => {
+test("desktop and landscape layouts use the clean shell without a bottom dock", () => {
   const cleanWorkspace = fs.readFileSync("clinical-workspace-clean.css", "utf8");
   const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
   const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
   const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
-  assert.match(fullscreen, /\(min-width:480px\) and \(orientation:landscape\)/);
-  assert.match(fullscreen, /--ak-sidebar:156px/);
-  assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 479px\)/);
-  assert.match(dashboard, /\(min-width:480px\) and \(orientation:landscape\)/);
-  assert.match(dashboard, /@media\(max-width:899px\) and \(orientation:portrait\), \(max-width:479px\)/);
+  assert.match(cleanWorkspace, /--ak-shell-sidebar:256px/);
+  assert.match(cleanWorkspace, /@media \\(min-width:600px\\) and \\(max-width:899px\\) and \\(orientation:landscape\\)/);
+  assert.match(cleanWorkspace, /position:fixed!important; inset:0 auto 0 0!important/);
+  assert.match(cleanWorkspace, /width:calc\\(100% - var\\(--ak-shell-sidebar\\)\\)/);
+  assert.match(drawer, /\\(max-width: 899px\\) and \\(orientation: portrait\\), \\(max-width: 479px\\)/);
+  assert.doesNotMatch(dashboard, /dashboard-section-layout-style/);
   assert.equal(manifest.orientation, "any");
-  assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.match(html, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
+  assert.match(html, /clinical-workspace-clean\\.css\\?v=20261216-clean-shell-v1/);
+  assert.match(html, /dashboard-ui\\.js\\?v=20261216-clean-shell-v1/);
   assert.match(serviceWorker, /asesmen-klinis-shell-v72-clean-workspace-/);
-  assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
+  assert.match(serviceWorker, /dashboard-drawer-navigation\\.js\\?v=20261214-landscape-fullscreen-v6/);
 });
 
 test("dashboard overview refresh is explicitly triggered after counselor authentication", () => {
   const app = fs.readFileSync("app.js", "utf8");
   assert.match(dashboard, /counselor:dashboard-ready/);
-  assert.match(app, /dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
-  assert.match(dashboard, /loadSubmittedClients\(\)/);
+  assert.match(app, /dispatchEvent\\(new Event\\("counselor:dashboard-ready"\\)\\)/);
+  assert.match(dashboard, /loadSubmittedClients\\(\\)/);
   assert.ok(dashboard.includes('id="clients-results-status"'), "Overview must mount the client list status element.");
   assert.ok(dashboard.includes('id="clients-results-list"'), "Overview must mount the client list host.");
   assert.ok(dashboard.includes('id="client-result-detail"'), "Overview must mount the client result detail host.");
-  assert.match(dashboard, /if\(!detail\)\{console\.error\("Panel detail hasil klien tidak tersedia\."\);return;\}/);
-  assert.match(html, /dashboard-landscape-authority\.css\?v=20261216-landscape-authority-v1/);
-  const authority = fs.readFileSync("dashboard-landscape-authority.css", "utf8");
-  assert.match(authority, /orientation:landscape\) and \(min-width:600px\)/);
-  assert.match(authority, /display:flex !important; flex-direction:column !important/);
-  assert.match(authority, /width:calc\(100% - var\(--ak-landscape-sidebar\)\)/);
-  assert.match(authority, /padding-bottom:24px !important/);
+  assert.match(dashboard, /if\\(!detail\\)\\{console\\.error\\("Panel detail hasil klien tidak tersedia\\."\\);return;\\}/);
+  assert.match(html, /clinical-workspace-clean\\.css\\?v=20261216-clean-shell-v1/);
+  assert.match(cleanWorkspaceCss, /orientation:landscape/);
+  assert.match(cleanWorkspaceCss, /display:flex!important;[\\s\\S]*?flex-direction:column!important/);
+  assert.match(cleanWorkspaceCss, /width:calc\\(100% - var\\(--ak-shell-sidebar\\)\\)/);
+  assert.match(cleanWorkspaceCss, /height:100dvh!important/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
