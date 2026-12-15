@@ -48,7 +48,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v61-menu6-personality-/);
+  assert.match(workflow, /asesmen-klinis-shell-v62-menu6-all-assessments-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
@@ -61,7 +61,7 @@ test("production smoke verifies compact glass login and removal of the clear but
   assert.ok(workflow.includes("width:min(100%,400px)!important"));
   assert.ok(workflow.includes("backdrop-filter:blur(24px) saturate(160%)!important"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v61-menu6-personality-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v62-menu6-all-assessments-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
 });
 
@@ -81,6 +81,26 @@ test("production smoke reports the exact failing command instead of an opaque ex
 
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const personalityAssessmentHtml = fs.readFileSync("personality-assessment.html", "utf8");
+
+test("Menu 6 standalone modules and integrated profile are precached and smoke-checked", () => {
+  assert.match(workflow, /psych-tools-workflow\\.js\\?v=menu6-all-assessments-v1/);
+  assert.match(workflow, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
+  assert.match(workflow, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
+  assert.match(workflow, /PERSONALITY_ASSESSMENTS/);
+  assert.match(workflow, /personality-big5/);
+  assert.match(workflow, /personality-hexaco/);
+  assert.match(workflow, /personality-via/);
+  assert.match(workflow, /personality-attachment/);
+  assert.match(workflow, /personality-love-language/);
+  assert.match(workflow, /personality-disc/);
+  assert.match(workflow, /Bangun Profil Terintegrasi/);
+  assert.match(personalityAssessmentHtml, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
+  assert.match(personalityAssessmentHtml, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
+  assert.ok(serviceWorker.includes("/personality-assessment.html"));
+  assert.ok(serviceWorker.includes("/personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v1"));
+});
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
