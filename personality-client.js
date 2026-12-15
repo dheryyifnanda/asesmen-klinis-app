@@ -25,11 +25,11 @@ function canvasPoint(event){
 signatureCanvas.addEventListener("pointerdown",function(event){
  event.preventDefault();signatureCanvas.setPointerCapture(event.pointerId);
  const point=canvasPoint(event);signatureContext.beginPath();signatureContext.moveTo(point.x,point.y);
- signatureDrawn=true;document.getElementById("signature-status").textContent="Tanda tangan sudah dibubuhkan.";
+ document.getElementById("signature-status").textContent="Gerakkan pena atau jari untuk membubuhkan tanda tangan.";
 });
 signatureCanvas.addEventListener("pointermove",function(event){
  if(!signatureCanvas.hasPointerCapture(event.pointerId))return;
- const point=canvasPoint(event);signatureContext.lineTo(point.x,point.y);signatureContext.stroke();
+ const point=canvasPoint(event);signatureContext.lineTo(point.x,point.y);signatureContext.stroke();signatureDrawn=true;document.getElementById("signature-status").textContent="Tanda tangan sudah dibubuhkan.";
 });
 signatureCanvas.addEventListener("pointerup",function(event){
  if(signatureCanvas.hasPointerCapture(event.pointerId))signatureCanvas.releasePointerCapture(event.pointerId);
