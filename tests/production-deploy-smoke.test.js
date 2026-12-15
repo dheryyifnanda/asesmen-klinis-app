@@ -82,6 +82,13 @@ test("production smoke reports the exact failing command instead of an opaque ex
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 
+test("Menu 6 personality client asset is synchronized across HTML, PWA, and production smoke", () => {
+  const personalityHtml = fs.readFileSync("personality-assessment.html", "utf8");
+  assert.ok(personalityHtml.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+});
+
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
   assert.ok(appSrcStart >= 0, "Sesi 25 app script must be present in index.html");
