@@ -135,7 +135,7 @@ test("special module issuance and resolution fail closed when counselor permissi
 });
 
 test("frontend emits exact module metadata and accepts only a correctly signed session or special-module invitation", () => {
-  assert.match(app, /const expectedModule = expectedSessionKey \? "session" : \(\["affirmative","research","personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"\]/);
+  assert.match(app, /const expectedModule = expectedSessionKey \? "session" : \(\["affirmative","research","personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"\]/);
   assert.match(app, /url\.searchParams\.set\("module", expectedModule\)/);
   assert.match(app, /const isSessionLink = resolved\.module === "session"/);
   assert.match(app, /const isSpecialModuleLink = \["affirmative","research"\]/);
@@ -177,8 +177,8 @@ test("the versioned client bundle and service worker cache key include the unifi
   const versionedApp = fs.readFileSync("app-v20261210.js", "utf8");
   const sw = fs.readFileSync("sw-v11.js", "utf8");
   assert.equal(versionedApp, app);
-  assert.match(html, /app-v20261210\.js\?v=menu6-all-assessments-v1/);
-  assert.match(sw, /app-v20261210\.js\?v=menu6-all-assessments-v1/);
-  assert.match(html, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
+  assert.match(html, /app-v20261210\.js\?v=menu6-integrated-profile-v1/);
+  assert.match(sw, /app-v20261210\.js\?v=menu6-integrated-profile-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-integrated-profile-v1/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=menu6-integrated-profile-v1/);
 });
