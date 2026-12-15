@@ -25,8 +25,9 @@ test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in 
     "psych-tools-journal-card",
     "psych-tools-personality-card"
   ];
-  ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
-  const positions = ids.map(id => workflow.indexOf('createCard("' + id + '"'));
+  const cardPattern = id => new RegExp("createCard\\(\\s*\\"" + id + "\\"");
+  ids.forEach(id => assert.match(workflow, cardPattern(id)));
+  const positions = ids.map(id => workflow.search(cardPattern(id)));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /MBTI berbasis dikotomi — 40 butir/);
