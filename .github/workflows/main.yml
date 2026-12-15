@@ -973,7 +973,7 @@ jobs:
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
-          api_version="$(wait_for_api_release "$base" "1.31" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.32" "apex domain")"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'counselor-login-glass.css?v=20261216-ruangteduh-v1' 'www HTML with the RuangTeduh login stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' <<< "$www_html"
@@ -1000,7 +1000,7 @@ jobs:
           grep -Fq 'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' <<< "$www_login_glass_css"
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.31" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.32" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
