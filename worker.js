@@ -576,7 +576,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       const consentError = applyJournalPrivacyConsent(store);
       if (consentError) return consentError;
       if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
-      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
+      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g," ");
       if (submittedName.length < 3 || submittedName.length > 160) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
       const identityKey = "client:" + clientId;
       let identityRecord = {};
@@ -1823,8 +1823,8 @@ async function handlePublicClientRegistration(request, env) {
   if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
   const body = parsed.body || {};
   const fullName = String(body.fullName || "").normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"")
-    .trim().replace(/\\s+/gu," ").slice(0,160);
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"")
+    .trim().replace(/\s+/gu," ").slice(0,160);
   const rawPhone = String(body.whatsappNumber || "").trim();
   let phone = rawPhone.replace(/[^0-9]/g,"");
   if (phone.startsWith("0")) phone = "62" + phone.slice(1);
