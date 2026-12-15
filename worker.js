@@ -4,8 +4,10 @@ import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinical
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createBillingApi } from "./billing-worker.js";
+import { createTelehealthApi } from "./telehealth-worker.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
+const telehealthApi = createTelehealthApi({ jsonResponse, readJson, authenticateCounselor, validClientId, appendClinicalAudit });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -740,12 +742,14 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.33", buildId, deployedAt };
+  return { ok:true, version:"1.34", buildId, deployedAt };
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const telehealthResponse = await telehealthApi.handle(request, url, env);
+    if (telehealthResponse) return telehealthResponse;
     const billingResponse = await billingApi.handle(request, url, env);
     if (billingResponse) return billingResponse;
     if (["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)) {
