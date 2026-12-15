@@ -889,20 +889,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          verify_response="$(curl --silent --show-error --fail-with-body \
+          # Account-owned tokens use /accounts/{account_id}/tokens/verify;
+          # user-owned tokens use /user/tokens/verify.
+          account_response="$(curl --silent --show-error \
             --header "Authorization: Bearer ${CF_API_TOKEN}" \
-            https://api.cloudflare.com/client/v4/user/tokens/verify)"
-          token_status="$(printf '%s' "$verify_response" | jq -r '.result.status // empty')"
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify")"
+          token_status="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.status // empty')"
           if [ "$token_status" != "active" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN exists but is not active. Create or rotate the Cloudflare API token."
-            exit 1
+            user_response="$(curl --silent --show-error \
+              --header "Authorization: Bearer ${CF_API_TOKEN}" \
+              https://api.cloudflare.com/client/v4/user/tokens/verify)"
+            token_status="$(printf '%s' "$user_response" | jq -r 'select(.success == true) | .result.status // empty')"
+            if [ "$token_status" != "active" ]; then
+              echo "::error::Cloudflare API token verification failed for both account-owned and user-owned token endpoints. Check that CLOUDFLARE_API_TOKEN is valid, active, and not expired/revoked."
+              printf '%s' "$account_response" | jq -c '{errors,messages}' || true
+              printf '%s' "$user_response" | jq -c '{errors,messages}' || true
+              exit 1
+            fi
           fi
-          account_response="$(curl --silent --show-error --fail-with-body \
+          account_response="$(curl --silent --show-error \
             --header "Authorization: Bearer ${CF_API_TOKEN}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}")"
-          account_id="$(printf '%s' "$account_response" | jq -r '.result.id // empty')"
+          account_id="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.id // empty')"
           if [ "$account_id" != "$CF_ACCOUNT_ID" ]; then
             echo "::error::CLOUDFLARE_ACCOUNT_ID does not match an account accessible to CLOUDFLARE_API_TOKEN."
+            printf '%s' "$account_response" | jq -c '{errors,messages}' || true
             exit 1
           fi
           echo "Cloudflare API token is active and the configured account is accessible."
