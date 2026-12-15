@@ -8,6 +8,7 @@ const appBundle = fs.readFileSync("app-v20261210.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const personalityPage = fs.readFileSync("personality.html", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 
 function between(source, startMarker, endMarker) {
@@ -138,6 +139,8 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /mbti-instrument\.js\?v=menu6-mbti40-v4/);
+  assert.match(personalityPage, /personality-client\.js\?v=menu6-mbti40-v2/);
+  assert.match(sw, /personality-client\.js\?v=menu6-mbti40-v2/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
   assert.match(sw, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
