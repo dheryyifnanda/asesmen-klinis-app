@@ -60,7 +60,8 @@ test("the generic respondent page binds a signed invitation to the requested mod
   assert.match(pageClient, /api\/personality-submission/);
   assert.match(pageClient, /signatureDataUrl:canvas\.toDataURL\("image\/png"\)/);
   assert.match(pageClient, /signed=false/);
-  assert.match(pageClient, /pointermove[\\s\\S]*?signed=true/);
+  assert.match(pageClient, /pointermove[\s\S]*?signed=true/);
+  assert.doesNotMatch(pageClient, /pointerdown[\s\S]*?signed=true/);
 });
 
 test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 module separately", () => {
@@ -92,10 +93,12 @@ test("counselor Menu 6 activates every supported module and retrieves results by
     const card = workflow.split("\n").find(line => line.includes('id:"' + id + '",module:"personality-' + id + '"'));
     assert.ok(card, id + " counselor card is present");
     assert.match(card, /active:true/);
-    assert.ok(workflow.includes('createButton("psych-tools-"+item.id+"-issue"'));
+    assert.match(workflow, /const issueId = item\.id === "mbti40" \? "psych-tools-mbti40-issue" : "psych-tools-" \+ item\.id \+ "-issue";/);
     assert.ok(workflow.includes('instrumentId="+encodeURIComponent(item.id)'));
   }
   assert.match(workflow, /Hasil terbaru/);
+  assert.match(workflow, /Kode sementara · /);
+  assert.match(workflow, /klarifikasi butir/);
   assert.match(workflow, /bukan alat ukur tervalidasi/);
 });
 
@@ -105,8 +108,9 @@ test("PWA shell precaches all standalone Menu 6 assets under the active v65 cach
   assert.ok(sw.includes("/personality-assessments.js?v=menu6-assessments-v1"));
   assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(sw.includes("/personality.html"));
-  assert.ok(sw.includes("/personality-client.js?v=menu6-mbti40-v2"));
+  assert.ok(sw.includes("/personality-client.js?v=menu6-mbti40-v3"));
   assert.ok(mbtiPage.includes("mbti-instrument.js?v=menu6-mbti40-v4"));
-  assert.ok(mbtiPage.includes("personality-client.js?v=menu6-mbti40-v2"));
+  assert.ok(mbtiPage.includes("personality-client.js?v=menu6-mbti40-v3"));
   assert.match(mbtiClient, /signatureDrawn/);
+  assert.match(mbtiClient, /result\.requiresCounselorReview\?"Kode sementara · ":"Kode · "/);
 });
