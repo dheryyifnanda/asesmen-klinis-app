@@ -48,7 +48,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v68-dashboard-layout-fix-/);
+  assert.match(workflow, /asesmen-klinis-shell-v69-reference-dashboard-repair-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr)) !important"));
@@ -61,9 +61,9 @@ test("production smoke verifies the exact integrated results scripts and Service
 
 test("production smoke verifies split-screen login, lavender workspace, and removal of the clear button", () => {
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
-  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix2"));
+  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v68-dashboard-layout-fix-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v69-reference-dashboard-repair-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
 });
 
