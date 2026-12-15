@@ -10,7 +10,7 @@ const progress=document.getElementById("progress");
 const submitButton=document.getElementById("submit-button");
 const submitStatus=document.getElementById("submit-status");
 const instrument=window.INSTRUMENTS&&window.INSTRUMENTS["MBTI-40-ID"];
-let verified=false;
+let verified=false;\nconst signatureCanvas=document.getElementById("signature-pad");\nconst signatureContext=signatureCanvas.getContext("2d");\nlet signatureDrawn=false;\nsignatureContext.strokeStyle="#202033";signatureContext.lineWidth=3;signatureContext.lineCap="round";signatureContext.lineJoin="round";\nfunction canvasPoint(event){const rect=signatureCanvas.getBoundingClientRect();return{x:(event.clientX-rect.left)*signatureCanvas.width/rect.width,y:(event.clientY-rect.top)*signatureCanvas.height/rect.height};}\nsignatureCanvas.addEventListener("pointerdown",function(event){event.preventDefault();signatureCanvas.setPointerCapture(event.pointerId);const p=canvasPoint(event);signatureContext.beginPath();signatureContext.moveTo(p.x,p.y);signatureDrawn=true;document.getElementById("signature-status").textContent="Tanda tangan sudah dibubuhkan.";});\nsignatureCanvas.addEventListener("pointermove",function(event){if(!signatureCanvas.hasPointerCapture(event.pointerId))return;const p=canvasPoint(event);signatureContext.lineTo(p.x,p.y);signatureContext.stroke();});\nsignatureCanvas.addEventListener("pointerup",function(event){if(signatureCanvas.hasPointerCapture(event.pointerId))signatureCanvas.releasePointerCapture(event.pointerId);});\nsignatureCanvas.addEventListener("pointercancel",function(){signatureContext.closePath();});\ndocument.getElementById("clear-signature").addEventListener("click",function(){signatureContext.clearRect(0,0,signatureCanvas.width,signatureCanvas.height);signatureDrawn=false;document.getElementById("signature-status").textContent="Tanda tangan belum dibubuhkan.";});
 function setStatus(node,message,tone){node.textContent=message;node.className="status"+(tone?" "+tone:"");}
 function renderQuestions(){
  if(!instrument||!Array.isArray(instrument.items)||instrument.items.length!==40)throw new Error("Bank butir MBTI 40 tidak tersedia atau tidak lengkap.");
@@ -62,7 +62,7 @@ form.addEventListener("submit",async function(event){
  const participantName=document.getElementById("participant-name").value.trim();
  submitButton.disabled=true;setStatus(submitStatus,"Menyimpan jawaban…","");
  try{
-  const response=await fetch("/api/personality-submission",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({clientId:clientId,code:code,instrumentId:"mbti40",participantName:participantName,consent:{accepted:true,version:"personality-reflection-consent-v1",participantName:participantName},answers:answers})});
+  const response=await fetch("/api/personality-submission",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({clientId:clientId,code:code,instrumentId:"mbti40",participantName:participantName,consent:{accepted:true,version:"personality-reflection-consent-v1",participantName:participantName,signatureMethod:"touchscreen-or-pointer",signatureDataUrl:signatureCanvas.toDataURL("image/png")},answers:answers})});
   const data=await response.json().catch(function(){return {};});
   if(!response.ok||!data.ok)throw new Error(data.message||"Jawaban belum berhasil disimpan.");
   showResult(data);setStatus(status,"Jawaban berhasil disimpan dan hasil dapat ditinjau konselor.","success");
