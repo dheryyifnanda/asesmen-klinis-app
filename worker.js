@@ -3,8 +3,7 @@ import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssist
 import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
-import { createBillingApi, BillingLedger } from "./billing-worker.js";
-export { BillingLedger };
+import { createBillingApi } from "./billing-worker.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 
