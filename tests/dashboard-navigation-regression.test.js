@@ -15,7 +15,7 @@ test("counselor dashboard retains all six primary workspaces", () => {
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
-    "Telekonseling",
+    "Telehealth Session",
   ]) assert.ok(dashboard.includes('label:"' + label + '"'), "Missing dashboard tab: " + label);
 
   for (const id of [
