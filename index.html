@@ -1092,66 +1092,38 @@
 
     <!-- VIEW 5: DASHBOARD KONSELOR — Hasil Asesmen Klien -->
     <section id="view-clinician" class="hidden space-y-6">
-      <aside class="login-visual-panel" aria-label="Informasi Asesmen Klinis">
-        <div class="login-visual-brand">
-          <img src="/assets/logo-asesmen-klinis.png" alt="" width="64" height="64" />
-          <span>ASESMEN<br />KLINIS</span>
-        </div>
-        <img class="login-visual-art" src="/assets/counseling-illustration.svg" alt="Ilustrasi konselor dan klien sedang melakukan percakapan konseling" width="720" height="440" />
-        <div class="login-visual-copy">
-          <h1>Sistem Manajemen Asesmen Klinis</h1>
-          <p>Akses aman untuk Psikolog, Konselor, dan Tenaga Klinis. Dilengkapi instrumen terstandar Sesi 1–25 dan audit HMAC.</p>
+      <aside class="rt-brand-panel" aria-label="RuangTeduh">
+        <div class="rt-brand-content">
+          <svg class="rt-brand-icon" viewBox="0 0 88 88" role="img" aria-label="Logo daun RuangTeduh">
+            <circle cx="44" cy="44" r="44" fill="#E3DDF5"/>
+            <path d="M44 19c-11 6-18 15-18 25 0 10 8 18 18 18s18-8 18-18c0-10-7-19-18-25z" fill="#5B3FA0"/>
+            <path d="M44 33v35" stroke="#5B3FA0" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+          <h1>RuangTeduh</h1>
+          <p>Ruang tenang untuk bercerita dan menjaga dirimu.</p>
         </div>
       </aside>
-      <div id="clinician-auth-box" class="glass-panel login-premium-card mx-auto" aria-labelledby="login-title">
-        <div class="login-brand-mark">
-          <img src="/assets/logo-asesmen-klinis.png" alt="Logo Asesmen Klinis App" width="88" height="88" />
-        </div>
-        <h2 id="login-title">Masuk ke Workspace Konselor</h2>
-        <span class="login-title-accent" aria-hidden="true"></span>
-        <p class="login-welcome">Silakan masukkan kredensial klinis Anda untuk mengakses rekam klien.</p>
 
-        <div class="login-fields">
-          <div class="login-field">
-            <label for="clinician-username-input">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
-              User
-            </label>
-            <div class="login-input-wrap">
-              <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
-              <input id="clinician-username-input" type="text" placeholder="Masukkan User" autocomplete="username" />
-            </div>
+      <div id="clinician-auth-box" class="ruangteduh-auth-box" aria-label="Masuk RuangTeduh">
+        <form class="rt-login-form" autocomplete="on">
+          <div class="rt-login-field">
+            <label for="clinician-username-input">User</label>
+            <input id="clinician-username-input" name="username" type="text"
+              placeholder="User" autocomplete="username" required />
           </div>
-          <div class="login-field">
-            <label for="clinician-password-input">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>
-              Password
-            </label>
-            <div class="login-input-wrap">
-              <svg class="login-input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <input id="clinician-password-input" type="password" placeholder="Masukkan Password" autocomplete="current-password" />
-              <button id="btn-toggle-login-password" class="login-password-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">
-                <svg class="login-eye-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                <svg class="login-eye-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
 
-        <div id="pin-error" class="hidden text-xs text-red-600 font-medium" role="alert">User atau password salah. Silakan coba lagi.</div>
-        <span id="btn-cancel-pin" hidden aria-hidden="true" data-legacy-handler-anchor></span>
-        <div class="login-actions">
-          <button id="btn-verify-pin" type="button" class="login-submit-button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
-            <span>Masuk</span>
-          </button>
-        </div>
-        <footer class="login-copyright" aria-label="Informasi privasi dan hak cipta">
-          <div class="login-footer-divider" aria-hidden="true"><span></span><svg viewBox="0 0 48 32"><path d="M1 17h9l4-12 6 24 5-17 4 8h5"/><path d="M35 9c4-6 12-2 12 4 0 5-7 10-12 14-5-4-12-9-12-14 0-6 8-10 12-4Z"/></svg><span></span></div>
-          <p class="login-footer-motto">Mendengarkan, Memahami dengan Empati, Mendampingi dengan Integritas</p>
-          <p>© 2026 Asesmen Klinis Apps</p>
-          <p>Privasi dilindungi.</p>
-        </footer>
+          <div class="rt-login-field">
+            <label for="clinician-password-input">Password</label>
+            <input id="clinician-password-input" name="password" type="password"
+              placeholder="Password" autocomplete="current-password" required />
+          </div>
+
+          <div id="pin-error" class="hidden" role="alert" aria-live="polite">
+            User atau password salah. Silakan coba lagi.
+          </div>
+          <span id="btn-cancel-pin" hidden aria-hidden="true" data-legacy-handler-anchor></span>
+          <button id="btn-verify-pin" type="button">Masuk</button>
+        </form>
       </div>
 
       <div id="clinician-report-panel" class="hidden space-y-6">
