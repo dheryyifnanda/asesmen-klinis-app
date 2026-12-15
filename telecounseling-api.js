@@ -869,7 +869,7 @@ export function createTelecounselingApi({ authorizeClientRequest, validClientId 
     if (!tokenResponse.ok || !tokens.access_token || !tokens.refresh_token) {
       return Response.redirect(new URL("/telecounseling.html?google=reauthorize", url.origin).toString(), 302);
     }
-    const grantedScopes = typeof tokens.scope === "string" ? tokens.scope.split(/\\s+/) : [];
+    const grantedScopes = typeof tokens.scope === "string" ? tokens.scope.split(/\s+/) : [];
     const calendarScope = "https://www.googleapis.com/auth/calendar.events";
     if (grantedScopes.length && !grantedScopes.includes(calendarScope)) {
       return Response.redirect(new URL("/telecounseling.html?google=reauthorize", url.origin).toString(), 302);

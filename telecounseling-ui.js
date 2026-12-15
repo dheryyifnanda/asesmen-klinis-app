@@ -147,6 +147,7 @@
         const cancelButton = canCancel ? '<button type="button" class="tc-btn tc-btn-danger" data-cancel-booking="'+esc(b.bookingId)+'">Batalkan sesi</button>' : "";
         return '<article class="tc-booking-card"><header><div><b>Klien · '+esc(b.clientId)+'</b><small>'+esc(prettyTime(new Date(b.start),b.timezone))+' – '+esc(prettyTime(new Date(b.end),b.timezone))+'</small></div><span class="tc-state">'+esc(b.status)+'</span></header>'+
           '<p class="tc-muted">'+esc(b.consultationType.replaceAll("_"," "))+' · Meet: '+esc(b.meetStatus || "belum dibuat")+'</p>'+
+          (b.meetUrl ? '<p><a class="tc-link" href="'+esc(b.meetUrl)+'" target="_blank" rel="noopener noreferrer">Buka Google Meet</a></p>' : (b.meetStatus === "pending" ? '<p class="tc-muted">Tautan Google Meet sedang diproses.</p>' : ""))+
           '<div class="tc-actions">'+(canDecide?'<button class="tc-btn tc-btn-primary" data-decision="approve" data-booking="'+esc(b.bookingId)+'">'+(b.status==="approved"?"Coba Ulangi Buat Meet":"Setujui & Buat Meet")+'</button><button class="tc-btn tc-btn-danger" data-decision="reject" data-booking="'+esc(b.bookingId)+'">Tolak</button>':"")+noteButton+cancelButton+'</div></article>';
       }).join("");
       host.querySelectorAll("[data-decision]").forEach(button => button.addEventListener("click",async()=>{
