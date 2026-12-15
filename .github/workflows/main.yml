@@ -1126,6 +1126,19 @@ jobs:
           vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + mbtiInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\n" + session22InstrumentSource + "\n" + session23InstrumentSource + "\n" + session24InstrumentSource + "\n" + session25TraumaInstrumentSource + "\n" + session25ClinicalInstrumentSource + "\n" + session25InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
+          const mbti40 = catalog["MBTI-40-ID"];
+          if (!mbti40 || !Array.isArray(mbti40.items) || mbti40.items.length !== 40 ||
+              !mbti40.items[38].includes("Ketika sebuah proyek sudah berjalan") ||
+              !mbti40.items[38].includes("Mengarahkannya menuju penyelesaian yang rapi dan terukur.")) {
+            throw new Error("MBTI-40 must preserve all 40 items and match the supplied PDF wording at item 39.");
+          }
+          const mbtiTieAnswers = Array(40).fill(1);
+          mbtiTieAnswers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
+          const mbtiTieResult = mbti40.score(mbtiTieAnswers);
+          if (!mbtiTieResult || !mbtiTieResult.requiresCounselorReview || !mbtiTieResult.provisional ||
+              !mbtiTieResult.dimensions[0].tied || mbtiTieResult.dimensions[0].tieItemNumber !== 1) {
+            throw new Error("MBTI 5–5 scores must remain provisional and request counselor clarification.");
+          }
           const keys = Object.keys(sessionConfig);
           if (keys.length !== 25 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
             throw new Error("Production must publish exactly Sesi 1–25 in the required order.");
