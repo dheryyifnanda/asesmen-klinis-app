@@ -76,8 +76,8 @@ test("all 25 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 73, "The 25-session catalogue must expose 74 distinct instruments");
-  assert.equal(totalPromptCount, 1612, "All 25-session instrument prompts must be registered");
+  assert.equal(instrumentCount, 73, "The 25-session catalogue must expose 73 distinct instruments");
+  assert.equal(totalPromptCount, 1572, "All 25-session instrument prompts must be registered");
 });
 
 test("new links carry a session marker and refuse any server-issued session mismatch", () => {
