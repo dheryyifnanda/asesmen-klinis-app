@@ -125,9 +125,9 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
-  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v2');
+  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v3');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
-  const appIndex = html.indexOf('app-v20261210.js?v=20261215-mbti40-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=menu6-all-assessments-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
@@ -136,5 +136,5 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.equal(catalog["MBTI-40-ID"].session16, false);
   assert.equal(catalog["MBTI-40-ID"].standaloneModule, true);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
 });
