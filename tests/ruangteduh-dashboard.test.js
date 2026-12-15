@@ -74,9 +74,9 @@ test("dashboard styling is isolated from login and the new assets are included i
   assert.ok(css.includes("body.counselor-dashboard-active"));
   assert.ok(!css.includes("body.auth-login-active"));
   assert.ok(html.includes('ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2'));
-  assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-client-billing-typography-v2"));
+  assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
   assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2"));
-  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-client-billing-typography-v2"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
 });
 
 
