@@ -63,17 +63,21 @@ test("clinical form controls remain full-width, readable and keyboard-visible", 
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
 
-test("counselor login remains isolated and retains its authentication controls", () => {
-  assert.ok(!html.includes('<button id="btn-cancel-pin"'), "Clear button must be removed from the login DOM");
-  assert.ok(html.includes('<span id="btn-cancel-pin" hidden'), "Only a hidden compatibility anchor remains for the legacy listener");
-  assert.ok(html.includes('id="btn-verify-pin"'));
-  assert.ok(html.includes('id="btn-toggle-login-password"'));
-  assert.ok(loginCss.includes("width:min(82%,530px) !important"));
-  assert.ok(loginCss.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
+test("RuangTeduh login is isolated, responsive and retains the existing authentication handler", () => {
+  assert.ok(!html.includes('<button id="btn-cancel-pin"'), "No clear/reset control is shown on the login screen");
+  assert.ok(html.includes('<span id="btn-cancel-pin" hidden'), "The hidden compatibility anchor remains for the legacy listener");
+  assert.ok(html.includes('id="btn-verify-pin"'), "The existing backend login action remains connected");
+  assert.ok(html.includes('id="clinician-username-input"'));
+  assert.ok(html.includes('id="clinician-password-input"'));
+  assert.ok(!html.includes('id="btn-toggle-login-password"'), "No extra password-toggle control is shown");
+  assert.ok(html.includes('class="rt-brand-panel"'));
+  assert.ok(html.includes('class="ruangteduh-auth-box"'));
+  assert.ok(loginCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
+  assert.ok(loginCss.includes("background:#5B3FA0"));
   assert.ok(loginCss.includes("backdrop-filter:none !important"));
-  assert.ok(loginCss.includes("@media (max-width:900px)"));
-  assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
+  assert.ok(loginCss.includes("@media (max-width:899px)"));
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
+  assert.ok(sw.includes("/counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.match(sw, /asesmen-klinis-shell-v72-clean-workspace-/);
 });
 
