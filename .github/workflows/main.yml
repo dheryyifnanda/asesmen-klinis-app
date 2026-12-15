@@ -42,7 +42,7 @@ jobs:
         run: |
           grep -q 'version:"1.34"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' index.html
+          grep -q 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261215-mbti40-v1' index.html
           grep -q '/app-v20261210.js?v=20261215-mbti40-v1' sw-v11.js
