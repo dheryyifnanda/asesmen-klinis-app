@@ -30,7 +30,10 @@ test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in 
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /MBTI berbasis dikotomi — 40 butir/);
-  assert.match(workflow, /createAndCopyQuestionnaireLink\("personality-mbti40", true\)/);
+  assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.module, true\)/);
+  for (const moduleId of ["personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"]) assert.ok(workflow.includes(moduleId));
+  assert.match(workflow, /Bangun Profil Terintegrasi/);
+  assert.equal((workflow.match(/active:true/g) || []).length, 7);
   assert.match(workflow, /personality-mbti40/);
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
