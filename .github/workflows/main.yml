@@ -889,15 +889,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Accept a raw API token or a mistakenly pasted "Bearer <token>" value.
+          # Never print the normalized token; mask it and pass it only to later deploy steps.
+          normalized_token="$(printf '%s' "$CF_API_TOKEN" | tr -d '\r' | sed -E 's/^[[:space:]]*Bearer[[:space:]]+/ /I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
+          normalized_token="${normalized_token# }"
+          if [[ "$normalized_token" == \"*\" && "$normalized_token" == *\" ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
+          if [[ "$normalized_token" == \'*\' && "$normalized_token" == *\' ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
+          if [ -z "$normalized_token" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is empty after removing whitespace/prefix formatting."
+            exit 1
+          fi
+          echo "::add-mask::$normalized_token"
           # Account-owned tokens use /accounts/{account_id}/tokens/verify;
           # user-owned tokens use /user/tokens/verify.
           account_response="$(curl --silent --show-error \
-            --header "Authorization: Bearer ${CF_API_TOKEN}" \
+            --header "Authorization: Bearer ${normalized_token}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify")"
           token_status="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.status // empty')"
           if [ "$token_status" != "active" ]; then
             user_response="$(curl --silent --show-error \
-              --header "Authorization: Bearer ${CF_API_TOKEN}" \
+              --header "Authorization: Bearer ${normalized_token}" \
               https://api.cloudflare.com/client/v4/user/tokens/verify)"
             token_status="$(printf '%s' "$user_response" | jq -r 'select(.success == true) | .result.status // empty')"
             if [ "$token_status" != "active" ]; then
@@ -908,7 +919,7 @@ jobs:
             fi
           fi
           account_response="$(curl --silent --show-error \
-            --header "Authorization: Bearer ${CF_API_TOKEN}" \
+            --header "Authorization: Bearer ${normalized_token}" \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}")"
           account_id="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.id // empty')"
           if [ "$account_id" != "$CF_ACCOUNT_ID" ]; then
@@ -916,6 +927,7 @@ jobs:
             printf '%s' "$account_response" | jq -c '{errors,messages}' || true
             exit 1
           fi
+          echo "CF_API_TOKEN_NORMALIZED=$normalized_token" >> "$GITHUB_ENV"
           echo "Cloudflare API token is active and the configured account is accessible."
       - name: Checkout repository
         if: steps.credentials.outputs.configured == 'true'
@@ -925,7 +937,7 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ env.CF_API_TOKEN_NORMALIZED }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           wranglerVersion: "4.171.0"
