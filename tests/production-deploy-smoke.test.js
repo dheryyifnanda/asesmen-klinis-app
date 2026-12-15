@@ -84,9 +84,9 @@ const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 const personalityAssessmentHtml = fs.readFileSync("personality-assessment.html", "utf8");
 
 test("Menu 6 standalone modules and integrated profile are precached and smoke-checked", () => {
-  assert.match(workflow, /psych-tools-workflow\\.js\\?v=menu6-all-assessments-v1/);
-  assert.match(workflow, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(workflow, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
+  assert.ok(workflow.includes("psych-tools-workflow.js?v=menu6-all-assessments-v1"));
+  assert.ok(workflow.includes("personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v1"));
   assert.match(workflow, /PERSONALITY_ASSESSMENTS/);
   assert.match(workflow, /personality-big5/);
   assert.match(workflow, /personality-hexaco/);
@@ -95,8 +95,8 @@ test("Menu 6 standalone modules and integrated profile are precached and smoke-c
   assert.match(workflow, /personality-love-language/);
   assert.match(workflow, /personality-disc/);
   assert.match(workflow, /Bangun Profil Terintegrasi/);
-  assert.match(personalityAssessmentHtml, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(personalityAssessmentHtml, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
+  assert.ok(personalityAssessmentHtml.includes("personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(personalityAssessmentHtml.includes("personality-assessment-client.js?v=menu6-assessments-v1"));
   assert.ok(serviceWorker.includes("/personality-assessment.html"));
   assert.ok(serviceWorker.includes("/personality-assessments.js?v=menu6-assessments-v1"));
   assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v1"));
