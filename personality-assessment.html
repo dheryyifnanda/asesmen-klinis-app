@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:light;--purple:#53275F;--blue:#445EB3;--white:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#292333;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+body{margin:0;background:#fff;color:var(--purple);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 main{width:min(100% - 28px,820px);margin:28px auto 60px}
 header,.panel{background:#fff;border:1px solid rgba(83,39,95,.18);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 28px rgba(83,39,95,.06)}
 .brand{color:var(--purple);font-weight:750;letter-spacing:.02em}
@@ -16,10 +16,10 @@ h1,h2{color:var(--purple);line-height:1.25;margin:.35em 0 .55em}
 h1{font-size:clamp(1.45rem,4vw,2rem)}
 h2{font-size:1.12rem}
 p{margin:.4em 0 .8em}
-.muted,.status{color:#5e5866;font-size:.92rem}
+.muted,.status{color:var(--blue);font-size:.92rem}
 .notice{border-left:4px solid var(--blue);padding:10px 12px;background:#fff}
 label{display:block;font-weight:650;margin:12px 0 6px}
-input[type=text]{width:100%;min-height:46px;border:1px solid #b8b2c3;border-radius:10px;padding:10px 12px;font:inherit}
+input[type=text]{width:100%;min-height:46px;border:1px solid var(--blue);border-radius:10px;padding:10px 12px;font:inherit}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:450}
 .consent input{margin-top:6px;accent-color:var(--purple)}
 .question{padding:16px 0;border-bottom:1px solid rgba(83,39,95,.15)}
@@ -28,7 +28,7 @@ input[type=text]{width:100%;min-height:46px;border:1px solid #b8b2c3;border-radi
 .options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .option{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border:1px solid rgba(68,94,179,.35);border-radius:10px;min-height:70px;text-align:center;font-size:.8rem}
 .option input{accent-color:var(--purple)}
-.signature-wrap{border:1px solid #b8b2c3;border-radius:12px;overflow:hidden;background:#fff;touch-action:none}
+.signature-wrap{border:1px solid var(--blue);border-radius:12px;overflow:hidden;background:#fff;touch-action:none}
 canvas{display:block;width:100%;height:150px;touch-action:none}
 button{border:0;border-radius:12px;padding:12px 18px;min-height:46px;font:inherit;font-weight:700;cursor:pointer}
 button.primary{background:var(--purple);color:#fff}
@@ -74,6 +74,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
 </section>
 </main>
 <script src="/personality-assessments.js?v=menu6-assessments-v1"></script>
-<script src="/personality-assessment-client.js?v=menu6-assessments-v1"></script>
+<script src="/personality-assessment-client.js?v=menu6-assessments-v2"></script>
 </body>
 </html>
