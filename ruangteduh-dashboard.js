@@ -6,7 +6,7 @@
     const nav = document.getElementById("counselor-bottom-nav");
     const title = document.getElementById("counselor-workspace-top-brand");
     if (title) {
-      title.textContent = "Dashboard";
+      if (title.textContent.trim() !== "Dashboard") title.textContent = "Dashboard";
       title.classList.add("ruangteduh-dashboard-title");
     }
     if (nav) nav.querySelectorAll(".dashboard-section-tab").forEach((item,index) => {
