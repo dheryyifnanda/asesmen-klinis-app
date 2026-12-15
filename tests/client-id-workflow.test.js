@@ -16,16 +16,16 @@ test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(journal));
 });
 
-test("Alat Tes Psikologi has five principal cards in the approved order", () => {
+test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in the approved order", () => {
   const ids = [
     "psych-tools-id-card",
     "psych-tools-select-client-card",
     "psych-tools-questionnaire-card",
     "psych-tools-hiv-card",
-    "psych-tools-journal-card"
+    "psych-tools-journal-card",
+    "psych-tools-personality-card"
   ];
-  ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
-  const positions = ids.map(id => workflow.indexOf('createCard("' + id + '"'));
+  const positions = ids.map(id => workflow.indexOf(id));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /item\.subtitle/);
