@@ -192,7 +192,7 @@ test("Menu 6 exploratory banks match Worker schemas and score deterministically"
     assert.equal(result.scores.length, config.dimensions.length, id + " server/client dimensions");
     assert.equal(result.scores.every(score => score.scorePercent === 50), true, id + " neutral midpoint");
     assert.match(result.interpretationNote, /bukan diagnosis/);
-    assert.match(bank.description, /orisinal/);
+    assert.match(bank.interpretationNote, /Bank butir orisinal/);
   }
 });
 
