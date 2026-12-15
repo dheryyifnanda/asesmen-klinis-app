@@ -29,8 +29,9 @@
         <article><span>Jatuh tempo</span><strong data-overdue>0</strong></article>
       </div>
       <section class="rt-billing-card"><h3>Buat invoice baru</h3><form data-create>
-        <label>ID Klien<input name="clientId" required maxlength="40" placeholder="CLI-XXXXXXXX" autocomplete="off"></label>
-        <label>Nama Klien (jika belum tersimpan)<input name="clientName" maxlength="160" placeholder="Nama sesuai data klien"></label>
+        <label>Pilih Klien<select name="clientId" required><option value="">Memuat daftar klien…</option></select></label>
+        <label>Nama Klien<input name="clientName" maxlength="160" placeholder="Nama klien akan terisi otomatis" readonly required></label>
+        <p class="rt-billing-client-help">Klien baru dapat mendaftar melalui <a href="/client-registration.html" target="_blank" rel="noopener noreferrer">formulir pendaftaran klien</a>. Setelah terdaftar, perbarui daftar klien di sini.</p>
         <label>Deskripsi layanan<input name="description" required maxlength="180" placeholder="Contoh: Sesi konseling individual"></label>
         <div class="rt-billing-form-row"><label>Nominal (Rupiah)<input name="amount" type="number" min="1000" max="1000000000" step="1" required placeholder="150000"></label><label>Jatuh tempo<input name="dueDate" type="date" required></label></div>
         <label>Catatan (opsional)<textarea name="note" maxlength="500" rows="2" placeholder="Informasi tambahan untuk klien"></textarea></label>
@@ -39,6 +40,29 @@
       <section class="rt-billing-card"><div class="rt-billing-list-head"><div><h3>Daftar tagihan</h3><p>Invoice terbaru tampil di bagian atas.</p></div></div><div data-list class="rt-billing-list"><p class="rt-billing-muted">Memuat data Billing…</p></div></section>
     `;
     const list=root.querySelector("[data-list]");
+    const clientSelect=root.querySelector('[name="clientId"]');
+    const clientNameInput=root.querySelector('[name="clientName"]');
+    async function loadClients(){
+      clientSelect.replaceChildren(new Option("Memuat daftar klien…",""));
+      try{
+        const data=await api("/api/clients");
+        const clients=Array.isArray(data.clients)?data.clients:[];
+        clientSelect.replaceChildren(new Option("Pilih klien",""));
+        clients.sort((a,b)=>String(a.clientName||"").localeCompare(String(b.clientName||""),"id"));
+        clients.forEach(client=>{
+          if(!client.clientId)return;
+          const option=new Option((client.clientName||"Klien")+" · "+client.clientId,client.clientId);
+          option.dataset.name=client.clientName||"Klien";
+          clientSelect.append(option);
+        });
+        if(!clients.length)clientSelect.replaceChildren(new Option("Belum ada klien terdaftar",""));
+      }catch(error){clientSelect.replaceChildren(new Option("Gagal memuat klien — tekan Perbarui",""));clientSelect.title=error.message;}
+    }
+    clientSelect.addEventListener("change",()=>{
+      const option=clientSelect.selectedOptions[0];
+      clientNameInput.value=option&&option.value?option.dataset.name||"": "";
+    });
+
     async function refresh(){
       const button=root.querySelector("[data-refresh]"); if(button){button.disabled=true;button.textContent="Memuat…";}
       try {
@@ -95,6 +119,7 @@
       event.preventDefault();
       const form=event.currentTarget,button=form.querySelector("button[type=submit]"),status=root.querySelector("[data-form-status]"),share=root.querySelector("[data-share]");
       const values=Object.fromEntries(new FormData(form).entries());
+      if(!values.clientId){status.textContent="Pilih klien terlebih dahulu.";return;}
       values.amount=Number(values.amount);
       button.disabled=true;button.textContent="Menerbitkan…";status.textContent="";share.hidden=true;share.replaceChildren();
       try{
@@ -108,6 +133,7 @@
       }catch(error){status.textContent=error.message;}
       finally{button.disabled=false;button.textContent="Terbitkan invoice & buat tautan";}
     });
+    loadClients();
     refresh();
     return root;
   }
