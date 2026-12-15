@@ -957,10 +957,10 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'apex HTML with the clean counselor workspace asset')"
+          html="$(wait_for_page_content "$base/" 'counselor-login-glass.css?v=20261216-ruangteduh-v1' 'apex HTML with the RuangTeduh login stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'www HTML with the clean counselor workspace asset')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'counselor-login-glass.css?v=20261216-ruangteduh-v1' 'www HTML with the RuangTeduh login stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
