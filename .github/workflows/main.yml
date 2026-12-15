@@ -40,18 +40,22 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.32"' worker.js
+          grep -q 'version:"1.33"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' index.html
+          grep -q 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261215-mbti40-v1' index.html
           grep -q '/app-v20261210.js?v=20261215-mbti40-v1' sw-v11.js
-          grep -q '/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' sw-v11.js
+          grep -q '/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.32' app.js
+          grep -q 'AsesmenKlinisApp v.1.33' app.js
           grep -q 'AsesmenKlinisApp v.1.32' app-v20261210.js
-          grep -q "versionName '1.32'" android/app/build.gradle
-          grep -q "versionCode 13" android/app/build.gradle
+          grep -q "versionName '1.33'" android/app/build.gradle
+          grep -q "versionCode 14" android/app/build.gradle
+          grep -q 'billing-dashboard.js?v=1.33' index.html
+          grep -q 'billing.css?v=1.33' index.html
+          test -f client-registration.html
+          grep -q 'client-registration.html' sw-v11.js
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
