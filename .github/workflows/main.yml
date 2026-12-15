@@ -48,9 +48,9 @@ jobs:
           grep -q '/app-v20261210.js?v=20261215-mbti40-v1' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.31' app.js
-          grep -q 'AsesmenKlinisApp v.1.31' app-v20261210.js
-          grep -q "versionName '1.31'" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.32' app.js
+          grep -q 'AsesmenKlinisApp v.1.32' app-v20261210.js
+          grep -q "versionName '1.32'" android/app/build.gradle
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
@@ -58,6 +58,9 @@ jobs:
           node --check assistant-floating.js
           node --input-type=module --check < assistant-provider-adapters.js
           node --check reportStatusManager.js
+          node --check billing-dashboard.js
+          node --check billing-public.js
+          node --input-type=module --check < billing-worker.js
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
           node --check dashboard-drawer-navigation.js
