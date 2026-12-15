@@ -45,7 +45,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(workflow.includes("session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1"));
   assert.ok(workflow.includes("session24-social-welfare-instruments.js?v=20261213-sesi24-v1"));
-  assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
+  assert.match(workflow, /25 ordered sessions, 74 instruments, 1612 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v60-login-glass-compact-/);
