@@ -27,20 +27,10 @@
 
    const avatar=byId("counselor-profile-avatar");
    const profile=avatar&&avatar.parentElement;
-   const compact=window.matchMedia
-    ? window.matchMedia("(max-width:899px)").matches
-    : (window.innerWidth||0)<=899;
-
    if(profile){
-    if(compact){
-     profile.classList.remove("counselor-sidebar-profile");
-     profile.classList.add("counselor-topbar-profile");
-     if(profile.parentElement!==topbarContent) topbarContent.insertBefore(profile,actions);
-    }else{
-     profile.classList.remove("counselor-topbar-profile");
-     profile.classList.add("counselor-sidebar-profile");
-     if(brand&&profile.parentElement!==nav) brand.after(profile);
-    }
+    profile.classList.remove("counselor-sidebar-profile");
+    profile.classList.add("counselor-topbar-profile");
+    if(profile.parentElement!==topbarContent) topbarContent.insertBefore(profile,actions);
    }
   }
 
