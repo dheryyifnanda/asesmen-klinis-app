@@ -123,9 +123,9 @@ test("RuangTeduh dashboard assets and release are wired into the PWA shell", () 
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
   assert.ok(index.includes("ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2"));
-  assert.ok(index.includes("ruangteduh-dashboard.js?v=20261216-client-billing-typography-v2"));
+  assert.ok(index.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
   assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2"));
-  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-client-billing-typography-v2"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
   assert.match(drawer, /window\.innerWidth < 900/);
   assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
   assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
