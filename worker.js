@@ -4217,7 +4217,7 @@ async function handleSavePersonalitySubmission(request, env) {
     return jsonResponse({ok:false,message:"Persetujuan peserta wajib disetujui menggunakan nama lengkap yang sama."},400);
   }
   if (consent.signatureMethod !== "touchscreen-or-pointer" || typeof consent.signatureDataUrl !== "string" ||
-      !/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl) || consent.signatureDataUrl.length > 120000) {
+      !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl) || consent.signatureDataUrl.length > 120000) {
     return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan sebelum jawaban dikirim."},400);
   }
   if (!Array.isArray(answers) || answers.length !== 40 || answers.some(value => value !== 1 && value !== 2)) {
