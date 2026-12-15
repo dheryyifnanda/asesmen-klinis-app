@@ -53,7 +53,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
       if (!description) return jsonResponse({ ok: false, message: "Deskripsi layanan wajib diisi." }, 400);
       if (!money(amount)) return jsonResponse({ ok: false, message: "Nominal harus berupa Rupiah positif dan maksimal Rp1.000.000.000." }, 400);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate + "T00:00:00Z"))) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate + "T00:00:00Z")) || new Date(dueDate + "T00:00:00Z").toISOString().slice(0, 10) !== dueDate) {
         return jsonResponse({ ok: false, message: "Tanggal jatuh tempo tidak valid." }, 400);
       }
       let client;
