@@ -8,6 +8,8 @@ const bootstrap = fs.readFileSync("clinical-hub-bootstrap.js", "utf8");
 const instrumentsSource = fs.readFileSync("instruments.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
+const session16Source = fs.readFileSync("session16-personality-instruments.js", "utf8");
+const mbtiSource = fs.readFileSync("mbti-instrument.js", "utf8");
 const session19Source = fs.readFileSync("session19-sleep-recovery-instruments.js", "utf8");
 const session20Source = fs.readFileSync("session20-grief-adaptation-instruments.js", "utf8");
 const session21Source = fs.readFileSync("session21-academic-occupational-instruments.js", "utf8");
@@ -27,7 +29,7 @@ function between(source, startMarker, endMarker) {
 }
 
 const instrumentSandbox = { window: {} };
-vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\n" + session23Source + "\n" + session24Source + "\n" + session25TraumaSource + "\n" + session25ClinicalSource + "\n" + session25Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
+vm.runInNewContext(instrumentsSource + "\n" + fs.readFileSync("communication-instruments.js", "utf8") + "\n" + fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" + fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" + mbtiSource + "\n" + fs.readFileSync("session17-soft-skills-instruments.js", "utf8") + "\n" + fs.readFileSync("session18-self-protection-instruments.js", "utf8") + "\n" + session19Source + "\n" + session20Source + "\n" + session21Source + "\n" + session22Source + "\n" + session23Source + "\n" + session24Source + "\n" + session25TraumaSource + "\n" + session25ClinicalSource + "\n" + session25Source + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
 const catalog = instrumentSandbox.__catalog;
 
 const configSource = between(app, "const SESSION_CONFIG = {", "\n};") + "\n};";

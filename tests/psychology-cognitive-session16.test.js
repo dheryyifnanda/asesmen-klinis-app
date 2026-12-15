@@ -20,7 +20,8 @@ vm.runInNewContext(
   fs.readFileSync("instruments.js", "utf8") + "\n" +
   fs.readFileSync("communication-instruments.js", "utf8") + "\n" +
   fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" +
-  fs.readFileSync("session16-personality-instruments.js", "utf8") +
+  fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" +
+  fs.readFileSync("mbti-instrument.js", "utf8") +
   "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__cognitive = window.PsychologyCognitiveCatalog;",
   instrumentSandbox
 );
@@ -51,7 +52,7 @@ const expectedIds = [
 const personalityIds = ["PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"];
 
 test("Sesi 16 exposes the 15 original cognitive self-report instruments in the declared order", () => {
-  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds));
+  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds, ["MBTI-40-ID"]));
   assert.equal(cognitive.sessionKey, "sesi16");
   assert.equal(cognitive.instrumentIds.length, 15);
   assert.equal(cognitive.itemCount, 300);
@@ -60,8 +61,25 @@ test("Sesi 16 exposes the 15 original cognitive self-report instruments in the d
   assert.equal(cognitive.diagnosticUse, false);
 });
 
+test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension scoring", () => {
+  const instrument = catalog["MBTI-40-ID"];
+  assert.ok(instrument);
+  assert.equal(instrument.items.length, 40);
+  assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
+  assert.deepEqual(Array.from(config.sesi16.instruments).slice(-1), ["MBTI-40-ID"]);
+  const allA = instrument.score(Array(40).fill(1));
+  const allB = instrument.score(Array(40).fill(2));
+  assert.equal(allA.code, "ESTJ");
+  assert.equal(allB.code, "INFP");
+  assert.equal(allA.totalAnswered, 40);
+  assert.equal(allA.dimensions.length, 4);
+  assert.equal(Object.keys(instrument.profiles).length, 16);
+  assert.equal(instrument.score(Array(39).fill(1)), null);
+  assert.match(allA.interpretationNote, /bukan diagnosis/);
+});
+
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
-  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.concat(personalityIds).sort());
+  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.concat(personalityIds, ["MBTI-40-ID"]).sort());
   const allItems = [];
   for (const id of expectedIds) {
     const instrument = catalog[id];
@@ -105,12 +123,14 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
+  const mbtiIndex = html.indexOf('mbti-instrument.js?v=20261215-mbti40-v1');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
-  const appIndex = html.indexOf('app-v20261210.js?v=20261215-sesi25-ssct60-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=20261215-mbti40-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
-  assert.ok(guideIndex > personalityIndex);
+  assert.ok(mbtiIndex > personalityIndex);
+  assert.ok(guideIndex > mbtiIndex);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261214-sesi25-session-filter-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261215-mbti-submenu-v1/);
 });
