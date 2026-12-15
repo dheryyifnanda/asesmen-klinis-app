@@ -2652,7 +2652,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "TAT-ADMIN-20": { length:20, type:"text", maxLength:6000 },
       "SSCT-SACKS-60-ID": { length:60, type:"text", maxLength:2000 },
       "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
-      "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
+      "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 },
+      "LPT-36": { length:36, type:"item-scale", allowedByIndex:Array.from({length:36},()=>[-1,0,1,2,3,4]) }
     }
   };
   const expected = schemas[sessionKey];
@@ -4729,6 +4730,14 @@ function calculateServerClinicalScores(sessionKey, answers) {
       save(spec.id,"Jawaban naratif: "+answered+" dari "+spec.length+" butir diisi; "+skipped+" dilewati","Analisis kualitatif oleh pemeriksa; tanpa skor numerik",note);
       out[spec.id].assessmentType="narrative";out[spec.id].exploratory=true;out[spec.id].numericScoreAvailable=false;out[spec.id].answeredCount=answered;out[spec.id].skippedCount=skipped;
     });
+    const lpt=answers["LPT-36"];
+    if(Array.isArray(lpt)&&lpt.length===36&&lpt.every(v=>Number.isInteger(v)&&v>=-1&&v<=4)){
+      const names=["Luka penolakan","Luka pengabaian dan ditinggalkan","Luka pengkhianatan","Luka penghinaan dan perendahan","Luka ketidakberhargaan","Luka ketidakamanan emosional","Dampak kekerasan verbal","Dampak kekerasan fisik","Pelanggaran batas pribadi","Dampak pengalaman seksual yang tidak diinginkan","Luka pengasuhan dan pengabaian kebutuhan","Luka perundungan dan diskriminasi","Luka hubungan romantis","Luka akibat pelanggaran nilai atau moral","Rasa malu, bersalah, dan menyalahkan diri","Identitas dan penerimaan diri","Dampak pengalaman menyakitkan berulang","Dampak terhadap hubungan saat ini"];
+      const answered=lpt.filter(v=>v>=0).length,distribution=[0,0,0,0,0];lpt.forEach(v=>{if(v>=0)distribution[v]++;});
+      const domainSummaries=names.map((name,index)=>{const values=lpt.slice(index*2,index*2+2).filter(v=>v>=0);return{domain:name,answeredCount:values.length,skippedCount:2-values.length,responseCounts:[0,1,2,3,4].map(value=>values.filter(v=>v===value).length)};});
+      save("LPT-36","Respons tercatat: "+answered+" dari 36 butir; 18 domain dilaporkan secara deskriptif","Eksploratif; tanpa skor total, norma, cut-off, atau kategori klinis","LPT-36 adalah formulir orisinal aplikasi yang belum divalidasi psikometrik. Distribusi respons dan ringkasan domain hanya bahan diskusi; bukan ukuran tingkat trauma, bukti kejadian, diagnosis, atau dasar tunggal keputusan klinis. Tidak ada skor total atau ambang klinis. Klien dapat melewati butir sensitif.");
+      out["LPT-36"].numericScoreAvailable=false;out["LPT-36"].answeredCount=answered;out["LPT-36"].skippedCount=36-answered;out["LPT-36"].responseDistribution=distribution;out["LPT-36"].domainSummaries=domainSummaries;out["LPT-36"].exploratory=true;
+    }
   } else if (sessionKey === "sesi18") {
     // Sesi 18 is an original exploratory self-report bank. Recalculate each
     // five-item domain from the persisted answers; never create a cross-domain
