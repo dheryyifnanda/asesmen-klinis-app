@@ -694,7 +694,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
   if (!state.counselorToken) throw new Error("Login konselor diperlukan.");
   if (!state.clientId || !/^[A-Za-z0-9_-]{1,100}$/.test(state.clientId)) throw new Error("Pilih atau buat ID klien terlebih dahulu.");
   const expectedSessionKey = SESSION_KEYS.indexOf(type) !== -1 ? type : "";
-  const expectedModule = expectedSessionKey ? "session" : (["affirmative","research"].includes(type) ? type : "");
+  const expectedModule = expectedSessionKey ? "session" : (["affirmative","research","personality-mbti40"].includes(type) ? type : "");
   if (!expectedModule) throw new Error("Jenis tautan kuesioner tidak dikenal.");
   const shareToken = await ensureClientShareToken();
   const response = await fetch("/api/questionnaire-link", {
@@ -710,6 +710,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
     throw new Error("Server mengembalikan tautan untuk sesi atau modul yang berbeda. Tautan tidak dibagikan; periksa pemetaan kuesioner.");
   }
   const url = new URL(window.location.href);
+  if (type === "personality-mbti40") url.pathname = "/personality.html";
   url.search = "";
   url.searchParams.set("client", state.clientId);
   url.searchParams.set("q", data.code);
