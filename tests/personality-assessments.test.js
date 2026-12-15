@@ -107,7 +107,7 @@ test("counselor Menu 6 activates every supported module and retrieves results by
 });
 
 test("PWA shell precaches all standalone Menu 6 assets under the active v65 cache namespace", () => {
-  assert.match(sw, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
+  assert.match(sw, /asesmen-klinis-shell-v72-clean-workspace-/);
   assert.ok(sw.includes("/personality-assessment.html"));
   assert.ok(sw.includes("/personality-assessments.js?v=menu6-assessments-v1"));
   assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));

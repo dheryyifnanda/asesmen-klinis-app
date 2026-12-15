@@ -61,9 +61,8 @@ test("mobile AI workspace fills the visual viewport and keeps the message compos
   assert.match(css, /env\(safe-area-inset-bottom\)/);
 });
 
-test("floating AI docks relative to the correct counselor navigation orientation and uses the approved palette", () => {
-  const theme = fs.readFileSync("theme-modern-lavender-counselor.css", "utf8");
-  const counselorWorkspace = fs.readFileSync("counselor-workspace-redesign.css", "utf8");
+test("floating AI follows the clean vertical counselor sidebar and retains its independent z-index", () => {
+  const cleanWorkspace = fs.readFileSync("clinical-workspace-clean.css", "utf8");
   const workspaceScript = fs.readFileSync("counselor-workspace-redesign.js", "utf8");
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
@@ -80,26 +79,15 @@ test("floating AI docks relative to the correct counselor navigation orientation
   assert.ok(css.includes('opacity:.58;filter:saturate(.42)'));
   assert.ok(css.includes('#general-ai-assistant-toggle.is-active'));
 
-  assert.ok(counselorWorkspace.includes('#general-ai-assistant-root { position:fixed !important'));
-  assert.ok(counselorWorkspace.includes('#general-ai-assistant-panel'));
-  assert.ok(counselorWorkspace.includes('#counselor-bottom-nav.dashboard-section-nav'));
-  assert.ok(counselorWorkspace.includes('grid-template-columns:repeat(6,minmax(0,1fr)) !important'));
-  assert.ok(counselorWorkspace.includes('@media (max-width:899px)'));
-  assert.ok(counselorWorkspace.includes('@media (min-width:900px) and (max-height:520px) and (orientation:landscape)'));
-  assert.ok(counselorWorkspace.includes('@media (max-width:519px) and (orientation:portrait)'));
-  assert.ok(counselorWorkspace.includes('.counselor-topbar-profile'));
-  assert.ok(counselorWorkspace.includes('.dashboard-nav-label-popup:not([hidden])'));
-  assert.ok(counselorWorkspace.includes('#FFFFFF'));
-  assert.ok(counselorWorkspace.includes('#53275F'));
-  assert.ok(counselorWorkspace.includes('#445EB3'));
+  assert.ok(cleanWorkspace.includes('#counselor-bottom-nav.dashboard-section-nav'));
+  assert.ok(cleanWorkspace.includes('flex-direction:column!important'));
+  assert.ok(cleanWorkspace.includes('width:var(--ak-shell-sidebar)!important'));
+  assert.ok(cleanWorkspace.includes('height:100dvh!important'));
+  assert.ok(cleanWorkspace.includes('@media (min-width:600px) and (max-width:899px) and (orientation:landscape)'));
+  assert.ok(cleanWorkspace.includes('@media (max-width:899px) and (orientation:portrait)'));
+  assert.ok(cleanWorkspace.includes('--ak-shell-accent:#176b68'));
   assert.ok(workspaceScript.includes('profile.classList.add("counselor-topbar-profile")'));
   assert.ok(workspaceScript.includes('profile.classList.add("counselor-sidebar-profile")'));
-  assert.ok(theme.includes('Canonical counselor navigation: six counselor sections'));
-
-  const navStart = dashboard.indexOf("const sections = [");
-  const navEnd = dashboard.indexOf("];", navStart);
-  assert.ok(navStart >= 0 && navEnd > navStart, "Dashboard section declaration must exist.");
-  const navSource = dashboard.slice(navStart, navEnd);
-  assert.equal(navSource.split('{id:"').length - 1, 6, "Dashboard must retain its six defined navigation sections.");
-  assert.ok(html.includes('counselor-workspace-redesign.css'));
+  assert.ok(html.includes('clinical-workspace-clean.css?v=20261216-clean-shell-v1'));
+  assert.ok(!html.includes('theme-modern-lavender-counselor.css'));
 });

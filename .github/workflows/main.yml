@@ -1,32 +1,26 @@
 name: Repository validation
 # Validate application invariants, privacy boundaries, version consistency, and production assets.
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: asesmen-klinis-app-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
           grep -q 'AI_ASSISTANT_AUTO_ORDER = "cloudflare"' wrangler.toml
@@ -49,7 +43,6 @@ jobs:
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'AsesmenKlinisApp v.1.30' app.js
           grep -q "versionName '1.30'" android/app/build.gradle
-
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
@@ -109,10 +102,8 @@ jobs:
           node --check qrcodejs.js
           node --check hiv-psychosocial-dashboard.js
           node --input-type=module --check < hiv-psychosocial-worker.js
-
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: node --test tests/*.test.js tests/*.test.mjs
-
       - name: Run synthetic-only clinical provider validation
         env:
           VALIDATION_DRY_RUN: "1"
@@ -120,14 +111,12 @@ jobs:
           node --check run-openai-validation.mjs
           node run-validation.mjs
           node run-openai-validation.mjs
-
       - name: Check DOM references, API routes, and local assets
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, existsSync, writeFileSync, rmSync } from "node:fs";
           import { spawnSync } from "node:child_process";
           import { runInNewContext } from "node:vm";
-
           const html = readFileSync("index.html", "utf8");
           for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "session25-tat-examiner.js", "psych-tools-workflow.js", "personality.html", "personality-client.js", "personality-assessment.html", "personality-assessments.js", "personality-assessment-client.js", "communication-instruments.js", "cognitive-instruments.js", "session16-personality-instruments.js", "mbti-instrument.js", "session16-counselor-guide.js", "session17-soft-skills-instruments.js", "session18-self-protection-instruments.js", "session19-sleep-recovery-instruments.js", "session20-grief-adaptation-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
@@ -168,7 +157,6 @@ jobs:
           const hivWorkerModule = readFileSync("hiv-psychosocial-worker.js", "utf8");
           const hivClientPage = readFileSync("hiv-assessment.html", "utf8");
           const assessmentClientPage = readFileSync("assessment.html", "utf8");
-
           if (!html.includes('qrcodejs.js?v=20261211-k2-qr-v1') ||
               !serviceWorker.includes('/qrcodejs.js?v=20261211-k2-qr-v1') ||
               !hivDashboard.includes("new window.QRCode") ||
@@ -237,14 +225,12 @@ jobs:
               !readFileSync("jurnal/index.html", "utf8").includes("client-journaling-v20261210.js")) {
             throw new Error("Questionnaire retirement, archived result access, or independent Jurnaling Klien preservation validation is incomplete.");
           }
-
           const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map((m) => m[1]));
           const refs = [...app.matchAll(/\bel\(["']([^"']+)["']\)/g)].map((m) => m[1]);
           const missingIds = [...new Set(refs.filter((id) => !ids.has(id)))];
           if (missingIds.length) {
             throw new Error("DOM IDs referenced by app.js but missing in index.html: " + missingIds.join(", "));
           }
-
           const localAssets = [
             "assets/logo-asesmen-klinis.png",
             "assets/wallpaper-login.jpg",
@@ -258,13 +244,11 @@ jobs:
           if (missingAssets.length) {
             throw new Error("Required frontend assets are missing: " + missingAssets.join(", "));
           }
-
           const requiredRoutes = ["/api/hiv-psychosocial/results", "/api/hiv-psychosocial/review", "/api/clinical-assessment/results", "/api/clinical-assessment/review", "/api/login", "/api/counselor-profile", "/api/client-share", "/api/client-access/claim", "/api/clients", "/api/client", "/api/client-session", "/api/report", "/api/allow-session", "/api/allow-questionnaire", "/api/questionnaire-link", "/api/push-public-key", "/api/push-subscription", "/api/journal/push-public-key", "/api/journal/push-subscription", "/api/notifications", "/api/notifications/read", "/api/clinical-documentation", "/api/clinical-report-status", "/api/clinical-audit", "/api/adult-clinical-record", "/api/ai-clinical-assistant", "/api/assistant/status", "/api/assistant/chat"];
           const missingRoutes = requiredRoutes.filter((route) => !worker.includes('"' + route + '"'));
           if (missingRoutes.length) {
             throw new Error("Frontend API routes not found in worker.js: " + missingRoutes.join(", "));
           }
-
           if (!html.includes("/assets/wallpaper-login.jpg") || !app.includes("updateWallpaperBackground")) {
             throw new Error("Login wallpaper reference or activation logic is missing.");
           }
@@ -273,7 +257,6 @@ jobs:
               !worker.includes('headers.set("Cross-Origin-Resource-Policy", "same-origin")')) {
             throw new Error("API and static asset security headers must protect framing and camera/microphone access.");
           }
-
           const counselorHeaderIds = [
             "counselor-top-actions",
             "counselor-profile-avatar",
@@ -291,7 +274,6 @@ jobs:
               !app.includes("openClinicianDashboard();")) {
             throw new Error("Counselor header interactions or default login route are incomplete.");
           }
-
           const notificationIds = ["btn-enable-counselor-notifications", "counselor-notification-status", "counselor-notification-list"];
           const missingNotificationIds = notificationIds.filter((id) => !ids.has(id));
           if (missingNotificationIds.length) throw new Error("Notification UI elements missing: " + missingNotificationIds.join(", "));
@@ -344,7 +326,6 @@ jobs:
           }
           const dashboardUi = readFileSync("dashboard-ui.js", "utf8");
           const adultRecordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
-
           if (!app.includes('incomingParams.get("q")') ||
               !app.includes('SESSION_KEYS.indexOf(sessionKey) === -1') ||
               !worker.includes('const sessionKeys = QUESTIONNAIRE_SESSION_KEYS') ||
@@ -385,21 +366,15 @@ jobs:
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("LGBTQ+/HIV-IMS consent-based clinical-record handoff is missing.");
           }
-          const counselorWorkspaceCss = readFileSync("counselor-workspace-redesign.css", "utf8");
-          const clinicalWorkspaceCss = readFileSync("clinical-workspace-ui.css", "utf8");
-          if (!html.includes("clinical-workspace-ui.css?v=20261213-workspace-v6") ||
-              !serviceWorker.includes("/clinical-workspace-ui.css?v=20261213-workspace-v6") ||
-              !clinicalWorkspaceCss.includes("color:#111111!important") ||
-              !clinicalWorkspaceCss.includes("display:flex!important;flex-direction:column!important;align-items:stretch!important;") ||
-              !clinicalWorkspaceCss.includes("width:100%!important;max-width:none!important;min-width:0!important;") ||
-              !clinicalWorkspaceCss.includes("display:none!important;min-width:0!important;width:100%;") ||
-              !clinicalWorkspaceCss.includes("display:block!important;") ||
-              !clinicalWorkspaceCss.includes(".dashboard-section-panel.is-active") ||
-              !clinicalWorkspaceCss.includes("background:transparent!important;background-image:none!important;") ||
-              !clinicalWorkspaceCss.includes("width:100%!important;max-width:none!important;margin:0!important;padding:0!important;") ||
-              !clinicalWorkspaceCss.includes("#counselor-bottom-nav .counselor-sidebar-brand { display:none!important; }") ||
-              (clinicalWorkspaceCss.match(/{/g) || []).length !== (clinicalWorkspaceCss.match(/}/g) || []).length) {
-            throw new Error("Responsive workspace stylesheet must be linked, precached for offline PWA use, use black typography, and have balanced CSS blocks.");
+          const cleanWorkspaceCss = readFileSync("clinical-workspace-clean.css", "utf8");
+          if (!html.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1") ||
+              !serviceWorker.includes("/clinical-workspace-clean.css?v=20261216-clean-shell-v1") ||
+              !cleanWorkspaceCss.includes("--ak-shell-sidebar:256px") ||
+              !cleanWorkspaceCss.includes("width:calc(100% - var(--ak-shell-sidebar))") ||
+              !cleanWorkspaceCss.includes("height:100dvh!important") ||
+              !cleanWorkspaceCss.includes("translateX(-105%)") ||
+              (cleanWorkspaceCss.match(/{/g) || []).length !== (cleanWorkspaceCss.match(/}/g) || []).length) {
+            throw new Error("Clean counselor workspace stylesheet must be linked, precached, responsive, and have balanced CSS blocks.");
           }
           const navSectionStart = dashboardUi.indexOf("const sections = [");
           const navSectionDefinitions = dashboardUi.slice(navSectionStart, dashboardUi.indexOf("sections.forEach", navSectionStart));
@@ -414,11 +389,9 @@ jobs:
               dashboardUi.includes('id:"lgbtq-hiv-awareness"') ||
               dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
-              !html.includes("counselor-workspace-redesign.css") ||
-              !counselorWorkspaceCss.includes("#FFFFFF") ||
-              !counselorWorkspaceCss.includes("#53275F") ||
-              !counselorWorkspaceCss.includes("#445EB3") ||
-              !counselorWorkspaceCss.includes("grid-template-columns:repeat(6,minmax(0,1fr)) !important")) {
+              !html.includes("clinical-workspace-clean.css") ||
+              !cleanWorkspaceCss.includes("--ak-shell-accent:#176b68") ||
+              !cleanWorkspaceCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important")) {
             throw new Error("Six-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
@@ -595,7 +568,6 @@ jobs:
           if (invalidSessionLock.ok || invalidSessionLock.reason !== "invalid_session") {
             throw new Error("Client session lock must reject keys outside the 25-session catalog.");
           }
-
           // Exercise failure, retry, and concurrency edges of the finalization
           // state machine using synthetic payload hashes only.
           const edgeLockStore = new Map();
@@ -645,7 +617,6 @@ jobs:
               draftAfterCommit.ok || draftAfterCommit.reason !== "completed") {
             throw new Error("Finalization must reject conflicting snapshots, coalesce identical retries, and remain idempotent after commit.");
           }
-
           const abortFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi2", hashC, 4100000);
           const abortRelease = await edgeSessionLock("client_session_finalize_abort", "sesi2", hashC, 4100001);
           const draftAfterAbort = await edgeSessionLock("client_session_draft_begin", "sesi2", hashC, 4100002);
@@ -655,7 +626,6 @@ jobs:
               !draftRelease.ok || draftRelease.activeWriters !== 0) {
             throw new Error("Aborted finalization must release its lease and permit a subsequent draft save.");
           }
-
           const expiredFinalize = await edgeSessionLock("client_session_finalize_begin", "sesi3", hashA, 4200000);
           const draftAfterExpiredLease = await edgeSessionLock("client_session_draft_begin", "sesi3", hashA, 4216000);
           if (!expiredFinalize.ok || !draftAfterExpiredLease.ok || draftAfterExpiredLease.activeWriters !== 1) {
@@ -665,7 +635,6 @@ jobs:
           if (!expiredDraftRelease.ok || expiredDraftRelease.activeWriters !== 0) {
             throw new Error("Recovered draft writer must release its lock cleanly.");
           }
-
           const rateAttempt = async (now) => {
             const request = new Request("https://client-access-lock/rate", {
               method: "POST",
@@ -868,7 +837,6 @@ jobs:
           }
           console.log("Validated " + refs.length + " DOM references, " + localAssets.length + " assets, " + requiredRoutes.length + " API routes, single-use device-bound links, consent documentation, and clinical audit trail.");
           NODE
-
   deploy:
     name: Deploy to Cloudflare Workers
     needs: validate
@@ -886,7 +854,6 @@ jobs:
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
           fi
-
       - name: Verify Cloudflare API token and account access
         id: cloudflare_auth
         if: steps.credentials.outputs.configured == 'true'
@@ -939,7 +906,6 @@ jobs:
       - name: Checkout repository
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7
-
       - name: Deploy Worker and static assets
         if: steps.credentials.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@v4
@@ -948,13 +914,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
           wranglerVersion: "4.171.0"
-
       - name: Fail when production deployment credentials are missing
         if: steps.credentials.outputs.configured != 'true'
         run: |
           echo "::error::Production deployment cannot be verified because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is missing."
           exit 1
-
       - name: Verify production domain serves the deployed responsive UI
         if: steps.credentials.outputs.configured == 'true'
         shell: bash
@@ -992,47 +956,26 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' 'apex HTML with the current dashboard layout asset')"
-          grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
-          # Wait for the custom-domain Worker route to propagate after the deployment.
+          html="$(wait_for_page_content "$base/" 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'apex HTML with the clean counselor workspace asset')"
+          grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' 'www HTML with the current dashboard layout asset')"
-          grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$www_html"
-          grep -Fq 'dashboard-ui.js?v=20261216-client-list-mount-v1' <<< "$www_html"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'www HTML with the clean counselor workspace asset')"
+          grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
+          grep -Fq 'dashboard-ui.js?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
-          grep -Fq 'clinical-workspace-ui.css?v=20261213-workspace-v6' <<< "$www_html"
-          grep -Fq 'counselor-ui-polish.css?v=20261214-uiux-v1' <<< "$html"
-          grep -Fq 'counselor-ui-polish.css?v=20261214-uiux-v1' <<< "$www_html"
-          grep -Fq 'ui-ux-consistency.css?v=20261215-dashboard-repair-v1' <<< "$html"
-          grep -Fq 'ui-ux-consistency.css?v=20261215-dashboard-repair-v1' <<< "$www_html"
-          uiux_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ui-ux-consistency.css?v=20261215-dashboard-repair-v1")"
-          grep -Fq -- '--ak-ui-purple: #53275F' <<< "$uiux_css"
-          grep -Fq 'prefers-reduced-motion: reduce' <<< "$uiux_css"
-          grep -Fq 'background:linear-gradient(135deg,#53275F 0%,#445EB3 100%)!important' <<< "$uiux_css"
-          grep -Fq 'min-height:44px!important' <<< "$uiux_css"
-          grep -Fq 'table tbody tr:hover td' <<< "$uiux_css"
-          if grep -Fq 'auth-login-active' <<< "$uiux_css"; then echo "::error::Dashboard UI layer must not modify login styling"; exit 1; fi
-          counselor_ui_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/counselor-ui-polish.css?v=20261214-uiux-v1")"
-          grep -Fq 'width:calc(100% - 248px)!important' <<< "$counselor_ui_css"
-          grep -Fq 'grid-template-columns:repeat(3,minmax(0,1fr))!important' <<< "$counselor_ui_css"
-          grep -Fq 'grid-template-rows:repeat(2,minmax(48px,auto))!important' <<< "$counselor_ui_css"
           grep -Fq 'counselor-login-glass.css?v=20261216-split-login-v1' <<< "$html"
           grep -Fq 'counselor-login-glass.css?v=20261216-split-login-v1' <<< "$www_html"
           login_glass_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/counselor-login-glass.css?v=20261216-split-login-v1")"
           grep -Fq 'grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)' <<< "$login_glass_css"
           grep -Fq '.login-visual-panel' <<< "$login_glass_css"
           grep -Fq 'Masuk ke Workspace Konselor' <<< "$html"
-          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$html"
-          grep -Fq 'reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$www_html"
-          grep -Fq 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' <<< "$html"
-          grep -Fq 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' <<< "$www_html"
-          landscape_authority_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-landscape-authority.css?v=20261216-landscape-authority-v1")"
-          grep -Fq 'orientation:landscape' <<< "$landscape_authority_css"
-          grep -Fq 'display:flex !important; flex-direction:column !important' <<< "$landscape_authority_css"
-          reference_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/reference-workspace-design.css?v=20261216-dashboard-fix3")"
-          grep -Fq 'width:258px !important' <<< "$reference_workspace_css"
-          grep -Fq 'grid-template-columns:repeat(4,minmax(0,1fr)) !important' <<< "$reference_workspace_css"
-          grep -Fq 'grid-template-columns:1fr !important' <<< "$reference_workspace_css"
+          clean_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-clean.css?v=20261216-clean-shell-v1")"
+          grep -Fq -- '--ak-shell-sidebar:256px' <<< "$clean_workspace_css"
+          grep -Fq 'orientation:landscape' <<< "$clean_workspace_css"
+          grep -Fq 'width:calc(100% - var(--ak-shell-sidebar))' <<< "$clean_workspace_css"
+          grep -Fq 'position:fixed!important; inset:0 auto 0 0!important' <<< "$clean_workspace_css"
+          grep -Fq 'translateX(-105%)' <<< "$clean_workspace_css"
+          grep -Fq 'env(safe-area-inset-top)' <<< "$clean_workspace_css"
           illustration="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assets/counseling-illustration.svg")"
           grep -Fq 'Ilustrasi konseling klinis' <<< "$illustration"
           www_login_glass_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "https://www.asesmenklinis.my.id/counselor-login-glass.css?v=20261216-split-login-v1")"
@@ -1247,7 +1190,6 @@ jobs:
             echo "::error::Paused assessment page unexpectedly exposes an interactive intake control."
             exit 1
           fi
-
           # Production smoke checks for the independently enabled K2 flow and the still-gated K1 flow.
           hiv_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-assessment.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'id="consent-panel"' <<< "$hiv_html"
@@ -1275,34 +1217,12 @@ jobs:
           questionnaire_resolve_status="$(curl --silent --show-error --location --output /tmp/questionnaire-resolve-smoke.json --write-out '%{http_code}' "$base/api/questionnaire-link?code=invalid")"
           test "$questionnaire_resolve_status" = "400"
           echo "Verified production K1/K2 respondent assets, route authentication boundaries, legacy session gate, and login API reachability; end-to-end respondent/reviewer lifecycle and K1 safety gating are covered by synthetic CI tests."
-
-          theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2")"
-          grep -Fq 'body.counselor-dashboard-active' <<< "$theme_css"
-          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' <<< "$theme_css"
-          grep -Fq 'Canonical counselor navigation: six counselor sections' <<< "$theme_css"
-          grep -Fq 'position:fixed !important' <<< "$theme_css"
-          grep -Fq '.dashboard-nav-label-popup:not([hidden])' <<< "$theme_css"
-          grep -Fq 'display:none !important' <<< "$theme_css"
-
+          grep -Fq 'dashboard-section-panel[hidden]' <<< "$clean_workspace_css"
+          grep -Fq 'orientation:landscape' <<< "$clean_workspace_css"
+          grep -Fq 'flex-direction:column!important' <<< "$clean_workspace_css"
           assistant_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.css?v=20261212-copilot-v3")"
           grep -Fq '#general-ai-assistant-root' <<< "$assistant_css"
-
           assistant_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/assistant-floating.js?v=20261212-copilot-v3")"
-
-          workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/counselor-workspace-redesign.css?v=20261214-profile-profession-v1")"
-          grep -Fq '#FFFFFF' <<< "$workspace_css"
-          grep -Fq '#53275F' <<< "$workspace_css"
-          grep -Fq '#445EB3' <<< "$workspace_css"
-          grep -Fq 'clinical-workspace-ui.css?v=20261213-workspace-v6' <<< "$html"
-          clinical_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-ui.css?v=20261213-workspace-v6")"
-          grep -Fq 'color:#111111!important' <<< "$clinical_workspace_css"
-          grep -Fq 'display:flex!important;flex-direction:column!important;align-items:stretch!important;' <<< "$clinical_workspace_css"
-          grep -Fq '#dashboard-overview-dashboard>section' <<< "$clinical_workspace_css"
-          grep -Fq "background:transparent!important;background-image:none!important;" <<< "$clinical_workspace_css"
-          grep -Fq "width:100%!important;max-width:none!important;min-width:0!important;" <<< "$clinical_workspace_css"
-          grep -Fq '@media(max-width:899px)' <<< "$clinical_workspace_css"
-          grep -Fq '#counselor-bottom-nav .counselor-sidebar-brand { display:none!important; }' <<< "$clinical_workspace_css"
-          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr)) !important' <<< "$workspace_css"
           workspace_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/counselor-workspace-redesign.js?v=20261212-layout2")"
           grep -Fq 'counselor-topbar-profile' <<< "$workspace_js"
           grep -Fq 'counselor-sidebar-profile' <<< "$workspace_js"
@@ -1311,19 +1231,19 @@ jobs:
           grep -Fq 'sessionBridge.getToken()' <<< "$assistant_js"
           grep -Fq 'AsesmenCounselorSession' <<< "$assistant_js"
           grep -Fq 'summary-journaling-card-v20261210.js' <<< "$html"
-          grep -Fq 'dashboard-ui.js?v=20261216-client-list-mount-v1' <<< "$html"
-          grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$html"
-          fullscreen_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2")"
-          grep -Fq 'width:calc(100% - var(--ak-sidebar))!important' <<< "$fullscreen_css"
-          grep -Fq 'grid-template-columns:repeat(4,minmax(0,1fr))!important' <<< "$fullscreen_css"
+          grep -Fq 'dashboard-ui.js?v=20261216-clean-shell-v1' <<< "$html"
+          grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
+          clean_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-clean.css?v=20261216-clean-shell-v1")"
+          grep -Fq -- '--ak-shell-sidebar:256px' <<< "$clean_workspace_css"
+          grep -Fq 'orientation:landscape' <<< "$clean_workspace_css"
+          grep -Fq 'grid-template-columns:repeat(4,minmax(0,1fr))!important' <<< "$clean_workspace_css"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$html"
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
-          sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-ui.css?v=20261213-workspace-v6' 'Service Worker shell')"
-          grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$sw_js"
-          grep -Fq "asesmen-klinis-shell-v71-dashboard-layout-data-repair-" <<< "$sw_js"
+          sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
+          grep -Fq "asesmen-klinis-shell-v72-clean-workspace-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v71-dashboard-layout-data-repair-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v72-clean-workspace-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
@@ -1331,15 +1251,12 @@ jobs:
               exit 1
             fi
           done
-          grep -Fq '/clinical-workspace-ui.css?v=20261213-workspace-v6' <<< "$sw_js"
-          grep -Fq '/counselor-workspace-redesign.css?v=20261214-profile-profession-v1' <<< "$sw_js"
+          grep -Fq '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$sw_js"
           grep -Fq '/theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$sw_js"
           grep -Fq 'theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$html"
           grep -Fq 'theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$www_html"
           glass_theme_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/theme-glass-violet-blue.css?v=20261206-consent-v1")"
           grep -Fq -- '--color-violet: #8f14b8' <<< "$glass_theme_css"
-          grep -Fq '/ui-ux-consistency.css?v=20261215-dashboard-repair-v1' <<< "$sw_js"
-          grep -Fq '/reference-workspace-design.css?v=20261216-dashboard-fix3' <<< "$sw_js"
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-split-login-v1' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261215-mbti40-v1' <<< "$sw_js"
@@ -1381,7 +1298,7 @@ jobs:
           python3 -c 'import json,sys; d=json.loads(sys.argv[1]); k=d.get("publicKey"); assert d.get("ok") is True and isinstance(k,str) and len(k)>=60' "$journal_push_key"
           legacy_journal_html="$(curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/jurnal.html")"
           grep -Fq 'window.location.search + window.location.hash' <<< "$legacy_journal_html"
-          grep -Fq 'dashboard-ui.js?v=20261216-client-list-mount-v1' <<< "$sw_js"
+          grep -Fq 'dashboard-ui.js?v=20261216-clean-shell-v1' <<< "$sw_js"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$sw_js"
           grep -Fq '/client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$sw_js"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$html"
@@ -1390,9 +1307,8 @@ jobs:
           grep -Fq '/api/hiv-psychosocial/results?clientId=' <<< "$integrated_report_js"
           grep -Fq 'Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial' <<< "$integrated_report_js"
           grep -Fq 'x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true' <<< "$integrated_report_js"
-          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-client-list-mount-v1")"
+          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-clean-shell-v1")"
           grep -Fq 'counselor:dashboard-ready' <<< "$dashboard_js"
-          grep -Fq '@media(max-width:519px) and (orientation:portrait)' <<< "$dashboard_js"
           grep -Fq 'data-overview-section="worksheets"' <<< "$dashboard_js"
           grep -Fq 'id="clients-results-status"' <<< "$dashboard_js"
           grep -Fq 'id="clients-results-list"' <<< "$dashboard_js"
@@ -1400,8 +1316,8 @@ jobs:
           grep -Fq 'nodes:[summary,journalPanel]' <<< "$dashboard_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$dashboard_js"
           grep -Fq 'dashboard-overview-dashboard' <<< "$dashboard_js"
-          grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$fullscreen_css"
-          grep -Fq -- '--ak-sidebar:156px' <<< "$fullscreen_css"
+          grep -Fq "orientation:landscape" <<< "$clean_workspace_css"
+          grep -Fq -- "--ak-shell-sidebar:256px" <<< "$clean_workspace_css"
           grep -Fq '(min-width:480px) and (orientation:landscape)' <<< "$dashboard_js"
           grep -Fq '(max-width:479px)' <<< "$dashboard_js"
           manifest_json="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/manifest.webmanifest")"
@@ -1409,13 +1325,10 @@ jobs:
           drawer_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-drawer-navigation.js?v=20261214-landscape-fullscreen-v6")"
           grep -Fq '(max-width: 479px)' <<< "$drawer_js"
           grep -Fq '(max-width: 899px) and (orientation: portrait), (max-width: 479px)' <<< "$drawer_js"
-
           grep -Fq 'role","tablist' <<< "$dashboard_js"
           grep -Fq 'activateDashboardSection = selected' <<< "$dashboard_js"
           grep -Fq 'dashboardKeyboardBound' <<< "$dashboard_js"
-          grep -Fq 'counselor-dashboard-active:not(.counselor-drawer-open)' <<< "$dashboard_js"
-          grep -Fq 'counselor-dashboard-active.counselor-drawer-open' <<< "$dashboard_js"
-          grep -Fq 'display:none !important' <<< "$dashboard_js"
+          if grep -Fq "dashboard-section-layout-style" <<< "$dashboard_js"; then echo "::error::Legacy runtime dashboard CSS is still injected"; exit 1; fi
           grep -Fq 'window.mountIntegratedClientResults()' <<< "$dashboard_js"
           grep -Fq 'integrated-results-mount-status' <<< "$dashboard_js"
           if grep -Fq 'Agenda konseling' <<< "$dashboard_js" || grep -Fq 'overview-awareness-count' <<< "$dashboard_js"; then
@@ -1456,6 +1369,4 @@ jobs:
           grep -Fq 'function buildSections' <<< "$hiv_core_js"
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
-
           echo "Production smoke test passed: app v1.30, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
-

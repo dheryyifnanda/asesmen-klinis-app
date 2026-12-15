@@ -5,8 +5,7 @@ const fs = require("node:fs");
 const html = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
-const workspaceCss = fs.readFileSync("clinical-workspace-ui.css", "utf8");
-const referenceWorkspaceCss = fs.readFileSync("reference-workspace-design.css", "utf8");
+const cleanWorkspaceCss = fs.readFileSync("clinical-workspace-clean.css", "utf8");
 const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 test("counselor dashboard retains all six primary workspaces", () => {
@@ -60,8 +59,8 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.ok(contentAttachAt >= 0 && journalMountAt > contentAttachAt, "Jurnaling must mount after its form controls are attached to the live DOM.");
   assert.ok(dashboard.includes('journalPanel.dataset.examinerMounted = "true"'));
   assert.ok(dashboard.includes('"dashboard-section-panel"+(index===0'));
-  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\[hidden\]\s*\{\s*display:none!important/);
-  assert.match(workspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\.is-active:not\(\[hidden\]\)\s*\{\s*display:block!important/);
+  assert.match(cleanWorkspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\[hidden\]\s*\{\s*display:none!important/);
+  assert.match(cleanWorkspaceCss, /body\.counselor-dashboard-active \.dashboard-section-panel\.is-active:not\(\[hidden\]\)\s*\{\s*display:block!important/);
   assert.match(recovery, /const activePage = existingPages\.find\(page => page\.id === selectedPageId\)/);
   assert.match(recovery, /page\.classList\.toggle\("is-active",active\)/);
   assert.match(recovery, /tab\.setAttribute\("aria-selected",active\?"true":"false"\)/);
@@ -79,25 +78,26 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(recovery, /function ensureDashboardTabSemantics\(nav, content\)/);
   assert.match(recovery, /function bindDashboardKeyboardNavigation\(nav\)/);
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
-  assert.match(referenceWorkspaceCss, /width:208px !important/);
-  assert.match(referenceWorkspaceCss, /display:flex !important/);
+  assert.match(cleanWorkspaceCss, /--ak-shell-sidebar:256px/);
+  assert.match(cleanWorkspaceCss, /display:flex!important/);
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
-test("desktop and landscape layouts activate below 600 CSS pixels without forcing portrait navigation", () => {
-  const fullscreen = fs.readFileSync("dashboard-fullscreen-layout.css", "utf8");
+test("desktop and landscape layouts use the clean shell without a bottom dock", () => {
+  const cleanWorkspace = fs.readFileSync("clinical-workspace-clean.css", "utf8");
   const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
   const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
   const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
-  assert.match(fullscreen, /\(min-width:480px\) and \(orientation:landscape\)/);
-  assert.match(fullscreen, /--ak-sidebar:156px/);
+  assert.match(cleanWorkspace, /--ak-shell-sidebar:256px/);
+  assert.match(cleanWorkspace, /@media \(min-width:600px\) and \(max-width:899px\) and \(orientation:landscape\)/);
+  assert.match(cleanWorkspace, /position:fixed!important; inset:0 auto 0 0!important/);
+  assert.match(cleanWorkspace, /width:calc\(100% - var\(--ak-shell-sidebar\)\)/);
   assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 479px\)/);
-  assert.match(dashboard, /\(min-width:480px\) and \(orientation:landscape\)/);
-  assert.match(dashboard, /@media\(max-width:899px\) and \(orientation:portrait\), \(max-width:479px\)/);
+  assert.doesNotMatch(dashboard, /dashboard-section-layout-style/);
   assert.equal(manifest.orientation, "any");
-  assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.match(html, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
+  assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
+  assert.match(html, /dashboard-ui\.js\?v=20261216-clean-shell-v1/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v72-clean-workspace-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
 });
 
@@ -110,12 +110,11 @@ test("dashboard overview refresh is explicitly triggered after counselor authent
   assert.ok(dashboard.includes('id="clients-results-list"'), "Overview must mount the client list host.");
   assert.ok(dashboard.includes('id="client-result-detail"'), "Overview must mount the client result detail host.");
   assert.match(dashboard, /if\(!detail\)\{console\.error\("Panel detail hasil klien tidak tersedia\."\);return;\}/);
-  assert.match(html, /dashboard-landscape-authority\.css\?v=20261216-landscape-authority-v1/);
-  const authority = fs.readFileSync("dashboard-landscape-authority.css", "utf8");
-  assert.match(authority, /orientation:landscape\) and \(min-width:600px\)/);
-  assert.match(authority, /display:flex !important; flex-direction:column !important/);
-  assert.match(authority, /width:calc\(100% - var\(--ak-landscape-sidebar\)\)/);
-  assert.match(authority, /padding-bottom:24px !important/);
+  assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
+  assert.match(cleanWorkspaceCss, /orientation:landscape/);
+  assert.match(cleanWorkspaceCss, /display:flex!important;[\s\S]*?flex-direction:column!important/);
+  assert.match(cleanWorkspaceCss, /width:calc\(100% - var\(--ak-shell-sidebar\)\)/);
+  assert.match(cleanWorkspaceCss, /height:100dvh!important/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {

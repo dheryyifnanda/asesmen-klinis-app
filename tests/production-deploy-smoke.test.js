@@ -12,19 +12,19 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'dashboard-landscape-authority\.css\?v=20261216-landscape-authority-v1'/);
-  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-ui\.css\?v=20261213-workspace-v6'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'dashboard-landscape-authority\.css\?v=20261216-landscape-authority-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
-  assert.match(workflow, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
-  assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.ok(workflow.includes("dashboard-landscape-authority.css?v=20261216-landscape-authority-v1"));
-  assert.ok(workflow.includes("dashboard-ui.js?v=20261216-client-list-mount-v1"));
-  assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2.*www_html/);
+  assert.match(workflow, /dashboard-ui\.js\?v=20261216-clean-shell-v1/);
+  assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
+  assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
+  assert.ok(workflow.includes("dashboard-ui.js?v=20261216-clean-shell-v1"));
+  assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v7/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=menu6-personality-relations-v3/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
@@ -50,22 +50,21 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
+  assert.match(workflow, /asesmen-klinis-shell-v72-clean-workspace-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
-  assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr)) !important"));
-  assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
+  assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
 
-test("production smoke verifies split-screen login, lavender workspace, and removal of the clear button", () => {
+test("production smoke verifies split-screen login, clean workspace, and removal of the clear button", () => {
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
-  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
+  assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v71-dashboard-layout-data-repair-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v72-clean-workspace-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
 });
 

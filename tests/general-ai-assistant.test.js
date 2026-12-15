@@ -101,11 +101,13 @@ test("AI Copilot launcher follows authenticated dashboard state and uses the app
   assert.match(ui, /document\.addEventListener\("app:viewchange", refreshVisibility\)/);
 });
 
-test("floating assistant docks to the upper-right corner of the rendered counselor navigation", () => {
+test("floating assistant docks relative to the clean counselor sidebar without overriding its geometry", () => {
   const css = fs.readFileSync("assistant-floating.css", "utf8");
+  const cleanWorkspace = fs.readFileSync("clinical-workspace-clean.css", "utf8");
   assert.match(css, /z-index:2147483000!important/);
-  assert.ok(dashboardUi.includes("#counselor-bottom-nav.dashboard-section-nav"));
-  assert.match(dashboardUi, /z-index:9999 !important/);
+  assert.match(cleanWorkspace, /#counselor-bottom-nav\.dashboard-section-nav/);
+  assert.match(cleanWorkspace, /z-index:1100!important/);
+  assert.match(cleanWorkspace, /width:var\(--ak-shell-sidebar\)!important/);
   assert.match(ui, /getBoundingClientRect\(\)/);
   assert.match(ui, /viewportWidth - navRect\.right \+ 8/);
   assert.match(ui, /viewportHeight - navRect\.top \+ 12/);
@@ -115,6 +117,7 @@ test("floating assistant docks to the upper-right corner of the rendered counsel
   assert.match(ui, /toggle\.classList\.toggle\("is-active", open\)/);
   assert.match(ui, /addEventListener\("resize", syncFloatingPosition/);
   assert.match(ui, /childList: true, subtree: true/);
+  assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /assistant-floating\.css\?v=20261212-copilot-v3/);
   assert.match(html, /assistant-floating\.js\?v=20261212-copilot-v3/);
 });
