@@ -85,7 +85,7 @@ test("Sesi 20 is loaded in the client and PWA shell", () => {
   assert.match(app, /sesi20:\{key:"sesi20",label:"Sesi 20"/);
   assert.match(html, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
   assert.match(sw, /session20-grief-adaptation-instruments\.js\?v=20261212-sesi20-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v70-responsive-navigation-repair-/);
+  assert.match(sw, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
 });
 
 function extractFunction(source, marker) {

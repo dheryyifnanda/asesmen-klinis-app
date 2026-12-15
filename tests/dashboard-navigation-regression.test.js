@@ -96,8 +96,8 @@ test("desktop and landscape layouts activate below 600 CSS pixels without forcin
   assert.match(dashboard, /@media\(max-width:899px\) and \(orientation:portrait\), \(max-width:479px\)/);
   assert.equal(manifest.orientation, "any");
   assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.match(html, /dashboard-ui\.js\?v=20261214-overview-loading-v2/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v70-responsive-navigation-repair-/);
+  assert.match(html, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
 });
 
@@ -106,6 +106,16 @@ test("dashboard overview refresh is explicitly triggered after counselor authent
   assert.match(dashboard, /counselor:dashboard-ready/);
   assert.match(app, /dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
   assert.match(dashboard, /loadSubmittedClients\(\)/);
+  assert.ok(dashboard.includes('id="clients-results-status"'), "Overview must mount the client list status element.");
+  assert.ok(dashboard.includes('id="clients-results-list"'), "Overview must mount the client list host.");
+  assert.ok(dashboard.includes('id="client-result-detail"'), "Overview must mount the client result detail host.");
+  assert.match(dashboard, /if\(!detail\)\{console\.error\("Panel detail hasil klien tidak tersedia\."\);return;\}/);
+  assert.match(html, /dashboard-landscape-authority\.css\?v=20261216-landscape-authority-v1/);
+  const authority = fs.readFileSync("dashboard-landscape-authority.css", "utf8");
+  assert.match(authority, /orientation:landscape\) and \(min-width:600px\)/);
+  assert.match(authority, /display:flex !important; flex-direction:column !important/);
+  assert.match(authority, /width:calc\(100% - var\(--ak-landscape-sidebar\)\)/);
+  assert.match(authority, /padding-bottom:24px !important/);
 });
 
 test("dashboard and floating AI Copilot scripts remain loaded by the main app", () => {
