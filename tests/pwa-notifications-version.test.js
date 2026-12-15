@@ -68,9 +68,9 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 });
 
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
- assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v61-menu6-personality-"/);
+ assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v62-menu6-all-assessments-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261214-overview-loading-v2'));
- assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-personality-relations-v2'));
+ assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-all-assessments-v1'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261213-recovery-navfix-v6'));
  assert.ok(sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
  assert.ok(sw.includes('/assistant-floating.css?v=20261212-copilot-v3'));
@@ -79,8 +79,8 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.ok(sw.includes('/counselor-workspace-redesign.js?v=20261214-layout3'));
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
- assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261215-mbti40-v1"));
- assert.ok(sw.includes("/app-v20261210.js?v=20261215-mbti40-v1"));
+ assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=menu6-all-assessments-v1"));
+ assert.ok(sw.includes("/app-v20261210.js?v=menu6-all-assessments-v1"));
  assert.match(app,/updateViaCache:"none"/);
 });
 
@@ -110,7 +110,7 @@ test("push is delivered once: foreground uses app refresh, background uses a non
 
 test("PWA uses a path-versioned service worker and rotates its offline cache",()=>{
  assert.ok(fs.existsSync("sw-v11.js"));
- assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v61-menu6-personality-"'));
+ assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v62-menu6-all-assessments-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));

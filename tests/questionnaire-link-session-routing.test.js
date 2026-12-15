@@ -39,6 +39,7 @@ const resolveLinkSource = between(
 );
 const workerSandbox = {
   QUESTIONNAIRE_SESSION_KEYS: sessionKeys,
+  PERSONALITY_MODULE_IDS: ["personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"],
   crypto: webcrypto,
   btoa: value => Buffer.from(value, "binary").toString("base64"),
   authenticateCounselor: async () => ({ user: "synthetic-counselor" }),
