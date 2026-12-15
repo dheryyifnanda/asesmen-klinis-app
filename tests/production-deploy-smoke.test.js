@@ -10,8 +10,8 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.doesNotMatch(workflow, /expected_build_id/);
   assert.match(workflow, /for attempt in \$\(seq 1 90\)/);
   assert.match(workflow, /sleep 2/);
-  assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "\$base" "1\.31" "apex domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.31" "www domain"/);
   assert.match(workflow, /wait_for_page_content "\$base\/" 'counselor-login-glass\.css\?v=20261216-ruangteduh-v1'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'counselor-login-glass\.css\?v=20261216-ruangteduh-v1'/);
@@ -115,4 +115,22 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(serviceWorker.includes("/communication-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/cognitive-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
+});
+
+test("RuangTeduh dashboard assets and release are wired into the PWA shell", () => {
+  const index = fs.readFileSync("index.html", "utf8");
+  const shell = fs.readFileSync("sw-v11.js", "utf8");
+  const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
+  const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
+  assert.ok(index.includes("ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1"));
+  assert.ok(index.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
+  assert.match(drawer, /window\.innerWidth < 900/);
+  assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
+  assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
+  assert.ok(dashboard.includes('href="/jurnal/"'));
+  assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
+  assert.ok(dashboard.includes('aria-disabled="true"'));
+  assert.ok(dashboard.includes('aria-current","page"'));
 });
