@@ -77,7 +77,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(allA.dimensions.length, 4);
   assert.equal(Object.keys(instrument.profiles).length, 16);
   assert.equal(instrument.score(Array(39).fill(1)), null);
-  assert.match(allA.interpretationNote, /bukan diagnosis/);
+  assert.match(allA.interpretationNote, /bukan label tetap atau diagnosis/);
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
