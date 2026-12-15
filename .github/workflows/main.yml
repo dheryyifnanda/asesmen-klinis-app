@@ -74,8 +74,6 @@ jobs:
           node --check personality-client.js
           node --check personality-assessments.js
           node --check personality-assessment-client.js
-          node --check personality-assessments.js
-          node --check personality-assessment-client.js
           node --check session16-counselor-guide.js
           node --check session17-soft-skills-instruments.js
           node --check session18-self-protection-instruments.js
@@ -1290,8 +1288,6 @@ jobs:
            grep -Fq '/personality-assessments.js?v=menu6-assessments-v1' <<< "$sw_js"
            grep -Fq '/personality-assessment-client.js?v=menu6-assessments-v2' <<< "$sw_js"
            grep -Fq '/personality-assessment.html' <<< "$sw_js"
-           grep -Fq '/personality-assessments.js?v=menu6-assessments-v1' <<< "$sw_js"
-           grep -Fq '/personality-assessment-client.js?v=menu6-assessments-v2' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/session16-personality-instruments.js?v=20261212-sesi16-personality-v1' <<< "$sw_js"
