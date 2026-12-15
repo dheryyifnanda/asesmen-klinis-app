@@ -30,7 +30,9 @@ test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in 
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
   assert.match(workflow, /MBTI berbasis dikotomi — 40 butir/);
-  assert.match(workflow, /createAndCopyQuestionnaireLink\("personality-mbti40", true\)/);
+  for (const moduleId of ["personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"]) assert.ok(workflow.includes(moduleId));
+  assert.match(workflow, /Bangun Profil Terintegrasi/);
+  assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.module, true\)/);
   assert.match(workflow, /personality-mbti40/);
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
@@ -121,9 +123,9 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
+  assert.match(index, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
   assert.match(sw, /personality.html/);
   assert.match(sw, /personality-client.js/);
   assert.match(sw, /\/jurnal\.html/);
