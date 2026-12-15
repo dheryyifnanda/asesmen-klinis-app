@@ -12,9 +12,9 @@
     document.querySelector("[data-description]").textContent=invoice.description;
     document.querySelector("[data-due]").textContent=invoice.dueDate;
     document.querySelector("[data-amount]").textContent=money(invoice.amount);
-    const paid=invoice.status==="paid",cancelled=invoice.status==="cancelled";
+    const paid=invoice.status==="paid",cancelled=invoice.status==="cancelled",activePayment=(invoice.payments||[]).some(item=>item.status==="pending"||item.status==="pending_verification");
     document.querySelector("[data-payment-status]").textContent=paid?"Pembayaran telah lunas.":cancelled?"Invoice telah dibatalkan.":"Status: menunggu pembayaran.";
-    details.hidden=false;pay.hidden=paid||cancelled;
+    details.hidden=false;pay.hidden=paid||cancelled||activePayment;if(activePayment)document.querySelector("[data-payment-status]").textContent="Pembayaran sedang diproses atau menunggu verifikasi pengelola.";
     pay.addEventListener("click",async()=>{pay.disabled=true;pay.textContent="Menyiapkan pembayaran…";try{const response=await fetch("/api/billing/public/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.message||"Pembayaran online belum tersedia.");location.assign(data.redirectUrl);}catch(error){status.textContent=error.message;pay.disabled=false;pay.textContent="Coba bayar online";}});
   }).catch(error=>fail(error.message));
 })();
