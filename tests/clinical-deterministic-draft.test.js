@@ -285,6 +285,18 @@ test("sessions 14–24 produce server-calculated instrument results, including a
       assert.ok(score.display && score.interpretationNote,sessionKey+"/"+instrumentId+" must have a readable result and limitation note");
     }
   }
+  const mbtiA = sandbox.calculateServerClinicalScores("sesi16",fixtures.sesi16)["MBTI-40-ID"];
+  assert.equal(mbtiA.profileCode,"ESTJ");
+  assert.equal(mbtiA.totalAnswered,40);
+  assert.equal(mbtiA.dimensions.length,4);
+  assert.equal(mbtiA.dimensions.every(dimension=>dimension.dominantPercent===100),true);
+  const mbtiBAnswers = Object.assign({},fixtures.sesi16,{"MBTI-40-ID":Array(40).fill(2)});
+  const mbtiB = sandbox.calculateServerClinicalScores("sesi16",mbtiBAnswers)["MBTI-40-ID"];
+  assert.equal(mbtiB.profileCode,"INFP");
+  const mbtiTieAnswers = Object.assign({},fixtures.sesi16,{"MBTI-40-ID":Array.from({length:40},(_,index)=>index%10<5?1:2)});
+  const mbtiTie = sandbox.calculateServerClinicalScores("sesi16",mbtiTieAnswers)["MBTI-40-ID"];
+  assert.equal(mbtiTie.dimensions.every(dimension=>dimension.tied===true),true);
+  assert.match(mbtiTie.interpretationNote,/skor seri 5:5/);
   const relationship = sandbox.calculateServerClinicalScores("sesi15",fixtures.sesi15)["EKSPLORASI-RELASI-SEKSUAL-28"];
   assert.match(relationship.display,/Total deskriptif: 48\/72 \(24 butir berlaku\)/);
   assert.ok(relationship.display.includes("Kualitas pengalaman keintiman seksual: belum dapat diringkas (0/4 butir berlaku)"));
