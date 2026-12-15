@@ -107,7 +107,7 @@
         code:code,
         dimensions:resultDimensions,
         profile:profile,
-        display:code+" — "+profile.nickname,
+        display:code+" — "+profile.nickname+" | "+resultDimensions.map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%; "+d.strength+")";}).join("; ")+" | Kekuatan: "+profile.strength+" | Area pengembangan: "+profile.growth,
         level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
         severity:"descriptive",
         interpretationNote:"Hasil merupakan kecenderungan pilihan pada 40 butir ini. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Skor seri ditandai untuk klarifikasi; kode 4 huruf bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
