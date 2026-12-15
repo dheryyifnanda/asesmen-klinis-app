@@ -63,7 +63,7 @@ test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 modu
   assert.match(worker, /PERSONALITY_MODULE_IDS\.includes\(link\.module\)/);
   assert.match(worker, /handleSaveExploratoryPersonalitySubmission/);
   assert.match(worker, /instrumentId === "all"/);
-  assert.match(worker, /personality-submission:"\\+clientId\\+":"\\+instrumentId/);
+  assert.ok(worker.includes('const key="personality-submission:"+clientId+":"+instrumentId'));
   assert.match(worker, /signatureMethod !== "touchscreen-or-pointer"/);
   assert.match(worker, /SESSION_CONSENT_REQUIRED|personality-reflection-consent-v1/);
 });
