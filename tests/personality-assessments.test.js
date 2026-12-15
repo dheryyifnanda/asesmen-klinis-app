@@ -121,7 +121,7 @@ test("PWA shell precaches all standalone Menu 6 assets under the active v65 cach
 
 
 test("MBTI client presentation and signature ink use only the approved white, purple, and blue palette", () => {
-  const colors = [...new Set([...mbtiPage.matchAll(/#[0-9a-fA-F]{3,8}\\b/g)].map(match => match[0].toUpperCase()))].sort();
+  const colors = [...new Set([...mbtiPage.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map(match => match[0].toUpperCase()))].sort();
   assert.deepEqual(colors, ["#445EB3", "#53275F", "#FFFFFF"]);
-  assert.match(mbtiClient, /signatureContext\\.strokeStyle="#53275F"/);
+  assert.match(mbtiClient, /signatureContext\.strokeStyle="#53275F"/);
 });
