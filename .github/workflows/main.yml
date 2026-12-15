@@ -74,6 +74,8 @@ jobs:
           node --check personality-client.js
           node --check personality-assessments.js
           node --check personality-assessment-client.js
+          node --check personality-assessments.js
+          node --check personality-assessment-client.js
           node --check session16-counselor-guide.js
           node --check session17-soft-skills-instruments.js
           node --check session18-self-protection-instruments.js
