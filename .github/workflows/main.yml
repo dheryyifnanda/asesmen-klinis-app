@@ -1345,7 +1345,7 @@ jobs:
           grep -Fq 'displayLabel:"Dashboard"' <<< "$dashboard_js"
           grep -Fq 'Jurnaling Harianku' <<< "$dashboard_js"
           grep -Fq 'displayLabel:"Telehealth Session"' <<< "$dashboard_js"
-          grep -Fq 'Billing — Belum tersedia' <<< "$dashboard_js"
+          grep -Fq 'data-section="billing"' <<< "$dashboard_js"
           grep -Fq 'disabled aria-disabled="true"' <<< "$dashboard_js"
           grep -Fq "orientation:landscape" <<< "$clean_workspace_css"
           grep -Fq -- "--ak-shell-sidebar:256px" <<< "$clean_workspace_css"
