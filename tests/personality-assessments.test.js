@@ -60,8 +60,11 @@ test("the generic respondent page binds a signed invitation to the requested mod
   assert.match(pageClient, /api\/personality-submission/);
   assert.match(pageClient, /signatureDataUrl:canvas\.toDataURL\("image\/png"\)/);
   assert.match(pageClient, /signed=false/);
-  assert.match(pageClient, /pointermove[\s\S]*?signed=true/);
-  assert.doesNotMatch(pageClient, /pointerdown[\s\S]*?signed=true/);
+  const pointerDown = pageClient.match(/canvas\.addEventListener\("pointerdown",function\(event\)\{([\s\S]*?)\}\);/);
+  const pointerMove = pageClient.match(/canvas\.addEventListener\("pointermove",function\(event\)\{([\s\S]*?)\}\);/);
+  assert.ok(pointerDown && pointerMove, "generic signature pointer handlers must exist");
+  assert.doesNotMatch(pointerDown[1], /signed\s*=\s*true/, "a tap must not count as a signature");
+  assert.match(pointerMove[1], /signed\s*=\s*true/, "a real pointer stroke must count as a signature");
 });
 
 test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 module separately", () => {
@@ -73,7 +76,7 @@ test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 modu
   assert.match(worker, /handleSaveExploratoryPersonalitySubmission/);
   assert.match(worker, /instrumentId === "all"/);
   assert.ok(worker.includes('const key="personality-submission:"+clientId+":"+instrumentId'));
-  assert.match(worker, /signatureMethod !== "touchscreen-or-pointer"/);
+  assert.match(worker, /signatureMethod!==["']touchscreen-or-pointer/);
   assert.match(worker, /personality-reflection-consent-v1/);
 });
 
@@ -99,7 +102,7 @@ test("counselor Menu 6 activates every supported module and retrieves results by
   assert.match(workflow, /Hasil terbaru/);
   assert.match(workflow, /Kode sementara · /);
   assert.match(workflow, /klarifikasi butir/);
-  assert.match(workflow, /bukan alat ukur tervalidasi/);
+  assert.match(workflow, /tidak memiliki cut-off klinis/);
 });
 
 test("PWA shell precaches all standalone Menu 6 assets under the active v65 cache namespace", () => {
