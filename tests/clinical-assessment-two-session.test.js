@@ -116,7 +116,7 @@ test("two-session client entry page is replaced by a non-interactive pause notic
   assert.doesNotMatch(clientHtml,/id="participant-name"|id="privacy-consent"|id="consent-signature-pad"/);
   assert.match(worker,/clinical-assessment-client\.js/);
   assert.match(worker,/status:410/);
-  assert.match(sw,/asesmen-klinis-shell-v61-menu6-personality-/);
+  assert.match(sw,/asesmen-klinis-shell-v60-login-glass-compact-/);
   assert.doesNotMatch(sw,/clinical-assessment-client\.js/);
 });
 
