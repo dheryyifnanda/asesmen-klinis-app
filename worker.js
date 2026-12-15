@@ -829,6 +829,8 @@ export default {
     if (url.pathname === "/api/allow-questionnaire" && request.method === "POST") return handleAllowQuestionnaire(request, env);
     if (url.pathname === "/api/questionnaire-link" && request.method === "POST") return handleCreateQuestionnaireLink(request, env);
     if (url.pathname === "/api/questionnaire-link" && request.method === "GET") return handleResolveQuestionnaireLink(url, env);
+    if (url.pathname === "/api/personality-submission" && request.method === "POST") return handleSavePersonalitySubmission(request, env);
+    if (url.pathname === "/api/personality-submission" && request.method === "GET") return handleGetPersonalitySubmissions(request, url, env);
     if (url.pathname === "/api/ai-clinical-assistant" && request.method === "POST") return handleAiClinicalAssistant(request, env);
     if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
     if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
@@ -2258,6 +2260,13 @@ async function handleDeleteClient(request, url, env) {
       submissionCursor = page.list_complete ? undefined : page.cursor;
     } while (submissionCursor);
 
+    let personalityCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "personality-submission:" + clientId + ":", limit: 1000, cursor: personalityCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      personalityCursor = page.list_complete ? undefined : page.cursor;
+    } while (personalityCursor);
+
     const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
     if (notificationRaw) {
       let notificationHistory;
@@ -2622,8 +2631,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "PREF-KEPRIBADIAN-32": { length:32, min:1, max:5 },
       "IPIP-BIG5-50-ID": { length:50, min:1, max:5 },
       "EKSPLORASI-ENAM-DIMENSI-36": { length:36, min:1, max:5 },
-      "EKSPLORASI-KEKUATAN-KARAKTER-24": { length:24, min:1, max:5 },
-      "MBTI-40-ID": { length:40, min:1, max:2 }
+      "EKSPLORASI-KEKUATAN-KARAKTER-24": { length:24, min:1, max:5 }
     },
     sesi17: {
       "S17-EI-01": { length:20, min:1, max:5 },
@@ -4117,7 +4125,8 @@ async function handleCreateQuestionnaireLink(request, env) {
   const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;
   const isSession = sessionKeys.includes(type);
   const isSpecialModule = ["affirmative","research"].includes(type);
-  if (!validClientId(clientId) || (!isSession && !isSpecialModule)) {
+  const isPersonalityModule = type === "personality-mbti40";
+  if (!validClientId(clientId) || (!isSession && !isSpecialModule && !isPersonalityModule)) {
     return jsonResponse({ ok:false, disabled:true, message:"Sesi atau modul kuesioner tidak dikenal atau belum tersedia." }, 403);
   }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -4172,7 +4181,8 @@ async function handleResolveQuestionnaireLink(url, env) {
     QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) && link.type === link.sessionKey;
   const isSpecialModule = ["affirmative","research"].includes(link.module) &&
     link.type === link.module && !link.sessionKey;
-  if (!validClientId(link.clientId) || (!isSession && !isSpecialModule) ||
+  const isPersonalityModule = link.module === "personality-mbti40" && link.type === "personality-mbti40" && !link.sessionKey;
+  if (!validClientId(link.clientId) || (!isSession && !isSpecialModule && !isPersonalityModule) ||
       (link.expiresAt && Date.now() > Number(link.expiresAt))) {
     return jsonResponse({ ok:false, message:"Tautan tidak valid atau sudah kedaluwarsa." }, 410);
   }
@@ -4185,6 +4195,108 @@ async function handleResolveQuestionnaireLink(url, env) {
     if (!permitted) return jsonResponse({ ok:false, message:"Izin untuk modul khusus ini sudah dicabut. Hubungi konselor." },403);
   }
   return jsonResponse({ ok:true, clientId:link.clientId, module:link.module, sessionKey:link.sessionKey || "", type:link.type });
+}
+
+
+async function handleSavePersonalitySubmission(request, env) {
+  const parsed = await readJson(request, 65536);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const code = String(body.code || "").trim();
+  const participantName = String(body.participantName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
+  const instrumentId = String(body.instrumentId || "");
+  const answers = body.answers;
+  const consent = body.consent;
+  if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{40,80}$/.test(code) ||
+      instrumentId !== "mbti40" || participantName.length < 3 || participantName.length > 160) {
+    return jsonResponse({ok:false,message:"Identitas, nama peserta, atau instrumen tidak valid."},400);
+  }
+  if (!consent || consent.accepted !== true || consent.version !== "personality-reflection-consent-v1" ||
+      String(consent.participantName || "").trim().toLocaleLowerCase("id-ID") !== participantName.toLocaleLowerCase("id-ID")) {
+    return jsonResponse({ok:false,message:"Persetujuan peserta wajib disetujui menggunakan nama lengkap yang sama."},400);
+  }
+  if (consent.signatureMethod !== "touchscreen-or-pointer" || typeof consent.signatureDataUrl !== "string" ||
+      !/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl) || consent.signatureDataUrl.length > 120000) {
+    return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan sebelum jawaban dikirim."},400);
+  }
+  if (!Array.isArray(answers) || answers.length !== 40 || answers.some(value => value !== 1 && value !== 2)) {
+    return jsonResponse({ok:false,message:"Semua 40 butir wajib dijawab dengan pilihan A atau B."},400);
+  }
+  const codeHash = await sha256Hex(code);
+  let invitation = null;
+  try { invitation = JSON.parse(await env.ASESMEN_KV.get("questionnaire-link:" + codeHash) || "null"); } catch (_) {}
+  if (!invitation || invitation.clientId !== clientId || invitation.module !== "personality-mbti40" ||
+      invitation.type !== "personality-mbti40" || (invitation.expiresAt && Date.now() > Number(invitation.expiresAt))) {
+    return jsonResponse({ok:false,message:"Tautan MBTI tidak valid atau telah kedaluwarsa. Hubungi konselor."},403);
+  }
+  const dimensions = [
+    {name:"Sumber Energi",left:"E",right:"I",start:0},
+    {name:"Pengolahan Informasi",left:"S",right:"N",start:10},
+    {name:"Pengambilan Keputusan",left:"T",right:"F",start:20},
+    {name:"Gaya Hidup & Struktur",left:"J",right:"P",start:30}
+  ];
+  const resultDimensions = dimensions.map(d => {
+    const segment = answers.slice(d.start,d.start+10);
+    const left = segment.filter(value => value === 1).length;
+    const right = 10-left;
+    const tied = left === right;
+    const dominant = tied ? (segment[0] === 1 ? d.left : d.right) : (left > right ? d.left : d.right);
+    const dominantCount = dominant === d.left ? left : right;
+    const difference = Math.abs(left-right);
+    const strength = difference >= 8 ? "Sangat dominan" : difference >= 4 ? "Jelas / kuat" : difference === 2 ? "Moderat / cukup" : "Seimbang / situasional";
+    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied ? "Skor 5–5: huruf sementara mengikuti jawaban butir pertama dimensi; perlu klarifikasi bersama peserta." : ""};
+  });
+  const result = {
+    code:resultDimensions.map(d=>d.dominant).join(""),
+    totalAnswered:40,
+    dimensions:resultDimensions,
+    level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
+    severity:"descriptive",
+    interpretationNote:"Instrumen refleksi diri dari PDF pengguna. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Hasil bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
+  };
+  const key = "personality-submission:" + clientId + ":mbti40:" + codeHash;
+  const existingRaw = await env.ASESMEN_KV.get(key);
+  if (existingRaw) {
+    let existing = null; try { existing = JSON.parse(existingRaw); } catch (_) {}
+    if (existing && JSON.stringify(existing.answers) === JSON.stringify(answers) && existing.participantName === participantName) {
+      return jsonResponse({ok:true,replayed:true,result:existing.result,completedAt:existing.completedAt});
+    }
+    return jsonResponse({ok:false,message:"Jawaban dengan tautan ini sudah pernah dikirim. Minta tautan baru kepada konselor untuk pengisian ulang."},409);
+  }
+  const submission = {
+    clientId,instrumentId,participantName,answers,result,
+    consent:{accepted:true,version:consent.version,participantName,signatureMethod:consent.signatureMethod,signatureDataUrl:consent.signatureDataUrl,acceptedAt:new Date().toISOString()},
+    completedAt:new Date().toISOString(),source:"menu6-mbti40-pdf-v1"
+  };
+  try {
+    await env.ASESMEN_KV.put(key,JSON.stringify(submission),{expirationTtl:60*60*24*365*5});
+    await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6","mbti40","40_items"]);
+  } catch (_) {
+    await env.ASESMEN_KV.delete(key).catch(()=>{});
+    return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Silakan kirim ulang."},503);
+  }
+  return jsonResponse({ok:true,result,completedAt:submission.completedAt});
+}
+
+async function handleGetPersonalitySubmissions(request,url,env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  const instrumentId = String(url.searchParams.get("instrumentId") || "mbti40");
+  if (!validClientId(clientId) || instrumentId !== "mbti40") return jsonResponse({ok:false,message:"ID klien atau instrumen tidak valid."},400);
+  const prefix = "personality-submission:" + clientId + ":mbti40:";
+  const page = await env.ASESMEN_KV.list({prefix,limit:100});
+  const submissions = [];
+  for (const item of page.keys || []) {
+    try {
+      const value = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
+      if (value) submissions.push(value);
+    } catch (_) {}
+  }
+  submissions.sort((a,b)=>Date.parse(b.completedAt||0)-Date.parse(a.completedAt||0));
+  await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6","mbti40"]);
+  return jsonResponse({ok:true,submissions:submissions.slice(0,50)});
 }
 
 async function handleAllowSession(request, env) {
@@ -4496,36 +4608,6 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out[spec.id].domainSummaries=domains;
       out[spec.id].reverseScoredItems=spec.rev.slice();
       out[spec.id].assessmentType="self-report";
-    }
-    const mbtiAnswers = arr("MBTI-40-ID",40,1,2);
-    if (mbtiAnswers) {
-      const dimensions = [
-        {name:"Sumber Energi",left:"E",right:"I",start:0},
-        {name:"Pengolahan Informasi",left:"S",right:"N",start:10},
-        {name:"Pengambilan Keputusan",left:"T",right:"F",start:20},
-        {name:"Gaya Hidup & Struktur",left:"J",right:"P",start:30}
-      ];
-      const dimensionResults = dimensions.map(spec => {
-        const segment = mbtiAnswers.slice(spec.start,spec.start+10);
-        const leftScore = segment.filter(value=>value===1).length;
-        const rightScore = 10-leftScore;
-        const tied = leftScore===rightScore;
-        const dominant = tied ? (segment[0]===1?spec.left:spec.right) : (leftScore>rightScore?spec.left:spec.right);
-        const dominantCount = dominant===spec.left?leftScore:rightScore;
-        const difference = Math.abs(leftScore-rightScore);
-        const strength = difference>=8?"Sangat dominan":difference>=4?"Jelas / kuat":difference===2?"Moderat / cukup":"Seimbang / situasional";
-        return {name:spec.name,leftLetter:spec.left,rightLetter:spec.right,leftScore,rightScore,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied?"Skor seri: huruf sementara mengikuti jawaban butir pertama dimensi; perlu ditinjau bersama peserta.":""};
-      });
-      const code = dimensionResults.map(dimension=>dimension.dominant).join("");
-      const display = code+" — Profil preferensi deskriptif | "+dimensionResults.map(dimension=>dimension.name+": "+dimension.dominant+" ("+dimension.dominantPercent+"%; "+dimension.strength+")").join(" | ");
-      const note = "Hasil dihitung ulang oleh Worker dari 40 jawaban A/B. Setiap 10 butir membentuk satu dimensi E/I, S/N, T/F, atau J/P. Pada skor seri 5:5, huruf sementara mengikuti jawaban butir pertama dimensi dan wajib diklarifikasi bersama peserta. Instrumen ini adaptasi eksploratif, bukan MBTI resmi berlisensi, belum memiliki norma atau validasi psikometrik lokal, bukan diagnosis, dan tidak boleh menjadi dasar tunggal keputusan klinis.";
-      save("MBTI-40-ID",display,"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",note);
-      out["MBTI-40-ID"].profileCode = code;
-      out["MBTI-40-ID"].dimensions = dimensionResults;
-      out["MBTI-40-ID"].totalAnswered = 40;
-      out["MBTI-40-ID"].assessmentType = "self-report";
-      out["MBTI-40-ID"].exploratory = true;
-      out["MBTI-40-ID"].severity = "descriptive";
     }
   } else if (sessionKey === "sesi17") {
     const specs = [
