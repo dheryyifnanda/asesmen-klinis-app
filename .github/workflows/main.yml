@@ -1061,6 +1061,8 @@ jobs:
           personality_page_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality.html?_deploy=${GITHUB_SHA}")"
           grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$personality_page_html"
           grep -Fq 'personality-client.js?v=menu6-mbti40-v2' <<< "$personality_page_html"
+          personality_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-client.js?v=menu6-mbti40-v2")"
+          grep -Fq 'signatureDrawn=true' <<< "$personality_client_js"
           personality_assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment.html?_deploy=${GITHUB_SHA}")"
           personality_assessments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessments.js?v=menu6-assessments-v1")"
           personality_assessment_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment-client.js?v=menu6-assessments-v2")"
@@ -1296,10 +1298,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-ui.css?v=20261213-workspace-v6' 'Service Worker shell')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$sw_js"
-          grep -Fq "asesmen-klinis-shell-v64-menu6-personality-relations-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v65-menu6-personality-relations-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v64-menu6-personality-relations-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v65-menu6-personality-relations-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
