@@ -155,7 +155,7 @@ CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dal
 
 ## Billing Klien RuangTeduh (1.32)
 
-Modul Billing menggunakan Durable Object `BILLING_LEDGER` untuk penyimpanan transaksional invoice dan pembayaran. Tautan invoice publik menggunakan token acak berentropi tinggi; yang disimpan pada ledger hanya hash token. API pengelolaan invoice dan verifikasi pembayaran manual memerlukan autentikasi konselor.
+Modul Billing menggunakan instance terisolasi bernama `ruangteduh-billing-ledger` di dalam binding Durable Object `CLIENT_ACCESS_LOCKS` yang sudah ada. Penyimpanan invoice dan pembayaran tetap transaksional tanpa membuat namespace Durable Object baru. Tautan invoice publik menggunakan token acak berentropi tinggi; yang disimpan pada ledger hanya hash token. API pengelolaan invoice dan verifikasi pembayaran manual memerlukan autentikasi konselor.
 
 ### Pembayaran online Midtrans
 Atur Worker Secrets `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_KEY`, lalu atur variable `MIDTRANS_ENV` ke `sandbox` untuk pengujian atau `production` setelah akun siap. Server Key hanya digunakan Worker untuk membuat transaksi Snap. Signature Secret Key yang terpisah digunakan untuk memverifikasi webhook pada `/api/billing/webhook/midtrans`. Konfigurasikan URL notifikasi Midtrans ke endpoint tersebut. Jangan menaruh secret pada frontend atau repositori.
