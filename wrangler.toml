@@ -107,3 +107,11 @@ binding = "AI"
 [previews.version_metadata]
 binding = "CF_VERSION_METADATA"
 
+
+[[durable_objects.bindings]]
+name = "BILLING_LEDGER"
+class_name = "BillingLedger"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["BillingLedger"]
