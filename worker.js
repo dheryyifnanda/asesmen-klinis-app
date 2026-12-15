@@ -206,7 +206,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   const signatureDataUrl = consent.signatureDataUrl;
   if (consent.signatureMethod !== "touchscreen-or-pointer" ||
       typeof signatureDataUrl !== "string" ||
-      !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
       signatureDataUrl.length > 120000) {
     return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan dan harus berupa gambar yang valid."},400);
   }
@@ -1999,7 +1999,7 @@ async function handleClinicalClientPhoto(request, env, clientId) {
   const parsed = await readJson(request, 360000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const photo = parsed.body?.photoDataUrl;
-  if (typeof photo !== "string" || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
     return jsonResponse({ ok: false, message: "Foto harus berupa JPEG, PNG, atau WebP." }, 400);
   }
   if (photo.length > 350000) return jsonResponse({ ok: false, message: "Foto terkompresi melebihi batas 350 KB." }, 413);
@@ -3056,7 +3056,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     let consentSignatureHash = "";
     if (signatureDataUrl !== undefined) {
       if (typeof signatureDataUrl !== "string" ||
-          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
           signatureDataUrl.length > 120000) {
         return jsonResponse({ ok: false, message: "Tanda tangan elektronik tidak valid atau terlalu besar. Silakan bubuhkan ulang tanda tangan." }, 400);
       }
@@ -3182,7 +3182,7 @@ async function handleSaveClientProgress(request, env, ctx) {
           clientConsent.clientName.trim().toLowerCase() !== String(clientName || record.clientName || "").trim().toLowerCase() ||
           clientConsent.signatureMethod !== "touchscreen-or-pointer" ||
           typeof clientConsent.signatureDataUrl !== "string" ||
-          !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(clientConsent.signatureDataUrl) ||
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
           clientConsent.signatureDataUrl.length > 180000) {
         return jsonResponse({ ok: false, message: "Persetujuan dan tanda tangan elektronik klien wajib tercatat sebelum menyimpan kuisioner afirmatif." }, 400);
       }
@@ -4310,7 +4310,7 @@ async function handleSavePersonalitySubmission(request, env) {
     return jsonResponse({ok:false,message:"Persetujuan peserta wajib disetujui menggunakan nama lengkap yang sama."},400);
   }
   if (consent.signatureMethod !== "touchscreen-or-pointer" || typeof consent.signatureDataUrl !== "string" ||
-      !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl) || consent.signatureDataUrl.length > 120000) {
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
     return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan sebelum jawaban dikirim."},400);
   }
   if (!Array.isArray(answers) || answers.length !== 40 || answers.some(value => value !== 1 && value !== 2)) {
