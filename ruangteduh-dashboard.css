@@ -228,6 +228,23 @@ body.counselor-dashboard-active #btn-counselor-notifications.has-unread::after {
   body.counselor-dashboard-active.counselor-drawer-open {overflow:hidden!important;}
 }
 
+/* Staggered navigation entrance and subtle 3px hover response. */
+@keyframes rt-nav-enter {
+  from {opacity:0;transform:translateX(-12px);}
+  to {opacity:1;transform:translateX(0);}
+}
+body.counselor-dashboard-active.counselor-drawer-open #counselor-bottom-nav .dashboard-section-tab {
+  animation:rt-nav-enter .38s both!important;
+  animation-delay:calc(var(--rt-order,0) * 48ms)!important;
+}
+@media (min-width:900px) {
+  body.counselor-dashboard-active #counselor-bottom-nav:hover .dashboard-section-tab,
+  body.counselor-dashboard-active #counselor-bottom-nav:focus-within .dashboard-section-tab {
+    animation:rt-nav-enter .34s both!important;
+    animation-delay:calc(var(--rt-order,0) * 42ms)!important;
+  }
+}
+
 /* Dashboard content keeps authenticated API values; only the visual treatment changes. */
 body.counselor-dashboard-active #clinician-report-panel,
 body.counselor-dashboard-active #clinician-report-panel h1,
