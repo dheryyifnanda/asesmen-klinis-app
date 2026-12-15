@@ -4217,7 +4217,7 @@ async function handleCreateQuestionnaireLink(request, env) {
   const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;
   const isSession = sessionKeys.includes(type);
   const isSpecialModule = ["affirmative","research"].includes(type);
-  const isPersonalityModule = ["personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"].includes(type);
+  const isPersonalityModule = PERSONALITY_MODULE_IDS.includes(type);
   if (!validClientId(clientId) || (!isSession && !isSpecialModule && !isPersonalityModule)) {
     return jsonResponse({ ok:false, disabled:true, message:"Sesi atau modul kuesioner tidak dikenal atau belum tersedia." }, 403);
   }
@@ -4273,7 +4273,7 @@ async function handleResolveQuestionnaireLink(url, env) {
     QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) && link.type === link.sessionKey;
   const isSpecialModule = ["affirmative","research"].includes(link.module) &&
     link.type === link.module && !link.sessionKey;
-  const isPersonalityModule = ["personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"].includes(link.module) && link.type === link.module && !link.sessionKey;
+  const isPersonalityModule = PERSONALITY_MODULE_IDS.includes(link.module) && link.type === link.module && !link.sessionKey;
   if (!validClientId(link.clientId) || (!isSession && !isSpecialModule && !isPersonalityModule) ||
       (link.expiresAt && Date.now() > Number(link.expiresAt))) {
     return jsonResponse({ ok:false, message:"Tautan tidak valid atau sudah kedaluwarsa." }, 410);
