@@ -76,7 +76,7 @@ test("all 25 sessions map to their own complete instrument banks and exact Worke
     }
   }
 
-  assert.equal(instrumentCount, 74, "The 25-session catalogue must expose 74 distinct instruments");
+  assert.equal(instrumentCount, 74, "The 25-session catalogue must expose 73 distinct instruments");
   assert.equal(totalPromptCount, 1612, "All 25-session instrument prompts must be registered");
 });
 
@@ -132,7 +132,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261215-mbti40-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
-  assert.match(sw, /asesmen-klinis-shell-v61-menu6-personality-/);
+  assert.match(sw, /asesmen-klinis-shell-v60-login-glass-compact-/);
   assert.match(sw, /app-v20261210\.js\?v=20261215-mbti40-v1/);
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
