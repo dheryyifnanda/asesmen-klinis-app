@@ -103,7 +103,7 @@ test("the new workspace keeps the six workspaces, client results and clinical pa
   assert.match(dashboard, /id:"documentation"/);
   assert.match(dashboard, /id:"worksheets"/);
   assert.match(dashboard, /id:"adult-record"/);
-  assert.match(dashboard, /id:"telecounseling"/);
+  assert.match(dashboard, /id:"telehealth-session"/);
   assert.match(dashboard, /id="clients-results-list"/);
   assert.match(dashboard, /id="client-result-detail"/);
   assert.match(css, /dashboard-section-panel\[hidden\]/);
