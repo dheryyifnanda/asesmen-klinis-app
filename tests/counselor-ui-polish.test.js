@@ -25,6 +25,21 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
 });
 
+test("every first-party stylesheet linked by the app shell is precached at its exact version", () => {
+  const stylesheetTags = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => match[0])
+    .filter(tag => /\\brel=["']stylesheet["']/i.test(tag));
+  const stylesheetUrls = stylesheetTags
+    .map(tag => tag.match(/\\bhref=["']([^"']+)["']/i)?.[1])
+    .filter(url => url && !/^https?:\\/\\//i.test(url));
+  assert.ok(stylesheetUrls.length > 0, "Application stylesheet links must be discoverable");
+  for (const url of stylesheetUrls) {
+    const cacheUrl = "/" + url.replace(/^\\/+/, "");
+    assert.ok(sw.includes(JSON.stringify(cacheUrl)), `PWA shell must precache the exact stylesheet URL: ${cacheUrl}`);
+  }
+  const loginUrl = stylesheetUrls.findIndex(url => url.startsWith("counselor-login-glass.css?"));
+  assert.equal(loginUrl, stylesheetUrls.length - 1, "Login stylesheet must remain the final stylesheet layer");
+});
+
 test("desktop counselor layout uses one consistent 248px sidebar and content offset", () => {
   assert.match(css, /width:calc\(100% - 248px\)!important/);
   assert.match(css, /margin:0 0 0 248px!important/);
