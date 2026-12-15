@@ -48,7 +48,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v64-menu6-personality-relations-/);
+  assert.match(workflow, /asesmen-klinis-shell-v65-menu6-personality-relations-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
@@ -61,7 +61,7 @@ test("production smoke verifies compact glass login and removal of the clear but
   assert.ok(workflow.includes("width:min(100%,400px)!important"));
   assert.ok(workflow.includes("backdrop-filter:blur(24px) saturate(160%)!important"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v64-menu6-personality-relations-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v65-menu6-personality-relations-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
 });
 
@@ -88,6 +88,7 @@ test("Menu 6 personality client asset is synchronized across HTML, PWA, and prod
   assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(workflow.includes("personality-client.js?v=menu6-mbti40-v2"), "Production smoke must verify the current standalone MBTI client URL");
+  assert.ok(workflow.includes("signatureDrawn=true"), "Production smoke must verify the deployed signature stroke guard");
   assert.ok(workflow.includes("/personality-client.js?v=menu6-mbti40-v2"), "Production smoke must verify the current PWA MBTI asset URL");
 });
 
