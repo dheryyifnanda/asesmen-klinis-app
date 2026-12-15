@@ -72,6 +72,8 @@ jobs:
           node --check session16-personality-instruments.js
           node --check mbti-instrument.js
           node --check personality-client.js
+          node --check personality-assessments.js
+          node --check personality-assessment-client.js
           node --check session16-counselor-guide.js
           node --check session17-soft-skills-instruments.js
           node --check session18-self-protection-instruments.js
@@ -127,7 +129,7 @@ jobs:
           import { runInNewContext } from "node:vm";
 
           const html = readFileSync("index.html", "utf8");
-          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "session25-tat-examiner.js", "psych-tools-workflow.js", "personality.html", "personality-client.js", "communication-instruments.js", "cognitive-instruments.js", "session16-personality-instruments.js", "mbti-instrument.js", "session16-counselor-guide.js", "session17-soft-skills-instruments.js", "session18-self-protection-instruments.js", "session19-sleep-recovery-instruments.js", "session20-grief-adaptation-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
+          for (const file of ["assessment.html", "questionnaire-ui.js", "questionnaire-ui.css", "clinical-assessment-schema.js", "clinical-assessment-scoring.js", "clinical-assessment-client.js", "clinical-assessment-dashboard.js", "session25-tat-examiner.js", "psych-tools-workflow.js", "personality.html", "personality-client.js", "personality-assessment.html", "personality-assessments.js", "personality-assessment-client.js", "communication-instruments.js", "cognitive-instruments.js", "session16-personality-instruments.js", "mbti-instrument.js", "session16-counselor-guide.js", "session17-soft-skills-instruments.js", "session18-self-protection-instruments.js", "session19-sleep-recovery-instruments.js", "session20-grief-adaptation-instruments.js", "hiv-assessment.html", "hiv-psychosocial-core.js", "hiv-psychosocial-client.js", "hiv-psychosocial-dashboard.js", "hiv-psychosocial-worker.js", "app-v20261210.js", "client-journaling-v20261210.js", "client-records-v20261210.js", "integrated-assessment-report-v20261210.js", "summary-journaling-card-v20261210.js"]) {
             if (!existsSync(file)) throw new Error("Missing clinical assessment asset: " + file);
           }
           const clinicalAssessmentWorker = readFileSync("worker.js", "utf8");
@@ -1021,9 +1023,9 @@ jobs:
           grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
-          grep -Fq 'psych-tools-workflow.js?v=menu6-all-assessments-v1' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=menu6-integrated-profile-v1' <<< "$html"
           grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v3' <<< "$html"
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=menu6-all-assessments-v1")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=menu6-integrated-profile-v1")"
           grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 25 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
@@ -1042,7 +1044,7 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           grep -Fq 'Privasi dilindungi.' <<< "$html"
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=menu6-all-assessments-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=menu6-integrated-profile-v1")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261215-sesi25-explicit-skip-v2")"
           communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
@@ -1175,7 +1177,7 @@ jobs:
           grep -Fq 'session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$html"
           grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=menu6-all-assessments-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=menu6-integrated-profile-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -1261,16 +1263,19 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-ui.css?v=20261213-workspace-v6' 'Service Worker shell')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$sw_js"
-          grep -Fq "asesmen-klinis-shell-v62-menu6-all-assessments-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v63-menu6-integrated-profile-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v62-menu6-all-assessments-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v63-menu6-integrated-profile-"' <<< "$sw_js"
           grep -Fq '/clinical-workspace-ui.css?v=20261213-workspace-v6' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261214-login-glass-v1' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=menu6-all-assessments-v1' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=menu6-integrated-profile-v1' <<< "$sw_js"
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v3' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v1' <<< "$sw_js"
+           grep -Fq '/personality-assessment.html' <<< "$sw_js"
+           grep -Fq '/personality-assessments.js?v=menu6-assessments-v1' <<< "$sw_js"
+           grep -Fq '/personality-assessment-client.js?v=menu6-assessments-v2' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/session16-personality-instruments.js?v=20261212-sesi16-personality-v1' <<< "$sw_js"
