@@ -7,6 +7,7 @@ const css = fs.readFileSync("clinical-workspace-clean.css", "utf8");
 const ruangTeduhCss = fs.readFileSync("ruangteduh-dashboard.css", "utf8");
 const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
+const billingCss = fs.readFileSync("billing.css", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
 const dashboardRecovery = fs.readFileSync("dashboard-recovery.js", "utf8");
 const assistantCss = fs.readFileSync("assistant-floating.css", "utf8");
@@ -16,7 +17,11 @@ test("the clean counselor workspace is the final dashboard stylesheet and replac
   const cleanIndex = links.findIndex(href => href.startsWith("clinical-workspace-clean.css?"));
   const ruangTeduhIndex = links.findIndex(href => href.startsWith("ruangteduh-dashboard.css?"));
   const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
-  assert.ok(cleanIndex >= 0 && ruangTeduhIndex === links.length - 1, "RuangTeduh CSS must be the final dashboard visual layer.");
+  const billingIndex = links.findIndex(href => href.startsWith("billing.css?"));
+  assert.ok(cleanIndex >= 0 && ruangTeduhIndex > cleanIndex && billingIndex === links.length - 1, "RuangTeduh CSS must follow the clean shell; Billing styles may follow only as a scoped module.");
+  assert.ok(billingCss.includes("body.rt-billing-public-page"));
+  assert.ok(billingCss.includes(".rt-billing,.rt-billing *"));
+  assert.ok(!billingCss.includes("body{margin:0}"));
   assert.ok(loginIndex >= 0 && cleanIndex > loginIndex && ruangTeduhIndex > cleanIndex, "Dashboard CSS must load after the isolated login CSS.");
   for (const retired of ["counselor-ui-polish.css", "ui-ux-consistency.css", "reference-workspace-design.css", "dashboard-landscape-authority.css", "dashboard-fullscreen-layout.css", "clinical-workspace-ui.css", "theme-modern-lavender-counselor.css"]) {
     assert.ok(!html.includes(retired), "Retired stylesheet must not be linked: " + retired);

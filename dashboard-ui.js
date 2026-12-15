@@ -133,7 +133,7 @@
     const billingMenu=document.createElement("div");
     billingMenu.className="ruangteduh-extra-menu-wrap";
     billingMenu.setAttribute("role","presentation");
-    billingMenu.innerHTML='<button class="dashboard-section-tab" type="button" data-section="billing" aria-label="Billing" title="Billing"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="dashboard-nav-label">Billing</span></button>';
+    billingMenu.innerHTML='<button class="dashboard-section-tab" type="button" id="dashboard-tab-billing" data-section="billing" aria-selected="false" tabindex="-1" aria-label="Billing" title="Billing"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="dashboard-nav-label">Billing</span></button>';
     nav.querySelector('[data-section="telecounseling"]')?.after(billingMenu);
 
     const billingPage=document.createElement("section");

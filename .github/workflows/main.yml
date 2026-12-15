@@ -40,7 +40,7 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.31"' worker.js
+          grep -q 'version:"1.32"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
@@ -51,6 +51,7 @@ jobs:
           grep -q 'AsesmenKlinisApp v.1.32' app.js
           grep -q 'AsesmenKlinisApp v.1.32' app-v20261210.js
           grep -q "versionName '1.32'" android/app/build.gradle
+          grep -q "versionCode 13" android/app/build.gradle
       - name: Check JavaScript syntax
         run: |
           node --check questionnaire-ui.js
@@ -972,7 +973,7 @@ jobs:
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
-          api_version="$(wait_for_api_release "$base" "1.31" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.32" "apex domain")"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'counselor-login-glass.css?v=20261216-ruangteduh-v1' 'www HTML with the RuangTeduh login stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' <<< "$www_html"
@@ -999,7 +1000,7 @@ jobs:
           grep -Fq 'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' <<< "$www_login_glass_css"
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.31" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.32" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
