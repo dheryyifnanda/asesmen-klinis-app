@@ -48,7 +48,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v61-menu6-personality-/);
+  assert.match(workflow, /asesmen-klinis-shell-v62-menu6-all-assessments-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
@@ -81,6 +81,11 @@ test("production smoke reports the exact failing command instead of an opaque ex
 
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const personalityHtml = fs.readFileSync("personality.html", "utf8");
+const personalityAssessmentHtml = fs.readFileSync("personality-assessment.html", "utf8");
+const personalityAssessments = fs.readFileSync("personality-assessments.js", "utf8");
+const personalityAssessmentClient = fs.readFileSync("personality-assessment-client.js", "utf8");
+const psychToolsWorkflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
@@ -101,4 +106,19 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(serviceWorker.includes("/communication-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/cognitive-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
+});
+
+test("Menu 6 MBTI and exploratory assessment assets are linked and precached", () => {
+  assert.ok(personalityHtml.includes("mbti-instrument.js?v=menu6-mbti40-v3"));
+  assert.ok(personalityAssessmentHtml.includes("personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(personalityAssessmentHtml.includes("personality-assessment-client.js?v=menu6-assessments-v1"));
+  assert.ok(personalityAssessments.includes("Big Five — Eksplorasi Lima Dimensi"));
+  assert.ok(personalityAssessmentClient.includes("/api/personality-submission"));
+  assert.ok(serviceWorker.includes("/personality-assessment.html"));
+  assert.ok(serviceWorker.includes("/personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v1"));
+  assert.ok(serviceWorker.includes("/mbti-instrument.js?v=menu6-mbti40-v3"));
+  for (const id of ["big5","hexaco","via","attachment","love-language","disc"]) {
+    assert.ok(psychToolsWorkflow.includes('type:"personality-'+id+'"'));
+  }
 });
