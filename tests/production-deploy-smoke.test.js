@@ -87,6 +87,8 @@ test("Menu 6 personality client asset is synchronized across HTML, PWA, and prod
   assert.ok(personalityHtml.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
   assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(workflow.includes("personality-client.js?v=menu6-mbti40-v2"), "Production smoke must verify the current standalone MBTI client URL");
+  assert.ok(workflow.includes("/personality-client.js?v=menu6-mbti40-v2"), "Production smoke must verify the current PWA MBTI asset URL");
 });
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
