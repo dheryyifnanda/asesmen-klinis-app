@@ -4114,6 +4114,98 @@ async function handleAllowQuestionnaire(request, env) {
 
 const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24","sesi25"]);
 
+const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({
+  big5:{moduleId:"personality-big5",title:"Big Five — Eksplorasi Lima Dimensi",itemCount:30,dimensions:[
+    {id:"extraversion",label:"Ekstraversi",start:0,count:6,reverse:[4,5]},
+    {id:"agreeableness",label:"Keramahan / Kooperatif",start:6,count:6,reverse:[4,5]},
+    {id:"conscientiousness",label:"Kehati-hatian / Ketekunan",start:12,count:6,reverse:[4,5]},
+    {id:"emotional-stability",label:"Stabilitas Emosi",start:18,count:6,reverse:[4,5]},
+    {id:"openness",label:"Keterbukaan terhadap Pengalaman",start:24,count:6,reverse:[4,5]}
+  ]},
+  hexaco:{moduleId:"personality-hexaco",title:"HEXACO — Eksplorasi Enam Domain",itemCount:36,dimensions:[
+    {id:"honesty-humility",label:"Kejujuran dan Kerendahan Hati",start:0,count:6,reverse:[4,5]},
+    {id:"emotionality",label:"Emosionalitas",start:6,count:6,reverse:[4,5]},
+    {id:"extraversion",label:"Ekstraversi",start:12,count:6,reverse:[4,5]},
+    {id:"agreeableness",label:"Kesepakatan / Kelembutan",start:18,count:6,reverse:[4,5]},
+    {id:"conscientiousness",label:"Kehati-hatian",start:24,count:6,reverse:[4,5]},
+    {id:"openness",label:"Keterbukaan",start:30,count:6,reverse:[4,5]}
+  ]},
+  via:{moduleId:"personality-via",title:"Pemetaan 24 Kekuatan Karakter",itemCount:24,dimensions:[
+    ["creativity","Kreativitas"],["curiosity","Keingintahuan"],["judgment","Keterbukaan Berpikir"],["love-learning","Kecintaan Belajar"],["perspective","Perspektif"],["bravery","Keberanian"],["perseverance","Ketekunan"],["honesty","Kejujuran"],["zest","Semangat"],["love","Kasih Sayang"],["kindness","Kebaikan Hati"],["social-intelligence","Kecerdasan Sosial"],["teamwork","Kerja Sama"],["fairness","Keadilan"],["leadership","Kepemimpinan"],["forgiveness","Pemaafan"],["humility","Kerendahan Hati"],["prudence","Kebijaksanaan Praktis"],["self-regulation","Pengendalian Diri"],["appreciation","Apresiasi Keindahan"],["gratitude","Rasa Syukur"],["hope","Harapan"],["humor","Humor"],["spirituality","Makna dan Spiritualitas"]
+  ].map((d,i)=>({id:d[0],label:d[1],start:i,count:1,reverse:[]}))},
+  attachment:{moduleId:"personality-attachment",title:"Eksplorasi Pola Kelekatan dalam Relasi",itemCount:24,dimensions:[
+    {id:"secure",label:"Rasa Aman dalam Kedekatan",start:0,count:6,reverse:[]},
+    {id:"anxious",label:"Kecemasan Relasional",start:6,count:6,reverse:[]},
+    {id:"avoidant",label:"Kecenderungan Menjaga Jarak",start:12,count:6,reverse:[]},
+    {id:"fearful",label:"Konflik antara Ingin Dekat dan Takut Terluka",start:18,count:6,reverse:[]}
+  ]},
+  "love-language":{moduleId:"personality-love-language",title:"Eksplorasi Preferensi Ekspresi dan Penerimaan Afeksi",itemCount:25,dimensions:[
+    {id:"words",label:"Kata-kata Apresiasi",start:0,count:5,reverse:[]},
+    {id:"time",label:"Waktu Berkualitas",start:5,count:5,reverse:[]},
+    {id:"service",label:"Tindakan Membantu",start:10,count:5,reverse:[]},
+    {id:"gifts",label:"Pemberian Bermakna",start:15,count:5,reverse:[]},
+    {id:"touch",label:"Sentuhan yang Disepakati",start:20,count:5,reverse:[]}
+  ]},
+  disc:{moduleId:"personality-disc",title:"Eksplorasi Preferensi Perilaku D/I/S/C",itemCount:24,dimensions:[
+    {id:"dominance",label:"Dorongan Mengarahkan (D)",start:0,count:6,reverse:[]},
+    {id:"influence",label:"Pengaruh dan Interaksi (I)",start:6,count:6,reverse:[]},
+    {id:"steadiness",label:"Konsistensi dan Dukungan (S)",start:12,count:6,reverse:[]},
+    {id:"conscientiousness",label:"Ketelitian dan Standar (C)",start:18,count:6,reverse:[]}
+  ]}
+});
+const PERSONALITY_MODULE_IDS = Object.freeze(["personality-mbti40"].concat(Object.values(PERSONALITY_EXPLORATORY_CONFIGS).map(item=>item.moduleId)));
+
+async function handleSaveExploratoryPersonalitySubmission(body, env) {
+  const clientId=String(body.clientId||"").trim();
+  const code=String(body.code||"").trim();
+  const instrumentId=String(body.instrumentId||"");
+  const config=PERSONALITY_EXPLORATORY_CONFIGS[instrumentId];
+  const participantName=String(body.participantName||"").normalize("NFKC").trim().replace(/\\s+/g," ");
+  const consent=body.consent;
+  const answers=body.answers;
+  if(!config||!validClientId(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)||participantName.length<3||participantName.length>160)
+    return jsonResponse({ok:false,message:"Identitas, nama peserta, atau instrumen tidak valid."},400);
+  if(!consent||consent.accepted!==true||consent.version!=="personality-reflection-consent-v1"||
+     String(consent.participantName||"").trim().toLocaleLowerCase("id-ID")!==participantName.toLocaleLowerCase("id-ID"))
+    return jsonResponse({ok:false,message:"Persetujuan peserta wajib disetujui menggunakan nama lengkap yang sama."},400);
+  if(consent.signatureMethod!=="touchscreen-or-pointer"||typeof consent.signatureDataUrl!=="string"||
+     !/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
+    return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan sebelum jawaban dikirim."},400);
+  if(!Array.isArray(answers)||answers.length!==config.itemCount||answers.some(v=>!Number.isInteger(v)||v<1||v>5))
+    return jsonResponse({ok:false,message:"Seluruh "+config.itemCount+" butir wajib dijawab dengan skala 1–5."},400);
+  const codeHash=await sha256Hex(code);
+  let invitation=null;try{invitation=JSON.parse(await env.ASESMEN_KV.get("questionnaire-link:"+codeHash)||"null");}catch(_){}
+  if(!invitation||invitation.clientId!==clientId||invitation.module!==config.moduleId||invitation.type!==config.moduleId||invitation.sessionKey||
+     (invitation.expiresAt&&Date.now()>Number(invitation.expiresAt)))
+    return jsonResponse({ok:false,message:"Tautan instrumen tidak valid atau telah kedaluwarsa. Hubungi konselor."},403);
+  const scores=config.dimensions.map(dim=>{
+    const values=answers.slice(dim.start,dim.start+dim.count).map((value,index)=>(dim.reverse||[]).includes(index)?6-value:value);
+    const mean=values.reduce((a,b)=>a+b,0)/values.length;
+    return {id:dim.id,label:dim.label,itemCount:values.length,mean:Number(mean.toFixed(2)),scorePercent:Math.round(((mean-1)/4)*100)};
+  });
+  const ranked=scores.slice().sort((a,b)=>b.scorePercent-a.scorePercent);
+  const result={instrumentId,title:config.title,totalAnswered:answers.length,scores,ranked,topDimensions:ranked.slice(0,Math.min(5,ranked.length)),
+    level:"Profil refleksi deskriptif",severity:"descriptive",
+    interpretationNote:"Bank butir orisinal untuk refleksi diri. Tidak memiliki norma populasi, cut-off, validasi psikometrik, atau status sebagai edisi resmi instrumen bernama. Skor merupakan rerata jawaban per domain dan bukan diagnosis atau keputusan tunggal.",
+    calculationMethod:"server_calculated_mean_of_dimension_items_with_reverse_keyed_items"};
+  const key="personality-submission:"+clientId+":"+instrumentId+":"+codeHash;
+  const existingRaw=await env.ASESMEN_KV.get(key);
+  if(existingRaw){
+    let existing=null;try{existing=JSON.parse(existingRaw);}catch(_){}
+    if(existing&&JSON.stringify(existing.answers)===JSON.stringify(answers)&&existing.participantName===participantName)
+      return jsonResponse({ok:true,replayed:true,result:existing.result,completedAt:existing.completedAt});
+    return jsonResponse({ok:false,message:"Jawaban dengan tautan ini sudah pernah dikirim. Minta tautan baru kepada konselor untuk pengisian ulang."},409);
+  }
+  const submission={clientId,instrumentId,participantName,answers,result,
+    consent:{accepted:true,version:consent.version,participantName,signatureMethod:consent.signatureMethod,signatureDataUrl:consent.signatureDataUrl,acceptedAt:new Date().toISOString()},
+    completedAt:new Date().toISOString(),source:"menu6-original-exploratory-v1"};
+  try{
+    await env.ASESMEN_KV.put(key,JSON.stringify(submission),{expirationTtl:60*60*24*365*5});
+    await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6",instrumentId,String(config.itemCount)+"_items"]);
+  }catch(_){await env.ASESMEN_KV.delete(key).catch(()=>{});return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Silakan kirim ulang."},503);}
+  return jsonResponse({ok:true,result,completedAt:submission.completedAt});
+}
+
 async function handleCreateQuestionnaireLink(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok:false, message:"Autentikasi konselor diperlukan." }, 401);
@@ -4125,7 +4217,7 @@ async function handleCreateQuestionnaireLink(request, env) {
   const sessionKeys = QUESTIONNAIRE_SESSION_KEYS;
   const isSession = sessionKeys.includes(type);
   const isSpecialModule = ["affirmative","research"].includes(type);
-  const isPersonalityModule = type === "personality-mbti40";
+  const isPersonalityModule = PERSONALITY_MODULE_IDS.includes(type);
   if (!validClientId(clientId) || (!isSession && !isSpecialModule && !isPersonalityModule)) {
     return jsonResponse({ ok:false, disabled:true, message:"Sesi atau modul kuesioner tidak dikenal atau belum tersedia." }, 403);
   }
@@ -4181,7 +4273,7 @@ async function handleResolveQuestionnaireLink(url, env) {
     QUESTIONNAIRE_SESSION_KEYS.includes(link.sessionKey) && link.type === link.sessionKey;
   const isSpecialModule = ["affirmative","research"].includes(link.module) &&
     link.type === link.module && !link.sessionKey;
-  const isPersonalityModule = link.module === "personality-mbti40" && link.type === "personality-mbti40" && !link.sessionKey;
+  const isPersonalityModule = PERSONALITY_MODULE_IDS.includes(link.module) && link.type === link.module && !link.sessionKey;
   if (!validClientId(link.clientId) || (!isSession && !isSpecialModule && !isPersonalityModule) ||
       (link.expiresAt && Date.now() > Number(link.expiresAt))) {
     return jsonResponse({ ok:false, message:"Tautan tidak valid atau sudah kedaluwarsa." }, 410);
@@ -4208,6 +4300,7 @@ async function handleSavePersonalitySubmission(request, env) {
   const instrumentId = String(body.instrumentId || "");
   const answers = body.answers;
   const consent = body.consent;
+  if (instrumentId !== "mbti40") return handleSaveExploratoryPersonalitySubmission(body, env);
   if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{40,80}$/.test(code) ||
       instrumentId !== "mbti40" || participantName.length < 3 || participantName.length > 160) {
     return jsonResponse({ok:false,message:"Identitas, nama peserta, atau instrumen tidak valid."},400);
@@ -4284,11 +4377,12 @@ async function handleGetPersonalitySubmissions(request,url,env) {
   if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   const instrumentId = String(url.searchParams.get("instrumentId") || "mbti40");
-  if (!validClientId(clientId) || instrumentId !== "mbti40") return jsonResponse({ok:false,message:"ID klien atau instrumen tidak valid."},400);
+  const validInstrument = instrumentId === "all" || instrumentId === "mbti40" || Object.prototype.hasOwnProperty.call(PERSONALITY_EXPLORATORY_CONFIGS,instrumentId);
+  if (!validClientId(clientId) || !validInstrument) return jsonResponse({ok:false,message:"ID klien atau instrumen tidak valid."},400);
   const accessRole = await authorizeClientRequest(request, clientId, env, false);
   if (accessRole !== "counselor") return jsonResponse({ok:false,message:"Akses hasil hanya tersedia bagi konselor yang terautentikasi."},403);
-  const prefix = "personality-submission:" + clientId + ":mbti40:"
-  const page = await env.ASESMEN_KV.list({prefix,limit:100});
+  const prefix = "personality-submission:" + clientId + ":" + (instrumentId === "all" ? "" : instrumentId + ":");
+  const page = await env.ASESMEN_KV.list({prefix,limit:1000});
   const submissions = [];
   for (const item of page.keys || []) {
     try {
@@ -4297,7 +4391,7 @@ async function handleGetPersonalitySubmissions(request,url,env) {
     } catch (_) {}
   }
   submissions.sort((a,b)=>Date.parse(b.completedAt||0)-Date.parse(a.completedAt||0));
-  await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6","mbti40"]);
+  await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6",instrumentId]);
   return jsonResponse({ok:true,submissions:submissions.slice(0,50)});
 }
 
