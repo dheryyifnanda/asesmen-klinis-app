@@ -49,7 +49,9 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v66-menu6-personality-relations-/);
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
+  assert.ok(workflow.includes("assets/counseling-illustration.svg"));
+  assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr)) !important"));
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
@@ -57,12 +59,12 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
 
-test("production smoke verifies compact glass login and removal of the clear button", () => {
-  assert.ok(workflow.includes("width:min(100%,400px)!important"));
-  assert.ok(workflow.includes("backdrop-filter:blur(24px) saturate(160%)!important"));
+test("production smoke verifies split-screen login, lavender workspace, and removal of the clear button", () => {
+  assert.ok(workflow.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
+  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-reference-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
   assert.ok(workflow.includes("asesmen-klinis-shell-v66-menu6-personality-relations-"));
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
 });
 
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
