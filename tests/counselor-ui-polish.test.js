@@ -26,14 +26,14 @@ test("final counselor UI override is loaded after all existing theme layers", ()
 });
 
 test("every first-party stylesheet linked by the app shell is precached at its exact version", () => {
-  const stylesheetTags = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => match[0])
-    .filter(tag => /\\brel=["']stylesheet["']/i.test(tag));
+  const stylesheetTags = [...html.matchAll(/<link[^>]*>/gi)].map(match => match[0])
+    .filter(tag => /rel=["']stylesheet["']/i.test(tag));
   const stylesheetUrls = stylesheetTags
-    .map(tag => tag.match(/\\bhref=["']([^"']+)["']/i)?.[1])
-    .filter(url => url && !/^https?:\\/\\//i.test(url));
+    .map(tag => tag.match(/href=["']([^"']+)["']/i)?.[1])
+    .filter(url => url && !url.startsWith("http"));
   assert.ok(stylesheetUrls.length > 0, "Application stylesheet links must be discoverable");
   for (const url of stylesheetUrls) {
-    const cacheUrl = "/" + url.replace(/^\\/+/, "");
+    const cacheUrl = url.startsWith("/") ? url : "/" + url;
     assert.ok(sw.includes(JSON.stringify(cacheUrl)), `PWA shell must precache the exact stylesheet URL: ${cacheUrl}`);
   }
   const loginUrl = stylesheetUrls.findIndex(url => url.startsWith("counselor-login-glass.css?"));
