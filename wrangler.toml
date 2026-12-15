@@ -115,3 +115,7 @@ class_name = "BillingLedger"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["BillingLedger"]
+
+[previews.durable_objects.bindings]
+name = "BILLING_LEDGER"
+class_name = "BillingLedger"
