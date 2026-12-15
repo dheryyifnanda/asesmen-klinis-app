@@ -1127,6 +1127,8 @@ function updateCounselorHeader() {
     setNotificationStatus("Izin notifikasi perangkat sudah diberikan.");
   }
   if (topbar) topbar.classList.toggle("hidden", !isAuthenticated);
+  // Apply the authenticated workspace layout only after login succeeds.
+  document.body.classList.toggle("counselor-dashboard-active", isAuthenticated);
   document.body.classList.toggle("auth-login-active", loginVisible && !isAuthenticated);
 
   var profile = state.counselorProfile || {};
