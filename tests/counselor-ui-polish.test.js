@@ -67,17 +67,18 @@ test("clinical form controls remain full-width, touch-friendly and keyboard-visi
   assert.match(css, /:focus-visible/);
 });
 
-test("counselor login is compact, frosted-glass, and has no clear button", () => {
+test("counselor login matches split-screen reference and has no clear button", () => {
   assert.ok(!html.includes('<button id="btn-cancel-pin"'), "Clear button must be removed from the login DOM");
   assert.ok(html.includes('<span id="btn-cancel-pin" hidden'), "Only a hidden compatibility anchor remains for the legacy listener");
   assert.ok(html.includes('id="btn-verify-pin"'), "Login action must remain available");
   assert.ok(html.includes('id="btn-toggle-login-password"'), "Password visibility control must remain available");
-  assert.match(loginCss, /width:min\(100%,400px\)!important/);
-  assert.match(loginCss, /max-width:400px!important/);
-  assert.match(loginCss, /backdrop-filter:blur\(24px\) saturate\(160%\)!important/);
-  assert.match(loginCss, /grid-template-columns:minmax\(0,1fr\)!important/);
+  assert.ok(loginCss.includes("width:min(82%,530px) !important"));
+  assert.ok(loginCss.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
+  assert.ok(loginCss.includes("backdrop-filter:none !important"));
+  assert.ok(loginCss.includes("@media (max-width:900px)"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
-  assert.ok(workflow.includes("20261214-login-glass-v1"));
+  assert.ok(workflow.includes("20261216-split-login-v1"));
+  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-reference-v1"));
   assert.ok(sw.includes("asesmen-klinis-shell-v66-menu6-personality-relations-"));
 });
 
