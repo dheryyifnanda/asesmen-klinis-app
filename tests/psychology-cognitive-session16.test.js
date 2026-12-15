@@ -84,7 +84,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(tieResult.dimensions[0].tieItemNumber, 1);
   assert.match(tieResult.dimensions[0].tieRule, /tinjau kembali butir nomor 1/);
   assert.match(personalityClient, /Kode 4 huruf masih sementara/);
-  assert.match(personalityWorkflow, /KODE SEMENTARA/);
+  assert.match(personalityWorkflow, /sementara; perlu klarifikasi/);
   const allA = instrument.score(Array(40).fill(1));
   const allB = instrument.score(Array(40).fill(2));
   assert.equal(allA.code, "ESTJ");
