@@ -96,7 +96,7 @@ test("desktop and landscape layouts activate below 600 CSS pixels without forcin
   assert.match(dashboard, /@media\(max-width:899px\) and \(orientation:portrait\), \(max-width:479px\)/);
   assert.equal(manifest.orientation, "any");
   assert.match(html, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.match(html, /dashboard-ui\.js\?v=20261214-overview-loading-v2/);
+  assert.match(html, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
   assert.match(serviceWorker, /asesmen-klinis-shell-v71-dashboard-layout-data-repair-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
 });
