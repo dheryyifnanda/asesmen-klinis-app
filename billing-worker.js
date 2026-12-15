@@ -47,6 +47,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const body = parsed.body || {};
       const clientId = clean(body.clientId, 40).toUpperCase();
+      const clientNameInput = clean(body.clientName, 160);
       const description = clean(body.description, 180);
       const amount = Number(body.amount);
       const dueDate = clean(body.dueDate, 10);
@@ -59,10 +60,12 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       let client;
       try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
       if (!client) return jsonResponse({ ok: false, message: "Klien tidak ditemukan pada database RuangTeduh." }, 404);
+      const clientName = clean(client.clientName || clientNameInput, 160);
+      if (!clientName) return jsonResponse({ ok: false, message: "Nama klien wajib diisi jika belum tersedia pada data klien." }, 400);
       const token = randomToken();
       const invoiceId = "INV-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomToken().slice(0, 8).toUpperCase();
       const invoice = {
-        id: invoiceId, clientId, clientName: clean(client.clientName || "Klien", 160),
+        id: invoiceId, clientId, clientName,
         description, amount, currency: "IDR", dueDate,
         note: clean(body.note, 500), status: "pending",
         createdAt: new Date().toISOString(), createdBy: clean(actor.user || "konselor", 120),
