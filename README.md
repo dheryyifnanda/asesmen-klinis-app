@@ -1,4 +1,4 @@
-# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.30** (web/PWA dan Android WebView).  
+# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.32** (web/PWA dan Android WebView).  
 **Status katalog kode:** Sesi 1–25 tercantum dalam repositori; ketersediaan produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
 Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh lima sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
@@ -151,3 +151,13 @@ CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dal
 - Kedua formulir menggunakan jawaban bebas, dapat dilewati, memiliki batas karakter, dan tidak menghasilkan skor numerik.
 - Keduanya bukan instrumen SCT/TAT terstandar, belum tervalidasi psikometrik, tanpa norma/cut-off, dan bukan alat diagnosis. Tidak boleh digunakan untuk menyimpulkan trauma tersembunyi atau konflik bawah sadar.
 - Interpretasi tema dilakukan oleh pemeriksa kompeten melalui klarifikasi bersama klien, konteks, dan wawancara. Penggunaan TAT formal memerlukan materi berlisensi dan prosedur administrasi yang sesuai.
+
+
+## Billing Klien RuangTeduh (1.32)
+
+Modul Billing menggunakan Durable Object `BILLING_LEDGER` untuk penyimpanan transaksional invoice dan pembayaran. Tautan invoice publik menggunakan token acak berentropi tinggi; yang disimpan pada ledger hanya hash token. API pengelolaan invoice dan verifikasi pembayaran manual memerlukan autentikasi konselor.
+
+### Pembayaran online Midtrans
+Atur Worker Secrets `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_KEY`, lalu atur variable `MIDTRANS_ENV` ke `sandbox` untuk pengujian atau `production` setelah akun siap. Server Key hanya digunakan Worker untuk membuat transaksi Snap. Signature Secret Key yang terpisah digunakan untuk memverifikasi webhook pada `/api/billing/webhook/midtrans`. Konfigurasikan URL notifikasi Midtrans ke endpoint tersebut. Jangan menaruh secret pada frontend atau repositori.
+
+Pembayaran manual dicatat oleh konselor dan baru menjadi lunas setelah konselor menekan verifikasi. Pembayaran online baru menjadi lunas setelah webhook Midtrans lolos pemeriksaan signature, status transaksi, dan nominal. Invoice tahap awal mendukung pelunasan penuh per transaksi; pembayaran sebagian belum diaktifkan.
