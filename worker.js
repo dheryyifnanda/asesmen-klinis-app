@@ -4245,10 +4245,16 @@ async function handleSavePersonalitySubmission(request, env) {
     const dominantCount = dominant === d.left ? left : right;
     const difference = Math.abs(left-right);
     const strength = difference >= 8 ? "Sangat dominan" : difference >= 4 ? "Jelas / kuat" : difference === 2 ? "Moderat / cukup" : "Seimbang / situasional";
-    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied ? "Skor 5–5: huruf sementara mengikuti jawaban butir pertama dimensi; perlu klarifikasi bersama peserta." : ""};
+    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,firstItemNumber:d.start+1,strength,tieRule:tied ? "Skor seri 5–5: tinjau kembali butir " + (d.start+1) + " dan klarifikasi kecenderungan alami peserta sebelum menetapkan kode." : ""};
   });
+  const code = resultDimensions.map(d=>d.dominant).join("");
+  const needsTieClarification = resultDimensions.some(d=>d.tied);
+  const tieClarification = resultDimensions.filter(d=>d.tied).map(d=>({name:d.name,itemNumber:d.firstItemNumber,leftLetter:d.leftLetter,rightLetter:d.rightLetter,provisional:d.dominant}));
   const result = {
-    code:resultDimensions.map(d=>d.dominant).join(""),
+    code,
+    codeStatus:needsTieClarification ? "provisional" : "final",
+    needsTieClarification,
+    tieClarification,
     totalAnswered:40,
     dimensions:resultDimensions,
     level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
