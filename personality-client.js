@@ -83,7 +83,8 @@ function showResult(data){
 }
 form.addEventListener("submit",async function(event){
  event.preventDefault();
- if(!verified){setStatus(submitStatus,"Tautan belum terverifikasi.","error");return;}\n if(!signatureDrawn){setStatus(submitStatus,"Bubuhkan tanda tangan elektronik terlebih dahulu.","error");return;}
+ if(!verified){setStatus(submitStatus,"Tautan belum terverifikasi.","error");return;}
+ if(!signatureDrawn){setStatus(submitStatus,"Bubuhkan tanda tangan elektronik terlebih dahulu.","error");return;}
  if(!form.reportValidity())return;
  const answers=instrument.items.map(function(_,i){const selected=form.querySelector('input[name="q'+(i+1)+'"]:checked');return selected?Number(selected.value):0;});
  if(answers.some(function(value){return value!==1&&value!==2;})){setStatus(submitStatus,"Lengkapi seluruh 40 butir sebelum mengirim.","error");return;}
