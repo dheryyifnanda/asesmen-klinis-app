@@ -76,6 +76,10 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       } catch (error) { return jsonResponse({ ok: false, message: error.message }, 503); }
     }
 
+    if (path === "/api/billing/config" && method === "GET") {
+      return jsonResponse({ ok: true, onlineEnabled: Boolean(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_SIGNATURE_KEY), manualEnabled: true });
+    }
+
     if (path === "/api/billing/public" && method === "GET") {
       const token = clean(url.searchParams.get("t"), 100);
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return jsonResponse({ ok: false, message: "Tautan invoice tidak valid." }, 400);
