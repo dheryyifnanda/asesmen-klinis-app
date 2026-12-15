@@ -740,7 +740,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.32", buildId, deployedAt };
+  return { ok:true, version:"1.33", buildId, deployedAt };
 }
 
 export default {
@@ -2170,7 +2170,6 @@ async function handleListSubmittedClients(request, env) {
         clients.push({
           clientId: clientId,
           clientName: record.clientName || ((sessions.length && submissions[sessions[sessions.length-1]] && submissions[sessions[sessions.length-1]].meta || {}).clientName) || journalStore.client_name || "Klien",
-          whatsappNumber: String(record.whatsappNumber || ""),
           age: String(record.clinicalAssessmentAge || (((submissions.sesi1 || {}).meta || {}).identity || {}).age || ""),
           gender: String((((submissions.sesi1 || {}).meta || {}).identity || {}).gender || ""),
           completedSessions: completedSessions.filter(key => sessions.includes(key)),
