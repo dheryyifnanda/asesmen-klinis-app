@@ -17,7 +17,7 @@ test("RuangTeduh keeps six authenticated workspace panels and adds Jurnaling Har
   assert.ok(dashboard.includes('href="/jurnal/"'));
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
   assert.ok(dashboard.includes('data-section="billing"'));
-  assert.ok(dashboard.includes('disabled aria-disabled="true"'));
+  assert.ok(dashboard.includes("if(section.disabled){button.disabled=true;"));
   assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telecounseling)"/g) || []).length, 6);
   assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telecounseling"]\')?.after(billingMenu)'));
   assert.ok(dashboard.includes('aria-current","page"'));
@@ -86,7 +86,7 @@ test("Billing is an authenticated dashboard workspace with a public tokenized in
   const billingPublic = fs.readFileSync("billing-public.js", "utf8");
   const billingHtml = fs.readFileSync("billing.html", "utf8");
   const wrangler = fs.readFileSync("wrangler.toml", "utf8");
-  assert.ok(dashboard.includes('id="dashboard-section-billing"'));
+  assert.ok(dashboard.includes("billingPage.id=\"dashboard-section-billing\""));
   assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(billingUi.includes("/api/billing/invoices"));
   assert.ok(billingUi.includes("/api/billing/payments/manual"));
