@@ -2622,7 +2622,8 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "PREF-KEPRIBADIAN-32": { length:32, min:1, max:5 },
       "IPIP-BIG5-50-ID": { length:50, min:1, max:5 },
       "EKSPLORASI-ENAM-DIMENSI-36": { length:36, min:1, max:5 },
-      "EKSPLORASI-KEKUATAN-KARAKTER-24": { length:24, min:1, max:5 }
+      "EKSPLORASI-KEKUATAN-KARAKTER-24": { length:24, min:1, max:5 },
+      "MBTI-40-ID": { length:40, min:1, max:2 }
     },
     sesi17: {
       "S17-EI-01": { length:20, min:1, max:5 },
