@@ -476,58 +476,6 @@
     #clinician-report-panel .dashboard-section-panel button:not([class*="bg-red"]) {
       border-color: rgba(255,255,255,.86);
     }
-    #counselor-bottom-nav,
-    .dashboard-section-nav {
-      background: rgba(246,252,251,.72) !important;
-      border: 1px solid rgba(255,255,255,.9) !important;
-      border-radius: 1.2rem !important;
-      padding: .42rem !important;
-      box-shadow: 0 14px 36px rgba(23,65,75,.16), inset 0 1px 0 rgba(255,255,255,.95) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(175%) !important;
-      backdrop-filter: blur(24px) saturate(175%) !important;
-    }
-    #counselor-bottom-nav button[aria-current="page"],
-    .dashboard-section-tab[aria-selected="true"] {
-      color: #fff !important;
-      background: linear-gradient(135deg, #174b55, #167f79) !important;
-      border-color: rgba(255,255,255,.18) !important;
-      box-shadow: 0 7px 18px rgba(19,91,89,.24), inset 0 1px 0 rgba(255,255,255,.18) !important;
-    }
-    .dashboard-section-tab:not([aria-selected="true"]) {
-      color: #4d6874 !important;
-    }
-    .dashboard-section-tab:not([aria-selected="true"]):hover {
-      background: rgba(255,255,255,.62) !important;
-    }
-    #counselor-bottom-nav button:not([aria-current="page"]) {
-      color: #4d6874 !important;
-    }
-    #counselor-top-actions .top-icon-button {
-      background: rgba(255,255,255,.62) !important;
-      border-color: rgba(255,255,255,.9) !important;
-      -webkit-backdrop-filter: blur(14px) !important;
-      backdrop-filter: blur(14px) !important;
-    }
-    #clinician-report-panel h2,
-    #clinician-report-panel h3,
-    #clinician-report-panel h4 { letter-spacing: -.025em; }
-    #clinician-report-panel button {
-      border-radius: .85rem;
-      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
-    }
-    #clinician-report-panel button:hover:not(:disabled) {
-      box-shadow: 0 8px 20px rgba(24,76,83,.10);
-    }
-    @media (max-width: 640px) {
-      body.counselor-dashboard-active main { padding-inline: .85rem !important; }
-      #clinician-report-panel > .glass-panel,
-      #clinician-report-panel .dashboard-section-panel .glass-panel,
-      #clinician-report-panel #clients-results-panel { border-radius: 1.1rem !important; }
-      #counselor-bottom-nav, .dashboard-section-nav {
-        width: min(94vw, 560px) !important;
-        bottom: max(.55rem, env(safe-area-inset-bottom)) !important;
-      }
-    }
     @media (prefers-reduced-motion: reduce) {
       #clinician-report-panel button { transition: none !important; }
     }
