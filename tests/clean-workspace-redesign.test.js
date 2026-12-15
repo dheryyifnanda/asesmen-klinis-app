@@ -16,6 +16,7 @@ test("dashboard uses one clean workspace stylesheet instead of the retired CSS s
     "counselor-workspace-redesign.css",
     "clinical-workspace-ui.css",
     "counselor-ui-polish.css",
+    "theme-modern-lavender-counselor.css",
     "dashboard-drawer-navigation.css",
     "dashboard-fullscreen-layout.css",
     "ui-ux-consistency.css",
