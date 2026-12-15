@@ -30,6 +30,7 @@
       </div>
       <section class="rt-billing-card"><h3>Buat invoice baru</h3><form data-create>
         <label>ID Klien<input name="clientId" required maxlength="40" placeholder="CLI-XXXXXXXX" autocomplete="off"></label>
+        <label>Nama Klien (jika belum tersimpan)<input name="clientName" maxlength="160" placeholder="Nama sesuai data klien"></label>
         <label>Deskripsi layanan<input name="description" required maxlength="180" placeholder="Contoh: Sesi konseling individual"></label>
         <div class="rt-billing-form-row"><label>Nominal (Rupiah)<input name="amount" type="number" min="1000" max="1000000000" step="1" required placeholder="150000"></label><label>Jatuh tempo<input name="dueDate" type="date" required></label></div>
         <label>Catatan (opsional)<textarea name="note" maxlength="500" rows="2" placeholder="Informasi tambahan untuk klien"></textarea></label>
