@@ -6,6 +6,8 @@ const vm = require("node:vm");
 const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const personalityClient = fs.readFileSync("personality-client.js", "utf8");
+const personalityWorkflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -75,10 +77,14 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const tieAnswers = Array(40).fill(1);
   tieAnswers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
   const tieResult = instrument.score(tieAnswers);
+  assert.equal(tieResult.code, "ESTJ");
   assert.equal(tieResult.provisional, true);
   assert.equal(tieResult.requiresCounselorReview, true);
   assert.equal(tieResult.dimensions[0].tied, true);
   assert.equal(tieResult.dimensions[0].tieItemNumber, 1);
+  assert.match(tieResult.dimensions[0].tieRule, /tinjau ulang butir nomor 1/);
+  assert.match(personalityClient, /Kode 4 huruf masih sementara/);
+  assert.match(personalityWorkflow, /KODE SEMENTARA/);
   const allA = instrument.score(Array(40).fill(1));
   const allB = instrument.score(Array(40).fill(2));
   assert.equal(allA.code, "ESTJ");
