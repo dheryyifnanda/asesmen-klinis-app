@@ -70,7 +70,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
  assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v62-menu6-all-assessments-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261214-overview-loading-v2'));
- assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-all-assessments-v1'));
+ assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-all-assessments-v2'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261213-recovery-navfix-v6'));
  assert.ok(sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
  assert.ok(sw.includes('/assistant-floating.css?v=20261212-copilot-v3'));
