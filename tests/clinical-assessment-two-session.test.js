@@ -14,7 +14,7 @@ const clientHtml = fs.readFileSync("assessment.html","utf8");
 const dashboard = fs.readFileSync("clinical-assessment-dashboard.js","utf8");
 const dashboardUi = fs.readFileSync("dashboard-ui.js","utf8");
 const recoveryUi = fs.readFileSync("dashboard-recovery.js","utf8");
-const sw = fs.readFileSync("sw.js","utf8");
+const sw = fs.readFileSync("sw-v11.js","utf8");
 
 function loadAssessmentLogic() {
   const context = {};

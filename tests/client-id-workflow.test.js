@@ -16,18 +16,22 @@ test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(journal));
 });
 
-test("Alat Tes Psikologi has five principal cards in the approved order", () => {
+test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in the approved order", () => {
   const ids = [
     "psych-tools-id-card",
     "psych-tools-select-client-card",
     "psych-tools-questionnaire-card",
     "psych-tools-hiv-card",
-    "psych-tools-journal-card"
+    "psych-tools-journal-card",
+    "psych-tools-personality-card"
   ];
   ids.forEach(id => assert.ok(workflow.includes('createCard("' + id + '"')));
   const positions = ids.map(id => workflow.indexOf('createCard("' + id + '"'));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
+  assert.match(workflow, /MBTI berbasis dikotomi — 40 butir/);
+  assert.match(workflow, /createAndCopyQuestionnaireLink\("personality-mbti40", true\)/);
+  assert.match(workflow, /personality-mbti40/);
   assert.match(workflow, /item\.subtitle/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
@@ -117,8 +121,8 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.match(index, /psych-tools-workflow\\.js\\?v=menu6-personality-relations-v2/);
+  assert.match(index, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.match(sw, /psych-tools-workflow\\.js\\?v=menu6-personality-relations-v2/);\n  assert.match(sw, /personality.html/);\n  assert.match(sw, /personality-client.js/);
+  assert.match(sw, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);\n  assert.match(sw, /personality.html/);\n  assert.match(sw, /personality-client.js/);
   assert.match(sw, /\/jurnal\.html/);
 });
