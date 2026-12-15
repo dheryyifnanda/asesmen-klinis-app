@@ -88,7 +88,9 @@ test("app and production bundle issue the correct independent module URLs and re
 
 test("counselor Menu 6 activates every supported module and retrieves results by module ID", () => {
   for (const id of modules) {
-    assert.match(workflow, new RegExp('id:"' + id + '",module:"personality-' + id + '"[^\\n]*active:true'));
+    const card = workflow.split("\n").find(line => line.includes('id:"' + id + '",module:"personality-' + id + '"'));
+    assert.ok(card, id + " counselor card is present");
+    assert.match(card, /active:true/);
     assert.ok(workflow.includes('psych-tools-' + id + '-issue'));
     assert.ok(workflow.includes('instrumentId="+encodeURIComponent(item.id)'));
   }
