@@ -972,6 +972,8 @@ jobs:
           api_version="$(wait_for_api_release "$base" "1.31" "apex domain")"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'counselor-login-glass.css?v=20261216-ruangteduh-v1' 'www HTML with the RuangTeduh login stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
+          grep -Fq 'ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1' <<< "$www_html"
+          grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261216-ruangteduh-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
           grep -Fq 'counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$html"
