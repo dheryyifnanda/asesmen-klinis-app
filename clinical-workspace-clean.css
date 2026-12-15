@@ -135,7 +135,7 @@ body.counselor-dashboard-active #counselor-bottom-nav.dashboard-section-nav {
   flex-direction:column!important; align-items:stretch!important; justify-content:flex-start!important;
   gap:6px!important; width:var(--ak-shell-sidebar)!important; max-width:var(--ak-shell-sidebar)!important;
   height:100dvh!important; min-height:100dvh!important; max-height:100dvh!important; overflow-x:hidden!important; overflow-y:auto!important;
-  margin:0!important; padding:22px 14px calc(20px + env(safe-area-inset-bottom))!important;
+  margin:0!important; padding:calc(22px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))!important;
   border:0!important; border-right:1px solid var(--ak-shell-line)!important; border-radius:0!important;
   background:#fff!important; box-shadow:none!important; transform:none!important; visibility:visible!important; pointer-events:auto!important;
   -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
