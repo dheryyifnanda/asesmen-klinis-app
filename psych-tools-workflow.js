@@ -250,8 +250,13 @@
             const submissions = Array.isArray(data.submissions) ? data.submissions : [];
             if(!submissions.length){ status.textContent="Belum ada jawaban MBTI yang dikirim klien."; status.dataset.tone=""; return; }
             const latest = submissions[0];
-            const dims = (latest.result && latest.result.dimensions || []).map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%)";}).join(" · ");
-            status.textContent = "Hasil terbaru "+latest.participantName+" · "+latest.result.code+" · "+dims+" · "+new Date(latest.completedAt).toLocaleString("id-ID");
+            const latestResult = latest.result || {};
+            const dimensions = latestResult.dimensions || [];
+            const dims = dimensions.map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%)";}).join(" · ");
+            const tied = dimensions.filter(function(d){return d.tied;});
+            const codeLabel = latestResult.needsTieClarification || tied.length ? "Kode sementara " : "Kode ";
+            const tieNote = tied.length ? " · perlu klarifikasi 5–5: "+tied.map(function(d){return d.name+" (butir "+(d.firstItemNumber||"awal")+")";}).join(", ") : "";
+            status.textContent = "Hasil terbaru "+latest.participantName+" · "+codeLabel+(latestResult.code||"—")+" · "+dims+tieNote+" · "+new Date(latest.completedAt).toLocaleString("id-ID");
             status.dataset.tone="success";
           } catch(error) { status.textContent=error.message || "Hasil gagal dimuat."; status.dataset.tone="error"; }
           finally { results.disabled=false; results.textContent="Muat Ulang Hasil"; }
