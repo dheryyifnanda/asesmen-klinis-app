@@ -51,7 +51,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
   assert.match(workflow, /asesmen-klinis-shell-v72-clean-workspace-/);
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
@@ -60,12 +60,13 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
 
-test("production smoke verifies split-screen login, clean workspace, and removal of the clear button", () => {
-  assert.ok(workflow.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
+test("production smoke verifies RuangTeduh split-screen login, clean workspace, and removal of the clear button", () => {
+  assert.ok(workflow.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
   assert.ok(workflow.includes("asesmen-klinis-shell-v72-clean-workspace-"));
-  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
+  assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
+  assert.ok(workflow.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
 });
 
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
