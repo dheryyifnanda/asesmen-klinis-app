@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
 const assetsIgnore = readFileSync(new URL("../.assetsignore", import.meta.url), "utf8")
+const activeServiceWorker = readFileSync(new URL("../sw-v11.js", import.meta.url), "utf8");
   .split(/\r?\n/)
   .map(line => line.trim())
   .filter(line => line && !line.startsWith("#"));
@@ -28,4 +29,12 @@ test("every local module imported by worker.js is excluded from public static as
       `Worker dependency "${modulePath}" is not excluded by .assetsignore`
     );
   }
+});
+
+test("PWA shell does not precache backend-only modules excluded from public assets", () => {
+  for (const modulePath of ["clinical-assessment-schema.js", "clinical-assessment-scoring.js", "hiv-psychosocial-worker.js"]) {
+    assert.ok(assetsIgnore.includes(modulePath), `Backend module "${modulePath}" must remain excluded from public assets`);
+    assert.ok(!activeServiceWorker.includes("/" + modulePath), `PWA shell must not precache backend-only module "${modulePath}"`);
+  }
+  assert.match(activeServiceWorker, /CACHE_PREFIX = "asesmen-klinis-shell-v64-menu6-personality-relations-/);
 });
