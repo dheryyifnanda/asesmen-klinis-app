@@ -192,15 +192,7 @@
     journalCard.append(journalStatus);
     grid.append(journalCard);
 
-    const mbtiCard = createCard("psych-tools-mbti-card", "6. MBTI", "Instrumen MBTI-40-ID: 40 butir pilihan A/B, empat dimensi preferensi, skoring otomatis, dan interpretasi 16 kombinasi. MBTI disertakan dalam paket Kuesioner Sesi 16.");
-    const mbtiButton = createButton("psych-tools-mbti-share", "Bagikan Kuesioner MBTI", "primary");
-    mbtiCard.append(mbtiButton);
-    const mbtiStatus = element("p", "ptw-status", "Pilih dan verifikasi ID Klien untuk menerbitkan tautan. Tautan Sesi 16 memuat seluruh paket Sesi 16, bukan MBTI saja.");
-    mbtiStatus.id = "psych-tools-mbti-status";
-    mbtiStatus.setAttribute("role", "status");
-    mbtiStatus.setAttribute("aria-live", "polite");
-    mbtiCard.append(mbtiStatus);
-    grid.append(mbtiCard);
+
 
     root.append(grid);
     const footer = element("div", "ptw-banner", "Tautan kuesioner terikat pada ID klien dan sesi yang dipilih. Jawaban setiap sesi disimpan dan ditinjau secara terpisah.");
@@ -292,9 +284,47 @@
       }
       row.append(details, tag);
       list.append(row);
+      if (index === 4) {
+        const mbtiRow = element("div", "ptw-instrument");
+        const mbtiDetails = element("div", "");
+        mbtiDetails.append(element("strong", "", "6. MBTI — Tes Preferensi Kepribadian (40 Butir)"));
+        mbtiDetails.append(element("small", "", "Empat dimensi E/I, S/N, T/F, J/P · skoring otomatis · 16 kombinasi preferensi."));
+        mbtiDetails.append(element("small", "ptw-muted", "Instrumen refleksi diri adaptasi eksploratif; bukan MBTI resmi berlisensi, bukan alat diagnosis, dan belum memiliki norma atau validasi psikometrik lokal."));
+        const mbtiActions = element("div", "ptw-row");
+        const mbtiIssue = element("button", "ptw-button primary", "Buat & Salin Tautan MBTI");
+        mbtiIssue.type = "button";
+        const activeClientState = getState();
+        const canIssueMbti = Boolean(currentClientId() && isCounselorReady() && activeClientState && activeClientState.clientAccessReady === true);
+        mbtiIssue.disabled = !canIssueMbti;
+        mbtiIssue.title = canIssueMbti ? "Terbitkan tautan Sesi 16 yang memuat instrumen MBTI." : "Pilih dan verifikasi ID Klien terlebih dahulu.";
+        const mbtiStatus = element("small", "ptw-muted", canIssueMbti ? "MBTI berada dalam paket Sesi 16; tautan membuka seluruh paket Sesi 16." : "Pilih ID Klien untuk membuka fitur berbagi.");
+        mbtiIssue.addEventListener("click", async function () {
+          if (mbtiIssue.disabled) return;
+          mbtiIssue.disabled = true;
+          mbtiIssue.textContent = "Membuat tautan…";
+          try {
+            if (typeof window.createAndCopyQuestionnaireLink !== "function") throw new Error("Fitur tautan belum siap. Muat ulang halaman.");
+            const result = await window.createAndCopyQuestionnaireLink("sesi16", true);
+            mbtiStatus.textContent = result.message + " " + result.url + " Catatan: tautan membuka seluruh paket Sesi 16 termasuk MBTI.";
+            mbtiStatus.dataset.tone = "success";
+            mbtiIssue.textContent = "Buat Tautan MBTI Baru";
+          } catch (error) {
+            mbtiStatus.textContent = error && error.message ? error.message : "Tautan MBTI belum berhasil dibuat.";
+            mbtiStatus.dataset.tone = "error";
+            mbtiIssue.textContent = "Coba Lagi";
+          } finally {
+            const latest = getState();
+            mbtiIssue.disabled = !(currentClientId() && isCounselorReady() && latest && latest.clientAccessReady === true);
+          }
+        });
+        mbtiActions.append(mbtiIssue, mbtiStatus);
+        mbtiDetails.append(mbtiActions);
+        const mbtiTag = element("span", "ptw-tag ready", "Tersedia");
+        mbtiTag.setAttribute("title", "MBTI-40-ID terdaftar sebagai instrumen ke-20 dalam Sesi 16.");
+        mbtiRow.append(mbtiDetails, mbtiTag);
+        list.append(mbtiRow);
+      }
     });
-
-
   }
 
   function setStatus(id, message, tone) {
@@ -319,8 +349,6 @@
     const questionnaireCard = $("psych-tools-questionnaire-card", root);
     const hivCard = $("psych-tools-hiv-card", root);
     const journalCard = $("psych-tools-journal-card", root);
-    const mbtiCard = $("psych-tools-mbti-card", root);
-    const mbtiButton = $("psych-tools-mbti-share", root);
 
     if (banner) {
       banner.textContent = ready
@@ -347,8 +375,7 @@
     if (journalButton) journalButton.disabled = !ready;
     const journalReviewButton = $("psych-tools-open-journal-review", root);
     if (journalReviewButton) journalReviewButton.disabled = !ready;
-    if (mbtiButton) mbtiButton.disabled = !ready;
-    [questionnaireCard, hivCard, journalCard, mbtiCard].forEach(card => {
+    [questionnaireCard, hivCard, journalCard].forEach(card => {
       if (card) card.classList.toggle("opacity-60", !ready);
     });
     const hivAction = $("psych-tools-hiv-archive", root);
@@ -408,34 +435,6 @@
           setStatus("psych-tools-journal-status", "Panel tinjauan jurnal dibuka untuk ID Klien aktif " + currentClientId() + ".", "success");
         } else {
           setStatus("psych-tools-journal-status", "Panel tinjauan jurnal ditutup.");
-        }
-      });
-    }
-
-    const mbtiButton = $("psych-tools-mbti-share", root);
-    if (mbtiButton && mbtiButton.dataset.bound !== "true") {
-      mbtiButton.dataset.bound = "true";
-      mbtiButton.addEventListener("click", async () => {
-        if (!isCounselorReady() || !currentClientId()) {
-          setStatus("psych-tools-mbti-status", "Pilih dan verifikasi ID Klien terlebih dahulu.", "error");
-          return;
-        }
-        if (typeof window.createAndCopyQuestionnaireLink !== "function") {
-          setStatus("psych-tools-mbti-status", "Layanan tautan kuesioner belum siap. Muat ulang halaman.", "error");
-          return;
-        }
-        mbtiButton.disabled = true;
-        mbtiButton.textContent = "Menerbitkan tautan…";
-        setStatus("psych-tools-mbti-status", "Membuat tautan Sesi 16 untuk ID Klien " + currentClientId() + "…");
-        try {
-          const result = await window.createAndCopyQuestionnaireLink("sesi16", true);
-          setStatus("psych-tools-mbti-status", result.message + " " + result.url + " Catatan: tautan ini membuka seluruh paket Sesi 16 termasuk MBTI-40-ID.", "success");
-          mbtiButton.textContent = "Buat Tautan MBTI Lagi";
-        } catch (error) {
-          setStatus("psych-tools-mbti-status", error && error.message ? error.message : "Tautan MBTI gagal diterbitkan.", "error");
-          mbtiButton.textContent = "Coba Lagi";
-        } finally {
-          mbtiButton.disabled = !(isCounselorReady() && currentClientId());
         }
       });
     }
