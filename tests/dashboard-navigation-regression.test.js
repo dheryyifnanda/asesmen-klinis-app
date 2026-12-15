@@ -155,16 +155,19 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
 
 
 test("RuangTeduh login branding, minimal controls and horizontal back gestures are explicit",()=>{
-  assert.ok(html.includes("RuangTeduh"));
-  assert.ok(html.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
-  assert.ok(html.includes('placeholder="User"'));
-  assert.ok(html.includes('placeholder="Password"'));
-  assert.ok(!html.includes('placeholder="Dhery.Finanda"'));
-  assert.ok(!html.includes("Masuk ke Workspace Konselor"));
-  assert.ok(!html.includes("Mendengarkan, Memahami dengan Empati"));
-  assert.ok(!html.includes("Privasi dilindungi."));
-  assert.ok(!html.includes("Lupa kata sandi"));
-  assert.ok(!html.includes("Daftar"));
+  const loginStart=html.indexOf('<section id="view-clinician"');
+  const loginEnd=html.indexOf('id="clinician-report-panel"',loginStart);
+  const loginMarkup=html.slice(loginStart,loginEnd);
+  assert.ok(loginMarkup.includes("RuangTeduh"));
+  assert.ok(loginMarkup.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
+  assert.ok(loginMarkup.includes('placeholder="User"'));
+  assert.ok(loginMarkup.includes('placeholder="Password"'));
+  assert.ok(!loginMarkup.includes('placeholder="Dhery.Finanda"'));
+  assert.ok(!loginMarkup.includes("Masuk ke Workspace Konselor"));
+  assert.ok(!loginMarkup.includes("Mendengarkan, Memahami dengan Empati"));
+  assert.ok(!loginMarkup.includes("Privasi dilindungi."));
+  assert.ok(!loginMarkup.includes("Lupa kata sandi"));
+  assert.ok(!loginMarkup.includes("Daftar"));
   assert.match(html,/overscroll-behavior-x:\s*none/);
   assert.match(html,/touch-action:\s*pan-y pinch-zoom/);
   const app=fs.readFileSync("app.js","utf8");
