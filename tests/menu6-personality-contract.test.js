@@ -16,11 +16,11 @@ const bankContext={window:{}};
 vm.runInNewContext(bankSource,bankContext);
 const bank=bankContext.window.PERSONALITY_ASSESSMENTS;
 const configStart=worker.indexOf("const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({");
-const configEnd=worker.indexOf("\\nconst PERSONALITY_MODULE_IDS",configStart);
+const configEnd=worker.indexOf("\nconst PERSONALITY_MODULE_IDS",configStart);
 assert.notEqual(configStart,-1,"Worker exploratory scoring configuration must exist");
 assert.notEqual(configEnd,-1,"Worker module registry must follow exploratory scoring configuration");
 const configContext={};
-vm.runInNewContext(worker.slice(configStart,configEnd)+"\\nglobalThis.__configs=PERSONALITY_EXPLORATORY_CONFIGS;",configContext);
+vm.runInNewContext(worker.slice(configStart,configEnd)+"\nglobalThis.__configs=PERSONALITY_EXPLORATORY_CONFIGS;",configContext);
 const configs=configContext.__configs;
 
 test("Menu 6 frontend banks and Worker scoring configs have identical instrument and item contracts",()=>{
@@ -58,34 +58,34 @@ test("Frontend and Worker exploratory scores agree for every dimension",()=>{
 });
 
 test("Exploratory signed-link flow binds client, instrument, and module and requires a drawn stroke",()=>{
-  assert.match(app,/url\\.searchParams\\.set\\("module", expectedModule\\)/);
-  assert.match(app,/url\\.searchParams\\.set\\("instrument", type\\.slice\\("personality-"\\.length\\)\\)/);
-  assert.match(client,/data\\.module!==moduleId/);
-  assert.match(client,/data\\.type!==moduleId/);
+  assert.match(app,/url\.searchParams\.set\("module", expectedModule\)/);
+  assert.match(app,/url\.searchParams\.set\("instrument", type\.slice\("personality-"\.length\)\)/);
+  assert.match(client,/data\.module!==moduleId/);
+  assert.match(client,/data\.type!==moduleId/);
   assert.match(client,/declaredModule!==moduleId/);
-  const down=client.match(/canvas\\.addEventListener\\("pointerdown",function\\(event\\)\\{([\\s\\S]*?)\\}\\);/);
-  const move=client.match(/canvas\\.addEventListener\\("pointermove",function\\(event\\)\\{([\\s\\S]*?)\\}\\);/);
+  const down=client.match(/canvas\.addEventListener\("pointerdown",function\(event\)\{([\s\S]*?)\}\);/);
+  const move=client.match(/canvas\.addEventListener\("pointermove",function\(event\)\{([\s\S]*?)\}\);/);
   assert.ok(down&&move,"signature pointer handlers must exist");
-  assert.doesNotMatch(down[1],/signed\\s*=\\s*true/,"a tap must not count as a signature");
-  assert.match(move[1],/signed\\s*=\\s*true/,"a pointer stroke must mark the signature as present");
-  assert.match(client,/ctx\\.clearRect\\([\\s\\S]*?signed=false/);
-  assert.match(worker,/signatureDataUrl\\.length>120000/);
+  assert.doesNotMatch(down[1],/signed\s*=\s*true/,"a tap must not count as a signature");
+  assert.match(move[1],/signed\s*=\s*true/,"a pointer stroke must mark the signature as present");
+  assert.match(client,/ctx\.clearRect\([\s\S]*?signed=false/);
+  assert.match(worker,/signatureDataUrl\.length>120000/);
 });
 
 test("Menu 6 standalone assets are referenced by the page and PWA shell",()=>{
-  assert.match(page,/personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(page,/personality-assessment-client\\.js\\?v=menu6-assessments-v2/);
-  assert.match(sw,/\\/personality-assessment\\.html/);
-  assert.match(sw,/\\/personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(sw,/\\/personality-assessment-client\\.js\\?v=menu6-assessments-v2/);
+  assert.match(page,/personality-assessments\.js\?v=menu6-assessments-v1/);
+  assert.match(page,/personality-assessment-client\.js\?v=menu6-assessments-v2/);
+  assert.match(sw,/\/personality-assessment\.html/);
+  assert.match(sw,/\/personality-assessments\.js\?v=menu6-assessments-v1/);
+  assert.match(sw,/\/personality-assessment-client\.js\?v=menu6-assessments-v2/);
   for(const id of ["personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"])
-    assert.ok(workflow.includes("module:\\""+id+"\\""),id+" must be available in counselor Menu 6");
+    assert.ok(workflow.includes("module:\""+id+"\""),id+" must be available in counselor Menu 6");
 });
 
 test("Menu 6 workflow styles use only the approved white, purple, and blue palette",()=>{
-  const block=workflow.match(/style\\.textContent = \\[([\\s\\S]*?)\\]\\.join\\("\\"\\);/);
+  const block=workflow.match(/style\.textContent = \[([\s\S]*?)\]\.join\("\"\);/);
   assert.ok(block,"Menu 6 style block must exist");
-  const colors=[...block[1].matchAll(/#([0-9a-fA-F]{3,8})\\b/g)].map(match=>"#"+match[1].toLowerCase());
+  const colors=[...block[1].matchAll(/#([0-9a-fA-F]{3,8})\b/g)].map(match=>"#"+match[1].toLowerCase());
   const allowed=new Set(["#ffffff","#53275f","#445eb3"]);
   assert.ok(colors.length>0,"palette declarations must be present");
   assert.deepEqual([...new Set(colors.filter(color=>!allowed.has(color)))],[]);
