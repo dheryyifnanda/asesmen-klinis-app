@@ -18,8 +18,8 @@ test("RuangTeduh keeps six authenticated workspace panels and adds Jurnaling Har
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
   assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes("if(section.disabled){button.disabled=true;"));
-  assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telecounseling)"/g) || []).length, 6);
-  assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telecounseling"]\')?.after(billingMenu)'));
+  assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telehealth-session)"/g) || []).length, 6);
+  assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telehealth-session"]\')?.after(billingMenu)'));
   assert.ok(dashboard.includes('aria-current","page"'));
 });
 
@@ -73,9 +73,9 @@ test("client result cards keep long names and identifiers inside a bounded row a
 test("dashboard styling is isolated from login and the new assets are included in the PWA shell", () => {
   assert.ok(css.includes("body.counselor-dashboard-active"));
   assert.ok(!css.includes("body.auth-login-active"));
-  assert.ok(html.includes('ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2'));
+  assert.ok(html.includes('ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3'));
   assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
-  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3"));
   assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
 });
 
