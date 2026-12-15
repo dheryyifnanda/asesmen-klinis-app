@@ -287,7 +287,7 @@
         const summaries=Array.from(latestByInstrument.values()).sort((a,b)=>String(a.instrumentId).localeCompare(String(b.instrumentId))).map(function(entry){
           const result=entry.result||{};
           const summary=result.code
-            ? result.code + (result.requiresCounselorReview ? " (KODE SEMENTARA; sementara; perlu klarifikasi)" : "")
+            ? result.code + (result.requiresCounselorReview ? " (KODE SEMENTARA · PERLU KLARIFIKASI)" : "")
             : (result.scores||[]).slice().sort((a,b)=>b.scorePercent-a.scorePercent).slice(0,2).map(d=>d.label+" "+d.scorePercent+"%").join(", ");
           return (result.title||entry.instrumentId)+": "+summary;
         });
