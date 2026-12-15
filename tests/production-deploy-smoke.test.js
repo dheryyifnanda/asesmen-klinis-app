@@ -22,8 +22,8 @@ test("production smoke test waits for the new Worker API release on both custom 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
   assert.match(workflow, /dashboard-ui\.js\?v=20261214-overview-loading-v2/);
   assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2/);
-  assert.match(workflow, /dashboard-landscape-authority\\.css\\?v=20261216-landscape-authority-v1/);
-  assert.match(workflow, /dashboard-ui\\.js\\?v=20261216-client-list-mount-v1/);
+  assert.ok(workflow.includes("dashboard-landscape-authority.css?v=20261216-landscape-authority-v1"));
+  assert.ok(workflow.includes("dashboard-ui.js?v=20261216-client-list-mount-v1"));
   assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v7/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=menu6-personality-relations-v3/);
