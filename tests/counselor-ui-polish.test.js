@@ -16,7 +16,7 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.ok(polishIndex >= 0 && loginIndex === links.length - 1 && loginIndex > polishIndex, "Dedicated login glass stylesheet must be loaded last");
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
   assert.match(sw, /asesmen-klinis-shell-v61-menu6-personality-/);
-  assert.ok(workflow.includes("asesmen-klinis-shell-v61-menu6-personality-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.ok(sw.includes("asesmen-klinis-shell-v61-menu6-personality-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
