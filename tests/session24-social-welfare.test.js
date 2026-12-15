@@ -100,7 +100,7 @@ test("Sesi 24 assets and PWA shell use the new version namespace",()=>{
  assert.match(html,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
  assert.match(html,/app-v20261210\.js\?v=20261215-mbti40-v1/);
  assert.match(sw,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(sw,/asesmen-klinis-shell-v69-reference-dashboard-repair-/);
+ assert.match(sw,/asesmen-klinis-shell-v70-responsive-navigation-repair-/);
 });
 
 test("Sesi 24 question queue contains exactly 24 KSM-24 items and stays isolated",()=>{

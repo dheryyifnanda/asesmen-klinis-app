@@ -36,5 +36,5 @@ test("PWA shell does not precache backend-only modules excluded from public asse
     assert.ok(assetsIgnore.includes(modulePath), `Backend module "${modulePath}" must remain excluded from public assets`);
     assert.ok(!activeServiceWorker.includes("/" + modulePath), `PWA shell must not precache backend-only module "${modulePath}"`);
   }
-  assert.match(activeServiceWorker, /CACHE_PREFIX = "asesmen-klinis-shell-v69-reference-dashboard-repair-/);
+  assert.match(activeServiceWorker, /CACHE_PREFIX = "asesmen-klinis-shell-v70-responsive-navigation-repair-/);
 });
