@@ -234,10 +234,10 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261215-mbti40-v1/);
+  assert.match(html, /app-v20261210\.js\?v=menu6-all-assessments-v2/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
   assert.match(sw, /asesmen-klinis-shell-v63-menu6-personality-relations-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261215-mbti40-v1/);
+  assert.match(sw, /app-v20261210\.js\?v=menu6-all-assessments-v2/);
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
