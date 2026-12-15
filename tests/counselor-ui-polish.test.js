@@ -168,9 +168,9 @@ test("dashboard recovery does not override desktop or tablet landscape navigatio
   const recoveryStyles = dashboardRecovery.slice(start, end);
   assert.ok(recoveryStyles.includes("#dashboard-recovery-content"), "Fallback content panel styles must remain available");
   assert.ok(!recoveryStyles.includes("#counselor-bottom-nav"), "Recovery styles must not replace responsive navigation styles");
-  assert.ok(!dashboardRecovery.includes('nav.style.setProperty("z-index", "2147482000", "important")'), "Recovery must not force a legacy overlay z-index over the workspace layout");
+  assert.ok(!dashboardRecovery.includes('nav.style.setProperty("display", "grid", "important")'),
     "Recovery must not force the navigation into a grid dock with inline !important");
-  assert.ok(!dashboardRecovery.includes('nav.style.setProperty("z-index", "2147482000", "important")'), "Recovery must not force a legacy overlay z-index over the workspace layout");
+  assert.ok(!dashboardRecovery.includes('nav.style.setProperty("z-index", "2147482000", "important")'),
     "Recovery must not force a legacy overlay z-index over the workspace layout");
   assert.ok(html.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v7"));
   assert.ok(sw.includes("/dashboard-recovery.js?v=20261216-landscape-nav-fix-v7"));
