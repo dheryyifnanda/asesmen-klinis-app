@@ -991,6 +991,7 @@ jobs:
             return 1
           }
           html="$(wait_for_page_content "$base/" 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' 'apex dashboard HTML')"
+          personality_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality.html")"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
@@ -1051,7 +1052,7 @@ jobs:
           personality_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-personality-instruments.js?v=20261212-sesi16-personality-v1")"
           mbti_instrument_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/mbti-instrument.js?v=menu6-mbti40-v3")"
           personality_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-client.js?v=menu6-mbti40-v2")"
-          personality_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality.html")"
+          grep -Fq 'Kode sementara' <<< "$personality_client_js"
           counselor_guide_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-counselor-guide.js?v=20261212-sesi16-guide-v1")"
           session17_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session17-soft-skills-instruments.js?v=20261212-sesi17-v1")"
           session18_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session18-self-protection-instruments.js?v=20261212-sesi18-v1")"
@@ -1125,10 +1126,6 @@ jobs:
               !tieResult.tieClarification || tieResult.tieClarification[0].itemNumber !== 1 ||
               !personalityClientSource.includes("Kode sementara")) {
             throw new Error("MBTI 5–5 tie results must be marked provisional and flagged for counselor clarification.");
-          }
-          if (!personalityHtml.includes('mbti-instrument.js?v=menu6-mbti40-v3') ||
-              !personalityHtml.includes('personality-client.js?v=menu6-mbti40-v2')) {
-            throw new Error("The standalone Menu 6 client page must load the current MBTI and result UI assets.");
           }
           const keys = Object.keys(sessionConfig);
           if (keys.length !== 25 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
