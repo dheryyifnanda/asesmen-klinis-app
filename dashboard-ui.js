@@ -688,7 +688,7 @@
       if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
       const current=event.target.closest("[data-section]");
       if(!current||!nav.contains(current))return;
-      const tabs=Array.from(nav.querySelectorAll("[data-section]"));
+      const tabs=Array.from(nav.querySelectorAll("[data-section]:not(:disabled)"));
       const index=tabs.indexOf(current);
       if(index<0||!tabs.length)return;
       let nextIndex=index;
