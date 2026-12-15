@@ -70,7 +70,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
  assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v63-menu6-personality-relations-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261214-overview-loading-v2'));
- assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-personality-relations-v2'));
+ assert.ok(sw.includes('/psych-tools-workflow.js?v=menu6-all-assessments-v3'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261213-recovery-navfix-v6'));
  assert.ok(sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
  assert.ok(sw.includes('/assistant-floating.css?v=20261212-copilot-v3'));
@@ -79,8 +79,8 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.ok(sw.includes('/counselor-workspace-redesign.js?v=20261214-layout3'));
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
- assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261215-mbti40-v1"));
- assert.ok(sw.includes("/app-v20261210.js?v=20261215-mbti40-v1"));
+ assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=menu6-all-assessments-v2"));
+ assert.ok(sw.includes("/app-v20261210.js?v=menu6-all-assessments-v2"));
  assert.match(app,/updateViaCache:"none"/);
 });
 
