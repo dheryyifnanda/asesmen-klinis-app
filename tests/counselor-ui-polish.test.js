@@ -69,7 +69,8 @@ test("RuangTeduh login is isolated, responsive and retains the existing authenti
   assert.ok(html.includes('id="btn-verify-pin"'), "The existing backend login action remains connected");
   assert.ok(html.includes('id="clinician-username-input"'));
   assert.ok(html.includes('id="clinician-password-input"'));
-  assert.ok(!html.includes('id="btn-toggle-login-password"'), "No extra password-toggle control is shown");
+  assert.ok(html.includes('<span id="btn-toggle-login-password" hidden'), "Only a hidden compatibility anchor remains; no visible password-toggle control is shown");
+  assert.ok(!html.includes('<button id="btn-toggle-login-password"'));
   assert.ok(html.includes('class="rt-brand-panel"'));
   assert.ok(html.includes('class="ruangteduh-auth-box"'));
   assert.ok(loginCss.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
