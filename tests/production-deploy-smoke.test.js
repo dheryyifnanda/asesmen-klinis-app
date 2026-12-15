@@ -85,14 +85,14 @@ const personalityHtml = fs.readFileSync("personality.html", "utf8");
 const personalityAssessmentHtml = fs.readFileSync("personality-assessment.html", "utf8");
 
 test("Menu 6 standalone and exploratory assets are version-aligned across HTML, PWA, and production smoke", () => {
-  assert.match(html, /psych-tools-workflow\\.js\\?v=menu6-all-assessments-v2/);
-  assert.match(serviceWorker, /psych-tools-workflow\\.js\\?v=menu6-all-assessments-v2/);
-  assert.match(personalityHtml, /mbti-instrument\\.js\\?v=menu6-mbti40-v3/);
-  assert.match(personalityHtml, /personality-client\\.js\\?v=menu6-mbti40-v2/);
-  assert.match(serviceWorker, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(serviceWorker, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
-  assert.match(personalityAssessmentHtml, /personality-assessments\\.js\\?v=menu6-assessments-v1/);
-  assert.match(personalityAssessmentHtml, /personality-assessment-client\\.js\\?v=menu6-assessments-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-all-assessments-v2/);
+  assert.match(serviceWorker, /psych-tools-workflow\.js\?v=menu6-all-assessments-v2/);
+  assert.match(personalityHtml, /mbti-instrument\.js\?v=menu6-mbti40-v3/);
+  assert.match(personalityHtml, /personality-client\.js\?v=menu6-mbti40-v2/);
+  assert.match(serviceWorker, /personality-assessments\.js\?v=menu6-assessments-v1/);
+  assert.match(serviceWorker, /personality-assessment-client\.js\?v=menu6-assessments-v1/);
+  assert.match(personalityAssessmentHtml, /personality-assessments\.js\?v=menu6-assessments-v1/);
+  assert.match(personalityAssessmentHtml, /personality-assessment-client\.js\?v=menu6-assessments-v1/);
   assert.match(workflow, /expectedExploratoryCounts/);
   assert.match(workflow, /requiresCounselorReview/);
   assert.match(workflow, /MBTI 5–5 results must be provisional/);
