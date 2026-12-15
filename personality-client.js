@@ -72,7 +72,7 @@ function showResult(data){
  const result=data.result||{};
  document.getElementById("result-code").textContent=result.code||"—";
  const profile=instrument.profiles&&instrument.profiles[result.code];
- document.getElementById("result-profile").textContent=profile?profile.nickname+" — "+profile.strength+" Area pengembangan: "+profile.growth:"Profil preferensi berhasil dihitung.";
+ document.getElementById("result-profile").textContent=(profile?profile.nickname+" — "+profile.strength+" Area pengembangan: "+profile.growth:"Profil preferensi berhasil dihitung.")+(result.requiresCounselorReview?" Kode 4 huruf masih sementara karena ada skor seri; tinjau butir ganjil terkait bersama konselor.":"");
  const host=document.getElementById("result-dimensions");host.replaceChildren();
  (result.dimensions||[]).forEach(function(d){
   const row=document.createElement("div");row.className="dimension";
