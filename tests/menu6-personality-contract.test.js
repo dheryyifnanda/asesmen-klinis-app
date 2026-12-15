@@ -31,13 +31,13 @@ test("Menu 6 frontend banks and Worker scoring configs have identical instrument
     assert.equal(instrument.itemCount,config.itemCount,id+" item count");
     assert.equal(instrument.items.length,config.itemCount,id+" item bank length");
     const dimensionIds=instrument.dimensions.map(d=>d.id);
-    assert.deepEqual(dimensionIds,config.dimensions.map(d=>d.id),id+" dimension ids");
+    assert.deepEqual(JSON.parse(JSON.stringify(dimensionIds)),JSON.parse(JSON.stringify(config.dimensions.map(d=>d.id))),id+" dimension ids");
     assert.ok(instrument.items.every(item=>dimensionIds.includes(item.dimension)),id+" every item maps to a declared dimension");
     for(const dimension of config.dimensions){
       const indices=instrument.items.map((item,index)=>item.dimension===dimension.id?index:-1).filter(index=>index>=0);
-      assert.deepEqual(indices,Array.from({length:dimension.count},(_,i)=>dimension.start+i),id+" "+dimension.id+" contiguous item positions");
+      assert.deepEqual(JSON.parse(JSON.stringify(indices)),JSON.parse(JSON.stringify(Array.from({length:dimension.count},(_,i)=>dimension.start+i))),id+" "+dimension.id+" contiguous item positions");
       const reverse=indices.filter(index=>instrument.items[index].reverse===true).map(index=>index-dimension.start);
-      assert.deepEqual(reverse,dimension.reverse||[],id+" "+dimension.id+" reverse-keyed items");
+      assert.deepEqual(JSON.parse(JSON.stringify(reverse)),JSON.parse(JSON.stringify(dimension.reverse||[])),id+" "+dimension.id+" reverse-keyed items");
     }
   }
 });
@@ -53,7 +53,7 @@ test("Frontend and Worker exploratory scores agree for every dimension",()=>{
       const mean=values.reduce((sum,value)=>sum+value,0)/values.length;
       return {id:dimension.id,label:dimension.label,itemCount:values.length,mean:Number(mean.toFixed(2)),scorePercent:Math.round(((mean-1)/4)*100)};
     });
-    assert.deepEqual(JSON.parse(JSON.stringify(frontend.scores)),backend,id+" frontend/server score parity");
+    assert.deepEqual(JSON.parse(JSON.stringify(frontend.scores)),JSON.parse(JSON.stringify(backend)),id+" frontend/server score parity");
   }
 });
 

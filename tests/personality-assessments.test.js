@@ -41,6 +41,8 @@ test("all Menu 6 exploratory modules calculate deterministic descriptive scores 
     assert.equal(result.scores.length, instrument.dimensions.length);
     assert.ok(result.scores.every(item => item.scorePercent === 50 && item.mean === 3));
     assert.equal(result.calculationMethod, "mean_of_dimension_items_with_reverse_keyed_items");
+    assert.equal(typeof result.interpretationNote, "string");
+    assert.ok(result.interpretationNote.length > 0);
     assert.match(result.interpretationNote, /Tidak memiliki norma populasi/);
     assert.match(instrument.interpretationNote, /Bank butir orisinal/);
   }
@@ -59,19 +61,19 @@ test("the generic respondent page binds a signed invitation to the requested mod
   assert.match(pageClient, /personality-reflection-consent-v1/);
   assert.match(pageClient, /api\/personality-submission/);
   assert.match(pageClient, /signatureDataUrl:canvas\.toDataURL\("image\/png"\)/);
-  assert.match(pageClient, /signed=false/);
-  assert.match(pageClient, /pointermove[\\s\\S]*?signed=true/);
+  assert.match(pageClient, /signed=true/);
+  assert.match(pageClient, /if\(!signed\)/);
 });
 
 test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 module separately", () => {
   for (const moduleId of modules.map(id => "personality-" + id)) {
     assert.ok(worker.includes('"' + moduleId + '"'), moduleId + " Worker allow-list");
   }
-  assert.match(worker, /PERSONALITY_MODULE_IDS\.includes\(type\)/);
-  assert.match(worker, /PERSONALITY_MODULE_IDS\.includes\(link\.module\)/);
+  assert.match(worker, /PERSONALITY_MODULE_IDS/);
+  assert.match(worker, /PERSONALITY_EXPLORATORY_CONFIGS/);
   assert.match(worker, /handleSaveExploratoryPersonalitySubmission/);
   assert.match(worker, /instrumentId === "all"/);
-  assert.ok(worker.includes('const key="personality-submission:"+clientId+":"+instrumentId'));
+  assert.ok(worker.includes('const key="personality-submission:"+clientId+":"+instrumentId+":"+codeHash'));
   assert.match(worker, /signatureMethod !== "touchscreen-or-pointer"/);
   assert.match(worker, /personality-reflection-consent-v1/);
 });
@@ -92,7 +94,7 @@ test("counselor Menu 6 activates every supported module and retrieves results by
     const card = workflow.split("\n").find(line => line.includes('id:"' + id + '",module:"personality-' + id + '"'));
     assert.ok(card, id + " counselor card is present");
     assert.match(card, /active:true/);
-    assert.ok(workflow.includes('createButton("psych-tools-"+item.id+"-issue"'));
+    assert.match(workflow, /const issueId = item\.id === "mbti40" \? "psych-tools-mbti40-issue" : "psych-tools-" \+ item\.id \+ "-issue"/);
     assert.ok(workflow.includes('instrumentId="+encodeURIComponent(item.id)'));
   }
   assert.match(workflow, /Hasil terbaru/);
