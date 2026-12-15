@@ -84,9 +84,9 @@ const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 
 test("Menu 6 personality client asset is synchronized across HTML, PWA, and production smoke", () => {
   const personalityHtml = fs.readFileSync("personality-assessment.html", "utf8");
-  assert.match(personalityHtml, /personality-assessment-client\\.js\\?v=menu6-assessments-v2/);
-  assert.match(serviceWorker, /\\/personality-assessment-client\\.js\\?v=menu6-assessments-v2/);
-  assert.match(workflow, /personality-assessment-client\\.js\\?v=menu6-assessments-v2/);
+  assert.ok(personalityHtml.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
 });
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
