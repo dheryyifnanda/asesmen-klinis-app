@@ -76,7 +76,7 @@ test("six exploratory Menu 6 banks have matching client/server dimensions, item 
       assert.equal(actual.mean, expectedMean, id + " mean " + dimension.id);
       assert.equal(actual.scorePercent, expectedPercent, id + " percent " + dimension.id);
     }
-    assert.match(client.interpretationNote, /belum memiliki norma populasi/);
+    assert.match(client.interpretationNote, /Tidak memiliki norma populasi/);
   }
 });
 
