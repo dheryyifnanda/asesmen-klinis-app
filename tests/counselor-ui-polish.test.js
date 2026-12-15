@@ -110,3 +110,14 @@ test("dashboard finishing styles preserve clinical state colors and mobile layou
   assert.ok(dashboardUiCss.includes("@media (max-width:899px)"));
   assert.ok(dashboardUiCss.includes("#counselor-bottom-nav .dashboard-section-tab[aria-selected=\"true\"]"));
 });
+
+
+test("dashboard visual repair removes closed-drawer blur and fixes compact navigation labels", () => {
+  assert.ok(dashboardUiCss.includes("body.counselor-dashboard-active:not(.counselor-drawer-open) .counselor-nav-backdrop"));
+  assert.ok(dashboardUiCss.includes("writing-mode:horizontal-tb !important"));
+  assert.ok(dashboardUiCss.includes("overflow-x: auto !important"));
+  assert.ok(dashboardUiCss.includes("flex:0 0 76px !important"));
+  assert.ok(dashboardUiCss.includes("background: #FFFFFF !important"));
+  assert.ok(dashboardUiCss.includes("width:44px !important; height:44px !important"));
+  assert.ok(!dashboardUiCss.includes("body.auth-login-active"), "Dashboard repair must not target the login view");
+});
