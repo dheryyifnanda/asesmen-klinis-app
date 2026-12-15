@@ -110,7 +110,7 @@
         display:code+" — "+profile.nickname+" | "+resultDimensions.map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%; "+d.strength+")";}).join("; ")+" | Kekuatan: "+profile.strength+" | Area pengembangan: "+profile.growth,
         level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
         severity:"descriptive",
-        interpretationNote:"Hasil merupakan kecenderungan pilihan pada 40 butir ini. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Skor seri ditandai untuk klarifikasi; kode 4 huruf bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
+        interpretationNote:"Hasil merupakan kecenderungan pilihan pada 40 butir ini. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Skor seri ditandai untuk klarifikasi; kode 4 huruf bukan label tetap, bukan diagnosis, dan tidak boleh menjadi dasar tunggal keputusan klinis."
       };
     },
     interpretationNote:"Sumber: PDF pengguna, Tes Kepribadian MBTI Lengkap (40 Butir), halaman 1–8. Adaptasi teknis untuk alur kuesioner aplikasi; bukan instrumen resmi berlisensi atau tes MBTI terstandar."
