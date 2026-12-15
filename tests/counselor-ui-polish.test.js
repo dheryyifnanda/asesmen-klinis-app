@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("counselor-ui-polish.css", "utf8");
+const dashboardUiCss = fs.readFileSync("ui-ux-consistency.css", "utf8");
 const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
@@ -15,8 +16,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(polishIndex >= 0 && loginIndex === links.length - 1 && loginIndex > polishIndex, "Dedicated login glass stylesheet must be loaded last");
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
-  assert.ok(html.includes("ui-ux-consistency.css?v=20261215-uiux-consistency-v2"), "Dashboard UI consistency stylesheet must be linked");
-  assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-uiux-consistency-v2"), "PWA shell must precache the new visual layer");
+  assert.ok(html.includes("ui-ux-consistency.css?v=20261215-uiux-consistency-v3"), "Dashboard UI consistency stylesheet must be linked");
+  assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-uiux-consistency-v3"), "PWA shell must precache the new visual layer");
   assert.match(sw, /asesmen-klinis-shell-v66-menu6-personality-relations-/);
   assert.ok(sw.includes("asesmen-klinis-shell-v66-menu6-personality-relations-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
@@ -73,4 +74,24 @@ test("login fields and actions remain responsive without touching authentication
   assert.ok(html.includes('id="clinician-password-input"'));
   assert.ok(html.includes('id="btn-verify-pin"'));
   assert.ok(html.includes('id="btn-toggle-login-password"'));
+});
+
+
+test("final dashboard finish layer stays isolated from login and preserves the established brand", () => {
+  assert.ok(!dashboardUiCss.includes("auth-login-active"), "Dashboard finish layer must never target the login screen");
+  assert.ok(dashboardUiCss.includes("--ak-ui-purple: #53275F"));
+  assert.ok(dashboardUiCss.includes("--ak-ui-blue: #445EB3"));
+  assert.ok(dashboardUiCss.includes("background:linear-gradient(135deg,#53275F 0%,#445EB3 100%)!important"));
+  assert.ok(dashboardUiCss.includes("min-height:44px!important"));
+  assert.ok(dashboardUiCss.includes("input[type=\"checkbox\"]"));
+  assert.ok(dashboardUiCss.includes("table tbody tr:hover td"));
+  assert.ok(dashboardUiCss.includes("prefers-reduced-motion:reduce"));
+});
+
+test("dashboard finishing styles preserve clinical state colors and mobile layout", () => {
+  assert.ok(dashboardUiCss.includes(".critical-panel"));
+  assert.ok(dashboardUiCss.includes(".warning-box"));
+  assert.ok(dashboardUiCss.includes(".status-badge[data-status=\"final\"]"));
+  assert.ok(dashboardUiCss.includes("@media (max-width:899px)"));
+  assert.ok(dashboardUiCss.includes("#counselor-bottom-nav .dashboard-section-tab[aria-selected=\"true\"]"));
 });
