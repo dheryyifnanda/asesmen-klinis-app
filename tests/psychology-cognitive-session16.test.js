@@ -156,10 +156,10 @@ test("Sesi 16 loads after the base and communication banks in the web client and
 });
 
 test("MBTI electronic signature requires an actual pointer stroke, not a canvas tap", () => {
-  const pointerDown = personalityClient.match(/signatureCanvas\\.addEventListener\\("pointerdown",function\\(event\\)\\{([\\s\\S]*?)\\}\\);/);
-  const pointerMove = personalityClient.match(/signatureCanvas\\.addEventListener\\("pointermove",function\\(event\\)\\{([\\s\\S]*?)\\}\\);/);
+  const pointerDown = personalityClient.match(/signatureCanvas\.addEventListener\("pointerdown",function\(event\)\{([\s\S]*?)\}\);/);
+  const pointerMove = personalityClient.match(/signatureCanvas\.addEventListener\("pointermove",function\(event\)\{([\s\S]*?)\}\);/);
   assert.ok(pointerDown, "signature pointerdown handler must exist");
   assert.ok(pointerMove, "signature pointermove handler must exist");
-  assert.doesNotMatch(pointerDown[1], /signatureDrawn\\s*=\\s*true/, "a tap without drawing must not count as a signature");
-  assert.match(pointerMove[1], /signatureDrawn\\s*=\\s*true/, "actual pointer movement must mark the signature as drawn");
+  assert.doesNotMatch(pointerDown[1], /signatureDrawn\s*=\s*true/, "a tap without drawing must not count as a signature");
+  assert.match(pointerMove[1], /signatureDrawn\s*=\s*true/, "actual pointer movement must mark the signature as drawn");
 });
