@@ -509,3 +509,109 @@ body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.ov
 body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice) :is(p,span,label,small,li,td,th,button,input,select,textarea) {
   line-height:1.5!important;overflow-wrap:anywhere;
 }
+
+
+/* Billing Klien: ruang napas yang konsisten dan tombol refresh tidak terpecah. */
+body.counselor-dashboard-active .rt-billing {
+  display:flex!important;flex-direction:column!important;gap:20px!important;
+  width:100%!important;min-width:0!important;
+}
+body.counselor-dashboard-active .rt-billing-header {
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:18px!important;width:100%!important;min-width:0!important;margin:0!important;
+  padding:4px 2px 2px!important;
+}
+body.counselor-dashboard-active .rt-billing-header>div {
+  flex:1 1 auto!important;min-width:0!important;
+}
+body.counselor-dashboard-active .rt-billing-eyebrow {
+  margin:0 0 7px!important;color:var(--rt-purple)!important;
+  font-size:11px!important;font-weight:800!important;letter-spacing:.12em!important;
+  line-height:1.4!important;
+}
+body.counselor-dashboard-active .rt-billing-header h2 {
+  margin:0 0 7px!important;color:var(--rt-purple-dark)!important;
+  font-size:clamp(21px,2.6vw,27px)!important;font-weight:800!important;
+  line-height:1.22!important;letter-spacing:-.025em!important;
+}
+body.counselor-dashboard-active .rt-billing-header p:not(.rt-billing-eyebrow) {
+  margin:0!important;color:var(--rt-purple-text)!important;
+  font-size:13px!important;line-height:1.6!important;
+}
+body.counselor-dashboard-active .rt-billing-refresh {
+  display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;min-width:112px!important;min-height:44px!important;height:auto!important;
+  margin:0!important;padding:11px 18px!important;
+  border:1px solid var(--rt-purple-light)!important;border-radius:12px!important;
+  background:#fff!important;color:var(--rt-purple)!important;
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;
+  font-size:13px!important;font-weight:750!important;line-height:1.2!important;
+  letter-spacing:normal!important;text-align:center!important;
+  white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;
+  box-shadow:none!important;cursor:pointer!important;
+}
+body.counselor-dashboard-active .rt-billing-refresh:hover:not(:disabled) {
+  border-color:var(--rt-line)!important;background:#F7F4FC!important;
+}
+body.counselor-dashboard-active .rt-billing-refresh:disabled {
+  opacity:.68!important;cursor:wait!important;
+}
+body.counselor-dashboard-active .rt-billing-card {
+  width:100%!important;min-width:0!important;
+  padding:clamp(20px,2.6vw,28px)!important;
+  border:1px solid var(--rt-purple-light)!important;border-radius:18px!important;
+  background:#fff!important;box-shadow:0 8px 24px rgba(42,31,77,.045)!important;
+}
+body.counselor-dashboard-active .rt-billing-card>h3,
+body.counselor-dashboard-active .rt-billing-list-head h3 {
+  margin:0 0 16px!important;color:var(--rt-purple-dark)!important;
+  font-size:16px!important;font-weight:800!important;line-height:1.35!important;
+}
+body.counselor-dashboard-active .rt-billing-card form {
+  display:flex!important;flex-direction:column!important;gap:15px!important;
+  width:100%!important;min-width:0!important;
+}
+body.counselor-dashboard-active .rt-billing-card label {
+  display:flex!important;flex-direction:column!important;gap:7px!important;
+  min-width:0!important;margin:0!important;padding:0!important;
+  color:var(--rt-purple-dark)!important;font-size:13px!important;font-weight:700!important;
+  line-height:1.45!important;
+}
+body.counselor-dashboard-active .rt-billing-card input,
+body.counselor-dashboard-active .rt-billing-card select,
+body.counselor-dashboard-active .rt-billing-card textarea {
+  width:100%!important;min-width:0!important;min-height:44px!important;
+  padding:11px 13px!important;border:1px solid var(--rt-line)!important;
+  border-radius:11px!important;background:#fff!important;color:var(--rt-purple-dark)!important;
+  font-size:13px!important;line-height:1.45!important;
+}
+body.counselor-dashboard-active .rt-billing-card textarea {min-height:76px!important;resize:vertical!important;}
+body.counselor-dashboard-active .rt-billing-card .rt-billing-client-help,
+body.counselor-dashboard-active .rt-billing-card .rt-billing-list-head p {
+  margin:0!important;color:var(--rt-purple-text)!important;font-size:12px!important;line-height:1.6!important;
+}
+body.counselor-dashboard-active .rt-billing-card .rt-billing-form-row {
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;
+}
+body.counselor-dashboard-active .rt-billing-card button {
+  min-height:44px!important;line-height:1.3!important;white-space:normal!important;
+}
+body.counselor-dashboard-active .rt-billing-card .rt-billing-list-head {
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;
+  gap:12px!important;margin:0 0 16px!important;
+}
+body.counselor-dashboard-active .rt-billing-invoice {
+  padding:18px!important;border:1px solid var(--rt-purple-light)!important;
+  border-radius:14px!important;background:#fff!important;
+}
+@media(max-width:600px) {
+  body.counselor-dashboard-active .rt-billing {gap:16px!important;}
+  body.counselor-dashboard-active .rt-billing-header {
+    align-items:flex-start!important;flex-wrap:wrap!important;gap:13px!important;
+  }
+  body.counselor-dashboard-active .rt-billing-refresh {
+    min-width:112px!important;align-self:flex-start!important;
+  }
+  body.counselor-dashboard-active .rt-billing-card {padding:19px 17px!important;}
+  body.counselor-dashboard-active .rt-billing-card .rt-billing-form-row {grid-template-columns:minmax(0,1fr)!important;}
+}
