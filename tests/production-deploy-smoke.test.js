@@ -12,15 +12,15 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'dashboard-landscape-authority\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-ui\.css\?v=20261213-workspace-v6'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'dashboard-landscape-authority\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
 
 test("production smoke verifies the exact integrated results scripts and Service Worker cache", () => {
-  assert.match(workflow, /dashboard-ui\.js\?v=20261216-client-list-mount-v1/);
+  assert.match(workflow, /dashboard-ui\.js\?v=20261216-clean-shell-v1/);
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes("dashboard-ui.js?v=20261216-clean-shell-v1"));
