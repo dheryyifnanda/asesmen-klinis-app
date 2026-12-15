@@ -1037,7 +1037,7 @@ jobs:
           www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.30" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
-          grep -Fq 'Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.' <<< "$html"
+          grep -Fq 'Silakan masukkan kredensial klinis Anda untuk mengakses rekam klien.' <<< "$html"
           grep -Fq 'placeholder="Masukkan User"' <<< "$html"
           grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"
           grep -Fq 'psych-tools-workflow.js?v=menu6-personality-relations-v3' <<< "$html"
