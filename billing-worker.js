@@ -1,7 +1,3 @@
-const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-});
-
 function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -13,12 +9,27 @@ async function sha512(value) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 async function ledger(env, path, method = "GET", body) {
-  if (!env.BILLING_LEDGER) throw new Error("BILLING_LEDGER binding belum dikonfigurasi.");
-  const id = env.BILLING_LEDGER.idFromName("ruangteduh-billing-ledger");
-  const stub = env.BILLING_LEDGER.get(id);
-  return stub.fetch("https://billing-ledger.internal" + path, {
-    method, headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body)
+  if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLIENT_ACCESS_LOCKS binding belum dikonfigurasi.");
+  const url = new URL("https://billing-ledger.internal" + path);
+  const operationTypes = {
+    "GET /invoices": "billing_invoices_list",
+    "POST /invoices": "billing_invoice_create",
+    "GET /public": "billing_invoice_public",
+    "POST /payments/manual": "billing_payment_manual",
+    "POST /payments/verify": "billing_payment_verify",
+    "POST /payments/online": "billing_payment_online",
+    "POST /payments/redirect": "billing_payment_redirect",
+    "POST /payments/failed": "billing_payment_failed",
+    "POST /payments/webhook": "billing_payment_webhook"
+  };
+  const type = operationTypes[method + " " + url.pathname];
+  if (!type) throw new Error("Operasi Billing tidak dikenal.");
+  const payload = { type, ...(body || {}) };
+  if (url.pathname === "/public") payload.hash = url.searchParams.get("hash") || "";
+  const id = env.CLIENT_ACCESS_LOCKS.idFromName("ruangteduh-billing-ledger");
+  const stub = env.CLIENT_ACCESS_LOCKS.get(id);
+  return stub.fetch("https://client-access-lock/billing", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
   });
 }
 async function ledgerJson(env, path, method, body) {
@@ -28,7 +39,7 @@ async function ledgerJson(env, path, method, body) {
   return data;
 }
 
-export function createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId }) {
+export function createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex }) {
   async function handle(request, url, env) {
     const path = url.pathname;
     const method = request.method;
@@ -47,6 +58,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const body = parsed.body || {};
       const clientId = clean(body.clientId, 40).toUpperCase();
+      const clientNameInput = clean(body.clientName, 160);
       const description = clean(body.description, 180);
       const amount = Number(body.amount);
       const dueDate = clean(body.dueDate, 10);
@@ -59,10 +71,12 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       let client;
       try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
       if (!client) return jsonResponse({ ok: false, message: "Klien tidak ditemukan pada database RuangTeduh." }, 404);
+      const clientName = clean(client.clientName || clientNameInput, 160);
+      if (!clientName) return jsonResponse({ ok: false, message: "Nama klien wajib diisi jika belum tersedia pada data klien." }, 400);
       const token = randomToken();
       const invoiceId = "INV-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + randomToken().slice(0, 8).toUpperCase();
       const invoice = {
-        id: invoiceId, clientId, clientName: clean(client.clientName || "Klien", 160),
+        id: invoiceId, clientId, clientName,
         description, amount, currency: "IDR", dueDate,
         note: clean(body.note, 500), status: "pending",
         createdAt: new Date().toISOString(), createdBy: clean(actor.user || "konselor", 120),
@@ -99,7 +113,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (!["bank_transfer", "qris_manual", "cash"].includes(methodName)) return jsonResponse({ ok: false, message: "Metode pembayaran manual tidak valid." }, 400);
       try {
         const result = await ledgerJson(env, "/payments/manual", "POST", {
-          invoiceId: clean(body.invoiceId, 60), method: methodName,
+          paymentId: "PAY-" + randomToken().slice(0, 18), invoiceId: clean(body.invoiceId, 60), method: methodName,
           reference: clean(body.reference, 100), actor: clean(actor.user || "konselor", 120)
         });
         return jsonResponse(result, 201);
@@ -177,113 +191,3 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
   return { handle };
 }
 
-export class BillingLedger {
-  constructor(ctx) { this.ctx = ctx; }
-
-  async fetch(request) {
-    const url = new URL(request.url);
-    const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
-    try {
-      const result = await this.ctx.storage.transaction(async txn => {
-        if (url.pathname === "/invoices" && request.method === "GET") {
-          const rows = await txn.list({ prefix: "invoice:", limit: 1000 });
-          return { ok: true, invoices: Array.from(rows.values()).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) };
-        }
-        if (url.pathname === "/invoices" && request.method === "POST") {
-          const invoice = body.invoice;
-          if (!invoice || typeof invoice.id !== "string" || !body.tokenHash) return { ok: false, status: 400, message: "Data invoice tidak valid." };
-          if (await txn.get("invoice:" + invoice.id)) return { ok: false, status: 409, message: "Nomor invoice sudah digunakan." };
-          await txn.put("invoice:" + invoice.id, invoice);
-          await txn.put("token:" + body.tokenHash, { invoiceId: invoice.id, expiresAt: Date.now() + 365 * 86400000 });
-          return { ok: true };
-        }
-        if (url.pathname === "/public" && request.method === "GET") {
-          const hash = url.searchParams.get("hash") || "";
-          const token = await txn.get("token:" + hash);
-          if (!token || Date.now() > token.expiresAt) return { ok: false, status: 404, message: "Invoice tidak ditemukan atau tautan telah kedaluwarsa." };
-          const invoice = await txn.get("invoice:" + token.invoiceId);
-          if (!invoice) return { ok: false, status: 404, message: "Invoice tidak ditemukan." };
-          return { ok: true, invoice: { id: invoice.id, clientName: invoice.clientName, description: invoice.description, amount: invoice.amount, currency: "IDR", dueDate: invoice.dueDate, status: invoice.status, createdAt: invoice.createdAt, payments: (invoice.payments || []).map(p => ({ method: p.method, status: p.status, createdAt: p.createdAt })) } };
-        }
-        if (url.pathname === "/payments/manual" && request.method === "POST") {
-          const invoice = await txn.get("invoice:" + body.invoiceId);
-          if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, status: 404, message: "Invoice tidak tersedia untuk pembayaran." };
-          if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, status: 409, message: "Masih ada pembayaran yang menunggu penyelesaian atau verifikasi." };
-          const payment = { id: "PAY-" + randomToken().slice(0, 18), method: body.method, status: "pending_verification", reference: body.reference || "", createdAt: new Date().toISOString(), createdBy: body.actor };
-          invoice.payments = invoice.payments || [];
-          invoice.payments.push(payment);
-          invoice.status = "pending_verification";
-          await txn.put("invoice:" + invoice.id, invoice);
-          return { ok: true, payment, invoiceId: invoice.id };
-        }
-        if (url.pathname === "/payments/verify" && request.method === "POST") {
-          const rows = await txn.list({ prefix: "invoice:", limit: 1000 });
-          for (const invoice of rows.values()) {
-            const payment = (invoice.payments || []).find(item => item.id === body.paymentId);
-            if (!payment) continue;
-            if (payment.method === "online") return { ok: false, status: 409, message: "Pembayaran online diverifikasi melalui webhook, bukan tombol manual." };
-            if (payment.status === "verified") return { ok: true, invoice, payment };
-            if (invoice.status === "paid") return { ok: false, status: 409, message: "Invoice sudah lunas." };
-            payment.status = "verified";
-            payment.verifiedAt = new Date().toISOString();
-            payment.verifiedBy = body.actor;
-            invoice.status = "paid";
-            invoice.paidAt = payment.verifiedAt;
-            await txn.put("invoice:" + invoice.id, invoice);
-            return { ok: true, invoice, payment };
-          }
-          return { ok: false, status: 404, message: "Pembayaran tidak ditemukan." };
-        }
-        if (url.pathname === "/payments/online" && request.method === "POST") {
-          const invoice = await txn.get("invoice:" + body.invoiceId);
-          if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, status: 404, message: "Invoice tidak tersedia." };
-          if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, status: 409, message: "Masih ada transaksi pembayaran yang belum selesai." };
-          invoice.payments = invoice.payments || [];
-          invoice.payments.push({ id: body.paymentId, orderId: body.orderId, method: "online", status: "pending", amount: body.amount, createdAt: new Date().toISOString() });
-          invoice.status = "pending";
-          await txn.put("invoice:" + invoice.id, invoice);
-          await txn.put("order:" + body.orderId, { invoiceId: invoice.id, paymentId: body.paymentId });
-          return { ok: true };
-        }
-        if (url.pathname === "/payments/redirect" && request.method === "POST") {
-          const rows = await txn.list({ prefix: "invoice:", limit: 1000 });
-          for (const invoice of rows.values()) {
-            const payment = (invoice.payments || []).find(item => item.id === body.paymentId);
-            if (payment) { payment.redirectUrl = body.redirectUrl; await txn.put("invoice:" + invoice.id, invoice); return { ok: true }; }
-          }
-          return { ok: false, status: 404, message: "Transaksi tidak ditemukan." };
-        }
-        if (url.pathname === "/payments/failed" && request.method === "POST") {
-          const rows = await txn.list({ prefix: "invoice:", limit: 1000 });
-          for (const invoice of rows.values()) {
-            const payment = (invoice.payments || []).find(item => item.id === body.paymentId);
-            if (payment) { payment.status = "failed"; payment.failedReason = body.reason; await txn.put("invoice:" + invoice.id, invoice); return { ok: true }; }
-          }
-          return { ok: false, status: 404, message: "Transaksi tidak ditemukan." };
-        }
-        if (url.pathname === "/payments/webhook" && request.method === "POST") {
-          const order = await txn.get("order:" + body.orderId);
-          if (!order) return { ok: false, status: 404, message: "Order pembayaran tidak ditemukan." };
-          const invoice = await txn.get("invoice:" + order.invoiceId);
-          if (!invoice) return { ok: false, status: 404, message: "Invoice tidak ditemukan." };
-          const payment = (invoice.payments || []).find(item => item.id === order.paymentId);
-          if (!payment) return { ok: false, status: 404, message: "Catatan pembayaran tidak ditemukan." };
-          if (body.grossAmount !== payment.amount) return { ok: false, status: 400, message: "Nominal notifikasi tidak cocok dengan invoice." };
-          if (payment.status === "verified") return { ok: true, duplicate: true };
-          if (body.successful) {
-            payment.status = "verified"; payment.transactionId = body.transactionId;
-            payment.paymentType = body.paymentType; payment.verifiedAt = new Date().toISOString();
-            invoice.status = "paid"; invoice.paidAt = payment.verifiedAt;
-          } else if (body.transactionStatus === "expire" || body.transactionStatus === "cancel" || body.transactionStatus === "deny") {
-            payment.status = "failed"; payment.failedAt = new Date().toISOString();
-            if (invoice.status !== "paid") invoice.status = "pending";
-          }
-          await txn.put("invoice:" + invoice.id, invoice);
-          return { ok: true };
-        }
-        return { ok: false, status: 404, message: "Operasi Billing tidak dikenal." };
-      });
-      return json(result, result.status || 200);
-    } catch (_) { return json({ ok: false, message: "Penyimpanan Billing mengalami gangguan." }, 500); }
-  }
-}
