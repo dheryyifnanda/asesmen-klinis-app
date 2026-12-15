@@ -970,7 +970,7 @@ jobs:
           grep -Fq '.login-visual-panel' <<< "$login_glass_css"
           grep -Fq 'Masuk ke Workspace Konselor' <<< "$html"
           clean_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-clean.css?v=20261216-clean-shell-v1")"
-          grep -Fq '--ak-shell-sidebar:256px' <<< "$clean_workspace_css"
+          grep -Fq -- '--ak-shell-sidebar:256px' <<< "$clean_workspace_css"
           grep -Fq 'orientation:landscape' <<< "$clean_workspace_css"
           grep -Fq 'width:calc(100% - var(--ak-shell-sidebar))' <<< "$clean_workspace_css"
           grep -Fq 'position:fixed!important; inset:0 auto 0 0!important' <<< "$clean_workspace_css"
