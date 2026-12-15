@@ -168,6 +168,6 @@ test("MBTI electronic signature requires an actual pointer stroke, not a canvas 
 });
 
 test("Menu 6 signature fix is cache-busted in the standalone page and PWA shell", () => {
-  assert.match(standalonePage, /personality-client\.js\?v=menu6-mbti40-v3/);
-  assert.match(serviceWorker, /personality-client\.js\?v=menu6-mbti40-v3/);
+  assert.match(standalonePage, /personality-client\.js\?v=menu6-mbti40-v4/);
+  assert.match(serviceWorker, /personality-client\.js\?v=menu6-mbti40-v4/);
 });
