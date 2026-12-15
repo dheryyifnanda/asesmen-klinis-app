@@ -130,3 +130,104 @@ body.auth-login-active #clinician-auth-box .login-copyright p {margin:2px 0!impo
 @media(prefers-reduced-motion:reduce) {
   body.auth-login-active #clinician-auth-box .login-actions button {transition:none!important}
 }
+
+
+/* Reference split-screen login. Existing authentication IDs and handlers are unchanged. */
+body.auth-login-active {
+  display:flex !important; min-height:100vh !important; min-height:100dvh !important;
+  overflow-x:hidden !important; background:#F6F3FB !important; background-image:none !important;
+}
+body.auth-login-active > main {
+  display:flex !important; flex:1 1 auto !important; width:100% !important; max-width:none !important;
+  min-height:100vh !important; min-height:100dvh !important; margin:0 !important; padding:0 !important;
+  align-items:stretch !important; justify-content:stretch !important;
+}
+body.auth-login-active #view-clinician {
+  display:grid !important; grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr) !important;
+  align-items:stretch !important; justify-items:stretch !important; gap:0 !important;
+  width:100% !important; min-height:100vh !important; min-height:100dvh !important;
+  margin:0 !important; padding:0 !important; background:#F7F5FB !important;
+}
+body.auth-login-active #view-clinician > :not([hidden]) ~ :not([hidden]) { margin-top:0 !important; }
+body.auth-login-active .login-visual-panel {
+  position:relative !important; display:flex !important; flex-direction:column !important;
+  justify-content:space-between !important; min-width:0 !important; min-height:100% !important;
+  padding:48px clamp(28px,5vw,78px) 62px !important; overflow:hidden !important;
+  color:#fff !important; background:linear-gradient(145deg,#C17CB7 0%,#7868C7 48%,#3D4EAA 100%) !important;
+  isolation:isolate !important;
+}
+body.auth-login-active .login-visual-panel::before {
+  content:"" !important; position:absolute !important; inset:-15% -10% auto 20% !important; height:70% !important;
+  border-radius:0 0 48% 40% !important; background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,0)) !important;
+  transform:rotate(-12deg) !important; z-index:-1 !important;
+}
+body.auth-login-active .login-visual-brand {
+  display:flex !important; align-items:center !important; gap:14px !important; color:#fff !important;
+  font-size:clamp(19px,2vw,28px) !important; line-height:1.05 !important; font-weight:850 !important; letter-spacing:-.02em !important;
+}
+body.auth-login-active .login-visual-brand img { display:block !important; width:64px !important; height:64px !important; object-fit:contain !important; filter:brightness(0) invert(1) !important; }
+body.auth-login-active .login-visual-art {
+  display:block !important; width:min(100%,600px) !important; max-height:47vh !important; object-fit:contain !important;
+  align-self:center !important; margin:16px auto 18px !important; filter:drop-shadow(0 18px 20px rgba(35,26,90,.16)) !important;
+}
+body.auth-login-active .login-visual-copy { max-width:600px !important; color:#fff !important; }
+body.auth-login-active .login-visual-copy h1 {
+  margin:0 0 14px !important; color:#fff !important; font-size:clamp(23px,2.45vw,36px) !important;
+  line-height:1.16 !important; font-weight:850 !important; letter-spacing:-.035em !important;
+}
+body.auth-login-active .login-visual-copy p { margin:0 !important; color:rgba(255,255,255,.92) !important; font-size:clamp(13px,1.2vw,17px) !important; line-height:1.55 !important; }
+body.auth-login-active #clinician-auth-box.login-premium-card {
+  grid-column:2 !important; align-self:center !important; justify-self:center !important;
+  width:min(82%,530px) !important; max-width:530px !important; margin:36px auto !important;
+  padding:38px clamp(26px,3vw,48px) 34px !important; border:1px solid rgba(255,255,255,.95) !important;
+  border-radius:24px !important; background:rgba(255,255,255,.94) !important;
+  box-shadow:0 18px 46px rgba(54,43,91,.13) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+body.auth-login-active #clinician-auth-box .login-brand-mark { display:none !important; }
+body.auth-login-active #clinician-auth-box h2 {
+  color:#24213B !important; font-size:clamp(22px,2vw,30px) !important; line-height:1.2 !important;
+  text-align:center !important; font-weight:850 !important; letter-spacing:-.025em !important;
+}
+body.auth-login-active #clinician-auth-box .login-title-accent { width:84px !important; height:5px !important; border-radius:99px !important; margin:15px auto 20px !important; background:#6F8BE0 !important; }
+body.auth-login-active #clinician-auth-box .login-welcome { max-width:400px !important; margin:0 auto 28px !important; color:#626071 !important; text-align:center !important; font-size:15px !important; line-height:1.55 !important; }
+body.auth-login-active #clinician-auth-box .login-fields { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:19px !important; }
+body.auth-login-active #clinician-auth-box .login-field { min-width:0 !important; }
+body.auth-login-active #clinician-auth-box .login-field label { display:flex !important; align-items:center !important; gap:9px !important; color:#26233B !important; font-size:14px !important; font-weight:700 !important; }
+body.auth-login-active #clinician-auth-box .login-input-wrap { min-height:54px !important; border:1px solid #D9D5E4 !important; border-radius:12px !important; background:#fff !important; box-shadow:0 1px 2px rgba(30,25,60,.035) !important; }
+body.auth-login-active #clinician-auth-box .login-input-wrap input { min-height:52px !important; border:0 !important; background:transparent !important; color:#24213B !important; box-shadow:none !important; font-size:15px !important; }
+body.auth-login-active #clinician-auth-box .login-input-icon { color:#8075A4 !important; }
+body.auth-login-active #clinician-auth-box .login-password-toggle { color:#77718C !important; background:transparent !important; }
+body.auth-login-active #clinician-auth-box .login-actions { display:grid !important; grid-template-columns:minmax(0,1fr) !important; margin-top:24px !important; }
+body.auth-login-active #clinician-auth-box .login-actions .login-submit-button {
+  min-height:54px !important; border-radius:12px !important; background:linear-gradient(110deg,#7652C9,#7047C7) !important;
+  color:#fff !important; font-size:15px !important; font-weight:800 !important; box-shadow:0 7px 15px rgba(112,71,199,.2) !important;
+}
+body.auth-login-active #clinician-auth-box .login-copyright { margin-top:24px !important; color:#5D586E !important; text-align:center !important; font-size:12px !important; }
+body.auth-login-active #clinician-auth-box .login-footer-motto { font-weight:700 !important; color:#39334E !important; }
+body.auth-login-active #clinician-auth-box .login-footer-divider svg { color:#8468D4 !important; stroke:#8468D4 !important; }
+body.auth-login-active #clinician-auth-box #pin-error { margin-top:14px !important; }
+@media (max-width:900px) {
+  body.auth-login-active #view-clinician { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto 1fr !important; }
+  body.auth-login-active .login-visual-panel { min-height:230px !important; padding:22px 24px 24px !important; }
+  body.auth-login-active .login-visual-brand { font-size:19px !important; }
+  body.auth-login-active .login-visual-brand img { width:42px !important; height:42px !important; }
+  body.auth-login-active .login-visual-art { position:absolute !important; right:10px !important; top:55px !important; width:42% !important; max-height:155px !important; margin:0 !important; opacity:.92 !important; }
+  body.auth-login-active .login-visual-copy { position:relative !important; z-index:1 !important; max-width:58% !important; margin-top:12px !important; }
+  body.auth-login-active .login-visual-copy h1 { font-size:19px !important; margin-bottom:7px !important; }
+  body.auth-login-active .login-visual-copy p { font-size:11px !important; line-height:1.4 !important; }
+  body.auth-login-active #clinician-auth-box.login-premium-card { grid-column:1 !important; width:min(calc(100% - 32px),530px) !important; margin:20px auto 28px !important; padding:28px 24px 24px !important; }
+}
+@media (max-width:420px) {
+  body.auth-login-active .login-visual-panel { min-height:190px !important; padding:18px 18px 20px !important; }
+  body.auth-login-active .login-visual-art { width:38% !important; top:50px !important; right:2px !important; }
+  body.auth-login-active .login-visual-copy { max-width:62% !important; }
+  body.auth-login-active .login-visual-copy h1 { font-size:17px !important; }
+  body.auth-login-active .login-visual-copy p { font-size:10px !important; }
+  body.auth-login-active #clinician-auth-box.login-premium-card { padding:24px 18px 22px !important; }
+}
+@media (orientation:landscape) and (max-height:620px) and (min-width:901px) {
+  body.auth-login-active .login-visual-panel { padding-block:24px !important; }
+  body.auth-login-active .login-visual-art { max-height:38vh !important; }
+  body.auth-login-active #clinician-auth-box.login-premium-card { margin:14px auto !important; padding-block:22px !important; }
+}
