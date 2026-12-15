@@ -34,6 +34,22 @@ const configSandbox = {};
 vm.runInNewContext(configSource, configSandbox);
 const config = configSandbox.__config;
 
+const genericSandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync("personality-assessments.js", "utf8"), genericSandbox);
+const genericCatalog = genericSandbox.window.PERSONALITY_ASSESSMENTS;
+const genericScore = genericSandbox.window.scorePersonalityAssessment;
+const exploratoryConfigSource = between(worker, "const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({", "\\n});") +
+  "\\n});\\nglobalThis.__configs = PERSONALITY_EXPLORATORY_CONFIGS;";
+const exploratoryConfigSandbox = {};
+vm.runInNewContext(exploratoryConfigSource, exploratoryConfigSandbox);
+const exploratoryConfigs = exploratoryConfigSandbox.__configs;
+const genericClient = fs.readFileSync("personality-assessment-client.js", "utf8");
+const genericHtml = fs.readFileSync("personality-assessment.html", "utf8");
+const personalityPage = fs.readFileSync("personality.html", "utf8");
+const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const workflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
+const mbtiClient = fs.readFileSync("personality-client.js", "utf8");
+
 const validationStart = worker.indexOf("  const schemas = {", worker.indexOf("function validateSessionSubmission"));
 assert.notEqual(validationStart, -1, "Worker session schema is required");
 const validationEnd = worker.indexOf("\n  };", validationStart);
@@ -65,6 +81,19 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const instrument = catalog["MBTI-40-ID"];
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
+  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  const tieAnswers = Array(40).fill(1);
+  for (let i = 0; i < 5; i += 1) tieAnswers[i] = 2;
+  const tieResult = instrument.score(tieAnswers);
+  assert.equal(tieResult.dimensions[0].tied, true);
+  assert.equal(tieResult.dimensions[0].tieItemNumber, 1);
+  assert.equal(tieResult.requiresCounselorReview, true);
+  assert.equal(tieResult.provisional, true);
+  assert.match(tieResult.dimensions[0].tieRule, /butir nomor 1/);
+  const saveStart = worker.indexOf("async function handleSavePersonalitySubmission");
+  const saveEnd = worker.indexOf("\\nasync function handleGetPersonalitySubmissions", saveStart);
+  assert.match(worker.slice(saveStart, saveEnd), /readJson\\(request, 160000\\)/);
+  assert.match(mbtiClient, /Kode 4 huruf masih sementara karena ada skor seri/);
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
   assert.equal(instrument.session16, false);
   assert.equal(instrument.standaloneModule, true);
@@ -125,9 +154,9 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
-  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v2');
+  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v3');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
-  const appIndex = html.indexOf('app-v20261210.js?v=20261215-mbti40-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=menu6-all-assessments-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
@@ -136,5 +165,51 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.equal(catalog["MBTI-40-ID"].session16, false);
   assert.equal(catalog["MBTI-40-ID"].standaloneModule, true);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-all-assessments-v2/);
+});
+
+
+test("Menu 6 exploratory banks match Worker schemas and score deterministically", () => {
+  const ids = ["big5","hexaco","via","attachment","love-language","disc"];
+  assert.deepEqual(Object.keys(genericCatalog).sort(), ids.slice().sort());
+  for (const id of ids) {
+    const bank = genericCatalog[id];
+    const config = exploratoryConfigs[id];
+    assert.ok(bank, id + " bank is registered");
+    assert.ok(config, id + " Worker schema is registered");
+    assert.equal(bank.itemCount, config.itemCount, id + " item count");
+    assert.equal(bank.items.length, config.itemCount, id + " complete item bank");
+    assert.equal(bank.dimensions.length, config.dimensions.length, id + " dimension count");
+    for (const dimension of config.dimensions) {
+      const subset = bank.items.slice(dimension.start, dimension.start + dimension.count);
+      assert.equal(subset.length, dimension.count, id + " " + dimension.id + " count");
+      assert.equal(subset.every(item => item.dimension === dimension.id), true, id + " " + dimension.id + " contiguous mapping");
+      const reverseIndices = subset.map((item,index) => item.reverse ? index : -1).filter(index => index >= 0);
+      assert.deepEqual(reverseIndices, Array.from(dimension.reverse || []), id + " " + dimension.id + " reverse key");
+    }
+    const result = genericScore(id, Array(bank.itemCount).fill(3));
+    assert.equal(result.totalAnswered, bank.itemCount, id + " deterministic response count");
+    assert.equal(result.scores.length, config.dimensions.length, id + " server/client dimensions");
+    assert.equal(result.scores.every(score => score.scorePercent === 50), true, id + " neutral midpoint");
+    assert.match(result.interpretationNote, /bukan diagnosis/);
+    assert.match(bank.description, /orisinal/);
+  }
+});
+
+test("Menu 6 publishes each exploratory module with signed links, separate storage, and PWA assets", () => {
+  const ids = ["big5","hexaco","via","attachment","love-language","disc"];
+  for (const id of ids) {
+    assert.ok(app.includes('"personality-'+id+'"'), id + " link type is permitted");
+    assert.ok(worker.includes('moduleId:"personality-'+id+'"'), id + " Worker module is permitted");
+    assert.ok(workflow.includes('id:"'+id+'"'), id + " counselor card is present");
+    assert.ok(workflow.includes('type:"personality-'+id+'"'), id + " counselor link action is mapped");
+  }
+  assert.match(genericHtml, /personality-assessments\.js\?v=menu6-assessments-v1/);
+  assert.match(genericHtml, /personality-assessment-client\.js\?v=menu6-assessments-v1/);
+  assert.match(genericClient, /\/api\/personality-submission/);
+  assert.ok(serviceWorker.includes("/personality-assessment.html"));
+  assert.ok(serviceWorker.includes("/personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v1"));
+  assert.match(workflow, /KODE SEMENTARA/);
+  assert.ok(personalityPage.includes("mbti-instrument.js?v=menu6-mbti40-v3"));
 });
