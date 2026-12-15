@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
 const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
 const assetsIgnore = readFileSync(new URL("../.assetsignore", import.meta.url), "utf8")
-const activeServiceWorker = readFileSync(new URL("../sw-v11.js", import.meta.url), "utf8");
   .split(/\r?\n/)
   .map(line => line.trim())
   .filter(line => line && !line.startsWith("#"));
+const activeServiceWorker = readFileSync(new URL("../sw-v11.js", import.meta.url), "utf8");
 
 test("Worker entrypoint and Wrangler configuration are excluded from public assets", () => {
   assert.match(wrangler, /^directory\s*=\s*"\."/m);
