@@ -53,15 +53,14 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /asesmen-klinis-shell-v72-clean-workspace-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
-  assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr)) !important"));
-  assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"));
+  assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
 });
 
-test("production smoke verifies split-screen login, lavender workspace, and removal of the clear button", () => {
+test("production smoke verifies split-screen login, clean workspace, and removal of the clear button", () => {
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
