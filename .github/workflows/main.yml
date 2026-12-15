@@ -385,21 +385,15 @@ jobs:
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
             throw new Error("LGBTQ+/HIV-IMS consent-based clinical-record handoff is missing.");
           }
-          const counselorWorkspaceCss = readFileSync("counselor-workspace-redesign.css", "utf8");
-          const clinicalWorkspaceCss = readFileSync("clinical-workspace-ui.css", "utf8");
-          if (!html.includes("clinical-workspace-ui.css?v=20261213-workspace-v6") ||
-              !serviceWorker.includes("/clinical-workspace-ui.css?v=20261213-workspace-v6") ||
-              !clinicalWorkspaceCss.includes("color:#111111!important") ||
-              !clinicalWorkspaceCss.includes("display:flex!important;flex-direction:column!important;align-items:stretch!important;") ||
-              !clinicalWorkspaceCss.includes("width:100%!important;max-width:none!important;min-width:0!important;") ||
-              !clinicalWorkspaceCss.includes("display:none!important;min-width:0!important;width:100%;") ||
-              !clinicalWorkspaceCss.includes("display:block!important;") ||
-              !clinicalWorkspaceCss.includes(".dashboard-section-panel.is-active") ||
-              !clinicalWorkspaceCss.includes("background:transparent!important;background-image:none!important;") ||
-              !clinicalWorkspaceCss.includes("width:100%!important;max-width:none!important;margin:0!important;padding:0!important;") ||
-              !clinicalWorkspaceCss.includes("#counselor-bottom-nav .counselor-sidebar-brand { display:none!important; }") ||
-              (clinicalWorkspaceCss.match(/{/g) || []).length !== (clinicalWorkspaceCss.match(/}/g) || []).length) {
-            throw new Error("Responsive workspace stylesheet must be linked, precached for offline PWA use, use black typography, and have balanced CSS blocks.");
+          const cleanWorkspaceCss = readFileSync("clinical-workspace-clean.css", "utf8");
+          if (!html.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1") ||
+              !serviceWorker.includes("/clinical-workspace-clean.css?v=20261216-clean-shell-v1") ||
+              !cleanWorkspaceCss.includes("--ak-shell-sidebar:256px") ||
+              !cleanWorkspaceCss.includes("width:calc(100% - var(--ak-shell-sidebar))") ||
+              !cleanWorkspaceCss.includes("height:100dvh!important") ||
+              !cleanWorkspaceCss.includes("translateX(-105%)") ||
+              (cleanWorkspaceCss.match(/{/g) || []).length !== (cleanWorkspaceCss.match(/}/g) || []).length) {
+            throw new Error("Clean counselor workspace stylesheet must be linked, precached, responsive, and have balanced CSS blocks.");
           }
           const navSectionStart = dashboardUi.indexOf("const sections = [");
           const navSectionDefinitions = dashboardUi.slice(navSectionStart, dashboardUi.indexOf("sections.forEach", navSectionStart));
@@ -414,11 +408,9 @@ jobs:
               dashboardUi.includes('id:"lgbtq-hiv-awareness"') ||
               dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
-              !html.includes("counselor-workspace-redesign.css") ||
-              !counselorWorkspaceCss.includes("#FFFFFF") ||
-              !counselorWorkspaceCss.includes("#53275F") ||
-              !counselorWorkspaceCss.includes("#445EB3") ||
-              !counselorWorkspaceCss.includes("grid-template-columns:repeat(6,minmax(0,1fr)) !important")) {
+              !html.includes("clinical-workspace-clean.css") ||
+              !cleanWorkspaceCss.includes("--ak-shell-accent:#176b68") ||
+              !cleanWorkspaceCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important")) {
             throw new Error("Six-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
