@@ -131,6 +131,6 @@ test("PWA loads and precaches the new workflow while retaining journal offline a
   assert.match(sw, /personality-client.js/);
   assert.match(sw, /personality-assessment.html/);
   assert.ok(sw.includes("/personality-assessments.js?v=menu6-assessments-v1"));
-  assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v1"));
+  assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v3"));
   assert.match(sw, /\/jurnal\.html/);
 });
