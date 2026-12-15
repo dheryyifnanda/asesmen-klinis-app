@@ -1315,10 +1315,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-ui.css?v=20261213-workspace-v6' 'Service Worker shell')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$sw_js"
-          grep -Fq "asesmen-klinis-shell-v67-dashboard-layout-fix-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v68-dashboard-layout-fix-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v67-dashboard-layout-fix-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v68-dashboard-layout-fix-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
