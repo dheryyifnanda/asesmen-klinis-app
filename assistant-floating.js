@@ -36,20 +36,20 @@
     <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Copilot" aria-modal="false">
       <header class="gaa-head">
         <div class="gaa-brand">
-          <div class="gaa-mark" aria-hidden="true">✦</div>
+          <div class="gaa-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></div>
           <div class="gaa-head-copy"><strong>AI Copilot</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
         </div>
         <div class="gaa-head-actions">
           <span class="gaa-general-badge"><span aria-hidden="true">●</span> Asisten umum</span>
-          <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Copilot">✕</button>
+          <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Copilot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
         <div class="gaa-empty">
           <div class="gaa-hero-mark" aria-hidden="true">✦</div>
           <p class="gaa-eyebrow">RUANG KERJA AI</p>
-          <b>Halo, Konselor 👋</b>
-          <span>Saya AI Copilot. Ada yang bisa saya bantu hari ini?</span>
+          <b>Ada yang bisa dibantu?</b>
+          <span>Saya AI Copilot untuk membantu pekerjaan umum Anda.</span>
           <div class="gaa-suggestions" aria-label="Contoh pertanyaan">
             <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental.">✎ <span>Buat kerangka tulisan</span></button>
             <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum.">◇ <span>Pelajari konsep psikologi</span></button>
@@ -76,7 +76,7 @@
         </div>
       </div>
     </section>
-    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" title="AI Copilot"><span aria-hidden="true">✦</span></button>
+    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" aria-controls="general-ai-assistant-panel" title="AI Copilot"><svg class="gaa-sparkle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></button>
   `;
   document.body.appendChild(root);
 
@@ -86,6 +86,9 @@
   const statusNode = byId("gaa-status");
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
+  toggle.setAttribute("aria-controls", panel.id);
+  panel.setAttribute("aria-hidden", "true");
+  panel.inert = true;
   const attachmentInput = byId("gaa-attachment-input");
   const attachmentStatus = byId("gaa-attachment-status");
   let pendingAttachment = null;
@@ -404,10 +407,11 @@
     state.open = open;
     panel.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    panel.setAttribute("aria-hidden", open ? "false" : "true");
+    panel.inert = !open;
     toggle.classList.toggle("is-active", open);
     toggle.setAttribute("aria-label", open ? "Tutup AI Assistant" : "Buka AI Assistant");
-    const mobileFullscreen = Boolean(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
-    const modalOpen = Boolean(open && mobileFullscreen);
+    const modalOpen = false;
     panel.setAttribute("aria-modal", modalOpen ? "true" : "false");
     document.body.classList.toggle("gaa-panel-open", modalOpen);
     if (open && !state.statusLoaded) loadStatus();
