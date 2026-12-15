@@ -4204,7 +4204,7 @@ async function handleSavePersonalitySubmission(request, env) {
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
   const code = String(body.code || "").trim();
-  const participantName = String(body.participantName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
+  const participantName = String(body.participantName || "").normalize("NFKC").trim().replace(/\s+/g," ");
   const instrumentId = String(body.instrumentId || "");
   const answers = body.answers;
   const consent = body.consent;
@@ -4285,7 +4285,9 @@ async function handleGetPersonalitySubmissions(request,url,env) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   const instrumentId = String(url.searchParams.get("instrumentId") || "mbti40");
   if (!validClientId(clientId) || instrumentId !== "mbti40") return jsonResponse({ok:false,message:"ID klien atau instrumen tidak valid."},400);
-  const prefix = "personality-submission:" + clientId + ":mbti40:";
+  const accessRole = await authorizeClientRequest(request, clientId, env, false);
+  if (accessRole !== "counselor") return jsonResponse({ok:false,message:"Akses hasil hanya tersedia bagi konselor yang terautentikasi."},403);
+  const prefix = "personality-submission:" + clientId + ":mbti40:"
   const page = await env.ASESMEN_KV.list({prefix,limit:100});
   const submissions = [];
   for (const item of page.keys || []) {
