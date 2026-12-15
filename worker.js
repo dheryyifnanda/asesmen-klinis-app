@@ -4160,7 +4160,7 @@ async function handleSaveExploratoryPersonalitySubmission(body, env) {
   const code=String(body.code||"").trim();
   const instrumentId=String(body.instrumentId||"");
   const config=PERSONALITY_EXPLORATORY_CONFIGS[instrumentId];
-  const participantName=String(body.participantName||"").normalize("NFKC").trim().replace(/\\s+/g," ");
+  const participantName=String(body.participantName||"").normalize("NFKC").trim().replace(/\s+/g," ");
   const consent=body.consent;
   const answers=body.answers;
   if(!config||!validClientId(clientId)||!/^[A-Za-z0-9_-]{40,80}$/.test(code)||participantName.length<3||participantName.length>160)
@@ -4169,7 +4169,7 @@ async function handleSaveExploratoryPersonalitySubmission(body, env) {
      String(consent.participantName||"").trim().toLocaleLowerCase("id-ID")!==participantName.toLocaleLowerCase("id-ID"))
     return jsonResponse({ok:false,message:"Persetujuan peserta wajib disetujui menggunakan nama lengkap yang sama."},400);
   if(consent.signatureMethod!=="touchscreen-or-pointer"||typeof consent.signatureDataUrl!=="string"||
-     !/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
+     !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(consent.signatureDataUrl)||consent.signatureDataUrl.length>120000)
     return jsonResponse({ok:false,message:"Tanda tangan elektronik wajib dibubuhkan sebelum jawaban dikirim."},400);
   if(!Array.isArray(answers)||answers.length!==config.itemCount||answers.some(v=>!Number.isInteger(v)||v<1||v>5))
     return jsonResponse({ok:false,message:"Seluruh "+config.itemCount+" butir wajib dijawab dengan skala 1–5."},400);
@@ -4291,7 +4291,7 @@ async function handleResolveQuestionnaireLink(url, env) {
 
 
 async function handleSavePersonalitySubmission(request, env) {
-  const parsed = await readJson(request, 65536);
+  const parsed = await readJson(request, 160000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
@@ -4338,15 +4338,17 @@ async function handleSavePersonalitySubmission(request, env) {
     const dominantCount = dominant === d.left ? left : right;
     const difference = Math.abs(left-right);
     const strength = difference >= 8 ? "Sangat dominan" : difference >= 4 ? "Jelas / kuat" : difference === 2 ? "Moderat / cukup" : "Seimbang / situasional";
-    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied ? "Skor 5–5: huruf sementara mengikuti jawaban butir pertama dimensi; perlu klarifikasi bersama peserta." : ""};
+    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,tieItemNumber:tied?d.start+1:null,provisional:tied,strength,tieRule:tied ? "Skor seri 5–5: tinjau kembali butir nomor "+(d.start+1)+" bersama peserta, lalu pilih huruf yang paling konsisten dengan perilaku alami di luar tekanan pekerjaan. Huruf pada kode ini bersifat sementara." : ""};
   });
   const result = {
     code:resultDimensions.map(d=>d.dominant).join(""),
+    provisional:resultDimensions.some(d=>d.tied),
+    requiresCounselorReview:resultDimensions.some(d=>d.tied),
     totalAnswered:40,
     dimensions:resultDimensions,
     level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
     severity:"descriptive",
-    interpretationNote:"Instrumen refleksi diri dari PDF pengguna. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Hasil bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
+    interpretationNote:"Instrumen refleksi diri dari PDF pengguna. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Pada skor 5–5, tinjau butir ganjil pertama tiap dimensi (1, 11, 21, atau 31) bersama peserta; kode 4 huruf masih sementara sampai klarifikasi. Hasil bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
   };
   const key = "personality-submission:" + clientId + ":mbti40:" + codeHash;
   const existingRaw = await env.ASESMEN_KV.get(key);
