@@ -46,14 +46,14 @@
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
         <div class="gaa-empty">
-          <div class="gaa-hero-mark" aria-hidden="true">✦</div>
+          <div class="gaa-hero-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></div>
           <p class="gaa-eyebrow">RUANG KERJA AI</p>
           <b>Ada yang bisa dibantu?</b>
           <span>Saya AI Copilot untuk membantu pekerjaan umum Anda.</span>
           <div class="gaa-suggestions" aria-label="Contoh pertanyaan">
-            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental.">✎ <span>Buat kerangka tulisan</span></button>
-            <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum.">◇ <span>Pelajari konsep psikologi</span></button>
-            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional.">☷ <span>Rapikan sebuah teks</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM13.5 7.5l3 3"/></svg><span>Buat kerangka tulisan</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 12l9 9 9-9-9-9zM8.5 12h7"/></svg><span>Pelajari konsep psikologi</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>Rapikan sebuah teks</span></button>
           </div>
         </div>
       </div>
@@ -63,11 +63,11 @@
           <textarea id="gaa-input" maxlength="5000" placeholder="Tanyakan apa saja untuk pekerjaan umum…" aria-label="Pesan untuk AI Copilot"></textarea>
           <div class="gaa-composer-tools">
             <div class="gaa-attachment-row">
-              <label for="gaa-attachment-input" title="Lampirkan file teks">＋ <span>Lampirkan</span></label>
+              <label for="gaa-attachment-input" title="Lampirkan file teks"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Lampirkan</span></label>
               <input id="gaa-attachment-input" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" aria-label="Pilih file teks untuk dianalisis" />
               <span id="gaa-attachment-status" role="status">TXT, MD, CSV, JSON, LOG · maksimal 12 KB.</span>
             </div>
-            <button class="gaa-send" id="gaa-send" type="button" aria-label="Kirim pesan">➤</button>
+            <button class="gaa-send" id="gaa-send" type="button" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-7.5 18-3.5-7-7-3.5L21 3zM10 14l5-5"/></svg></button>
           </div>
         </div>
         <div class="gaa-compose-footer">
