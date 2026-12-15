@@ -109,6 +109,21 @@ test("all sixteen session links retain exact session ownership while special lin
     assert.equal(resolved.body.type, module);
     assert.equal(resolved.body.sessionKey, "");
   }
+  for (const module of ["personality-mbti40","personality-big5","personality-hexaco","personality-via","personality-attachment","personality-love-language","personality-disc"]) {
+    const issued = await h.sandbox.createLink({ body: { clientId, type: module } }, h.env);
+    assert.equal(issued.status, 200, module + " issuance");
+    assert.equal(issued.body.type, module);
+    assert.equal(issued.body.module, module);
+    assert.equal(issued.body.sessionKey, "");
+    const resolved = await h.sandbox.resolveLink(
+      new URL("https://app.test/api/questionnaire-link?code=" + encodeURIComponent(issued.body.code)),
+      h.env
+    );
+    assert.equal(resolved.status, 200, module + " resolution");
+    assert.equal(resolved.body.module, module);
+    assert.equal(resolved.body.type, module);
+    assert.equal(resolved.body.sessionKey, "");
+  }
   assert.equal(JSON.parse(h.storage.get("client:" + clientId)).allowedSession, "sesi4");
 });
 
