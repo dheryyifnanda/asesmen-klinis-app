@@ -362,6 +362,10 @@ body.counselor-dashboard-active #clinician-report-panel :focus-visible {outline-
   min-height:40px!important;padding:8px 10px!important;border:1px solid var(--rt-purple-light)!important;
   border-radius:11px!important;background:#fff!important;color:var(--rt-purple-text)!important;box-shadow:none!important;font-size:11px!important;
 }
+#general-ai-assistant-panel .gaa-suggestion svg {width:16px!important;height:16px!important;flex:0 0 16px!important;}
+#general-ai-assistant-panel .gaa-hero-mark svg {width:24px!important;height:24px!important;}
+#general-ai-assistant-panel .gaa-attachment-row label svg {width:16px!important;height:16px!important;}
+#general-ai-assistant-panel .gaa-send svg {width:19px!important;height:19px!important;}
 #general-ai-assistant-panel .gaa-compose {width:calc(100% - 24px)!important;padding:8px 0 14px!important;}
 #general-ai-assistant-panel .gaa-composer-shell {
   padding:10px!important;border:1px solid var(--rt-line)!important;border-radius:14px!important;background:#fff!important;box-shadow:none!important;
