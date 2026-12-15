@@ -40,7 +40,7 @@ test("all Menu 6 exploratory modules calculate deterministic descriptive scores 
     assert.equal(result.totalAnswered, instrument.items.length);
     assert.equal(result.scores.length, instrument.dimensions.length);
     assert.ok(result.scores.every(item => item.scorePercent === 50 && item.mean === 3));
-    assert.equal(result.severity, "descriptive");
+    assert.equal(result.calculationMethod, "mean_of_dimension_items_with_reverse_keyed_items");
     assert.match(result.interpretationNote, /Tidak memiliki norma populasi/);
     assert.match(instrument.interpretationNote, /Bank butir orisinal/);
   }
@@ -59,7 +59,8 @@ test("the generic respondent page binds a signed invitation to the requested mod
   assert.match(pageClient, /personality-reflection-consent-v1/);
   assert.match(pageClient, /api\/personality-submission/);
   assert.match(pageClient, /signatureDataUrl:canvas\.toDataURL\("image\/png"\)/);
-  assert.match(pageClient, /signatureDrawn/);
+  assert.match(pageClient, /signed=false/);
+  assert.match(pageClient, /pointermove[\\s\\S]*?signed=true/);
 });
 
 test("Worker issues, resolves, stores, and retrieves each standalone Menu 6 module separately", () => {
@@ -91,7 +92,7 @@ test("counselor Menu 6 activates every supported module and retrieves results by
     const card = workflow.split("\n").find(line => line.includes('id:"' + id + '",module:"personality-' + id + '"'));
     assert.ok(card, id + " counselor card is present");
     assert.match(card, /active:true/);
-    assert.ok(workflow.includes('psych-tools-' + id + '-issue'));
+    assert.ok(workflow.includes('createButton("psych-tools-"+item.id+"-issue"'));
     assert.ok(workflow.includes('instrumentId="+encodeURIComponent(item.id)'));
   }
   assert.match(workflow, /Hasil terbaru/);
