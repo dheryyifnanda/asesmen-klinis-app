@@ -992,11 +992,11 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'reference-workspace-design.css?v=20261216-dashboard-fix3' 'apex HTML with reference login and workspace styles')"
+          html="$(wait_for_page_content "$base/" 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' 'apex HTML with the current dashboard layout asset')"
           grep -Fq 'theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2' <<< "$html"
           # Wait for the custom-domain Worker route to propagate after the deployment.
           api_version="$(wait_for_api_release "$base" "1.30" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'reference-workspace-design.css?v=20261216-dashboard-fix3' 'www HTML with reference login and workspace styles')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'dashboard-landscape-authority.css?v=20261216-landscape-authority-v1' 'www HTML with the current dashboard layout asset')"
           grep -Fq 'dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261216-client-list-mount-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
