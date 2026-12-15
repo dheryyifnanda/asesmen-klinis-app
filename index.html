@@ -1153,7 +1153,8 @@
   <link rel="stylesheet" href="dashboard-drawer-navigation.css?v=20261214-landscape-fullscreen-v6" />
   <link rel="stylesheet" href="dashboard-fullscreen-layout.css?v=20261214-fullscreen-v2" />
   <link rel="stylesheet" href="ui-ux-consistency.css?v=20261215-dashboard-repair-v1" />
-  <link rel="stylesheet" href="counselor-login-glass.css?v=20261214-login-glass-v1" />
+  <link rel="stylesheet" href="reference-workspace-design.css?v=20261216-reference-v1" />
+  <link rel="stylesheet" href="counselor-login-glass.css?v=20261216-split-login-v1" />
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -1412,13 +1413,24 @@
 
     <!-- VIEW 5: DASHBOARD KONSELOR — Hasil Asesmen Klien -->
     <section id="view-clinician" class="hidden space-y-6">
+      <aside class="login-visual-panel" aria-label="Informasi Asesmen Klinis">
+        <div class="login-visual-brand">
+          <img src="/assets/logo-asesmen-klinis.png" alt="" width="64" height="64" />
+          <span>ASESMEN<br />KLINIS</span>
+        </div>
+        <img class="login-visual-art" src="/assets/counseling-illustration.svg" alt="Ilustrasi konselor dan klien sedang melakukan percakapan konseling" width="720" height="440" />
+        <div class="login-visual-copy">
+          <h1>Sistem Manajemen Asesmen Klinis &amp; Telekonseling Terpadu</h1>
+          <p>Akses aman untuk Psikolog, Konselor, dan Tenaga Klinis. Dilengkapi instrumen terstandar Sesi 1–25 dan audit HMAC.</p>
+        </div>
+      </aside>
       <div id="clinician-auth-box" class="glass-panel login-premium-card mx-auto" aria-labelledby="login-title">
         <div class="login-brand-mark">
           <img src="/assets/logo-asesmen-klinis.png" alt="Logo Asesmen Klinis App" width="88" height="88" />
         </div>
-        <h2 id="login-title">Login Konselor</h2>
+        <h2 id="login-title">Masuk ke Workspace Konselor</h2>
         <span class="login-title-accent" aria-hidden="true"></span>
-        <p class="login-welcome">Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda.</p>
+        <p class="login-welcome">Silakan masukkan kredensial klinis Anda untuk mengakses rekam klien.</p>
 
         <div class="login-fields">
           <div class="login-field">
