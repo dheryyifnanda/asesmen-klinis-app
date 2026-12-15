@@ -7,6 +7,8 @@ const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const personalityClient = fs.readFileSync("personality-client.js", "utf8");
+const standalonePage = fs.readFileSync("personality.html", "utf8");
+const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
 const personalityWorkflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 function between(source, startMarker, endMarker) {
@@ -162,4 +164,9 @@ test("MBTI electronic signature requires an actual pointer stroke, not a canvas 
   assert.ok(pointerMove, "signature pointermove handler must exist");
   assert.doesNotMatch(pointerDown[1], /signatureDrawn\s*=\s*true/, "a tap without drawing must not count as a signature");
   assert.match(pointerMove[1], /signatureDrawn\s*=\s*true/, "actual pointer movement must mark the signature as drawn");
+});
+
+test("Menu 6 signature fix is cache-busted in the standalone page and PWA shell", () => {
+  assert.match(standalonePage, /personality-client\.js\?v=menu6-mbti40-v2/);
+  assert.match(serviceWorker, /personality-client\.js\?v=menu6-mbti40-v2/);
 });
