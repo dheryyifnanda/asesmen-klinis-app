@@ -70,9 +70,11 @@ async function verify(){
 }
 function showResult(data){
  const result=data.result||{};
- document.getElementById("result-code").textContent=result.code||"—";
+ const hasTie=result.needsTieClarification===true||(result.dimensions||[]).some(function(d){return d.tied;});
+ document.getElementById("result-code").textContent=result.code?(hasTie?"Kode sementara · ":"Kode · ")+result.code:"—";
  const profile=instrument.profiles&&instrument.profiles[result.code];
- document.getElementById("result-profile").textContent=profile?profile.nickname+" — "+profile.strength+" Area pengembangan: "+profile.growth:"Profil preferensi berhasil dihitung.";
+ const tieNote=hasTie?"Ada dimensi dengan skor 5–5. Kode ini masih sementara. Tinjau kembali butir pertama pada dimensi yang seri (butir 1, 11, 21, atau 31) dan klarifikasi kecenderungan alami bersama konselor. ":"";
+ document.getElementById("result-profile").textContent=tieNote+(profile?profile.nickname+" — "+profile.strength+" Area pengembangan: "+profile.growth:"Profil preferensi berhasil dihitung.");
  const host=document.getElementById("result-dimensions");host.replaceChildren();
  (result.dimensions||[]).forEach(function(d){
   const row=document.createElement("div");row.className="dimension";
