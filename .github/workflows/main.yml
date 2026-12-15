@@ -891,7 +891,7 @@ jobs:
           set -euo pipefail
           # Accept a raw API token or a mistakenly pasted "Bearer <token>" value.
           # Never print the normalized token; mask it and pass it only to later deploy steps.
-          normalized_token="$(printf '%s' "$CF_API_TOKEN" | tr -d '\r' | sed -E 's/^[[:space:]]*Bearer[[:space:]]+/ /I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
+          normalized_token="$(printf '%s' "$CF_API_TOKEN" | tr -d '\r\n' | sed -E 's/^[[:space:]]*Bearer[[:space:]]+/ /I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
           normalized_token="${normalized_token# }"
           if [[ "$normalized_token" == \"*\" && "$normalized_token" == *\" ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
           if [[ "$normalized_token" == \'*\' && "$normalized_token" == *\' ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
