@@ -8,6 +8,9 @@ wrangler.preview-migrations.toml
 node_modules/
 worker.js
 telecounseling-api.js
+clinical-assessment-schema.js
+clinical-assessment-scoring.js
+hiv-psychosocial-worker.js
 wrangler.toml
 README.md
 *.map
