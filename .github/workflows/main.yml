@@ -1038,6 +1038,10 @@ jobs:
           grep -Fq 'KSD-24' <<< "$workflow_js"
           grep -Fq 'KSM-24' <<< "$workflow_js"
           grep -Fq 'Tautan kuesioner terikat pada ID klien dan sesi yang dipilih.' <<< "$workflow_js"
+          for module_id in mbti40 big5 hexaco via attachment love-language disc; do grep -Fq 'id:"'"$module_id"'"' <<< "$workflow_js"; done
+          grep -Fq 'Buat & Salin Tautan' <<< "$workflow_js"
+          grep -Fq 'Lihat Hasil Tersimpan' <<< "$workflow_js"
+          grep -Fq 'data.personalityResults = item.id' <<< "$workflow_js"
           journal_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js")"
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
@@ -1048,6 +1052,16 @@ jobs:
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
           personality_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-personality-instruments.js?v=20261212-sesi16-personality-v1")"
           mbti_instrument_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/mbti-instrument.js?v=menu6-mbti40-v3")"
+          personality_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-client.js?v=menu6-mbti40-v2")"
+          personality_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality.html")"
+          personality_assessment_html="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment.html")"
+          personality_assessments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessments.js?v=menu6-assessments-v1")"
+          personality_assessment_client_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/personality-assessment-client.js?v=menu6-assessments-v1")"
+          grep -Fq 'Kode sementara' <<< "$personality_client_js"
+          grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v3' <<< "$personality_html"
+          grep -Fq 'personality-client.js?v=menu6-mbti40-v2' <<< "$personality_html"
+          grep -Fq 'personality-assessments.js?v=menu6-assessments-v1' <<< "$personality_assessment_html"
+          grep -Fq 'personality-assessment-client.js?v=menu6-assessments-v1' <<< "$personality_assessment_html"
           counselor_guide_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session16-counselor-guide.js?v=20261212-sesi16-guide-v1")"
           session17_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session17-soft-skills-instruments.js?v=20261212-sesi17-v1")"
           session18_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/session18-self-protection-instruments.js?v=20261212-sesi18-v1")"
@@ -1066,6 +1080,9 @@ jobs:
           printf '%s' "$cognitive_instruments_js" > /tmp/production-cognitive-instruments.js
           printf '%s' "$personality_instruments_js" > /tmp/production-personality-instruments.js
           printf '%s' "$mbti_instrument_js" > /tmp/production-mbti-instrument.js
+          printf '%s' "$personality_client_js" > /tmp/production-personality-client.js
+          printf '%s' "$personality_assessments_js" > /tmp/production-personality-assessments.js
+          printf '%s' "$personality_assessment_client_js" > /tmp/production-personality-assessment-client.js
           printf '%s' "$counselor_guide_js" > /tmp/production-session16-counselor-guide.js
           printf '%s' "$session17_instruments_js" > /tmp/production-session17-instruments.js
           printf '%s' "$session18_instruments_js" > /tmp/production-session18-instruments.js
@@ -1087,6 +1104,9 @@ jobs:
           const cognitiveInstrumentSource = fs.readFileSync("/tmp/production-cognitive-instruments.js", "utf8");
           const personalityInstrumentSource = fs.readFileSync("/tmp/production-personality-instruments.js", "utf8");
           const mbtiInstrumentSource = fs.readFileSync("/tmp/production-mbti-instrument.js", "utf8");
+          const personalityClientSource = fs.readFileSync("/tmp/production-personality-client.js", "utf8");
+          const personalityAssessmentsSource = fs.readFileSync("/tmp/production-personality-assessments.js", "utf8");
+          const personalityAssessmentClientSource = fs.readFileSync("/tmp/production-personality-assessment-client.js", "utf8");
           const session17InstrumentSource = fs.readFileSync("/tmp/production-session17-instruments.js", "utf8");
           const session18InstrumentSource = fs.readFileSync("/tmp/production-session18-instruments.js", "utf8");
           const session19InstrumentSource = fs.readFileSync("/tmp/production-session19-instruments.js", "utf8");
@@ -1107,6 +1127,33 @@ jobs:
           vm.runInNewContext(instrumentSource + "\n" + communicationInstrumentSource + "\n" + cognitiveInstrumentSource + "\n" + personalityInstrumentSource + "\n" + mbtiInstrumentSource + "\n" + session17InstrumentSource + "\n" + session18InstrumentSource + "\n" + session19InstrumentSource + "\n" + session20InstrumentSource + "\n" + session21InstrumentSource + "\n" + session22InstrumentSource + "\n" + session23InstrumentSource + "\n" + session24InstrumentSource + "\n" + session25TraumaInstrumentSource + "\n" + session25ClinicalInstrumentSource + "\n" + session25InstrumentSource + "\nglobalThis.__catalog = INSTRUMENTS;", instrumentSandbox);
           const sessionConfig = configSandbox.__config;
           const catalog = instrumentSandbox.__catalog;
+          const standaloneMbti = catalog["MBTI-40-ID"];
+          if (!standaloneMbti || standaloneMbti.items.length !== 40 ||
+              !standaloneMbti.items[38].includes("Ketika sebuah proyek sudah berjalan") ||
+              !standaloneMbti.items[38].includes("Mengarahkannya menuju penyelesaian yang rapi dan terukur.")) {
+            throw new Error("Menu 6 MBTI must match the supplied PDF wording and contain all 40 items.");
+          }
+          const tieAnswers = Array(40).fill(1);
+          tieAnswers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
+          const tieResult = standaloneMbti.score(tieAnswers);
+          if (!tieResult || !tieResult.requiresCounselorReview || !tieResult.provisional || tieResult.dimensions[0].tieItemNumber !== 1 ||
+              !personalityClientSource.includes("Kode sementara")) {
+            throw new Error("MBTI 5–5 results must be provisional and require counselor clarification.");
+          }
+          const personalitySandbox = { window: {} };
+          vm.runInNewContext(personalityAssessmentsSource, personalitySandbox);
+          const exploratoryCatalog = personalitySandbox.window.PERSONALITY_ASSESSMENTS;
+          const expectedExploratoryCounts = { big5:30, hexaco:36, via:24, attachment:24, "love-language":25, disc:24 };
+          for (const [id, count] of Object.entries(expectedExploratoryCounts)) {
+            const instrument = exploratoryCatalog && exploratoryCatalog[id];
+            if (!instrument || instrument.items.length !== count || instrument.itemCount !== count) {
+              throw new Error("Menu 6 exploratory bank " + id + " is missing or has an incorrect item count.");
+            }
+          }
+          if (!personalityAssessmentClientSource.includes("/api/personality-submission") ||
+              !personalityAssessmentClientSource.includes("signatureDataUrl")) {
+            throw new Error("Exploratory Menu 6 client must submit through the signed-consent personality API.");
+          }
           const keys = Object.keys(sessionConfig);
           if (keys.length !== 25 || keys.some((key, index) => key !== "sesi" + (index + 1))) {
             throw new Error("Production must publish exactly Sesi 1–25 in the required order.");
@@ -1271,6 +1318,8 @@ jobs:
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v3' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v2' <<< "$sw_js"
+          grep -Fq '/personality-assessments.js?v=menu6-assessments-v1' <<< "$sw_js"
+          grep -Fq '/personality-assessment-client.js?v=menu6-assessments-v1' <<< "$sw_js"
            grep -Fq '/communication-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/cognitive-instruments.js?v=20261212-sesi16-v1' <<< "$sw_js"
            grep -Fq '/session16-personality-instruments.js?v=20261212-sesi16-personality-v1' <<< "$sw_js"
