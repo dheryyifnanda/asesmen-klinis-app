@@ -132,7 +132,7 @@ test("reference-led split login is rendered from real existing authentication el
   assert.ok(loginCss.includes("grid-template-columns:minmax(0,1.04fr) minmax(440px,.96fr)"));
   assert.ok(loginCss.includes("body.auth-login-active .login-visual-panel"));
   assert.ok(loginCss.includes("@media (max-width:900px)"));
-  assert.ok(!loginCss.includes("id=\\"btn-verify-pin\\""), "Login styling must not create or replace auth handlers");
+  assert.ok(!loginCss.includes('id="btn-verify-pin"'), "Login styling must not create or replace auth handlers");
 });
 
 test("reference lavender workspace uses a left desktop sidebar and readable mobile navigation", () => {
