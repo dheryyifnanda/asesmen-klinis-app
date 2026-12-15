@@ -77,8 +77,8 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(allA.dimensions.length, 4);
   assert.equal(Object.keys(instrument.profiles).length, 16);
   assert.equal(instrument.score(Array(39).fill(1)), null);
-  assert.match(instrument.items[38][0], /^Ketika sebuah proyek sudah berjalan/);
-  assert.equal(instrument.items[38][1], "Mengarahkannya menuju penyelesaian yang rapi dan terukur.");
+  assert.match(instrument.items[38], /^39\\. Ketika sebuah proyek sudah berjalan/);
+  assert.match(instrument.items[38], /A\\. Mengarahkannya menuju penyelesaian yang rapi dan terukur\\./);
   const tiedAnswers = Array(40).fill(1);
   tiedAnswers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
   const tied = instrument.score(tiedAnswers);
