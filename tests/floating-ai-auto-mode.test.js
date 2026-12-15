@@ -87,7 +87,8 @@ test("floating AI follows the clean vertical counselor sidebar and retains its i
   assert.ok(cleanWorkspace.includes('@media (max-width:899px) and (orientation:portrait)'));
   assert.ok(cleanWorkspace.includes('--ak-shell-accent:#176b68'));
   assert.ok(workspaceScript.includes('profile.classList.add("counselor-topbar-profile")'));
-  assert.ok(workspaceScript.includes('profile.classList.add("counselor-sidebar-profile")'));
+  assert.ok(workspaceScript.includes('profile.classList.add("counselor-topbar-profile")'));
+  assert.ok(!workspaceScript.includes('profile.classList.add("counselor-sidebar-profile")'));
   assert.ok(html.includes('clinical-workspace-clean.css?v=20261216-clean-shell-v1'));
   assert.ok(!html.includes('theme-modern-lavender-counselor.css'));
 });
