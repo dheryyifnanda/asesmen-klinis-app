@@ -203,69 +203,96 @@
     const personalityList = element("div", "ptw-list");
     personalityList.id = "psych-tools-personality-list";
     const personalityItems = [
-      {id:"mbti40",name:"MBTI berbasis dikotomi — 40 butir",detail:"PDF pengguna · E/I, S/N, T/F, J/P · skoring otomatis · 16 kombinasi",active:true},
-      {id:"big5",name:"Big Five / IPIP",detail:"Pengembangan bank butir dan alur mandiri Menu 6",active:false},
-      {id:"hexaco",name:"HEXACO",detail:"Menunggu pemetaan instrumen, hak penggunaan, dan skoring",active:false},
-      {id:"via",name:"VIA Character Strengths",detail:"Menunggu pemetaan instrumen dan hak penggunaan",active:false},
-      {id:"attachment",name:"Attachment Style",detail:"Eksplorasi pola kelekatan dalam relasi",active:false},
-      {id:"love-language",name:"Love Language",detail:"Eksplorasi preferensi ekspresi dan penerimaan kasih sayang",active:false},
-      {id:"disc",name:"DISC",detail:"Eksplorasi gaya perilaku dan komunikasi",active:false}
+      {id:"mbti40",name:"MBTI-40-ID",detail:"40 butir dari PDF yang diberikan · 4 dimensi preferensi · 16 profil · refleksi non-diagnostik",active:true},
+      {id:"big5",name:"Big Five",detail:"30 butir orisinal · 5 domain · eksploratif · belum tervalidasi atau normatif",active:true},
+      {id:"hexaco",name:"HEXACO",detail:"36 butir orisinal · 6 domain · eksploratif · belum tervalidasi atau normatif",active:true},
+      {id:"via",name:"VIA Character Strengths",detail:"24 butir orisinal · 24 kekuatan karakter · satu butir per kekuatan · interpretasi sangat terbatas",active:true},
+      {id:"attachment",name:"Pola Kelekatan (Attachment)",detail:"24 butir orisinal · 4 pola relasi · eksploratif · bukan klasifikasi klinis",active:true},
+      {id:"love-language",name:"Love Languages",detail:"25 butir orisinal · 5 preferensi ekspresi afeksi · menghormati persetujuan dan batas pribadi",active:true},
+      {id:"disc",name:"DISC",detail:"24 butir orisinal · 4 kecenderungan perilaku · bukan edisi resmi atau alat seleksi kerja",active:true}
     ];
+    const personalityNote = document.createElement("p");
+    personalityNote.className = "psych-tools-personality-note";
+    personalityNote.textContent = "MBTI-40-ID menggunakan 40 butir dari PDF yang Anda berikan. Enam modul lainnya adalah bank butir orisinal eksploratif aplikasi, belum memiliki validasi psikometrik atau norma lokal, dan bukan edisi resmi instrumen berlisensi. Gunakan sebagai bahan refleksi dan diskusi konseling, bukan diagnosis atau dasar keputusan tunggal.";
+    const personalityList = document.createElement("div");
+    personalityList.className = "psych-tools-personality-list";
     personalityItems.forEach(function(item){
-      const row = element("div", "ptw-instrument");
-      const details = element("div", "");
-      details.append(element("strong", "", item.name));
-      details.append(element("small", "", item.detail));
-      const actions = element("div", "ptw-row");
-      if(item.active){
-        const issue = createButton("psych-tools-mbti40-issue", "Buat & Salin Tautan", "primary");
-        const status = element("small", "ptw-muted", "Tautan mandiri berlaku 7 hari; tidak membuka Sesi 16.");
-        status.id = "psych-tools-mbti40-status";
+      const row = document.createElement("div");
+      row.className = "psych-tools-personality-item";
+      const info = document.createElement("div");
+      info.className = "psych-tools-personality-item-info";
+      const title = document.createElement("strong");
+      title.textContent = item.name;
+      const detail = document.createElement("p");
+      detail.textContent = item.detail;
+      info.append(title, detail);
+
+      const actions = document.createElement("div");
+      actions.className = "psych-tools-personality-item-actions";
+      const status = document.createElement("p");
+      status.id = "psych-tools-personality-" + item.id + "-status";
+      status.className = "psych-tools-personality-item-status";
+      status.textContent = "Pilih klien untuk menerbitkan tautan atau melihat hasil.";
+
+      const issue = createButton("psych-tools-personality-" + item.id + "-issue", "Buat & Salin Tautan", async function(){
         issue.disabled = true;
-        issue.addEventListener("click", async function(){
-          issue.disabled = true; issue.textContent = "Membuat tautan…";
-          try {
-            const result = await window.createAndCopyQuestionnaireLink("personality-mbti40", true);
-            status.textContent = result.message + " " + result.url;
-            status.dataset.tone = "success";
-            issue.textContent = "Terbitkan Tautan Baru";
-          } catch(error) {
-            status.textContent = error && error.message ? error.message : "Tautan MBTI gagal dibuat.";
-            status.dataset.tone = "error"; issue.textContent = "Coba Lagi";
-          } finally {
-            const current = getState();
-            issue.disabled = !(currentClientId() && isCounselorReady() && current && current.clientAccessReady === true);
+        status.textContent = "Menerbitkan tautan " + item.name + "…";
+        try {
+          const result = await window.createAndCopyQuestionnaireLink("personality-" + item.id, true);
+          status.textContent = result && result.url
+            ? "Tautan " + item.name + " berhasil dibuat dan disalin. Berlaku 7 hari."
+            : "Tautan belum berhasil dibuat. Periksa identitas klien dan coba kembali.";
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "Tautan belum berhasil dibuat.";
+        } finally {
+          renderClientState(root);
+        }
+      });
+      issue.dataset.personalityIssue = item.id;
+      issue.disabled = true;
+
+      const results = createButton("psych-tools-personality-" + item.id + "-results", "Lihat Hasil Tersimpan", async function(){
+        results.disabled = true;
+        status.textContent = "Memuat hasil " + item.name + "…";
+        try {
+          const clientId = currentClientId();
+          if (!clientId) throw new Error("Pilih klien terlebih dahulu.");
+          const response = await fetch("/api/personality-submission?clientId=" + encodeURIComponent(clientId) + "&instrumentId=" + encodeURIComponent(item.id), {
+            headers: state.counselorToken ? { Authorization: "Bearer " + state.counselorToken } : {}
+          });
+          const data = await response.json();
+          if (!response.ok || !data || data.ok !== true) throw new Error(data && data.message ? data.message : "Hasil belum dapat dimuat.");
+          const latest = Array.isArray(data.submissions) ? data.submissions[0] : null;
+          if (!latest) {
+            status.textContent = "Belum ada hasil " + item.name + " tersimpan untuk klien ini.";
+            return;
           }
-        });
-        const results = createButton("psych-tools-mbti40-results", "Lihat Hasil Tersimpan");
-        results.addEventListener("click", async function(){
-          results.disabled = true; results.textContent = "Memuat hasil…";
-          try {
-            const current = getState();
-            const response = await fetch("/api/personality-submission?clientId="+encodeURIComponent(currentClientId())+"&instrumentId=mbti40", {
-              headers:{Authorization:"Bearer "+current.counselorToken,Accept:"application/json"},cache:"no-store"
-            });
-            const data = await response.json().catch(function(){return {};});
-            if(!response.ok || !data.ok) throw new Error(data.message || "Hasil belum dapat dimuat.");
-            const submissions = Array.isArray(data.submissions) ? data.submissions : [];
-            if(!submissions.length){ status.textContent="Belum ada jawaban MBTI yang dikirim klien."; status.dataset.tone=""; return; }
-            const latest = submissions[0];
-            const dims = (latest.result && latest.result.dimensions || []).map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%)"+(d.tied?" — seri 5–5, tinjau butir "+d.tieItemNumber:"");}).join(" · ");
-            const review = latest.result && latest.result.requiresCounselorReview ? " · KODE SEMENTARA — perlu klarifikasi bersama peserta" : "";
-            status.textContent = "Hasil terbaru "+latest.participantName+" · "+latest.result.code+review+" · "+dims+" · "+new Date(latest.completedAt).toLocaleString("id-ID");
-            status.dataset.tone="success";
-          } catch(error) { status.textContent=error.message || "Hasil gagal dimuat."; status.dataset.tone="error"; }
-          finally { results.disabled=false; results.textContent="Muat Ulang Hasil"; }
-        });
-        actions.append(issue,results,status);
-      } else {
-        const tag = element("span", "ptw-tag", "Disiapkan");
-        actions.append(tag);
-      }
-      row.append(details,actions);
+          const result = latest.result || {};
+          let summary = "";
+          if (result.code) {
+            const tied = (result.dimensions || []).filter(function(d){ return d.tied; });
+            summary = (result.requiresCounselorReview || tied.length ? "Kode sementara " : "Kode ") + result.code;
+            if (tied.length) summary += " · perlu klarifikasi: " + tied.map(function(d){ return d.name + " (butir " + (d.tieItemNumber || "awal") + ")"; }).join(", ");
+          } else {
+            const scores = Array.isArray(result.scores) ? result.scores.slice() : [];
+            scores.sort(function(a,b){ return Number(b.scorePercent || 0) - Number(a.scorePercent || 0); });
+            summary = scores.slice(0, 4).map(function(d){ return d.label + " " + d.scorePercent + "/100"; }).join(" · ");
+          }
+          status.textContent = "Hasil terbaru " + (latest.participantName || "Klien") + " · " + summary + " · " + new Date(latest.completedAt).toLocaleString("id-ID");
+        } catch (error) {
+          status.textContent = error && error.message ? error.message : "Hasil belum dapat dimuat.";
+        } finally {
+          renderClientState(root);
+        }
+      });
+      results.dataset.personalityResults = item.id;
+      results.disabled = true;
+
+      actions.append(issue, results);
+      row.append(info, actions, status);
       personalityList.append(row);
     });
-    personalityCard.append(personalityList);
+    personalityCard.append(personalityNote, personalityList);
     const personalityNotice = element("p", "ptw-lock-note", "Status aktif saat ini: MBTI 40 butir dari PDF pengguna. Instrumen lain belum dibuka untuk klien sampai butir, skoring, hak penggunaan, dan penyimpanan mandirinya selesai diverifikasi.");
     personalityCard.append(personalityNotice);
     grid.append(personalityCard);
