@@ -68,7 +68,7 @@
     ["Saat bepergian atau berlibur, Anda lebih nyaman bila:","Rencana utama, akomodasi, dan agenda sudah tersusun sebelumnya.","Banyak bagian diputuskan spontan sesuai situasi di tempat tujuan."],
     ["Dalam menghadapi tugas yang panjang, Anda lebih terbantu dengan:","Pembagian tahapan kerja dan target waktu yang pasti.","Kebebasan bereksplorasi tanpa tekanan aturan yang terlalu ketat."],
     ["Pandangan Anda terhadap aturan dan prosedur adalah:","Penting untuk menjaga keteraturan, kejelasan, dan kepastian.","Berguna sebagai acuan, tetapi sebaiknya tidak membatasi adaptasi."],
-    ["Saat sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkannya menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
+    ["Ketika sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkannya menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
     ["Pernyataan yang lebih menggambarkan ritme kerja Anda:","Selesaikan dulu bagiannya, baru melangkah ke hal berikutnya.","Biarkan proses mengalir dan terbuka pada kejutan yang muncul."]
   ];
   const scale = [
