@@ -54,6 +54,7 @@ body.counselor-dashboard-active #btn-counselor-logout {
   box-shadow:none!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important;
 }
 body.counselor-dashboard-active #btn-counselor-logout { padding:0 14px!important; background:var(--ak-shell-accent)!important; border-color:var(--ak-shell-accent)!important; color:#fff!important; }
+body.counselor-dashboard-active #view-clinician > .login-visual-panel { display:none!important; }
 body.counselor-dashboard-active #clinician-report-panel {
   display:block!important; width:calc(100% - var(--ak-shell-sidebar))!important; max-width:none!important;
   min-width:0!important; min-height:calc(100dvh - 68px)!important;
