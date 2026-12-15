@@ -15,8 +15,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(polishIndex >= 0 && loginIndex === links.length - 1 && loginIndex > polishIndex, "Dedicated login glass stylesheet must be loaded last");
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
-  assert.match(sw, /asesmen-klinis-shell-v64-menu6-personality-relations-/);
-  assert.ok(sw.includes("asesmen-klinis-shell-v64-menu6-personality-relations-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.match(sw, /asesmen-klinis-shell-v65-menu6-personality-relations-/);
+  assert.ok(sw.includes("asesmen-klinis-shell-v65-menu6-personality-relations-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
@@ -59,7 +59,7 @@ test("counselor login is compact, frosted-glass, and has no clear button", () =>
   assert.match(loginCss, /grid-template-columns:minmax\(0,1fr\)!important/);
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
   assert.ok(workflow.includes("20261214-login-glass-v1"));
-  assert.ok(sw.includes("asesmen-klinis-shell-v64-menu6-personality-relations-"));
+  assert.ok(sw.includes("asesmen-klinis-shell-v65-menu6-personality-relations-"));
 });
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
