@@ -3,8 +3,7 @@ import { assistantProviderStatus, callGeneralAssistantProvider, getGeneralAssist
 import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinicalAssessmentSessionsForAge } from "./clinical-assessment-schema.js";
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
-import { createBillingApi, BillingLedger } from "./billing-worker.js";
-export { BillingLedger };
+import { createBillingApi } from "./billing-worker.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 
@@ -6008,6 +6007,108 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "billing_invoices_list") {
+        const rows = await txn.list({ prefix: "billing:invoice:", limit: 1000 });
+        return { ok: true, invoices: Array.from(rows.values()).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) };
+      }
+      if (body.type === "billing_invoice_create") {
+        if (!body.invoice || typeof body.invoice.id !== "string" || !/^[a-f0-9]{64}$/.test(body.tokenHash || "")) {
+          return { ok: false, message: "Data invoice tidak valid." };
+        }
+        if (await txn.get("billing:invoice:" + body.invoice.id)) return { ok: false, message: "Nomor invoice sudah digunakan." };
+        await txn.put("billing:invoice:" + body.invoice.id, body.invoice);
+        await txn.put("billing:token:" + body.tokenHash, { invoiceId: body.invoice.id, expiresAt: Date.now() + 365 * 86400000 });
+        return { ok: true };
+      }
+      if (body.type === "billing_invoice_public") {
+        const token = await txn.get("billing:token:" + String(body.hash || ""));
+        if (!token || Date.now() > token.expiresAt) return { ok: false, message: "Invoice tidak ditemukan atau tautan telah kedaluwarsa." };
+        const invoice = await txn.get("billing:invoice:" + token.invoiceId);
+        if (!invoice) return { ok: false, message: "Invoice tidak ditemukan." };
+        return { ok: true, invoice: {
+          id: invoice.id, clientName: invoice.clientName, description: invoice.description,
+          amount: invoice.amount, currency: "IDR", dueDate: invoice.dueDate,
+          status: invoice.status, createdAt: invoice.createdAt,
+          payments: (invoice.payments || []).map(payment => ({ method: payment.method, status: payment.status, createdAt: payment.createdAt }))
+        } };
+      }
+      if (body.type === "billing_payment_manual") {
+        const invoice = await txn.get("billing:invoice:" + body.invoiceId);
+        if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, message: "Invoice tidak tersedia untuk pembayaran." };
+        if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, message: "Masih ada pembayaran yang menunggu penyelesaian atau verifikasi." };
+        if (!["bank_transfer","qris_manual","cash"].includes(body.method) || typeof body.paymentId !== "string") return { ok: false, message: "Data pembayaran manual tidak valid." };
+        const payment = { id: body.paymentId, method: body.method, status: "pending_verification", reference: String(body.reference || "").slice(0,100), createdAt: new Date().toISOString(), createdBy: String(body.actor || "konselor").slice(0,120) };
+        invoice.payments = invoice.payments || [];
+        invoice.payments.push(payment);
+        invoice.status = "pending_verification";
+        await txn.put("billing:invoice:" + invoice.id, invoice);
+        return { ok: true, payment, invoiceId: invoice.id };
+      }
+      if (body.type === "billing_payment_verify") {
+        const rows = await txn.list({ prefix: "billing:invoice:", limit: 1000 });
+        for (const invoice of rows.values()) {
+          const payment = (invoice.payments || []).find(item => item.id === body.paymentId);
+          if (!payment) continue;
+          if (payment.method === "online") return { ok: false, message: "Pembayaran online diverifikasi melalui webhook, bukan tombol manual." };
+          if (payment.status === "verified") return { ok: true, invoice, payment };
+          if (invoice.status === "paid") return { ok: false, message: "Invoice sudah lunas." };
+          payment.status = "verified";
+          payment.verifiedAt = new Date().toISOString();
+          payment.verifiedBy = String(body.actor || "konselor").slice(0,120);
+          invoice.status = "paid";
+          invoice.paidAt = payment.verifiedAt;
+          await txn.put("billing:invoice:" + invoice.id, invoice);
+          return { ok: true, invoice, payment };
+        }
+        return { ok: false, message: "Pembayaran tidak ditemukan." };
+      }
+      if (body.type === "billing_payment_online") {
+        const invoice = await txn.get("billing:invoice:" + body.invoiceId);
+        if (!invoice || invoice.status === "paid" || invoice.status === "cancelled") return { ok: false, message: "Invoice tidak tersedia." };
+        if ((invoice.payments || []).some(item => item.status === "pending_verification" || item.status === "pending")) return { ok: false, message: "Masih ada transaksi pembayaran yang belum selesai." };
+        invoice.payments = invoice.payments || [];
+        invoice.payments.push({ id: body.paymentId, orderId: body.orderId, method: "online", status: "pending", amount: body.amount, createdAt: new Date().toISOString() });
+        invoice.status = "pending";
+        await txn.put("billing:invoice:" + invoice.id, invoice);
+        await txn.put("billing:order:" + body.orderId, { invoiceId: invoice.id, paymentId: body.paymentId });
+        return { ok: true };
+      }
+      if (body.type === "billing_payment_redirect" || body.type === "billing_payment_failed") {
+        const rows = await txn.list({ prefix: "billing:invoice:", limit: 1000 });
+        for (const invoice of rows.values()) {
+          const payment = (invoice.payments || []).find(item => item.id === body.paymentId);
+          if (!payment) continue;
+          if (body.type === "billing_payment_redirect") payment.redirectUrl = body.redirectUrl;
+          else { payment.status = "failed"; payment.failedReason = body.reason; }
+          await txn.put("billing:invoice:" + invoice.id, invoice);
+          return { ok: true };
+        }
+        return { ok: false, message: "Transaksi tidak ditemukan." };
+      }
+      if (body.type === "billing_payment_webhook") {
+        const order = await txn.get("billing:order:" + body.orderId);
+        if (!order) return { ok: false, message: "Order pembayaran tidak ditemukan." };
+        const invoice = await txn.get("billing:invoice:" + order.invoiceId);
+        if (!invoice) return { ok: false, message: "Invoice tidak ditemukan." };
+        const payment = (invoice.payments || []).find(item => item.id === order.paymentId);
+        if (!payment) return { ok: false, message: "Catatan pembayaran tidak ditemukan." };
+        if (body.grossAmount !== payment.amount) return { ok: false, message: "Nominal notifikasi tidak cocok dengan invoice." };
+        if (payment.status === "verified") return { ok: true, duplicate: true };
+        if (body.successful) {
+          payment.status = "verified";
+          payment.transactionId = body.transactionId;
+          payment.paymentType = body.paymentType;
+          payment.verifiedAt = new Date().toISOString();
+          invoice.status = "paid";
+          invoice.paidAt = payment.verifiedAt;
+        } else if (["expire","cancel","deny"].includes(body.transactionStatus)) {
+          payment.status = "failed";
+          payment.failedAt = new Date().toISOString();
+          if (invoice.status !== "paid") invoice.status = "pending";
+        }
+        await txn.put("billing:invoice:" + invoice.id, invoice);
+        return { ok: true };
+      }
       if (body.type === "audit_migrate_batch") {
         if (!Array.isArray(body.seedEntries) || body.seedEntries.length < 1 || body.seedEntries.length > 100 ||
             !Number.isSafeInteger(body.offset) || body.offset < 0 ||
