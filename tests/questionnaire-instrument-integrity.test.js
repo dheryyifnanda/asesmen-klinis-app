@@ -127,7 +127,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(html, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
-  assert.match(html, /mbti-instrument\\.js\\?v=menu6-mbti40-v2/);
+  assert.match(html, /mbti-instrument\.js\?v=menu6-mbti40-v2/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
   assert.match(html, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261215-mbti40-v1/);
@@ -137,7 +137,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
-  assert.match(sw, /mbti-instrument\\.js\\?v=menu6-mbti40-v2/);
+  assert.match(sw, /mbti-instrument\.js\?v=menu6-mbti40-v2/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
   assert.match(sw, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
