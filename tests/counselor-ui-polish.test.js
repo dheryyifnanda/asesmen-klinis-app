@@ -4,6 +4,7 @@ const fs = require("node:fs");
 
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("clinical-workspace-clean.css", "utf8");
+const ruangTeduhCss = fs.readFileSync("ruangteduh-dashboard.css", "utf8");
 const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
@@ -13,9 +14,10 @@ const assistantCss = fs.readFileSync("assistant-floating.css", "utf8");
 test("the clean counselor workspace is the final dashboard stylesheet and replaces retired layout layers", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
   const cleanIndex = links.findIndex(href => href.startsWith("clinical-workspace-clean.css?"));
+  const ruangTeduhIndex = links.findIndex(href => href.startsWith("ruangteduh-dashboard.css?"));
   const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
-  assert.ok(cleanIndex >= 0 && cleanIndex === links.length - 1, "Clean workspace CSS must be the final visual layer.");
-  assert.ok(loginIndex >= 0 && cleanIndex > loginIndex, "Clean dashboard CSS must load after the isolated login CSS.");
+  assert.ok(cleanIndex >= 0 && ruangTeduhIndex === links.length - 1, "RuangTeduh CSS must be the final dashboard visual layer.");
+  assert.ok(loginIndex >= 0 && cleanIndex > loginIndex && ruangTeduhIndex > cleanIndex, "Dashboard CSS must load after the isolated login CSS.");
   for (const retired of ["counselor-ui-polish.css", "ui-ux-consistency.css", "reference-workspace-design.css", "dashboard-landscape-authority.css", "dashboard-fullscreen-layout.css", "clinical-workspace-ui.css", "theme-modern-lavender-counselor.css"]) {
     assert.ok(!html.includes(retired), "Retired stylesheet must not be linked: " + retired);
     assert.ok(!sw.includes("/" + retired), "Retired stylesheet must not be precached: " + retired);
@@ -83,9 +85,9 @@ test("RuangTeduh login is isolated, responsive and retains the existing authenti
 });
 
 test("dashboard stylesheet is scoped away from login and protected client views", () => {
-  assert.match(css, /body\.counselor-dashboard-active/);
-  assert.doesNotMatch(css, /body\.auth-login-active/);
-  assert.doesNotMatch(css, /#client-journal-root|#client-share-link-input|#client-research-qr/);
+  assert.match(ruangTeduhCss, /body\.counselor-dashboard-active/);
+  assert.doesNotMatch(ruangTeduhCss, /body\.auth-login-active/);
+  assert.doesNotMatch(ruangTeduhCss, /#client-journal-root|#client-share-link-input|#client-research-qr/);
   assert.match(css, /#view-clinician > \.login-visual-panel/);
 });
 
