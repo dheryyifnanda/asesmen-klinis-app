@@ -116,6 +116,6 @@ class_name = "BillingLedger"
 tag = "v2"
 new_sqlite_classes = ["BillingLedger"]
 
-[previews.durable_objects.bindings]
+[[previews.durable_objects.bindings]]
 name = "BILLING_LEDGER"
 class_name = "BillingLedger"
