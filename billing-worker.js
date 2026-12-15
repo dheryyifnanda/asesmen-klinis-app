@@ -118,7 +118,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const token = clean((parsed.body || {}).token, 100);
       if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return jsonResponse({ ok: false, message: "Tautan invoice tidak valid." }, 400);
-      if (!env.MIDTRANS_SERVER_KEY) return jsonResponse({ ok: false, message: "Pembayaran online belum diaktifkan. Pengelola perlu mengonfigurasi kredensial Midtrans." }, 503);
+      if (!env.MIDTRANS_SERVER_KEY || !env.MIDTRANS_SIGNATURE_KEY) return jsonResponse({ ok: false, message: "Pembayaran online belum diaktifkan. Pengelola perlu mengonfigurasi Server Key dan Signature Secret Key Midtrans." }, 503);
       let invoice;
       try { invoice = (await ledgerJson(env, "/public?hash=" + encodeURIComponent(await sha256Hex(token)))).invoice; }
       catch (_) { return jsonResponse({ ok: false, message: "Invoice tidak ditemukan atau sudah tidak tersedia." }, 404); }
