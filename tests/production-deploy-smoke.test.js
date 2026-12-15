@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
+const personalityHtml = fs.readFileSync("personality.html", "utf8");
 
 test("production smoke test waits for the new Worker API release on both custom domains", () => {
   assert.match(workflow, /wait_for_api_release\(\)/);
@@ -25,6 +26,10 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /dashboard-fullscreen-layout\.css\?v=20261214-fullscreen-v2.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261213-recovery-navfix-v6/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
+  assert.match(workflow, /mbti-instrument\\.js\\?v=menu6-mbti40-v3/);
+  assert.match(workflow, /personality-client\\.js\\?v=menu6-mbti40-v2/);
+  assert.match(workflow, /Mengarahkannya menuju penyelesaian yang rapi dan terukur/);
+  assert.match(workflow, /MBTI 5–5 tie results must be marked provisional/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
@@ -100,5 +105,9 @@ test("Sesi 25 application asset version is consistent across HTML, Service Worke
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
   assert.ok(serviceWorker.includes("/communication-instruments.js?v=20261212-sesi16-v1"));
   assert.ok(serviceWorker.includes("/cognitive-instruments.js?v=20261212-sesi16-v1"));
+  assert.ok(personalityHtml.includes('mbti-instrument.js?v=menu6-mbti40-v3'));
+  assert.ok(personalityHtml.includes('personality-client.js?v=menu6-mbti40-v2'));
+  assert.ok(serviceWorker.includes("/mbti-instrument.js?v=menu6-mbti40-v3"));
+  assert.ok(serviceWorker.includes("/personality-client.js?v=menu6-mbti40-v2"));
   assert.ok(serviceWorker.includes("/session25-narrative-exploration.js?v=20261214-sesi25-v2"));
 });
