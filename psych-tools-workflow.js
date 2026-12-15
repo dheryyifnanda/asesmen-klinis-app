@@ -257,8 +257,9 @@
         try {
           const clientId = currentClientId();
           if (!clientId) throw new Error("Pilih klien terlebih dahulu.");
+          const appState = getState();
           const response = await fetch("/api/personality-submission?clientId=" + encodeURIComponent(clientId) + "&instrumentId=" + encodeURIComponent(item.id), {
-            headers: state.counselorToken ? { Authorization: "Bearer " + state.counselorToken } : {}
+            headers: appState && appState.counselorToken ? { Authorization: "Bearer " + appState.counselorToken } : {}
           });
           const data = await response.json();
           if (!response.ok || !data || data.ok !== true) throw new Error(data && data.message ? data.message : "Hasil belum dapat dimuat.");
