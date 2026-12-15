@@ -20,7 +20,8 @@ vm.runInNewContext(
   fs.readFileSync("instruments.js", "utf8") + "\n" +
   fs.readFileSync("communication-instruments.js", "utf8") + "\n" +
   fs.readFileSync("cognitive-instruments.js", "utf8") + "\n" +
-  fs.readFileSync("session16-personality-instruments.js", "utf8") +
+  fs.readFileSync("session16-personality-instruments.js", "utf8") + "\n" +
+  fs.readFileSync("mbti-instrument.js", "utf8") +
   "\nglobalThis.__catalog = INSTRUMENTS; globalThis.__cognitive = window.PsychologyCognitiveCatalog;",
   instrumentSandbox
 );
@@ -51,13 +52,30 @@ const expectedIds = [
 const personalityIds = ["PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"];
 
 test("Sesi 16 exposes the 15 original cognitive self-report instruments in the declared order", () => {
-  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds));
+  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds, ["MBTI-40-ID"]));
   assert.equal(cognitive.sessionKey, "sesi16");
   assert.equal(cognitive.instrumentIds.length, 15);
   assert.equal(cognitive.itemCount, 300);
   assert.equal(cognitive.dimensionCount, 60);
   assert.equal(cognitive.standardized, false);
   assert.equal(cognitive.diagnosticUse, false);
+});
+
+test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension scoring", () => {
+  const instrument = catalog["MBTI-40-ID"];
+  assert.ok(instrument);
+  assert.equal(instrument.items.length, 40);
+  assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
+  assert.deepEqual(Array.from(config.sesi16.instruments).slice(-1), ["MBTI-40-ID"]);
+  const allA = instrument.score(Array(40).fill(1));
+  const allB = instrument.score(Array(40).fill(2));
+  assert.equal(allA.code, "ESTJ");
+  assert.equal(allB.code, "INFP");
+  assert.equal(allA.totalAnswered, 40);
+  assert.equal(allA.dimensions.length, 4);
+  assert.equal(Object.keys(instrument.profiles).length, 16);
+  assert.equal(instrument.score(Array(39).fill(1)), null);
+  assert.match(allA.interpretationNote, /bukan diagnosis/);
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
