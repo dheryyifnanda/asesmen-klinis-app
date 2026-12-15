@@ -143,7 +143,8 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
 
 
 test("login copy, generic username hint, legal footer and horizontal back gestures are explicit",()=>{
-  assert.ok(html.includes("Selamat datang kembali, silahkan masuk untuk melanjutkan sesi Anda."));
+  assert.ok(html.includes("Masuk ke Workspace Konselor"));
+  assert.ok(html.includes("Silakan masukkan kredensial klinis Anda untuk mengakses rekam klien."));
   assert.ok(html.includes('placeholder="Masukkan User"'));
   assert.ok(!html.includes('placeholder="Dhery.Finanda"'));
   assert.ok(html.includes("© 2026 Asesmen Klinis Apps"));
