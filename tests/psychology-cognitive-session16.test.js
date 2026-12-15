@@ -77,7 +77,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(allA.dimensions.length, 4);
   assert.equal(Object.keys(instrument.profiles).length, 16);
   assert.equal(instrument.score(Array(39).fill(1)), null);
-  assert.match(allA.interpretationNote, /bukan diagnosis/);
+  assert.match(allA.interpretationNote, /bukan label tetap atau diagnosis/);
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
@@ -127,7 +127,7 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
   const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v3');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
-  const appIndex = html.indexOf('app-v20261210.js?v=menu6-all-assessments-v1');
+  const appIndex = html.indexOf('app-v20261210.js?v=menu6-integrated-profile-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
   assert.ok(cognitiveIndex > communicationIndex);
   assert.ok(personalityIndex > cognitiveIndex);
@@ -136,5 +136,5 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.equal(catalog["MBTI-40-ID"].session16, false);
   assert.equal(catalog["MBTI-40-ID"].standaloneModule, true);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=menu6-all-assessments-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-integrated-profile-v1/);
 });
