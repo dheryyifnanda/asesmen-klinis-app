@@ -132,5 +132,5 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.ok(mbtiIndex > personalityIndex);
   assert.ok(guideIndex > mbtiIndex);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261214-sesi25-session-filter-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261215-mbti-submenu-v1/);
 });
