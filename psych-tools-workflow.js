@@ -245,7 +245,8 @@
     catalog.forEach((item, index) => {
       const row = element("div", "ptw-instrument");
       const details = element("div", "");
-      details.append(element("strong", "", (index + 1) + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
+      const menuNumber = index < 5 ? index + 1 : index + 2;
+      details.append(element("strong", "", menuNumber + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
       const tag = element("span", "ptw-tag " + (item.enabled ? "ready" : "paused"), item.statusLabel || "Belum dapat diluncurkan");
       tag.setAttribute("title", item.statusExplanation || "Status kesiapan sesi belum tersedia.");
