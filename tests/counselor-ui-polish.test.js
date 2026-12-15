@@ -143,6 +143,18 @@ test("reference lavender workspace uses a left desktop sidebar and readable mobi
   assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
   assert.ok(referenceCss.includes("overflow-x:auto !important"));
   assert.ok(referenceCss.includes("#general-ai-assistant-panel"));
-  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-reference-v1"));
+  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix1"));
   assert.ok(sw.includes("/assets/counseling-illustration.svg"));
+});
+
+
+test("authenticated dashboard hides login artwork and restores tablet landscape sidebar", () => {
+  assert.ok(referenceCss.includes("#view-clinician > .login-visual-panel"));
+  assert.ok(referenceCss.includes("display:none !important"));
+  assert.ok(referenceCss.includes("@media (min-width:600px) and (max-width:899px) and (orientation:landscape)"));
+  assert.ok(referenceCss.includes("width:208px !important"));
+  assert.ok(referenceCss.includes("margin:0 0 0 208px !important"));
+  assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
+  assert.ok(html.includes("reference-workspace-design.css?v=20261216-dashboard-fix1"));
+  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix1"));
 });
