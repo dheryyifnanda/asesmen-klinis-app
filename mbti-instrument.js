@@ -68,7 +68,7 @@
     ["Saat bepergian atau berlibur, Anda lebih nyaman bila:","Rencana utama, akomodasi, dan agenda sudah tersusun sebelumnya.","Banyak bagian diputuskan spontan sesuai situasi di tempat tujuan."],
     ["Dalam menghadapi tugas yang panjang, Anda lebih terbantu dengan:","Pembagian tahapan kerja dan target waktu yang pasti.","Kebebasan bereksplorasi tanpa tekanan aturan yang terlalu ketat."],
     ["Pandangan Anda terhadap aturan dan prosedur adalah:","Penting untuk menjaga keteraturan, kejelasan, dan kepastian.","Berguna sebagai acuan, tetapi sebaiknya tidak membatasi adaptasi."],
-    ["Ketika sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkan proyek menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
+    ["Saat sebuah proyek sudah berjalan, Anda lebih suka:","Mengarahkannya menuju penyelesaian yang rapi dan terukur.","Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan."],
     ["Pernyataan yang lebih menggambarkan ritme kerja Anda:","Selesaikan dulu bagiannya, baru melangkah ke hal berikutnya.","Biarkan proses mengalir dan terbuka pada kejutan yang muncul."]
   ];
   const scale = [
@@ -99,19 +99,22 @@
         const dominantCount=dominant===d.left?left:right;
         const diff=Math.abs(left-right);
         const strength=diff>=8?"Sangat dominan":diff>=4?"Jelas / kuat":diff===2?"Moderat / cukup":"Seimbang / situasional";
-        return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant:dominant,dominantCount:dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied:tied,strength:strength,tieRule:tied?"Skor seri: huruf sementara mengikuti jawaban butir pertama dimensi; perlu ditinjau bersama peserta.":""};
+        return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant:dominant,dominantCount:dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied:tied,tieItemNumber:tied?d.start+1:null,provisional:tied,strength:strength,tieRule:tied?"Skor seri 5–5: tinjau kembali butir nomor "+(d.start+1)+" bersama peserta, lalu pilih huruf yang paling konsisten dengan perilaku alami di luar tekanan pekerjaan. Huruf pada kode ini bersifat sementara.":""};
       });
       const code=resultDimensions.map(function(d){return d.dominant;}).join("");
+      const requiresCounselorReview=resultDimensions.some(function(d){return d.tied;});
       const profile=profiles[code];
       return {
         totalAnswered:40,
         code:code,
+        provisional:requiresCounselorReview,
+        requiresCounselorReview:requiresCounselorReview,
         dimensions:resultDimensions,
         profile:profile,
         display:code+" — "+profile.nickname+" | "+resultDimensions.map(function(d){return d.name+": "+d.dominant+" ("+d.dominantPercent+"%; "+d.strength+")";}).join("; ")+" | Kekuatan: "+profile.strength+" | Area pengembangan: "+profile.growth,
         level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
         severity:"descriptive",
-        interpretationNote:"Hasil merupakan kecenderungan pilihan pada 40 butir ini. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Skor seri ditandai untuk klarifikasi; kode 4 huruf bukan label tetap, bukan diagnosis, dan tidak boleh menjadi dasar tunggal keputusan klinis."
+        interpretationNote:"Hasil merupakan kecenderungan pilihan pada 40 butir ini. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Pada skor 5–5, tinjau butir ganjil pertama tiap dimensi (1, 11, 21, atau 31) bersama peserta; kode 4 huruf masih sementara sampai klarifikasi, bukan label tetap atau diagnosis, dan tidak boleh menjadi dasar tunggal keputusan klinis."
       };
     },
     interpretationNote:"Sumber: PDF pengguna, Tes Kepribadian MBTI Lengkap (40 Butir), halaman 1–8. Adaptasi teknis untuk alur kuesioner aplikasi; bukan instrumen resmi berlisensi atau tes MBTI terstandar."
