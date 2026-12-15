@@ -12,9 +12,9 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.30" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.30" "www domain"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'ui-ux-consistency\.css\?v=20261215-uiux-consistency-v3'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'ui-ux-consistency\.css\?v=20261215-dashboard-repair-v1'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-ui\.css\?v=20261213-workspace-v6'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'ui-ux-consistency\.css\?v=20261215-uiux-consistency-v3'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'ui-ux-consistency\.css\?v=20261215-dashboard-repair-v1'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });

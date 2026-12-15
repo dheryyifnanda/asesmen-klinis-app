@@ -16,8 +16,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   const loginIndex = links.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(polishIndex >= 0 && loginIndex === links.length - 1 && loginIndex > polishIndex, "Dedicated login glass stylesheet must be loaded last");
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
-  assert.ok(html.includes("ui-ux-consistency.css?v=20261215-uiux-consistency-v3"), "Dashboard UI consistency stylesheet must be linked");
-  assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-uiux-consistency-v3"), "PWA shell must precache the new visual layer");
+  assert.ok(html.includes("ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "Dashboard UI consistency stylesheet must be linked");
+  assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "PWA shell must precache the new visual layer");
   assert.match(sw, /asesmen-klinis-shell-v66-menu6-personality-relations-/);
   assert.ok(sw.includes("asesmen-klinis-shell-v66-menu6-personality-relations-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
@@ -109,4 +109,15 @@ test("dashboard finishing styles preserve clinical state colors and mobile layou
   assert.ok(dashboardUiCss.includes(".status-badge[data-status=\"final\"]"));
   assert.ok(dashboardUiCss.includes("@media (max-width:899px)"));
   assert.ok(dashboardUiCss.includes("#counselor-bottom-nav .dashboard-section-tab[aria-selected=\"true\"]"));
+});
+
+
+test("dashboard visual repair removes closed-drawer blur and fixes compact navigation labels", () => {
+  assert.ok(dashboardUiCss.includes("body.counselor-dashboard-active:not(.counselor-drawer-open) .counselor-nav-backdrop"));
+  assert.ok(dashboardUiCss.includes("writing-mode:horizontal-tb !important"));
+  assert.ok(dashboardUiCss.includes("overflow-x: auto !important"));
+  assert.ok(dashboardUiCss.includes("flex:0 0 76px !important"));
+  assert.ok(dashboardUiCss.includes("background: #FFFFFF !important"));
+  assert.ok(dashboardUiCss.includes("width:44px !important; height:44px !important"));
+  assert.ok(!dashboardUiCss.includes("body.auth-login-active"), "Dashboard repair must not target the login view");
 });
