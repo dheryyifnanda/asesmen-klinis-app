@@ -18,7 +18,7 @@ p{margin:8px 0;color:var(--muted)}.notice{border-left:4px solid var(--blue);back
 label{display:block;font-size:14px;font-weight:650;margin:12px 0 6px}input[type=text]{width:100%;min-height:46px;border:1px solid #c9c9d7;border-radius:10px;padding:10px 12px;font:inherit}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px}.consent input{margin-top:4px;width:18px;height:18px;accent-color:var(--purple);flex:none}
 .question h3{font-size:15px;margin:0 0 12px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choice{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;font-weight:500;cursor:pointer}.choice:has(input:checked){border:2px solid var(--blue);background:#f6f7fc;padding:11px}.choice input{margin-top:3px;accent-color:var(--blue);flex:none}
-button{min-height:46px;border:0;border-radius:11px;padding:11px 18px;background:var(--purple);color:#fff;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}
+button{min-height:46px;border:0;border-radius:11px;padding:11px 18px;background:var(--purple);color:#fff;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:#fff;color:var(--purple);border:1px solid var(--purple)}.signature-wrap{border:1px dashed #a6a4b8;border-radius:12px;background:#fff;overflow:hidden}.signature-wrap canvas{display:block;width:100%;height:160px;touch-action:none;cursor:crosshair}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.status{font-size:13px;color:var(--muted);min-height:20px}.status.error{color:#9b1c31}.status.success{color:#23613e}
 #result{display:none}.result-code{font-size:36px;font-weight:850;letter-spacing:.1em;color:var(--purple)}.dimension{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.hidden{display:none!important}
 @media(max-width:620px){.choices{grid-template-columns:1fr}.hero,.panel,.question{padding:15px}.brand{padding:12px 0}}
@@ -39,6 +39,9 @@ button{min-height:46px;border:0;border-radius:11px;padding:11px 18px;background:
 <label for="participant-name">Nama lengkap</label>
 <input id="participant-name" name="participantName" type="text" minlength="3" maxlength="160" autocomplete="name" required>
 <label class="consent"><input id="consent" type="checkbox" required><span>Saya memahami bahwa ini adalah instrumen refleksi diri edukatif, bukan diagnosis atau tes MBTI resmi berlisensi. Saya bersedia jawaban dan hasil saya disimpan pada ID Klien yang ditautkan dan dapat ditinjau konselor.</span></label>
+<label for="signature-pad">Tanda tangan elektronik</label>
+<div class="signature-wrap"><canvas id="signature-pad" width="900" height="220" aria-label="Area tanda tangan elektronik"></canvas></div>
+<div class="actions"><button id="clear-signature" type="button" class="secondary">Hapus tanda tangan</button><span id="signature-status" class="status">Tanda tangan belum dibubuhkan.</span></div>
 </section>
 <section class="panel"><h2>Petunjuk pengerjaan</h2><p>Pilih satu jawaban A atau B yang paling menggambarkan kecenderungan alami Anda. Jawablah seluruh 40 butir. Tidak ada jawaban benar atau salah.</p><p id="progress">0 dari 40 butir dijawab</p></section>
 <div id="questions"></div>
