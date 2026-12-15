@@ -78,7 +78,9 @@ test("counselor dashboard retains all six primary workspaces", () => {
   assert.match(recovery, /function setActiveDashboardSection\(nav, content, selected\)/);
   assert.match(recovery, /function ensureDashboardTabSemantics\(nav, content\)/);
   assert.match(recovery, /function bindDashboardKeyboardNavigation\(nav\)/);
-  assert.match(recovery, /grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(recovery, /grid-template-columns:repeat\\(6,minmax\\(0,1fr)\\)/);
+  assert.match(referenceWorkspaceCss, /width:208px !important/);
+  assert.match(referenceWorkspaceCss, /display:flex !important/);
   assert.doesNotMatch(recovery, /grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
 
