@@ -65,6 +65,12 @@ test("production smoke verifies compact glass login and removal of the clear but
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261214-login-glass-v1"));
 });
 
+test("Menu 6 MBTI page loads the corrected PDF bank from the PWA-cached asset", () => {
+  assert.ok(personalityHtml.includes("mbti-instrument.js?v=menu6-mbti40-v3"));
+  assert.ok(personalityHtml.includes("personality-client.js?v=menu6-mbti40-v1"));
+  assert.ok(serviceWorker.includes("/mbti-instrument.js?v=menu6-mbti40-v3"));
+});
+
 test("production smoke verifies optional HIV archive and integrated PDF assets", () => {
   assert.match(workflow, /client-records-v20261210\.js/);
   assert.match(workflow, /integrated_report_js=.*integrated-assessment-report-v20261210\.js/);
@@ -81,6 +87,7 @@ test("production smoke reports the exact failing command instead of an opaque ex
 
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const personalityHtml = fs.readFileSync("personality.html", "utf8");
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
