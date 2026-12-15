@@ -65,6 +65,19 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const instrument = catalog["MBTI-40-ID"];
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
+  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  const tieAnswers = Array(40).fill(1);
+  for (let i = 0; i < 5; i += 1) tieAnswers[i] = 2;
+  const tieResult = instrument.score(tieAnswers);
+  assert.equal(tieResult.dimensions[0].tied, true);
+  assert.equal(tieResult.dimensions[0].tieItemNumber, 1);
+  assert.equal(tieResult.requiresCounselorReview, true);
+  assert.equal(tieResult.provisional, true);
+  assert.match(tieResult.dimensions[0].tieRule, /butir nomor 1/);
+  const personalitySaveStart = worker.indexOf("async function handleSavePersonalitySubmission");
+  const personalitySaveEnd = worker.indexOf("\\nasync function handleGetPersonalitySubmissions", personalitySaveStart);
+  assert.match(worker.slice(personalitySaveStart, personalitySaveEnd), /readJson\\(request, 160000\\)/);
+  assert.match(client, /Kode 4 huruf masih sementara karena ada skor seri/);
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
   assert.equal(instrument.session16, false);
   assert.equal(instrument.standaloneModule, true);
@@ -125,7 +138,7 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
-  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v2');
+  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v3');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
   const appIndex = html.indexOf('app-v20261210.js?v=20261215-mbti40-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
