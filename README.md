@@ -1,10 +1,10 @@
-# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.29** (web/PWA dan Android WebView).  
-**Status katalog kode:** Sesi 1–24 tercantum dalam cabang pengembangan; ketersediaan produksi mengikuti proses merge dan deployment. Ketersediaan pada produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
+# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.30** (web/PWA dan Android WebView).  
+**Status katalog kode:** Sesi 1–25 tercantum dalam repositori; ketersediaan produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
 Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh lima sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
 
 ## Struktur File
-- `index.html`: Antarmuka portal klien 18 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
+- `index.html`: Antarmuka portal klien 25 sesi, lembar persetujuan (*informed consent*), layar pengisian butir soal, dashboard konselor ber-autentikasi (form login User/Password, kontrol izin sesi, serta *share link* klien), dan tata letak cetak PDF A4.
 - `app.js`: Logika sinkronisasi server (`/api/login`, `/api/client-session`, `/api/allow-session`), autentikasi User/Password, generator dan penyalinan/pengiriman *share link* klien bertoken (`?client=...&session=...#access=...`), penguncian sesi otomatis, kalkulasi skor, deteksi *red flags*, generator draf catatan observasi klinis format APA, dan pengendali cetak PDF.
 - `worker.js`: Backend Cloudflare Worker untuk autentikasi konselor berbasis token HMAC-SHA256 (`User` dan `Password`), penyimpanan status klien dan hasil submit di Cloudflare KV (`ASESMEN_KV`), serta penyajian aset statis *frontend*.
 - `instruments.js`: Bank butir instrumen inti Sesi 1–13 dan Sesi 15.
@@ -18,7 +18,7 @@ Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh lima sesi kuesioner 
 - `README.md`: Dokumentasi arsitektur, konfigurasi Cloudflare Worker & KV, serta panduan penggunaan.
 - `theme-glass-light.css`: Tema Glass Light (ungu + cornflower, mode terang); tidak dimuat pada jurnal harian klien (`jurnal.html` dan `/jurnal/`).
 
-## Rancangan Pembagian 24 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
+## Rancangan Pembagian 25 Sesi Kuesioner (tautan, penyimpanan, dan hasil dipisah per sesi)
 1. **Sesi 1 — Trauma & Regulasi**
    - `DERS-16` (*Difficulties in Emotion Regulation Scale – 16*)
    - `LEC-5` (*Life Events Checklist for DSM-5*)
