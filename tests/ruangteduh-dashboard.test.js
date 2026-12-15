@@ -16,7 +16,7 @@ test("RuangTeduh keeps six authenticated workspace panels and adds Jurnaling Har
   assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
   assert.ok(dashboard.includes('href="/jurnal/"'));
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
-  assert.ok(dashboard.includes('Billing — Belum tersedia'));
+  assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes('disabled aria-disabled="true"'));
   assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telecounseling)"/g) || []).length, 6);
   assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telecounseling"]\')?.after(billingMenu)'));
@@ -77,4 +77,31 @@ test("dashboard styling is isolated from login and the new assets are included i
   assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
   assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1"));
   assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
+});
+
+
+test("Billing is an authenticated dashboard workspace with a public tokenized invoice page", () => {
+  const billingUi = fs.readFileSync("billing-dashboard.js", "utf8");
+  const billingWorker = fs.readFileSync("billing-worker.js", "utf8");
+  const billingPublic = fs.readFileSync("billing-public.js", "utf8");
+  const billingHtml = fs.readFileSync("billing.html", "utf8");
+  const wrangler = fs.readFileSync("wrangler.toml", "utf8");
+  assert.ok(dashboard.includes('id="dashboard-section-billing"'));
+  assert.ok(dashboard.includes('data-section="billing"'));
+  assert.ok(billingUi.includes("/api/billing/invoices"));
+  assert.ok(billingUi.includes("/api/billing/payments/manual"));
+  assert.ok(billingWorker.includes("authenticateCounselor"));
+  assert.ok(billingWorker.includes("/api/billing/webhook/midtrans"));
+  assert.ok(billingWorker.includes("MIDTRANS_SIGNATURE_KEY"));
+  assert.ok(billingWorker.includes("export class BillingLedger"));
+  assert.ok(billingPublic.includes("/api/billing/public"));
+  assert.ok(billingHtml.includes('name="viewport"'));
+  assert.ok(wrangler.includes('name = "BILLING_LEDGER"'));
+  assert.ok(wrangler.includes('new_sqlite_classes = ["BillingLedger"]'));
+});
+
+test("Billing never exposes Midtrans credentials in browser assets", () => {
+  const browserAssets = fs.readFileSync("billing-dashboard.js", "utf8") + fs.readFileSync("billing-public.js", "utf8") + fs.readFileSync("billing.html", "utf8");
+  assert.ok(!browserAssets.includes("MIDTRANS_SERVER_KEY"));
+  assert.ok(!browserAssets.includes("MIDTRANS_SIGNATURE_KEY"));
 });
