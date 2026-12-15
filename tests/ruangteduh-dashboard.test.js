@@ -47,6 +47,10 @@ test("AI Copilot keeps its engine while adopting the floating 60px launcher and 
   assert.ok(assistant.includes('panel.inert = !open'));
   assert.ok(assistant.includes('panel.setAttribute("aria-hidden", open ? "false" : "true")'));
   assert.ok(css.includes("width:60px!important"));
+  assert.ok(css.includes("min-width:44px!important"));
+  assert.ok(css.includes("min-height:44px!important"));
+  assert.ok(css.includes("visibility:hidden!important"));
+  assert.ok(css.includes("visibility:visible!important"));
   assert.ok(css.includes("3.2s ease-in-out infinite"));
   assert.ok(css.includes("transform:rotate(90deg)!important"));
   assert.ok(css.includes("width:340px!important"));
