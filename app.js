@@ -736,7 +736,7 @@ async function createAndCopyQuestionnaireLink(type, shouldCopy) {
     try { await navigator.clipboard.writeText(value); copied = true; }
     catch (_) { copied = false; }
   }
-  const labels = SESSION_KEYS.reduce(function(map,key){map[key]=SESSION_CONFIG[key].label;return map;},{affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial"});
+  const labels = SESSION_KEYS.reduce(function(map,key){map[key]=SESSION_CONFIG[key].label;return map;},{affirmative:"LGBTQ+ dan HIV Awareness",research:"Penelitian HIV, IMS, dan Sikap Sosial","personality-mbti40":"MBTI 40 butir","personality-big5":"Big Five / IPIP-compatible","personality-hexaco":"HEXACO-inspired","personality-via":"Pemetaan 24 Kekuatan Karakter","personality-attachment":"Attachment Style","personality-love-language":"Love Language","personality-disc":"DISC-inspired"});
   const message = "Link khusus " + (labels[type] || "kuisioner") + " berhasil dibuat. Berlaku 7 hari." +
     (shouldCopy === false ? "" : copied ? " Link sudah disalin." : " Link tersedia di kolom; silakan salin secara manual jika clipboard diblokir.");
   const status = el("questionnaire-link-status");
