@@ -98,7 +98,7 @@ test("Worker submission validation rejects wrong IDs, incomplete data and out-of
 
 test("Sesi 24 assets and PWA shell use the new version namespace",()=>{
  assert.match(html,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
- assert.match(html,/app-v20261210\.js\?v=menu6-all-assessments-v2/);
+ assert.match(html,/app-v20261210\.js\?v=menu6-personality-relations-v2/);
  assert.match(sw,/session24-social-welfare-instruments\.js\?v=20261213-sesi24-v1/);
  assert.match(sw,/asesmen-klinis-shell-v63-menu6-personality-relations-/);
 });
