@@ -6,6 +6,8 @@ const vm = require("node:vm");
 const app = fs.readFileSync("app.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const personalityClient = fs.readFileSync("personality-client.js", "utf8");
+const personalityWorkflow = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
 function between(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -65,10 +67,24 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const instrument = catalog["MBTI-40-ID"];
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
+  assert.ok(instrument.items[38].includes("Ketika sebuah proyek sudah berjalan"));
+  assert.ok(instrument.items[38].includes("Mengarahkannya menuju penyelesaian yang rapi dan terukur."));
+
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
   assert.equal(instrument.session16, false);
   assert.equal(instrument.standaloneModule, true);
   assert.equal(config.sesi16.instruments.includes("MBTI-40-ID"), false);
+  const tieAnswers = Array(40).fill(1);
+  tieAnswers.splice(0, 10, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2);
+  const tieResult = instrument.score(tieAnswers);
+  assert.equal(tieResult.code, "ESTJ");
+  assert.equal(tieResult.provisional, true);
+  assert.equal(tieResult.requiresCounselorReview, true);
+  assert.equal(tieResult.dimensions[0].tied, true);
+  assert.equal(tieResult.dimensions[0].tieItemNumber, 1);
+  assert.match(tieResult.dimensions[0].tieRule, /tinjau kembali butir nomor 1/);
+  assert.match(personalityClient, /Kode 4 huruf masih sementara/);
+  assert.match(personalityWorkflow, /KODE SEMENTARA/);
   const allA = instrument.score(Array(40).fill(1));
   const allB = instrument.score(Array(40).fill(2));
   assert.equal(allA.code, "ESTJ");
@@ -125,7 +141,7 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   const communicationIndex = html.indexOf('communication-instruments.js?v=20261212-sesi16-v1');
   const cognitiveIndex = html.indexOf('cognitive-instruments.js?v=20261212-sesi16-v1');
   const personalityIndex = html.indexOf('session16-personality-instruments.js?v=20261212-sesi16-personality-v1');
-  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v3');
+  const mbtiIndex = html.indexOf('mbti-instrument.js?v=menu6-mbti40-v4');
   const guideIndex = html.indexOf('session16-counselor-guide.js?v=20261212-sesi16-guide-v1');
   const appIndex = html.indexOf('app-v20261210.js?v=20261215-mbti40-v1');
   assert.ok(communicationIndex > html.indexOf('instruments.js?v=20261215-sesi25-explicit-skip-v2'));
