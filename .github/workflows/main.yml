@@ -1404,4 +1404,4 @@ jobs:
           grep -Fq 'function buildSections' <<< "$hiv_core_js"
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
-          echo "Production smoke test passed: app v1.30, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: app v1.33, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
