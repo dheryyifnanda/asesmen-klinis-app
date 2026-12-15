@@ -154,14 +154,17 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
 });
 
 
-test("login copy, generic username hint, legal footer and horizontal back gestures are explicit",()=>{
-  assert.ok(html.includes("Masuk ke Workspace Konselor"));
-  assert.ok(html.includes("Silakan masukkan kredensial klinis Anda untuk mengakses rekam klien."));
-  assert.ok(html.includes('placeholder="Masukkan User"'));
+test("RuangTeduh login branding, minimal controls and horizontal back gestures are explicit",()=>{
+  assert.ok(html.includes("RuangTeduh"));
+  assert.ok(html.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
+  assert.ok(html.includes('placeholder="User"'));
+  assert.ok(html.includes('placeholder="Password"'));
   assert.ok(!html.includes('placeholder="Dhery.Finanda"'));
-  assert.ok(html.includes("© 2026 Asesmen Klinis Apps"));
-  assert.ok(html.includes("Mendengarkan, Memahami dengan Empati, Mendampingi dengan Integritas"));
-  assert.ok(html.includes("Privasi dilindungi."));
+  assert.ok(!html.includes("Masuk ke Workspace Konselor"));
+  assert.ok(!html.includes("Mendengarkan, Memahami dengan Empati"));
+  assert.ok(!html.includes("Privasi dilindungi."));
+  assert.ok(!html.includes("Lupa kata sandi"));
+  assert.ok(!html.includes("Daftar"));
   assert.match(html,/overscroll-behavior-x:\s*none/);
   assert.match(html,/touch-action:\s*pan-y pinch-zoom/);
   const app=fs.readFileSync("app.js","utf8");
