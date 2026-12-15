@@ -79,7 +79,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
 });
 
 test("each cognitive instrument has 20 original items, four five-item dimensions, and matching server schema", () => {
-  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.concat(personalityIds).sort());
+  assert.deepEqual(Object.keys(workerSchemas.sesi16).sort(), expectedIds.concat(personalityIds, ["MBTI-40-ID"]).sort());
   const allItems = [];
   for (const id of expectedIds) {
     const instrument = catalog[id];
