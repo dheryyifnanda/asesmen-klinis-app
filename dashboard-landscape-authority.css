@@ -3,7 +3,7 @@
 @media screen and (orientation:landscape) and (min-width:600px) and (min-height:480px),
        screen and (min-width:900px) {
   :root { --ak-landscape-sidebar:clamp(188px,20vw,248px); }
-  html, body { width:100%; min-height:100%; overflow-x:hidden; }
+  body.counselor-dashboard-active { width:100%; min-height:100%; overflow-x:hidden; }
   body.counselor-dashboard-active {
     display:block !important; width:100% !important; min-height:100dvh !important;
     margin:0 !important; padding:0 !important; overflow-x:hidden !important;
