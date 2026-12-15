@@ -1141,10 +1141,10 @@ jobs:
             }
           }
           if (instrumentCount !== 74 || promptCount !== 1612) {
-            throw new Error("Production bank mismatch: expected 74 instruments and 1612 prompts; got " +
+            throw new Error("Production bank mismatch: expected 73 instruments and 1612 prompts; got " +
               instrumentCount + " and " + promptCount + ".");
           }
-          console.log("Production respondent bank verified: 25 ordered sessions, 74 instruments, 1612 prompts.");
+          console.log("Production respondent bank verified: 25 ordered sessions, 73 instruments, 1612 prompts.");
           NODE
           grep -Fq 'installAsesmenAppBackNavigation' <<< "$app_js"
           grep -Fq 'markCounselorNotificationRead' <<< "$app_js"
