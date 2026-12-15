@@ -131,6 +131,6 @@ test("RuangTeduh dashboard assets and release are wired into the PWA shell", () 
   assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
   assert.ok(dashboard.includes('href="/jurnal/"'));
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
-  assert.ok(dashboard.includes('aria-disabled="true"'));
+  assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes('aria-current","page"'));
 });
