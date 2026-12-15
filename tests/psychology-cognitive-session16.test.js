@@ -65,7 +65,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   const instrument = catalog["MBTI-40-ID"];
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
-  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
+  assert.equal(instrument.items[38], "39. Saat sebuah proyek sudah berjalan, Anda lebih suka:\nA. Mengarahkannya menuju penyelesaian yang rapi dan terukur.\nB. Tetap mengamati kemungkinan perbaikan atau arah baru di tengah jalan.");
   const tieAnswers = Array(40).fill(1);
   for (let i = 0; i < 5; i += 1) tieAnswers[i] = 2;
   const tieResult = instrument.score(tieAnswers);
@@ -75,8 +75,8 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.equal(tieResult.provisional, true);
   assert.match(tieResult.dimensions[0].tieRule, /butir nomor 1/);
   const personalitySaveStart = worker.indexOf("async function handleSavePersonalitySubmission");
-  const personalitySaveEnd = worker.indexOf("\\nasync function handleGetPersonalitySubmissions", personalitySaveStart);
-  assert.match(worker.slice(personalitySaveStart, personalitySaveEnd), /readJson\\(request, 160000\\)/);
+  const personalitySaveEnd = worker.indexOf("\nasync function handleGetPersonalitySubmissions", personalitySaveStart);
+  assert.match(worker.slice(personalitySaveStart, personalitySaveEnd), /readJson\(request, 160000\)/);
   assert.match(client, /Kode 4 huruf masih sementara karena ada skor seri/);
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
   assert.equal(instrument.session16, false);
