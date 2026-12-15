@@ -52,7 +52,7 @@ const expectedIds = [
 const personalityIds = ["PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"];
 
 test("Sesi 16 exposes the 15 original cognitive self-report instruments in the declared order", () => {
-  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds, ["MBTI-40-ID"]));
+  assert.deepEqual(Array.from(config.sesi16.instruments), expectedIds.concat(personalityIds));
   assert.equal(cognitive.sessionKey, "sesi16");
   assert.equal(cognitive.instrumentIds.length, 15);
   assert.equal(cognitive.itemCount, 300);
@@ -66,7 +66,7 @@ test("MBTI-40-ID has 40 forced-choice items and deterministic four-dimension sco
   assert.ok(instrument);
   assert.equal(instrument.items.length, 40);
   assert.deepEqual(Array.from(instrument.scale, option => option.value), [1, 2]);
-  assert.deepEqual(Array.from(config.sesi16.instruments).slice(-1), ["MBTI-40-ID"]);
+  assert.equal(config.sesi16.instruments.includes("MBTI-40-ID"), false, "MBTI must not be part of Sesi 16.");
   const allA = instrument.score(Array(40).fill(1));
   const allB = instrument.score(Array(40).fill(2));
   assert.equal(allA.code, "ESTJ");
@@ -132,5 +132,5 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.equal(mbtiIndex,-1,"MBTI must load only on its standalone Menu 6 page, not inside the Sesi 16 questionnaire shell.");
   assert.ok(guideIndex > personalityIndex);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261215-mbti-submenu-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=menu6-personality-relations-v2/);
 });
