@@ -466,3 +466,46 @@ body.counselor-dashboard-active #overview-activity-chart .rt-activity-bar:hover 
 @media(prefers-reduced-motion:reduce) {
   body.counselor-dashboard-active #overview-activity-chart .rt-activity-bar {transition:none!important;}
 }
+
+
+/* Tipografi konsisten untuk seluruh kartu dan container dashboard RuangTeduh. */
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice),
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice) * {
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;
+  font-kerning:normal!important;
+  text-rendering:optimizeLegibility;
+}
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice) {
+  line-height:1.5!important;
+  letter-spacing:normal!important;
+}
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice) :is(h1,h2,h3,h4,h5,h6) {
+  font-weight:700!important;line-height:1.3!important;letter-spacing:-.015em!important;
+  overflow-wrap:anywhere!important;
+}
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice) :is(p,span,label,small,li,td,th,button,input,select,textarea) {
+  line-height:1.5!important;overflow-wrap:anywhere;
+}
+body.counselor-dashboard-active #clinician-report-panel :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.dashboard-section-panel>section,.dashboard-section-panel>div,.rt-billing-card,.rt-billing-invoice) :is(input,select,textarea,button) {
+  font-size:14px!important;font-weight:500!important;
+}
+body.counselor-dashboard-active #clinician-report-panel .rt-billing-client-help {font-size:12px!important;color:var(--rt-purple-text)!important;}
+body.counselor-dashboard-active #clinician-report-panel .rt-billing-client-help a {color:var(--rt-purple)!important;font-weight:700!important;text-decoration:underline!important;}
+
+
+/* Apply the same typography system to dashboard cards outside the clinical report panel. */
+body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice),
+body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice) * {
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;
+  font-kerning:normal!important;
+  text-rendering:optimizeLegibility;
+}
+body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice) {
+  line-height:1.5!important;letter-spacing:normal!important;
+}
+body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice) :is(h1,h2,h3,h4,h5,h6) {
+  font-weight:700!important;line-height:1.3!important;letter-spacing:-.015em!important;overflow-wrap:anywhere!important;
+}
+body.counselor-dashboard-active :is(.glass-panel,.glass-card,.overview-panel,.overview-stat,.rt-billing-card,.rt-billing-invoice) :is(p,span,label,small,li,td,th,button,input,select,textarea) {
+  line-height:1.5!important;overflow-wrap:anywhere;
+}

@@ -576,7 +576,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       const consentError = applyJournalPrivacyConsent(store);
       if (consentError) return consentError;
       if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
-      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\\s+/g," ");
+      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g," ");
       if (submittedName.length < 3 || submittedName.length > 160) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
       const identityKey = "client:" + clientId;
       let identityRecord = {};
@@ -740,7 +740,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.32", buildId, deployedAt };
+  return { ok:true, version:"1.33", buildId, deployedAt };
 }
 
 export default {
@@ -801,6 +801,7 @@ export default {
     if (url.pathname === "/api/session/upgrade" && request.method === "POST") return handleSessionUpgrade(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "GET") return handleGetCounselorProfile(request, env);
     if (url.pathname === "/api/counselor-profile" && request.method === "POST") return handleSaveCounselorProfile(request, env);
+    if (url.pathname === "/api/public/client-registration" && request.method === "POST") return handlePublicClientRegistration(request, env);
     if (url.pathname === "/api/client-register" && request.method === "POST") return handleRegisterClient(request, env);
     if (url.pathname === "/api/client-share" && request.method === "POST") return handleCreateClientShare(request, env);
     if (url.pathname === "/api/client-access/claim" && request.method === "POST") return handleClaimClientAccess(request, env);
@@ -1815,6 +1816,48 @@ async function handleSaveCounselorProfile(request, env) {
 
 function defaultClientRecord(clientId) {
   return { clientId, clientName: "", allowedSession: "sesi1", allowedQuestionnaires: { lgbtqHivAwareness: false, hivResearch: false }, completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
+}
+
+async function handlePublicClientRegistration(request, env) {
+  const parsed = await readJson(request, 4096);
+  if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
+  const body = parsed.body || {};
+  const fullName = String(body.fullName || "").normalize("NFKC")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"")
+    .trim().replace(/\s+/gu," ").slice(0,160);
+  const rawPhone = String(body.whatsappNumber || "").trim();
+  let phone = rawPhone.replace(/[^0-9]/g,"");
+  if (phone.startsWith("0")) phone = "62" + phone.slice(1);
+  if (phone.startsWith("8")) phone = "62" + phone;
+  if (fullName.length < 3 || fullName.length > 160) return jsonResponse({ ok:false, message:"Nama lengkap minimal 3 karakter." }, 400);
+  if (!/^62[0-9]{8,13}$/.test(phone)) return jsonResponse({ ok:false, message:"Nomor WhatsApp tidak valid. Gunakan nomor Indonesia yang aktif." }, 400);
+  const phoneHash = await sha256Hex(phone);
+  const phoneKey = "client-phone:" + phoneHash;
+  const existingId = await env.ASESMEN_KV.get(phoneKey);
+  if (existingId && await env.ASESMEN_KV.get("client:" + existingId)) {
+    return jsonResponse({ ok:false, duplicate:true, message:"Nomor WhatsApp ini sudah terdaftar. Silakan hubungi konselor RuangTeduh untuk melanjutkan pembayaran." }, 409);
+  }
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    const clientId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const key = "client:" + clientId;
+    if (await env.ASESMEN_KV.get(key)) continue;
+    const now = new Date().toISOString();
+    const record = Object.assign(defaultClientRecord(clientId), {
+      clientName: fullName, whatsappNumber: phone, whatsappHash: phoneHash,
+      registrationSource: "public", registrationStatus: "registered",
+      billingStatus: "awaiting_counselor_invoice",
+      createdAt: now, createdByPublicRegistration: true, updatedAt: now
+    });
+    try {
+      await env.ASESMEN_KV.put(key, JSON.stringify(record));
+      await env.ASESMEN_KV.put(phoneKey, clientId);
+      return jsonResponse({ ok:true, client:{ clientId, clientName:fullName, whatsappNumber:phone, createdAt:now }, message:"Pendaftaran berhasil. Konselor akan menetapkan nominal terapi dan menerbitkan invoice pembayaran." }, 201);
+    } catch (_) {
+      return jsonResponse({ ok:false, message:"Pendaftaran belum berhasil disimpan. Silakan coba kembali." }, 503);
+    }
+  }
+  return jsonResponse({ ok:false, message:"Sistem belum dapat menghasilkan ID Klien unik. Silakan coba kembali." }, 503);
 }
 
 async function handleRegisterClient(request, env) {
