@@ -275,6 +275,11 @@
       '<section class="grid grid-cols-1 lg:grid-cols-2 gap-3">' +
         '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Aktivitas terbaru</h3><p class="text-xs text-slate-500">Klien diurutkan berdasarkan waktu pengiriman asesmen terakhir.</p></div><label class="block"><span class="sr-only">Cari klien</span><input id="overview-client-search" type="search" placeholder="Cari nama atau ID klien…" class="glass-input w-full rounded-xl px-3 py-2.5 text-xs"></label><div id="overview-recent-list" class="space-y-2"><p class="text-xs text-slate-500">Data belum dimuat.</p></div></article>' +
         '<article class="overview-panel space-y-3"><div><h3 class="text-sm font-bold text-slate-900">Tren aktivitas</h3><p class="text-xs text-slate-500">Jumlah klien berdasarkan bulan pengiriman asesmen terakhir.</p></div><div id="overview-activity-chart" class="flex h-36 items-end gap-2 border-b border-slate-200 pb-1"><p class="text-xs text-slate-500">Data belum dimuat.</p></div><p class="text-[11px] text-slate-500">Grafik ini menunjukkan aktivitas pengiriman terakhir per klien, bukan jumlah seluruh sesi bulanan.</p></article>' +
+      '</section>' +
+      '<section id="clients-results-panel" class="overview-panel space-y-3" aria-labelledby="clients-results-heading">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><div><h3 id="clients-results-heading" class="text-sm font-bold text-slate-900">Daftar klien</h3><p class="text-xs text-slate-500">Data klien yang telah tersimpan pada server.</p></div><span id="clients-results-status" class="text-xs text-slate-500" role="status" aria-live="polite">Menyiapkan daftar klien…</span></div>' +
+        '<div id="clients-results-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>' +
+        '<div id="client-result-detail" class="hidden space-y-3" aria-live="polite"></div>' +
       '</section>';
     content.querySelector("#dashboard-section-overview").prepend(overviewDashboard);
 
@@ -478,6 +483,7 @@
 
     async function showClientResult(client) {
       const detail=document.getElementById("client-result-detail");
+      if(!detail){console.error("Panel detail hasil klien tidak tersedia.");return;}
       detail.classList.remove("hidden");detail.replaceChildren();
       const heading=document.createElement("h4");heading.className="font-bold text-sm text-slate-900";
       heading.textContent="Hasil asesmen — "+(client.clientName||"Klien");detail.appendChild(heading);
