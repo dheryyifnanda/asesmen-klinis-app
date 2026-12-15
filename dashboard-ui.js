@@ -52,7 +52,7 @@
     const navBrand=document.createElement("div");
     navBrand.className="counselor-sidebar-brand";
     navBrand.setAttribute("role","presentation");
-    navBrand.innerHTML='<img class="counselor-sidebar-brand-logo" src="assets/logo-asesmen-klinis.png" alt="" /><div><strong>Asesmen Klinis</strong><span>Ruang kerja profesional</span></div>';
+    navBrand.innerHTML='<svg class="counselor-sidebar-brand-logo ruangteduh-leaf" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="36" fill="#E3DDF5"/><path d="M36 17c-9 5-14 12-14 20 0 8 6 14 14 14s14-6 14-14c0-8-5-15-14-20z" fill="#5B3FA0"/><path d="M36 50c0-12 4-20 12-25M36 42c-4-5-8-8-13-10" fill="none" stroke="#E3DDF5" stroke-width="2" stroke-linecap="round"/></svg><div><strong>RuangTeduh</strong><span>Ruang kerja profesional</span></div>';
     nav.appendChild(navBrand);
     const navPopup=document.createElement("div");
     navPopup.className="dashboard-nav-label-popup";
@@ -66,12 +66,12 @@
     const content = document.createElement("div");
     content.className = "dashboard-section-content";
     const sections = [
-      {id:"overview",label:"Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary,journalPanel]},
-      {id:"psych-tests",label:"Alat Tes Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools]},
+      {id:"overview",label:"Ringkasan",displayLabel:"Dashboard",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/><path d="M5 5h3M5 7h2"/></svg>',nodes:[summary,journalPanel]},
+      {id:"psych-tests",label:"Alat Tes Psikologi",displayLabel:"Alat Test Psikologi",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',nodes:[sessionTools]},
       {id:"documentation",label:"Hasil Asesmen",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="m7.5 16 2.3-2.3 2 1.8 4.7-4.2"/><path d="M7.5 18.5h9"/></svg>',nodes:[integratedResultsHost]},
       {id:"worksheets",label:"Lembar Kerja Ringkasan",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5V4"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>',nodes:[clientSummaryMenu,clientSummaryWorkspace]},
       {id:"adult-record",label:"Rekam Klien",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7.5v7M8.5 11h7"/><path d="M8 17.5h8"/></svg>',nodes:[adultRecord,documentation]},
-      {id:"telecounseling",label:"Telekonseling",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3M7 9h5M7 13h5"/></svg>',nodes:[],externalHref:"/telecounseling.html"}
+      {id:"telecounseling",label:"Telekonseling",displayLabel:"Telehealth Session",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3M7 9h5M7 13h5"/></svg>',nodes:[],externalHref:"/telecounseling.html"},
     ];
     sections.forEach((section,index) => {
       const button=document.createElement("button");
@@ -80,8 +80,12 @@
       button.tabIndex=index===0?0:-1;
       button.setAttribute("aria-controls","dashboard-section-"+section.id);
       button.setAttribute("aria-selected",index===0?"true":"false");
-      button.setAttribute("aria-label",section.label); button.title=section.label;
-      button.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true">'+section.icon+'</span><span class="dashboard-nav-label">'+section.label+'</span>';
+      if(index===0) button.setAttribute("aria-current","page");
+      if(section.disabled){button.disabled=true;button.setAttribute("aria-disabled","true");}
+      button.setAttribute("aria-label",section.label);
+      if(section.displayLabel) button.setAttribute("aria-label",section.displayLabel);
+      button.title=section.displayLabel||section.label;
+      button.innerHTML='<span class="dashboard-nav-icon" aria-hidden="true">'+section.icon+'</span><span class="dashboard-nav-label">'+(section.displayLabel||section.label)+'</span>';
       nav.appendChild(button);
 
       const page=document.createElement("section");
@@ -89,7 +93,7 @@
       page.id="dashboard-section-"+section.id;
       page.setAttribute("role","tabpanel");
       page.setAttribute("aria-labelledby",button.id);
-      page.setAttribute("aria-label",section.label);
+      page.setAttribute("aria-label",section.displayLabel||section.label);
       page.hidden = index !== 0;
       page.setAttribute("aria-hidden", index === 0 ? "false" : "true");
       if(section.id==="psych-tests"){
@@ -118,13 +122,27 @@
       content.appendChild(page);
     });
 
+    // Extra navigation entries are links/actions, not new dashboard workspaces.
+    // This keeps the six existing tab panels and their routing logic unchanged.
+    const journalMenu=document.createElement("div");
+    journalMenu.className="ruangteduh-extra-menu-wrap";
+    journalMenu.setAttribute("role","presentation");
+    journalMenu.innerHTML='<a class="dashboard-section-tab" href="/jurnal/" aria-label="Jurnaling Harianku" title="Jurnaling Harianku"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg></span><span class="dashboard-nav-label">Jurnaling Harianku</span></a>';
+    nav.querySelector('[data-section="psych-tests"]')?.after(journalMenu);
+
+    const billingMenu=document.createElement("div");
+    billingMenu.className="ruangteduh-extra-menu-wrap";
+    billingMenu.setAttribute("role","presentation");
+    billingMenu.innerHTML='<button class="dashboard-section-tab" type="button" disabled aria-disabled="true" aria-label="Billing — Belum tersedia" title="Billing — Belum tersedia"><span class="dashboard-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="dashboard-nav-label">Billing</span></button>';
+    nav.querySelector('[data-section="telecounseling"]')?.after(billingMenu);
+
     // Professional Clinical Dashboard: metrics are populated only from authenticated API records.
     const overviewDashboard=document.createElement("section");
     overviewDashboard.id="dashboard-overview-dashboard";
     overviewDashboard.setAttribute("aria-label","Ringkasan praktik konseling");
     overviewDashboard.innerHTML=
       '<section class="rounded-2xl overflow-hidden p-5 sm:p-6 text-slate-950" style="background:linear-gradient(120deg,#f5f8ff 0%,#e8efff 52%,#f5eaff 100%);border:1px solid rgba(100,149,237,.22)">' +
-        '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-widest text-black">Professional Clinical Dashboard</p><h2 class="mt-1 text-xl sm:text-2xl font-bold text-black">Ringkasan Praktik Konseling</h2><p class="mt-1 text-xs sm:text-sm text-black">Pusat kendali aktivitas, asesmen, dan tindak lanjut klinis.</p></div><button id="btn-refresh-overview" type="button" class="rounded-xl border border-slate-400/60 bg-white/80 px-3 py-2 text-xs font-bold text-black shadow-sm">↻ Perbarui data</button></div>' +
+        '<div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-bold uppercase tracking-widest text-black">Professional Clinical Dashboard</p><h2 class="mt-1 text-xl sm:text-2xl font-bold text-black">Ringkasan hari ini</h2><p class="mt-1 text-xs sm:text-sm text-black">Pusat kendali aktivitas, asesmen, dan tindak lanjut klinis.</p></div><button id="btn-refresh-overview" type="button" class="rounded-xl border border-slate-400/60 bg-white/80 px-3 py-2 text-xs font-bold text-black shadow-sm">↻ Perbarui data</button></div>' +
         '<p id="overview-last-updated" class="mt-4 text-[11px] text-black" role="status">Menunggu data dashboard…</p>' +
       '</section>' +
       '<section class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3" aria-label="Statistik utama">' +
@@ -604,6 +622,7 @@
       tabs.forEach(tab=>{
         const active=tab===activeTab;
         tab.setAttribute("aria-selected",active?"true":"false");
+        if(active) tab.setAttribute("aria-current","page"); else tab.removeAttribute("aria-current");
         tab.tabIndex=active?0:-1;
       });
       pages.forEach(page=>{
@@ -631,7 +650,7 @@
       }
       const sectionMeta=sections.find(item=>item.id===selected);
       if(sectionMeta && navPopup) {
-        navPopup.textContent=sectionMeta.label;
+        navPopup.textContent=sectionMeta.displayLabel||sectionMeta.label;
         navPopup.hidden=false;
         const navRect=nav.getBoundingClientRect();
         const buttonRect=button.getBoundingClientRect();
@@ -683,7 +702,7 @@
       if(!["ArrowRight","ArrowLeft","ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
       const current=event.target.closest("[data-section]");
       if(!current||!nav.contains(current))return;
-      const tabs=Array.from(nav.querySelectorAll("[data-section]"));
+      const tabs=Array.from(nav.querySelectorAll("[data-section]:not(:disabled)"));
       const index=tabs.indexOf(current);
       if(index<0||!tabs.length)return;
       let nextIndex=index;

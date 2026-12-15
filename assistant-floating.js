@@ -36,24 +36,24 @@
     <section id="general-ai-assistant-panel" role="dialog" aria-label="AI Copilot" aria-modal="false">
       <header class="gaa-head">
         <div class="gaa-brand">
-          <div class="gaa-mark" aria-hidden="true">✦</div>
+          <div class="gaa-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></div>
           <div class="gaa-head-copy"><strong>AI Copilot</strong><small id="gaa-provider-status" aria-live="polite">Asisten umum · Mode otomatis</small></div>
         </div>
         <div class="gaa-head-actions">
           <span class="gaa-general-badge"><span aria-hidden="true">●</span> Asisten umum</span>
-          <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Copilot">✕</button>
+          <button class="gaa-icon-btn" id="gaa-close" type="button" aria-label="Tutup AI Copilot"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
       </header>
       <div id="gaa-messages" class="gaa-messages" aria-live="polite">
         <div class="gaa-empty">
-          <div class="gaa-hero-mark" aria-hidden="true">✦</div>
+          <div class="gaa-hero-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></div>
           <p class="gaa-eyebrow">RUANG KERJA AI</p>
-          <b>Halo, Konselor 👋</b>
-          <span>Saya AI Copilot. Ada yang bisa saya bantu hari ini?</span>
+          <b>Ada yang bisa dibantu?</b>
+          <span>Saya AI Copilot untuk membantu pekerjaan umum Anda.</span>
           <div class="gaa-suggestions" aria-label="Contoh pertanyaan">
-            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental.">✎ <span>Buat kerangka tulisan</span></button>
-            <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum.">◇ <span>Pelajari konsep psikologi</span></button>
-            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional.">☷ <span>Rapikan sebuah teks</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya menyusun kerangka tulisan profesional tentang kesehatan mental."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM13.5 7.5l3 3"/></svg><span>Buat kerangka tulisan</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Jelaskan konsep psikologi ini dengan bahasa yang mudah dipahami dan sertakan contoh umum."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 12l9 9 9-9-9-9zM8.5 12h7"/></svg><span>Pelajari konsep psikologi</span></button>
+            <button type="button" class="gaa-suggestion" data-prompt="Bantu saya merapikan dan menyunting teks umum berikut agar lebih jelas dan profesional."><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg><span>Rapikan sebuah teks</span></button>
           </div>
         </div>
       </div>
@@ -63,11 +63,11 @@
           <textarea id="gaa-input" maxlength="5000" placeholder="Tanyakan apa saja untuk pekerjaan umum…" aria-label="Pesan untuk AI Copilot"></textarea>
           <div class="gaa-composer-tools">
             <div class="gaa-attachment-row">
-              <label for="gaa-attachment-input" title="Lampirkan file teks">＋ <span>Lampirkan</span></label>
+              <label for="gaa-attachment-input" title="Lampirkan file teks"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Lampirkan</span></label>
               <input id="gaa-attachment-input" type="file" accept=".txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json" aria-label="Pilih file teks untuk dianalisis" />
               <span id="gaa-attachment-status" role="status">TXT, MD, CSV, JSON, LOG · maksimal 12 KB.</span>
             </div>
-            <button class="gaa-send" id="gaa-send" type="button" aria-label="Kirim pesan">➤</button>
+            <button class="gaa-send" id="gaa-send" type="button" aria-label="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-7.5 18-3.5-7-7-3.5L21 3zM10 14l5-5"/></svg></button>
           </div>
         </div>
         <div class="gaa-compose-footer">
@@ -76,7 +76,7 @@
         </div>
       </div>
     </section>
-    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" title="AI Copilot"><span aria-hidden="true">✦</span></button>
+    <button id="general-ai-assistant-toggle" type="button" aria-label="Buka AI Copilot" aria-expanded="false" aria-controls="general-ai-assistant-panel" title="AI Copilot"><svg class="gaa-sparkle" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></button>
   `;
   document.body.appendChild(root);
 
@@ -86,6 +86,9 @@
   const statusNode = byId("gaa-status");
   const toggle = byId("general-ai-assistant-toggle");
   const sendButton = byId("gaa-send");
+  toggle.setAttribute("aria-controls", panel.id);
+  panel.setAttribute("aria-hidden", "true");
+  panel.inert = true;
   const attachmentInput = byId("gaa-attachment-input");
   const attachmentStatus = byId("gaa-attachment-status");
   let pendingAttachment = null;
@@ -404,10 +407,11 @@
     state.open = open;
     panel.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    panel.setAttribute("aria-hidden", open ? "false" : "true");
+    panel.inert = !open;
     toggle.classList.toggle("is-active", open);
     toggle.setAttribute("aria-label", open ? "Tutup AI Assistant" : "Buka AI Assistant");
-    const mobileFullscreen = Boolean(window.matchMedia && window.matchMedia("(max-width:520px)").matches);
-    const modalOpen = Boolean(open && mobileFullscreen);
+    const modalOpen = false;
     panel.setAttribute("aria-modal", modalOpen ? "true" : "false");
     document.body.classList.toggle("gaa-panel-open", modalOpen);
     if (open && !state.statusLoaded) loadStatus();

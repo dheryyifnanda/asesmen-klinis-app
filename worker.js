@@ -737,7 +737,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.30", buildId, deployedAt };
+  return { ok:true, version:"1.31", buildId, deployedAt };
 }
 
 export default {

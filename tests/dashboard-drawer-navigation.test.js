@@ -24,7 +24,7 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(css, /counselor-drawer-open #counselor-bottom-nav/);
   assert.match(css, /margin-left:0!important/);
   assert.match(css, /@media \(min-width:600px\) and \(max-width:899px\) and \(orientation:landscape\)/);
-  assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 479px\)/);
+  assert.match(drawer, /const isMobileDrawer = \(\) => window\.innerWidth < 900;/);
   assert.doesNotMatch(dashboardUI, /dashboard-section-layout-style/);
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);

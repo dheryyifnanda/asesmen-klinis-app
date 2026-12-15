@@ -837,6 +837,7 @@
   <link rel="stylesheet" href="theme-glass-light.css?v=20261213-glass-light-v1" />
   <link rel="stylesheet" href="counselor-login-glass.css?v=20261216-ruangteduh-v1" />
   <link rel="stylesheet" href="clinical-workspace-clean.css?v=20261216-clean-shell-v1" />
+  <style id="ruangteduh-dashboard-skin">@import url("ruangteduh-dashboard.css?v=20261216-rt-dashboard-v1");</style>
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
@@ -885,7 +886,7 @@
               <path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.5 4.5 0 0 0 5.9-5.9l-2.6 2.6-3-3 2.6-2.6Z"/>
             </svg>
           </button>
-          <button id="btn-counselor-logout" type="button" class="inline-flex items-center gap-2 rounded-xl bg-[#142B4A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#203D60]" title="Keluar dari dashboard">
+          <button id="btn-counselor-logout" type="button" aria-label="Keluar" class="inline-flex items-center gap-2 rounded-xl bg-[#142B4A] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#203D60]" title="Keluar dari dashboard">
             <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M10 17l5-5-5-5"/>
               <path d="M15 12H3"/>
@@ -1579,6 +1580,7 @@
   <script src="assistant-floating.js?v=20261212-copilot-v3"></script>
   <script src="counselor-workspace-redesign.js?v=20261214-layout3"></script>
   <script src="dashboard-drawer-navigation.js?v=20261214-landscape-fullscreen-v6"></script>
+  <script src="ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"></script>
   <div id="finalize-confirm-modal" class="report-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="finalize-modal-title" hidden>
     <div class="report-modal-card glass-card">
       <header><h3 id="finalize-modal-title" class="panel-title">Konfirmasi Penyimpanan Laporan Final</h3>

@@ -92,7 +92,7 @@ test("desktop and landscape layouts use the clean shell without a bottom dock", 
   assert.match(cleanWorkspace, /@media \(min-width:600px\) and \(max-width:899px\) and \(orientation:landscape\)/);
   assert.match(cleanWorkspace, /position:fixed!important; inset:0 auto 0 0!important/);
   assert.match(cleanWorkspace, /width:calc\(100% - var\(--ak-shell-sidebar\)\)/);
-  assert.match(drawer, /\(max-width: 899px\) and \(orientation: portrait\), \(max-width: 479px\)/);
+  assert.match(drawer, /const isMobileDrawer = \(\) => window\.innerWidth < 900;/);
   assert.doesNotMatch(dashboard, /dashboard-section-layout-style/);
   assert.equal(manifest.orientation, "any");
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);

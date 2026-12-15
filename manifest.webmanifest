@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Asesmen Klinis",
-  "short_name": "Asesmen",
+  "name": "RuangTeduh",
+  "short_name": "RuangTeduh",
   "description": "Aplikasi asesmen klinis dan dukungan konseling.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#FFFFFF",
-  "theme_color": "#142B4A",
+  "theme_color": "#5B3FA0",
   "icons": [
     {
       "src": "/assets/logo-asesmen-klinis.png",
