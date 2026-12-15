@@ -7,6 +7,7 @@
   const code=String(params.get("q")||"").trim();
   const instrumentId=String(params.get("instrument")||"").trim();
   const moduleId="personality-"+instrumentId;
+  const declaredModule=String(params.get("module")||"");
   const catalog=window.PERSONALITY_ASSESSMENTS||{};
   const instrument=catalog[instrumentId];
   const form=$("personality-form");
@@ -45,8 +46,8 @@
     const rect=canvas.getBoundingClientRect();
     return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height};
   }
-  canvas.addEventListener("pointerdown",function(event){drawing=true;signed=true;last=point(event);canvas.setPointerCapture(event.pointerId);ctx.beginPath();ctx.moveTo(last.x,last.y);say($("signature-status"),"Tanda tangan telah dibubuhkan.","success");updateProgress();});
-  canvas.addEventListener("pointermove",function(event){if(!drawing)return;const p=point(event);ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#53275F";ctx.lineTo(p.x,p.y);ctx.stroke();last=p;});
+  canvas.addEventListener("pointerdown",function(event){drawing=true;last=point(event);canvas.setPointerCapture(event.pointerId);ctx.beginPath();ctx.moveTo(last.x,last.y);});
+  canvas.addEventListener("pointermove",function(event){if(!drawing)return;const p=point(event);ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#53275F";ctx.lineTo(p.x,p.y);ctx.stroke();signed=true;last=p;say($("signature-status"),"Tanda tangan telah dibubuhkan.","success");updateProgress();});
   function stopDrawing(){drawing=false;last=null;}
   canvas.addEventListener("pointerup",stopDrawing);canvas.addEventListener("pointercancel",stopDrawing);canvas.addEventListener("pointerleave",stopDrawing);
   $("clear-signature").addEventListener("click",function(){ctx.clearRect(0,0,canvas.width,canvas.height);signed=false;say($("signature-status"),"Tanda tangan belum dibubuhkan.");updateProgress();});
@@ -70,7 +71,7 @@
     try{
       const response=await fetch("/api/questionnaire-link?code="+encodeURIComponent(code),{cache:"no-store",headers:{Accept:"application/json"}});
       const data=await response.json().catch(function(){return {};});
-      if(!response.ok||!data.ok||data.clientId!==clientId||data.module!==moduleId||data.type!==moduleId)throw new Error(data.message||"Tautan tidak sah atau tidak sesuai dengan instrumen yang dipilih.");
+      if(!response.ok||!data.ok||data.clientId!==clientId||data.module!==moduleId||data.type!==moduleId||declaredModule!==moduleId)throw new Error(data.message||"Tautan tidak sah atau tidak sesuai dengan instrumen yang dipilih.");
       renderQuestions();form.classList.remove("hidden");say(status,"Tautan terverifikasi. Jawaban akan disimpan terpisah dari Sesi Kuesioner 1–25.","success");updateProgress();
     }catch(error){say(status,error.message||"Tautan tidak dapat diverifikasi.","error");}
   }
