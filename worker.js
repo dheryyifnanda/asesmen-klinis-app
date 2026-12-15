@@ -4199,7 +4199,7 @@ async function handleResolveQuestionnaireLink(url, env) {
 
 
 async function handleSavePersonalitySubmission(request, env) {
-  const parsed = await readJson(request, 65536);
+  const parsed = await readJson(request, 160000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
   const clientId = String(body.clientId || "").trim();
@@ -4245,15 +4245,17 @@ async function handleSavePersonalitySubmission(request, env) {
     const dominantCount = dominant === d.left ? left : right;
     const difference = Math.abs(left-right);
     const strength = difference >= 8 ? "Sangat dominan" : difference >= 4 ? "Jelas / kuat" : difference === 2 ? "Moderat / cukup" : "Seimbang / situasional";
-    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,strength,tieRule:tied ? "Skor 5–5: huruf sementara mengikuti jawaban butir pertama dimensi; perlu klarifikasi bersama peserta." : ""};
+    return {name:d.name,leftLetter:d.left,rightLetter:d.right,leftScore:left,rightScore:right,dominant,dominantCount,dominantPercent:dominantCount*10,oppositePercent:(10-dominantCount)*10,tied,tieItemNumber:tied?d.start+1:null,provisional:tied,strength,tieRule:tied ? "Skor seri 5–5: tinjau kembali butir nomor "+(d.start+1)+" bersama peserta, lalu pilih huruf yang paling konsisten dengan perilaku alami di luar tekanan pekerjaan. Huruf pada kode ini bersifat sementara." : ""};
   });
   const result = {
     code:resultDimensions.map(d=>d.dominant).join(""),
+    provisional:resultDimensions.some(d=>d.tied),
+    requiresCounselorReview:resultDimensions.some(d=>d.tied),
     totalAnswered:40,
     dimensions:resultDimensions,
     level:"Profil preferensi deskriptif; bukan diagnosis atau klasifikasi klinis",
     severity:"descriptive",
-    interpretationNote:"Instrumen refleksi diri dari PDF pengguna. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Hasil bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
+    interpretationNote:"Instrumen refleksi diri dari PDF pengguna. Tidak memiliki norma populasi, cut-off klinis, atau validasi psikometrik lokal. Pada skor 5–5, tinjau butir ganjil pertama tiap dimensi (1, 11, 21, atau 31) bersama peserta; kode 4 huruf masih sementara sampai klarifikasi. Hasil bukan label tetap dan tidak boleh menjadi dasar tunggal keputusan klinis."
   };
   const key = "personality-submission:" + clientId + ":mbti40:" + codeHash;
   const existingRaw = await env.ASESMEN_KV.get(key);
