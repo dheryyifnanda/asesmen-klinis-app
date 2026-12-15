@@ -105,6 +105,7 @@ body.counselor-dashboard-active #btn-counselor-notifications.has-unread::after {
   body.counselor-dashboard-active #counselor-bottom-nav:focus-within .counselor-sidebar-brand {justify-content:flex-start!important;padding-inline:7px!important;}
   body.counselor-dashboard-active #counselor-bottom-nav:hover .counselor-sidebar-brand>div,
   body.counselor-dashboard-active #counselor-bottom-nav:focus-within .counselor-sidebar-brand>div {opacity:1!important;visibility:visible!important;}
+  body.counselor-dashboard-active #counselor-bottom-nav .ruangteduh-extra-menu-wrap {display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;}
   body.counselor-dashboard-active #counselor-bottom-nav .dashboard-section-tab {
     display:flex!important;flex:0 0 auto!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
     gap:0!important;width:100%!important;min-width:0!important;min-height:46px!important;height:auto!important;
