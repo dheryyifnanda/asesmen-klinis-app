@@ -101,7 +101,7 @@ test("Sesi 23 submission validation rejects wrong IDs, missing items, and out-of
 
 test("Sesi 23 is included in the HTML and service-worker shell with a fresh cache namespace",()=>{
  assert.match(html,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
- assert.match(html,/app-v20261210\.js\?v=menu6-all-assessments-v2/);
+ assert.match(html,/app-v20261210\.js\?v=menu6-personality-relations-v2/);
  assert.match(sw,/session23-digital-wellbeing-instruments\.js\?v=20261213-sesi23-v1/);
  assert.match(sw,/asesmen-klinis-shell-v63-menu6-personality-relations-/);
 });
