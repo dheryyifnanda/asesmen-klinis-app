@@ -29,6 +29,9 @@ test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in 
   const positions = ids.map(id => workflow.indexOf('"' + id + '"'));
   assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
   assert.match(workflow, /getPsychToolsSessionCatalog/);
+  assert.match(workflow, /Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif\/kepribadian \(442 butir\)/);
+  assert.match(workflow, /MBTI-40-ID 40 butir tersedia terpisah pada Menu 6/);
+  assert.doesNotMatch(workflow, /Sesi 16 memuat 20 instrumen laporan diri Psikologi Kognitif\/kepribadian termasuk MBTI-40-ID/);
   assert.match(workflow, /MBTI berbasis dikotomi — 40 butir/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\("personality-mbti40", true\)/);
   assert.match(workflow, /personality-mbti40/);
