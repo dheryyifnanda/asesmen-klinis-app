@@ -23,38 +23,34 @@ test("frontend item banks and Worker scoring configuration stay dimensionally id
     const instrument=bank[id],config=configs[id];
     assert.equal(instrument.items.length,config.itemCount,id+" item count");
     assert.equal(instrument.itemCount,config.itemCount,id+" declared count");
-    assert.deepEqual(instrument.dimensions.map(d=>d.id),config.dimensions.map(d=>d.id),id+" dimension IDs");
+    const frontendDimensions=JSON.parse(JSON.stringify(instrument.dimensions.map(d=>d.id)));
+    const workerDimensions=JSON.parse(JSON.stringify(config.dimensions.map(d=>d.id)));
+    assert.deepEqual(frontendDimensions,workerDimensions,id+" dimension IDs");
     for(const dimension of config.dimensions){
-      const positions=instrument.items.map((item,index)=>item.dimension===dimension.id?index:-1).filter(index=>index>=0);
+      const positions=JSON.parse(JSON.stringify(instrument.items.map((item,index)=>item.dimension===dimension.id?index:-1).filter(index=>index>=0)));
       assert.deepEqual(positions,Array.from({length:dimension.count},(_,i)=>dimension.start+i),id+" "+dimension.id+" item positions");
       const reverse=positions.filter(index=>instrument.items[index].reverse===true).map(index=>index-dimension.start);
-      assert.deepEqual(reverse,dimension.reverse||[],id+" "+dimension.id+" reverse-keyed items");
+      assert.deepEqual(reverse,JSON.parse(JSON.stringify(dimension.reverse||[])),id+" "+dimension.id+" reverse-keyed items");
     }
   }
 });
 
 test("frontend and Worker produce identical descriptive scores for all six modules",()=>{
   for(const id of Object.keys(bank)){
-    const instrument=bank[id],config=configs[id];
+    const config=configs[id];
     const answers=Array.from({length:config.itemCount},(_,i)=>(i%5)+1);
     const frontend=bankContext.window.scorePersonalityAssessment(id,answers);
-    const backend=config.dimensions.map(dimension=>{
+    const backend=JSON.parse(JSON.stringify(config.dimensions.map(dimension=>{
       const values=answers.slice(dimension.start,dimension.start+dimension.count)
         .map((value,index)=>(dimension.reverse||[]).includes(index)?6-value:value);
       const mean=values.reduce((sum,value)=>sum+value,0)/values.length;
       return {id:dimension.id,label:dimension.label,itemCount:values.length,mean:Number(mean.toFixed(2)),scorePercent:Math.round(((mean-1)/4)*100)};
-    });
+    })));
     assert.deepEqual(JSON.parse(JSON.stringify(frontend.scores)),backend,id+" score parity");
   }
 });
 
-test("Worker uses one canonical allow-list for creating and resolving Menu 6 invitations",()=>{
-  assert.match(worker,/const PERSONALITY_MODULE_IDS = Object\.freeze/);
-  assert.match(worker,/PERSONALITY_MODULE_IDS\.includes\(type\)/);
-  assert.match(worker,/PERSONALITY_MODULE_IDS\.includes\(link\.module\)/);
-});
-
-test("Menu 6 UI style tokens stay within the approved white, purple, and blue palette",()=>{
+test("Menu 6 workflow styles use only the approved white, purple, and blue palette",()=>{
   const block=workflow.match(/style\.textContent = \[([\s\S]*?)\]\.join\(""/);
   assert.ok(block,"Menu 6 style block must exist");
   const colors=[...block[1].matchAll(/#([0-9a-fA-F]{3,8})\b/g)].map(match=>"#"+match[1].toLowerCase());

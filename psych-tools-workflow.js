@@ -253,8 +253,10 @@
           const submissions = Array.isArray(data.submissions) ? data.submissions : [];
           if(!submissions.length){ status.textContent="Belum ada jawaban "+item.name+" yang dikirim klien."; status.dataset.tone=""; return; }
           const latest = submissions[0], result = latest.result || {};
+          const tiedDimensions = (result.dimensions || []).filter(d => d.tied);
           const summary = result.code
-            ? result.code + (result.requiresCounselorReview ? " · PERLU TINJAUAN KONSELOR" : "")
+            ? (result.requiresCounselorReview ? "Kode sementara · " : "Kode · ") + result.code +
+              (tiedDimensions.length ? " · klarifikasi butir " + tiedDimensions.map(d => d.tieItemNumber || "awal").join(", ") : "")
             : (result.scores || []).slice().sort((a,b)=>b.scorePercent-a.scorePercent).slice(0,3).map(d=>d.label+" "+d.scorePercent+"%").join(" · ");
           status.textContent = "Hasil terbaru "+latest.participantName+" · "+summary+" · "+new Date(latest.completedAt).toLocaleString("id-ID");
           status.dataset.tone="success";
@@ -286,8 +288,10 @@
         });
         const summaries=Array.from(latestByInstrument.values()).sort((a,b)=>String(a.instrumentId).localeCompare(String(b.instrumentId))).map(function(entry){
           const result=entry.result||{};
+          const tiedDimensions=(result.dimensions||[]).filter(d=>d.tied);
           const summary=result.code
-            ? result.code + (result.requiresCounselorReview ? " (KODE SEMENTARA; sementara; perlu klarifikasi)" : "")
+            ? (result.requiresCounselorReview ? "Kode sementara · " : "Kode · ")+result.code+
+              (tiedDimensions.length ? " · klarifikasi butir "+tiedDimensions.map(d=>d.tieItemNumber||"awal").join(", ") : "")
             : (result.scores||[]).slice().sort((a,b)=>b.scorePercent-a.scorePercent).slice(0,2).map(d=>d.label+" "+d.scorePercent+"%").join(", ");
           return (result.title||entry.instrumentId)+": "+summary;
         });
