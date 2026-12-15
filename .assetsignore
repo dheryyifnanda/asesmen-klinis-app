@@ -42,3 +42,5 @@ local.properties
 *.gradle.kts
 *.mjs
 assistant-provider-adapters.js
+
+billing-worker.js
