@@ -86,5 +86,5 @@ test("Sesi 21 is isolated in client routing, Worker validation, and server scori
 test("Sesi 21 instrument is loaded in the client and PWA cache with a new version", () => {
   assert.match(html,/session21-academic-occupational-instruments\.js\?v=20261212-sesi21-v1/);
   assert.match(sw,/session21-academic-occupational-instruments\.js\?v=20261212-sesi21-v1/);
-  assert.match(sw,/asesmen-klinis-shell-v62-menu6-all-assessments-/);
+  assert.match(sw,/asesmen-klinis-shell-v63-menu6-personality-relations-/);
 });
