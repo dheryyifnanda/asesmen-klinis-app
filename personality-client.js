@@ -70,7 +70,7 @@ async function verify(){
 }
 function showResult(data){
  const result=data.result||{};
- document.getElementById("result-code").textContent=result.code||"—";
+ document.getElementById("result-code").textContent=result.code?(result.requiresCounselorReview?"Kode sementara · ":"Kode · ")+result.code:"—";
  const profile=instrument.profiles&&instrument.profiles[result.code];
  document.getElementById("result-profile").textContent=(profile?profile.nickname+" — "+profile.strength+" Area pengembangan: "+profile.growth:"Profil preferensi berhasil dihitung.")+(result.requiresCounselorReview?" Kode 4 huruf masih sementara karena ada skor seri; tinjau butir ganjil terkait bersama konselor.":"");
  const host=document.getElementById("result-dimensions");host.replaceChildren();
