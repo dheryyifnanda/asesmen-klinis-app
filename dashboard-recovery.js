@@ -89,42 +89,15 @@
     if (byId("dashboard-recovery-style")) return;
     const style = document.createElement("style");
     style.id = "dashboard-recovery-style";
+    // Keep only content-panel fallback rules here. Responsive navigation
+    // geometry and presentation belong to the dedicated workspace stylesheets.
+    // A global fixed-bottom dock would override the desktop/tablet landscape rail.
     style.textContent = `
-      #counselor-bottom-nav.dashboard-section-nav {
-        display:grid !important; position:fixed !important; left:50% !important; right:auto !important;
-        top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important;
-        transform:translateX(-50%) !important; z-index:2147482000 !important;
-        grid-template-columns:repeat(6,minmax(0,1fr)) !important; align-items:center !important;
-        gap:3px !important; width:min(560px,calc(100vw - 24px)) !important;
-        min-height:60px !important; margin:0 !important; padding:5px !important;
-        border:1px solid rgba(139,116,220,.28) !important; border-radius:18px !important;
-        background:rgba(255,255,255,.94) !important; box-shadow:0 10px 28px rgba(30,41,59,.18) !important;
-        -webkit-backdrop-filter:blur(16px) saturate(145%) !important; backdrop-filter:blur(16px) saturate(145%) !important;
-      }
-      #counselor-bottom-nav.dashboard-section-nav button {
-        display:flex !important; flex-direction:column !important; align-items:center !important;
-        justify-content:center !important; gap:3px !important; min-width:0 !important;
-        min-height:48px !important; padding:3px 1px !important; border:1px solid transparent !important;
-        border-radius:12px !important; background:transparent !important; color:#334155 !important;
-        font-size:9px !important; font-weight:750 !important; line-height:1.1 !important;
-        white-space:normal !important; text-align:center !important; overflow-wrap:anywhere !important;
-      }
-      #counselor-bottom-nav.dashboard-section-nav button[aria-selected="true"] {
-        color:#fff !important; background:linear-gradient(135deg,#6495ed,#8b5cf6,#8f14b8) !important;
-        box-shadow:0 4px 12px rgba(100,80,190,.24) !important;
-      }
-      #counselor-bottom-nav.dashboard-section-nav button .dashboard-recovery-icon {
-        display:block !important; font-size:17px !important; line-height:1 !important;
-      }
       #dashboard-recovery-content { display:flex; flex-direction:column; gap:1rem; min-width:0; }
       #dashboard-recovery-content .dashboard-section-panel,
-      #dashboard-recovery-content .dashboard-section-panel[hidden] { display:none !important; min-width:0; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+      #dashboard-recovery-content .dashboard-section-panel[hidden] { display:none !important; min-width:0; padding-bottom:1rem; }
       #dashboard-recovery-content .dashboard-section-panel.is-active:not([hidden]) { display:block !important; }
       #dashboard-recovery-content .dashboard-section-panel > * + * { margin-top:1rem; }
-      @media(max-width:520px) {
-        #counselor-bottom-nav.dashboard-section-nav { width:calc(100vw - 16px) !important; bottom:calc(5px + env(safe-area-inset-bottom)) !important; }
-        #counselor-bottom-nav.dashboard-section-nav button { font-size:8px !important; }
-      }
     `;
     document.head.appendChild(style);
   }
@@ -480,8 +453,6 @@
       ensureDashboardTabSemantics(nav,content);
       if (nav.parentElement !== panel) panel.appendChild(nav);
       makeStyles();
-      nav.style.setProperty("display", "grid", "important");
-      nav.style.setProperty("z-index", "2147482000", "important");
       nav.classList.add("dashboard-section-nav");
       const selectedTab = nav.querySelector('[data-section][aria-selected="true"]');
       const selectedPageId = selectedTab ? "dashboard-section-" + selectedTab.dataset.section : "";
@@ -661,9 +632,6 @@
         console.error("Jurnaling Klien gagal dipasang; workspace lain tetap tersedia:", error);
       }
     }
-
-    nav.style.setProperty("display", "grid", "important");
-    nav.style.setProperty("z-index", "2147482000", "important");
     recoveryMounted = true;
     if (typeof window.refreshSubmittedClients !== "function") window.refreshSubmittedClients = loadResultsFallback;
     activateResultsFallback();

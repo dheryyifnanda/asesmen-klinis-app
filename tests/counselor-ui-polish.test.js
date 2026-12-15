@@ -9,6 +9,7 @@ const loginCss = fs.readFileSync("counselor-login-glass.css", "utf8");
 const referenceCss = fs.readFileSync("reference-workspace-design.css", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
+const dashboardRecovery = fs.readFileSync("dashboard-recovery.js", "utf8");
 
 test("final counselor UI override is loaded after all existing theme layers", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
@@ -19,8 +20,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
   assert.ok(html.includes("ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "Dashboard UI consistency stylesheet must be linked");
   assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "PWA shell must precache the new visual layer");
-  assert.match(sw, /asesmen-klinis-shell-v69-reference-dashboard-repair-/);
-  assert.ok(sw.includes("asesmen-klinis-shell-v69-reference-dashboard-repair-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.match(sw, /asesmen-klinis-shell-v70-responsive-navigation-repair-/);
+  assert.ok(sw.includes("asesmen-klinis-shell-v70-responsive-navigation-repair-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
@@ -79,7 +80,7 @@ test("counselor login matches split-screen reference and has no clear button", (
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
   assert.ok(workflow.includes("20261216-split-login-v1"));
   assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
-  assert.ok(sw.includes("asesmen-klinis-shell-v69-reference-dashboard-repair-"));
+  assert.ok(sw.includes("asesmen-klinis-shell-v70-responsive-navigation-repair-"));
 });
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
@@ -157,4 +158,20 @@ test("authenticated dashboard hides login artwork and restores tablet landscape 
   assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
   assert.ok(html.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
   assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix3"));
+});
+
+
+test("dashboard recovery does not override desktop or tablet landscape navigation geometry", () => {
+  const start = dashboardRecovery.indexOf("function makeStyles()");
+  const end = dashboardRecovery.indexOf("function createResultsPanel", start);
+  assert.ok(start >= 0 && end > start, "Recovery fallback styles must remain discoverable");
+  const recoveryStyles = dashboardRecovery.slice(start, end);
+  assert.ok(recoveryStyles.includes("#dashboard-recovery-content"), "Fallback content panel styles must remain available");
+  assert.ok(!recoveryStyles.includes("#counselor-bottom-nav"), "Recovery styles must not replace responsive navigation styles");
+  assert.doesNotMatch(dashboardRecovery, /nav\\.style\\.setProperty\\(["']display["']\\s*,\\s*["']grid["']/,
+    "Recovery must not force the navigation into a grid dock with inline !important");
+  assert.doesNotMatch(dashboardRecovery, /nav\\.style\\.setProperty\\(["']z-index["']/,
+    "Recovery must not force a legacy overlay z-index over the workspace layout");
+  assert.ok(html.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v7"));
+  assert.ok(sw.includes("/dashboard-recovery.js?v=20261216-landscape-nav-fix-v7"));
 });
