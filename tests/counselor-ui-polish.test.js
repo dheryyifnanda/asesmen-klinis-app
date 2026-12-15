@@ -19,8 +19,8 @@ test("final counselor UI override is loaded after all existing theme layers", ()
   assert.ok(sw.includes("/counselor-ui-polish.css?v=20261214-uiux-v1"), "PWA shell must precache the exact UI stylesheet");
   assert.ok(html.includes("ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "Dashboard UI consistency stylesheet must be linked");
   assert.ok(sw.includes("/ui-ux-consistency.css?v=20261215-dashboard-repair-v1"), "PWA shell must precache the new visual layer");
-  assert.match(sw, /asesmen-klinis-shell-v68-dashboard-layout-fix-/);
-  assert.ok(sw.includes("asesmen-klinis-shell-v68-dashboard-layout-fix-"), "Production smoke checks must match the active PWA cache namespace");
+  assert.match(sw, /asesmen-klinis-shell-v69-reference-dashboard-repair-/);
+  assert.ok(sw.includes("asesmen-klinis-shell-v69-reference-dashboard-repair-"), "Production smoke checks must match the active PWA cache namespace");
   assert.ok(!workflow.includes("asesmen-klinis-shell-v58-sesi25-ssct60-v1-"), "Production smoke checks must not pin the retired cache namespace");
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-split-login-v1"), "Production smoke checks must verify the new stylesheet");
   assert.ok(workflow.includes("grid-template-columns:repeat(3,minmax(0,1fr))!important"), "Production smoke checks must verify the mobile navigation layout");
@@ -78,8 +78,8 @@ test("counselor login matches split-screen reference and has no clear button", (
   assert.ok(loginCss.includes("@media (max-width:900px)"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'), "Production smoke must reject the removed clear button");
   assert.ok(workflow.includes("20261216-split-login-v1"));
-  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix2"));
-  assert.ok(sw.includes("asesmen-klinis-shell-v68-dashboard-layout-fix-"));
+  assert.ok(workflow.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
+  assert.ok(sw.includes("asesmen-klinis-shell-v69-reference-dashboard-repair-"));
 });
 
 test("login fields and actions remain responsive without touching authentication logic", () => {
@@ -143,7 +143,7 @@ test("reference lavender workspace uses a left desktop sidebar and readable mobi
   assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
   assert.ok(referenceCss.includes("overflow-x:auto !important"));
   assert.ok(referenceCss.includes("#general-ai-assistant-panel"));
-  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix2"));
+  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix3"));
   assert.ok(sw.includes("/assets/counseling-illustration.svg"));
 });
 
@@ -155,6 +155,6 @@ test("authenticated dashboard hides login artwork and restores tablet landscape 
   assert.ok(referenceCss.includes("width:208px !important"));
   assert.ok(referenceCss.includes("margin:0 0 0 208px !important"));
   assert.ok(referenceCss.includes("writing-mode:horizontal-tb !important"));
-  assert.ok(html.includes("reference-workspace-design.css?v=20261216-dashboard-fix2"));
-  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix2"));
+  assert.ok(html.includes("reference-workspace-design.css?v=20261216-dashboard-fix3"));
+  assert.ok(sw.includes("/reference-workspace-design.css?v=20261216-dashboard-fix3"));
 });
