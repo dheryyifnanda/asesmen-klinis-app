@@ -114,7 +114,7 @@
       } catch(error){list.replaceChildren(el("p","rt-billing-error",error.message));}
       finally{if(button){button.disabled=false;button.textContent="Perbarui";}}
     }
-    root.querySelector("[data-refresh]").addEventListener("click",refresh);
+    root.querySelector("[data-refresh]").addEventListener("click",async()=>{await loadClients();await refresh();});
     root.querySelector("[data-create]").addEventListener("submit",async event=>{
       event.preventDefault();
       const form=event.currentTarget,button=form.querySelector("button[type=submit]"),status=root.querySelector("[data-form-status]"),share=root.querySelector("[data-share]");
