@@ -81,6 +81,21 @@ test("production smoke reports the exact failing command instead of an opaque ex
 
 const html = fs.readFileSync("index.html", "utf8");
 const serviceWorker = fs.readFileSync("sw-v11.js", "utf8");
+const personalityHtml = fs.readFileSync("personality.html", "utf8");
+const personalityAssessmentHtml = fs.readFileSync("personality-assessment.html", "utf8");
+
+test("Menu 6 MBTI PDF and exploratory client assets are aligned across HTML, PWA, and production smoke", () => {
+  assert.ok(html.includes("mbti-instrument.js?v=menu6-mbti40-v4"));
+  assert.ok(personalityHtml.includes("mbti-instrument.js?v=menu6-mbti40-v4"));
+  assert.ok(serviceWorker.includes("/mbti-instrument.js?v=menu6-mbti40-v4"));
+  assert.ok(workflow.includes("mbti-instrument.js?v=menu6-mbti40-v4"));
+  assert.ok(personalityAssessmentHtml.includes("personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(personalityAssessmentHtml.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(serviceWorker.includes("/personality-assessments.js?v=menu6-assessments-v1"));
+  assert.ok(serviceWorker.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(workflow.includes("personality-assessment-client.js?v=menu6-assessments-v2"));
+  assert.ok(workflow.includes("Ketika sebuah proyek sudah berjalan"));
+});
 
 test("Sesi 25 application asset version is consistent across HTML, Service Worker, and production smoke", () => {
   const appSrcStart = html.indexOf('src="app-v20261210.js?v=');
