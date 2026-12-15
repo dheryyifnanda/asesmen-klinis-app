@@ -93,11 +93,11 @@ test("Billing is an authenticated dashboard workspace with a public tokenized in
   assert.ok(billingWorker.includes("authenticateCounselor"));
   assert.ok(billingWorker.includes("/api/billing/webhook/midtrans"));
   assert.ok(billingWorker.includes("/api/billing/config"));
-  assert.ok(billingWorker.includes("/api/billing/config"));
   assert.ok(billingWorker.includes("MIDTRANS_SIGNATURE_KEY"));
   assert.ok(billingWorker.includes("CLIENT_ACCESS_LOCKS"));
+  assert.ok(!billingWorker.includes("BILLING_LEDGER"));
+  assert.ok(!wrangler.includes("BILLING_LEDGER"));
   assert.ok(billingPublic.includes("/api/billing/public"));
-  assert.ok(billingPublic.includes("/api/billing/config"));
   assert.ok(billingPublic.includes("/api/billing/config"));
   assert.ok(billingHtml.includes('name="viewport"'));
   assert.ok(wrangler.includes("name = \"CLIENT_ACCESS_LOCKS\""));
