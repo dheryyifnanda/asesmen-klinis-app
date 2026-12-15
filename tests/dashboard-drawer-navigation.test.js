@@ -11,7 +11,7 @@ const dashboardUI = fs.readFileSync("dashboard-ui.js", "utf8");
 const stylesheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
 
 test("responsive drawer navigation preserves existing dashboard workspaces", () => {
-  for (const id of ["overview", "psych-tests", "documentation", "worksheets", "adult-record", "telecounseling"]) {
+  for (const id of ["overview", "psych-tests", "documentation", "worksheets", "adult-record", "telehealth-session"]) {
     assert.ok(dashboardUI.includes('id:"' + id + '"'), "Missing workspace " + id);
   }
   assert.match(drawer, /counselor-nav-toggle/);
