@@ -117,7 +117,7 @@ jobs:
           grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/sesi-menggambar.html" -o /tmp/sesi-menggambar.html
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-sesi-menggambar-v1" -o /tmp/drawing-session-client.js
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-sesi-menggambar-v2" -o /tmp/drawing-session-client.js
           grep -Fq 'Sesi Menggambar' /tmp/sesi-menggambar.html
           grep -Fq '/api/drawing/session' /tmp/drawing-session-client.js
           for base in "https://asesmenklinis.my.id" "https://www.asesmenklinis.my.id"; do
