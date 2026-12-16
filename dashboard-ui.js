@@ -745,6 +745,20 @@
       target.click();
       restoringDashboardHistory=false;
     });
+    // Legacy Telehealth entry points are redirected here so old bookmarks and installed app links open the in-app workspace.
+    try {
+      const requestedSection = new URLSearchParams(window.location.search).get("open");
+      if (requestedSection === "telehealth-session") {
+        const target = nav.querySelector('[data-section="telehealth-session"]');
+        if (target) {
+          target.click();
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete("open");
+          cleanUrl.searchParams.delete("legacy");
+          history.replaceState({ asesmenAppShell:true, dashboardSection:"telehealth-session" }, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+      }
+    } catch (error) { console.warn("Tidak dapat memulihkan pintasan Telehealth lama:", error); }
     document.getElementById("btn-refresh-client-results")?.addEventListener("click",loadSubmittedClients);
     window.refreshSubmittedClients=loadSubmittedClients;
   };
