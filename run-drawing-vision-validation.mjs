@@ -14,6 +14,7 @@ for (const name of requiredSecrets) {
 
 const originalFetch = globalThis.fetch;
 const outbound = [];
+let cloudflareDiagnostic = null;
 globalThis.fetch = async (url, init = {}) => {
   const target = String(url);
   const bodyText = typeof init.body === "string" ? init.body : "";
@@ -39,6 +40,7 @@ const env = {
   AI: {
     run: async (model, input) => {
       if (String(input.prompt || "").includes(marker)) throw new Error("Synthetic marker must be redacted.");
+      outbound.push({host:"api.cloudflare.com",bodyBytes:Buffer.byteLength(JSON.stringify(input))});
       const response = await originalFetch(
         "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model,
         {
@@ -50,10 +52,18 @@ const env = {
           body:JSON.stringify(input)
         }
       );
-      if (!response.ok) throw new Error("Cloudflare Workers AI HTTP " + response.status);
-      const payload = await response.json();
-      if (payload.success === false || !payload.result) throw new Error("Cloudflare Workers AI returned an unsuccessful response.");
-      outbound.push({host:"api.cloudflare.com",bodyBytes:Buffer.byteLength(JSON.stringify(input))});
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.success === false || !payload.result) {
+        cloudflareDiagnostic = {
+          httpStatus:response.status,
+          errors:Array.isArray(payload.errors) ? payload.errors.map(item => ({
+            code:item?.code ?? null,
+            message:String(item?.message || "Unknown provider error").slice(0,300)
+          })) : [],
+          hasResult:Boolean(payload.result)
+        };
+        throw new Error("Cloudflare Workers AI request failed; see sanitized diagnostic.");
+      }
       return payload.result;
     }
   },
@@ -98,6 +108,7 @@ const summary = {
   clientDataUsed:false,
   syntheticMarkerSent:false,
   outboundHosts:outbound.map(x=>x.host),
+  providerDiagnostics:{cloudflare:cloudflareDiagnostic},
   providers,
   manualReviewRequired:true,
   activationAllowed:false,
@@ -110,6 +121,7 @@ console.log(JSON.stringify({
   status:result.status,
   providers:Object.fromEntries(Object.entries(providers).map(([name,p])=>[name,{status:p.status,model:p.model,error:p.error}])),
   outboundHosts:summary.outboundHosts,
+  providerDiagnostics:summary.providerDiagnostics,
   clientDataUsed:false,
   manualReviewRequired:true
 },null,2));
