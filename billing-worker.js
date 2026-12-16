@@ -169,7 +169,16 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
         }
         await ledgerJson(env, "/payments/redirect", "POST", { paymentId, redirectUrl: result.redirect_url });
         return jsonResponse({ ok: true, token: result.token, redirectUrl: result.redirect_url });
-      } catch (error) { return jsonResponse({ ok: false, message: error.message }, 502); }
+      } catch (error) {
+        // A network/ledger failure after creating the pending row must not lock
+        // the invoice forever. Mark this attempt failed so a fresh checkout can
+        // be created; the Midtrans webhook remains authoritative for settlement.
+        await ledgerJson(env, "/payments/failed", "POST", {
+          paymentId,
+          reason: error && error.name === "AbortError" ? "midtrans_request_timeout" : "checkout_initialization_failed"
+        }).catch(() => {});
+        return jsonResponse({ ok: false, message: "Pembayaran belum dapat disiapkan. Percobaan ini dibatalkan; silakan muat ulang invoice dan coba kembali. " + (error && error.message ? error.message : "") }, 502);
+      }
     }
 
     if (path === "/api/billing/webhook/midtrans" && method === "POST") {
