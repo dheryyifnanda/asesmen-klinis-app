@@ -91,6 +91,15 @@ jobs:
           echo "Checking current dashboard script"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
           grep -Fq 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js || { echo "::error::Dashboard activation handler is missing"; exit 1; }
+          grep -Fq 'id:"client-journaling",label:"Jurnaling Klien"' /tmp/dashboard-ui.js || { echo "::error::Dedicated Jurnaling Klien dashboard workspace is missing"; exit 1; }
+          echo "Checking Alat Tes Psikologi no longer contains the journal card"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=menu6-personality-relations-v3" -o /tmp/psych-tools-workflow.js
+          if grep -Fq 'psych-tools-journal-card' /tmp/psych-tools-workflow.js; then echo "::error::Jurnaling Klien is still duplicated inside Alat Tes Psikologi"; exit 1; fi
+          grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' /tmp/psych-tools-workflow.js || { echo "::error::Personality menu was not renumbered after removing the journal card"; exit 1; }
+          echo "Checking counselor journal link controls and PWA refresh marker"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/client-journaling-v20261210.js" -o /tmp/client-journaling.js
+          grep -Fq 'id="j30-link-create" class="j30b" type="button"' /tmp/client-journaling.js || { echo "::error::Jurnaling Klien link creation control is missing"; exit 1; }
+          grep -Fq 'el("j30-link").hidden=false;el("j30-link-copy").hidden=false;' /tmp/client-journaling.js || { echo "::error::Jurnaling Klien link copy controls are not revealed after creation"; exit 1; }
           echo "Checking Telehealth panel and PWA cache"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=7" -o /tmp/telehealth-dashboard.js
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sw-v11.js" -o /tmp/sw-v11.js
