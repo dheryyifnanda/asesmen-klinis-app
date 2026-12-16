@@ -12,9 +12,9 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.36" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.36" "www domain"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'ruangteduh-dashboard\.css\?v=20261216-billing-card-spacing-refresh-v3'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'ruangteduh-dashboard\.css\?v=20261216-responsive-layout-v4'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'ruangteduh-dashboard\.css\?v=20261216-billing-card-spacing-refresh-v3'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'ruangteduh-dashboard\.css\?v=20261216-responsive-layout-v4'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -122,9 +122,9 @@ test("RuangTeduh dashboard assets and release are wired into the PWA shell", () 
   const shell = fs.readFileSync("sw-v11.js", "utf8");
   const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
   const drawer = fs.readFileSync("dashboard-drawer-navigation.js", "utf8");
-  assert.ok(index.includes("ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3"));
+  assert.ok(index.includes("ruangteduh-dashboard.css?v=20261216-responsive-layout-v4"));
   assert.ok(index.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
-  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4"));
   assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
   assert.match(drawer, /window\.innerWidth < 900/);
   assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
