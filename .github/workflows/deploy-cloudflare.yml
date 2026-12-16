@@ -89,9 +89,11 @@ jobs:
           grep -Fq 'window.location.replace(target)' /tmp/telecounseling.html || { echo "::error::Legacy Telehealth redirect page is missing its navigation handler"; exit 1; }
           grep -Fq 'open=telehealth-session&amp;legacy=1' /tmp/telecounseling.html || { echo "::error::Legacy Telehealth redirect target is missing"; exit 1; }
           echo "Checking current dashboard script"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3" -o /tmp/dashboard-ui.js
           grep -Fq 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js || { echo "::error::Dashboard activation handler is missing"; exit 1; }
           grep -Fq 'id:"client-journaling",label:"Jurnaling Klien"' /tmp/dashboard-ui.js || { echo "::error::Dedicated Jurnaling Klien dashboard workspace is missing"; exit 1; }
+          grep -Fq 'existingJournalPanels' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not reuse the existing examiner journal panel"; exit 1; }
+          grep -Fq 'journalPanel.parentElement !== journalPage' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not relocate a connected journal panel into its dedicated workspace"; exit 1; }
           echo "Checking Alat Tes Psikologi no longer contains the journal card"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-journal-workspace-owner-v1" -o /tmp/psych-tools-workflow.js
           if grep -Fq 'psych-tools-journal-card' /tmp/psych-tools-workflow.js; then echo "::error::Jurnaling Klien is still duplicated inside Alat Tes Psikologi"; exit 1; fi
