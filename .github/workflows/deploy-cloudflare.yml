@@ -64,14 +64,14 @@ jobs:
           ok=0
           for attempt in $(seq 1 15); do
             body="$(curl --silent --show-error --location --max-time 15 "$base/api/version?deploy_check=$GITHUB_SHA-$attempt" || true)"
-            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.36"'; then
+            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.37"'; then
               ok=1
               break
             fi
             sleep 4
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::Production Worker API did not report version 1.36 after deployment."
+            echo "::error::Production Worker API did not report version 1.37 after deployment."
             exit 1
           fi
           for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=7 /telehealth-dashboard.css?v=3; do
@@ -111,4 +111,4 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.css?v=3" -o /dev/null
           grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
-          echo "Production API v1.36, legacy Telehealth entry, client registry picker, dashboard activation, and PWA cache version are verified."
+          echo "Production API v1.37, legacy Telehealth entry, client registry picker, dashboard activation, and PWA cache version are verified."
