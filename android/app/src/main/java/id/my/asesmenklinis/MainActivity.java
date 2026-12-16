@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Camera and microphone prompts are granted only after Android runtime consent and only for meet.jit.si.
     private boolean isAllowedMediaOrigin(Uri origin) {
         if (origin == null) return false;
         return "https".equalsIgnoreCase(origin.getScheme()) &&
