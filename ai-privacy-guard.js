@@ -40,10 +40,13 @@ function redactText(value, names = []) {
     if (candidate.length > 2) text = text.replace(new RegExp(escapeRegExp(candidate), "giu"), TOKEN.name);
   }
   return text
-    .replace(/\b\d{16}\b/g, TOKEN.nik)
-    .replace(/\b\d{16,20}\b/g, TOKEN.nik)
-    .replace(/(?:\+?62|0)\s?8[1-9](?:[\s().-]?\d){6,11}\b/g, TOKEN.phone)
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, TOKEN.email);
+    .replace(/\\b\\d{16}\\b/g, TOKEN.nik)
+    .replace(/\\b\\d{16,20}\\b/g, TOKEN.nik)
+    .replace(/(?:\\+?62|0)\\s?8[1-9](?:[\\s().-]?\\d){6,11}\\b/g, TOKEN.phone)
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, TOKEN.email)
+    .replace(/(?:tanggal\\s*lahir|ttl|lahir)\\s*[:=-]?\\s*\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}/gi, "Tanggal lahir: " + TOKEN.birth)
+    .replace(/\\b(?:jalan|jl\\.?|gang|gg\\.?|dusun|rt\\/rw)\\s*[^,;\\n]{3,100}/gi, TOKEN.address)
+    .replace(/https?:\\/\\/[^\\s)]+/gi, TOKEN.url);
 }
 function ageToBracket(age) {
   const number = Number(age);
