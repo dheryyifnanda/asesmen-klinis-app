@@ -935,7 +935,7 @@ function mountAsesmenPwaControls() {
   }
   fetch("/api/version",{cache:"no-store",headers:{Accept:"application/json"}}).then(function(response){if(!response.ok)throw new Error("version endpoint unavailable");return response.json();}).then(function(data){
     var label=document.getElementById("app-version-label");if(label&&data.version)label.textContent="AsesmenKlinisApp v."+String(data.version).replace(/^v\.?/i,"");if(data.version)document.documentElement.dataset.appVersion=data.version;
-  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.38";});
+  }).catch(function(){var label=document.getElementById("app-version-label");if(label)label.textContent="AsesmenKlinisApp v.1.39";});
 }
 
 async function loadCounselorNotifications() {
@@ -1163,7 +1163,8 @@ async function loadCounselorProfile() {
     state.counselorProfile = {
       name: String(data.profile.name || "Dhery.Finanda"),
       photoDataUrl: String(data.profile.photoDataUrl || ""),
-      profession: String(data.profile.profession || "")
+      profession: String(data.profile.profession || ""),
+      whatsapp: String(data.profile.whatsapp || "")
     };
     state.meta.examiner = state.counselorProfile.name;
     updateCounselorHeader();
@@ -1185,6 +1186,7 @@ function openCounselorProfileEditor() {
   state.counselorProfileDraftPhoto = "";
   el("counselor-profile-name-input").value = profile.name || "Dhery.Finanda";
   el("counselor-profile-profession-input").value = profile.profession || "";
+  el("counselor-profile-whatsapp-input").value = profile.whatsapp || "";
   el("counselor-profile-photo-input").value = "";
   el("counselor-profile-error").classList.add("hidden");
   updateCounselorProfilePreview(profile.photoDataUrl || "");
@@ -1246,6 +1248,8 @@ async function saveCounselorProfile() {
   var saveButton = el("btn-save-counselor-profile");
   var name = el("counselor-profile-name-input").value.trim();
   var profession = el("counselor-profile-profession-input").value;
+  var whatsapp = el("counselor-profile-whatsapp-input").value.replace(/\D/g, "").slice(0,15);
+  if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) { errorNode.textContent = "Nomor WhatsApp harus berisi 8–15 digit termasuk kode negara."; errorNode.classList.remove("hidden"); return; }
   if (name.length < 2 || name.length > 120) {
     errorNode.textContent = "Masukkan nama lengkap antara 2 sampai 120 karakter.";
     errorNode.classList.remove("hidden");
@@ -1265,7 +1269,7 @@ async function saveCounselorProfile() {
   saveButton.textContent = "Menyimpan...";
   errorNode.classList.add("hidden");
   try {
-    var payload = { name: name, profession: profession };
+    var payload = { name: name, profession: profession, whatsapp: whatsapp };
     if (state.counselorProfileDraftPhoto) payload.photoDataUrl = state.counselorProfileDraftPhoto;
     var res = await fetch("/api/counselor-profile", {
       method: "POST",
@@ -1277,7 +1281,8 @@ async function saveCounselorProfile() {
     state.counselorProfile = {
       name: String(data.profile.name || name),
       photoDataUrl: String(data.profile.photoDataUrl || ""),
-      profession: String(data.profile.profession || profession)
+      profession: String(data.profile.profession || profession),
+      whatsapp: String(data.profile.whatsapp || whatsapp)
     };
     state.meta.examiner = state.counselorProfile.name;
     updateCounselorHeader();
