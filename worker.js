@@ -4,8 +4,10 @@ import { QUESTIONNAIRE_SCHEMA, getClinicalAssessmentRequiredItemIds, getClinical
 import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createBillingApi } from "./billing-worker.js";
+import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "./professional-accounts-worker.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
+const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -895,6 +897,8 @@ export default {
     const url = new URL(request.url);
     const billingResponse = await billingApi.handle(request, url, env);
     if (billingResponse) return billingResponse;
+    const professionalAccountsResponse = await professionalAccountsApi.handle(request, url, env);
+    if (professionalAccountsResponse) return professionalAccountsResponse;
     if (["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)) {
       return jsonResponse({ ok:false, disabled:true, message:"Seluruh kuisioner sedang dinonaktifkan untuk penggantian. Fitur Jurnaling Klien tetap tersedia." }, 410);
     }
@@ -1784,14 +1788,15 @@ async function verifyToken(token, secret) {
 }
 
 async function authenticateCounselor(request, env) {
+  const allowedRoles = new Set(["counselor", "psychologist", "psychiatrist"]);
   const bearer = await verifyToken(getBearerToken(request), env.TOKEN_SECRET);
-  if (bearer && bearer.role === "counselor") return bearer;
-  // Persistent owner sessions are carried only in an HttpOnly, Secure cookie.
+  if (bearer && allowedRoles.has(bearer.role)) return bearer;
+  // All staff roles use the same HttpOnly session cookie; role claims are signed server-side.
   const cookieHeader = request.headers.get("Cookie") || "";
   const cookiePart = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("asesmen_owner_session="));
   const cookieToken = cookiePart ? cookiePart.slice("asesmen_owner_session=".length) : "";
   const cookieVerified = await verifyToken(cookieToken, env.TOKEN_SECRET);
-  return cookieVerified && cookieVerified.role === "counselor" ? cookieVerified : null;
+  return cookieVerified && allowedRoles.has(cookieVerified.role) ? cookieVerified : null;
 }
 
 async function getReportEditLock(clientId, sessionKey, env) {
@@ -1875,19 +1880,28 @@ async function handleLogin(request, env) {
     return jsonResponse({ ok: false, message: "Terlalu banyak percobaan login. Coba lagi setelah 15 menit." }, 429);
   }
   const expectedUser = String(env.COUNSELOR_USERNAME).trim();
-  if (!safeEqual(username.toLowerCase(), expectedUser.toLowerCase()) ||
-      !safeEqual(password, String(env.COUNSELOR_PASSWORD))) {
-    return jsonResponse({ ok: false, message: "User atau password konselor tidak valid." }, 401);
+  const isOwnerLogin = safeEqual(username.toLowerCase(), expectedUser.toLowerCase()) &&
+    safeEqual(password, String(env.COUNSELOR_PASSWORD));
+  let professional = null;
+  if (!isOwnerLogin) {
+    try { professional = await verifyProfessionalCredentials(env, username, password); }
+    catch (_) { professional = null; }
+  }
+  if (!isOwnerLogin && !professional) {
+    return jsonResponse({ ok: false, message: "Username atau kata sandi tidak valid, atau akun belum aktif." }, 401);
   }
   try {
     await loginRateOperation(request, env, "login_rate_reset");
   } catch (_) {
     return jsonResponse({ ok: false, message: "Login valid, tetapi status pembatasan keamanan belum dapat direset. Coba kembali." }, 503);
   }
-  // Owner session persists across browser restarts; explicit logout remains the normal exit path.
-  const token = await createToken({ role: "counselor", user: expectedUser, exp: Date.now() + 365 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
-  const response = jsonResponse({ ok: true, token: "__cookie_session__", user: expectedUser });
-  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax");
+  // Owner and professional sessions use the existing secure HttpOnly cookie.
+  const identity = isOwnerLogin
+    ? { role: "counselor", user: expectedUser, name: expectedUser, profession: "Peer Counselor" }
+    : professional;
+  const token = await createToken({ ...identity, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
+  const response = jsonResponse({ ok: true, token: "__cookie_session__", user: identity.user, name: identity.name, role: identity.role, profession: identity.profession });
+  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Lax");
   return response;
 }
 
@@ -1900,10 +1914,10 @@ async function handleLogout() {
 async function handleSessionUpgrade(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Sesi login tidak valid atau kedaluwarsa." }, 401);
-  const user = String(actor.user || env.COUNSELOR_USERNAME || "owner").slice(0, 150);
-  const token = await createToken({ role: "counselor", user, exp: Date.now() + 365 * 24 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
-  const response = jsonResponse({ ok: true, token: "__cookie_session__", user });
-  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax");
+  const identity = { role: actor.role, user: actor.user, name: actor.name, profession: actor.profession };
+  const token = await createToken({ ...identity, exp: Date.now() + 8 * 60 * 60 * 1000 }, env.TOKEN_SECRET);
+  const response = jsonResponse({ ok: true, token: "__cookie_session__", user: identity.user, name: identity.name, role: identity.role, profession: identity.profession });
+  response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Lax");
   return response;
 }
 
@@ -1913,11 +1927,11 @@ function defaultCounselorProfile() {
 }
 
 async function handleGetCounselorProfile(request, env) {
-  if (!await authenticateCounselor(request, env)) {
-    return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
-  }
-  const raw = await env.ASESMEN_KV.get("counselor:profile");
-  let profile = defaultCounselorProfile();
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Sesi login profesional tidak valid atau kedaluwarsa." }, 401);
+  const profileKey = actor.role === "counselor" ? "counselor:profile" : "counselor:profile:" + await sha256Hex(String(actor.user || ""));
+  const raw = await env.ASESMEN_KV.get(profileKey);
+  let profile = Object.assign(defaultCounselorProfile(), { name: actor.name || actor.user || "Profesional", profession: actor.profession || "Peer Counselor" });
   try {
     if (raw) profile = Object.assign(profile, JSON.parse(raw));
   } catch (_) {
@@ -1927,9 +1941,9 @@ async function handleGetCounselorProfile(request, env) {
 }
 
 async function handleSaveCounselorProfile(request, env) {
-  if (!await authenticateCounselor(request, env)) {
-    return jsonResponse({ ok: false, message: "Sesi login konselor tidak valid atau kedaluwarsa." }, 401);
-  }
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ ok: false, message: "Sesi login profesional tidak valid atau kedaluwarsa." }, 401);
+  const profileKey = actor.role === "counselor" ? "counselor:profile" : "counselor:profile:" + await sha256Hex(String(actor.user || ""));
   const parsed = await readJson(request, 750000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
@@ -1946,9 +1960,11 @@ async function handleSaveCounselorProfile(request, env) {
     return jsonResponse({ ok: false, message: "Data profil konselor tidak dapat dibaca." }, 500);
   }
 
-  const profession = String(body.profession !== undefined ? body.profession : current.profession || "").trim();
-  if (["Peer Counselor", "Psikolog Klinis", "Psikiatri"].indexOf(profession) === -1) {
-    return jsonResponse({ ok: false, message: "Pilih pekerjaan yang tersedia pada profil." }, 400);
+  const profession = actor.role === "counselor"
+    ? String(body.profession !== undefined ? body.profession : current.profession || "Peer Counselor").trim()
+    : String(actor.profession || current.profession || "").trim();
+  if (["Peer Counselor", "Psikolog Klinis", "Psikiater", "Psikiatri"].indexOf(profession) === -1) {
+    return jsonResponse({ ok: false, message: "Profesi akun tidak valid." }, 400);
   }
 
   let photoDataUrl = current.photoDataUrl || "";
@@ -1963,7 +1979,7 @@ async function handleSaveCounselorProfile(request, env) {
   }
 
   const profile = { name, photoDataUrl, profession, updatedAt: new Date().toISOString() };
-  await env.ASESMEN_KV.put("counselor:profile", JSON.stringify(profile));
+  await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
   return jsonResponse({ ok: true, profile });
 }
 
