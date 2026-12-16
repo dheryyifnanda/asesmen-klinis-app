@@ -39,6 +39,22 @@ test("sanitizes client name, NIK, phone, email and identity URLs", () => {
   assert.equal(clean._privacyMeta.sanitizationApplied, true);
 });
 
+test("sanitizer removes snake_case, nested name aliases, identity URLs and ISO DOB from free text", () => {
+  const clean = sanitizeClinicalPayloadForAI({
+    client_name: "Siti Rahma",
+    participant_name: "Siti Rahma",
+    profile: { full_name: "Siti Rahma", birth_date: "1994-02-03", photo_url: "https://example.test/ktp.png" },
+    clinical_notes: "Siti Rahma lahir 1994-02-03, NIK 1234567890123456, kontak 081234567890, email siti@example.test, alamat Jl. Melati No. 2"
+  });
+  const serialized = JSON.stringify(clean);
+  for (const forbidden of ["Siti Rahma", "1994-02-03", "1234567890123456", "081234567890", "siti@example.test", "ktp.png", "Jl. Melati"]) {
+    assert.equal(serialized.includes(forbidden), false, forbidden + " must not leave sanitized payload");
+  }
+  assert.equal(clean.profile.full_name, "[KLIEN]");
+  assert.equal(clean.profile.birth_date, "[TANGGAL_LAHIR_DISAMARKAN]");
+  assert.equal(clean.profile.photo_url, "[URL_IDENTITAS_DIHAPUS]");
+});
+
 test("consent and clinician identity are mandatory; output receives draft governance tag", () => {
   assert.throws(() => prepareGovernedAIRequest({
     areaContext: { area: "DRAWING_SESSION" }, consentRecord: {}, rawClinicalData: {},
