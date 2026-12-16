@@ -46,3 +46,10 @@ Adapter OpenAI tetap terisolasi dan tidak tersambung ke router klinis. Adapter A
 Setidaknya dibutuhkan: persetujuan tata kelola dan perlindungan data untuk pemrosesan eksternal; penilaian kontrak pemrosesan, wilayah/retensi, penghapusan, audit dan pengelolaan insiden; persetujuan spesifik dari klien yang dapat ditarik; uji keamanan dan red-team; validasi model pada data sintetis dan data validasi yang sah secara terpisah; evaluasi bias dan performa; peninjauan profesional; serta persetujuan manusia pada setiap laporan final. Skoring deterministik dan flag keselamatan tetap menjadi sumber utama dan tidak boleh ditimpa model generatif.
 
 Persetujuan untuk menguji adapter tidak sama dengan persetujuan memproses data klinis. Sampai seluruh gate dibuktikan, inferensi provider eksternal klinis tetap fail-closed.
+
+
+## Sesi Menggambar — jalur visi paralel
+
+Sesi Menggambar menggunakan adapter terpisah untuk tiga penyedia: Cloudflare Workers AI (Llama Vision), Anthropic Claude Haiku 5.5, dan OpenAI GPT-4.1 mini. Ketiga panggilan dijalankan independen melalui `Promise.all`; kegagalan satu provider tidak menghapus hasil provider lain. Anthropic menerima gambar sebagai blok konten `image` dengan sumber base64 dan MIME type asli yang telah divalidasi (JPEG/WebP). Nama, email, nomor kontak, dan ID klien tidak dimasukkan ke prompt.
+
+CI hanya menguji format payload dan isolasi data dengan mock. Sebelum uji live, tambahkan `ANTHROPIC_API_KEY` sebagai Cloudflare Worker Secret. Uji live harus memakai gambar sintetis yang jelas dan tidak mengandung orang nyata atau data klien. Gerbang produksi tetap `false`; uji live sukses tidak otomatis mengaktifkan inferensi klien.
