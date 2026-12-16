@@ -22,11 +22,11 @@ function asText(value) {
 export function normalizeAreaContext(input = {}) {
   const rawArea = [
     input.area, input.sourceArea, input.module, input.moduleId
-  ].map(asText).filter(Boolean).join(" ").toUpperCase();
+  ].map(asText).filter(Boolean).join(" ").toUpperCase().replace(/[\\s-]+/g, "_");
   const rawTarget = [
     input.route, input.view, input.pathname, input.path, input.caller,
     input.activeMenu, input.screen
-  ].map(asText).filter(Boolean).join(" ").toLowerCase();
+  ].map(asText).filter(Boolean).join(" ").toLowerCase().replace(/[\\s_]+/g, "-");
   return { rawArea, rawTarget };
 }
 
