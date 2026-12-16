@@ -1961,7 +1961,7 @@ async function handleGetCounselorProfile(request, env) {
     return jsonResponse({ ok: false, message: "Data profil profesional tidak dapat dibaca." }, 500);
   }
   profile.profession = actor.role === "counselor" ? "Peer Counselor" : String(actor.profession || profile.profession || "");
-  profile.whatsapp = String(profile.whatsapp || "").replace(/\\D/g, "").slice(0,15);
+  profile.whatsapp = String(profile.whatsapp || "").replace(/\D/g, "").slice(0,15);
   return jsonResponse({ ok: true, profile });
 }
 
@@ -2003,7 +2003,7 @@ async function handleSaveCounselorProfile(request, env) {
     photoDataUrl = body.photoDataUrl;
   }
 
-  const whatsapp = String(body.whatsapp || "").replace(/\\D/g, "").slice(0,15);
+  const whatsapp = String(body.whatsapp || "").replace(/\D/g, "").slice(0,15);
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return jsonResponse({ ok:false, message:"Nomor WhatsApp harus berisi 8–15 digit termasuk kode negara." },400);
   const profile = { name, photoDataUrl, profession, whatsapp, updatedAt: new Date().toISOString() };
   await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
