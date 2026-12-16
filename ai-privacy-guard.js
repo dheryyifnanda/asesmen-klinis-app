@@ -19,7 +19,7 @@ PERAN DAN BATAS ETIKA:
 - Gunakan bahasa Indonesia yang objektif, hati-hati, tidak menghakimi, dan jelaskan keterbatasan data.
 `.trim();
 
-const DIRECT_KEYS = /^(clientname|fullname|name|nickname|nik|kk|familycard|phone|mobile|whatsapp|email|address|birthdate|dateofbirth|photo.?url|ktp.?url|identity.?url|signature.?data.?url)$/i;
+const DIRECT_KEYS = /^(clientname|fullname|name|nickname|nik|kk|familycard|clientid|recordid|userid|sessionid|token|phone|mobile|whatsapp|email|address|birthdate|dateofbirth|photo.?url|ktp.?url|identity.?url|signature.?data.?url)$/i;
 const TOKEN = {
   name: "[KLIEN]",
   nik: "[NIK_DISAMARKAN]",
@@ -84,7 +84,7 @@ export function sanitizeClinicalPayloadForAI(rawContext = {}) {
   const payload = {};
   for (const [key, value] of Object.entries(rawContext || {})) {
     if (["clientName", "fullName", "nickname", "nik", "kk", "phone", "whatsapp", "email",
-      "address", "birthDate", "dateOfBirth", "photoUrl", "ktpUrl", "identityUrl"].includes(key)) continue;
+      "address", "birthDate", "dateOfBirth", "photoUrl", "ktpUrl", "identityUrl", "clientId", "recordId", "userId", "sessionId", "token"].includes(key)) continue;
     if (key === "age") continue;
     payload[key] = sanitizeValue(value, names, key);
   }
