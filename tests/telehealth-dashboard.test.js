@@ -26,7 +26,7 @@ test("Telehealth session reload has a loading state and blocks duplicate request
 });
 
 test("literal backslash-n text is absent from the main application HTML", () => {
-  assert.doesNotMatch(html, /\\\\n/);
+  assert.doesNotMatch(html, /\\n/);
 });
 
 test("PWA shell and main page request the same updated Telehealth assets", () => {
