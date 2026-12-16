@@ -103,13 +103,14 @@
       }
       data.accounts.forEach(account => list.append(makeAccountRow(account)));
     } catch (error) {
-      setAdminAccess(false);
+      // Keep the management panel visible to the Owner even if the account-list
+      // request fails; the backend remains the authority for every write.
+      setAdminAccess(currentIsOwner === true);
       list.replaceChildren();
       const failure = document.createElement("p");
       failure.className = "text-xs text-red-700";
       failure.textContent = error.message;
       list.append(failure);
-      if (/Owner|Peer Counselor|403/i.test(error.message)) root.classList.add("hidden");
     }
   }
 
@@ -151,6 +152,7 @@
       const profession = String(data.profile && data.profile.profession || "");
       const isOwner = profession === "Peer Counselor";
       currentIsOwner = isOwner;
+      setAdminAccess(isOwner);
       const billingTab = document.getElementById("dashboard-tab-billing");
       const billingMenu = billingTab && billingTab.closest(".ruangteduh-extra-menu-wrap");
       const billingPage = document.getElementById("dashboard-section-billing");
@@ -169,7 +171,10 @@
     } catch (_) {}
   }
 
-  if (refreshButton) refreshButton.addEventListener("click", () => { loadAccounts(); });
+  if (refreshButton) refreshButton.addEventListener("click", async () => {
+    await applyRoleVisibility();
+    if (currentIsOwner === true) await loadAccounts();
+  });
   const authObserver = new MutationObserver(records => {
     const authChanged = records.some(record => record.type === "attributes" && record.attributeName === "class");
     const dashboardChanged = records.some(record => record.type === "childList");
