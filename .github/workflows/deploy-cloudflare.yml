@@ -41,7 +41,7 @@ jobs:
           test -f telehealth-dashboard.js
           grep -q 'name = "asesmen-klinis-app"' wrangler.toml
           grep -q 'directory = "."' wrangler.toml
-          grep -Fq 'run_worker_first = ["/api/*", "/telecounseling.html"]' wrangler.toml
+          grep -Fq 'run_worker_first = ["/api/*"]' wrangler.toml
           grep -q 'binding = "ASESMEN_KV"' wrangler.toml
           grep -q 'name = "CLIENT_ACCESS_LOCKS"' wrangler.toml
 
