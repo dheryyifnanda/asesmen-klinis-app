@@ -21,6 +21,13 @@ function normalizeWhatsApp(value) {
   else if (digits.startsWith("8")) digits = "62" + digits;
   return digits.slice(0, 15);
 }
+function isValidPhotoPayload(file, bytes) {
+  if (!file || !bytes || bytes.byteLength < 12) return false;
+  const view = new Uint8Array(bytes);
+  if (file.type === "image/jpeg") return view[0] === 0xff && view[1] === 0xd8 && view[2] === 0xff;
+  if (file.type === "image/webp") return String.fromCharCode(...view.slice(0,4)) === "RIFF" && String.fromCharCode(...view.slice(8,12)) === "WEBP";
+  return false;
+}
 function responseHeaders(extra = {}) {
   return Object.assign({
     "Cache-Control": "no-store, no-cache, must-revalidate, private, max-age=0",
@@ -39,7 +46,7 @@ function hasDangerSignal(answers) {
 }
 
 export function createDrawingSessionApi(deps) {
-  const { jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit } = deps;
+  const { jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit, callClientAccessLock } = deps;
 
   async function readLink(token, env) {
     if (!/^[A-Za-z0-9_-]{40,80}$/.test(token || "")) return null;
@@ -103,7 +110,8 @@ export function createDrawingSessionApi(deps) {
         ok:true, clientId:link.clientId, clientName:link.clientName,
         expiresAt:new Date(link.expiresAt).toISOString(),
         counselorName:link.issuedByName,
-        counselorWhatsApp:link.counselorWhatsApp
+        counselorWhatsApp:link.counselorWhatsApp,
+        alreadySubmitted:link.status === "submitted"
       });
     }
 
@@ -118,9 +126,15 @@ export function createDrawingSessionApi(deps) {
       let form;
       try { form = await request.formData(); } catch (_) { return jsonResponse({ok:false,message:"Format pengiriman foto tidak valid."},400); }
       let answers = {};
-      try { answers = JSON.parse(String(form.get("answers") || "{}")); } catch (_) {}
+      try { answers = JSON.parse(String(form.get("answers") || "{}")); } catch (_) { return jsonResponse({ok:false,message:"Jawaban tidak dapat dibaca. Periksa kembali isian Anda."},400); }
+      if (!answers || typeof answers !== "object" || Array.isArray(answers)) return jsonResponse({ok:false,message:"Format jawaban tidak valid."},400);
       if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v2") {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
+      }
+      for (const key of ANSWER_FIELDS) {
+        if (answers[key] !== undefined && typeof answers[key] !== "string") return jsonResponse({ok:false,message:"Format jawaban tidak valid."},422);
+        const max = key === "anythingElse" ? 4000 : 2500;
+        if (String(answers[key] || "").length > max) return jsonResponse({ok:false,message:"Salah satu jawaban melebihi batas karakter yang diizinkan."},413);
       }
       for (const key of ANSWER_FIELDS.slice(0,6)) {
         if (typeof answers[key] !== "string" || !answers[key].trim()) return jsonResponse({ok:false,message:"Mohon lengkapi seluruh pertanyaan wajib sebelum mengirim."},422);
@@ -131,16 +145,23 @@ export function createDrawingSessionApi(deps) {
         if (!(file instanceof File) || !["image/webp","image/jpeg"].includes(file.type) || file.size < 1 || file.size > MAX_PHOTO_BYTES) {
           return jsonResponse({ok:false,message:"Foto " + kind + " tidak valid atau melebihi batas 5 MB setelah kompresi."},422);
         }
-        photoFiles[kind] = file;
+        const bytes = await file.arrayBuffer();
+        if (!isValidPhotoPayload(file, bytes)) return jsonResponse({ok:false,message:"Isi berkas foto " + kind + " tidak sesuai format gambar yang diizinkan."},422);
+        photoFiles[kind] = {file,bytes};
       }
+      if (typeof callClientAccessLock !== "function") return jsonResponse({ok:false,message:"Pengamanan pengiriman belum tersedia. Silakan coba kembali."},503);
       const sessionId = opaqueToken().slice(0,24);
+      let claim;
+      try { claim = await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_claim",sessionId,now:Date.now()}); }
+      catch (_) { return jsonResponse({ok:false,message:"Pengamanan pengiriman sedang tidak tersedia. Silakan coba kembali."},503); }
+      if (!claim || !claim.ok) return jsonResponse({ok:false,message:claim && claim.reason === "completed" ? "Sesi Menggambar dengan tautan ini sudah dikirim." : "Pengiriman dengan tautan ini sedang diproses. Tunggu sebentar dan periksa kembali statusnya."},409);
       const objectKeys = {};
       const uploaded = [];
       try {
         for (const kind of PHOTO_KINDS) {
-          const file = photoFiles[kind];
+          const {file,bytes} = photoFiles[kind];
           const key = "drawing/" + link.clientId + "/" + sessionId + "/" + kind + (file.type === "image/webp" ? ".webp" : ".jpg");
-          await env.DRAWING_PHOTOS.put(key,file.stream(),{
+          await env.DRAWING_PHOTOS.put(key,bytes,{
             httpMetadata:{contentType:file.type,cacheControl:"private, no-store"},
             customMetadata:{clientId:link.clientId,sessionId,kind}
           });
@@ -167,7 +188,8 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]);
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]); } catch (_) {}
+        try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
           ctx.waitUntil(notifyCounselorOfEvent(env,{
             clientId:link.clientId,clientName:link.clientName,
@@ -183,6 +205,8 @@ export function createDrawingSessionApi(deps) {
         return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
       } catch (error) {
         await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
+        try { await env.ASESMEN_KV.delete(RESULT_PREFIX + link.clientId + ":" + sessionId); } catch (_) {}
+        try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_release",sessionId,now:Date.now()}); } catch (_) {}
         return jsonResponse({ok:false,message:"Foto atau jawaban belum berhasil disimpan. Silakan coba kembali."},503);
       }
     }
@@ -237,10 +261,12 @@ export function createDrawingSessionApi(deps) {
       let record=null;
       try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
       if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
+      if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
       const action=String(body.action||"save");
       if (!["save","approve","flag_reviewed"].includes(action)) return jsonResponse({ok:false,message:"Tindakan peninjauan tidak valid."},400);
       if (action==="flag_reviewed") {
         record.dangerFlagReviewed=true;
+        record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString()};
       } else {
         const soap=body.soapDraft||{};
         const normalized={
@@ -256,7 +282,7 @@ export function createDrawingSessionApi(deps) {
       }
       record.updatedAt=new Date().toISOString();
       await env.ASESMEN_KV.put(key,JSON.stringify(record));
-      if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]);
+      try { if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]); } catch (_) {} 
       return jsonResponse({ok:true,status:record.status,record:{
         sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
         review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
