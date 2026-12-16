@@ -7,12 +7,13 @@
 
   // Landscape tablets use the desktop sidebar; portrait tablets and phones use the drawer.
   const isMobileDrawer = () => window.innerWidth < 900;
+  const isDesktopSlide = () => window.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches;
 
   // Enforce icon-only mode on the collapsed mobile bar at runtime. Inline
   // !important wins over legacy workspace styles that re-display labels.
   const syncNavLabels = nav => {
     if (!nav) return;
-    const collapsed = isMobileDrawer() && !document.body.classList.contains(OPEN_CLASS);
+    const collapsed = (isMobileDrawer() && !document.body.classList.contains(OPEN_CLASS)) || (isDesktopSlide() && !document.body.classList.contains("counselor-sidebar-expanded"));
     const labels = nav.querySelectorAll(
       ".dashboard-nav-label, .dashboard-section-tab > span:last-child:not(.dashboard-nav-icon), .dashboard-telecounseling-link > span:last-child:not(.dashboard-nav-icon)"
     );
@@ -47,6 +48,7 @@
     const headerRow = profile.parentElement;
     if (!headerRow) return false;
     headerRow.insertBefore(toggle, profile);
+    toggle.classList.add("counselor-desktop-nav-toggle");
 
     const backdrop = document.createElement("button");
     backdrop.type = "button";
@@ -61,8 +63,23 @@
 
     const syncMode = () => {
       const mobile = isMobileDrawer();
+      const desktopSlide = isDesktopSlide();
       document.body.classList.toggle(OPEN_CLASS, mobile && document.body.classList.contains(OPEN_CLASS));
-      if (!mobile) {
+      if (desktopSlide) {
+        document.body.classList.remove(OPEN_CLASS);
+        document.body.classList.remove("counselor-sidebar-expanded");
+        const brand = nav.querySelector(".counselor-sidebar-brand");
+        if (toggle.parentElement !== nav) nav.insertBefore(toggle, brand || nav.firstChild);
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Perluas menu");
+        nav.inert = false;
+        nav.removeAttribute("aria-hidden");
+        backdrop.hidden = true;
+      } else if (!mobile) {
+        document.body.classList.remove("counselor-sidebar-expanded");
+        if (toggle.parentElement !== headerRow) headerRow.insertBefore(toggle, profile);
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Navigasi utama");
         document.body.classList.remove(OPEN_CLASS);
         toggle.setAttribute("aria-expanded", "false");
         toggle.setAttribute("aria-label", "Navigasi utama");
@@ -70,6 +87,7 @@
         nav.removeAttribute("aria-hidden");
         backdrop.hidden = true;
       } else {
+        if (toggle.parentElement !== headerRow) headerRow.insertBefore(toggle, profile);
         const open = document.body.classList.contains(OPEN_CLASS);
         nav.inert = !open;
         nav.setAttribute("aria-hidden", open ? "false" : "true");
@@ -117,6 +135,13 @@
     };
 
     toggle.addEventListener("click", () => {
+      if (isDesktopSlide()) {
+        const expanded = document.body.classList.toggle("counselor-sidebar-expanded");
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        toggle.setAttribute("aria-label", expanded ? "Ciutkan menu" : "Perluas menu");
+        syncNavLabels(nav);
+        return;
+      }
       if (document.body.classList.contains(OPEN_CLASS)) close();
       else open();
     });
@@ -136,7 +161,13 @@
       }
     }, true);
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && document.body.classList.contains(OPEN_CLASS)) {
+      if (event.key === "Escape" && isDesktopSlide() && document.body.classList.contains("counselor-sidebar-expanded")) {
+        event.preventDefault();
+        document.body.classList.remove("counselor-sidebar-expanded");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Perluas menu");
+        syncNavLabels(nav);
+      } else if (event.key === "Escape" && document.body.classList.contains(OPEN_CLASS)) {
         event.preventDefault();
         close();
       }
