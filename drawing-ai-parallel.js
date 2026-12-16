@@ -1,4 +1,5 @@
 import { assertAiAllowedForArea } from "./ai-area-lock.js";
+import { sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
 
 const PROVIDER_NAMES = ["cloudflare", "openai"];
 const DEFAULT_MODELS = { cloudflare: "@cf/qwen/qwen3.8-27b", openai: "gpt-4.1-mini" };
@@ -28,10 +29,8 @@ const EXPLORATION_SYSTEM_PROMPT = [
 ].join(" ");
 
 function cleanAnswer(value, clientName, limit = 2500) {
-  let text = String(value || "").slice(0, limit);
-  if (clientName) text = text.split(clientName).join("[nama disamarkan]");
-  return text.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email disamarkan]")
-    .replace(/(?:\+?62|0)\s?\d[\d\s().-]{7,}\d/g, "[nomor kontak disamarkan]");
+  const text = String(value || "").slice(0, limit);
+  return sanitizeClinicalTextForAI(text, clientName ? [clientName] : []);
 }
 function toBase64(bytes) {
   let binary = "";
