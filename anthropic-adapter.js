@@ -1,20 +1,20 @@
 // Anthropic clinical adapter. Fail-closed: never activates itself.
 export const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_VERSION = "2023-06-01";
-export const ANTHROPIC_DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+export const ANTHROPIC_DEFAULT_MODEL = "claude-haiku-5-5";
 export const ANTHROPIC_TIMEOUT_MS = 45000;
 
-export function anthropicProviderStatus(env = {}) {
+export function anthropicProviderStatus(env = {}, options = {}) {
   if (String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false") !== "true") return "blocked_external_providers_disabled";
   if (String(env.AI_ANTHROPIC_CLINICAL_APPROVED || "false") !== "true") return "blocked_pending_clinical_data_processing_approval";
   if (String(env.AI_ANTHROPIC_MODEL_VALIDATED || "false") !== "true") return "blocked_pending_model_validation";
-  if (String(env.AI_CLINICAL_PRIMARY_PROVIDER || "").toLowerCase() !== "anthropic") return "blocked_not_selected_as_provider";
+  if (options.allowParallel !== true && String(env.AI_CLINICAL_PRIMARY_PROVIDER || "").toLowerCase() !== "anthropic") return "blocked_not_selected_as_provider";
   if (typeof env.ANTHROPIC_API_KEY !== "string" || !env.ANTHROPIC_API_KEY.trim()) return "blocked_missing_credential";
   return "ready_client_consent_still_required";
 }
 
 export async function callAnthropicClinicalModel(env, systemInstruction, userContent, options = {}) {
-  const status = anthropicProviderStatus(env);
+  const status = anthropicProviderStatus(env, {allowParallel: options.allowParallel === true});
   if (status !== "ready_client_consent_still_required") {
     const error = new Error("Provider Anthropic belum memenuhi seluruh gerbang aktivasi.");
     error.code = "ANTHROPIC_PROVIDER_NOT_READY";
@@ -39,7 +39,7 @@ export async function callAnthropicClinicalModel(env, systemInstruction, userCon
           model,
           max_tokens: Number.isFinite(options.maxOutputTokens) ? Math.min(8192, Math.max(256, options.maxOutputTokens)) : 8192,
           system: String(systemInstruction || ""),
-          messages: [{ role: "user", content: typeof userContent === "string" ? userContent : JSON.stringify(userContent) }]
+          messages: [{ role: "user", content: Array.isArray(userContent) ? userContent : typeof userContent === "string" ? userContent : JSON.stringify(userContent) }]
         }),
         signal: controller.signal
       });
