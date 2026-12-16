@@ -62,5 +62,5 @@ test("dashboard removes version text and places a settings control between notif
 });
 
 test("service worker shell cache is versioned for the changed client assets", () => {
-  assert.match(sw, /asesmen-klinis-shell-v74-telehealth-legacy-route-fix-/);
+  assert.match(sw, /asesmen-klinis-shell-v75-telehealth-static-redirect-v2-/);
 });
