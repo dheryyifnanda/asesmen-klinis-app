@@ -26,6 +26,12 @@ test("all three approved providers run in parallel and return separate non-diagn
     const env={
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
+      AI_CLINICAL_CLOUDFLARE_APPROVED:"true",
+      AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+      AI_CLINICAL_GEMINI_APPROVED:"true",
+      AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
+      AI_CLINICAL_OPENAI_APPROVED:"true",
+      AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
       GEMINI_API_KEY:"test-gemini-key",
       OPENAI_API_KEY:"test-openai-key",
       AI:{run:async(_model,input)=>{assert.match(input.image,/^data:image\/webp;base64,/);assert.doesNotMatch(input.prompt,/Nama Rahasia/);await waitForAll();return {response:"Cloudflare: deskripsi gambar."};}},
