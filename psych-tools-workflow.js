@@ -540,6 +540,7 @@
     const questionnaireCard = $("psych-tools-questionnaire-card", root);
     const hivCard = $("psych-tools-hiv-card", root);
     const personalityCard = $("psych-tools-personality-card", root);
+    const drawingCard = $("psych-tools-drawing-card", root);
 
     if (banner) {
       banner.textContent = ready
@@ -563,13 +564,14 @@
     }
     if (newButton) newButton.disabled = !isCounselorReady() || newButton.dataset.creating === "true";
     if (teleButton) teleButton.disabled = !ready;
-    [questionnaireCard, hivCard, personalityCard].forEach(card => {
+    [questionnaireCard, hivCard, personalityCard, drawingCard].forEach(card => {
       if (card) card.classList.toggle("opacity-60", !ready);
     });
     const hivAction = $("psych-tools-hiv-archive", root);
     if (hivAction) hivAction.disabled = !ready;
     renderCatalog(root);
     if(personalityCard) personalityCard.querySelectorAll("#psych-tools-personality-list button, #psych-tools-personality-integrated-results").forEach(button => { button.disabled = !ready; });
+    if(drawingCard){ const issue=$("psych-tools-drawing-issue",drawingCard); const results=$("psych-tools-drawing-results",drawingCard); if(issue)issue.disabled=!ready; if(results)results.disabled=!ready; }
   }
 
   function bind(root) {
