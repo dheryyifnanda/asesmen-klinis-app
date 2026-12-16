@@ -64,6 +64,17 @@ function responseHeaders(extra = {}) {
     "Cross-Origin-Resource-Policy": "same-origin"
   }, extra);
 }
+function isDrawingAiProcessingAvailable(env) {
+  return env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
+    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" &&
+    env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+    env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+    env.AI_CLINICAL_OPENAI_APPROVED === "true" &&
+    env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
+    Boolean(env.AI && typeof env.AI.run === "function" &&
+      typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim());
+}
 function isPsychologist(actor) {
   return Boolean(actor && actor.role === "psychologist");
 }
@@ -150,13 +161,7 @@ export function createDrawingSessionApi(deps) {
         counselorName:link.issuedByName,
         counselorWhatsApp:link.counselorWhatsApp,
         alreadySubmitted:link.status === "submitted",
-        aiProcessingAvailable:env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
-          env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-          env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" &&
-          env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-          env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
-          Boolean(env.AI && typeof env.AI.run === "function" &&
-            typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim())
+        aiProcessingAvailable:isDrawingAiProcessingAvailable(env)
       });
     }
 
@@ -179,6 +184,9 @@ export function createDrawingSessionApi(deps) {
       const aiConsent = form.get("aiConsent") === "true";
       if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v3") {
         return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
+      }
+      if (aiConsent && !isDrawingAiProcessingAvailable(env)) {
+        return jsonResponse({ok:false,message:"Pemrosesan otomatis belum tersedia. Hapus persetujuan opsional untuk mengirim sesi melalui peninjauan manual."},503);
       }
       for (const key of ANSWER_FIELDS) {
         if (answers[key] !== undefined && typeof answers[key] !== "string") return jsonResponse({ok:false,message:"Format jawaban tidak valid."},422);
