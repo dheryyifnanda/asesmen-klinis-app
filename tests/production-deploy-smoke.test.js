@@ -11,8 +11,8 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.doesNotMatch(workflow, /expected_build_id/);
   assert.match(workflow, /for attempt in \$\(seq 1 90\)/);
   assert.match(workflow, /sleep 2/);
-  assert.match(workflow, /wait_for_api_release "\$base" "1\.39" "apex domain"/);
-  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.39" "www domain"/);
+  assert.match(workflow, /wait_for_api_release "\$base" "1\.40" "apex domain"/);
+  assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.40" "www domain"/);
   assert.match(workflow, /wait_for_page_content "\$base\/" 'ruangteduh-dashboard\.css\?v=20261216-responsive-layout-v4'/);
   assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'ruangteduh-dashboard\.css\?v=20261216-responsive-layout-v4'/);
