@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Wrangler preserves deployed Durable Object migration history without replaying the first migration", async () => {
+  const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const v1 = config.indexOf('tag = "v1"');
+  const v2 = config.indexOf('tag = "v2"');
+  assert.ok(v1 >= 0, "ClientAccessLock v1 migration must remain recorded");
+  assert.ok(v2 > v1, "Previously applied BillingLedger v2 migration must remain recorded");
+  assert.match(config.slice(v1, v2), /new_sqlite_classes = \["ClientAccessLock"\]/);
+  assert.match(config.slice(v2), /new_sqlite_classes = \["BillingLedger"\]/);
+  assert.doesNotMatch(config, /name = "BILLING_LEDGER"/, "Retired BillingLedger must not be rebound at runtime");
+});
