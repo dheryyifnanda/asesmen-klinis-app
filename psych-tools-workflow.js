@@ -407,7 +407,7 @@
             input.id="drawing-"+item.sessionId+"-"+key;input.rows=3;input.maxLength=5000;
             soapInputs[key]=input;wrap.append(labelNode,input);content.append(wrap);
           });
-          content.append(element("small","ptw-muted","Draf SOAP AI belum diaktifkan karena persetujuan pemrosesan klinis untuk model AI belum diberikan. Isian SOAP di bawah ini merupakan catatan manual psikolog, bukan hasil AI."));
+          content.append(element("small","ptw-muted","SOAP tetap disusun dan disahkan secara manual oleh psikolog. Keluaran pengamatan otomatis tidak mengisi SOAP dan tidak masuk ke laporan terintegrasi tanpa penilaian profesional."));
           const actions=element("div","ptw-row");
           const save=createButton("drawing-save-"+item.sessionId,"Simpan Draf SOAP");
           const approve=createButton("drawing-approve-"+item.sessionId,"Sahkan ke Hasil Asesmen Terintegrasi","primary");
