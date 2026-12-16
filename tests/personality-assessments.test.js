@@ -87,7 +87,7 @@ test("app and production bundle issue the correct independent module URLs and re
   }
   assert.match(app, /personality-assessment\.html/);
   assert.match(app, /url\.searchParams\.set\("instrument", type\.slice\("personality-"\.length\)\)/);
-  assert.match(index, /app-v20261210\.js\?v=20261216-release136-telehealthroute1/);
+  assert.match(index, /app-v20261210\.js\?v=20261216-sesi-menggambar-v1/);
   assert.match(index, /psych-tools-workflow\.js\?v=20261216-journal-workspace-owner-v1/);
 });
 
