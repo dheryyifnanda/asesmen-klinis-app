@@ -63,6 +63,17 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
   assert.ok(serviceWorker.includes("/integrated-assessment-report-v20261210.js"));
 });
 
+test("Jurnaling Klien workspace is always mounted and retried when its dashboard tab opens", () => {
+  assert.match(dashboard, /let journalPanel = window\.ClientJournaling/);
+  assert.match(dashboard, /const mountJournalWorkspace = \(\) =>/);
+  assert.match(dashboard, /dashboard-section-client-journaling/);
+  assert.match(dashboard, /mountJournalWorkspace\(\);/);
+  assert.match(dashboard, /data-section="client-journaling"[^]*?dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
+  assert.match(dashboard, /Ruang kerja Jurnaling Klien gagal diinisialisasi:/);
+  assert.ok(index.includes("dashboard-ui.js?v=20261216-journaling-workspace-mount-v2"));
+  assert.ok(serviceWorker.includes("/dashboard-ui.js?v=20261216-journaling-workspace-mount-v2"));
+});
+
 test("client detail errors are visible instead of looking like an empty report", () => {
   assert.match(clientRecords, /Detail klien belum dapat dimuat:/);
   assert.match(clientRecords, /Belum ada data klien tersimpan pada akun ini\./);
