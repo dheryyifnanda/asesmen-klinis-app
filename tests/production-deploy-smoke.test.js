@@ -25,7 +25,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1"));
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
-  assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v7/);
+  assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v8-journal-relocation/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=menu6-personality-relations-v3/);
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
