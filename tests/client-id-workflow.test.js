@@ -8,6 +8,7 @@ const hivDashboard = fs.readFileSync("hiv-psychosocial-dashboard.js", "utf8");
 const journal = fs.readFileSync("client-journaling.js", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
+const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
 
 test("new workflow and updated browser modules parse as JavaScript", () => {
@@ -16,13 +17,12 @@ test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(journal));
 });
 
-test("Alat Tes Psikologi has six principal cards including standalone Menu 6 in the approved order", () => {
+test("Alat Tes Psikologi has five principal cards including standalone Menu 5 in the approved order", () => {
   const ids = [
     "psych-tools-id-card",
     "psych-tools-select-client-card",
     "psych-tools-questionnaire-card",
     "psych-tools-hiv-card",
-    "psych-tools-journal-card",
     "psych-tools-personality-card"
   ];
   ids.forEach(id => assert.ok(workflow.includes('"' + id + '"')));
@@ -88,7 +88,8 @@ test("the UI requires a selected client before journal sharing and binds the lin
   assert.match(journal, /api\("\/api\/client-share"/);
   assert.match(journal, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(journal, /document\.execCommand\("copy"\)/);
-  assert.doesNotMatch(workflow, /j30-link-copy/);
+  assert.match(journal, /el\\("j30-link-copy"\\)\\.onclick=/);
+  assert.doesNotMatch(workflow, /psych-tools-share-journal|psych-tools-open-journal-review/);
 });
 
 test("client tools stay locked until the selected Client ID is verified by the server", () => {
