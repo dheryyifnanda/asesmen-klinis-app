@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash, webcrypto } from "node:crypto";
+import { createHash } from "node:crypto";
 import { File } from "node:buffer";
 import { createDrawingSessionApi } from "../drawing-session-worker.js";
 
-globalThis.crypto = webcrypto;
 
 function makeHarness(options = {}) {
   const kv = new Map();
