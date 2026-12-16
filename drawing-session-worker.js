@@ -61,6 +61,8 @@ export function createDrawingSessionApi(deps) {
       let client = null;
       try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
       if (!client) return jsonResponse({ok:false,message:"Identitas klien tidak ditemukan di server."},404);
+      const counselorWhatsApp = normalizeWhatsApp(profile.whatsapp || "");
+      if (counselorWhatsApp.length < 8) return jsonResponse({ok:false,message:"Tambahkan nomor WhatsApp konselor pada Edit Profil sebelum menerbitkan tautan Sesi Menggambar."},422);
       const token = opaqueToken();
       const tokenHash = await sha256Hex(token);
       const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
@@ -72,7 +74,7 @@ export function createDrawingSessionApi(deps) {
       const link = {
         schemaVersion:1, clientId, clientName:cleanText(client.clientName || actor.name || "",160),
         issuedBy:String(actor.user || "").slice(0,120), issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
-        counselorWhatsApp:normalizeWhatsApp(profile.whatsapp || ""),
+        counselorWhatsApp,
         createdAt:new Date().toISOString(), expiresAt, status:"issued"
       };
       try {
