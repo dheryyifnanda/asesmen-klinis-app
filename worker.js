@@ -1790,13 +1790,23 @@ async function verifyToken(token, secret) {
 async function authenticateCounselor(request, env) {
   const allowedRoles = new Set(["counselor", "psychologist", "psychiatrist"]);
   const bearer = await verifyToken(getBearerToken(request), env.TOKEN_SECRET);
-  if (bearer && allowedRoles.has(bearer.role)) return bearer;
-  // All staff roles use the same HttpOnly session cookie; role claims are signed server-side.
   const cookieHeader = request.headers.get("Cookie") || "";
   const cookiePart = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("asesmen_owner_session="));
   const cookieToken = cookiePart ? cookiePart.slice("asesmen_owner_session=".length) : "";
   const cookieVerified = await verifyToken(cookieToken, env.TOKEN_SECRET);
-  return cookieVerified && allowedRoles.has(cookieVerified.role) ? cookieVerified : null;
+  const actor = bearer && allowedRoles.has(bearer.role) ? bearer :
+    cookieVerified && allowedRoles.has(cookieVerified.role) ? cookieVerified : null;
+  if (!actor) return null;
+  if (actor.role === "counselor") return actor;
+  // Check account state and authVersion on every protected request so deactivation
+  // and password reset revoke existing professional sessions immediately.
+  if (!env.ASESMEN_KV || !actor.user) return null;
+  const accountKey = "professional-account:" + await sha256Hex(String(actor.user).trim().toLowerCase());
+  let account;
+  try { account = JSON.parse(await env.ASESMEN_KV.get(accountKey) || "null"); } catch (_) { return null; }
+  if (!account || account.active !== true || account.role !== actor.role ||
+      Number(account.authVersion || 1) !== Number(actor.authVersion || 1)) return null;
+  return actor;
 }
 
 async function getReportEditLock(clientId, sessionKey, env) {
@@ -1952,8 +1962,8 @@ async function handleSaveCounselorProfile(request, env) {
     return jsonResponse({ ok: false, message: "Nama konselor harus berisi 2 sampai 120 karakter." }, 400);
   }
 
-  const raw = await env.ASESMEN_KV.get("counselor:profile");
-  let current = defaultCounselorProfile();
+  const raw = await env.ASESMEN_KV.get(profileKey);
+  let current = Object.assign(defaultCounselorProfile(), { name: actor.name || actor.user || "Profesional", profession: actor.profession || "Peer Counselor" });
   try {
     if (raw) current = Object.assign(current, JSON.parse(raw));
   } catch (_) {
