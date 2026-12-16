@@ -45,3 +45,4 @@ assistant-provider-adapters.js
 
 billing-worker.js
 professional-accounts-worker.js
+clinical-session-history.js

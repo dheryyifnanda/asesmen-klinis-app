@@ -5,6 +5,7 @@ import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createBillingApi } from "./billing-worker.js";
 import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "./professional-accounts-worker.js";
+import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
@@ -889,7 +890,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.37", buildId, deployedAt };
+  return { ok:true, version:"1.38", buildId, deployedAt };
 }
 
 export default {
@@ -2259,23 +2260,9 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
   try { sessions = JSON.parse(await env.ASESMEN_KV.get("clinical-sessions:" + clientId) || "[]"); } catch (_) {}
   if (!Array.isArray(sessions)) sessions = [];
   const idx = sessions.findIndex(s => Number(s.sessionNumber) === sessionNumber);
-  const previous = idx >= 0 ? sessions[idx] : {};
-  const soapInput = payload.clinicalDraft?.soap || {};
-  const cleanText = value => typeof value === "string" ? value.slice(0, 12000) : "";
-  const updated = {
-    sessionNumber,
-    label: cleanText(payload.label || previous.label || ("Sesi " + sessionNumber)).slice(0,180),
-    date: /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || "")) ? payload.date : (previous.date || new Date().toISOString().slice(0,10)),
-    instruments: payload.instruments && typeof payload.instruments === "object" && !Array.isArray(payload.instruments) ? payload.instruments : (previous.instruments || {}),
-    interviewHistory: payload.interviewHistory === undefined ? (previous.interviewHistory || "") : cleanText(payload.interviewHistory),
-    interventionHistory: payload.interventionHistory === undefined ? (previous.interventionHistory || "") : cleanText(payload.interventionHistory),
-    clinicalDraft: {
-      status: payload.clinicalDraft?.status === "FINAL_REVIEWED" ? "FINAL_REVIEWED" : "DRAF_TINJAUAN_KONSELOR",
-      soap: { S: cleanText(soapInput.S), O: cleanText(soapInput.O), A: cleanText(soapInput.A), P: cleanText(soapInput.P) }
-    },
-    updatedAt: new Date().toISOString(),
-    updatedBy: auth.counselor.user
-  };
+  const previous = idx >= 0 ? sessions[idx] : null;
+  const now = new Date().toISOString();
+  const updated = buildClinicalSessionRevision(previous, payload, auth.counselor, sessionNumber, now);
   if (idx >= 0) sessions[idx] = updated; else sessions.push(updated);
   sessions.sort((a,b) => a.sessionNumber-b.sessionNumber);
   await env.ASESMEN_KV.put("clinical-sessions:" + clientId, JSON.stringify(sessions));
@@ -2284,7 +2271,15 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
   try { profile = JSON.parse(await env.ASESMEN_KV.get(profileKey) || "{}"); } catch (_) {}
   profile.currentSession = Math.max(Number(profile.currentSession)||1, sessionNumber);
   await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
-  return jsonResponse({ ok: true, clientId, session: updated });
+  let auditRecorded = true;
+  try {
+    await appendClinicalAudit(env, clientId, auth.counselor, "clinical_session_saved", [
+      "session_" + sessionNumber, "revision_" + updated.revision,
+      "role_" + String(auth.counselor.role || "professional"),
+      "profession_" + String(auth.counselor.profession || "")
+    ]);
+  } catch (_) { auditRecorded = false; }
+  return jsonResponse({ ok: true, clientId, session: updated, auditRecorded });
 }
 
 async function handleListSubmittedClients(request, env) {
