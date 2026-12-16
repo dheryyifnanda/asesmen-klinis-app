@@ -78,8 +78,16 @@ function sanitizeValue(value, names, key = "", depth = 0) {
   return value;
 }
 
-export function sanitizeClinicalPayloadForAI(rawContext = {}) {
-  const names = [rawContext.clientName, rawContext.fullName, rawContext.nickname].filter(Boolean);
+function collectNames(value, names = [], depth = 0) {
+  if (!value || typeof value !== "object" || depth > 10) return names;
+  for (const [key, child] of Object.entries(value)) {
+    if (/^(clientName|fullName|nickname|participantName)$/i.test(key) && typeof child === "string" && child.trim().length > 2) names.push(child.trim());
+    else if (child && typeof child === "object") collectNames(child, names, depth + 1);
+  }
+  return [...new Set(names)];
+}
+\nexport function sanitizeClinicalPayloadForAI(rawContext = {}) {
+  const names = collectNames(rawContext);
   const ageBracket = ageToBracket(rawContext.age);
   const payload = {};
   for (const [key, value] of Object.entries(rawContext || {})) {
