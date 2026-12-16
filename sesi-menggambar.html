@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Sesi Menggambar · RuangTeduh</title>
+  <style>
+    :root{color-scheme:light;--ink:#18251d;--muted:#5b6b61;--line:#9caf9b;--sage:#edf4ed;--accent:#315d43;--danger:#8f2e2e}
+    *{box-sizing:border-box}body{margin:0;background:#f6f8f6;color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{width:min(760px,100% - 28px);margin:24px auto 48px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,26px);margin:14px 0;box-shadow:0 6px 20px #17331b0a}
+    h1{font-size:24px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}.notice{background:var(--sage);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
+    label{display:block;font-weight:650;margin:13px 0 6px}textarea,input[type=file]{width:100%;font:inherit}textarea{min-height:92px;resize:vertical;border:1px solid #b7c4b7;border-radius:10px;padding:11px;background:#fff}
+    input[type=file]{border:1px dashed #9caf9b;border-radius:10px;padding:12px;background:#fbfdfb;font-size:13px}
+    .photo{padding:14px 0;border-top:1px solid #e6ece6}.photo:first-of-type{border-top:0}.check{display:flex;align-items:flex-start;gap:10px;font-weight:500}.check input{margin-top:5px;flex:none}
+    button{border:0;border-radius:11px;background:var(--accent);color:#fff;padding:13px 18px;font-weight:750;font-size:14px;min-height:46px;width:100%;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+    #status{margin-top:12px;font-size:13px;white-space:pre-wrap}#status.error{color:var(--danger)}#emergency{display:none;margin-top:14px}
+    a.contact{display:inline-block;color:#fff;background:var(--danger);border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:700}
+    .required{color:var(--danger)}footer{text-align:center;color:var(--muted);font-size:12px;padding:14px}
+  </style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <p class="muted" style="margin:0 0 5px">RUANGTEDUH · ASESMEN KLINIS</p>
+    <h1>Sesi Menggambar</h1>
+    <p id="client-greeting" class="muted">Memverifikasi tautan…</p>
+    <div class="notice"><strong>Informasi penting:</strong> Sesi ini bukan layanan darurat dan jawaban Anda tidak dipantau secara langsung. Hasil akan ditinjau oleh psikolog. Jika Anda merasa tidak aman atau membutuhkan bantuan segera, hubungi konselor melalui kontak yang tersedia atau layanan darurat setempat.</div>
+  </section>
+  <form id="drawing-form" novalidate>
+    <section class="panel">
+      <h2>1. Unggah tiga gambar</h2>
+      <p class="muted">Unggah foto gambar rumah, pohon, dan orang yang Anda buat. Foto akan dikompres otomatis di perangkat Anda tanpa memotong bidang gambar. File yang diunggah disimpan privat dan hanya dapat diakses psikolog yang berwenang.</p>
+      <div class="photo"><label for="photo-house">Gambar rumah <span class="required">*</span></label><input id="photo-house" type="file" accept="image/jpeg,image/png,image/webp" required><p class="muted" id="size-house">Belum ada foto.</p></div>
+      <div class="photo"><label for="photo-tree">Gambar pohon <span class="required">*</span></label><input id="photo-tree" type="file" accept="image/jpeg,image/png,image/webp" required><p class="muted" id="size-tree">Belum ada foto.</p></div>
+      <div class="photo"><label for="photo-person">Gambar orang <span class="required">*</span></label><input id="photo-person" type="file" accept="image/jpeg,image/png,image/webp" required><p class="muted" id="size-person">Belum ada foto.</p></div>
+    </section>
+    <section class="panel">
+      <h2>2. Ceritakan tentang gambar Anda</h2>
+      <label for="story">Ceritakan sedikit tentang gambarmu. <span class="required">*</span></label><textarea id="story" required maxlength="2500"></textarea>
+      <label for="household">Siapa yang tinggal di rumah itu, bagaimana suasananya? <span class="required">*</span></label><textarea id="household" required maxlength="2500"></textarea>
+      <label for="treeDescription">Pohon apa itu, berapa umurnya, bagaimana keadaannya? <span class="required">*</span></label><textarea id="treeDescription" required maxlength="2500"></textarea>
+      <label for="personDescription">Siapa orang itu, sedang apa, apa yang ia rasakan/butuhkan? <span class="required">*</span></label><textarea id="personDescription" required maxlength="2500"></textarea>
+      <label for="firstDrawn">Bagian mana yang digambar lebih dulu? <span class="required">*</span></label><textarea id="firstDrawn" required maxlength="2500"></textarea>
+      <label for="feeling">Bagaimana perasaanmu saat menggambar? <span class="required">*</span></label><textarea id="feeling" required maxlength="2500"></textarea>
+      <label for="anythingElse">Ada hal lain yang ingin diceritakan? <span class="muted">(Opsional)</span></label><textarea id="anythingElse" maxlength="4000"></textarea>
+    </section>
+    <section class="panel">
+      <h2>3. Persetujuan</h2>
+      <label class="check"><input id="consent" type="checkbox" required><span>Saya memahami dan menyetujui bahwa foto dan jawaban saya disimpan secara privat untuk keperluan asesmen, diproses sesuai kebijakan privasi RuangTeduh, dan ditinjau oleh psikolog. Saya memahami bahwa hasil bukan diagnosis otomatis dan jawaban saya tidak dipantau secara real-time.</span></label>
+      <p class="muted">Persetujuan wajib diberikan agar pengiriman dapat dilakukan.</p>
+      <button id="submit" type="submit" disabled>Kirim Sesi Menggambar</button>
+      <div id="status" role="status" aria-live="polite"></div>
+      <div id="emergency" class="notice"><strong>Perlu bantuan segera?</strong><p id="emergency-copy">Silakan hubungi konselor Anda.</p><a id="emergency-link" class="contact" target="_blank" rel="noopener noreferrer">Hubungi Konselor via WhatsApp</a></div>
+    </section>
+  </form>
+  <footer>RuangTeduh · Data asesmen bersifat privat.</footer>
+</main>
+<script src="/drawing-session-client.js?v=20261216-sesi-menggambar-v1"></script>
+</body>
+</html>
