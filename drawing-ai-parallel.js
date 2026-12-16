@@ -112,7 +112,7 @@ export async function runDrawingAiParallel({ env, record }) {
     const outputs = await Promise.all(images.map(async image => {
       const response = await env.AI.run(model.cloudflare, {
         prompt: prompt + "\nFokus khusus pada gambar " + image.kind + ".",
-        image: "data:" + image.mimeType + ";base64," + image.data,
+        image_b64: image.data,
         max_tokens: 1000,
         temperature: 0.2
       });
