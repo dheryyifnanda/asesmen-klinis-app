@@ -18,7 +18,7 @@ const workerPath = path.join(dir, "worker.js");
 const outDir = path.join(dir, "validation-output");
 const dryRun = process.env.VALIDATION_DRY_RUN === "1";
 const repeats = Math.max(1, Math.min(2, Number(process.env.VALIDATION_REPEATS || 2)));
-const model = "claude-haiku-4-5-20251001";
+const model = "claude-haiku-5-5";
 const inputRate = 1;
 const outputRate = 5;
 const maxCostUsd = 0.25;
