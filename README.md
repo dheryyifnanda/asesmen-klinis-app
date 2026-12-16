@@ -1,4 +1,4 @@
-# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.36** (web/PWA dan Android WebView).  
+# Asesmen Klinis & Dukungan Intervensi (25 Sesi Bertahap)\n\nVersi rilis aplikasi saat ini: **1.43** (web/PWA dan Android WebView).  
 **Status katalog kode:** Sesi 1–25 tercantum dalam repositori; ketersediaan produksi mengikuti proses merge dan deployment; Sesi 16 memuat kelompok eksplorasi kognitif dan kepribadian. Sesi 1–4 mempertahankan formulir yang telah ada. Sesi 5–13 menggunakan formulir eksploratif asli aplikasi (15–16 butir per sesi), belum tervalidasi secara psikometrik, dan bukan instrumen diagnosis. K1 — ODHIV dan K2 — Masyarakat tetap tersedia melalui jalur HIV/Psikososial terpisah dengan pengaman masing-masing. Jurnaling Klien tetap tersedia.
 
 Aplikasi web dan *mobile wrapper* ini menyediakan dua puluh lima sesi kuesioner yang dapat dibagikan satu per satu, dashboard konselor, autentikasi berbasis **User dan Password**, penyimpanan Cloudflare Worker + KV, skoring deterministik, dan dokumentasi klinis. K1 dan K2 berjalan pada alur HIV/Psikososial yang terpisah. Setiap tautan sesi terikat ke ID klien, memiliki masa berlaku tujuh hari, dan hanya dapat mengirim jawaban untuk sesi yang tercantum pada tautan tersebut.
@@ -174,3 +174,10 @@ Deployment validation: Worker API v1.36 and Telehealth static assets are checked
 Android WebView media access is requested at runtime and scoped to the exact Jitsi test origin.
 
 The production smoke check validates Worker API release 1.36 and all Telehealth client/dashboard assets.
+
+
+## Sesi Menggambar — interpretasi eksploratif berbantuan penyedia
+
+Rilis 1.43 menyiapkan tiga jalur interpretasi gambar yang berjalan paralel dan independen: Cloudflare Workers AI (Llama Vision), Anthropic Claude Haiku 5.5, dan OpenAI GPT-4.1 mini. Google Gemini tidak digunakan pada jalur klinis. Keluaran hanya deskripsi visual dan hipotesis eksploratif non-diagnostik untuk ditinjau psikolog; tidak menghasilkan diagnosis, skor psikometrik, keputusan klinis, atau SOAP otomatis.
+
+Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`. Setiap penyedia memerlukan persetujuan pemrosesan, validasi model, secret server-side, dan persetujuan opsional yang terpisah dari persetujuan penyimpanan. Foto dan jawaban klien tidak dikirim ke penyedia eksternal selama seluruh gerbang belum terpenuhi. Uji adapter tiruan/sintetis tidak dianggap sebagai validasi klinis atau izin memproses data klien.
