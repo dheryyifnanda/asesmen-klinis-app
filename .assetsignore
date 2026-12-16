@@ -47,3 +47,5 @@ billing-worker.js
 professional-accounts-worker.js
 drawing-session-worker.js
 clinical-session-history.js
+
+drawing-ai-parallel.js
