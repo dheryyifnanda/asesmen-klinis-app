@@ -202,7 +202,7 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]); } catch (_) {}
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-v1":"manual-only"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
@@ -225,6 +225,9 @@ export function createDrawingSessionApi(deps) {
               latest.analysis = analysis;
               latest.updatedAt = new Date().toISOString();
               await env.ASESMEN_KV.put(recordKey,JSON.stringify(latest));
+              try {
+                if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"system:drawing-ai"},"drawing_ai_parallel_analysis",[sessionId,analysis.status]);
+              } catch (_) {}
             }
           })();
           ctx.waitUntil(analysisTask.catch(()=>{}));
