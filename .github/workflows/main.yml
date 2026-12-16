@@ -70,7 +70,7 @@ jobs:
           test -f sesi-menggambar.html
           grep -q 'drawing-ai-consent-2026-12-v3' drawing-session-client.js
           grep -q 'Cloudflare Workers AI dan OpenAI' sesi-menggambar.html
-          grep -q 'Gemini tidak menerima foto atau jawaban dari sesi ini' sesi-menggambar.html
+          grep -q 'Gemini tidak menerima foto, deskripsi, atau jawaban dari sesi ini' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
