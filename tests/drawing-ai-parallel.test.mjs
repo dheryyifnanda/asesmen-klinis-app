@@ -64,6 +64,7 @@ test("Qwen model license approval is required before any provider receives clien
   try{
     const result=await runDrawingAiParallel({env:{
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+      AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
       AI_CLINICAL_OPENAI_APPROVED:"true",AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
       AI:{run:async()=>{aiCalls++;return {response:""};}},OPENAI_API_KEY:"key",
