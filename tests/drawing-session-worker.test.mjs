@@ -113,6 +113,24 @@ test("drawing links are seven-day, client-scoped, and require counselor WhatsApp
 });
 
 
+test("drawing permissions expose only role-appropriate actions",async()=>{
+  const h=makeHarness();
+  const counselor=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer counselor"}});
+  assert.equal(counselor.status,200);
+  assert.equal(counselor.body.canIssueLink,true);
+  assert.equal(counselor.body.canReview,false);
+  const psychologist=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(psychologist.status,200);
+  assert.equal(psychologist.body.canIssueLink,false);
+  assert.equal(psychologist.body.canReview,true);
+  const psychiatrist=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer psychiatrist"}});
+  assert.equal(psychiatrist.status,200);
+  assert.equal(psychiatrist.body.canIssueLink,false);
+  assert.equal(psychiatrist.body.canReview,false);
+  const anonymous=await h.call("/api/drawing/permissions");
+  assert.equal(anonymous.status,401);
+});
+
 test("only counselor accounts may issue drawing links",async()=>{
   const h=makeHarness();
   const psychologist=await h.call("/api/drawing/link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer psychologist"},body:JSON.stringify({clientId:"CLIENT-1"})});
