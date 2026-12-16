@@ -91,10 +91,10 @@ export function createDrawingSessionApi(deps) {
       };
       try {
         await env.ASESMEN_KV.put(LINK_PREFIX + tokenHash, JSON.stringify(link), {expirationTtl:LINK_TTL_SECONDS});
-        if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"issue_drawing_session_link",["7_days"]);
       } catch (_) {
         return jsonResponse({ok:false,message:"Tautan Sesi Menggambar belum berhasil diterbitkan."},503);
       }
+      try { if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"issue_drawing_session_link",["7_days"]); } catch (_) {}
       return jsonResponse({
         ok:true, clientId, clientName:link.clientName, token,
         url:new URL("/sesi-menggambar.html?token=" + encodeURIComponent(token),url.origin).toString(),
