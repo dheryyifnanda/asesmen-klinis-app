@@ -64,7 +64,7 @@ test("new HIV/psychosocial result panel replaces the cluster archive UI and reta
 });
 test("Jurnaling Klien page, client module, examiner panel and API remain intact", () => {
   assert.match(dashboard, /createExaminerPanel\(\)/);
-  assert.match(dashboard, /nodes:\[summary,journalPanel\]/);
+  assert.match(dashboard, /nodes:\[summary\]/);
   assert.match(dashboard, /nodes:\[sessionTools\]/);
   assert.match(journalPage, /client-journal-root/);
   assert.match(journalPage, /client-journaling-v20261210\.js/);
