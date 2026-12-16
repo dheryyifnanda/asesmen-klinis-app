@@ -1,4 +1,4 @@
-name: Drawing Qwen + OpenAI live synthetic validation
+name: Drawing provider synthetic validation (Qwen, OpenAI, Groq)
 
 on:
   workflow_dispatch:
@@ -14,6 +14,7 @@ on:
       - "drawing-ai-parallel.js"
       - "run-drawing-vision-validation.mjs"
       - "run-drawing-openai-text-validation.mjs"
+      - "run-groq-synthetic-api-validation.mjs"
       - ".github/workflows/drawing-vision-live-synthetic.yml"
 
 permissions:
@@ -55,19 +56,37 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: node --experimental-default-type=module run-drawing-openai-text-validation.mjs
-      - name: Independently validate Groq text API with synthetic data
-        if: always()
-        env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: node --experimental-default-type=module run-groq-synthetic-api-validation.mjs
       - name: Upload synthetic validation reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: drawing-qwen-openai-groq-live-synthetic-validation
+          name: drawing-qwen-openai-live-synthetic-validation
           path: |
             validation-output/drawing-vision-validation.json
             validation-output/drawing-openai-text-validation.json
             validation-output/groq-synthetic-api-validation.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  validate-groq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Independently validate Groq text API with synthetic data
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node --experimental-default-type=module run-groq-synthetic-api-validation.mjs
+      - name: Upload Groq synthetic validation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: groq-synthetic-api-validation
+          path: validation-output/groq-synthetic-api-validation.json
           if-no-files-found: ignore
           retention-days: 14
