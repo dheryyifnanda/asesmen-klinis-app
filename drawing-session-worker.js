@@ -232,7 +232,7 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
-          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v3":null,providers:aiConsent?["Cloudflare Workers AI","OpenAI"]:[],acceptedAt:aiConsent?now:null},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v3":null,providers:aiConsent?["Cloudflare Workers AI (Qwen visual-only)","OpenAI (text-only exploration)"]:[],acceptedAt:aiConsent?now:null},
           analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
