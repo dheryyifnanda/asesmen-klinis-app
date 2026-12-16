@@ -74,9 +74,9 @@ test("client result cards keep long names and identifiers inside a bounded row a
 test("dashboard styling is isolated from login and the new assets are included in the PWA shell", () => {
   assert.ok(css.includes("body.counselor-dashboard-active"));
   assert.ok(!css.includes("body.auth-login-active"));
-  assert.ok(html.includes('ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3'));
+  assert.ok(html.includes('ruangteduh-dashboard.css?v=20261216-responsive-layout-v4'));
   assert.ok(html.includes("ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
-  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3"));
+  assert.ok(shell.includes("/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4"));
   assert.ok(shell.includes("/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1"));
 });
 

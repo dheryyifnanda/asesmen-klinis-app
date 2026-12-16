@@ -27,12 +27,12 @@ test("responsive drawer navigation preserves existing dashboard workspaces", () 
   assert.match(drawer, /const isMobileDrawer = \(\) => window\.innerWidth < 900;/);
   assert.doesNotMatch(dashboardUI, /dashboard-section-layout-style/);
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
-  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
+  assert.match(html, /dashboard-drawer-navigation\.js\?v=20261216-desktop-slide-v7/);
   const cleanCssIndex = stylesheets.findIndex(href => href.startsWith("clinical-workspace-clean.css?"));
   const loginCssIndex = stylesheets.findIndex(href => href.startsWith("counselor-login-glass.css?"));
   assert.ok(cleanCssIndex > loginCssIndex, "The clean workspace stylesheet must be the final visual layer.");
   assert.match(shell, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
-  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
+  assert.match(shell, /dashboard-drawer-navigation\.js\?v=20261216-desktop-slide-v7/);
 });
 
 test("drawer controls are accessible and respect device safe areas", () => {
