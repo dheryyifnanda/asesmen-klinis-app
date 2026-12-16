@@ -303,7 +303,8 @@
       "Pengumpulan gambar rumah, pohon, dan orang beserta refleksi klien. Foto tersimpan privat di R2; hasil hanya dapat ditinjau dan disahkan Psikolog Klinis."
     );
     const drawingNotice = element("div", "ptw-lock-note", "Tautan khusus klien berlaku 7 hari. Pastikan nomor WhatsApp konselor sudah diisi pada Edit Profil agar klien memiliki kontak bantuan.");
-    drawingCard.append(drawingNotice);
+    const drawingSafetyNotice = element("div", "ptw-lock-note", "Peringatan kata kunci pada jawaban hanya pemicu tinjauan, bukan diagnosis atau penilaian risiko otomatis. Analisis visual AI belum aktif; semua foto tetap wajib diperiksa langsung oleh Psikolog Klinis.");
+    drawingCard.append(drawingNotice,drawingSafetyNotice);
     const drawingActions = element("div", "ptw-row");
     const drawingIssue = createButton("psych-tools-drawing-issue", "Buat & Salin Tautan Sesi Menggambar", "primary");
     const drawingResults = createButton("psych-tools-drawing-results", "Muat Hasil (Psikolog)");
