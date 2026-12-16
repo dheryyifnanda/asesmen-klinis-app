@@ -44,3 +44,4 @@ local.properties
 assistant-provider-adapters.js
 
 billing-worker.js
+professional-accounts-worker.js
