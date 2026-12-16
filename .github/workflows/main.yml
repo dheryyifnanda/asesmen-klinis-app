@@ -61,6 +61,10 @@ jobs:
           grep -q 'requestedSection === "telehealth-session"' dashboard-ui.js
           grep -q 'telehealth-legacy-route-v1' index.html
           grep -q 'telehealth-legacy-route-v1' sw-v11.js
+          grep -Fq 'telehealth-dashboard.css?v=3' index.html
+          grep -Fq 'telehealth-dashboard.js?v=7' index.html
+          grep -Fq 'telehealth-dashboard.css?v=3' sw-v11.js
+          grep -Fq 'telehealth-dashboard.js?v=7' sw-v11.js
           grep -q 'client-registration.html' sw-v11.js
       - name: Check JavaScript syntax
         run: |
@@ -72,6 +76,7 @@ jobs:
           node --check billing-dashboard.js
           node --check billing-public.js
           node --input-type=module --check < billing-worker.js
+          node --check telehealth-dashboard.js
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
           node --check dashboard-drawer-navigation.js
