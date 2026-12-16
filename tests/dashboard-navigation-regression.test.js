@@ -100,7 +100,7 @@ test("desktop and landscape layouts use the clean shell without a bottom dock", 
   assert.equal(manifest.orientation, "any");
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /dashboard-ui\.js\?v=20261216-telehealth-legacy-route-v1/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v75-telehealth-static-redirect-v2-/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v76-client-journaling-workspace-v1-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
 });
 
@@ -184,7 +184,7 @@ test("RuangTeduh login branding, minimal controls and horizontal back gestures a
   assert.match(app,/installAsesmenAppBackNavigation\(\);/);
 });
 
-test("mobile dashboard navigation keeps readable labels in a six-item navigation dock", () => {
+test("mobile dashboard navigation keeps readable labels in a seven-item navigation dock", () => {
   const copilotCss = fs.readFileSync("assistant-floating.css", "utf8");
   const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
   assert.match(copilotCss, /@media\(max-width:600px\) and \(orientation:portrait\)/);
