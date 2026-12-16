@@ -7,6 +7,9 @@
   let mountedRoot = null;
   let clients = [];
   let loadingClients = false;
+  let drawingPermissions = null;
+  let drawingPermissionsToken = "";
+  let drawingPermissionsPromise = null;
 
   const STYLE_ID = "psych-tools-workflow-style";
   function addStyles() {
@@ -62,6 +65,67 @@
   function isCounselorReady() {
     const s = getState();
     return Boolean(s && s.counselorToken && s.clinicianUnlocked);
+  }
+
+  function applyDrawingPermissions(root) {
+    const card = $("psych-tools-drawing-card", root);
+    if (!card) return;
+    const issue = $("psych-tools-drawing-issue", card);
+    const results = $("psych-tools-drawing-results", card);
+    const ready = Boolean(currentClientId() && isCounselorReady() && getState() && getState().clientAccessReady === true);
+    const verified = Boolean(drawingPermissions);
+    if (issue) {
+      issue.hidden = !verified || drawingPermissions.canIssueLink !== true;
+      issue.disabled = !ready || !verified || drawingPermissions.canIssueLink !== true;
+    }
+    if (results) {
+      results.hidden = !verified || drawingPermissions.canReview !== true;
+      results.disabled = !ready || !verified || drawingPermissions.canReview !== true;
+    }
+  }
+
+  async function refreshDrawingPermissions(root) {
+    const current = getState();
+    const token = current && current.counselorToken ? String(current.counselorToken) : "";
+    if (!token) {
+      drawingPermissions = null;
+      drawingPermissionsToken = "";
+      applyDrawingPermissions(root);
+      return;
+    }
+    if (drawingPermissions && drawingPermissionsToken === token) {
+      applyDrawingPermissions(root);
+      return;
+    }
+    if (drawingPermissionsPromise) return drawingPermissionsPromise;
+    drawingPermissionsPromise = (async () => {
+      try {
+        const response = await fetch("/api/drawing/permissions", {
+          headers:{Authorization:"Bearer " + token,Accept:"application/json"},
+          cache:"no-store"
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.");
+        const latest = getState();
+        if (!latest || latest.counselorToken !== token) return;
+        drawingPermissions = {canIssueLink:data.canIssueLink === true,canReview:data.canReview === true};
+        drawingPermissionsToken = token;
+        applyDrawingPermissions(root);
+        if (!drawingPermissions.canIssueLink && !drawingPermissions.canReview) {
+          const status = $("psych-tools-drawing-status", root);
+          if (status) status.textContent = "Akun ini tidak memiliki kewenangan penerbitan tautan atau peninjauan Sesi Menggambar.";
+        }
+      } catch (error) {
+        drawingPermissions = null;
+        drawingPermissionsToken = "";
+        applyDrawingPermissions(root);
+        const status = $("psych-tools-drawing-status", root);
+        if (status) status.textContent = error.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.";
+      } finally {
+        drawingPermissionsPromise = null;
+      }
+    })();
+    return drawingPermissionsPromise;
   }
 
   function createCard(id, title, description, className) {
@@ -332,7 +396,7 @@
         drawingIssue.textContent = "Coba Lagi";
       } finally {
         const latest=getState();
-        drawingIssue.disabled=!(currentClientId()&&isCounselorReady()&&latest&&latest.clientAccessReady===true);
+        drawingIssue.disabled=!(currentClientId()&&isCounselorReady()&&latest&&latest.clientAccessReady===true&&drawingPermissions&&drawingPermissions.canIssueLink===true);
       }
     });
     drawingResults.addEventListener("click", async function(){
@@ -444,7 +508,7 @@
         drawingStatus.textContent=error.message||"Hasil belum dapat dimuat.";
         drawingStatus.dataset.tone="error";
       } finally {
-        drawingResults.disabled=false;drawingResults.textContent="Muat Ulang Hasil (Psikolog)";
+        drawingResults.disabled=!(currentClientId()&&isCounselorReady()&&getState()&&getState().clientAccessReady===true&&drawingPermissions&&drawingPermissions.canReview===true);drawingResults.textContent="Muat Ulang Hasil (Psikolog)";
       }
     });
     drawingActions.append(drawingIssue,drawingResults);
@@ -591,7 +655,7 @@
     if (hivAction) hivAction.disabled = !ready;
     renderCatalog(root);
     if(personalityCard) personalityCard.querySelectorAll("#psych-tools-personality-list button, #psych-tools-personality-integrated-results").forEach(button => { button.disabled = !ready; });
-    if(drawingCard){ const issue=$("psych-tools-drawing-issue",drawingCard); const results=$("psych-tools-drawing-results",drawingCard); if(issue)issue.disabled=!ready; if(results)results.disabled=!ready; }
+    if(drawingCard){ applyDrawingPermissions(root); refreshDrawingPermissions(root); }
   }
 
   function bind(root) {
