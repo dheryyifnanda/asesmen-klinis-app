@@ -58,7 +58,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: drawing-qwen-openai-live-synthetic-validation
+          name: drawing-qwen-openai-groq-live-synthetic-validation
           path: |
             validation-output/drawing-vision-validation.json
             validation-output/drawing-openai-text-validation.json
