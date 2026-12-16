@@ -28,6 +28,7 @@ test("the responsive purple shell uses a 76px desktop rail and a sub-900px drawe
   for (const token of ["--rt-purple:#5B3FA0","--rt-purple-dark:#2A1F4D","--rt-purple-text:#4F4670","--rt-purple-light:#E3DDF5","--rt-background:#F6F3FB","--rt-line:#8E84B5","--rt-notification:#C2255C"]) assert.ok(css.includes(token), token);
   assert.ok(css.includes("width:76px!important"));
   assert.ok(css.includes("width:248px!important"));
+  assert.ok(css.includes("padding:8px 12px!important"));
   assert.ok(css.includes("width:min(290px,88vw)!important"));
   assert.ok(css.includes("@media (min-width:900px)"));
   assert.ok(css.includes("@media (max-width:899px)"));
