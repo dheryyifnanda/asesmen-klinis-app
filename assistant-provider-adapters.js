@@ -143,8 +143,11 @@ function extractText(provider, data) {
 }
 
 function isGeminiNonClinicalRequest(messages) {
-  const text = messages.map(message => String(message.content || "")).join("\n");
-  return /\b(psikolog|psikologi|klinis|asesmen|diagnos|terapi|konsel|trauma|depres|ansietas|kecemasan|bunuh diri|hiv|odhiv|kesehatan|medis|obat|pasien|klien|patient|clinical|health)\b/i.test(text);
+  // Gemini's standard API is restricted here to text-only administrative/technical
+  // requests. Any image, file, structured or otherwise non-text payload is blocked.
+  if (!Array.isArray(messages) || messages.some(message => typeof message?.content !== "string")) return true;
+  const text = messages.map(message => message.content).join("\n");
+  return /\b(psikolog|psikologi|psikiatr|klinis|asesmen|assessment|diagnos|terapi|konsel|trauma|depres|ansietas|kecemasan|bunuh diri|hiv|odhiv|kesehatan|medis|obat|pasien|klien|client|patient|clinical|health|mental health|gambar|foto|image|drawing|hasil tes|hasil test|catatan kasus|rekam medis)\b/i.test(text);
 }
 
 export async function callGeneralAssistantProvider(provider, env, messages, options = {}) {
