@@ -18,7 +18,7 @@ test("RuangTeduh keeps seven authenticated workspace panels and adds Jurnaling K
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
   assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes("if(section.disabled){button.disabled=true;"));
-  assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telehealth-session)"/g) || []).length, 6);
+  assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|client-journaling|documentation|worksheets|adult-record|telehealth-session)"/g) || []).length, 7);
   assert.ok(dashboard.indexOf('id:"psych-tests"') < dashboard.indexOf('id:"client-journaling"'));
   assert.ok(dashboard.indexOf('id:"client-journaling"') < dashboard.indexOf('id:"documentation"'));
   assert.ok(dashboard.includes('aria-current","page"'));
