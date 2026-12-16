@@ -70,8 +70,8 @@ test("Jurnaling Klien workspace is always mounted and retried when its dashboard
   assert.match(dashboard, /mountJournalWorkspace\(\);/);
   assert.match(dashboard, /data-section="client-journaling"[^]*?dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
   assert.match(dashboard, /Ruang kerja Jurnaling Klien gagal diinisialisasi:/);
-  assert.ok(index.includes("dashboard-ui.js?v=20261216-journaling-workspace-mount-v2"));
-  assert.ok(serviceWorker.includes("/dashboard-ui.js?v=20261216-journaling-workspace-mount-v2"));
+  assert.ok(index.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journaling-workspace-mount-v2"));
+  assert.ok(serviceWorker.includes("/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journaling-workspace-mount-v2"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
