@@ -87,7 +87,7 @@ test("app and production bundle issue the correct independent module URLs and re
   }
   assert.match(app, /personality-assessment\.html/);
   assert.match(app, /url\.searchParams\.set\("instrument", type\.slice\("personality-"\.length\)\)/);
-  assert.match(index, /app-v20261210\.js\?v=20261215-mbti40-v1/);
+  assert.match(index, /app-v20261210\.js\?v=20261216-release136-telehealthroute1/);
   assert.match(index, /psych-tools-workflow\.js\?v=menu6-personality-relations-v3/);
 });
 
@@ -107,7 +107,7 @@ test("counselor Menu 6 activates every supported module and retrieves results by
 });
 
 test("PWA shell precaches all standalone Menu 6 assets under the active v65 cache namespace", () => {
-  assert.match(sw, /asesmen-klinis-shell-v72-clean-workspace-/);
+  assert.match(sw, /asesmen-klinis-shell-v74-telehealth-legacy-route-fix-/);
   assert.ok(sw.includes("/personality-assessment.html"));
   assert.ok(sw.includes("/personality-assessments.js?v=menu6-assessments-v1"));
   assert.ok(sw.includes("/personality-assessment-client.js?v=menu6-assessments-v2"));
