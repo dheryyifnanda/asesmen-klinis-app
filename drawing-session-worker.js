@@ -237,6 +237,7 @@ export function createDrawingSessionApi(deps) {
           subjective:cleanText(soap.subjective,5000),objective:cleanText(soap.objective,5000),
           assessment:cleanText(soap.assessment,5000),plan:cleanText(soap.plan,5000)
         };
+        if (action==="approve" && record.dangerFlag && record.dangerFlagReviewed !== true) return jsonResponse({ok:false,message:"Tinjau dan tandai sinyal keselamatan terlebih dahulu sebelum mengesahkan hasil."},422);
         if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
         record.soapDraft=normalized;
         record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:Number(record.review?.version||0)+1};
