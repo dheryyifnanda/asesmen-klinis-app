@@ -24,12 +24,12 @@ jobs:
           node-version: "22"
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
-          grep -q 'AI_ASSISTANT_AUTO_ORDER = "cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"' wrangler.toml
           grep -q 'invocation_logs = false' wrangler.toml
           grep -A4 '\[observability.logs\]' wrangler.toml | grep -q 'persist = false'
           grep -A3 '\[observability.traces\]' wrangler.toml | grep -q 'persist = false'
-          grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "false"' wrangler.toml
-          grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "false"' wrangler.toml
+          grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "true"' wrangler.toml
+          grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "true"' wrangler.toml
@@ -68,6 +68,11 @@ jobs:
           test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
+          grep -q 'drawing-ai-consent-2026-12-v3' drawing-session-client.js
+          grep -q 'Cloudflare Workers AI dan OpenAI' sesi-menggambar.html
+          grep -q 'Gemini tidak menerima foto atau jawaban dari sesi ini' sesi-menggambar.html
+          ! grep -q 'anthropic' drawing-ai-parallel.js
+          ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
           grep -q 'billing.css?v=1.33' index.html
           test -f client-registration.html
