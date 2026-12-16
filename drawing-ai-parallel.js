@@ -74,7 +74,7 @@ export async function runDrawingAiParallel({ env, record }) {
     const object = await env.DRAWING_PHOTOS.get(record.photos?.[kind]);
     if (!object) throw new Error("Foto asesmen tidak tersedia.");
     const mimeType = object.httpMetadata?.contentType || "image/jpeg";
-    if (!["image/jpeg", "image/webp"].includes(mimeType)) throw new Error("Format foto asesmen tidak didukung.");
+    if (!["image/jpeg", "image/webp", "image/png"].includes(mimeType)) throw new Error("Format foto asesmen tidak didukung.");
     images.push({ kind, mimeType, data: toBase64(new Uint8Array(await new Response(object.body).arrayBuffer())) });
   }
   const answers = Object.fromEntries(Object.entries(record.answers || {}).map(([key, value]) => [key, cleanAnswer(value, record.clientName)]));
