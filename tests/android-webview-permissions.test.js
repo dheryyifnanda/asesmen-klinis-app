@@ -6,15 +6,15 @@ const java = fs.readFileSync("android/app/src/main/java/id/my/asesmenklinis/Main
 const manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
 
 test("Android WebView grants camera and microphone only to Jitsi after Android runtime consent", () => {
-  assert.match(manifest, /android\\.permission\\.CAMERA/);
-  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
+  assert.match(manifest, /android\.permission\.CAMERA/);
+  assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
   assert.match(java, /private boolean isAllowedMediaOrigin\\(Uri origin\\)/);
-  assert.match(java, /"meet\\.jit\\.si"/);
-  assert.match(java, /request\\.grant\\(approved\\.toArray\\(new String\\[0\\]\\)\\)/);
-  assert.match(java, /requestPermissions\\(permissions\\.toArray\\(new String\\[0\\]\\), MEDIA_PERMISSION_REQUEST\\)/);
-  assert.match(java, /pending\\.deny\\(\\)/);
-  assert.match(java, /checkSelfPermission\\(android\\.Manifest\\.permission\\.CAMERA\\)/);
-  assert.match(java, /checkSelfPermission\\(android\\.Manifest\\.permission\\.RECORD_AUDIO\\)/);
+  assert.match(java, /"meet\.jit\.si"/);
+  assert.match(java, /request\.grant\\(approved\.toArray\\(new String\\[0\\]\\)\\)/);
+  assert.match(java, /requestPermissions\\(permissions\.toArray\\(new String\\[0\\]\\), MEDIA_PERMISSION_REQUEST\\)/);
+  assert.match(java, /pending\.deny\\(\\)/);
+  assert.match(java, /checkSelfPermission\\(android\.Manifest\.permission\.CAMERA\\)/);
+  assert.match(java, /checkSelfPermission\\(android\.Manifest\.permission\.RECORD_AUDIO\\)/);
 });
 
 test("Android WebView retains safe browsing and trusted-origin navigation", () => {
