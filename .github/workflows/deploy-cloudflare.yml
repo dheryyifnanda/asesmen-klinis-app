@@ -118,10 +118,11 @@ jobs:
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/sesi-menggambar.html" -o /tmp/sesi-menggambar.html
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-drawing-ai-parallel-v3" -o /tmp/drawing-session-client-legacy.js
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-drawing-session-status-v2" -o /tmp/drawing-session-client.js
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-drawing-qwen-jpeg-v1" -o /tmp/drawing-session-client.js
           grep -Fq 'Sesi Menggambar' /tmp/sesi-menggambar.html
-          grep -Fq 'drawing-session-client.js?v=20261216-drawing-session-status-v2' /tmp/sesi-menggambar.html
+          grep -Fq 'drawing-session-client.js?v=20261216-drawing-qwen-jpeg-v1' /tmp/sesi-menggambar.html
           grep -Fq '/api/drawing/session' /tmp/drawing-session-client.js
+          grep -Fq 'image/jpeg' /tmp/drawing-session-client.js
           grep -Fq 'Layanan dua penyedia tersedia' /tmp/drawing-session-client.js
           grep -Fq 'Menunggu pemrosesan dua penyedia' /tmp/psych-tools-workflow.js
           grep -Fq 'Kedua penyedia selesai memproses' /tmp/psych-tools-workflow.js
