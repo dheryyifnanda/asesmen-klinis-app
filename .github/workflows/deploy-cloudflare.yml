@@ -135,6 +135,8 @@ jobs:
             test "$status" = "401"
             status=$(curl --silent --show-error --location --output /tmp/drawing-results-unauth.json --write-out '%{http_code}' "$base/api/drawing/results?clientId=CLI-TEST")
             test "$status" = "403"
+            status=$(curl --silent --show-error --location --output /tmp/drawing-permissions-unauth.json --write-out '%{http_code}' "$base/api/drawing/permissions")
+            test "$status" = "401"
           done
           grep -Fq '6. Sesi Menggambar' /tmp/psych-tools-workflow.js
           echo "Production API v1.43, private R2 drawing flow, integrated report hook, and PWA cache rotation are verified."
