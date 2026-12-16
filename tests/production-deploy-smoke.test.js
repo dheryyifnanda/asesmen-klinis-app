@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
 const workflow = fs.readFileSync(".github/workflows/main.yml", "utf8");
+const deployWorkflow = fs.readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8");
 
 test("production smoke test waits for the new Worker API release on both custom domains", () => {
   assert.match(workflow, /wait_for_api_release\(\)/);
@@ -27,8 +28,8 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v8-journal-relocation/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=20261216-sesi-menggambar-v1/);
-  assert.ok(workflow.includes("/api/drawing/session?token=invalid"));
-  assert.ok(workflow.includes("/api/drawing/results?clientId=CLI-TEST"));
+  assert.ok(deployWorkflow.includes("/api/drawing/session?token=invalid"));
+  assert.ok(deployWorkflow.includes("/api/drawing/results?clientId=CLI-TEST"));
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
