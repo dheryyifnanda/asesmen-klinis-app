@@ -89,7 +89,8 @@ function makeHarness(options = {}) {
       feeling,
       anythingElse:""
     }));
-    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80])],kind+".webp",{type:"image/webp"}));
+    const validWebp=Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==","base64").subarray(0,42);
+    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([validWebp],kind+".webp",{type:"image/webp"}));
     return form;
   };
   return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm};
@@ -164,6 +165,20 @@ test("drawing uploads reject spoofed image MIME types and malformed answer JSON"
   badAnswers.set("answers","null");
   const rejectedAnswers=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:badAnswers});
   assert.equal(rejectedAnswers.status,400);
+});
+
+
+test("drawing uploads reject truncated RIFF/WebP and JPEG payloads even when MIME and leading bytes look valid",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const truncatedWebp=h.makeForm();
+  truncatedWebp.set("photo_house",new File([new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80])],"truncated.webp",{type:"image/webp"}));
+  const webpResponse=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:truncatedWebp});
+  assert.equal(webpResponse.status,422);
+  const truncatedJpeg=h.makeForm();
+  truncatedJpeg.set("photo_house",new File([new Uint8Array([255,216,255,224,0,16,74,70,73,70])],"truncated.jpg",{type:"image/jpeg"}));
+  const jpegResponse=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:truncatedJpeg});
+  assert.equal(jpegResponse.status,422);
 });
 
 test("photos and results are psychologist-only; only approved SOAP enters integrated report",async()=>{
