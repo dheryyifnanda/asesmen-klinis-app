@@ -161,3 +161,11 @@ Modul Billing menggunakan instance terisolasi bernama `ruangteduh-billing-ledger
 Atur Worker Secrets `MIDTRANS_SERVER_KEY` dan `MIDTRANS_SIGNATURE_KEY`, serta Worker Variable `MIDTRANS_CLIENT_KEY` dari tab Payment di dashboard Midtrans. Atur variable `MIDTRANS_ENV` ke `sandbox` untuk pengujian atau `production` setelah akun siap. Server Key hanya digunakan Worker untuk membuat transaksi Snap; Signature Secret Key digunakan untuk memverifikasi webhook pada `/api/billing/webhook/midtrans`; Client Key dikirim ke halaman invoice publik untuk memuat Snap.js dan membuka popup pembayaran. Client Key memang bersifat publik, tetapi Server Key dan Signature Secret Key harus tetap rahasia dan tidak boleh ditempatkan di frontend atau repositori. Online checkout baru ditampilkan jika ketiga key tersedia. Konfigurasikan URL notifikasi Midtrans ke endpoint tersebut.
 
 Pembayaran manual dicatat oleh konselor dan baru menjadi lunas setelah konselor menekan verifikasi. Pembayaran online baru menjadi lunas setelah webhook Midtrans lolos pemeriksaan signature, status transaksi, dan nominal. Invoice tahap awal mendukung pelunasan penuh per transaksi; pembayaran sebagian belum diaktifkan.
+
+## Telehealth Session — release 1.36
+
+- Jadwal dan metadata sesi disimpan melalui Cloudflare Worker dan KV.
+- Tautan undangan klien menggunakan token acak; yang disimpan di KV hanya hash token.
+- Klaim tautan dibatasi ke satu perangkat melalui Durable Object.
+- Integrasi video saat ini memakai `meet.jit.si` hanya untuk simulasi dengan data dummy. Jangan gunakan untuk konseling klinis rahasia atau data identitas.
+- Untuk penggunaan produksi, migrasikan ke Jitsi as a Service dengan JWT atau server Jitsi yang dikelola sendiri setelah peninjauan keamanan dan privasi.
