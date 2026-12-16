@@ -1,3 +1,5 @@
+import { assertAiAllowedForArea } from "./ai-area-lock.js";
+
 const PROVIDER_NAMES = ["cloudflare", "openai"];
 const DEFAULT_MODELS = { cloudflare: "@cf/qwen/qwen3.8-27b", openai: "gpt-4.1-mini" };
 const VISION_SYSTEM_PROMPT = [
@@ -52,6 +54,7 @@ function extractOpenAiText(data) {
 }
 
 export async function runDrawingAiParallel({ env, record }) {
+  assertAiAllowedForArea({ area: "DRAWING_SESSION", route: "/api/drawing/session" });
   const model = {
     cloudflare: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || DEFAULT_MODELS.cloudflare),
     openai: String(env.AI_CLINICAL_OPENAI_MODEL || DEFAULT_MODELS.openai)
@@ -148,6 +151,11 @@ export async function runDrawingAiParallel({ env, record }) {
     }
   }
   const states = Object.values(providers).map(provider => provider.status);
-  return { status: states.every(s => s === "completed") ? "completed" : states.some(s => s === "completed") ? "partial" : "failed",
-    providers, updatedAt: new Date().toISOString() };
+  return {
+    status: states.every(s => s === "completed") ? "completed" : states.some(s => s === "completed") ? "partial" : "failed",
+    draftStatus: "DRAFT_AI_PENDING_REVIEW",
+    draftNotice: "DRAF SEMENTARA BERBASIS AI — Wajib diverifikasi dan disempurnakan oleh Psikolog/Psikiater melalui sesi konseling dan wawancara langsung.",
+    humanReviewRequired: true,
+    providers, updatedAt: new Date().toISOString()
+  };
 }
