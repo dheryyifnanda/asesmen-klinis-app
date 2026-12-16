@@ -129,6 +129,53 @@
     }
   });
 
+  function setAdminAccess(enabled) {
+    form.hidden = !enabled;
+    if (!enabled) {
+      list.replaceChildren();
+      const note = document.createElement("p");
+      note.className = "text-xs text-slate-500";
+      note.textContent = "Manajemen akun hanya tersedia untuk Owner/Peer Counselor.";
+      list.append(note);
+    }
+  }
+
+  async function applyRoleVisibility() {
+    try {
+      const response = await fetch("/api/counselor-profile", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      const profession = String(data.profile && data.profile.profession || "");
+      const isOwner = profession === "Peer Counselor";
+      const billingTab = document.getElementById("dashboard-tab-billing");
+      const billingMenu = billingTab && billingTab.closest(".ruangteduh-extra-menu-wrap");
+      const billingPage = document.getElementById("dashboard-section-billing");
+      if (!isOwner) {
+        if (billingTab && billingTab.getAttribute("aria-selected") === "true") {
+          document.querySelector('[data-section="beranda"]')?.click();
+        }
+        if (billingMenu) billingMenu.hidden = true;
+        if (billingPage) {
+          billingPage.hidden = true;
+          billingPage.setAttribute("aria-hidden", "true");
+        }
+      } else {
+        if (billingMenu) billingMenu.hidden = false;
+      }
+    } catch (_) {}
+  }
+
   if (refreshButton) refreshButton.addEventListener("click", () => { loadAccounts(); });
-  loadAccounts();
+  const authObserver = new MutationObserver(records => {
+    if (records.some(record => record.attributeName === "class")) {
+      if (!document.body.classList.contains("auth-login-active")) {
+        applyRoleVisibility();
+        loadAccounts().catch(() => {});
+      }
+    }
+  });
+  authObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) applyRoleVisibility();
+  });
 })();
