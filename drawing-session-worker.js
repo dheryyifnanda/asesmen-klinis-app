@@ -247,7 +247,7 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-v3":"manual-only"]); } catch (_) {}
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-2026-12-v4":"manual-only"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
