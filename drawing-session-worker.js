@@ -1,0 +1,276 @@
+const LINK_PREFIX = "drawing-link:";
+const RESULT_PREFIX = "drawing-result:";
+const LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_KINDS = ["house", "tree", "person"];
+const ANSWER_FIELDS = [
+  "story", "household", "treeDescription", "personDescription",
+  "firstDrawn", "feeling", "anythingElse"
+];
+
+function opaqueToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function cleanText(value, max = 2000) {
+  return String(value == null ? "" : value).normalize("NFKC").trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").slice(0, max);
+}
+function normalizeWhatsApp(value) {
+  return String(value || "").replace(/\D/g, "").slice(0, 15);
+}
+function responseHeaders(extra = {}) {
+  return Object.assign({
+    "Cache-Control": "no-store, no-cache, must-revalidate, private, max-age=0",
+    "Pragma": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  }, extra);
+}
+function isPsychologist(actor) {
+  return Boolean(actor && actor.role === "psychologist");
+}
+function hasDangerSignal(answers) {
+  const text = ANSWER_FIELDS.map(key => String(answers[key] || "")).join(" ").toLowerCase();
+  return /bunuh diri|mengakhiri hidup|ingin mati|ingin mengakhiri hidup|menyakiti diri|melukai diri|tidak ingin hidup|rencana bunuh diri|disakiti secara seksual|kekerasan seksual|sedang mengalami kekerasan|tidak aman di rumah/.test(text);
+}
+
+export function createDrawingSessionApi(deps) {
+  const { jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit } = deps;
+
+  async function readLink(token, env) {
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(token || "")) return null;
+    const hash = await sha256Hex(token);
+    let link = null;
+    try { link = JSON.parse(await env.ASESMEN_KV.get(LINK_PREFIX + hash) || "null"); } catch (_) {}
+    if (!link || !validClientId(link.clientId) || !Number.isFinite(Number(link.expiresAt)) || Date.now() > Number(link.expiresAt)) return null;
+    return { ...link, tokenHash: hash };
+  }
+
+  async function handle(request, url, env, ctx) {
+    if (!url.pathname.startsWith("/api/drawing/")) return null;
+    if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan asesmen belum tersedia."},503);
+
+    if (url.pathname === "/api/drawing/link" && request.method === "POST") {
+      const actor = await authenticateCounselor(request, env);
+      if (!actor) return jsonResponse({ok:false,message:"Sesi profesional tidak valid atau kedaluwarsa."},401);
+      const parsed = await readJson(request, 8192);
+      if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+      const clientId = String((parsed.body || {}).clientId || "").trim();
+      if (!validClientId(clientId)) return jsonResponse({ok:false,message:"Pilih ID Klien yang valid terlebih dahulu."},400);
+      let client = null;
+      try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
+      if (!client) return jsonResponse({ok:false,message:"Identitas klien tidak ditemukan di server."},404);
+      const token = opaqueToken();
+      const tokenHash = await sha256Hex(token);
+      const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
+      let profile = {};
+      try {
+        const key = actor.role === "counselor" ? "counselor:profile" : "counselor:profile:" + await sha256Hex(String(actor.user || ""));
+        profile = JSON.parse(await env.ASESMEN_KV.get(key) || "{}");
+      } catch (_) {}
+      const link = {
+        schemaVersion:1, clientId, clientName:cleanText(client.clientName || actor.name || "",160),
+        issuedBy:String(actor.user || "").slice(0,120), issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
+        counselorWhatsApp:normalizeWhatsApp(profile.whatsapp || ""),
+        createdAt:new Date().toISOString(), expiresAt, status:"issued"
+      };
+      try {
+        await env.ASESMEN_KV.put(LINK_PREFIX + tokenHash, JSON.stringify(link), {expirationTtl:LINK_TTL_SECONDS});
+        if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"issue_drawing_session_link",["7_days"]);
+      } catch (_) {
+        return jsonResponse({ok:false,message:"Tautan Sesi Menggambar belum berhasil diterbitkan."},503);
+      }
+      return jsonResponse({
+        ok:true, clientId, clientName:link.clientName, token,
+        url:new URL("/sesi-menggambar.html?token=" + encodeURIComponent(token),url.origin).toString(),
+        expiresAt:new Date(expiresAt).toISOString(), expiresInDays:7,
+        counselorWhatsApp:link.counselorWhatsApp
+      },201);
+    }
+
+    if (url.pathname === "/api/drawing/session" && request.method === "GET") {
+      const link = await readLink(String(url.searchParams.get("token") || ""),env);
+      if (!link) return jsonResponse({ok:false,message:"Tautan tidak valid atau telah kedaluwarsa. Hubungi konselor untuk tautan baru."},401);
+      return jsonResponse({
+        ok:true, clientId:link.clientId, clientName:link.clientName,
+        expiresAt:new Date(link.expiresAt).toISOString(),
+        counselorName:link.issuedByName,
+        counselorWhatsApp:link.counselorWhatsApp
+      });
+    }
+
+    if (url.pathname === "/api/drawing/session" && request.method === "POST") {
+      const token = request.headers.get("X-Drawing-Token") || "";
+      const link = await readLink(token,env);
+      if (!link) return jsonResponse({ok:false,message:"Tautan tidak valid atau telah kedaluwarsa."},401);
+      if (!env.DRAWING_PHOTOS || typeof env.DRAWING_PHOTOS.put !== "function") {
+        return jsonResponse({ok:false,message:"Penyimpanan foto privat belum terhubung. Pengiriman belum dapat dilakukan."},503);
+      }
+      let form;
+      try { form = await request.formData(); } catch (_) { return jsonResponse({ok:false,message:"Format pengiriman foto tidak valid."},400); }
+      let answers = {};
+      try { answers = JSON.parse(String(form.get("answers") || "{}")); } catch (_) {}
+      if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v1") {
+        return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
+      }
+      for (const key of ANSWER_FIELDS.slice(0,6)) {
+        if (typeof answers[key] !== "string" || !answers[key].trim()) return jsonResponse({ok:false,message:"Mohon lengkapi seluruh pertanyaan wajib sebelum mengirim."},422);
+      }
+      const photoFiles = {};
+      for (const kind of PHOTO_KINDS) {
+        const file = form.get("photo_" + kind);
+        if (!(file instanceof File) || !["image/webp","image/jpeg"].includes(file.type) || file.size < 1 || file.size > MAX_PHOTO_BYTES) {
+          return jsonResponse({ok:false,message:"Foto " + kind + " tidak valid atau melebihi batas 5 MB setelah kompresi."},422);
+        }
+        photoFiles[kind] = file;
+      }
+      const sessionId = opaqueToken().slice(0,24);
+      const objectKeys = {};
+      const uploaded = [];
+      try {
+        for (const kind of PHOTO_KINDS) {
+          const file = photoFiles[kind];
+          const key = "drawing/" + link.clientId + "/" + sessionId + "/" + kind + (file.type === "image/webp" ? ".webp" : ".jpg");
+          await env.DRAWING_PHOTOS.put(key,file.stream(),{
+            httpMetadata:{contentType:file.type,cacheControl:"private, no-store"},
+            customMetadata:{clientId:link.clientId,sessionId,kind}
+          });
+          objectKeys[kind] = key;
+          uploaded.push(key);
+        }
+        const dangerFlag = hasDangerSignal(answers);
+        const now = new Date().toISOString();
+        const record = {
+          schemaVersion:1, sessionId, clientId:link.clientId, clientName:link.clientName,
+          issuedBy:link.issuedBy, issuedByName:link.issuedByName,
+          createdAt:now, updatedAt:now, status:"pending_review",
+          consent:{accepted:true,version:"drawing-consent-2026-12-v1",acceptedAt:now},
+          answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
+          photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
+          soapDraft:null, review:null, approval:null
+        };
+        await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
+        link.status = "submitted";
+        link.submittedAt = now;
+        link.sessionId = sessionId;
+        await env.ASESMEN_KV.put(LINK_PREFIX + link.tokenHash,JSON.stringify({
+          schemaVersion:1,clientId:link.clientId,clientName:link.clientName,issuedBy:link.issuedBy,
+          issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
+          createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
+        }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
+        if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]);
+        if (dangerFlag && ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
+          ctx.waitUntil(notifyCounselorOfEvent(env,{
+            clientId:link.clientId,clientName:link.clientName,eventType:"drawing_session_urgent_signal",
+            severity:"urgent",title:"Sinyal keselamatan dari Sesi Menggambar",
+            body:"Terdapat jawaban yang memerlukan pemeriksaan keselamatan segera pada Sesi Menggambar klien " + (link.clientName || link.clientId) + ".",
+            sessionKey:"Sesi Menggambar"
+          }));
+        }
+        return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
+      } catch (error) {
+        await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
+        return jsonResponse({ok:false,message:"Foto atau jawaban belum berhasil disimpan. Silakan coba kembali."},503);
+      }
+    }
+
+    if (url.pathname === "/api/drawing/results" && request.method === "GET") {
+      const actor = await authenticateCounselor(request,env);
+      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Hasil Sesi Menggambar hanya dapat diakses akun Psikolog Klinis."},403);
+      const clientId = String(url.searchParams.get("clientId") || "").trim();
+      if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
+      const listed = await env.ASESMEN_KV.list({prefix:RESULT_PREFIX + clientId + ":",limit:100});
+      const records = [];
+      for (const item of listed.keys || []) {
+        try {
+          const record = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
+          if (record && record.clientId === clientId) records.push(record);
+        } catch (_) {}
+      }
+      records.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
+      return jsonResponse({ok:true,clientId,submissions:records.map(record=>({
+        sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
+        createdAt:record.createdAt,status:record.status,dangerFlag:record.dangerFlag,
+        dangerFlagReviewed:record.dangerFlagReviewed,answers:record.answers,
+        soapDraft:record.soapDraft,review:record.review,approval:record.approval
+      }))});
+    }
+
+    if (url.pathname === "/api/drawing/photo" && request.method === "GET") {
+      const actor = await authenticateCounselor(request,env);
+      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Foto hanya dapat diakses akun Psikolog Klinis."},403);
+      const clientId = String(url.searchParams.get("clientId") || "").trim();
+      const sessionId = String(url.searchParams.get("sessionId") || "").trim();
+      const kind = String(url.searchParams.get("kind") || "");
+      if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId) || !PHOTO_KINDS.includes(kind)) return jsonResponse({ok:false,message:"Parameter foto tidak valid."},400);
+      let record = null;
+      try { record = JSON.parse(await env.ASESMEN_KV.get(RESULT_PREFIX+clientId+":"+sessionId)||"null"); } catch (_) {}
+      if (!record || record.clientId !== clientId || !record.photos || !record.photos[kind]) return jsonResponse({ok:false,message:"Foto tidak ditemukan."},404);
+      const object = await env.DRAWING_PHOTOS.get(record.photos[kind]);
+      if (!object) return jsonResponse({ok:false,message:"Berkas foto tidak ditemukan di penyimpanan privat."},404);
+      const headers = responseHeaders({"Content-Type":object.httpMetadata?.contentType||"application/octet-stream","Content-Length":String(object.size||0),"Content-Disposition":"inline","X-Frame-Options":"DENY"});
+      return new Response(object.body,{status:200,headers});
+    }
+
+    if (url.pathname === "/api/drawing/review" && request.method === "POST") {
+      const actor = await authenticateCounselor(request,env);
+      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Penyuntingan dan pengesahan hanya dapat dilakukan akun Psikolog Klinis."},403);
+      const parsed = await readJson(request,20000);
+      if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+      const body = parsed.body || {};
+      const clientId = String(body.clientId||"").trim(), sessionId=String(body.sessionId||"").trim();
+      if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId)) return jsonResponse({ok:false,message:"Identitas sesi tidak valid."},400);
+      const key=RESULT_PREFIX+clientId+":"+sessionId;
+      let record=null;
+      try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
+      if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
+      const action=String(body.action||"save");
+      if (!["save","approve","flag_reviewed"].includes(action)) return jsonResponse({ok:false,message:"Tindakan peninjauan tidak valid."},400);
+      if (action==="flag_reviewed") {
+        record.dangerFlagReviewed=true;
+      } else {
+        const soap=body.soapDraft||{};
+        const normalized={
+          subjective:cleanText(soap.subjective,5000),objective:cleanText(soap.objective,5000),
+          assessment:cleanText(soap.assessment,5000),plan:cleanText(soap.plan,5000)
+        };
+        if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
+        record.soapDraft=normalized;
+        record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:Number(record.review?.version||0)+1};
+        record.status=action==="approve"?"approved":"reviewed";
+        if (action==="approve") record.approval={approved:true,approvedBy:String(actor.user||"").slice(0,120),approvedAt:new Date().toISOString()};
+      }
+      record.updatedAt=new Date().toISOString();
+      await env.ASESMEN_KV.put(key,JSON.stringify(record));
+      if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]);
+      return jsonResponse({ok:true,status:record.status,record:{
+        sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
+        review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
+      }});
+    }
+
+    if (url.pathname === "/api/drawing/integrated" && request.method === "GET") {
+      const actor=await authenticateCounselor(request,env);
+      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Hasil terintegrasi hanya dapat diakses akun Psikolog Klinis."},403);
+      const clientId=String(url.searchParams.get("clientId")||"").trim();
+      if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
+      const listed=await env.ASESMEN_KV.list({prefix:RESULT_PREFIX+clientId+":",limit:100});
+      const approved=[];
+      for (const item of listed.keys||[]) {
+        try {
+          const record=JSON.parse(await env.ASESMEN_KV.get(item.name)||"null");
+          if (record&&record.clientId===clientId&&record.status==="approved"&&record.approval?.approved===true) {
+            approved.push({sessionId:record.sessionId,clientId,clientName:record.clientName,createdAt:record.createdAt,approvedAt:record.approval.approvedAt,soap:record.soapDraft,review:record.review});
+          }
+        } catch (_) {}
+      }
+      approved.sort((a,b)=>Date.parse(b.approvedAt||0)-Date.parse(a.approvedAt||0));
+      return jsonResponse({ok:true,clientId,assessments:approved});
+    }
+
+    return jsonResponse({ok:false,message:"Metode atau endpoint Sesi Menggambar tidak didukung."},405);
+  }
+
+  return { handle };
+}
