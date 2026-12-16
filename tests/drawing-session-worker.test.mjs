@@ -60,7 +60,7 @@ function makeHarness(options = {}) {
   const makeForm=(feeling="Saya merasa senang saat menggambar.")=>{
     const form=new FormData();
     form.append("consent","true");
-    form.append("consentVersion","drawing-consent-2026-12-v1");
+    form.append("consentVersion","drawing-consent-2026-12-v2");
     form.append("answers",JSON.stringify({
       story:"Saya menggambar rumah, pohon, dan seseorang.",
       household:"Keluarga tinggal di rumah itu.",
