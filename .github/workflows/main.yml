@@ -46,7 +46,7 @@ jobs:
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261215-mbti40-v1' index.html
           grep -q '/app-v20261210.js?v=20261215-mbti40-v1' sw-v11.js
-          grep -q '/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' sw-v11.js
+          grep -q '/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
           grep -q 'AsesmenKlinisApp v.1.33' app.js
           grep -q 'AsesmenKlinisApp v.1.33' app-v20261210.js
