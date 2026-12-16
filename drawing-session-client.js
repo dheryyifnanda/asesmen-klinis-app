@@ -54,6 +54,12 @@ async function init(){
   session=data;
   $("client-greeting").textContent="Halo "+(data.clientName||"")+" · ID Klien "+data.clientId+". Tautan berlaku hingga "+new Date(data.expiresAt).toLocaleString("id-ID")+".";
   if(data.counselorWhatsApp)showEmergency(data.counselorWhatsApp,data.counselorName);
+  if(data.alreadySubmitted){
+    form.querySelectorAll("input,textarea,button").forEach(node=>node.disabled=true);
+    submit.textContent="Sudah Dikirim";
+    setStatus("Sesi Menggambar dengan tautan ini sudah berhasil dikirim. Hubungi konselor jika memerlukan tautan baru.");
+    return;
+  }
   submit.disabled=false;
  }catch(error){setStatus(error.message||"Tautan gagal diverifikasi.",true);}
 }
@@ -61,7 +67,7 @@ PHOTO_KINDS.forEach(kind=>{
  $("photo-"+kind).addEventListener("change",async event=>{
   const file=event.target.files&&event.target.files[0];delete event.target.__compressedFile;if(!file)return;
   const sizeNode=$("size-"+kind);sizeNode.textContent="Mengoptimalkan foto…";
-  try{const compressed=await compressPhoto(file);Object.defineProperty(event.target,"__compressedFile",{value:compressed,writable:true,configurable:true});sizeNode.textContent="Siap diunggah: "+(file.size/1024/1024).toFixed(2)+" MB → "+(compressed.size/1024/1024).toFixed(2)+" MB ("+compressed.type+").";}
+  try{const compressed=await compressPhoto(file);if(event.target.files&&event.target.files[0]!==file)return;Object.defineProperty(event.target,"__compressedFile",{value:compressed,writable:true,configurable:true});sizeNode.textContent="Siap diunggah: "+(file.size/1024/1024).toFixed(2)+" MB → "+(compressed.size/1024/1024).toFixed(2)+" MB ("+compressed.type+").";}
   catch(error){event.target.value="";sizeNode.textContent=error.message;setStatus(error.message,true);}
  });
 });
