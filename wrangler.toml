@@ -15,6 +15,10 @@ run_worker_first = ["/api/*"]
 binding = "DRAWING_PHOTOS"
 bucket_name = "ruangteduh-sesi-menggambar"
 
+[[previews.r2_buckets]]
+binding = "DRAWING_PHOTOS"
+bucket_name = "ruangteduh-sesi-menggambar-preview"
+
 [[durable_objects.bindings]]
 name = "CLIENT_ACCESS_LOCKS"
 class_name = "ClientAccessLock"
@@ -22,6 +26,11 @@ class_name = "ClientAccessLock"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ClientAccessLock"]
+
+# Preserve the preview migration checkpoint without recreating the retired BillingLedger class.
+# This no-op v2 tag prevents Wrangler from replaying v1 against an existing ClientAccessLock namespace.
+[[migrations]]
+tag = "v2"
 
 [ai]
 binding = "AI"
