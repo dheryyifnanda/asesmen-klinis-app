@@ -16,7 +16,10 @@ function cleanText(value, max = 2000) {
   return String(value == null ? "" : value).normalize("NFKC").trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").slice(0, max);
 }
 function normalizeWhatsApp(value) {
-  return String(value || "").replace(/\D/g, "").slice(0, 15);
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+  else if (digits.startsWith("8")) digits = "62" + digits;
+  return digits.slice(0, 15);
 }
 function responseHeaders(extra = {}) {
   return Object.assign({
