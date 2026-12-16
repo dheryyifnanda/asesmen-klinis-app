@@ -16,7 +16,13 @@
     integratedResultsHost.id = "integrated-results-host";
     integratedResultsHost.setAttribute("aria-label","Hasil Asesmen Terintegrasi");
     if (!integratedResultsHost.parentElement) panel.prepend(integratedResultsHost);
-    const journalPanel = window.ClientJournaling ? window.ClientJournaling.createExaminerPanel() : null;
+    let journalPanel = window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function" ? window.ClientJournaling.createExaminerPanel() : null;
+    if (!journalPanel) {
+      journalPanel = document.createElement("section");
+      journalPanel.id = "client-journaling-panel";
+      journalPanel.className = "rounded-2xl border border-amber-200 bg-white p-4 space-y-3";
+      journalPanel.innerHTML = '<h2 class="text-lg font-bold">Jurnaling Klien</h2><p id="j30-status" role="status" aria-live="polite">Modul Jurnaling Klien belum berhasil dimuat. Muat ulang halaman atau hubungi administrator.</p>';
+    }
     if (!sessionTools || !documentation || !summary || !adultRecord) {
       console.error("Dashboard layout: required sections are missing.");
       return;
@@ -285,16 +291,40 @@
 
     // Mount the examiner journal after attachment. Mounting it while detached throws
     // because client-journaling.js resolves its controls through document.getElementById().
-    if (journalPanel && window.ClientJournaling && !journalPanel.dataset.examinerMounted) {
-      try {
-        window.ClientJournaling.mountExaminer(journalPanel);
-        journalPanel.dataset.examinerMounted = "true";
-      } catch (error) {
-        console.error("Jurnaling Klien gagal dimuat; menu dashboard lainnya tetap tersedia:", error);
-        const journalStatus = journalPanel.querySelector("#j30-status");
-        if (journalStatus) journalStatus.textContent = "Panel Jurnaling belum dapat dimuat. Muat ulang halaman untuk mencoba kembali.";
+    const mountJournalWorkspace = () => {
+      const journalPage = document.getElementById("dashboard-section-client-journaling");
+      if (!journalPage) return false;
+      if (!journalPanel || !journalPanel.isConnected) {
+        journalPanel = window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function"
+          ? window.ClientJournaling.createExaminerPanel() : journalPanel;
+        if (journalPanel && !journalPanel.isConnected) journalPage.replaceChildren(journalPanel);
       }
-    }
+      if (!journalPanel) return false;
+      if (window.ClientJournaling && typeof window.ClientJournaling.mountExaminer === "function" && journalPanel.dataset.examinerMounted !== "true") {
+        try {
+          window.ClientJournaling.mountExaminer(journalPanel);
+          journalPanel.dataset.examinerMounted = "true";
+        } catch (error) {
+          console.error("Jurnaling Klien gagal dimuat; menu dashboard lainnya tetap tersedia:", error);
+          let journalStatus = journalPanel.querySelector("#j30-status");
+          if (!journalStatus) {
+            journalStatus = document.createElement("p");
+            journalStatus.id = "j30-status";
+            journalStatus.setAttribute("role", "status");
+            journalStatus.setAttribute("aria-live", "polite");
+            journalPanel.prepend(journalStatus);
+          }
+          journalStatus.textContent = "Ruang kerja Jurnaling Klien gagal diinisialisasi: " + (error && error.message || "kesalahan tidak diketahui") + ". Tekan Muat Ulang Jurnal setelah halaman dimuat ulang.";
+          return false;
+        }
+      }
+      return true;
+    };
+    mountJournalWorkspace();
+    nav.querySelector('[data-section="client-journaling"]')?.addEventListener("click", () => {
+      if (!mountJournalWorkspace()) return;
+      window.dispatchEvent(new Event("counselor:dashboard-ready"));
+    });
     const clinicianView=document.getElementById("view-clinician");
     const authBox=document.getElementById("clinician-auth-box");
     let overviewInitialLoadStarted=false;
