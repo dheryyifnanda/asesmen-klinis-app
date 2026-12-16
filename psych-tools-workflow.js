@@ -381,10 +381,10 @@
           const analysis=item.analysis||{status:"manual_only",providers:{}};
           const analysisPanel=element("div","ptw-lock-note");
           analysisPanel.append(element("strong","","Hasil pengamatan berbantuan sistem otomatis"));
-          const analysisStatusLabels={manual_only:"Klien memilih peninjauan manual; tidak ada data yang dikirim ke penyedia eksternal.",queued:"Menunggu pemrosesan tiga penyedia.",blocked_setup:"Belum diproses: konfigurasi atau persetujuan lisensi penyedia belum lengkap.",completed:"Ketiga penyedia selesai memproses.",partial:"Sebagian penyedia selesai; hasil lain gagal atau belum tersedia.",failed:"Pemrosesan tidak berhasil."};
+          const analysisStatusLabels={manual_only:"Klien memilih peninjauan manual; tidak ada data yang dikirim ke penyedia eksternal.",queued:"Menunggu pemrosesan dua penyedia.",blocked_setup:"Belum diproses: konfigurasi atau persetujuan lisensi penyedia belum lengkap.",completed:"Kedua penyedia selesai memproses.",partial:"Sebagian penyedia selesai; hasil lain gagal atau belum tersedia.",failed:"Pemrosesan tidak berhasil."};
           analysisPanel.append(element("p","ptw-muted",analysisStatusLabels[analysis.status]||"Status pemrosesan belum tersedia."));
           if(item.aiConsent&&item.aiConsent.accepted){
-            const providerLabels={cloudflare:"Cloudflare Workers AI",gemini:"Google Gemini",openai:"OpenAI"};
+            const providerLabels={cloudflare:"Cloudflare Workers AI",openai:"OpenAI"};
             Object.entries(providerLabels).forEach(([key,label])=>{
               const provider=analysis.providers&&analysis.providers[key];
               const block=element("div","mt-2");
