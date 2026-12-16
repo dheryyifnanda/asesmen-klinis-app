@@ -60,13 +60,22 @@ export async function runDrawingAiParallel({ env, record }) {
     provider: name, model: model[name], status: "queued", startedAt: null, completedAt: null, result: null, error: null
   }]));
 
-  // Fail closed: the Meta model's license must be explicitly accepted in the Cloudflare account.
-  if (env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true" || env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED !== "true") {
+  // Fail closed until each provider has a documented approval and model validation.
+  const providerApprovals = {
+    cloudflare: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true",
+    gemini: env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true",
+    openai: env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true"
+  };
+  if (env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true" ||
+      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED !== "true" ||
+      !Object.values(providerApprovals).every(Boolean)) {
     return { status: "blocked_setup", providers: Object.fromEntries(PROVIDER_NAMES.map(name => [name, {
       ...providers[name], status: "blocked_setup",
       error: env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true"
         ? "Pemrosesan eksternal belum diaktifkan pada konfigurasi Worker."
-        : name === "cloudflare" ? "Persetujuan lisensi model Cloudflare belum dikonfirmasi." : "Menunggu seluruh penyedia siap; tidak ada data yang dikirim."
+        : env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED !== "true" && name === "cloudflare"
+          ? "Persetujuan lisensi model Cloudflare belum dikonfirmasi."
+          : !providerApprovals[name] ? "Persetujuan klinis atau validasi model penyedia belum lengkap." : "Menunggu seluruh penyedia siap; tidak ada data yang dikirim."
     }])), updatedAt: new Date().toISOString() };
   }
   if (!env.AI || typeof env.AI.run !== "function" || !env.GEMINI_API_KEY || !env.OPENAI_API_KEY) {
