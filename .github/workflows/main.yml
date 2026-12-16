@@ -61,7 +61,7 @@ jobs:
           grep -q 'AsesmenKlinisApp v.1.42' app.js
           grep -q 'AsesmenKlinisApp v.1.42' app-v20261210.js
           grep -q "versionName '1.42'" android/app/build.gradle
-          grep -q "versionCode 22" android/app/build.gradle
+          grep -q "versionCode 23" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
           test -f drawing-session-worker.js
