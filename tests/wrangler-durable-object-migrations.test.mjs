@@ -13,3 +13,11 @@ test("Wrangler preserves the preview Durable Object migration checkpoint without
     "v2 must remain a no-op checkpoint; do not recreate or delete retired namespaces");
   assert.doesNotMatch(config, /name = "BILLING_LEDGER"/, "Retired BillingLedger must not be rebound at runtime");
 });
+
+test("drawing photo uploads in Worker previews use a separate empty R2 bucket", async () => {
+  const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const previewConfig = config.slice(config.indexOf("[previews.vars]"));
+  assert.match(previewConfig, /\[\[previews\.r2_buckets\]\][\s\S]*?binding = "DRAWING_PHOTOS"[\s\S]*?bucket_name = "ruangteduh-sesi-menggambar-preview"/);
+  assert.doesNotMatch(previewConfig, /bucket_name = "ruangteduh-sesi-menggambar"/,
+    "Preview must never bind the production client-photo bucket");
+});
