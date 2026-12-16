@@ -81,8 +81,6 @@
         toggle.setAttribute("aria-expanded", "false");
         toggle.setAttribute("aria-label", "Navigasi utama");
         document.body.classList.remove(OPEN_CLASS);
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.setAttribute("aria-label", "Navigasi utama");
         nav.inert = false;
         nav.removeAttribute("aria-hidden");
         backdrop.hidden = true;
