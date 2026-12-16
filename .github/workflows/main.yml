@@ -42,13 +42,13 @@ jobs:
         run: |
           grep -q 'version:"1.36"' worker.js
           ! grep -q 'id="app-version-label"' index.html
-          grep -q 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' index.html
+          grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261216-release136-telehealthroute1' index.html
           grep -q '/app-v20261210.js?v=20261216-release136-telehealthroute1' sw-v11.js
           grep -q 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' index.html
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
-          grep -q '/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' sw-v11.js
+          grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
           grep -q 'AsesmenKlinisApp v.1.36' app.js
           grep -q 'AsesmenKlinisApp v.1.36' app-v20261210.js
@@ -82,6 +82,11 @@ jobs:
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
           node --check dashboard-drawer-navigation.js
+          grep -Fq 'counselor-sidebar-expanded' dashboard-drawer-navigation.js
+          grep -Fq '(min-width:1024px) and (orientation:landscape)' ruangteduh-dashboard.css
+          grep -Fq -- '--rt-sidebar-collapsed:76px' ruangteduh-dashboard.css
+          grep -Fq -- '--rt-sidebar-expanded:256px' ruangteduh-dashboard.css
+          grep -Fq 'overflow-wrap:anywhere!important' ruangteduh-dashboard.css
           node --check ruangteduh-dashboard.js
           node --check client-records.js
           node --check integrated-assessment-report.js
@@ -987,14 +992,14 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' 'apex HTML with the current RuangTeduh dashboard stylesheet')"
+          html="$(wait_for_page_content "$base/" 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' 'apex HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
-          grep -Fq 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$html"
+          grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
           api_version="$(wait_for_api_release "$base" "1.36" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' 'www HTML with the current RuangTeduh dashboard stylesheet')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' 'www HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
-          grep -Fq 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$www_html"
+          grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation' <<< "$www_html"
@@ -1266,7 +1271,7 @@ jobs:
           grep -Fq 'counselor-sidebar-profile' <<< "$workspace_js"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
           grep -Fq 'panel.inert = !open' <<< "$assistant_js"
-          ruangteduh_dashboard_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3")"
+          ruangteduh_dashboard_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4")"
           grep -Fq -- '--rt-purple:#5B3FA0' <<< "$ruangteduh_dashboard_css"
           grep -Fq 'width:248px!important' <<< "$ruangteduh_dashboard_css"
           ruangteduh_dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1")"
@@ -1284,10 +1289,10 @@ jobs:
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation' <<< "$html"
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
-          grep -Fq "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v76-responsive-workspace-v1-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v76-responsive-workspace-v1-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
@@ -1296,7 +1301,7 @@ jobs:
             fi
           done
           grep -Fq '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$sw_js"
-          grep -Fq '/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$sw_js"
+          grep -Fq '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$sw_js"
           grep -Fq '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$sw_js"
           grep -Fq '/theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$sw_js"
           grep -Fq 'theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$html"
@@ -1375,7 +1380,7 @@ jobs:
           grep -Fq '(orientation:portrait)' <<< "$clean_workspace_css"
           manifest_json="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/manifest.webmanifest")"
           python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("orientation") == "any" and d.get("name") == "RuangTeduh" and d.get("theme_color") == "#5B3FA0"' "$manifest_json"
-          drawer_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-drawer-navigation.js?v=20261214-landscape-fullscreen-v6")"
+          drawer_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-drawer-navigation.js?v=20261216-desktop-slide-v7")"
           grep -Fq 'window.innerWidth < 900' <<< "$drawer_js"
           grep -Fq 'role","tablist' <<< "$dashboard_js"
           grep -Fq 'activateDashboardSection = selected' <<< "$dashboard_js"
@@ -1423,3 +1428,4 @@ jobs:
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
           echo "Production smoke test passed: Worker API v1.36 and app shell v1.36, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+# RuangTeduh responsive workspace regression guards.
