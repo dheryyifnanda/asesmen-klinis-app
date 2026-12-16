@@ -48,7 +48,7 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.41"' worker.js
+          grep -q 'version:"1.42"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
@@ -58,9 +58,9 @@ jobs:
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.41' app.js
-          grep -q 'AsesmenKlinisApp v.1.41' app-v20261210.js
-          grep -q "versionName '1.41'" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.42' app.js
+          grep -q 'AsesmenKlinisApp v.1.42' app-v20261210.js
+          grep -q "versionName '1.42'" android/app/build.gradle
           grep -q "versionCode 22" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
