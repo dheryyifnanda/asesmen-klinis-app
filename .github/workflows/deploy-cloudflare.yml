@@ -100,7 +100,7 @@ jobs:
           grep -Fq 'existingJournalPanels' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not reuse the existing examiner journal panel"; exit 1; }
           grep -Fq 'journalPanel.parentElement !== journalPage' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not relocate a connected journal panel into its dedicated workspace"; exit 1; }
           echo "Checking Alat Tes Psikologi no longer contains the journal card"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-drawing-role-controls-v1" -o /tmp/psych-tools-workflow.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-drawing-role-controls-v2" -o /tmp/psych-tools-workflow.js
           if grep -Fq 'psych-tools-journal-card' /tmp/psych-tools-workflow.js; then echo "::error::Jurnaling Klien is still duplicated inside Alat Tes Psikologi"; exit 1; fi
           grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' /tmp/psych-tools-workflow.js || { echo "::error::Personality menu was not renumbered after removing the journal card"; exit 1; }
           grep -Fq 'journalPage.appendChild(journal)' /tmp/psych-tools-workflow.js || { echo "::error::Journal workspace ownership guard is missing"; exit 1; }
@@ -129,6 +129,8 @@ jobs:
           grep -Fq '/api/drawing/permissions' /tmp/psych-tools-workflow.js
           grep -Fq 'issue.hidden = !verified || drawingPermissions.canIssueLink !== true' /tmp/psych-tools-workflow.js
           grep -Fq 'results.hidden = !verified || drawingPermissions.canReview !== true' /tmp/psych-tools-workflow.js
+          grep -Fq 'drawingPermissionsPromiseToken' /tmp/psych-tools-workflow.js
+          grep -Fq 'latest.counselorToken === token' /tmp/psych-tools-workflow.js
           if grep -Fq 'gemini:"Google Gemini"' /tmp/psych-tools-workflow.js; then echo "::error::Gemini must not be shown as a clinical drawing provider"; exit 1; fi
           for base in "https://asesmenklinis.my.id" "https://www.asesmenklinis.my.id"; do
             status=$(curl --silent --show-error --location --output /tmp/drawing-unauth.json --write-out '%{http_code}' "$base/api/drawing/session?token=invalid")
