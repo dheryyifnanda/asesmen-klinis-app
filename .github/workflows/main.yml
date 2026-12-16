@@ -40,7 +40,7 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version: "1.36"' worker.js
+          grep -q 'version:"1.36"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
