@@ -232,7 +232,7 @@ test("provider status and default automatic order keep Gemini first, OpenAI seco
     AI: { run: async () => ({ response: "ok" }) }
   };
   const status = assistantProviderStatus(env);
-  assert.deepEqual(status.order, ["gemini", "openai", "cloudflare", "anthropic"]);
+  assert.deepEqual(status.order, ["gemini", "groq", "openai", "cloudflare", "anthropic"]);
   assert.deepEqual(getGeneralAssistantProviderOrder(env), ["gemini", "openai", "cloudflare"]);
 });
 
