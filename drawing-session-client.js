@@ -71,7 +71,7 @@ form.addEventListener("submit",async event=>{
  for(const kind of PHOTO_KINDS){const input=$("photo-"+kind);if(!input.files||!input.files[0]||!input.__compressedFile){setStatus("Pilih dan tunggu kompresi ketiga foto terlebih dahulu.",true);return;}}
  const answers={story:$("story").value,household:$("household").value,treeDescription:$("treeDescription").value,personDescription:$("personDescription").value,firstDrawn:$("firstDrawn").value,feeling:$("feeling").value,anythingElse:$("anythingElse").value};
  if(["story","household","treeDescription","personDescription","firstDrawn","feeling"].some(key=>!answers[key].trim())){setStatus("Lengkapi seluruh pertanyaan wajib.",true);return;}
- const body=new FormData();body.append("answers",JSON.stringify(answers));body.append("consent","true");body.append("consentVersion","drawing-consent-2026-12-v1");
+ const body=new FormData();body.append("answers",JSON.stringify(answers));body.append("consent","true");body.append("consentVersion","drawing-consent-2026-12-v2");
  for(const kind of PHOTO_KINDS)body.append("photo_"+kind,$("photo-"+kind).__compressedFile);
  submit.disabled=true;submit.textContent="Mengirim dan menyimpan…";setStatus("Mengunggah foto dan jawaban secara aman. Jangan tutup halaman ini.");
  try{
