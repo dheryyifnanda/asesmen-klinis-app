@@ -373,7 +373,7 @@ jobs:
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-9]|2[0-5])$/.test(item.key)') ||
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools"') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
@@ -382,13 +382,13 @@ jobs:
             throw new Error("All twenty-five questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or six-menu dashboard mapping is incomplete.");
+            throw new Error("Clinical record integration or seven-menu dashboard mapping is incomplete.");
           }
           if (
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
@@ -407,9 +407,10 @@ jobs:
           const navSectionStart = dashboardUi.indexOf("const sections = [");
           const navSectionDefinitions = dashboardUi.slice(navSectionStart, dashboardUi.indexOf("sections.forEach", navSectionStart));
           if (navSectionStart < 0 ||
-              (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
+              (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 7 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Tes Psikologi"') ||
+              !dashboardUi.includes('id:"client-journaling",label:"Jurnaling Klien"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
@@ -420,7 +421,7 @@ jobs:
               !html.includes("clinical-workspace-clean.css") ||
               !cleanWorkspaceCss.includes("--ak-shell-accent:#176b68") ||
               !cleanWorkspaceCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important")) {
-            throw new Error("Six-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
+            throw new Error("Seven-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
@@ -1032,7 +1033,9 @@ jobs:
           grep -Fq 'module:"personality-love-language"' <<< "$workflow_js"
           grep -Fq 'module:"personality-disc"' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.module, true)' <<< "$workflow_js"
-          grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
+          ! grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
+          ! grep -Fq '5. Jurnaling Klien' <<< "$workflow_js"
+          grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 25 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
@@ -1354,11 +1357,12 @@ jobs:
           grep -Fq 'id="clients-results-status"' <<< "$dashboard_js"
           grep -Fq 'id="clients-results-list"' <<< "$dashboard_js"
           grep -Fq 'id="client-result-detail"' <<< "$dashboard_js"
-          grep -Fq 'nodes:[summary,journalPanel]' <<< "$dashboard_js"
+          grep -Fq 'nodes:[summary]' <<< "$dashboard_js"
+          grep -Fq 'nodes:[journalPanel]' <<< "$dashboard_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$dashboard_js"
           grep -Fq 'dashboard-overview-dashboard' <<< "$dashboard_js"
           grep -Fq 'displayLabel:"Dashboard"' <<< "$dashboard_js"
-          grep -Fq 'Jurnaling Harianku' <<< "$dashboard_js"
+          grep -Fq 'label:"Jurnaling Klien"' <<< "$dashboard_js"
           grep -Fq 'displayLabel:"Telehealth Session"' <<< "$dashboard_js"
           grep -Fq 'data-section="billing"' <<< "$dashboard_js"
           grep -Fq 'id="dashboard-tab-billing"' <<< "$dashboard_js"
@@ -1386,7 +1390,8 @@ jobs:
           grep -Fq 'function setActiveDashboardSection' <<< "$recovery_js"
           grep -Fq 'function ensureDashboardTabSemantics' <<< "$recovery_js"
           grep -Fq 'function bindDashboardKeyboardNavigation' <<< "$recovery_js"
-          grep -Fq 'nodes:[summary, journal]' <<< "$recovery_js"
+          grep -Fq 'nodes:[summary]' <<< "$recovery_js"
+          grep -Fq 'nodes:[journal]' <<< "$recovery_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$recovery_js"
           grep -Fq 'integrated-results-mount-status' <<< "$recovery_js"
           client_records_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-records-v20261210.js")"
