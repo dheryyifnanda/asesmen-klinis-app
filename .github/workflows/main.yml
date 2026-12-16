@@ -59,8 +59,8 @@ jobs:
           test -f telecounseling.html
           grep -q 'open=telehealth-session' telecounseling.html
           grep -q 'requestedSection === "telehealth-session"' dashboard-ui.js
-          grep -q 'telehealth-legacy-route-v1' index.html
-          grep -q 'telehealth-legacy-route-v1' sw-v11.js
+          grep -q 'client-journaling-workspace-v1' index.html
+          grep -q 'client-journaling-workspace-v1' sw-v11.js
           grep -Fq 'telehealth-dashboard.css?v=3' index.html
           grep -Fq 'telehealth-dashboard.js?v=7' index.html
           grep -Fq 'telehealth-dashboard.css?v=3' sw-v11.js
@@ -373,7 +373,7 @@ jobs:
               !worker.includes('["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)') ||
               worker.includes('["/api/allow-session","/api/allow-questionnaire","/api/questionnaire-link"]') ||
               !readFileSync("psych-tools-workflow.js", "utf8").includes('/^sesi(?:[1-9]|1[0-9]|2[0-5])$/.test(item.key)') ||
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               html.includes('id="clinician-lgbtq-tools"') ||
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
@@ -382,13 +382,13 @@ jobs:
             throw new Error("All twenty-five questionnaire sessions must have distinct link controls; K1/K2 and Jurnaling Klien remain isolated.");
           }
           if (
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
-            throw new Error("Clinical record integration or six-menu dashboard mapping is incomplete.");
+            throw new Error("Clinical record integration or seven-menu dashboard mapping is incomplete.");
           }
           if (
-              (!dashboardUi.includes("nodes:[summary,journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
+              (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
               !dashboardUi.includes("applyLgbtqDataToUI(record.lgbtqAffirmative") ||
               !adultRecordScript.includes('["affirmativeSupport","Konteks & Kebutuhan Dukungan Afirmatif LGBTQ+ / HIV-IMS (berdasarkan persetujuan klien)","long"]') ||
               !adultRecordScript.includes("buildLgbtqApaSummaryText(affirmative)")) {
@@ -993,7 +993,7 @@ jobs:
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$www_html"
-          grep -Fq 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1' <<< "$www_html"
+          grep -Fq 'dashboard-ui.js?v=20261216-client-journaling-workspace-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
           grep -Fq 'counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$html"
           grep -Fq 'counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$www_html"
@@ -1021,9 +1021,9 @@ jobs:
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
           grep -Fq 'placeholder="User"' <<< "$html"
           if grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          grep -Fq 'psych-tools-workflow.js?v=menu6-personality-relations-v3' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261216-remove-journal-card-v1' <<< "$html"
           if grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$html"; then echo "::error::MBTI must load only on the standalone Menu 6 page, not the main counselor shell"; exit 1; fi
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=menu6-personality-relations-v3")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-remove-journal-card-v1")"
           grep -Fq 'module:"personality-mbti40"' <<< "$workflow_js"
           grep -Fq 'module:"personality-big5"' <<< "$workflow_js"
           grep -Fq 'module:"personality-hexaco"' <<< "$workflow_js"
@@ -1032,7 +1032,9 @@ jobs:
           grep -Fq 'module:"personality-love-language"' <<< "$workflow_js"
           grep -Fq 'module:"personality-disc"' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.module, true)' <<< "$workflow_js"
-          grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
+          ! grep -Fq 'psych-tools-share-journal' <<< "$workflow_js"
+          ! grep -Fq '5. Jurnaling Klien' <<< "$workflow_js"
+          grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
           grep -Fq 'Terdapat 25 sesi kuesioner dengan tautan terpisah' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
@@ -1270,7 +1272,7 @@ jobs:
           grep -Fq 'sessionBridge.getToken()' <<< "$assistant_js"
           grep -Fq 'AsesmenCounselorSession' <<< "$assistant_js"
           grep -Fq 'summary-journaling-card-v20261210.js' <<< "$html"
-          grep -Fq 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1' <<< "$html"
+          grep -Fq 'dashboard-ui.js?v=20261216-client-journaling-workspace-v1' <<< "$html"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           clean_workspace_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-workspace-clean.css?v=20261216-clean-shell-v1")"
           grep -Fq -- '--ak-shell-sidebar:256px' <<< "$clean_workspace_css"
@@ -1339,7 +1341,7 @@ jobs:
           python3 -c 'import json,sys; d=json.loads(sys.argv[1]); k=d.get("publicKey"); assert d.get("ok") is True and isinstance(k,str) and len(k)>=60' "$journal_push_key"
           legacy_journal_html="$(curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/jurnal.html")"
           grep -Fq 'window.location.search + window.location.hash' <<< "$legacy_journal_html"
-          grep -Fq 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1' <<< "$sw_js"
+          grep -Fq 'dashboard-ui.js?v=20261216-client-journaling-workspace-v1' <<< "$sw_js"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$sw_js"
           grep -Fq '/client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$sw_js"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$html"
@@ -1348,17 +1350,18 @@ jobs:
           grep -Fq '/api/hiv-psychosocial/results?clientId=' <<< "$integrated_report_js"
           grep -Fq 'Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial' <<< "$integrated_report_js"
           grep -Fq 'x.status==="completed"&&x.scoringResult&&x.consent?.accepted===true' <<< "$integrated_report_js"
-          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1")"
+          dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-client-journaling-workspace-v1")"
           grep -Fq 'counselor:dashboard-ready' <<< "$dashboard_js"
           grep -Fq 'data-overview-section="worksheets"' <<< "$dashboard_js"
           grep -Fq 'id="clients-results-status"' <<< "$dashboard_js"
           grep -Fq 'id="clients-results-list"' <<< "$dashboard_js"
           grep -Fq 'id="client-result-detail"' <<< "$dashboard_js"
-          grep -Fq 'nodes:[summary,journalPanel]' <<< "$dashboard_js"
+          grep -Fq 'nodes:[summary]' <<< "$dashboard_js"
+          grep -Fq 'nodes:[journalPanel]' <<< "$dashboard_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$dashboard_js"
           grep -Fq 'dashboard-overview-dashboard' <<< "$dashboard_js"
           grep -Fq 'displayLabel:"Dashboard"' <<< "$dashboard_js"
-          grep -Fq 'Jurnaling Harianku' <<< "$dashboard_js"
+          grep -Fq 'label:"Jurnaling Klien"' <<< "$dashboard_js"
           grep -Fq 'displayLabel:"Telehealth Session"' <<< "$dashboard_js"
           grep -Fq 'data-section="billing"' <<< "$dashboard_js"
           grep -Fq 'id="dashboard-tab-billing"' <<< "$dashboard_js"
@@ -1386,7 +1389,8 @@ jobs:
           grep -Fq 'function setActiveDashboardSection' <<< "$recovery_js"
           grep -Fq 'function ensureDashboardTabSemantics' <<< "$recovery_js"
           grep -Fq 'function bindDashboardKeyboardNavigation' <<< "$recovery_js"
-          grep -Fq 'nodes:[summary, journal]' <<< "$recovery_js"
+          grep -Fq 'nodes:[summary]' <<< "$recovery_js"
+          grep -Fq 'nodes:[journal]' <<< "$recovery_js"
           grep -Fq 'nodes:[sessionTools]' <<< "$recovery_js"
           grep -Fq 'integrated-results-mount-status' <<< "$recovery_js"
           client_records_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/client-records-v20261210.js")"
