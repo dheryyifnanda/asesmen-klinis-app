@@ -77,8 +77,8 @@ jobs:
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
           echo "Checking legacy route response"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telecounseling.html" -o /tmp/telecounseling.html
-          grep -Fq 'open=telehealth-session' /tmp/telecounseling.html || { echo "::error::Legacy Telehealth bridge does not redirect to the in-app section"; cat /tmp/telecounseling.html; exit 1; }
+          curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -D /tmp/telecounseling-headers -o /dev/null "$base/telecounseling.html"
+          grep -Eiq '^location: .*open=telehealth-session' /tmp/telecounseling-headers || { echo "::error::Worker legacy route does not redirect to the Telehealth dashboard"; cat /tmp/telecounseling-headers; exit 1; }
           echo "Checking current dashboard script"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
           grep -Fq 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js || { echo "::error::Dashboard activation handler is missing"; exit 1; }
