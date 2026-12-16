@@ -19,7 +19,10 @@ PERAN DAN BATAS ETIKA:
 - Gunakan bahasa Indonesia yang objektif, hati-hati, tidak menghakimi, dan jelaskan keterbatasan data.
 `.trim();
 
-const DIRECT_KEYS = /^(clientname|fullname|name|nickname|nik|kk|familycard|clientid|recordid|userid|sessionid|token|phone|mobile|whatsapp|email|address|birthdate|dateofbirth|photo.?url|ktp.?url|identity.?url|signature.?data.?url)$/i;
+const DIRECT_KEYS = /^(clientname|fullname|name|nickname|participantname|nik|kk|familycard|clientid|recordid|userid|sessionid|token|phone|mobile|whatsapp|email|address|birthdate|dateofbirth|photo(url)?|ktp(url)?|identity(document|url)?|signaturedataurl)$/i;
+function normalizeKey(key) {
+  return String(key || "").replace(/[^a-z]/gi, "").toLowerCase();
+}
 const TOKEN = {
   name: "[KLIEN]",
   nik: "[NIK_DISAMARKAN]",
@@ -44,7 +47,7 @@ function redactText(value, names = []) {
     .replace(/\b\d{16,20}\b/g, TOKEN.nik)
     .replace(/(?:\+?62|0)\s?8[1-9](?:[\s().-]?\d){6,11}\b/g, TOKEN.phone)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, TOKEN.email)
-    .replace(/(?:tanggal\s*lahir|ttl|lahir)\s*[:=-]?\s*\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}/gi, "Tanggal lahir: " + TOKEN.birth)
+    .replace(/(?:tanggal\s*lahir|tgl\.?\s*lahir|ttl|lahir|dob|date\s*of\s*birth)\s*[:=-]?\s*(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})/gi, "Tanggal lahir: " + TOKEN.birth)
     .replace(/\b(?:jalan|jl\.?|gang|gg\.?|dusun|rt\/rw)\s*[^,;\n]{3,100}/gi, TOKEN.address)
     .replace(/https?:\/\/[^\s)]+/gi, TOKEN.url);
 }
@@ -56,13 +59,14 @@ function ageToBracket(age) {
 }
 function sanitizeValue(value, names, key = "", depth = 0) {
   if (depth > 12) return null;
-  if (DIRECT_KEYS.test(key.replace(/[^a-z]/gi, ""))) {
-    if (/^(clientname|fullname|name|nickname)$/i.test(key.replace(/[^a-z]/gi, ""))) return TOKEN.name;
-    if (/nik|familycard|^kk$/i.test(key)) return TOKEN.nik;
-    if (/phone|mobile|whatsapp/i.test(key)) return TOKEN.phone;
-    if (/email/i.test(key)) return TOKEN.email;
-    if (/address/i.test(key)) return TOKEN.address;
-    if (/birth|dateofbirth/i.test(key)) return TOKEN.birth;
+  const normalizedKey = normalizeKey(key);
+  if (DIRECT_KEYS.test(normalizedKey)) {
+    if (/^(clientname|fullname|name|nickname|participantname)$/.test(normalizedKey)) return TOKEN.name;
+    if (/^(nik|kk|familycard)$/.test(normalizedKey)) return TOKEN.nik;
+    if (/phone|mobile|whatsapp/.test(normalizedKey)) return TOKEN.phone;
+    if (/email/.test(normalizedKey)) return TOKEN.email;
+    if (/address/.test(normalizedKey)) return TOKEN.address;
+    if (/birth|dateofbirth/.test(normalizedKey)) return TOKEN.birth;
     return TOKEN.url;
   }
   if (typeof value === "string") return redactText(value, names);
@@ -70,7 +74,7 @@ function sanitizeValue(value, names, key = "", depth = 0) {
   if (value && typeof value === "object") {
     const out = {};
     for (const [childKey, childValue] of Object.entries(value)) {
-      if (/^(photo|photos|imageUrl|imageURL|ktp|identityDocument)$/i.test(childKey)) {
+      if (/^(photo|photos|imageUrl|imageURL|ktp|identityDocument|signatureDataUrl)$/i.test(childKey)) {
         out[childKey] = TOKEN.url;
       } else {
         out[childKey] = sanitizeValue(childValue, names, childKey, depth + 1);
@@ -84,7 +88,7 @@ function sanitizeValue(value, names, key = "", depth = 0) {
 function collectNames(value, names = [], depth = 0) {
   if (!value || typeof value !== "object" || depth > 10) return names;
   for (const [key, child] of Object.entries(value)) {
-    if (/^(clientName|fullName|nickname|participantName)$/i.test(key) && typeof child === "string" && child.trim().length > 2) names.push(child.trim());
+    if (/^(clientname|fullname|name|nickname|participantname)$/.test(normalizeKey(key)) && typeof child === "string" && child.trim().length > 2) names.push(child.trim());
     else if (child && typeof child === "object") collectNames(child, names, depth + 1);
   }
   return [...new Set(names)];
@@ -94,9 +98,8 @@ export function sanitizeClinicalPayloadForAI(rawContext = {}) {
   const ageBracket = ageToBracket(rawContext.age);
   const payload = {};
   for (const [key, value] of Object.entries(rawContext || {})) {
-    if (["clientName", "fullName", "nickname", "nik", "kk", "phone", "whatsapp", "email",
-      "address", "birthDate", "dateOfBirth", "photoUrl", "ktpUrl", "identityUrl", "clientId", "recordId", "userId", "sessionId", "token"].includes(key)) continue;
-    if (key === "age") continue;
+    if (DIRECT_KEYS.test(normalizeKey(key))) continue;
+    if (normalizeKey(key) === "age") continue;
     payload[key] = sanitizeValue(value, names, key);
   }
   payload.subjectToken = "[SUBJEK_ANONIM]";

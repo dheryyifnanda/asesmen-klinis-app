@@ -30,7 +30,8 @@ test("Qwen receives images only; OpenAI receives Qwen descriptions and client an
     const payload=JSON.parse(options.body);
     assert.equal(payload.model,"gpt-4.1-mini");
     assert.equal(typeof payload.messages[1].content,"string");
-    assert.doesNotMatch(JSON.stringify(payload),/image_url|data:image|Nama Rahasia/);
+    assert.doesNotMatch(JSON.stringify(payload),/image_url|data:image|Nama Rahasia|1234567890123456|081234567890|siti@example\.test|1994-02-03|Jl\. Melati/);
+    assert.match(payload.messages[1].content,/NIK_DISAMARKAN|KONTAK_DISAMARKAN|EMAIL_DISAMARKAN|TANGGAL_LAHIR_DISAMARKAN|ALAMAT_DISAMARKAN/);
     assert.match(payload.messages[1].content,/QWEN-DESCRIPTION/);
     assert.match(payload.messages[1].content,/Saya merasa senang/);
     openAiCalls++;
