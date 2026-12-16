@@ -143,8 +143,8 @@ function extractText(provider, data) {
 }
 
 function isGeminiNonClinicalRequest(messages) {
-  const text = messages.map(message => String(message.content || "")).join("\\n");
-  return /\\b(psikolog|psikologi|klinis|asesmen|diagnos|terapi|konsel|trauma|depres|ansietas|kecemasan|bunuh diri|hiv|odhiv|kesehatan|medis|obat|pasien|klien|patient|clinical|health)\\b/i.test(text);
+  const text = messages.map(message => String(message.content || "")).join("\n");
+  return /\b(psikolog|psikologi|klinis|asesmen|diagnos|terapi|konsel|trauma|depres|ansietas|kecemasan|bunuh diri|hiv|odhiv|kesehatan|medis|obat|pasien|klien|patient|clinical|health)\b/i.test(text);
 }
 
 export async function callGeneralAssistantProvider(provider, env, messages, options = {}) {
