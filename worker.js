@@ -735,12 +735,143 @@ async function handleClientJournal30(request, url, env, ctx) {
   return jsonResponse({ok:true,entry:result,client_id:clientId,day_number:day,savedAt:store.updated_at});
 }
 
+
+const TELEHEALTH_PREFIX = "telehealth-session:";
+function telehealthOpaqueToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+}
+async function handleCreateTelehealthSession(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  const clientId = String(body.clientId || "").trim();
+  const scheduledDate = String(body.scheduledDate || "");
+  const scheduledTime = String(body.scheduledTime || "");
+  const durationMinutes = Number(body.durationMinutes);
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(scheduledTime) ||
+      ![30,45,60,90].includes(durationMinutes)) {
+    return jsonResponse({ok:false,message:"Tanggal, waktu, atau durasi sesi tidak valid."},400);
+  }
+  if (!env.ASESMEN_KV || !env.CLIENT_ACCESS_LOCKS) return jsonResponse({ok:false,message:"Penyimpanan sesi atau pengunci akses belum dikonfigurasi."},503);
+  try {
+    const rawClient = await env.ASESMEN_KV.get("client:" + clientId);
+    if (!rawClient) return jsonResponse({ok:false,message:"ID Klien tidak ditemukan. Pilih klien yang sudah terdaftar."},404);
+    JSON.parse(rawClient);
+  } catch (_) { return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500); }
+  const scheduledAt = Date.parse(scheduledDate + "T" + scheduledTime + ":00+07:00");
+  if (!Number.isFinite(scheduledAt) || scheduledAt < Date.now() - 300000 || scheduledAt > Date.now() + 60*86400000) {
+    return jsonResponse({ok:false,message:"Jadwal harus berada antara sekarang dan 60 hari ke depan."},400);
+  }
+  const sessionId = telehealthOpaqueToken().slice(0,32);
+  const accessToken = telehealthOpaqueToken();
+  const tokenHash = await sha256Hex(accessToken);
+  const roomName = "ruangteduh-" + telehealthOpaqueToken().toLowerCase();
+  const expiresAt = scheduledAt + durationMinutes*60000 + 2*60*60*1000;
+  const record = {
+    sessionId, clientId, scheduledDate, scheduledTime, scheduledAt,
+    durationMinutes, roomName, tokenHash, status:"active",
+    createdAt:new Date().toISOString(), createdBy:String(actor.user || "konselor").slice(0,120),
+    expiresAt
+  };
+  try {
+    const lock = await callClientAccessLock("telehealth:" + sessionId,env,{type:"issue",tokenHash,expiresAt});
+    if (!lock || !lock.ok) throw new Error("lock issue failed");
+    await env.ASESMEN_KV.put(TELEHEALTH_PREFIX + sessionId,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((expiresAt-Date.now())/1000))});
+  } catch (_) {
+    try { await callClientAccessLock("telehealth:" + sessionId,env,{type:"revoke"}); } catch (ignored) {}
+    return jsonResponse({ok:false,message:"Sesi belum berhasil dibuat. Silakan coba kembali."},503);
+  }
+  const invite = new URL("/telehealth-client.html",request.url);
+  invite.searchParams.set("session",sessionId);
+  invite.hash = "access=" + accessToken;
+  return jsonResponse({ok:true,session:{sessionId,clientId,scheduledDate,scheduledTime,durationMinutes,status:"active",expiresAt},inviteUrl:invite.toString()});
+}
+async function handleListTelehealthSessions(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+  if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan sesi belum dikonfigurasi."},503);
+  try {
+    const listed = await env.ASESMEN_KV.list({prefix:TELEHEALTH_PREFIX,limit:100});
+    const sessions = [];
+    for (const key of listed.keys || []) {
+      const raw = await env.ASESMEN_KV.get(key.name);
+      if (!raw) continue;
+      const item = JSON.parse(raw);
+      if (item.createdBy !== String(actor.user || "konselor")) continue;
+      sessions.push({sessionId:item.sessionId,clientId:item.clientId,scheduledDate:item.scheduledDate,scheduledTime:item.scheduledTime,durationMinutes:item.durationMinutes,status:item.status,expiresAt:item.expiresAt});
+    }
+    sessions.sort((a,b)=>Number(b.expiresAt)-Number(a.expiresAt));
+    return jsonResponse({ok:true,sessions:sessions.slice(0,50)});
+  } catch (_) { return jsonResponse({ok:false,message:"Daftar sesi belum dapat dimuat."},503); }
+}
+async function readTelehealthAccess(request, env, requireClaim) {
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return {error:jsonResponse({ok:false,message:parsed.error},400)};
+  const body = parsed.body || {};
+  const sessionId = String(body.sessionId || "");
+  const deviceId = String(body.deviceId || "");
+  const token = request.headers.get("X-Telehealth-Token") || "";
+  if (!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId) || !/^[A-Za-z0-9_-]{40,80}$/.test(token) || !/^[A-Fa-f0-9]{64}$/.test(deviceId)) {
+    return {error:jsonResponse({ok:false,message:"Tautan sesi tidak valid."},401)};
+  }
+  let record;
+  try { record = JSON.parse(await env.ASESMEN_KV.get(TELEHEALTH_PREFIX + sessionId) || "null"); }
+  catch (_) { return {error:jsonResponse({ok:false,message:"Data sesi tidak dapat dibaca."},500)}; }
+  if (!record || record.status !== "active" || Date.now() > Number(record.expiresAt) || await sha256Hex(token) !== record.tokenHash) {
+    return {error:jsonResponse({ok:false,message:"Tautan sesi tidak valid, dicabut, atau telah kedaluwarsa."},410)};
+  }
+  const operation = {type:requireClaim ? "claim" : "authorize",tokenHash:record.tokenHash,deviceHash:await sha256Hex(deviceId),now:Date.now()};
+  let result;
+  try { result = await callClientAccessLock("telehealth:" + sessionId,env,operation); }
+  catch (_) { return {error:jsonResponse({ok:false,message:"Verifikasi perangkat belum tersedia."},503)}; }
+  if (!result || !result.ok) {
+    const status = result && result.reason === "claimed" ? 409 : 401;
+    return {error:jsonResponse({ok:false,message:status===409?"Tautan sesi sudah diklaim pada perangkat lain.":"Akses sesi tidak diizinkan."},status)};
+  }
+  return {record,sessionId};
+}
+async function handleClaimTelehealthSession(request, env) {
+  const result = await readTelehealthAccess(request,env,true);
+  if (result.error) return result.error;
+  return jsonResponse({ok:true,claimed:true});
+}
+async function handleJoinTelehealthSession(request, env) {
+  const result = await readTelehealthAccess(request,env,false);
+  if (result.error) return result.error;
+  return jsonResponse({ok:true,roomName:result.record.roomName,durationMinutes:result.record.durationMinutes,scheduledDate:result.record.scheduledDate,scheduledTime:result.record.scheduledTime});
+}
+async function handleRevokeTelehealthSession(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const sessionId = String((parsed.body || {}).sessionId || "");
+  if (!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId)) return jsonResponse({ok:false,message:"ID sesi tidak valid."},400);
+  const key = TELEHEALTH_PREFIX + sessionId;
+  let record;
+  try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Data sesi tidak dapat dibaca."},500); }
+  if (!record || record.createdBy !== String(actor.user || "konselor")) return jsonResponse({ok:false,message:"Sesi tidak ditemukan."},404);
+  record.status = "revoked";
+  record.revokedAt = new Date().toISOString();
+  try {
+    await env.ASESMEN_KV.put(key,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((Number(record.expiresAt)-Date.now())/1000))});
+    await callClientAccessLock("telehealth:" + sessionId,env,{type:"revoke"});
+  } catch (_) { return jsonResponse({ok:false,message:"Sesi belum berhasil dicabut."},503); }
+  return jsonResponse({ok:true,revoked:true});
+}
+
 function appVersionInfo(env) {
   const metadata = env.CF_VERSION_METADATA || {};
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.34", buildId, deployedAt };
+  return { ok:true, version:"1.35", buildId, deployedAt };
 }
 
 export default {
@@ -791,6 +922,11 @@ export default {
     if (url.pathname === "/api/journal/messages" && ["GET","POST"].includes(request.method)) return handleJournalClientMessages(request, url, env);
     if (url.pathname === "/api/journal/notification-settings" && ["GET","POST"].includes(request.method)) return handleJournalNotificationSettings(request, url, env);
     if (url.pathname === "/api/journal/reminder-settings" && ["GET","POST"].includes(request.method)) return handleSaveJournalReminderSettings(request, url, env);
+    if (url.pathname === "/api/telehealth/sessions" && request.method === "GET") return handleListTelehealthSessions(request,env);
+    if (url.pathname === "/api/telehealth/sessions" && request.method === "POST") return handleCreateTelehealthSession(request,env);
+    if (url.pathname === "/api/telehealth/claim" && request.method === "POST") return handleClaimTelehealthSession(request,env);
+    if (url.pathname === "/api/telehealth/join" && request.method === "POST") return handleJoinTelehealthSession(request,env);
+    if (url.pathname === "/api/telehealth/revoke" && request.method === "POST") return handleRevokeTelehealthSession(request,env);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
     if (url.pathname === "/api/push-subscription" && request.method === "POST") return handleSavePushSubscription(request, env);
