@@ -297,6 +297,140 @@
     personalityCard.append(personalityNotice);
     grid.append(personalityCard);
 
+    const drawingCard = createCard(
+      "psych-tools-drawing-card",
+      "6. Sesi Menggambar",
+      "Pengumpulan gambar rumah, pohon, dan orang beserta refleksi klien. Foto tersimpan privat di R2; hasil hanya dapat ditinjau dan disahkan Psikolog Klinis."
+    );
+    const drawingNotice = element("div", "ptw-lock-note", "Tautan khusus klien berlaku 7 hari. Pastikan nomor WhatsApp konselor sudah diisi pada Edit Profil agar klien memiliki kontak bantuan.");
+    drawingCard.append(drawingNotice);
+    const drawingActions = element("div", "ptw-row");
+    const drawingIssue = createButton("psych-tools-drawing-issue", "Buat & Salin Tautan Sesi Menggambar", "primary");
+    const drawingResults = createButton("psych-tools-drawing-results", "Muat Hasil (Psikolog)");
+    const drawingStatus = element("p", "ptw-status", "Pilih dan verifikasi ID Klien terlebih dahulu.");
+    drawingStatus.id = "psych-tools-drawing-status";
+    drawingIssue.disabled = true;
+    drawingResults.disabled = true;
+    drawingIssue.addEventListener("click", async function(){
+      drawingIssue.disabled = true; drawingIssue.textContent = "Menerbitkan tautan…";
+      try {
+        const current = getState();
+        const response = await fetch("/api/drawing/link", {
+          method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+current.counselorToken},
+          body:JSON.stringify({clientId:currentClientId()})
+        });
+        const data = await response.json().catch(()=>({}));
+        if(!response.ok || !data.ok) throw new Error(data.message || "Tautan Sesi Menggambar gagal diterbitkan.");
+        try { await navigator.clipboard.writeText(data.url); } catch (_) {}
+        drawingStatus.textContent = "Tautan berlaku hingga "+new Date(data.expiresAt).toLocaleString("id-ID")+". "+data.url;
+        drawingStatus.dataset.tone = "success";
+        drawingIssue.textContent = "Terbitkan Tautan Baru";
+      } catch(error) {
+        drawingStatus.textContent = error.message || "Tautan gagal dibuat.";
+        drawingStatus.dataset.tone = "error";
+        drawingIssue.textContent = "Coba Lagi";
+      } finally {
+        const latest=getState();
+        drawingIssue.disabled=!(currentClientId()&&isCounselorReady()&&latest&&latest.clientAccessReady===true);
+      }
+    });
+    drawingResults.addEventListener("click", async function(){
+      drawingResults.disabled=true; drawingResults.textContent="Memuat hasil…";
+      try {
+        const current=getState(), clientId=currentClientId();
+        const response=await fetch("/api/drawing/results?clientId="+encodeURIComponent(clientId),{
+          headers:{Authorization:"Bearer "+current.counselorToken,Accept:"application/json"},cache:"no-store"
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok)throw new Error(data.message||"Hasil hanya dapat dibuka oleh Psikolog Klinis.");
+        let resultHost=$("psych-tools-drawing-submissions",root);
+        if(!resultHost){resultHost=element("div","ptw-list");resultHost.id="psych-tools-drawing-submissions";drawingCard.append(resultHost);}
+        resultHost.replaceChildren();
+        if(!data.submissions.length){resultHost.append(element("p","ptw-muted","Belum ada kiriman Sesi Menggambar untuk ID Klien ini."));}
+        for(const item of data.submissions){
+          const panel=element("section","ptw-instrument");
+          const content=element("div","w-full min-w-0");
+          content.append(element("strong","",item.clientName+" · "+new Date(item.createdAt).toLocaleString("id-ID")));
+          content.append(element("small","", "Status: "+item.status+(item.dangerFlag?" · PERLU TINJAUAN KESELAMATAN":"")));
+          if(item.dangerFlag) content.append(element("p","ptw-status","Terdapat jawaban yang terdeteksi mengandung sinyal risiko. Lakukan penilaian keselamatan secara langsung dan tandai setelah ditinjau."));
+          const answers=item.answers||{};
+          const prompts=[
+            ["story","Ceritakan sedikit tentang gambarmu."],["household","Siapa yang tinggal di rumah itu, bagaimana suasananya?"],
+            ["treeDescription","Pohon apa itu, berapa umurnya, bagaimana keadaannya?"],
+            ["personDescription","Siapa orang itu, sedang apa, apa yang ia rasakan/butuhkan?"],
+            ["firstDrawn","Bagian mana yang digambar lebih dulu?"],["feeling","Bagaimana perasaanmu saat menggambar?"],
+            ["anythingElse","Ada hal lain yang ingin diceritakan?"]
+          ];
+          prompts.forEach(([key,label])=>{const p=element("p","ptw-muted",label+" "+(answers[key]||"—"));content.append(p);});
+          const photoGrid=element("div","ptw-grid");
+          for(const kind of ["house","tree","person"]){
+            const photoWrap=element("div","ptw-card");
+            photoWrap.append(element("small","ptw-muted","Gambar "+({house:"Rumah",tree:"Pohon",person:"Orang"}[kind])));
+            const img=element("img","");
+            img.alt="Gambar "+kind+" dari klien";
+            img.loading="lazy";img.style.cssText="width:100%;height:auto;max-height:280px;object-fit:contain;border-radius:8px;background:#f4f6f4";
+            try{
+              const photoResponse=await fetch("/api/drawing/photo?clientId="+encodeURIComponent(clientId)+"&sessionId="+encodeURIComponent(item.sessionId)+"&kind="+kind,{headers:{Authorization:"Bearer "+current.counselorToken},cache:"no-store"});
+              if(!photoResponse.ok)throw new Error("Foto tidak dapat dibuka.");
+              img.src=URL.createObjectURL(await photoResponse.blob());
+            }catch(_){img.alt="Foto "+kind+" belum dapat dimuat";}
+            photoWrap.append(img);photoGrid.append(photoWrap);
+          }
+          content.append(photoGrid);
+          const soap=item.soapDraft||{};
+          const fields=[["subjective","S — Subjective"],["objective","O — Objective"],["assessment","A — Assessment"],["plan","P — Plan"]];
+          const soapInputs={};
+          fields.forEach(([key,label])=>{
+            const wrap=element("div","mt-2");
+            const labelNode=element("label","ptw-muted",label);labelNode.htmlFor="drawing-"+item.sessionId+"-"+key;
+            const input=element("textarea","ptw-select",soap[key]||"");
+            input.id="drawing-"+item.sessionId+"-"+key;input.rows=3;input.maxLength=5000;
+            soapInputs[key]=input;wrap.append(labelNode,input);content.append(wrap);
+          });
+          content.append(element("small","ptw-muted","Draf SOAP AI belum diaktifkan karena persetujuan pemrosesan klinis untuk model AI belum diberikan. Isian SOAP di bawah ini merupakan catatan manual psikolog, bukan hasil AI."));
+          const actions=element("div","ptw-row");
+          const save=createButton("drawing-save-"+item.sessionId,"Simpan Draf SOAP");
+          const approve=createButton("drawing-approve-"+item.sessionId,"Sahkan ke Hasil Asesmen Terintegrasi","primary");
+          const flag=createButton("drawing-flag-"+item.sessionId,"Tandai Risiko Sudah Ditinjau");
+          save.disabled=item.status==="approved";approve.disabled=item.status==="approved";
+          async function review(action,button){
+            button.disabled=true;
+            try{
+              const payload={clientId,sessionId:item.sessionId,action,soapDraft:Object.fromEntries(Object.entries(soapInputs).map(([key,node])=>[key,node.value]))};
+              const res=await fetch("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+current.counselorToken},body:JSON.stringify(payload)});
+              const result=await res.json().catch(()=>({}));
+              if(!res.ok||!result.ok)throw new Error(result.message||"Perubahan belum tersimpan.");
+              drawingStatus.textContent=action==="approve"?"Hasil telah disahkan dan masuk ke Hasil Asesmen Terintegrasi.":"Draf SOAP berhasil disimpan.";
+              drawingStatus.dataset.tone="success";
+              if(action==="approve"){save.disabled=true;approve.disabled=true;}
+            }catch(error){drawingStatus.textContent=error.message;drawingStatus.dataset.tone="error";button.disabled=false;}
+          }
+          save.addEventListener("click",()=>review("save",save));
+          approve.addEventListener("click",()=>review("approve",approve));
+          flag.addEventListener("click",async()=>{
+            flag.disabled=true;
+            try{
+              const res=await fetch("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+current.counselorToken},body:JSON.stringify({clientId,sessionId:item.sessionId,action:"flag_reviewed"})});
+              const result=await res.json().catch(()=>({}));if(!res.ok||!result.ok)throw new Error(result.message||"Status tinjauan gagal disimpan.");
+              flag.textContent="Risiko ditandai sudah ditinjau";
+            }catch(error){drawingStatus.textContent=error.message;drawingStatus.dataset.tone="error";flag.disabled=false;}
+          });
+          actions.append(save,approve);if(item.dangerFlag)actions.append(flag);
+          content.append(actions);panel.append(content);resultHost.append(panel);
+        }
+        drawingStatus.textContent=data.submissions.length+" kiriman dimuat. Akses foto dan hasil dibatasi untuk Psikolog Klinis.";
+        drawingStatus.dataset.tone="success";
+      } catch(error) {
+        drawingStatus.textContent=error.message||"Hasil belum dapat dimuat.";
+        drawingStatus.dataset.tone="error";
+      } finally {
+        drawingResults.disabled=false;drawingResults.textContent="Muat Ulang Hasil (Psikolog)";
+      }
+    });
+    drawingActions.append(drawingIssue,drawingResults);
+    drawingCard.append(drawingActions,drawingStatus);
+    grid.append(drawingCard);
+
 
 
     root.append(grid);
