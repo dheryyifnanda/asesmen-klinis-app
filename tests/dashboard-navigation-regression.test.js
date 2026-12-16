@@ -101,7 +101,7 @@ test("desktop and landscape layouts use the clean shell without a bottom dock", 
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /dashboard-ui\.js\?v=20261216-telehealth-legacy-route-v1/);
   assert.match(serviceWorker, /asesmen-klinis-shell-v75-telehealth-static-redirect-v2-/);
-  assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261214-landscape-fullscreen-v6/);
+  assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261216-desktop-slide-v7/);
 });
 
 test("dashboard overview refresh is explicitly triggered after counselor authentication", () => {
