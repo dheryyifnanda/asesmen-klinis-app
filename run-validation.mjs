@@ -19,8 +19,8 @@ const outDir = path.join(dir, "validation-output");
 const dryRun = process.env.VALIDATION_DRY_RUN === "1";
 const repeats = Math.max(1, Math.min(2, Number(process.env.VALIDATION_REPEATS || 2)));
 const model = "claude-haiku-5-5";
-const inputRate = 1;
-const outputRate = 5;
+const inputRate = 0.10;
+const outputRate = 0.50;
 const maxCostUsd = 0.25;
 const maxOutputTokens = 1024;
 
@@ -212,7 +212,7 @@ const report = [
   "",
   "## Token dan biaya",
   "Token input: "+inputTokens+"; output: "+outputTokens+".",
-  "Tarif tetap Haiku 4.5: $1/MTok input dan $5/MTok output.",
+  "Tarif dasar Haiku 5.5 yang dipakai untuk estimasi: $0.10/MTok input dan $0.50/MTok output; harga aktual mengikuti tarif akun dan fitur.",
   "Perkiraan biaya aktual: $" + ((inputTokens*inputRate+outputTokens*outputRate)/1e6).toFixed(6),
   "Pemeriksaan plafon token aktual: " + (((inputTokens*inputRate+outputTokens*outputRate)/1e6)<=maxCostUsd ? "DALAM BATAS" : "MELEBIHI PLAFON — hentikan penggunaan provider dan tinjau log"),
   "",
