@@ -11,15 +11,16 @@ const shell = fs.readFileSync("sw-v11.js", "utf8");
 const assistant = fs.readFileSync("assistant-floating.js", "utf8");
 const assistantUi = fs.readFileSync("ruangteduh-dashboard.js", "utf8");
 
-test("RuangTeduh keeps six authenticated workspace panels and adds Jurnaling Harianku and Billing", () => {
+test("RuangTeduh keeps seven authenticated workspace panels and adds Jurnaling Klien and Billing", () => {
   assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
   assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
-  assert.ok(dashboard.includes('href="/jurnal/"'));
+  assert.ok(dashboard.includes('label:"Jurnaling Klien"'));
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
   assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes("if(section.disabled){button.disabled=true;"));
   assert.equal((dashboard.match(/\{id:"(?:overview|psych-tests|documentation|worksheets|adult-record|telehealth-session)"/g) || []).length, 6);
-  assert.ok(dashboard.indexOf('nav.querySelector(\'[data-section="psych-tests"]\')?.after(journalMenu)') < dashboard.indexOf('nav.querySelector(\'[data-section="telehealth-session"]\')?.after(billingMenu)'));
+  assert.ok(dashboard.indexOf('id:"psych-tests"') < dashboard.indexOf('id:"client-journaling"'));
+  assert.ok(dashboard.indexOf('id:"client-journaling"') < dashboard.indexOf('id:"documentation"'));
   assert.ok(dashboard.includes('aria-current","page"'));
 });
 
