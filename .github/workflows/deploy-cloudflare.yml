@@ -40,6 +40,11 @@ jobs:
           test -f sw-v11.js
           test -f telehealth-dashboard.js
           grep -q 'name = "asesmen-klinis-app"' wrangler.toml
+          grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
+          grep -q 'bucket_name = "ruangteduh-sesi-menggambar"' wrangler.toml
+          test -f drawing-session-worker.js
+          test -f drawing-session-client.js
+          test -f sesi-menggambar.html
           grep -q 'directory = "."' wrangler.toml
           grep -Fq 'run_worker_first = ["/api/*"]' wrangler.toml
           grep -q 'binding = "ASESMEN_KV"' wrangler.toml
@@ -64,14 +69,14 @@ jobs:
           ok=0
           for attempt in $(seq 1 15); do
             body="$(curl --silent --show-error --location --max-time 15 "$base/api/version?deploy_check=$GITHUB_SHA-$attempt" || true)"
-            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.38"'; then
+            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.39"'; then
               ok=1
               break
             fi
             sleep 4
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::Production Worker API did not report version 1.38 after deployment."
+            echo "::error::Production Worker API did not report version 1.39 after deployment."
             exit 1
           fi
           for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=7 /telehealth-dashboard.css?v=3; do
@@ -111,4 +116,9 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.css?v=3" -o /dev/null
           grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
-          echo "Production API v1.38, legacy Telehealth entry, client registry picker, dashboard activation, and PWA cache version are verified."
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sesi-menggambar.html" -o /tmp/sesi-menggambar.html
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-sesi-menggambar-v1" -o /tmp/drawing-session-client.js
+          grep -Fq 'Sesi Menggambar' /tmp/sesi-menggambar.html
+          grep -Fq '/api/drawing/session' /tmp/drawing-session-client.js
+          grep -Fq '6. Sesi Menggambar' /tmp/psych-tools-workflow.js
+          echo "Production API v1.39, private R2 drawing flow, integrated report hook, and PWA cache rotation are verified."
