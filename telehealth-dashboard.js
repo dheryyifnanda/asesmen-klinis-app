@@ -50,7 +50,7 @@ function createDashboardPanel(){
   try{await api("/api/telehealth/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:button.dataset.revoke})});status.textContent="Akses sesi telah dicabut.";await refresh();}
   catch(error){status.textContent=error.message;button.disabled=false;}
  });
- refresh();return root;
+ refresh();window.addEventListener("counselor:dashboard-ready",refresh);return root;
 }
 window.RuangTeduhTelehealth={createDashboardPanel};
 })();
