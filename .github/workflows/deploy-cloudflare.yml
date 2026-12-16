@@ -77,6 +77,13 @@ jobs:
           for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=6 /telehealth-dashboard.css?v=2; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
+          for asset in /billing.html /billing.css?v=20261216-midtrans-checkout-clickfix-v2 /billing-public.js?v=20261216-midtrans-checkout-clickfix-v2; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
+          done
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/billing.html" -o /tmp/billing.html
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/billing-public.js?v=20261216-midtrans-checkout-clickfix-v2" -o /tmp/billing-public.js
+          grep -Fq 'billing-public.js?v=20261216-midtrans-checkout-clickfix-v2' /tmp/billing.html || { echo "::error::Public invoice page does not reference the deployed checkout script version"; exit 1; }
+          grep -Fq 'document.addEventListener("click"' /tmp/billing-public.js || { echo "::error::Public invoice checkout click handler is missing"; exit 1; }
           echo "Checking legacy route response"
           curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 -D /tmp/telecounseling-headers -o /dev/null "$base/telecounseling.html"
           grep -Eiq '^location: .*open=telehealth-session' /tmp/telecounseling-headers || { echo "::error::Worker legacy route does not redirect to the Telehealth dashboard"; cat /tmp/telecounseling-headers; exit 1; }
