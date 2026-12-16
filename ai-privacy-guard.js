@@ -89,7 +89,7 @@ function collectNames(value, names = [], depth = 0) {
   }
   return [...new Set(names)];
 }
-\nexport function sanitizeClinicalPayloadForAI(rawContext = {}) {
+export function sanitizeClinicalPayloadForAI(rawContext = {}) {
   const names = collectNames(rawContext);
   const ageBracket = ageToBracket(rawContext.age);
   const payload = {};
