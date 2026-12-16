@@ -76,8 +76,10 @@ jobs:
           node --input-type=module --check < assistant-provider-adapters.js
           node --check reportStatusManager.js
           node --check billing-dashboard.js
+          node --check professional-accounts-dashboard.js
           node --check billing-public.js
           node --input-type=module --check < billing-worker.js
+          node --input-type=module --check < professional-accounts-worker.js
           node --check telehealth-dashboard.js
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
