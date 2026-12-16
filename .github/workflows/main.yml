@@ -407,9 +407,10 @@ jobs:
           const navSectionStart = dashboardUi.indexOf("const sections = [");
           const navSectionDefinitions = dashboardUi.slice(navSectionStart, dashboardUi.indexOf("sections.forEach", navSectionStart));
           if (navSectionStart < 0 ||
-              (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 6 ||
+              (navSectionDefinitions.match(/icon:'<svg/g) || []).length !== 7 ||
               !dashboardUi.includes('id:"overview",label:"Ringkasan"') ||
               !dashboardUi.includes('id:"psych-tests",label:"Alat Tes Psikologi"') ||
+              !dashboardUi.includes('id:"client-journaling",label:"Jurnaling Klien"') ||
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
@@ -420,7 +421,7 @@ jobs:
               !html.includes("clinical-workspace-clean.css") ||
               !cleanWorkspaceCss.includes("--ak-shell-accent:#176b68") ||
               !cleanWorkspaceCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important")) {
-            throw new Error("Six-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
+            throw new Error("Seven-menu counselor navigation, integrated Hasil Asesmen, popup labels, or approved white-purple-blue workspace palette is incomplete.");
           }
           if (!dashboardUi.includes("dashboard-overview-dashboard") ||
               !dashboardUi.includes("renderOverviewDashboard") ||
