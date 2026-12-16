@@ -80,6 +80,7 @@ jobs:
           node --check billing-public.js
           node --input-type=module --check < billing-worker.js
           node --input-type=module --check < professional-accounts-worker.js
+          node --input-type=module --check < clinical-session-history.js
           node --check telehealth-dashboard.js
           node --check dashboard-ui.js
           node --check dashboard-recovery.js
