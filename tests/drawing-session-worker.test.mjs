@@ -254,7 +254,7 @@ test("server rejects optional AI processing consent while provider readiness gat
   const link=await h.createLink();
   const form=h.makeForm();
   form.append("aiConsent","true");
-  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v3");
+  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v4");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(saved.status,503);
   assert.match(saved.body.message,/Pemrosesan otomatis belum tersedia/i);

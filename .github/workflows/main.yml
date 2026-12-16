@@ -48,7 +48,7 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.43"' worker.js
+          grep -q 'version:"1.44"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
@@ -58,19 +58,19 @@ jobs:
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.43' app.js
-          grep -q 'AsesmenKlinisApp v.1.43' app-v20261210.js
-          grep -q "versionName '1.43'" android/app/build.gradle
-          grep -q "versionCode 24" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.44' app.js
+          grep -q 'AsesmenKlinisApp v.1.44' app-v20261210.js
+          grep -q "versionName '1.44'" android/app/build.gradle
+          grep -q "versionCode 25" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
           test -f drawing-session-worker.js
           test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
-          grep -q 'drawing-ai-consent-2026-12-v3' drawing-session-client.js
-          grep -q 'Cloudflare Workers AI dan OpenAI' sesi-menggambar.html
-          grep -q 'Gemini tidak menerima foto atau jawaban dari sesi ini' sesi-menggambar.html
+          grep -q 'drawing-ai-consent-2026-12-v4' drawing-session-client.js
+          grep -q 'Qwen) hanya untuk dideskripsikan secara visual' sesi-menggambar.html
+          grep -q 'Gemini tidak menerima foto, deskripsi, atau jawaban dari sesi ini' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
@@ -1025,7 +1025,7 @@ jobs:
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
-          api_version="$(wait_for_api_release "$base" "1.43" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.44" "apex domain")"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' 'www HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$www_html"
@@ -1052,7 +1052,7 @@ jobs:
           grep -Fq 'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' <<< "$www_login_glass_css"
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.43" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.44" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
@@ -1456,5 +1456,5 @@ jobs:
           grep -Fq 'function buildSections' <<< "$hiv_core_js"
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
-          echo "Production smoke test passed: Worker API v1.43 and app shell v1.43, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: Worker API v1.44 and app shell v1.44, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 # RuangTeduh responsive workspace regression guards.
