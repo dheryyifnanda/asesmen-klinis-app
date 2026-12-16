@@ -64,9 +64,9 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
 });
 
 test("dashboard recovery relocates an existing Jurnaling Klien panel out of Alat Tes Psikologi", () => {
-  assert.match(dashboardRecovery, /const journalPage = byId\("dashboard-section-client-journaling"\)/);
-  assert.match(dashboardRecovery, /if \(journalPage && journal && journal\.parentElement !== journalPage\) \{\s*journalPage\.appendChild\(journal\);/);
-  assert.match(dashboardRecovery, /mountExaminer\(journal\)/);
+  assert.match(recovery, /const journalPage = byId\("dashboard-section-client-journaling"\)/);
+  assert.match(recovery, /if \(journalPage && journal && journal\.parentElement !== journalPage\) \{\s*journalPage\.appendChild\(journal\);/);
+  assert.match(recovery, /mountExaminer\(journal\)/);
   assert.ok(index.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation"));
   assert.ok(serviceWorker.includes("/dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation"));
 });
