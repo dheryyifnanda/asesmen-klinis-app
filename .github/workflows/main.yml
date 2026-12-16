@@ -40,23 +40,24 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.40"' worker.js
+          grep -q 'version:"1.41"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
-          grep -q 'app-v20261210.js?v=20261216-sesi-menggambar-v1' index.html
-          grep -q '/app-v20261210.js?v=20261216-sesi-menggambar-v1' sw-v11.js
+          grep -q 'app-v20261210.js?v=20261216-drawing-ai-parallel-v1' index.html
+          grep -q '/app-v20261210.js?v=20261216-drawing-ai-parallel-v1' sw-v11.js
           grep -q 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' index.html
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.40' app.js
-          grep -q 'AsesmenKlinisApp v.1.40' app-v20261210.js
-          grep -q "versionName '1.40'" android/app/build.gradle
-          grep -q "versionCode 21" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.41' app.js
+          grep -q 'AsesmenKlinisApp v.1.41' app-v20261210.js
+          grep -q "versionName '1.41'" android/app/build.gradle
+          grep -q "versionCode 22" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
           test -f drawing-session-worker.js
+          test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
           grep -q 'billing-dashboard.js?v=1.33' index.html
@@ -102,6 +103,7 @@ jobs:
           node --check client-journaling.js
           node --check psych-tools-workflow.js
           node --input-type=module --check < drawing-session-worker.js
+          node --input-type=module --check < drawing-ai-parallel.js
           node --check drawing-session-client.js
           node --check app-v20261210.js
           node --check integrated-assessment-report-v20261210.js
@@ -1042,9 +1044,9 @@ jobs:
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
           grep -Fq 'placeholder="User"' <<< "$html"
           if grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          grep -Fq 'psych-tools-workflow.js?v=20261216-sesi-menggambar-v1' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261216-drawing-ai-parallel-v1' <<< "$html"
           if grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$html"; then echo "::error::MBTI must load only on the standalone Menu 6 page, not the main counselor shell"; exit 1; fi
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-sesi-menggambar-v1")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-drawing-ai-parallel-v1")"
           grep -Fq 'module:"personality-mbti40"' <<< "$workflow_js"
           grep -Fq 'module:"personality-big5"' <<< "$workflow_js"
           grep -Fq 'module:"personality-hexaco"' <<< "$workflow_js"
@@ -1073,7 +1075,7 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           if grep -Fq 'Privasi dilindungi.' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261216-sesi-menggambar-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261216-drawing-ai-parallel-v1")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261215-sesi25-explicit-skip-v2")"
           communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
@@ -1233,7 +1235,7 @@ jobs:
           grep -Fq 'session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$html"
           grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261216-sesi-menggambar-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261216-drawing-ai-parallel-v1' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -1323,7 +1325,7 @@ jobs:
           grep -Fq -- '--color-violet: #8f14b8' <<< "$glass_theme_css"
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=20261216-sesi-menggambar-v1' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261216-drawing-ai-parallel-v1' <<< "$sw_js"
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v4' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v4' <<< "$sw_js"
