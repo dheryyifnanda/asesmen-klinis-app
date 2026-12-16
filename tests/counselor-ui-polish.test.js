@@ -120,5 +120,5 @@ test("AI Copilot and dashboard recovery remain independent of the replaced shell
   assert.ok(recoveryStyles.includes("#dashboard-recovery-content"));
   assert.ok(!recoveryStyles.includes("#counselor-bottom-nav"));
   assert.ok(html.includes("assistant-floating.js?v=20261212-copilot-v3"));
-  assert.ok(html.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v7"));
+  assert.ok(html.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation"));
 });
