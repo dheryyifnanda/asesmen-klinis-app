@@ -4670,6 +4670,34 @@ async function callGeminiClinicalModel() {
   throw error;
 }
 
+async function createClinicalAiAuditHmac(env, event) {
+  const secret = String(env.CLINICAL_AUDIT_HMAC_KEY || "");
+  const keyId = String(env.CLINICAL_AUDIT_HMAC_KEY_ID || "clinical-ai-audit-v1");
+  if (new TextEncoder().encode(secret).byteLength < 32) {
+    const error = new Error("Kunci HMAC audit klinis belum dikonfigurasi atau terlalu pendek. Pemrosesan AI dihentikan.");
+    error.code = "CLINICAL_AI_HMAC_KEY_UNAVAILABLE";
+    throw error;
+  }
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const canonical = JSON.stringify({
+    domain: "asesmen-klinis-app:clinical-ai-audit",
+    version: 1,
+    clientId: String(event.clientId || ""),
+    triggeredBy: String(event.triggeredBy || ""),
+    provider: String(event.provider || ""),
+    payloadSha256: String(event.payloadSha256 || ""),
+    status: String(event.status || ""),
+    timestamp: String(event.timestamp || ""),
+    keyId
+  });
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(canonical)));
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return { keyId, mac: btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "") };
+}
+
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
   if (String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false").toLowerCase() !== "true") {
     const error = new Error("Pemrosesan AI klinis eksternal dinonaktifkan oleh kebijakan aplikasi. Tidak ada data klien yang dikirim ke provider AI.");
@@ -4751,11 +4779,23 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
 
   const payloadHash = await sha256Hex(safeUserContent);
-  if (config.clientId) {
-    // Audit the provider decision and hash only; never persist the prompt or client content.
-    await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
-      "clinical_ai_provider_request", [String(result.provider || "unknown"), payloadHash, CLINICAL_AI_DRAFT_STATUS]);
+  if (!config.clientId) {
+    const error = new Error("ID klien diperlukan untuk mengikat permintaan AI ke audit klinis.");
+    error.code = "CLINICAL_AI_AUDIT_CLIENT_REQUIRED";
+    throw error;
   }
+  const auditEvent = {
+    clientId: config.clientId,
+    triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
+    provider: result.provider || "unknown",
+    payloadSha256: payloadHash,
+    status: CLINICAL_AI_DRAFT_STATUS,
+    timestamp: new Date().toISOString()
+  };
+  const hmac = await createClinicalAiAuditHmac(env, auditEvent);
+  // Persist only the HMAC-signed metadata and payload digest, never the prompt or clinical content.
+  await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
+    "clinical_ai_provider_request_hmac", [auditEvent.provider, payloadHash, auditEvent.status, auditEvent.timestamp, hmac.keyId, hmac.mac]);
   return {
     output: result.output,
     provider: result.provider,
