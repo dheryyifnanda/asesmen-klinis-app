@@ -10,7 +10,7 @@ import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
-const drawingSessionApi = createDrawingSessionApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit });
+const drawingSessionApi = createDrawingSessionApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit, callClientAccessLock });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -6243,6 +6243,30 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "drawing_submit_claim") {
+        const sessionId = String(body.sessionId || "");
+        const now = Number(body.now) || Date.now();
+        if (!/^[A-Za-z0-9_-]{16,40}$/.test(sessionId)) return { ok:false, reason:"invalid_session" };
+        const key = "drawing:submission";
+        const state = await txn.get(key);
+        if (state && state.status === "completed") return { ok:false, reason:"completed" };
+        if (state && state.status === "processing" && Number(state.leaseUntil) > now) return { ok:false, reason:"processing" };
+        await txn.put(key,{status:"processing",sessionId,startedAt:now,leaseUntil:now+5*60*1000});
+        return {ok:true,sessionId};
+      }
+      if (body.type === "drawing_submit_complete") {
+        const key = "drawing:submission";
+        const state = await txn.get(key);
+        if (!state || state.status !== "processing" || state.sessionId !== body.sessionId) return {ok:false,reason:"claim_mismatch"};
+        await txn.put(key,{status:"completed",sessionId:state.sessionId,completedAt:Number(body.now)||Date.now()});
+        return {ok:true};
+      }
+      if (body.type === "drawing_submit_release") {
+        const key = "drawing:submission";
+        const state = await txn.get(key);
+        if (state && state.status === "processing" && state.sessionId === body.sessionId) await txn.delete(key);
+        return {ok:true};
+      }
       if (body.type === "billing_invoices_list") {
         const rows = await txn.list({ prefix: "billing:invoice:", limit: 1000 });
         return { ok: true, invoices: Array.from(rows.values()).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) };
