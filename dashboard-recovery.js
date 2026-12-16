@@ -468,6 +468,25 @@
       if (existingDocumentationPage && integratedResultsHost && integratedResultsHost.parentElement !== existingDocumentationPage) {
         existingDocumentationPage.appendChild(integratedResultsHost);
       }
+
+      // Older dashboard sessions can leave the journal panel attached to Alat Tes Psikologi.
+      // Enforce its dedicated workspace even when the recovery script takes this fast path.
+      const journalPage = byId("dashboard-section-client-journaling");
+      let journal = byId("client-journaling-panel");
+      if (!journal && window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function") {
+        journal = window.ClientJournaling.createExaminerPanel();
+      }
+      if (journalPage && journal && journal.parentElement !== journalPage) {
+        journalPage.appendChild(journal);
+      }
+      if (journal && window.ClientJournaling && typeof window.ClientJournaling.mountExaminer === "function" && journal.dataset.examinerMounted !== "true") {
+        try {
+          window.ClientJournaling.mountExaminer(journal);
+          journal.dataset.examinerMounted = "true";
+        } catch (error) {
+          console.error("Jurnaling Klien gagal dipindahkan ke ruang kerja khusus:", error);
+        }
+      }
       recoveryMounted = true;
       window.dispatchEvent(new CustomEvent("dashboard:recovered"));
       return;

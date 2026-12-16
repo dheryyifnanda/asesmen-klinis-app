@@ -52,7 +52,7 @@ test("immutable assessment asset copies stay byte-for-byte synchronized with rev
 });
 
 test("refreshed dashboard scripts are referenced by both the page and service worker", () => {
-  const versions = {"dashboard-ui.js":"20261216-telehealth-legacy-route-v1","dashboard-recovery.js":"20261216-landscape-nav-fix-v7"};
+  const versions = {"dashboard-ui.js":"20261216-telehealth-legacy-route-v1","dashboard-recovery.js":"20261216-landscape-nav-fix-v8-journal-relocation"};
   for (const [path, version] of Object.entries(versions)) {
     assert.ok(index.includes(path + "?v=" + version));
     assert.ok(serviceWorker.includes("/" + path + "?v=" + version));
@@ -61,6 +61,14 @@ test("refreshed dashboard scripts are referenced by both the page and service wo
   assert.ok(serviceWorker.includes("/client-records-v20261210.js"));
   assert.ok(index.includes("integrated-assessment-report-v20261210.js"));
   assert.ok(serviceWorker.includes("/integrated-assessment-report-v20261210.js"));
+});
+
+test("dashboard recovery relocates an existing Jurnaling Klien panel out of Alat Tes Psikologi", () => {
+  assert.match(dashboardRecovery, /const journalPage = byId\("dashboard-section-client-journaling"\)/);
+  assert.match(dashboardRecovery, /if \(journalPage && journal && journal\.parentElement !== journalPage\) \{\s*journalPage\.appendChild\(journal\);/);
+  assert.match(dashboardRecovery, /mountExaminer\(journal\)/);
+  assert.ok(index.includes("dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation"));
+  assert.ok(serviceWorker.includes("/dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation"));
 });
 
 test("Jurnaling Klien workspace is always mounted and retried when its dashboard tab opens", () => {
