@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash, webcrypto } from "node:crypto";
+import { File } from "node:buffer";
+import { createDrawingSessionApi } from "../drawing-session-worker.js";
+
+globalThis.crypto = webcrypto;
+
+function makeHarness(options = {}) {
+  const kv = new Map();
+  const objects = new Map();
+  const notifications = [];
+  const audits = [];
+  const pending = [];
+  const actorFor = request => {
+    const auth = request.headers.get("Authorization");
+    if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
+    if (auth === "Bearer psychiatrist") return { role:"psychiatrist", user:"psy-1", name:"Psikiater Uji" };
+    if (auth === "Bearer counselor") return { role:"counselor", user:"owner", name:"Konselor Uji" };
+    return null;
+  };
+  const api = createDrawingSessionApi({
+    jsonResponse:(body,status=200)=>({body,status}),
+    readJson:async request=>({body:await request.json()}),
+    authenticateCounselor:async request=>actorFor(request),
+    validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),
+    sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
+    notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
+    appendClinicalAudit:async (_env,clientId,actor,event,details)=>{audits.push({clientId,actor,event,details});}
+  });
+  const env={
+    ASESMEN_KV:{
+      get:async key=>kv.get(key)||null,
+      put:async(key,value)=>kv.set(key,String(value)),
+      delete:async key=>kv.delete(key),
+      list:async({prefix})=>({keys:Array.from(kv.keys()).filter(key=>key.startsWith(prefix)).map(name=>({name}))})
+    },
+    DRAWING_PHOTOS:{
+      put:async(key,stream,options)=>{
+        const bytes=await new Response(stream).arrayBuffer();
+        objects.set(key,{bytes,contentType:options?.httpMetadata?.contentType||"application/octet-stream"});
+      },
+      get:async key=>{
+        const stored=objects.get(key);if(!stored)return null;
+        return {body:new Response(stored.bytes).body,size:stored.bytes.byteLength,httpMetadata:{contentType:stored.contentType}};
+      },
+      delete:async key=>objects.delete(key)
+    }
+  };
+  kv.set("client:CLIENT-1",JSON.stringify({clientId:"CLIENT-1",clientName:"Klien Uji"}));
+  kv.set("counselor:profile",JSON.stringify({name:"Konselor Uji",whatsapp:"6281234567890"}));
+  const ctx={waitUntil:promise=>pending.push(promise)};
+  const call=async(path,options={})=>{
+    const request=new Request("https://app.test"+path,options);
+    const url=new URL(request.url);
+    return api.handle(request,url,env,ctx);
+  };
+  const createLink=async()=>{
+    const result=await call("/api/drawing/link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer counselor"},body:JSON.stringify({clientId:"CLIENT-1"})});
+    return result;
+  };
+  const makeForm=(feeling="Saya merasa senang saat menggambar.")=>{
+    const form=new FormData();
+    form.append("consent","true");
+    form.append("consentVersion","drawing-consent-2026-12-v1");
+    form.append("answers",JSON.stringify({
+      story:"Saya menggambar rumah, pohon, dan seseorang.",
+      household:"Keluarga tinggal di rumah itu.",
+      treeDescription:"Pohon mangga yang sehat.",
+      personDescription:"Seseorang sedang duduk dan merasa tenang.",
+      firstDrawn:"Saya menggambar rumah terlebih dahulu.",
+      feeling,
+      anythingElse:""
+    }));
+    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([new Uint8Array([1,2,3,4])],kind+".webp",{type:"image/webp"}));
+    return form;
+  };
+  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm};
+}
+
+test("drawing links are seven-day, client-scoped, and require counselor WhatsApp",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  assert.equal(link.status,201);
+  assert.equal(link.body.clientId,"CLIENT-1");
+  assert.match(link.body.url,/sesi-menggambar\.html\?token=/);
+  assert.equal(link.body.expiresInDays,7);
+  const session=await h.call("/api/drawing/session?token="+encodeURIComponent(link.body.token));
+  assert.equal(session.status,200);
+  assert.equal(session.body.clientName,"Klien Uji");
+
+  h.kv.set("counselor:profile",JSON.stringify({name:"Konselor Uji",whatsapp:""}));
+  const noContact=await h.createLink();
+  assert.equal(noContact.status,422);
+});
+
+test("client upload requires consent and three compressed photos, stores privately, and rejects reuse",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const missingConsent=makeHarness().makeForm();
+  missingConsent.set("consent","false");
+  const rejected=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:missingConsent});
+  assert.equal(rejected.status,422);
+
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(saved.status,201);
+  assert.equal(saved.body.status,"pending_review");
+  assert.equal(h.objects.size,3);
+  assert.equal(h.notifications.length,1);
+  assert.equal(h.notifications[0].eventType,"drawing_session_submitted");
+  const duplicate=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(duplicate.status,409);
+});
+
+test("photos and results are psychologist-only; only approved SOAP enters integrated report",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  const query="?clientId=CLIENT-1";
+  assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer counselor"}})).status,403);
+  assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychiatrist"}})).status,403);
+  const results=await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(results.status,200);
+  const item=results.body.submissions[0];
+  assert.equal(item.sessionId,saved.body.sessionId);
+  const photoPath="/api/drawing/photo?clientId=CLIENT-1&sessionId="+item.sessionId+"&kind=house";
+  assert.equal((await h.call(photoPath,{headers:{Authorization:"Bearer counselor"}})).status,403);
+  const photo=await h.call(photoPath,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(photo.status,200);
+  assert.equal(photo.headers.get("cache-control").includes("no-store"),true);
+
+  const soapDraft={subjective:"Klien menjelaskan gambar.",objective:"Tiga gambar diterima.",assessment:"Perlu eksplorasi lanjutan.",plan:"Diskusikan saat sesi."};
+  const review=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"save",soapDraft})});
+  assert.equal(review.status,200);
+  const before=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(before.body.assessments.length,0);
+  const approved=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"approve",soapDraft})});
+  assert.equal(approved.status,200);
+  const after=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(after.body.assessments.length,1);
+});
+
+test("danger signals trigger urgent notification and require explicit safety review before approval",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm("Saya kadang ingin mengakhiri hidup.")});
+  assert.equal(saved.status,201);
+  assert.equal(saved.body.dangerFlag,true);
+  await Promise.all(h.pending);
+  assert.equal(h.notifications[0].severity,"urgent");
+  const soapDraft={subjective:"Ada pernyataan risiko.",objective:"Jawaban perlu klarifikasi.",assessment:"Perlu asesmen keselamatan.",plan:"Hubungi klien segera."};
+  const approveBody={clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"approve",soapDraft};
+  const denied=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(approveBody)});
+  assert.equal(denied.status,422);
+  const marked=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"flag_reviewed"})});
+  assert.equal(marked.status,200);
+  const approved=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(approveBody)});
+  assert.equal(approved.status,200);
+});
