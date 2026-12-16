@@ -973,14 +973,14 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' 'apex HTML with the current RuangTeduh dashboard stylesheet')"
+          html="$(wait_for_page_content "$base/" 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' 'apex HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
-          grep -Fq 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' <<< "$html"
+          grep -Fq 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
           api_version="$(wait_for_api_release "$base" "1.33" "apex domain")"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' 'www HTML with the current RuangTeduh dashboard stylesheet')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' 'www HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
-          grep -Fq 'ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' <<< "$www_html"
+          grep -Fq 'ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$www_html"
           grep -Fq 'dashboard-ui.js?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$www_html"
@@ -1250,7 +1250,7 @@ jobs:
           grep -Fq 'counselor-sidebar-profile' <<< "$workspace_js"
           grep -Fq 'syncFloatingPosition' <<< "$assistant_js"
           grep -Fq 'panel.inert = !open' <<< "$assistant_js"
-          ruangteduh_dashboard_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2")"
+          ruangteduh_dashboard_css="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3")"
           grep -Fq -- '--rt-purple:#5B3FA0' <<< "$ruangteduh_dashboard_css"
           grep -Fq 'width:248px!important' <<< "$ruangteduh_dashboard_css"
           ruangteduh_dashboard_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1")"
@@ -1280,7 +1280,7 @@ jobs:
             fi
           done
           grep -Fq '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$sw_js"
-          grep -Fq '/ruangteduh-dashboard.css?v=20261216-client-billing-typography-v2' <<< "$sw_js"
+          grep -Fq '/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' <<< "$sw_js"
           grep -Fq '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$sw_js"
           grep -Fq '/theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$sw_js"
           grep -Fq 'theme-glass-violet-blue.css?v=20261206-consent-v1' <<< "$html"
