@@ -23,11 +23,10 @@ class_name = "ClientAccessLock"
 tag = "v1"
 new_sqlite_classes = ["ClientAccessLock"]
 
-# Preserve the already-applied historical BillingLedger migration tag.
-# The class/binding is retired from runtime; do not replay v1 against existing DO namespaces.
+# Preserve the preview migration checkpoint without recreating the retired BillingLedger class.
+# This no-op v2 tag prevents Wrangler from replaying v1 against an existing ClientAccessLock namespace.
 [[migrations]]
 tag = "v2"
-new_sqlite_classes = ["BillingLedger"]
 
 [ai]
 binding = "AI"
