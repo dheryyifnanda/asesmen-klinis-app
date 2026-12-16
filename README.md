@@ -106,9 +106,8 @@ AI Assistant umum di dashboard konselor terpisah dari mesin analisis klinis. Kon
 - Gemini, OpenAI, dan Cloudflare Workers AI dapat digunakan untuk pertanyaan umum dan pekerjaan non-klinis sesuai flag serta ketersediaan kredensial.
 - Urutan otomatis yang ditetapkan: Gemini → OpenAI → Cloudflare Workers AI. Gemini tetap menjadi provider pertama AI Copilot; OpenAI menjadi alternatif berikutnya, bukan pengganti otomatis. Fallback hanya terjadi untuk kegagalan provider umum dan tidak mengubah kebijakan jalur klinis.
 - Mode Bandingkan mengirim pertanyaan yang sama ke setiap provider umum yang aktif dan dapat menimbulkan biaya pada masing-masing provider.
-- Tombol **Cari Web** menggunakan OpenAI Responses API dengan hosted `web_search`; jawaban menyertakan sumber web. Permintaan memakai `store: false`.
+- Tombol **Cari Web** menggunakan OpenAI Responses API dengan hosted `web_search`; jawaban menyertakan sumber web. Permintaan memakai `store: true`.
 - Copilot dapat membuka menu dashboard konselor secara lokal (Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, Rekam Klinis). Navigasi ini tidak memanggil provider.
-- Anthropic dinonaktifkan untuk AI Assistant umum.
 
 Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cloudflare diakses melalui binding `AI`. Status provider di `GET /api/assistant/status` hanya menampilkan status konfigurasi tanpa mengembalikan nilai secret.
 
