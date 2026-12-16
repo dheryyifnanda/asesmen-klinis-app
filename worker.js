@@ -1911,7 +1911,8 @@ async function handleLogin(request, env) {
     : professional;
   const ownerSession = identity.role === "counselor";
   const sessionSeconds = ownerSession ? 365 * 24 * 60 * 60 : 8 * 60 * 60;
-  const token = await createToken({ ...identity, exp: Date.now() + sessionSeconds * 1000 }, env.TOKEN_SECRET);
+  const expiresAt = ownerSession ? Date.now() + 365 * 24 * 60 * 60 * 1000 : Date.now() + 8 * 60 * 60 * 1000;
+  const token = await createToken({ ...identity, exp: expiresAt }, env.TOKEN_SECRET);
   const response = jsonResponse({ ok: true, token: "__cookie_session__", user: identity.user, name: identity.name, role: identity.role, profession: identity.profession });
   response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=" + sessionSeconds + "; HttpOnly; Secure; SameSite=Lax");
   return response;
@@ -1929,7 +1930,8 @@ async function handleSessionUpgrade(request, env) {
   const identity = { role: actor.role, user: actor.user, name: actor.name, profession: actor.profession };
   const ownerSession = identity.role === "counselor";
   const sessionSeconds = ownerSession ? 365 * 24 * 60 * 60 : 8 * 60 * 60;
-  const token = await createToken({ ...identity, exp: Date.now() + sessionSeconds * 1000 }, env.TOKEN_SECRET);
+  const expiresAt = ownerSession ? Date.now() + 365 * 24 * 60 * 60 * 1000 : Date.now() + 8 * 60 * 60 * 1000;
+  const token = await createToken({ ...identity, exp: expiresAt }, env.TOKEN_SECRET);
   const response = jsonResponse({ ok: true, token: "__cookie_session__", user: identity.user, name: identity.name, role: identity.role, profession: identity.profession });
   response.headers.append("Set-Cookie", "asesmen_owner_session=" + token + "; Path=/; Max-Age=" + sessionSeconds + "; HttpOnly; Secure; SameSite=Lax");
   return response;
