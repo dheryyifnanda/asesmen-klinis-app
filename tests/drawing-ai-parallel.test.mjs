@@ -28,7 +28,7 @@ test("all three approved providers run in parallel and return separate non-diagn
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       GEMINI_API_KEY:"test-gemini-key",
       OPENAI_API_KEY:"test-openai-key",
-      AI:{run:async(_model,input)=>{assert.match(input.image,/^data:image\/webp;base64,/);return {response:"Cloudflare: deskripsi gambar."};}},
+      AI:{run:async(_model,input)=>{assert.match(input.image,/^data:image\/webp;base64,/);assert.doesNotMatch(input.prompt,/Nama Rahasia/);await waitForAll();return {response:"Cloudflare: deskripsi gambar."};}},
       DRAWING_PHOTOS:{get:async()=>imageObject()}
     };
     const result=await runDrawingAiParallel({env,record:{
