@@ -27,8 +27,8 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v8-journal-relocation/);
   assert.match(workflow, /psych-tools-workflow\.js\?v=20261216-sesi-menggambar-v1/);
-  assert.match(workflow, /api\\/drawing\\/session\\?token=invalid/);
-  assert.match(workflow, /api\\/drawing\\/results\\?clientId=CLI-TEST/);
+  assert.ok(workflow.includes("/api/drawing/session?token=invalid"));
+  assert.ok(workflow.includes("/api/drawing/results?clientId=CLI-TEST"));
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
