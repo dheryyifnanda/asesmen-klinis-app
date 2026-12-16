@@ -61,10 +61,12 @@ export async function runDrawingAiParallel({ env, record }) {
   }]));
 
   // Fail closed: the Meta model's license must be explicitly accepted in the Cloudflare account.
-  if (env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED !== "true") {
+  if (env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true" || env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED !== "true") {
     return { status: "blocked_setup", providers: Object.fromEntries(PROVIDER_NAMES.map(name => [name, {
       ...providers[name], status: "blocked_setup",
-      error: name === "cloudflare" ? "Persetujuan lisensi model Cloudflare belum dikonfirmasi." : "Menunggu seluruh penyedia siap; tidak ada data yang dikirim."
+      error: env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true"
+        ? "Pemrosesan eksternal belum diaktifkan pada konfigurasi Worker."
+        : name === "cloudflare" ? "Persetujuan lisensi model Cloudflare belum dikonfirmasi." : "Menunggu seluruh penyedia siap; tidak ada data yang dikirim."
     }])), updatedAt: new Date().toISOString() };
   }
   if (!env.AI || typeof env.AI.run !== "function" || !env.GEMINI_API_KEY || !env.OPENAI_API_KEY) {
