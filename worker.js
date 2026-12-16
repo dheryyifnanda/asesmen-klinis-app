@@ -893,22 +893,6 @@ function appVersionInfo(env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Compatibility route for older Telehealth menu links and installed PWA shells.
-    // Route at the Worker layer so the static-assets SPA fallback cannot mask this legacy path.
-    if (url.pathname === "/telecounseling.html" && request.method === "GET") {
-      const destination = new URL("/", url.origin);
-      destination.searchParams.set("open", "telehealth-session");
-      destination.searchParams.set("legacy", "1");
-      return new Response(null, {
-        status: 302,
-        headers: {
-          "Location": destination.toString(),
-          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-          "Referrer-Policy": "no-referrer",
-          "X-Content-Type-Options": "nosniff"
-        }
-      });
-    }
     const billingResponse = await billingApi.handle(request, url, env);
     if (billingResponse) return billingResponse;
     if (["/api/allow-session","/api/allow-questionnaire"].includes(url.pathname)) {
