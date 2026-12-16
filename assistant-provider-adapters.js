@@ -8,6 +8,12 @@ function enabled(value) {
 
 export function assistantProviderStatus(env = {}) {
   const providers = {
+    groq: {
+      enabled: enabled(env.AI_ASSISTANT_GROQ_ENABLED),
+      credentialConfigured: Boolean(String(env.GROQ_API_KEY || "").trim()),
+      model: String(env.AI_ASSISTANT_GROQ_MODEL || "llama-3.3-70b-versatile"),
+      integrationImplemented: true
+    },
     openai: {
       enabled: enabled(env.AI_ASSISTANT_OPENAI_ENABLED),
       credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()),
@@ -171,7 +177,19 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     : String(options.systemInstruction || "Anda adalah asisten umum yang membantu secara akurat, jelas, dan sopan. Jangan mengaku mengakses data aplikasi. Jangan membuat diagnosis atau keputusan klinis.");
   try {
     let data;
-    if (provider === "openai") {
+    if (provider === "groq") {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: "Bearer " + env.GROQ_API_KEY.trim() },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [{ role: "system", content: system }, ...messages],
+          max_tokens: maxTokens
+        }),
+        signal: controller.signal
+      });
+      data = await readProviderJson(response, provider);
+    } else if (provider === "openai") {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", Authorization: "Bearer " + env.OPENAI_API_KEY.trim() },
