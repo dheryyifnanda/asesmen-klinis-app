@@ -82,9 +82,9 @@ test("Sesi 22 is not accepted under a different session or with incomplete serve
 
 test("Sesi 22 assets and PWA cache use the new version",()=>{
  assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(html.includes('app-v20261210.js?v=20261215-mbti40-v1'));
+ assert.ok(html.includes('app-v20261210.js?v=20261216-release136-telehealthroute1'));
  assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(sw.includes('asesmen-klinis-shell-v72-clean-workspace-'));
+ assert.ok(sw.includes('asesmen-klinis-shell-v74-telehealth-legacy-route-fix-'));
 });
 
 test("Sesi 22 client queue includes exactly 24 PMNT-24 items",()=>{
