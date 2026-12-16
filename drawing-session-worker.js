@@ -61,16 +61,16 @@ export function createDrawingSessionApi(deps) {
       let client = null;
       try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
       if (!client) return jsonResponse({ok:false,message:"Identitas klien tidak ditemukan di server."},404);
-      const counselorWhatsApp = normalizeWhatsApp(profile.whatsapp || "");
-      if (counselorWhatsApp.length < 8) return jsonResponse({ok:false,message:"Tambahkan nomor WhatsApp konselor pada Edit Profil sebelum menerbitkan tautan Sesi Menggambar."},422);
-      const token = opaqueToken();
-      const tokenHash = await sha256Hex(token);
-      const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
       let profile = {};
       try {
         const key = actor.role === "counselor" ? "counselor:profile" : "counselor:profile:" + await sha256Hex(String(actor.user || ""));
         profile = JSON.parse(await env.ASESMEN_KV.get(key) || "{}");
       } catch (_) {}
+      const counselorWhatsApp = normalizeWhatsApp(profile.whatsapp || "");
+      if (counselorWhatsApp.length < 8) return jsonResponse({ok:false,message:"Tambahkan nomor WhatsApp konselor pada Edit Profil sebelum menerbitkan tautan Sesi Menggambar."},422);
+      const token = opaqueToken();
+      const tokenHash = await sha256Hex(token);
+      const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
       const link = {
         schemaVersion:1, clientId, clientName:cleanText(client.clientName || actor.name || "",160),
         issuedBy:String(actor.user || "").slice(0,120), issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
@@ -106,6 +106,7 @@ export function createDrawingSessionApi(deps) {
       const token = request.headers.get("X-Drawing-Token") || "";
       const link = await readLink(token,env);
       if (!link) return jsonResponse({ok:false,message:"Tautan tidak valid atau telah kedaluwarsa."},401);
+      if (link.status === "submitted") return jsonResponse({ok:false,message:"Sesi Menggambar dengan tautan ini sudah dikirim. Hubungi konselor jika perlu pengiriman ulang."},409);
       if (!env.DRAWING_PHOTOS || typeof env.DRAWING_PHOTOS.put !== "function") {
         return jsonResponse({ok:false,message:"Penyimpanan foto privat belum terhubung. Pengiriman belum dapat dilakukan."},503);
       }
@@ -162,11 +163,15 @@ export function createDrawingSessionApi(deps) {
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
         if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]);
-        if (dangerFlag && ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
+        if (ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
           ctx.waitUntil(notifyCounselorOfEvent(env,{
-            clientId:link.clientId,clientName:link.clientName,eventType:"drawing_session_urgent_signal",
-            severity:"urgent",title:"Sinyal keselamatan dari Sesi Menggambar",
-            body:"Terdapat jawaban yang memerlukan pemeriksaan keselamatan segera pada Sesi Menggambar klien " + (link.clientName || link.clientId) + ".",
+            clientId:link.clientId,clientName:link.clientName,
+            eventType:dangerFlag?"drawing_session_urgent_signal":"drawing_session_submitted",
+            severity:dangerFlag?"urgent":"normal",
+            title:dangerFlag?"Sinyal keselamatan dari Sesi Menggambar":"Kiriman Sesi Menggambar baru",
+            body:dangerFlag
+              ? "Terdapat jawaban yang memerlukan pemeriksaan keselamatan segera pada Sesi Menggambar klien " + (link.clientName || link.clientId) + "."
+              : "Foto dan jawaban Sesi Menggambar klien " + (link.clientName || link.clientId) + " menunggu peninjauan Psikolog Klinis.",
             sessionKey:"Sesi Menggambar"
           }));
         }
