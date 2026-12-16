@@ -11,16 +11,28 @@ function timeoutError(name, ms) {
 }
 async function invokeWithTimeout(name, fn, args, timeoutMs) {
   let timer;
-  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(timeoutError(name, timeoutMs)), timeoutMs); });
+  const controller = new AbortController();
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(timeoutError(name, timeoutMs));
+    }, timeoutMs);
+  });
   try {
-    const result = await Promise.race([Promise.resolve().then(() => fn(args)), timeout]);
+    const result = await Promise.race([
+      Promise.resolve().then(() => fn({ ...args, signal: controller.signal })),
+      timeout
+    ]);
     if (typeof result !== "string" || !result.trim()) {
       const error = new Error(name + " returned an empty response");
       error.code = "AI_PROVIDER_EMPTY_RESPONSE";
       throw error;
     }
     return result.trim();
-  } finally { clearTimeout(timer); }
+  } finally {
+    clearTimeout(timer);
+    if (!controller.signal.aborted) controller.abort();
+  }
 }
 
 export async function runTriProviderAi({
