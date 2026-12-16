@@ -10,6 +10,7 @@ function makeHarness(options = {}) {
   const notifications = [];
   const audits = [];
   const pending = [];
+  const drawingClaims = new Map();
   const actorFor = request => {
     const auth = request.headers.get("Authorization");
     if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
@@ -24,7 +25,25 @@ function makeHarness(options = {}) {
     validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),
     sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
     notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
-    appendClinicalAudit:async (_env,clientId,actor,event,details)=>{audits.push({clientId,actor,event,details});}
+    appendClinicalAudit:async (_env,clientId,actor,event,details)=>{audits.push({clientId,actor,event,details});},
+    callClientAccessLock:async (key,_env,operation)=>{
+      const current=drawingClaims.get(key);
+      if(operation.type==="drawing_submit_claim"){
+        if(current&&current.status==="completed")return {ok:false,reason:"completed"};
+        if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"processing"};
+        drawingClaims.set(key,{status:"processing",sessionId:operation.sessionId,leaseUntil:Date.now()+300000});
+        return {ok:true};
+      }
+      if(operation.type==="drawing_submit_complete"){
+        if(!current||current.status!=="processing"||current.sessionId!==operation.sessionId)return {ok:false};
+        drawingClaims.set(key,{status:"completed",sessionId:operation.sessionId});return {ok:true};
+      }
+      if(operation.type==="drawing_submit_release"){
+        if(current&&current.status==="processing"&&current.sessionId===operation.sessionId)drawingClaims.delete(key);
+        return {ok:true};
+      }
+      return {ok:false};
+    }
   });
   const env={
     ASESMEN_KV:{
@@ -70,7 +89,7 @@ function makeHarness(options = {}) {
       feeling,
       anythingElse:""
     }));
-    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([new Uint8Array([1,2,3,4])],kind+".webp",{type:"image/webp"}));
+    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80])],kind+".webp",{type:"image/webp"}));
     return form;
   };
   return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm};
