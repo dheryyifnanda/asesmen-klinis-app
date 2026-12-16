@@ -1,6 +1,6 @@
 // General-purpose assistant adapters. These providers are isolated from all clinical AI routes.
 // Each provider is disabled unless its dedicated AI_ASSISTANT_*_ENABLED flag is true.
-const PROVIDER_ORDER = ["gemini", "openai", "cloudflare", "anthropic"];
+const PROVIDER_ORDER = ["gemini", "groq", "openai", "cloudflare", "anthropic"];
 
 function enabled(value) {
   return String(value || "false").toLowerCase() === "true";
@@ -104,7 +104,7 @@ function normalizeGeminiContents(messages) {
 
 function extractText(provider, data) {
   let text = "";
-  if (provider === "openai") {
+  if (provider === "openai" || provider === "groq") {
     const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
     text = typeof content === "string" ? content :
       Array.isArray(content) ? content.map(part => part && part.text || "").join("\n") : "";
