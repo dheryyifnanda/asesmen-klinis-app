@@ -85,7 +85,7 @@ test("the Jurnaling Klien workspace requires a selected client before issuing a 
   assert.match(journal, /Pilih klien dan pastikan ID Klien valid terlebih dahulu/);
   assert.match(journal, /el\("j30-link-create"\)\.onclick=async/);
   assert.match(journal, /searchParams\.set\("client",clientId\)/);
-  assert.match(journal, /api\("\/api\/client-share"/);
+  assert.ok(journal.includes('api("/api/client-share"'));
   assert.match(journal, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(journal, /document\.execCommand\("copy"\)/);
   assert.match(journal, /el\("j30-link-copy"\)\.onclick=/);
