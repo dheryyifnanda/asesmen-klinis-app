@@ -73,4 +73,4 @@ jobs:
           for asset in /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=5 /telehealth-dashboard.css?v=2; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
-          echo "Production API v1.35 and Telehealth client/dashboard assets are reachable."
+          echo "Production API v1.36 and Telehealth client/dashboard assets are reachable."
