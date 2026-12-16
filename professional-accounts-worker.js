@@ -53,7 +53,8 @@ export async function verifyProfessionalCredentials(env, usernameInput, password
     name: account.name,
     email: account.email || "",
     profession: account.profession,
-    role: account.role
+    role: account.role,
+    authVersion: Number(account.authVersion || 1)
   };
 }
 
@@ -98,6 +99,7 @@ export function createProfessionalAccountsApi({ jsonResponse, readJson, authenti
       const email = clean(body.email, 160).toLowerCase();
       const profession = clean(body.profession, 40);
       const password = String(body.temporaryPassword || "");
+      if (username === normalizeUsername(env.COUNSELOR_USERNAME)) return jsonResponse({ ok: false, message: "Username tersebut sudah digunakan oleh akun Owner." }, 409);
       const role = profession === "Psikolog Klinis" ? "psychologist" :
         profession === "Psikiater" ? "psychiatrist" : "";
       if (!validUsername(username)) return jsonResponse({ ok: false, message: "Username 3–60 karakter; gunakan huruf, angka, titik, garis bawah, atau tanda hubung." }, 400);
@@ -113,7 +115,7 @@ export function createProfessionalAccountsApi({ jsonResponse, readJson, authenti
       const now = new Date().toISOString();
       const account = {
         schemaVersion: 1, username, name, email, profession, role, active: true,
-        salt, passwordHash, iterations: ITERATIONS, mustChangePassword: true,
+        salt, passwordHash, iterations: ITERATIONS, authVersion: 1,
         createdAt: now, updatedAt: now, createdBy: clean(actor.user || "owner", 150)
       };
       try {
@@ -121,7 +123,7 @@ export function createProfessionalAccountsApi({ jsonResponse, readJson, authenti
         await env.ASESMEN_KV.put("audit:professional-account:" + await sha256Hex(username) + ":" + Date.now(),
           JSON.stringify({ action: "create", username, role, actor: clean(actor.user || "owner", 150), at: now }));
         return jsonResponse({ ok: true, account: {
-          username, name, email, profession, active: true, createdAt: now, mustChangePassword: true
+          username, name, email, profession, active: true, createdAt: now
         } }, 201);
       } catch (_) {
         return jsonResponse({ ok: false, message: "Akun belum berhasil disimpan. Silakan coba kembali." }, 503);
@@ -144,7 +146,7 @@ export function createProfessionalAccountsApi({ jsonResponse, readJson, authenti
         if (!validPassword(password)) return jsonResponse({ ok: false, message: "Kata sandi baru minimal 10 karakter dan harus memuat huruf serta angka." }, 400);
         account.salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
         account.passwordHash = await derivePasswordHash(password, account.salt, ITERATIONS);
-        account.mustChangePassword = true;
+        account.authVersion = Number(account.authVersion || 1) + 1;
       }
       account.updatedAt = new Date().toISOString();
       try {
