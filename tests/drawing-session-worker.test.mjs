@@ -127,6 +127,31 @@ test("client upload requires consent and three compressed photos, stores private
   assert.equal(h.notifications[0].eventType,"drawing_session_submitted");
   const duplicate=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
   assert.equal(duplicate.status,409);
+  const alreadySubmitted=await h.call("/api/drawing/session?token="+encodeURIComponent(link.body.token));
+  assert.equal(alreadySubmitted.body.alreadySubmitted,true);
+});
+
+test("concurrent submissions using one drawing link are atomically limited to one",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const send=()=>h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  const results=await Promise.all([send(),send()]);
+  assert.equal(results.filter(result=>result.status===201).length,1);
+  assert.equal(results.filter(result=>result.status===409).length,1);
+  assert.equal(h.objects.size,3);
+});
+
+test("drawing uploads reject spoofed image MIME types and malformed answer JSON",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const badImage=h.makeForm();
+  badImage.set("photo_house",new File([new Uint8Array([1,2,3,4,5,6,7,8,9,10,11,12])],"spoof.webp",{type:"image/webp"}));
+  const rejectedImage=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:badImage});
+  assert.equal(rejectedImage.status,422);
+  const badAnswers=h.makeForm();
+  badAnswers.set("answers","null");
+  const rejectedAnswers=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:badAnswers});
+  assert.equal(rejectedAnswers.status,400);
 });
 
 test("photos and results are psychologist-only; only approved SOAP enters integrated report",async()=>{
@@ -155,6 +180,10 @@ test("photos and results are psychologist-only; only approved SOAP enters integr
   assert.equal(approved.status,200);
   const after=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(after.body.assessments.length,1);
+  const attemptedMutation=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"save",soapDraft:{subjective:"Perubahan setelah pengesahan.",objective:"Objektif.",assessment:"Assessment.",plan:"Plan."}})});
+  assert.equal(attemptedMutation.status,409);
+  const stillApproved=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(stillApproved.body.assessments.length,1);
 });
 
 test("danger signals trigger urgent notification and require explicit safety review before approval",async()=>{
