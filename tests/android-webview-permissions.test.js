@@ -5,11 +5,16 @@ const fs = require("node:fs");
 const java = fs.readFileSync("android/app/src/main/java/id/my/asesmenklinis/MainActivity.java", "utf8");
 const manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
 
-test("Android WebView does not request camera or microphone permissions", () => {
-  assert.doesNotMatch(manifest, /android\.permission\.(CAMERA|RECORD_AUDIO)/);
-  assert.doesNotMatch(manifest, /android\.hardware\.(camera|microphone)/);
-  assert.doesNotMatch(java, /PermissionRequest|onPermissionRequest|RESOURCE_VIDEO_CAPTURE|RESOURCE_AUDIO_CAPTURE/);
-  assert.doesNotMatch(java, /Manifest\.permission\.(CAMERA|RECORD_AUDIO)/);
+test("Android WebView grants camera and microphone only to Jitsi after Android runtime consent", () => {
+  assert.match(manifest, /android\\.permission\\.CAMERA/);
+  assert.match(manifest, /android\\.permission\\.RECORD_AUDIO/);
+  assert.match(java, /private boolean isAllowedMediaOrigin\\(Uri origin\\)/);
+  assert.match(java, /"meet\\.jit\\.si"/);
+  assert.match(java, /request\\.grant\\(approved\\.toArray\\(new String\\[0\\]\\)\\)/);
+  assert.match(java, /requestPermissions\\(permissions\\.toArray\\(new String\\[0\\]\\), MEDIA_PERMISSION_REQUEST\\)/);
+  assert.match(java, /pending\\.deny\\(\\)/);
+  assert.match(java, /checkSelfPermission\\(android\\.Manifest\\.permission\\.CAMERA\\)/);
+  assert.match(java, /checkSelfPermission\\(android\\.Manifest\\.permission\\.RECORD_AUDIO\\)/);
 });
 
 test("Android WebView retains safe browsing and trusted-origin navigation", () => {
