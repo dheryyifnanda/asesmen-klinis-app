@@ -60,6 +60,28 @@ test("Cloudflare model license approval is required before any provider receives
   globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
   try{
     const result=await runDrawingAiParallel({env:{
+      AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+      AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+      AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
+      AI_CLINICAL_OPENAI_APPROVED:"true",AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
+      AI:{run:async()=>{aiCalls++;return {response:""};}},
+      GEMINI_API_KEY:"key",OPENAI_API_KEY:"key",
+      DRAWING_PHOTOS:{get:async()=>imageObject()}
+    },record:{answers:{},photos:{house:"h",tree:"t",person:"p"}}});
+    assert.equal(result.status,"blocked_setup");
+    assert.equal(aiCalls,0);
+    assert.equal(fetchCalls,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("provider calls remain blocked until all clinical approvals and model validations are true",async()=>{
+  let aiCalls=0,fetchCalls=0;
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
+  try{
+    const result=await runDrawingAiParallel({env:{
+      AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+      AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       AI:{run:async()=>{aiCalls++;return {response:""};}},
       GEMINI_API_KEY:"key",OPENAI_API_KEY:"key",
       DRAWING_PHOTOS:{get:async()=>imageObject()}
