@@ -543,8 +543,11 @@
     if (existing && existing.isConnected) {
       mountedRoot = existing;
       if (sessionTools.parentElement !== page) page.appendChild(sessionTools);
+      // The examiner journal belongs only to its dedicated dashboard workspace.
+      // Never reparent it into the Alat Tes Psikologi page during recovery/remount.
       const journal = $("client-journaling-panel");
-      if (journal && journal.parentElement !== page) page.appendChild(journal);
+      const journalPage = $("dashboard-section-client-journaling");
+      if (journal && journalPage && journal.parentElement !== journalPage) journalPage.appendChild(journal);
       renderClientState(existing);
       // A recovery can preserve the workflow root while replacing its child
       // panel. Re-emit the mount event so dependent modules can reattach.
