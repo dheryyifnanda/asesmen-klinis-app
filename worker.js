@@ -7,6 +7,9 @@ import { createBillingApi } from "./billing-worker.js";
 import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "./professional-accounts-worker.js";
 import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
+import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
+import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
+import { runTriProviderAi, createGroqAdapter, createCloudflareAiAdapter } from "./multi-provider-tri-ai.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
@@ -4675,27 +4678,96 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
   const config = options && typeof options === "object" ? options : {};
   const primary = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
-  if (primary === "anthropic") {
-    if (!consent || consent.consentStatus !== "setuju" ||
-        consent.aiAnthropicConsent !== "setuju" ||
-        !String(consent.aiAnthropicConsentNotes || "").trim()) {
-      const error = new Error("Persetujuan eksplisit klien untuk pemrosesan oleh Anthropic belum tercatat. Tidak ada data yang dikirim.");
-      error.code = "AI_CLIENT_CONSENT_REQUIRED";
-      throw error;
-    }
-    const result = await callAnthropicClinicalModel(env, systemInstruction, userContent, config);
-    return { output: result.text, provider: "Anthropic Claude (" + result.model + ")", usage: result.usage };
-  }
-  const geminiAllowed = consent && consent.consentStatus === "setuju" &&
-    consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
-  if (!geminiAllowed) {
-    const error = new Error("Persetujuan khusus klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
+  const consentAllowed = consent && consent.consentStatus === "setuju" &&
+    ((consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim()) ||
+     (consent.aiAnthropicConsent === "setuju" && String(consent.aiAnthropicConsentNotes || "").trim()));
+  if (!consentAllowed) {
+    const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
     throw error;
   }
-  const error = new Error("Provider klinis yang dipilih belum memiliki adapter yang disetujui. Tidak ada data yang dikirim.");
-  error.code = "CLINICAL_AI_PROVIDER_UNAVAILABLE";
-  throw error;
+
+  let safeUserContent = "";
+  try {
+    const parsed = JSON.parse(String(userContent || ""));
+    safeUserContent = JSON.stringify(sanitizeClinicalPayloadForAI(parsed));
+  } catch (_) {
+    const knownName = consent.clientName || consent.participantName || "";
+    safeUserContent = sanitizeClinicalTextForAI(String(userContent || ""), [knownName]);
+  }
+  if (!safeUserContent.trim()) {
+    const error = new Error("Payload anonim kosong setelah sanitasi. Permintaan dihentikan.");
+    error.code = "AI_PRIVACY_SANITIZATION_EMPTY";
+    throw error;
+  }
+  const guardedSystemInstruction = CLINICAL_AI_SYSTEM_GUARDRAIL + "\n\n" + String(systemInstruction || "");
+
+  let result;
+  if (primary === "anthropic") {
+    if (consent.aiAnthropicConsent !== "setuju" || !String(consent.aiAnthropicConsentNotes || "").trim()) {
+      const error = new Error("Persetujuan khusus pemrosesan Anthropic belum tercatat.");
+      error.code = "AI_CLIENT_CONSENT_REQUIRED";
+      throw error;
+    }
+    const anthropicResult = await callAnthropicClinicalModel(env, guardedSystemInstruction, safeUserContent, consent, config);
+    result = { output: anthropicResult.text, provider: "Anthropic Claude (" + anthropicResult.model + ")", usage: anthropicResult.usage, fallbackUsed: false };
+  } else {
+    const providers = {};
+    const groqReady = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
+      env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
+      env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" &&
+      typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim();
+    const cloudflareReady = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+      env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+      env.AI && typeof env.AI.run === "function";
+    if (groqReady) providers.groq = createGroqAdapter({
+      apiKey: env.GROQ_API_KEY,
+      model: String(env.AI_CLINICAL_GROQ_MODEL || "llama-3.3-70b-versatile")
+    });
+    if (cloudflareReady) providers.cloudflare = createCloudflareAiAdapter({
+      aiBinding: env.AI,
+      model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct")
+    });
+
+    // Gemini Developer API remains explicitly excluded from clinical inference
+    // under the project's current Google healthcare-use restriction review.
+    const configuredOrder = String(env.AI_CLINICAL_PROVIDER_ORDER || "groq,cloudflare")
+      .split(",").map(item => item.trim().toLowerCase()).filter(Boolean);
+    const preferredOrder = configuredOrder.filter(name => name !== "gemini" && providers[name]);
+    if (!preferredOrder.length) {
+      const error = new Error("Belum ada provider klinis yang lolos persetujuan, validasi model, dan konfigurasi kredensial.");
+      error.code = "CLINICAL_AI_PROVIDER_UNAVAILABLE";
+      throw error;
+    }
+    result = await runTriProviderAi({
+      prompt: safeUserContent,
+      systemPrompt: guardedSystemInstruction,
+      preferredOrder,
+      providers,
+      timeoutMs: Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000)),
+      strategy: "fallback"
+    });
+  }
+
+  const payloadHash = await sha256Hex(safeUserContent);
+  if (config.clientId) {
+    // Audit the provider decision and hash only; never persist the prompt or client content.
+    await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
+      "clinical_ai_provider_request", [String(result.provider || "unknown"), payloadHash, CLINICAL_AI_DRAFT_STATUS]);
+  }
+  return {
+    output: result.output,
+    provider: result.provider,
+    usage: result.usage || null,
+    fallbackUsed: result.fallbackUsed === true,
+    governance: {
+      status: CLINICAL_AI_DRAFT_STATUS,
+      disclaimer: CLINICAL_AI_DRAFT_NOTICE,
+      payloadSha256: payloadHash,
+      humanReviewRequired: true
+    }
+  };
 }
 
 async function claimAiGenerationSlot(actor, env) {
@@ -5540,6 +5612,11 @@ async function handleGeneralAssistantChat(request, env) {
   const parsed = await readJson(request, 24000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
+  try {
+    assertAiAllowedForArea(requestAreaContext(request, body.sourceAreaContext || {}));
+  } catch (error) {
+    return jsonResponse({ ok: false, code: "AI_AREA_BLOCKED", message: "AI dinonaktifkan pada Lembar Kerja Ringkasan dan Rekam Klien." }, 403);
+  }
   if (body.privacyAcknowledged !== true) {
     return jsonResponse({ ok: false, code: "ASSISTANT_PRIVACY_ACK_REQUIRED", message: "Konfirmasikan bahwa pesan tidak memuat identitas, data asesmen, atau informasi klinis klien." }, 400);
   }
@@ -5712,6 +5789,11 @@ async function handleAiClinicalAssistant(request, env) {
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
+  try {
+    assertAiAllowedForArea(requestAreaContext(request, body.sourceAreaContext || {}));
+  } catch (error) {
+    return jsonResponse({ ok: false, code: "AI_AREA_BLOCKED", message: "AI dinonaktifkan pada Lembar Kerja Ringkasan dan Rekam Klien." }, 403);
+  }
   if (body.action === "status") {
     const openAiCredentialConfigured = typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim().length > 0;
     const geminiCredentialConfigured = typeof env.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim().length > 0;
@@ -5925,8 +6007,8 @@ async function handleAiClinicalAssistant(request, env) {
       data:safe
     };
     try {
-      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW"});
-      const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||""};
+      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,actor});
+      const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true}};
       await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
       await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
       return jsonResponse({ok:true,draft});
@@ -5997,13 +6079,13 @@ async function handleAiClinicalAssistant(request, env) {
       existingData:existing.data||{}
     };
     let generated, generatedProvider;
-    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json"}); generated=aiResult.output; generatedProvider=aiResult.provider; }
+    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",clientId,actor}); generated=aiResult.output; generatedProvider=aiResult.provider; }
     catch(error){ console.error("Clinical session AI failed",String(error&&error.code||"AI_ERROR")); return jsonResponse({ok:false,message:error.message||"AI belum dapat membuat draf. Rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
     const data=Object.assign({},existing.data||{});
     for(const [key,value] of Object.entries(parsed.data||{})) if(allowed.has(key)&&typeof value==="string"&&!String(data[key]||"").trim()) data[key]=value.slice(0,6000);
-    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiProvider:generatedProvider,aiDraftStatus:"draft",aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf rekam klinis berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
+    const record={clientId,sessionKey,data,updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),aiProvider:generatedProvider,aiDraftStatus:CLINICAL_AI_DRAFT_STATUS,aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true},aiDraftCreatedAt:new Date().toISOString(),aiDraftReviewRequired:true,aiDraftNotice:"Draf rekam klinis berdasarkan jawaban kuesioner sesi ini; wajib diperiksa dan disunting konselor."};
     await env.ASESMEN_KV.put(sessionStorageKey,JSON.stringify(record));
     await appendClinicalAudit(env,clientId,actor,"generate_session_record_ai_draft",[sessionKey]);
     return jsonResponse({ok:true,record,alreadyGenerated:false});
@@ -6139,7 +6221,7 @@ async function handleAiClinicalAssistant(request, env) {
   };
   let structuredSections = null;
   try {
-    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000});
+    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,actor});
     output=aiResult.output; provider=aiResult.provider;
     const parsedOutput=JSON.parse(output);
     const keys=clinicalSchema.required;
