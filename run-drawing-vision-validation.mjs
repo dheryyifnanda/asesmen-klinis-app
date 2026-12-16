@@ -40,6 +40,7 @@ const env = {
   AI: {
     run: async (model, input) => {
       if (String(input.prompt || "").includes(marker)) throw new Error("Synthetic marker must be redacted.");
+      outbound.push({host:"api.cloudflare.com",bodyBytes:Buffer.byteLength(JSON.stringify(input))});
       const response = await originalFetch(
         "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/run/" + model,
         {
@@ -63,7 +64,6 @@ const env = {
         };
         throw new Error("Cloudflare Workers AI request failed; see sanitized diagnostic.");
       }
-      outbound.push({host:"api.cloudflare.com",bodyBytes:Buffer.byteLength(JSON.stringify(input))});
       return payload.result;
     }
   },
