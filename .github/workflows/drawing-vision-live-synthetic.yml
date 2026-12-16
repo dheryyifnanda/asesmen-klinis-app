@@ -64,7 +64,6 @@ jobs:
           path: |
             validation-output/drawing-vision-validation.json
             validation-output/drawing-openai-text-validation.json
-            validation-output/groq-synthetic-api-validation.json
           if-no-files-found: ignore
           retention-days: 14
 
