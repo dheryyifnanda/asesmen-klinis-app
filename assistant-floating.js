@@ -2,7 +2,7 @@
   "use strict";
 
   const state = { open: false, busy: false, mode: "automatic", messages: [], providers: null, statusLoaded: false };
-  const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", cloudflare: "Cloudflare Workers AI" };
+  const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", groq: "Groq", cloudflare: "Cloudflare Workers AI" };
   const byId = id => document.getElementById(id);
   const token = () => {
     try {
@@ -16,6 +16,26 @@
     }
   };
   const visible = node => Boolean(node && !node.classList.contains("hidden") && node.getAttribute("aria-hidden") !== "true");
+  function getAiAreaContext() {
+    const active = document.querySelector(
+      "#counselor-bottom-nav .active, #counselor-bottom-nav [aria-current='page'], " +
+      ".sidebar .active, [data-menu].active, [data-route].active, [aria-current='page']"
+    );
+    return {
+      area: "GENERAL_ASSISTANT",
+      route: String(window.location.pathname || "") + String(window.location.hash || ""),
+      activeMenu: active ? String(active.getAttribute("data-menu") || active.getAttribute("data-route") || active.textContent || "").trim().slice(0, 160) : ""
+    };
+  }
+  function isBlockedAiContext() {
+    const context = getAiAreaContext();
+    const text = (context.route + " " + context.activeMenu).toLowerCase().replace(/[\\s_]+/g, "-");
+    return [
+      "client-records", "rekam-klien", "rekam-klinis", "rekam_klinis",
+      "adult-clinical-record", "summary-journaling", "psychological-summary",
+      "lembar-kerja-ringkasan", "summary-workspace", "summary-worksheet"
+    ].some(term => text.includes(term));
+  }
   const canShow = () => {
     const view = byId("view-clinician");
     const auth = byId("clinician-auth-box");
@@ -24,9 +44,8 @@
     const clientFlowActive = document.documentElement.classList.contains("client-entry") ||
       document.body.classList.contains("client-questionnaire-protected") ||
       clientViews.some(id => visible(byId(id)));
-    // The dashboard's authenticated DOM state controls launcher visibility.
-    // Requests still use the application token from the session bridge.
-    return Boolean(!clientFlowActive && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
+    // Never expose the launcher inside either prohibited workspace.
+    return Boolean(!isBlockedAiContext() && !clientFlowActive && visible(view) && auth && auth.classList.contains("hidden") && visible(dashboard));
   };
 
   const root = document.createElement("div");
@@ -321,6 +340,7 @@
       if (attachmentStatus) attachmentStatus.textContent = "File sudah ditambahkan ke pesan; salinan sementara di memori halaman.";
     }
     renderMessages();
+    if (isBlockedAiContext()) { setOpen(false); root.hidden = true; setStatus("AI dinonaktifkan pada Lembar Kerja Ringkasan dan Rekam Klien.", true); return; }
     setBusy(true);
     state.requestMode = "automatic";
     setStatus("AI sedang menyiapkan jawaban…");
@@ -343,6 +363,7 @@
         body: JSON.stringify({
           mode: "automatic",
           privacyAcknowledged,
+          sourceAreaContext: getAiAreaContext(),
           messages: boundedHistory
         }),
         cache: "no-store"
