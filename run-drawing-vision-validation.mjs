@@ -121,6 +121,7 @@ console.log(JSON.stringify({
   status:result.status,
   providers:Object.fromEntries(Object.entries(providers).map(([name,p])=>[name,{status:p.status,model:p.model,error:p.error}])),
   outboundHosts:summary.outboundHosts,
+  providerDiagnostics:summary.providerDiagnostics,
   clientDataUsed:false,
   manualReviewRequired:true
 },null,2));
