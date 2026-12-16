@@ -55,6 +55,12 @@ jobs:
           grep -q 'billing-dashboard.js?v=1.33' index.html
           grep -q 'billing.css?v=1.33' index.html
           test -f client-registration.html
+          test -f telehealth-client.html
+          test -f telecounseling.html
+          grep -q 'open=telehealth-session' telecounseling.html
+          grep -q 'requestedSection === "telehealth-session"' dashboard-ui.js
+          grep -q 'telehealth-legacy-route-v1' index.html
+          grep -q 'telehealth-legacy-route-v1' sw-v11.js
           grep -q 'client-registration.html' sw-v11.js
       - name: Check JavaScript syntax
         run: |
