@@ -69,14 +69,14 @@ jobs:
           ok=0
           for attempt in $(seq 1 15); do
             body="$(curl --silent --show-error --location --max-time 15 "$base/api/version?deploy_check=$GITHUB_SHA-$attempt" || true)"
-            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.41"'; then
+            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.42"'; then
               ok=1
               break
             fi
             sleep 4
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::Production Worker API did not report version 1.41 after deployment."
+            echo "::error::Production Worker API did not report version 1.42 after deployment."
             exit 1
           fi
           for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=7 /telehealth-dashboard.css?v=3; do
@@ -127,4 +127,4 @@ jobs:
             test "$status" = "403"
           done
           grep -Fq '6. Sesi Menggambar' /tmp/psych-tools-workflow.js
-          echo "Production API v1.41, private R2 drawing flow, integrated report hook, and PWA cache rotation are verified."
+          echo "Production API v1.42, private R2 drawing flow, integrated report hook, and PWA cache rotation are verified."
