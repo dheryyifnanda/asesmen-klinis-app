@@ -6,6 +6,7 @@
   const list = document.getElementById("professional-account-list");
   const status = document.getElementById("professional-account-status");
   const refreshButton = document.getElementById("btn-counselor-settings");
+  let currentIsOwner = null;
 
   async function api(path, options = {}) {
     const response = await fetch(path, {
@@ -149,6 +150,7 @@
       const data = await response.json();
       const profession = String(data.profile && data.profile.profession || "");
       const isOwner = profession === "Peer Counselor";
+      currentIsOwner = isOwner;
       const billingTab = document.getElementById("dashboard-tab-billing");
       const billingMenu = billingTab && billingTab.closest(".ruangteduh-extra-menu-wrap");
       const billingPage = document.getElementById("dashboard-section-billing");
@@ -169,14 +171,20 @@
 
   if (refreshButton) refreshButton.addEventListener("click", () => { loadAccounts(); });
   const authObserver = new MutationObserver(records => {
-    if (records.some(record => record.attributeName === "class")) {
-      if (!document.body.classList.contains("auth-login-active")) {
-        applyRoleVisibility();
-        loadAccounts().catch(() => {});
-      }
+    const authChanged = records.some(record => record.type === "attributes" && record.attributeName === "class");
+    const dashboardChanged = records.some(record => record.type === "childList");
+    if (authChanged && !document.body.classList.contains("auth-login-active")) {
+      applyRoleVisibility();
+      loadAccounts().catch(() => {});
+    } else if (dashboardChanged && currentIsOwner === false) {
+      const billingTab = document.getElementById("dashboard-tab-billing");
+      const billingMenu = billingTab && billingTab.closest(".ruangteduh-extra-menu-wrap");
+      if (billingMenu) billingMenu.hidden = true;
+      const billingPage = document.getElementById("dashboard-section-billing");
+      if (billingPage) billingPage.hidden = true;
     }
   });
-  authObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  authObserver.observe(document.body, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) applyRoleVisibility();
   });
