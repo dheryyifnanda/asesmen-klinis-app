@@ -111,6 +111,18 @@ test("drawing links are seven-day, client-scoped, and require counselor WhatsApp
   assert.equal(noContact.status,422);
 });
 
+
+test("only counselor accounts may issue drawing links",async()=>{
+  const h=makeHarness();
+  const psychologist=await h.call("/api/drawing/link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer psychologist"},body:JSON.stringify({clientId:"CLIENT-1"})});
+  assert.equal(psychologist.status,403);
+  assert.match(psychologist.body.message,/hanya dapat dilakukan akun Konselor/i);
+  const psychiatrist=await h.call("/api/drawing/link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer psychiatrist"},body:JSON.stringify({clientId:"CLIENT-1"})});
+  assert.equal(psychiatrist.status,403);
+  const counselor=await h.createLink();
+  assert.equal(counselor.status,201);
+});
+
 test("client upload requires consent and three compressed photos, stores privately, and rejects reuse",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
