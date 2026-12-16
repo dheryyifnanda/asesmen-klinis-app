@@ -7,7 +7,7 @@ const wrangler = await readFile(new URL("./wrangler.toml", import.meta.url), "ut
 const accountId = wrangler.match(/CLOUDFLARE_ACCOUNT_ID\s*=\s*"([^"]+)"/)?.[1];
 if (!accountId) throw new Error("CLOUDFLARE_ACCOUNT_ID tidak ditemukan pada wrangler.toml.");
 
-const requiredSecrets = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CLOUDFLARE_API_TOKEN"];
+const requiredSecrets = ["OPENAI_API_KEY", "CLOUDFLARE_API_TOKEN"];
 for (const name of requiredSecrets) {
   if (!String(process.env[name] || "").trim()) throw new Error("Secret " + name + " belum tersedia; tidak ada permintaan provider yang dikirim.");
 }
@@ -30,13 +30,9 @@ const env = {
   AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED: "true",
   AI_CLINICAL_CLOUDFLARE_APPROVED: "true",
   AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED: "true",
-  AI_ANTHROPIC_CLINICAL_APPROVED: "true",
-  AI_ANTHROPIC_MODEL_VALIDATED: "true",
   AI_CLINICAL_OPENAI_APPROVED: "true",
   AI_CLINICAL_OPENAI_MODEL_VALIDATED: "true",
   AI_CLINICAL_CLOUDFLARE_MODEL: "@cf/meta/llama-3.2-11b-vision-instruct",
-  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
-  ANTHROPIC_MODEL: "claude-haiku-5-5",
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
   AI_CLINICAL_OPENAI_MODEL: "gpt-4.1-mini",
   AI: {
@@ -56,6 +52,7 @@ const env = {
       if (!response.ok) throw new Error("Cloudflare Workers AI HTTP " + response.status);
       const payload = await response.json();
       if (payload.success === false || !payload.result) throw new Error("Cloudflare Workers AI returned an unsuccessful response.");
+      outbound.push({host:"api.cloudflare.com",bodyBytes:Buffer.byteLength(JSON.stringify(input))});
       return payload.result;
     }
   },
@@ -74,13 +71,13 @@ try {
     record:{
       clientName:marker,
       answers:{
-        story:"Gambar sintetis berisi rumah sederhana, pohon, dan satu figur manusia.",
+        story:"Gambar sintetis berisi rumah sederhana, pohon, dan satu figur manusia. " + marker,
         household:"Tidak ada informasi klien nyata.",
         treeDescription:"Pohon digambar dengan batang dan tajuk.",
         personDescription:"Figur manusia sederhana.",
         firstDrawn:"Rumah.",
         feeling:"Netral.",
-        anythingElse:"Uji teknis gambar sintetis saja."
+        anythingElse:"Uji teknis gambar sintetis saja. " + marker
       },
       photos:{house:"synthetic-house",tree:"synthetic-tree",person:"synthetic-person"}
     }
@@ -102,7 +99,9 @@ const summary = {
   outboundHosts:outbound.map(x=>x.host),
   providers,
   manualReviewRequired:true,
-  activationAllowed:false
+  activationAllowed:false,
+  qualityStatus:"requires_manual_rubric_review",
+  qualityValidated:false
 };
 await mkdir("validation-output",{recursive:true});
 await writeFile("validation-output/drawing-vision-validation.json",JSON.stringify(summary,null,2),"utf8");
