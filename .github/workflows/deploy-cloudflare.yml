@@ -120,5 +120,11 @@ jobs:
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261216-sesi-menggambar-v1" -o /tmp/drawing-session-client.js
           grep -Fq 'Sesi Menggambar' /tmp/sesi-menggambar.html
           grep -Fq '/api/drawing/session' /tmp/drawing-session-client.js
+          for base in "https://asesmenklinis.my.id" "https://www.asesmenklinis.my.id"; do
+            status=$(curl --silent --show-error --location --output /tmp/drawing-unauth.json --write-out '%{http_code}' "$base/api/drawing/session?token=invalid")
+            test "$status" = "401"
+            status=$(curl --silent --show-error --location --output /tmp/drawing-results-unauth.json --write-out '%{http_code}' "$base/api/drawing/results?clientId=CLI-TEST")
+            test "$status" = "403"
+          done
           grep -Fq '6. Sesi Menggambar' /tmp/psych-tools-workflow.js
           echo "Production API v1.39, private R2 drawing flow, integrated report hook, and PWA cache rotation are verified."
