@@ -119,7 +119,7 @@ export function createDrawingSessionApi(deps) {
       try { form = await request.formData(); } catch (_) { return jsonResponse({ok:false,message:"Format pengiriman foto tidak valid."},400); }
       let answers = {};
       try { answers = JSON.parse(String(form.get("answers") || "{}")); } catch (_) {}
-      if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v1") {
+      if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v2") {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
       }
       for (const key of ANSWER_FIELDS.slice(0,6)) {
@@ -153,7 +153,7 @@ export function createDrawingSessionApi(deps) {
           schemaVersion:1, sessionId, clientId:link.clientId, clientName:link.clientName,
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
-          consent:{accepted:true,version:"drawing-consent-2026-12-v1",acceptedAt:now},
+          consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
