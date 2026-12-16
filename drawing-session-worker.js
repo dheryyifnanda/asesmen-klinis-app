@@ -1,3 +1,5 @@
+import { runDrawingAiParallel } from "./drawing-ai-parallel.js";
+
 const LINK_PREFIX = "drawing-link:";
 const RESULT_PREFIX = "drawing-result:";
 const LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -131,6 +133,10 @@ export function createDrawingSessionApi(deps) {
       if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v2") {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
       }
+      const aiConsent = form.get("aiConsent") === "true";
+      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v1") {
+        return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
+      }
       for (const key of ANSWER_FIELDS) {
         if (answers[key] !== undefined && typeof answers[key] !== "string") return jsonResponse({ok:false,message:"Format jawaban tidak valid."},422);
         const max = key === "anythingElse" ? 4000 : 2500;
@@ -175,6 +181,8 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v1":null,acceptedAt:aiConsent?now:null},
+          analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},gemini:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
@@ -190,6 +198,24 @@ export function createDrawingSessionApi(deps) {
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
         try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
+        if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
+          const analysisTask = (async () => {
+            const recordKey = RESULT_PREFIX + link.clientId + ":" + sessionId;
+            try {
+              const analysis = await runDrawingAiParallel({env,record});
+              record.analysis = analysis;
+            } catch (_) {
+              record.analysis = {status:"failed",providers:{
+                cloudflare:{status:"failed",error:"Pemrosesan belum berhasil."},
+                gemini:{status:"failed",error:"Pemrosesan belum berhasil."},
+                openai:{status:"failed",error:"Pemrosesan belum berhasil."}
+              },updatedAt:new Date().toISOString()};
+            }
+            record.updatedAt = new Date().toISOString();
+            await env.ASESMEN_KV.put(recordKey,JSON.stringify(record));
+          })();
+          ctx.waitUntil(analysisTask.catch(()=>{}));
+        }
         if (ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
           try {
             const notification = notifyCounselorOfEvent(env,{
@@ -232,6 +258,7 @@ export function createDrawingSessionApi(deps) {
         sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
         createdAt:record.createdAt,status:record.status,dangerFlag:record.dangerFlag,
         dangerFlagReviewed:record.dangerFlagReviewed,answers:record.answers,
+        aiConsent:record.aiConsent||{accepted:false},analysis:record.analysis||{status:"manual_only",providers:{}},
         soapDraft:record.soapDraft,review:record.review,approval:record.approval
       }))});
     }
