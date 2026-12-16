@@ -84,7 +84,6 @@
     const newIdButton = $("btn-new-client-id", sessionTools);
     const telecounselingButton = $("btn-open-telecounseling", sessionTools);
     const legacyClientStatus = $("clinician-client-status", sessionTools);
-    const journalPanel = $("client-journaling-panel");
 
     const root = element("section", "ptw-shell");
     root.id = "psych-tools-workflow-root";
@@ -161,7 +160,7 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 25 sesi kuesioner dengan tautan terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif/kepribadian (442 butir); MBTI 40 butir tersedia terpisah pada Menu 6, sedangkan Sesi 17 memuat empat instrumen orisinal (80 butir) untuk EI/EQ, empati, pemecahan masalah, dan pengelolaan kemarahan; Sesi 22 memuat PMNT-24 untuk eksplorasi makna hidup, nilai, dan tujuan pribadi; Sesi 23 memuat KSD-24 untuk eksplorasi kesejahteraan digital; Sesi 24 memuat KSM-24 untuk pemetaan kesejahteraan sosial masyarakat; Sesi 25 memuat eksplorasi naratif orisinal untuk klien dewasa. Seluruh formulir eksploratif belum tervalidasi.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 25 sesi kuesioner dengan tautan terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif/kepribadian (442 butir); MBTI 40 butir tersedia terpisah pada Menu 5, sedangkan Sesi 17 memuat empat instrumen orisinal (80 butir) untuk EI/EQ, empati, pemecahan masalah, dan pengelolaan kemarahan; Sesi 22 memuat PMNT-24 untuk eksplorasi makna hidup, nilai, dan tujuan pribadi; Sesi 23 memuat KSD-24 untuk eksplorasi kesejahteraan digital; Sesi 24 memuat KSM-24 untuk pemetaan kesejahteraan sosial masyarakat; Sesi 25 memuat eksplorasi naratif orisinal untuk klien dewasa. Seluruh formulir eksploratif belum tervalidasi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
@@ -180,22 +179,9 @@
     hivCard.append(hivAction);
     grid.append(hivCard);
 
-    const journalCard = createCard("psych-tools-journal-card", "5. Jurnaling Klien", "Bagikan tautan jurnal 30 hari yang sudah terhubung dengan ID Klien aktif. Sistem akan menyalin tautan secara otomatis.");
-    const journalButton = createButton("psych-tools-share-journal", "Bagikan Jurnal Klien", "primary");
-    journalCard.append(journalButton);
-    const journalReviewButton = createButton("psych-tools-open-journal-review", "Buka Panel Tinjauan Jurnal");
-    journalCard.append(journalReviewButton);
-    const journalStatus = element("p", "ptw-status", "Pilih atau buat ID Klien untuk menerbitkan tautan jurnal atau membuka panel tinjauan.");
-    journalStatus.id = "psych-tools-journal-status";
-    journalStatus.setAttribute("role", "status");
-    journalStatus.setAttribute("aria-live", "polite");
-    journalCard.append(journalStatus);
-
-    grid.append(journalCard);
-
     const personalityCard = createCard(
       "psych-tools-personality-card",
-      "6. Kepribadian, Preferensi & Pola Relasi",
+      "5. Kepribadian, Preferensi & Pola Relasi",
       "Ruang asesmen mandiri untuk eksplorasi preferensi kepribadian dan pola relasi. Instrumen dan hasil tersimpan terpisah dari Sesi Kuesioner 1–25."
     );
     const personalityIntro = element("p", "ptw-muted", "Pilih instrumen yang akan dibagikan kepada klien. Gunakan hasil sebagai bahan refleksi dan diskusi, bukan diagnosis atau dasar tunggal keputusan klinis.");
@@ -297,7 +283,7 @@
         });
         integratedStatus.textContent=summaries.length
           ? "Profil tersedia dari "+summaries.length+" jenis instrumen. "+summaries.join(" | ")+". Ini ringkasan lintas-instrumen, bukan diagnosis, bukan norma, dan tidak boleh menjadi dasar tunggal keputusan klinis."
-          : "Belum ada hasil Menu 6 yang tersimpan untuk ID Klien ini.";
+          : "Belum ada hasil Menu 5 yang tersimpan untuk ID Klien ini.";
         integratedStatus.dataset.tone=summaries.length?"success":"";
       }catch(error){integratedStatus.textContent=error.message||"Profil terintegrasi gagal dimuat.";integratedStatus.dataset.tone="error";}
       finally{
@@ -324,19 +310,11 @@
     sessionTools.replaceChildren(root, hiddenCompatibility);
     if (page && sessionTools.parentElement !== page) page.appendChild(sessionTools);
 
-    if (journalPanel) {
-      journalPanel.dataset.ptwManaged = "true";
-      journalPanel.hidden = true;
-      if (page) page.appendChild(journalPanel);
-    }
-
     // Remove the former two-tab layout after moving its functional modules.
     const oldSubnav = $("psych-tools-subnav");
     const oldQuestionnaire = $("psych-tools-questionnaire");
-    const oldJournalWrap = $("psych-tools-journal");
     if (oldSubnav) oldSubnav.remove();
     if (oldQuestionnaire && oldQuestionnaire !== sessionTools) oldQuestionnaire.remove();
-    if (oldJournalWrap && oldJournalWrap !== journalPanel) oldJournalWrap.remove();
 
     mountedRoot = root;
     bind(root);
@@ -364,7 +342,7 @@
     catalog.forEach((item, index) => {
       const row = element("div", "ptw-instrument");
       const details = element("div", "");
-      const menuNumber = index < 5 ? index + 1 : index + 2;
+      const menuNumber = index + 1;
       details.append(element("strong", "", menuNumber + ". " + (item.label || item.key) + " — " + (item.title || "Sesi asesmen")));
       if (item.subtitle) details.append(element("small", "", item.subtitle));
       const tag = element("span", "ptw-tag " + (item.enabled ? "ready" : "paused"), item.statusLabel || "Belum dapat diluncurkan");
@@ -423,17 +401,15 @@
     const select = $("psych-tools-client-select", root);
     const status = $("psych-tools-client-status", root);
     const createdId = $("psych-tools-created-client-id", root);
-    const journalButton = $("psych-tools-share-journal", root);
     const newButton = $("btn-new-client-id", root);
     const teleButton = $("btn-open-telecounseling", root);
     const questionnaireCard = $("psych-tools-questionnaire-card", root);
     const hivCard = $("psych-tools-hiv-card", root);
-    const journalCard = $("psych-tools-journal-card", root);
     const personalityCard = $("psych-tools-personality-card", root);
 
     if (banner) {
       banner.textContent = ready
-        ? "✓ ID Klien aktif: " + id + ". Tautan jurnal berikutnya akan menggunakan ID ini."
+        ? "✓ ID Klien aktif: " + id + ". Tautan asesmen berikutnya akan menggunakan ID ini."
         : "Pilih klien tersimpan atau buat ID Klien baru untuk membagikan tautan sesi kuesioner.";
     }
     if (status && !status.dataset.manualStatus) {
@@ -453,10 +429,7 @@
     }
     if (newButton) newButton.disabled = !isCounselorReady() || newButton.dataset.creating === "true";
     if (teleButton) teleButton.disabled = !ready;
-    if (journalButton) journalButton.disabled = !ready;
-    const journalReviewButton = $("psych-tools-open-journal-review", root);
-    if (journalReviewButton) journalReviewButton.disabled = !ready;
-    [questionnaireCard, hivCard, journalCard, personalityCard].forEach(card => {
+    [questionnaireCard, hivCard, personalityCard].forEach(card => {
       if (card) card.classList.toggle("opacity-60", !ready);
     });
     const hivAction = $("psych-tools-hiv-archive", root);
@@ -477,7 +450,6 @@
           if (typeof window.selectCounselorClient !== "function") throw new Error("Modul pemilihan ID Klien belum siap. Muat ulang halaman.");
           await window.selectCounselorClient(selectedId);
           setStatus("psych-tools-client-status", "ID Klien " + selectedId + " berhasil dipilih.", "success");
-          setStatus("psych-tools-journal-status", "Tautan jurnal akan menggunakan ID Klien " + selectedId + ".");
         } catch (error) {
           setStatus("psych-tools-client-status", error.message || "Data klien belum berhasil dimuat.", "error");
         } finally {
@@ -498,65 +470,7 @@
       });
     }
 
-    const journalReviewButton = $("psych-tools-open-journal-review", root);
-    if (journalReviewButton) {
-      journalReviewButton.addEventListener("click", () => {
-        if (!isCounselorReady() || !currentClientId()) {
-          setStatus("psych-tools-journal-status", "Pilih atau buat ID Klien terlebih dahulu.", "error");
-          return;
-        }
-        const journalPanel = $("client-journaling-panel");
-        if (!journalPanel) {
-          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal belum tersedia. Muat ulang halaman.", "error");
-          return;
-        }
-        journalPanel.hidden = !journalPanel.hidden;
-        journalReviewButton.textContent = journalPanel.hidden ? "Buka Panel Tinjauan Jurnal" : "Tutup Panel Tinjauan Jurnal";
-        if (!journalPanel.hidden) {
-          journalPanel.scrollIntoView({ behavior:"smooth", block:"start" });
-          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal dibuka untuk ID Klien aktif " + currentClientId() + ".", "success");
-        } else {
-          setStatus("psych-tools-journal-status", "Panel tinjauan jurnal ditutup.");
-        }
-      });
-    }
 
-    const journalButton = $("psych-tools-share-journal", root);
-    if (journalButton) {
-      journalButton.addEventListener("click", async () => {
-        const id = currentClientId();
-        if (!isCounselorReady() || !id) {
-          setStatus("psych-tools-journal-status", "Pilih atau buat ID Klien terlebih dahulu.", "error");
-          return;
-        }
-        if (!window.ClientJournaling || typeof window.ClientJournaling.createAndCopyShareLink !== "function") {
-          setStatus("psych-tools-journal-status", "Modul Jurnaling belum siap. Muat ulang halaman.", "error");
-          return;
-        }
-        journalButton.disabled = true;
-        journalButton.textContent = "Menerbitkan tautan…";
-        setStatus("psych-tools-journal-status", "Membuat tautan aman untuk " + id + "…");
-        try {
-          const result = await window.ClientJournaling.createAndCopyShareLink();
-          setStatus("psych-tools-journal-status",
-            result.copied
-              ? "Tautan aman berhasil diterbitkan untuk ID " + result.clientId + " dan otomatis disalin. Berlaku 30 hari."
-              : "Tautan berhasil dibuat untuk " + result.clientId + ", tetapi clipboard tidak tersedia. Buka kolom tautan di panel jurnal untuk menyalin manual.",
-            result.copied ? "success" : "error");
-          const journalPanel = $("client-journaling-panel");
-          if (journalPanel && !result.copied) {
-            journalPanel.hidden = false;
-            journalPanel.scrollIntoView({ behavior:"smooth", block:"center" });
-          }
-        } catch (error) {
-          setStatus("psych-tools-journal-status", error.message || "Penerbitan tautan jurnal gagal.", "error");
-        } finally {
-          journalButton.disabled = false;
-          journalButton.textContent = "Bagikan Jurnal Klien";
-          renderClientState(root);
-        }
-      });
-    }
   }
 
   async function refreshClients() {
