@@ -116,6 +116,9 @@ export function createDrawingSessionApi(deps) {
         alreadySubmitted:link.status === "submitted",
         aiProcessingAvailable:env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
           env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+          env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+          env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true" &&
+          env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
           Boolean(env.AI && typeof env.AI.run === "function" && env.GEMINI_API_KEY && env.OPENAI_API_KEY)
       });
     }
