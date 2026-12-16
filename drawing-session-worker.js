@@ -88,6 +88,16 @@ export function createDrawingSessionApi(deps) {
     if (!url.pathname.startsWith("/api/drawing/")) return null;
     if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan asesmen belum tersedia."},503);
 
+    if (url.pathname === "/api/drawing/permissions" && request.method === "GET") {
+      const actor = await authenticateCounselor(request,env);
+      if (!actor) return jsonResponse({ok:false,message:"Sesi profesional tidak valid atau kedaluwarsa."},401);
+      return jsonResponse({
+        ok:true,
+        canIssueLink:actor.role === "counselor",
+        canReview:actor.role === "psychologist"
+      });
+    }
+
     if (url.pathname === "/api/drawing/link" && request.method === "POST") {
       const actor = await authenticateCounselor(request, env);
       if (!actor) return jsonResponse({ok:false,message:"Sesi profesional tidak valid atau kedaluwarsa."},401);
