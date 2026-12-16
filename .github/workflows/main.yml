@@ -48,10 +48,10 @@ jobs:
           grep -q '/app-v20261210.js?v=20261216-release136' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-billing-card-spacing-refresh-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.33' app.js
-          grep -q 'AsesmenKlinisApp v.1.33' app-v20261210.js
-          grep -q "versionName '1.33'" android/app/build.gradle
-          grep -q "versionCode 14" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.36' app.js
+          grep -q 'AsesmenKlinisApp v.1.36' app-v20261210.js
+          grep -q "versionName '1.36'" android/app/build.gradle
+          grep -q "versionCode 17" android/app/build.gradle
           grep -q 'billing-dashboard.js?v=1.33' index.html
           grep -q 'billing.css?v=1.33' index.html
           test -f client-registration.html
