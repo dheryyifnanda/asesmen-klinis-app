@@ -34,6 +34,8 @@ test("fallback dashboard keeps the same separate Jurnaling Klien workspace", () 
 
 test("client-facing 30-day journal PWA remains intact", () => {
   const page = read("jurnal/index.html");
+  const serviceWorker = read("sw-v11.js");
   assert.match(page, /<title>Jurnaling Harianku — 30 Hari<\/title>/);
   assert.match(page, /src="\/client-journaling-v20261210\.js"/);
+  assert.match(serviceWorker, /2026-12-16: force the installed PWA shell to refresh cached dashboard assets/);
 });
