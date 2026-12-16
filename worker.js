@@ -2003,7 +2003,10 @@ async function handleSaveCounselorProfile(request, env) {
     photoDataUrl = body.photoDataUrl;
   }
 
-  const whatsapp = String(body.whatsapp || "").replace(/\D/g, "").slice(0,15);
+  let whatsapp = String(body.whatsapp || "").replace(/\D/g, "");
+  if (whatsapp.startsWith("0")) whatsapp = "62" + whatsapp.slice(1);
+  else if (whatsapp.startsWith("8")) whatsapp = "62" + whatsapp;
+  whatsapp = whatsapp.slice(0,15);
   if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return jsonResponse({ ok:false, message:"Nomor WhatsApp harus berisi 8–15 digit termasuk kode negara." },400);
   const profile = { name, photoDataUrl, profession, whatsapp, updatedAt: new Date().toISOString() };
   await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
