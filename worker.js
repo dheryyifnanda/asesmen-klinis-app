@@ -1949,8 +1949,9 @@ async function handleGetCounselorProfile(request, env) {
   try {
     if (raw) profile = Object.assign(profile, JSON.parse(raw));
   } catch (_) {
-    return jsonResponse({ ok: false, message: "Data profil konselor tidak dapat dibaca." }, 500);
+    return jsonResponse({ ok: false, message: "Data profil profesional tidak dapat dibaca." }, 500);
   }
+  profile.profession = actor.role === "counselor" ? "Peer Counselor" : String(actor.profession || profile.profession || "");
   return jsonResponse({ ok: true, profile });
 }
 
@@ -1975,7 +1976,7 @@ async function handleSaveCounselorProfile(request, env) {
   }
 
   const profession = actor.role === "counselor"
-    ? String(body.profession !== undefined ? body.profession : current.profession || "Peer Counselor").trim()
+    ? "Peer Counselor"
     : String(actor.profession || current.profession || "").trim();
   if (["Peer Counselor", "Psikolog Klinis", "Psikiater", "Psikiatri"].indexOf(profession) === -1) {
     return jsonResponse({ ok: false, message: "Profesi akun tidak valid." }, 400);
