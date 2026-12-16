@@ -28,7 +28,7 @@ function createDashboardPanel(){
    const data=await api("/api/telehealth/sessions");root.querySelector("[data-count]").textContent=String(data.sessions.length);empty.hidden=data.sessions.length>0;list.replaceChildren();
    data.sessions.forEach(item=>{
     const card=document.createElement("article");card.className="rt-telehealth-session";
-    card.innerHTML='<div><strong>ID Klien: '+esc(item.clientId)+'</strong><span>'+esc(item.scheduledDate)+' · '+esc(item.scheduledTime)+'</span><small>'+esc(item.durationMinutes)+' menit · '+esc(item.status==="active"?"Aktif":"Dicabut")+'</small></div><div class="rt-telehealth-session-actions">'+(item.status==="active"?'<button type="button" data-join="'+esc(item.sessionId)+'">Masuk sebagai konselor</button><button type="button" data-revoke="'+esc(item.sessionId)+'">Cabut akses</button>':'')+'</div>';
+    card.innerHTML='<div><strong>ID Klien: '+esc(item.clientId)+'</strong><span>'+esc(item.scheduledDate)+' · '+esc(item.scheduledTime)+'</span><small>'+esc(item.durationMinutes)+' menit · '+esc(item.status==="active"?"Aktif":"Dicabut")+'</small></div><div class="rt-telehealth-session-actions">'+(item.status==="active"?'<button type="button" data-join="'+esc(item.sessionId)+'">Masuk sebagai konselor</button><button type="button" data-revoke="'+esc(item.sessionId)+'">Cabut tautan</button>':'')+'</div>';
     list.appendChild(card);
    });
   }catch(error){status.textContent=error.message;}
@@ -52,7 +52,7 @@ function createDashboardPanel(){
  list.addEventListener("click",async event=>{
   const join=event.target.closest("[data-join]");if(join){join.disabled=true;await joinHost(join.dataset.join);join.disabled=false;return;}
   const button=event.target.closest("[data-revoke]");if(!button)return;button.disabled=true;
-  try{await api("/api/telehealth/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:button.dataset.revoke})});status.textContent="Akses sesi telah dicabut.";closeHost();await refresh();}
+  try{await api("/api/telehealth/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:button.dataset.revoke})});status.textContent="Tautan undangan dicabut. Peserta yang sudah berada di ruang video perlu keluar secara manual.";closeHost();await refresh();}
   catch(error){status.textContent=error.message;button.disabled=false;}
  });
  root.querySelector("[data-close-host]").addEventListener("click",closeHost);
