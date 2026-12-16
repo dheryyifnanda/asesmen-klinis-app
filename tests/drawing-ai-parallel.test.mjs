@@ -19,6 +19,7 @@ test("all three approved providers run in parallel and return separate non-diagn
   };
   try{
     const env={
+      AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       GEMINI_API_KEY:"test-gemini-key",
       OPENAI_API_KEY:"test-openai-key",
