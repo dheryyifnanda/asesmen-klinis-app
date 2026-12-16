@@ -82,7 +82,7 @@ test("Jurnaling Klien workspace exposes the examiner review panel and follows ac
 
 test("the Jurnaling Klien workspace requires a selected client before issuing a link bound to that exact ID", () => {
   assert.match(journal, /const clientId=id\(\)/);
-  assert.match(journal, /Pilih klien dan pastikan ID Klien valid terlebih dahulu/);
+  assert.match(journal, /Pilih klien aktif yang memiliki ID valid terlebih dahulu/);
   assert.match(journal, /el\("j30-link-create"\)\.onclick=async/);
   assert.match(journal, /searchParams\.set\("client",clientId\)/);
   assert.ok(journal.includes('api("/api/client-share"'));
