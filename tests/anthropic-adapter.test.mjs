@@ -35,3 +35,37 @@ test("global external-provider kill switch blocks the adapter before any network
     globalThis.fetch = originalFetch;
   }
 });
+
+test("parallel drawing adapter accepts base64 image content blocks without requiring Anthropic to be the primary provider", async () => {
+  const originalFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return new Response(JSON.stringify({
+      model: "claude-haiku-5-5",
+      stop_reason: "end_turn",
+      content: [{type:"text",text:"Pengamatan gambar sintetis."}],
+      usage: {input_tokens:12,output_tokens:8}
+    }), {status:200,headers:{"content-type":"application/json"}});
+  };
+  try {
+    const env = {
+      AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+      AI_ANTHROPIC_CLINICAL_APPROVED:"true",
+      AI_ANTHROPIC_MODEL_VALIDATED:"true",
+      AI_CLINICAL_PRIMARY_PROVIDER:"cloudflare-workers-ai",
+      ANTHROPIC_API_KEY:"synthetic-test-key",
+      ANTHROPIC_MODEL:"claude-haiku-5-5"
+    };
+    const result = await callAnthropicClinicalModel(env,"system",[
+      {type:"image",source:{type:"base64",media_type:"image/webp",data:"UklGRg=="}},
+      {type:"text",text:"Gambar sintetis tanpa identitas."}
+    ],{allowParallel:true,maxOutputTokens:3000});
+    assert.equal(result.text,"Pengamatan gambar sintetis.");
+    assert.equal(sent.model,"claude-haiku-5-5");
+    assert.equal(sent.messages[0].content[0].type,"image");
+    assert.equal(sent.messages[0].content[0].source.data,"UklGRg==");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
