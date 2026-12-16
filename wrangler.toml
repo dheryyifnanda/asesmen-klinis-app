@@ -37,7 +37,46 @@ OPENAI_CLINICAL_MODEL = "gpt-4.1-mini"
 ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
 AI_CLINICAL_PRIMARY_PROVIDER = "cloudflare-workers-ai"
 AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"
-AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "false"
+name = "asesmen-klinis-app"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "ASESMEN_KV"
+id = "cef3a59013354006af1b046b2bb51047"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[r2_buckets]]
+binding = "DRAWING_PHOTOS"
+bucket_name = "ruangteduh-sesi-menggambar"
+
+[[durable_objects.bindings]]
+name = "CLIENT_ACCESS_LOCKS"
+class_name = "ClientAccessLock"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ClientAccessLock"]
+
+[ai]
+binding = "AI"
+
+[vars]
+AI_CLINICAL_ROUTING_MODE = "hybrid"
+AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"
+AI_ANTHROPIC_CLINICAL_APPROVED = "false"
+AI_ANTHROPIC_MODEL_VALIDATED = "false"
+AI_OPENAI_CLINICAL_APPROVED = "false"
+AI_OPENAI_MODEL_VALIDATED = "false"
+OPENAI_CLINICAL_MODEL = "gpt-4.1-mini"
+ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+AI_CLINICAL_PRIMARY_PROVIDER = "cloudflare-workers-ai"
+AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"
+AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "true"
 AI_CLINICAL_CLOUDFLARE_APPROVED = "false"
 AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"
 AI_CLINICAL_GEMINI_APPROVED = "false"
