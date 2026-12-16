@@ -31,6 +31,7 @@ test("Qwen vision adapter sends multimodal image messages and extracts chat comp
     assert.equal(calls.length, 3);
     assert.ok(calls.every(call => call.model === "@cf/qwen/qwen3.8-27b"));
     assert.ok(calls.every(call => Array.isArray(call.input.messages)));
+    assert.ok(calls.every(call => call.input.max_completion_tokens === 1000));
     assert.ok(calls.every(call => call.input.messages[1].content.some(part => part.type === "image_url" && part.image_url.url.startsWith("data:image/jpeg;base64,"))));
     assert.match(result.providers.cloudflare.result, /Qwen synthetic visual observation/);
     assert.match(result.providers.cloudflare.result, /GAMBAR HOUSE/);
