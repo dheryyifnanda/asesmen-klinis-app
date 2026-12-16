@@ -2,7 +2,7 @@
   "use strict";
 
   const state = { open: false, busy: false, mode: "automatic", messages: [], providers: null, statusLoaded: false };
-  const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", cloudflare: "Cloudflare Workers AI" };
+  const labels = { openai: "OpenAI", anthropic: "Anthropic", gemini: "Google Gemini", groq: "Groq", cloudflare: "Cloudflare Workers AI" };
   const byId = id => document.getElementById(id);
   const token = () => {
     try {
