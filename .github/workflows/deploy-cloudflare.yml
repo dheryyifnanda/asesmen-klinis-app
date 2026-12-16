@@ -100,7 +100,7 @@ jobs:
           grep -Fq 'existingJournalPanels' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not reuse the existing examiner journal panel"; exit 1; }
           grep -Fq 'journalPanel.parentElement !== journalPage' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not relocate a connected journal panel into its dedicated workspace"; exit 1; }
           echo "Checking Alat Tes Psikologi no longer contains the journal card"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-journal-workspace-owner-v1" -o /tmp/psych-tools-workflow.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-sesi-menggambar-v1" -o /tmp/psych-tools-workflow.js
           if grep -Fq 'psych-tools-journal-card' /tmp/psych-tools-workflow.js; then echo "::error::Jurnaling Klien is still duplicated inside Alat Tes Psikologi"; exit 1; fi
           grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' /tmp/psych-tools-workflow.js || { echo "::error::Personality menu was not renumbered after removing the journal card"; exit 1; }
           grep -Fq 'journalPage.appendChild(journal)' /tmp/psych-tools-workflow.js || { echo "::error::Journal workspace ownership guard is missing"; exit 1; }
