@@ -84,8 +84,8 @@ jobs:
           node --check dashboard-drawer-navigation.js
           grep -Fq 'counselor-sidebar-expanded' dashboard-drawer-navigation.js
           grep -Fq '(min-width: 1024px) and (orientation:landscape)' ruangteduh-dashboard.css
-          grep -Fq '--rt-sidebar-collapsed:76px' ruangteduh-dashboard.css
-          grep -Fq '--rt-sidebar-expanded:256px' ruangteduh-dashboard.css
+          grep -Fq -- '--rt-sidebar-collapsed:76px' ruangteduh-dashboard.css
+          grep -Fq -- '--rt-sidebar-expanded:256px' ruangteduh-dashboard.css
           grep -Fq 'overflow-wrap:anywhere!important' ruangteduh-dashboard.css
           node --check ruangteduh-dashboard.js
           node --check client-records.js
