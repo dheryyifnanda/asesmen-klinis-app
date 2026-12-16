@@ -12,7 +12,7 @@ test("Anthropic remains blocked unless all server-side gates pass", () => {
   assert.equal(anthropicProviderStatus({AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"false",AI_ANTHROPIC_CLINICAL_APPROVED:"true",AI_ANTHROPIC_MODEL_VALIDATED:"true",AI_CLINICAL_PRIMARY_PROVIDER:"anthropic",ANTHROPIC_API_KEY:"test-only"}), "blocked_external_providers_disabled");
 });
 test("adapter uses a currently documented Haiku model identifier", () => {
-  assert.equal(ANTHROPIC_DEFAULT_MODEL, "claude-haiku-4-5-20251001");
+  assert.equal(ANTHROPIC_DEFAULT_MODEL, "claude-haiku-5-5");
 });
 
 test("global external-provider kill switch blocks the adapter before any network request", async () => {
