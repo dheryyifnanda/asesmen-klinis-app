@@ -31,6 +31,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261216-drawing-ai-parallel-v3'));
   assert.ok(deployWorkflow.includes("/api/drawing/session?token=invalid"));
   assert.ok(deployWorkflow.includes("/api/drawing/results?clientId=CLI-TEST"));
+  assert.ok(deployWorkflow.includes("/api/drawing/permissions"));
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
