@@ -378,6 +378,25 @@
             photoWrap.append(img);photoGrid.append(photoWrap);
           }
           content.append(photoGrid);
+          const analysis=item.analysis||{status:"manual_only",providers:{}};
+          const analysisPanel=element("div","ptw-lock-note");
+          analysisPanel.append(element("strong","","Hasil pengamatan berbantuan sistem otomatis"));
+          const analysisStatusLabels={manual_only:"Klien memilih peninjauan manual; tidak ada data yang dikirim ke penyedia eksternal.",queued:"Menunggu pemrosesan tiga penyedia.",blocked_setup:"Belum diproses: konfigurasi atau persetujuan lisensi penyedia belum lengkap.",completed:"Ketiga penyedia selesai memproses.",partial:"Sebagian penyedia selesai; hasil lain gagal atau belum tersedia.",failed:"Pemrosesan tidak berhasil."};
+          analysisPanel.append(element("p","ptw-muted",analysisStatusLabels[analysis.status]||"Status pemrosesan belum tersedia."));
+          if(item.aiConsent&&item.aiConsent.accepted){
+            const providerLabels={cloudflare:"Cloudflare Workers AI",gemini:"Google Gemini",openai:"OpenAI"};
+            Object.entries(providerLabels).forEach(([key,label])=>{
+              const provider=analysis.providers&&analysis.providers[key];
+              const block=element("div","mt-2");
+              block.append(element("strong","",label+" · "+(provider&&provider.status||"queued")));
+              if(provider&&provider.model)block.append(element("small","ptw-muted","Model: "+provider.model));
+              if(provider&&provider.error)block.append(element("p","ptw-muted",provider.error));
+              if(provider&&provider.result)block.append(element("p","ptw-muted",provider.result));
+              analysisPanel.append(block);
+            });
+          }
+          analysisPanel.append(element("p","ptw-muted","Seluruh keluaran hanya bahan eksplorasi. Periksa foto dan konteks wawancara secara mandiri; jangan menyalin keluaran otomatis langsung ke SOAP atau menjadikannya diagnosis."));
+          content.append(analysisPanel);
           const soap=item.soapDraft||{};
           const fields=[["subjective","S — Subjective"],["objective","O — Objective"],["assessment","A — Assessment"],["plan","P — Plan"]];
           const soapInputs={};
