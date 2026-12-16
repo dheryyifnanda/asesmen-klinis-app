@@ -56,7 +56,7 @@ async function init(){
   const aiConsent=$("ai-consent"),aiConsentStatus=$("ai-consent-status");
   if(aiConsent)aiConsent.disabled=data.aiProcessingAvailable!==true;
   if(aiConsentStatus)aiConsentStatus.textContent=data.aiProcessingAvailable
-    ?"Layanan dua penyedia tersedia: Cloudflare Workers AI dan OpenAI. Pilihan ini tetap opsional; jika tidak dicentang, peninjauan dilakukan manual."
+    ?"Qwen hanya mendeskripsikan foto. OpenAI menerima deskripsi Qwen dan jawaban Anda, bukan foto asli. Pilihan ini tetap opsional; jika tidak dicentang, peninjauan dilakukan manual."
     :"Pemrosesan otomatis belum tersedia. Pilihan ini dinonaktifkan dan foto/jawaban tidak akan dikirim ke penyedia eksternal.";
   if(data.counselorWhatsApp)showEmergency(data.counselorWhatsApp,data.counselorName);
   if(data.alreadySubmitted){
@@ -83,7 +83,7 @@ form.addEventListener("submit",async event=>{
  const answers={story:$("story").value,household:$("household").value,treeDescription:$("treeDescription").value,personDescription:$("personDescription").value,firstDrawn:$("firstDrawn").value,feeling:$("feeling").value,anythingElse:$("anythingElse").value};
  if(["story","household","treeDescription","personDescription","firstDrawn","feeling"].some(key=>!answers[key].trim())){setStatus("Lengkapi seluruh pertanyaan wajib.",true);return;}
  const body=new FormData();body.append("answers",JSON.stringify(answers));body.append("consent","true");body.append("consentVersion","drawing-consent-2026-12-v2");
- if($("ai-consent")&&$("ai-consent").checked){body.append("aiConsent","true");body.append("aiConsentVersion","drawing-ai-consent-2026-12-v3");}
+ if($("ai-consent")&&$("ai-consent").checked){body.append("aiConsent","true");body.append("aiConsentVersion","drawing-ai-consent-2026-12-v4");}
  for(const kind of PHOTO_KINDS)body.append("photo_"+kind,$("photo-"+kind).__compressedFile);
  submit.disabled=true;submit.textContent="Mengirim dan menyimpan…";setStatus("Mengunggah foto dan jawaban secara aman. Jangan tutup halaman ini.");
  try{
