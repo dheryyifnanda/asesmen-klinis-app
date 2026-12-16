@@ -24,16 +24,18 @@ test("Cloudflare Workers AI and OpenAI run in parallel with separate non-diagnos
     const env={
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
+      AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
       AI_CLINICAL_CLOUDFLARE_APPROVED:"true",
       AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
       AI_CLINICAL_OPENAI_APPROVED:"true",
       AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
       OPENAI_API_KEY:"test-openai-key",
       AI:{run:async(_model,input)=>{
-        assert.equal(typeof input.image_b64,"string");
-        assert.ok(input.image_b64.length>0);
-        assert.equal(input.image,undefined);
-        assert.doesNotMatch(input.prompt,/Nama Rahasia/);
+        assert.ok(Array.isArray(input.messages));
+        assert.equal(input.messages[1].content.filter(part=>part.type==="image_url").length,1);
+        assert.ok(input.messages[1].content.some(part=>part.image_url?.url.startsWith("data:image/webp;base64,")));
+        assert.equal(input.max_completion_tokens,1000);
+        assert.doesNotMatch(JSON.stringify(input),/Nama Rahasia/);
         aiCalls.push(_model);
         return {response:"Cloudflare: deskripsi gambar."};
       }},
@@ -55,7 +57,7 @@ test("Cloudflare Workers AI and OpenAI run in parallel with separate non-diagnos
   }finally{globalThis.fetch=originalFetch;}
 });
 
-test("Cloudflare model license approval is required before any provider receives client data",async()=>{
+test("Qwen model license approval is required before any provider receives client data",async()=>{
   let aiCalls=0,fetchCalls=0;
   const originalFetch=globalThis.fetch;
   globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
@@ -81,6 +83,7 @@ test("both clinical provider approvals and model validations are required before
     const result=await runDrawingAiParallel({env:{
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
+      AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
       AI:{run:async()=>{aiCalls++;return {response:""};}},
       OPENAI_API_KEY:"key",
       DRAWING_PHOTOS:{get:async()=>imageObject()}
