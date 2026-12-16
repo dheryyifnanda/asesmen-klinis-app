@@ -10,6 +10,7 @@
   let drawingPermissions = null;
   let drawingPermissionsToken = "";
   let drawingPermissionsPromise = null;
+  let drawingPermissionsPromiseToken = "";
 
   const STYLE_ID = "psych-tools-workflow-style";
   function addStyles() {
@@ -90,15 +91,28 @@
     if (!token) {
       drawingPermissions = null;
       drawingPermissionsToken = "";
+      drawingPermissionsPromise = null;
+      drawingPermissionsPromiseToken = "";
       applyDrawingPermissions(root);
       return;
+    }
+    if (drawingPermissionsToken !== token) {
+      // Never display the previous account's capabilities while the new
+      // account's server-authoritative permissions are being loaded.
+      drawingPermissions = null;
+      drawingPermissionsToken = "";
+      applyDrawingPermissions(root);
     }
     if (drawingPermissions && drawingPermissionsToken === token) {
       applyDrawingPermissions(root);
       return;
     }
-    if (drawingPermissionsPromise) return drawingPermissionsPromise;
-    drawingPermissionsPromise = (async () => {
+    if (drawingPermissionsPromise && drawingPermissionsPromiseToken === token) {
+      return drawingPermissionsPromise;
+    }
+
+    drawingPermissionsPromiseToken = token;
+    const requestPromise = (async () => {
       try {
         const response = await fetch("/api/drawing/permissions", {
           headers:{Authorization:"Bearer " + token,Accept:"application/json"},
@@ -116,16 +130,25 @@
           if (status) status.textContent = "Akun ini tidak memiliki kewenangan penerbitan tautan atau peninjauan Sesi Menggambar.";
         }
       } catch (error) {
-        drawingPermissions = null;
-        drawingPermissionsToken = "";
-        applyDrawingPermissions(root);
-        const status = $("psych-tools-drawing-status", root);
-        if (status) status.textContent = error.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.";
+        const latest = getState();
+        // A late failure from an expired/previous session must not clear or
+        // overwrite permissions/status belonging to the currently signed-in account.
+        if (latest && latest.counselorToken === token) {
+          drawingPermissions = null;
+          drawingPermissionsToken = "";
+          applyDrawingPermissions(root);
+          const status = $("psych-tools-drawing-status", root);
+          if (status) status.textContent = error.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.";
+        }
       } finally {
-        drawingPermissionsPromise = null;
+        if (drawingPermissionsPromise === requestPromise) {
+          drawingPermissionsPromise = null;
+          drawingPermissionsPromiseToken = "";
+        }
       }
     })();
-    return drawingPermissionsPromise;
+    drawingPermissionsPromise = requestPromise;
+    return requestPromise;
   }
 
   function createCard(id, title, description, className) {
