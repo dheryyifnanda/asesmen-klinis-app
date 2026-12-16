@@ -24,7 +24,8 @@ jobs:
           node-version: "22"
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
-          grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,openai,cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,groq,openai,cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_GROQ_ENABLED = "false"' wrangler.toml
           grep -q 'invocation_logs = false' wrangler.toml
           grep -A4 '\[observability.logs\]' wrangler.toml | grep -q 'persist = false'
           grep -A3 '\[observability.traces\]' wrangler.toml | grep -q 'persist = false'
@@ -42,9 +43,11 @@ jobs:
           grep -q 'AI_CLINICAL_OPENAI_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_CLINICAL_APPROVED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_MODEL_VALIDATED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"' wrangler.toml
+          ! grep -q 'AI_CLINICAL_GROQ_APPROVED = "true"' wrangler.toml
           grep -q 'blocked_by_google_healthcare_use_restriction' worker.js
           grep -q 'externalFallbackEnabled: false' worker.js
-          grep -q 'const openAiIntegrationImplemented = false' worker.js
+          grep -q 'integrationImplemented: false' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
