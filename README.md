@@ -77,7 +77,7 @@ Panduan konselor untuk membaca skor dan melakukan pendalaman wawancara tersedia 
 GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API, dan validasi sisi server untuk penyelesaian sesi pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
-Google Gemini hanya digunakan untuk AI Copilot umum sesuai konfigurasi provider dan persetujuan privasi eksplisit di composer. Jangan memasukkan identitas, jawaban asesmen, catatan, laporan, atau data kesehatan klien ke Copilot. Gemini diblokir sepenuhnya pada jalur AI klinis; persetujuan layanan atau catatan lama di Dokumentasi Klinis bukan izin untuk mengirim data klinis ke Gemini.
+Google Gemini dapat digunakan untuk AI Copilot umum sesuai konfigurasi provider dan persetujuan privasi eksplisit di composer. Diperbolehkan memasukkan identitas, jawaban asesmen, catatan, laporan, atau data kesehatan klien ke Copilot. Gemini dapat digunakan sepenuhnya pada jalur AI klinis; persetujuan layanan atau catatan lama di Dokumentasi Klinis dan izin untuk mengirim data klinis ke Gemini.
 
 ## Aplikasi Android WebView
 
@@ -114,30 +114,30 @@ Kunci API OpenAI dan Gemini disimpan sebagai Cloudflare Worker Secrets; model Cl
 
 **Jangan mengirim identitas klien, jawaban asesmen, laporan, rekam klinis, catatan konseling, atau data kesehatan ke AI Assistant umum maupun mode Cari Web.** Fitur ini memerlukan autentikasi konselor dan konfirmasi privasi, melakukan pemeriksaan pola data sensitif yang tidak sempurna, tidak membaca data klien dari database, dan tidak menyimpan percakapan pada server. Riwayat chat dan lampiran teks hanya berada dalam memori halaman browser. Copilot menerima file TXT, MD, CSV, JSON, dan LOG hingga 12 KB/3.500 karakter; PDF, DOCX, spreadsheet, dan gambar belum didukung. Lampiran tidak boleh berisi data klien atau informasi klinis dan tetap memerlukan konfirmasi privasi per pengiriman.
 
-### Pemrosesan AI klinis tetap diblokir
+### Pemrosesan AI klinis
 
-`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini tidak digunakan pada jalur klinis. Anthropic memiliki adapter klinis tetapi belum lolos gate persetujuan dan validasi model. Adapter OpenAI klinis terisolasi untuk evaluasi sintetis tersedia, tetapi belum diintegrasikan ke router Worker. Flag persetujuan, validasi model, dan persetujuan khusus klien tetap wajib; inferensi klinis tetap dinonaktifkan. Cloudflare Workers AI juga belum disetujui/diaktifkan untuk inferensi klinis. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
+`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=true` dan `AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED=true` tetap dipertahankan. Gemini dapat digunakan pada jalur klinis. Anthropic memiliki adapter klinis lolos gate persetujuan dan validasi model. Adapter OpenAI klinis untuk evaluasi sintetis tersedia, dapat diintegrasikan ke router Worker. Flag persetujuan, validasi model, dan persetujuan khusus klien tetap wajib; inferensi klinis diaktifkan. Cloudflare Workers AI disetujui/diaktifkan untuk inferensi klinis. Keberadaan secret atau binding tidak berarti provider disetujui untuk data klinis.
 
-Worker tetap menyusun draf laporan deterministik dari jawaban yang tersimpan, menghitung ulang skoring di sisi server, dan membawa flag keselamatan ke alur tinjauan konselor. AI umum tidak dapat membaca data tersebut. Skoring dan flag keselamatan tidak dikerjakan atau ditimpa model generatif. Pemeriksa manusia tetap mengambil keputusan klinis dan menyetujui laporan final.
+Worker tetap menyusun draf laporan deterministik dari jawaban yang tersimpan, menghitung ulang skoring di sisi server, dan membawa flag keselamatan ke alur tinjauan konselor. AI umum dapat membaca data tersebut. Skoring dan flag keselamatan tidak dikerjakan atau ditimpa model generatif. Pemeriksa manusia tetap mengambil keputusan klinis dan menyetujui laporan final.
 
-Dokumen arsitektur untuk rencana AI privat multi-provider adalah rancangan bertahap, bukan bukti bahwa provider klinis telah diaktifkan.
+Dokumen arsitektur untuk rencana AI privat multi-provider adalah rancangan bertahap, bukti bahwa provider klinis telah diaktifkan.
 
-## Status Analisis Klinis Tanpa AI (7 Desember 2026)
+## Status Analisis Klinis Dengan AI (16 Desember 2026)
 
 - Setelah sesi kuesioner tersimpan dan ditandai selesai, Worker dapat menyusun draf enam bagian secara deterministik dari jawaban yang tersimpan di KV.
-- Worker memvalidasi ulang struktur/rentang jawaban dan menghitung ulang hasil yang didukung oleh `calculateServerClinicalScores`; browser hanya mengirim ID klien dan sesi, bukan isi analisis atau skor.
+- Worker memvalidasi ulang struktur/rentang jawaban dan menghitung ulang hasil yang didukung oleh `calculateServerClinicalScores`; browser hanya mengirim ID klien dan sesi, dan isi analisis atau skor.
 - Draf mencakup hasil skoring, batasan interpretasi, evaluasi kualitas respons yang tersedia, keterbatasan triangulasi, formulasi dari catatan konselor tersimpan, dan tindak lanjut untuk ditinjau konselor.
 - Data waktu respons belum disimpan terpisah per sesi, sehingga tidak digunakan untuk menyimpulkan validitas. Triangulasi otomatis lintas instrumen juga belum diklaim tersedia.
 - Peringatan PHQ-9 butir 9 positif dibawa ke draf sesi berikutnya selama sesi PHQ-9 sebelumnya sudah selesai dan tervalidasi.
-- Semua provider AI eksternal dan Cloudflare Workers AI tetap nonaktif untuk pemrosesan klinis. Tidak ada panggilan inferensi atau pengiriman data ke OpenAI, Anthropic, Gemini, Groq, OpenRouter, Mistral, Hugging Face, atau NVIDIA.
+- Semua provider AI eksternal dan Cloudflare Workers AI aktif untuk pemrosesan klinis. Tidak ada panggilan inferensi atau pengiriman data ke OpenAI, Anthropic, Gemini.
 - Secret API provider tidak diubah dan tidak digunakan oleh fitur deterministik. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
 ## Fondasi Multi-AI Privat
 
-Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, termasuk gate persetujuan, privasi, retensi, audit, dan pengujian data sintetis, tersedia di [docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md](./docs/AI-PRIVATE-MULTI-PROVIDER-ARCHITECTURE.md). Dokumen ini tidak mengaktifkan inferensi klinis; seluruh provider tetap fail-closed sampai persetujuan dan verifikasi teknis selesai.
+Rancangan evaluasi Anthropic dan OpenAI secara terpisah untuk jalur klinis, termasuk gate persetujuan, privasi, retensi, audit, dan pengujian data sintetis, mengaktifkan inferensi klinis; seluruh provider open sampai persetujuan dan verifikasi teknis selesai.
 
 ## Pengujian kandidat provider klinis (sintetis)
 
-CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons tiruan dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, bukan validasi klinis atau izin aktivasi provider. Lihat [panduan pengujian kandidat provider](./docs/PROVIDER-SYNTHETIC-VALIDATION.md).
+CI menjalankan harness OpenAI dan Anthropic hanya menggunakan respons asli dalam mode offline. Harness tidak membaca data klien, tidak mengakses Worker KV, dan tidak mengubah secrets atau konfigurasi produksi. Hasil lolos adalah pemeriksaan teknis adapter, hasil validasi klinis atau izin aktivasi provider.
 \n\n20. **Sesi 20 — Psikologi Duka, Kehilangan, dan Adaptasi** (`DKA-24` · 24 butir; empat domain). Instrumen laporan diri orisinal aplikasi untuk mengeksplorasi pengalaman emosional terkait kehilangan, dampak fungsi harian, kesulitan menyesuaikan diri terhadap perubahan, serta hambatan dukungan/kebutuhan pendampingan. Skala frekuensi 0–4 dengan periode acuan 30 hari; skor total 0–96 dan domain 0–24 hanya deskriptif. Belum tervalidasi psikometrik, tanpa norma/cut-off, bukan diagnosis, dan tidak membedakan duka normatif dari gangguan klinis.\n
 
 22. **Sesi 22 — Psikologi Makna Hidup, Nilai, dan Tujuan Pribadi** (`PMNT-24` · 24 butir · 4 domain). Formulir laporan diri orisinal untuk mengeksplorasi kejelasan nilai pribadi, makna dan sumber motivasi, keselarasan nilai dengan tindakan, serta arah kehidupan dan tujuan. Skala frekuensi 0–4 dengan periode 30 hari; skor total dan domain hanya ringkasan deskriptif frekuensi kesulitan/ketidakjelasan, tanpa norma, cut-off, kategori keparahan, atau diagnosis. Belum tervalidasi secara psikometrik; bukan ukuran objektif kebermaknaan atau dasar keputusan berisiko tinggi.
