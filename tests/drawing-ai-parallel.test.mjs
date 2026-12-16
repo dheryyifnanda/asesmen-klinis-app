@@ -10,8 +10,13 @@ function imageObject() {
 test("all three approved providers run in parallel and return separate non-diagnostic outputs",async()=>{
   const originalFetch=globalThis.fetch;
   const started=[];
-  globalThis.fetch=async url=>{
-    started.push(String(url));
+  const requestBodies=[];
+  let release;
+  const allStarted=new Promise(resolve=>{release=resolve;});
+  const waitForAll=async()=>{started.push("provider-call");if(started.length===5)release();await allStarted;};
+  globalThis.fetch=async (url,options)=>{
+    requestBodies.push(String(options?.body||""));
+    await waitForAll();
     if(String(url).includes("generativelanguage.googleapis.com")){
       return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Gemini: deskripsi visual tentatif."}]}}]}),{status:200});
     }
@@ -35,7 +40,8 @@ test("all three approved providers run in parallel and return separate non-diagn
     assert.equal(result.providers.cloudflare.status,"completed");
     assert.equal(result.providers.gemini.status,"completed");
     assert.equal(result.providers.openai.status,"completed");
-    assert.equal(started.length,2);
+    assert.equal(started.length,5);
+    assert.ok(requestBodies.every(body=>!body.includes("Nama Rahasia")));
     assert.match(result.providers.cloudflare.result,/Cloudflare/);
     assert.match(result.providers.gemini.result,/Gemini/);
     assert.match(result.providers.openai.result,/OpenAI/);
