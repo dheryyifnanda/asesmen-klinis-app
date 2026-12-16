@@ -74,7 +74,7 @@ jobs:
             echo "::error::Production Worker API did not report version 1.36 after deployment."
             exit 1
           fi
-          for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=6 /telehealth-dashboard.css?v=2; do
+          for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=7 /telehealth-dashboard.css?v=3; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
           for asset in /billing.html /billing.css?v=20261216-midtrans-checkout-clickfix-v2 /billing-public.js?v=20261216-midtrans-checkout-clickfix-v2; do
@@ -92,7 +92,10 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
           grep -Fq 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js || { echo "::error::Dashboard activation handler is missing"; exit 1; }
           echo "Checking Telehealth panel and PWA cache"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=6" -o /dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=7" -o /dev/null
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sw-v11.js" -o /tmp/sw-v11.js
           grep -Fq 'asesmen-klinis-shell-v75-telehealth-static-redirect-v2-' /tmp/sw-v11.js || { echo "::error::Service Worker cache version is stale"; exit 1; }
-          echo "Production API v1.36, legacy Telehealth entry, dashboard activation, and PWA cache version are verified."
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.css?v=3" -o /dev/null
+          grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
+          grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
+          echo "Production API v1.36, legacy Telehealth entry, client registry picker, dashboard activation, and PWA cache version are verified."
