@@ -5,10 +5,12 @@ import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createBillingApi } from "./billing-worker.js";
 import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "./professional-accounts-worker.js";
+import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
+const drawingSessionApi = createDrawingSessionApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex, notifyCounselorOfEvent, appendClinicalAudit });
 
 const hivPsychosocialApi = createHivPsychosocialApi({
   jsonResponse, readJson, validClientId, sha256Hex, authenticateCounselor,
@@ -890,7 +892,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.38", buildId, deployedAt };
+  return { ok:true, version:"1.39", buildId, deployedAt };
 }
 
 export default {
@@ -991,6 +993,10 @@ export default {
     if (url.pathname === "/api/questionnaire-link" && request.method === "GET") return handleResolveQuestionnaireLink(url, env);
     if (url.pathname === "/api/personality-submission" && request.method === "POST") return handleSavePersonalitySubmission(request, env);
     if (url.pathname === "/api/personality-submission" && request.method === "GET") return handleGetPersonalitySubmissions(request, url, env);
+    if (url.pathname.startsWith("/api/drawing/")) {
+      const drawingResponse = await drawingSessionApi.handle(request,url,env,ctx);
+      if (drawingResponse) return drawingResponse;
+    }
     if (url.pathname === "/api/ai-clinical-assistant" && request.method === "POST") return handleAiClinicalAssistant(request, env);
     if (url.pathname === "/api/assistant/status" && request.method === "GET") return handleGeneralAssistantStatus(request, env);
     if (url.pathname === "/api/assistant/chat" && request.method === "POST") return handleGeneralAssistantChat(request, env);
@@ -1940,7 +1946,7 @@ async function handleSessionUpgrade(request, env) {
 
 
 function defaultCounselorProfile() {
-  return { name: "Konselor", photoDataUrl: "", profession: "", updatedAt: null };
+  return { name: "Konselor", photoDataUrl: "", profession: "", whatsapp: "", updatedAt: null };
 }
 
 async function handleGetCounselorProfile(request, env) {
@@ -1955,6 +1961,7 @@ async function handleGetCounselorProfile(request, env) {
     return jsonResponse({ ok: false, message: "Data profil profesional tidak dapat dibaca." }, 500);
   }
   profile.profession = actor.role === "counselor" ? "Peer Counselor" : String(actor.profession || profile.profession || "");
+  profile.whatsapp = String(profile.whatsapp || "").replace(/\\D/g, "").slice(0,15);
   return jsonResponse({ ok: true, profile });
 }
 
@@ -1996,7 +2003,9 @@ async function handleSaveCounselorProfile(request, env) {
     photoDataUrl = body.photoDataUrl;
   }
 
-  const profile = { name, photoDataUrl, profession, updatedAt: new Date().toISOString() };
+  const whatsapp = String(body.whatsapp || "").replace(/\\D/g, "").slice(0,15);
+  if (whatsapp && (whatsapp.length < 8 || whatsapp.length > 15)) return jsonResponse({ ok:false, message:"Nomor WhatsApp harus berisi 8–15 digit termasuk kode negara." },400);
+  const profile = { name, photoDataUrl, profession, whatsapp, updatedAt: new Date().toISOString() };
   await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
   return jsonResponse({ ok: true, profile });
 }
