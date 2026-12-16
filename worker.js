@@ -4695,7 +4695,7 @@ async function createClinicalAiAuditHmac(env, event) {
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(canonical)));
   let binary = "";
   for (const byte of signature) binary += String.fromCharCode(byte);
-  return { keyId, mac: btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "") };
+  return { keyId, mac: btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "") };
 }
 
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
