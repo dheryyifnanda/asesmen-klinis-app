@@ -203,3 +203,30 @@ test("danger signals trigger urgent notification and require explicit safety rev
   const approved=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(approveBody)});
   assert.equal(approved.status,200);
 });
+
+test("optional parallel-processing consent is versioned and fails closed until all providers are ready",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const form=h.makeForm();
+  form.append("aiConsent","true");
+  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v1");
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
+  assert.equal(saved.status,201);
+  await Promise.all(h.pending);
+  const results=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(results.body.submissions[0].aiConsent.accepted,true);
+  assert.equal(results.body.submissions[0].analysis.status,"blocked_setup");
+  assert.equal(results.body.submissions[0].analysis.providers.cloudflare.status,"blocked_setup");
+  assert.equal(results.body.submissions[0].analysis.providers.gemini.status,"blocked_setup");
+  assert.equal(results.body.submissions[0].analysis.providers.openai.status,"blocked_setup");
+});
+
+test("parallel-processing consent rejects an unsupported consent version",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const form=h.makeForm();
+  form.append("aiConsent","true");
+  form.append("aiConsentVersion","old-version");
+  const response=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
+  assert.equal(response.status,422);
+});
