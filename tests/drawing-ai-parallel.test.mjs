@@ -1,3 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runDrawingAiParallel } from "../drawing-ai-parallel.js";
+
+function imageObject() {
+  const bytes = new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80]);
+  return { body:new Response(bytes).body, httpMetadata:{contentType:"image/webp"} };
+}
+
 test("Cloudflare Workers AI and OpenAI run in parallel with separate non-diagnostic outputs",async()=>{
   const originalFetch=globalThis.fetch;
   const aiCalls=[];
