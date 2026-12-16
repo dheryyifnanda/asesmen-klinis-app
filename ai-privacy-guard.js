@@ -1,0 +1,141 @@
+/**
+ * Privacy and human-review controls for clinical AI requests.
+ * Direct identifiers are removed before provider adapters receive a payload.
+ */
+import { assertAiAllowedForArea } from "./ai-area-lock.js";
+
+export const CLINICAL_AI_DRAFT_STATUS = "DRAFT_AI_PENDING_REVIEW";
+export const CLINICAL_AI_DRAFT_NOTICE =
+  "DRAF SEMENTARA BERBASIS AI — Wajib diverifikasi dan disempurnakan oleh Psikolog/Psikiater melalui sesi konseling dan wawancara langsung.";
+
+export const CLINICAL_AI_SYSTEM_GUARDRAIL = `
+PERAN DAN BATAS ETIKA:
+- Anda adalah asisten pendukung penyusunan bahan asesmen awal, bukan pengambil keputusan klinis.
+- Jangan menetapkan diagnosis definitif, menentukan risiko individual secara otomatis, atau meresepkan obat.
+- Semua keluaran adalah DRAF AWAL yang wajib ditinjau, diverifikasi, dan disempurnakan Psikolog/Psikiater melalui konseling dan wawancara langsung.
+- Bedakan fakta yang diberikan, hasil skoring, hipotesis, dan informasi yang belum diketahui.
+- Jangan mengarang data, norma, cut-off, kutipan, referensi, judul jurnal, penulis, tahun, atau DOI.
+- Jika referensi ilmiah tidak dapat diverifikasi, berikan kata kunci MeSH/Boolean untuk PubMed, PsycINFO, atau GARUDA.
+- Gunakan bahasa Indonesia yang objektif, hati-hati, tidak menghakimi, dan jelaskan keterbatasan data.
+`.trim();
+
+const DIRECT_KEYS = /^(clientname|fullname|name|nickname|nik|kk|familycard|phone|mobile|whatsapp|email|address|birthdate|dateofbirth|photo.?url|ktp.?url|identity.?url|signature.?data.?url)$/i;
+const TOKEN = {
+  name: "[KLIEN]",
+  nik: "[NIK_DISAMARKAN]",
+  phone: "[KONTAK_DISAMARKAN]",
+  email: "[EMAIL_DISAMARKAN]",
+  address: "[ALAMAT_DISAMARKAN]",
+  birth: "[TANGGAL_LAHIR_DISAMARKAN]",
+  url: "[URL_IDENTITAS_DIHAPUS]"
+};
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function redactText(value, names = []) {
+  let text = String(value == null ? "" : value);
+  for (const name of names) {
+    const candidate = String(name || "").trim();
+    if (candidate.length > 2) text = text.replace(new RegExp(escapeRegExp(candidate), "giu"), TOKEN.name);
+  }
+  return text
+    .replace(/\b\d{16}\b/g, TOKEN.nik)
+    .replace(/\b\d{16,20}\b/g, TOKEN.nik)
+    .replace(/(?:\+?62|0)\s?8[1-9](?:[\s().-]?\d){6,11}\b/g, TOKEN.phone)
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, TOKEN.email);
+}
+function ageToBracket(age) {
+  const number = Number(age);
+  if (!Number.isFinite(number) || number <= 0 || number > 120) return "Tidak disebutkan";
+  const lower = Math.floor(number / 5) * 5;
+  return lower + "-" + (lower + 4) + " tahun";
+}
+function sanitizeValue(value, names, key = "", depth = 0) {
+  if (depth > 12) return null;
+  if (DIRECT_KEYS.test(key.replace(/[^a-z]/gi, ""))) {
+    if (/^(clientname|fullname|name|nickname)$/i.test(key.replace(/[^a-z]/gi, ""))) return TOKEN.name;
+    if (/nik|familycard|^kk$/i.test(key)) return TOKEN.nik;
+    if (/phone|mobile|whatsapp/i.test(key)) return TOKEN.phone;
+    if (/email/i.test(key)) return TOKEN.email;
+    if (/address/i.test(key)) return TOKEN.address;
+    if (/birth|dateofbirth/i.test(key)) return TOKEN.birth;
+    return TOKEN.url;
+  }
+  if (typeof value === "string") return redactText(value, names);
+  if (Array.isArray(value)) return value.slice(0, 500).map(item => sanitizeValue(item, names, "", depth + 1));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [childKey, childValue] of Object.entries(value)) {
+      if (/^(photo|photos|imageUrl|imageURL|ktp|identityDocument)$/i.test(childKey)) {
+        out[childKey] = TOKEN.url;
+      } else {
+        out[childKey] = sanitizeValue(childValue, names, childKey, depth + 1);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+export function sanitizeClinicalPayloadForAI(rawContext = {}) {
+  const names = [rawContext.clientName, rawContext.fullName, rawContext.nickname].filter(Boolean);
+  const ageBracket = ageToBracket(rawContext.age);
+  const payload = {};
+  for (const [key, value] of Object.entries(rawContext || {})) {
+    if (["clientName", "fullName", "nickname", "nik", "kk", "phone", "whatsapp", "email",
+      "address", "birthDate", "dateOfBirth", "photoUrl", "ktpUrl", "identityUrl"].includes(key)) continue;
+    if (key === "age") continue;
+    payload[key] = sanitizeValue(value, names, key);
+  }
+  payload.subjectToken = "[SUBJEK_ANONIM]";
+  payload.ageBracket = ageBracket;
+  payload._privacyMeta = {
+    sanitizationApplied: true,
+    directIdentifiersExcluded: true,
+    sanitizedAt: new Date().toISOString()
+  };
+  return payload;
+}
+
+export function sanitizeClinicalTextForAI(value, knownNames = []) {
+  return redactText(value, knownNames);
+}
+
+export function prepareGovernedAIRequest({ areaContext, consentRecord, rawClinicalData, featureType, clinicianId }) {
+  assertAiAllowedForArea(areaContext);
+  if (featureType !== "JOURNAL_SEARCH") {
+    const accepted = consentRecord && (
+      consentRecord.aiProcessingConsent === true ||
+      consentRecord.aiProcessingConsent === "setuju" ||
+      consentRecord.aiAnthropicConsent === "setuju"
+    );
+    const consentNote = String(consentRecord && (consentRecord.aiConsentNotes || consentRecord.aiAnthropicConsentNotes) || "").trim();
+    if (!accepted || !consentNote) {
+      const error = new Error("PRIVACY_BLOCK: Persetujuan pemrosesan AI yang spesifik belum tercatat.");
+      error.code = "PRIVACY_BLOCK";
+      error.status = 409;
+      throw error;
+    }
+  }
+  if (!clinicianId) {
+    const error = new Error("AUTH_BLOCK: ID petugas/klinisi wajib disertakan untuk jejak audit.");
+    error.code = "AUTH_BLOCK";
+    error.status = 401;
+    throw error;
+  }
+  const safePayload = featureType === "JOURNAL_SEARCH"
+    ? { query: sanitizeClinicalTextForAI(rawClinicalData && rawClinicalData.query || "") }
+    : sanitizeClinicalPayloadForAI(rawClinicalData || {});
+  return {
+    systemPrompt: CLINICAL_AI_SYSTEM_GUARDRAIL,
+    payload: safePayload,
+    governanceTag: {
+      status: CLINICAL_AI_DRAFT_STATUS,
+      disclaimer: CLINICAL_AI_DRAFT_NOTICE,
+      triggeredBy: String(clinicianId).slice(0, 120),
+      consentTimestamp: consentRecord && (consentRecord.consentedAt || consentRecord.updatedAt) || null,
+      featureType
+    }
+  };
+}
