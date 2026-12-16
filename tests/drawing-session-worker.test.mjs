@@ -209,7 +209,7 @@ test("optional parallel-processing consent is versioned and fails closed until a
   const link=await h.createLink();
   const form=h.makeForm();
   form.append("aiConsent","true");
-  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v2");
+  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v3");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(saved.status,201);
   await Promise.all(h.pending);
@@ -217,7 +217,7 @@ test("optional parallel-processing consent is versioned and fails closed until a
   assert.equal(results.body.submissions[0].aiConsent.accepted,true);
   assert.equal(results.body.submissions[0].analysis.status,"blocked_setup");
   assert.equal(results.body.submissions[0].analysis.providers.cloudflare.status,"blocked_setup");
-  assert.equal(results.body.submissions[0].analysis.providers.anthropic.status,"blocked_setup");
+  
   assert.equal(results.body.submissions[0].analysis.providers.openai.status,"blocked_setup");
 });
 

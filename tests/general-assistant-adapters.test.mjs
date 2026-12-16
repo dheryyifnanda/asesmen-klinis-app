@@ -235,3 +235,39 @@ test("provider status and default automatic order keep Gemini first, OpenAI seco
   assert.deepEqual(status.order, ["gemini", "openai", "cloudflare", "anthropic"]);
   assert.deepEqual(getGeneralAssistantProviderOrder(env), ["gemini", "openai", "cloudflare"]);
 });
+
+test("Gemini is blocked before network for clinical or psychological requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("unexpected clinical Gemini request"); };
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true",
+        GEMINI_API_KEY: "test-key"
+      }, [{ role: "user", content: "Tolong interpretasikan hasil asesmen psikologis klien." }]),
+      error => error.code === "ASSISTANT_GEMINI_NONCLINICAL_SCOPE_ONLY"
+    );
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Gemini administrative app support uses a nonclinical-only system instruction", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestBody;
+  globalThis.fetch = async (_url, init) => {
+    requestBody = JSON.parse(init.body);
+    return response({ candidates: [{ content: { parts: [{ text: "Langkah pengaturan aplikasi." }] } }] });
+  };
+  try {
+    const result = await callGeneralAssistantProvider("gemini", {
+      AI_ASSISTANT_GEMINI_ENABLED: "true",
+      GEMINI_API_KEY: "test-key"
+    }, [{ role: "user", content: "Bagaimana cara mengatur menu aplikasi?" }], {
+      systemInstruction: "This clinical system instruction must not be sent to Gemini."
+    });
+    assert.match(requestBody.systemInstruction.parts[0].text, /administratif dan teknis nonklinis/);
+    assert.doesNotMatch(requestBody.systemInstruction.parts[0].text, /This clinical system instruction/);
+    assert.equal(result.text, "Langkah pengaturan aplikasi.");
+  } finally { globalThis.fetch = originalFetch; }
+});

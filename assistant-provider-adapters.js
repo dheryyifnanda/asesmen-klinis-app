@@ -142,6 +142,11 @@ function extractText(provider, data) {
   return text;
 }
 
+function isGeminiNonClinicalRequest(messages) {
+  const text = messages.map(message => String(message.content || "")).join("\n");
+  return /\b(psikolog|psikologi|klinis|asesmen|diagnos|terapi|konsel|trauma|depres|ansietas|kecemasan|bunuh diri|hiv|odhiv|kesehatan|medis|obat|pasien|klien|patient|clinical|health)\b/i.test(text);
+}
+
 export async function callGeneralAssistantProvider(provider, env, messages, options = {}) {
   const status = assistantProviderStatus(env);
   const config = status.providers[provider];
@@ -150,10 +155,17 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
     error.code = "ASSISTANT_PROVIDER_NOT_READY";
     throw error;
   }
+  if (provider === "gemini" && isGeminiNonClinicalRequest(messages)) {
+    const error = new Error("Gemini pada aplikasi ini hanya digunakan untuk bantuan administratif dan teknis nonklinis.");
+    error.code = "ASSISTANT_GEMINI_NONCLINICAL_SCOPE_ONLY";
+    throw error;
+  }
   const maxTokens = Math.min(1800, Math.max(128, Number(options.maxOutputTokens) || 1200));
   const timeoutMs = Math.min(30000, Math.max(5000, Number(options.timeoutMs) || (provider === "cloudflare" ? 28000 : 20000)));
   const { controller, clear } = createTimeout(timeoutMs);
-  const system = String(options.systemInstruction || "Anda adalah asisten umum yang membantu secara akurat, jelas, dan sopan. Jangan mengaku mengakses data aplikasi. Jangan membuat diagnosis atau keputusan klinis. Untuk pertanyaan psikologi, berikan informasi edukatif umum dan sarankan konsultasi profesional bila diperlukan.");
+  const system = provider === "gemini"
+    ? "Anda hanya membantu urusan administratif dan teknis nonklinis aplikasi: navigasi fitur umum, pengaturan akun non-sensitif, pemecahan masalah teknis, deployment, dokumentasi perangkat lunak, dan penulisan administratif umum. Tolak permintaan yang berkaitan dengan kesehatan, psikologi, psikiatri, asesmen, konseling, diagnosis, terapi, intervensi, risiko, atau penafsiran data/gambar klien. Anda tidak menerima atau menafsirkan data klinis. Jawab ringkas dalam Bahasa Indonesia."
+    : String(options.systemInstruction || "Anda adalah asisten umum yang membantu secara akurat, jelas, dan sopan. Jangan mengaku mengakses data aplikasi. Jangan membuat diagnosis atau keputusan klinis.");
   try {
     let data;
     if (provider === "openai") {
