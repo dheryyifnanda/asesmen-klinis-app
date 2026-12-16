@@ -32,6 +32,13 @@ jobs:
           grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_CLOUDFLARE_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GEMINI_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GEMINI_MODEL_VALIDATED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_OPENAI_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_OPENAI_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_CLINICAL_APPROVED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'blocked_by_google_healthcare_use_restriction' worker.js
@@ -40,7 +47,7 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.40"' worker.js
+          grep -q 'version:"1.41"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
@@ -50,13 +57,14 @@ jobs:
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.40' app.js
-          grep -q 'AsesmenKlinisApp v.1.40' app-v20261210.js
-          grep -q "versionName '1.40'" android/app/build.gradle
-          grep -q "versionCode 21" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.41' app.js
+          grep -q 'AsesmenKlinisApp v.1.41' app-v20261210.js
+          grep -q "versionName '1.41'" android/app/build.gradle
+          grep -q "versionCode 22" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
           test -f drawing-session-worker.js
+          test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
           grep -q 'billing-dashboard.js?v=1.33' index.html
@@ -102,6 +110,7 @@ jobs:
           node --check client-journaling.js
           node --check psych-tools-workflow.js
           node --input-type=module --check < drawing-session-worker.js
+          node --input-type=module --check < drawing-ai-parallel.js
           node --check drawing-session-client.js
           node --check app-v20261210.js
           node --check integrated-assessment-report-v20261210.js
@@ -1306,7 +1315,7 @@ jobs:
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-"' <<< "$sw_js"
-          for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js; do
+          for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js drawing-session-worker.js drawing-ai-parallel.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
               echo "::error::Backend-only module $private_asset is publicly served (HTTP $private_asset_status)"

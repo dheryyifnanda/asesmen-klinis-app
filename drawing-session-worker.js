@@ -1,3 +1,5 @@
+import { runDrawingAiParallel } from "./drawing-ai-parallel.js";
+
 const LINK_PREFIX = "drawing-link:";
 const RESULT_PREFIX = "drawing-result:";
 const LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -111,7 +113,13 @@ export function createDrawingSessionApi(deps) {
         expiresAt:new Date(link.expiresAt).toISOString(),
         counselorName:link.issuedByName,
         counselorWhatsApp:link.counselorWhatsApp,
-        alreadySubmitted:link.status === "submitted"
+        alreadySubmitted:link.status === "submitted",
+        aiProcessingAvailable:env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
+          env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+          env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+          env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true" &&
+          env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
+          Boolean(env.AI && typeof env.AI.run === "function" && env.GEMINI_API_KEY && env.OPENAI_API_KEY)
       });
     }
 
@@ -130,6 +138,10 @@ export function createDrawingSessionApi(deps) {
       if (!answers || typeof answers !== "object" || Array.isArray(answers)) return jsonResponse({ok:false,message:"Format jawaban tidak valid."},400);
       if (form.get("consent") !== "true" || form.get("consentVersion") !== "drawing-consent-2026-12-v2") {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
+      }
+      const aiConsent = form.get("aiConsent") === "true";
+      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v1") {
+        return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
       }
       for (const key of ANSWER_FIELDS) {
         if (answers[key] !== undefined && typeof answers[key] !== "string") return jsonResponse({ok:false,message:"Format jawaban tidak valid."},422);
@@ -175,6 +187,8 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v1":null,acceptedAt:aiConsent?now:null},
+          analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},gemini:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
@@ -188,8 +202,36 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]); } catch (_) {}
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-v1":"manual-only"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
+        if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
+          const analysisTask = (async () => {
+            const recordKey = RESULT_PREFIX + link.clientId + ":" + sessionId;
+            let analysis;
+            try {
+              analysis = await runDrawingAiParallel({env,record});
+            } catch (_) {
+              analysis = {status:"failed",providers:{
+                cloudflare:{status:"failed",error:"Pemrosesan belum berhasil."},
+                gemini:{status:"failed",error:"Pemrosesan belum berhasil."},
+                openai:{status:"failed",error:"Pemrosesan belum berhasil."}
+              },updatedAt:new Date().toISOString()};
+            }
+            // Merge only the analysis field into the latest record so a psychologist's
+            // concurrent review or safety update cannot be overwritten by this job.
+            let latest = null;
+            try { latest = JSON.parse(await env.ASESMEN_KV.get(recordKey) || "null"); } catch (_) {}
+            if (latest && latest.sessionId === sessionId && latest.clientId === link.clientId) {
+              latest.analysis = analysis;
+              latest.updatedAt = new Date().toISOString();
+              await env.ASESMEN_KV.put(recordKey,JSON.stringify(latest));
+              try {
+                if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"system:drawing-ai"},"drawing_ai_parallel_analysis",[sessionId,analysis.status]);
+              } catch (_) {}
+            }
+          })();
+          ctx.waitUntil(analysisTask.catch(()=>{}));
+        }
         if (ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
           try {
             const notification = notifyCounselorOfEvent(env,{
@@ -232,6 +274,7 @@ export function createDrawingSessionApi(deps) {
         sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
         createdAt:record.createdAt,status:record.status,dangerFlag:record.dangerFlag,
         dangerFlagReviewed:record.dangerFlagReviewed,answers:record.answers,
+        aiConsent:record.aiConsent||{accepted:false},analysis:record.analysis||{status:"manual_only",providers:{}},
         soapDraft:record.soapDraft,review:record.review,approval:record.approval
       }))});
     }
