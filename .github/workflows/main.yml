@@ -402,7 +402,7 @@ jobs:
               !dashboardUi.includes('id:"documentation",label:"Hasil Asesmen"') ||
               !dashboardUi.includes('id:"worksheets",label:"Lembar Kerja Ringkasan"') ||
               !dashboardUi.includes('id:"adult-record",label:"Rekam Klien"') ||
-              !dashboardUi.includes('id:"telecounseling",label:"Telekonseling"') ||
+              !dashboardUi.includes('id:"telehealth-session",label:"Telehealth Session"') ||
               dashboardUi.includes('id:"lgbtq-hiv-awareness"') ||
               dashboardUi.includes("nodes:[integratedResultsHost,affirmativeTools]") ||
               !dashboardUi.includes("dashboard-nav-label-popup") ||
