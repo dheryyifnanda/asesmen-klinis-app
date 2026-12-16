@@ -70,7 +70,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
  assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1'));
- assert.ok(sw.includes('/psych-tools-workflow.js?v=20261216-journal-workspace-owner-v1'));
+ assert.ok(sw.includes('/psych-tools-workflow.js?v=20261216-sesi-menggambar-v1'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation'));
  assert.ok(sw.includes('/clinical-workspace-clean.css?v=20261216-clean-shell-v1'));
  assert.ok(!sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
@@ -80,8 +80,8 @@ test("installed PWA fetches current deployed scripts before using offline cache"
  assert.ok(sw.includes('/counselor-workspace-redesign.js?v=20261214-layout3'));
  assert.match(sw,/fetch\(request,\{cache:"no-store"\}\)/);
  assert.doesNotMatch(sw,/return cached\|\|\(await network\)\|\|Response\.error\(\)/);
- assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261216-release136-telehealthroute1"));
- assert.ok(sw.includes("/app-v20261210.js?v=20261216-release136-telehealthroute1"));
+ assert.ok(fs.readFileSync("index.html","utf8").includes("app-v20261210.js?v=20261216-sesi-menggambar-v1"));
+ assert.ok(sw.includes("/app-v20261210.js?v=20261216-sesi-menggambar-v1"));
  assert.match(app,/updateViaCache:"none"/);
 });
 
@@ -90,13 +90,13 @@ test("counselor profile stays at the top-left without an intrusive install contr
  assert.ok(index.indexOf('id="counselor-profile-avatar"') < index.indexOf('id="btn-counselor-notifications"'));
  assert.match(index,/w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3/);
  assert.ok(!index.includes('id="app-version-label"'));
- assert.ok(app.includes("AsesmenKlinisApp v.1.38"));
+ assert.ok(app.includes("AsesmenKlinisApp v.1.39"));
  assert.ok(app.includes('replace(/^v\\.?/i,"")'));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
- assert.ok(worker.includes('version:"1.38"'));
+ assert.ok(worker.includes('version:"1.39"'));
  assert.match(androidBuild,/versionCode 19/);
- assert.match(androidBuild,/versionName '1.38'/);
+ assert.match(androidBuild,/versionName '1.39'/);
 });
 
 test("push is delivered once: foreground uses app refresh, background uses a non-renotifying OS alert",()=>{
