@@ -46,14 +46,14 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
 
     if (path === "/api/billing/invoices" && method === "GET") {
       const actor = await authenticateCounselor(request, env);
-      if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+      if (!actor || actor.role !== "counselor") return jsonResponse({ ok: false, message: "Akses Billing hanya tersedia untuk Owner/Peer Counselor." }, 403);
       try { return jsonResponse(await ledgerJson(env, "/invoices")); }
       catch (error) { return jsonResponse({ ok: false, message: error.message }, 503); }
     }
 
     if (path === "/api/billing/invoices" && method === "POST") {
       const actor = await authenticateCounselor(request, env);
-      if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+      if (!actor || actor.role !== "counselor") return jsonResponse({ ok: false, message: "Akses Billing hanya tersedia untuk Owner/Peer Counselor." }, 403);
       const parsed = await readJson(request, 8192);
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const body = parsed.body || {};
@@ -115,7 +115,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
 
     if (path === "/api/billing/payments/manual" && method === "POST") {
       const actor = await authenticateCounselor(request, env);
-      if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+      if (!actor || actor.role !== "counselor") return jsonResponse({ ok: false, message: "Akses Billing hanya tersedia untuk Owner/Peer Counselor." }, 403);
       const parsed = await readJson(request, 4096);
       if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
       const body = parsed.body || {};
@@ -133,7 +133,7 @@ export function createBillingApi({ jsonResponse, readJson, authenticateCounselor
     const verifyMatch = path.match(/^\/api\/billing\/payments\/([A-Za-z0-9_-]{8,80})\/verify$/);
     if (verifyMatch && method === "POST") {
       const actor = await authenticateCounselor(request, env);
-      if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
+      if (!actor || actor.role !== "counselor") return jsonResponse({ ok: false, message: "Akses Billing hanya tersedia untuk Owner/Peer Counselor." }, 403);
       try {
         const result = await ledgerJson(env, "/payments/verify", "POST", { paymentId: verifyMatch[1], actor: clean(actor.user || "konselor", 120) });
         try { await env.ASESMEN_KV.put("audit:billing:payment:" + verifyMatch[1], JSON.stringify({ action: "verify_manual_payment", actor: clean(actor.user || "konselor", 120), at: new Date().toISOString() })); } catch (_) {}
