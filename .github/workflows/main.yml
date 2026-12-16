@@ -48,20 +48,20 @@ jobs:
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
-          grep -q 'version:"1.43"' worker.js
+          grep -q 'version:"1.44"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
-          grep -q 'app-v20261210.js?v=20261216-sesi-menggambar-v1' index.html
-          grep -q '/app-v20261210.js?v=20261216-sesi-menggambar-v1' sw-v11.js
+          grep -q 'app-v20261210.js?v=20261216-qwen-visual-openai-v2' index.html
+          grep -q '/app-v20261210.js?v=20261216-qwen-visual-openai-v2' sw-v11.js
           grep -q 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' index.html
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
-          grep -q 'AsesmenKlinisApp v.1.43' app.js
-          grep -q 'AsesmenKlinisApp v.1.43' app-v20261210.js
-          grep -q "versionName '1.43'" android/app/build.gradle
-          grep -q "versionCode 24" android/app/build.gradle
+          grep -q 'AsesmenKlinisApp v.1.44' app.js
+          grep -q 'AsesmenKlinisApp v.1.44' app-v20261210.js
+          grep -q "versionName '1.44'" android/app/build.gradle
+          grep -q "versionCode 25" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
           grep -q '6. Sesi Menggambar' psych-tools-workflow.js
           test -f drawing-session-worker.js
@@ -1025,7 +1025,7 @@ jobs:
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
-          api_version="$(wait_for_api_release "$base" "1.43" "apex domain")"
+          api_version="$(wait_for_api_release "$base" "1.44" "apex domain")"
           www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' 'www HTML with the current RuangTeduh dashboard stylesheet')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$www_html"
@@ -1052,7 +1052,7 @@ jobs:
           grep -Fq 'grid-template-columns:minmax(0,1fr) minmax(0,1fr)' <<< "$www_login_glass_css"
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$html"; then echo "::error::Obsolete login clear button is still present"; exit 1; fi
           if grep -Fq '<button id="btn-cancel-pin"' <<< "$www_html"; then echo "::error::Obsolete login clear button is still present on www"; exit 1; fi
-          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.43" "www domain")"
+          www_api_version="$(wait_for_api_release "https://www.asesmenklinis.my.id" "1.44" "www domain")"
           grep -Fq 'assistant-floating.css?v=20261212-copilot-v3' <<< "$html"
           grep -Fq 'questionnaire-ui.css?v=20261213-responsive-v1' <<< "$html"
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
@@ -1089,7 +1089,7 @@ jobs:
           grep -Fq 'createAndCopyShareLink' <<< "$journal_js"
           grep -Fq 'navigator.serviceWorker.register("/jurnal/sw.js"' <<< "$journal_js"
           if grep -Fq 'Privasi dilindungi.' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261216-sesi-menggambar-v1")"
+          app_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/app-v20261210.js?v=20261216-qwen-visual-openai-v2")"
           instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/instruments.js?v=20261215-sesi25-explicit-skip-v2")"
           communication_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/communication-instruments.js?v=20261212-sesi16-v1")"
           cognitive_instruments_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/cognitive-instruments.js?v=20261212-sesi16-v1")"
@@ -1249,7 +1249,7 @@ jobs:
           grep -Fq 'session24-social-welfare-instruments.js?v=20261213-sesi24-v1' <<< "$html"
           grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
-          grep -Fq 'app-v20261210.js?v=20261216-sesi-menggambar-v1' <<< "$html"
+          grep -Fq 'app-v20261210.js?v=20261216-qwen-visual-openai-v2' <<< "$html"
           grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js"' <<< "$app_js"
@@ -1339,7 +1339,7 @@ jobs:
           grep -Fq -- '--color-violet: #8f14b8' <<< "$glass_theme_css"
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$sw_js"
-           grep -Fq '/app-v20261210.js?v=20261216-sesi-menggambar-v1' <<< "$sw_js"
+           grep -Fq '/app-v20261210.js?v=20261216-qwen-visual-openai-v2' <<< "$sw_js"
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v4' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v4' <<< "$sw_js"
@@ -1456,5 +1456,5 @@ jobs:
           grep -Fq 'function buildSections' <<< "$hiv_core_js"
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
-          echo "Production smoke test passed: Worker API v1.43 and app shell v1.43, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: Worker API v1.44 and app shell v1.44, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 # RuangTeduh responsive workspace regression guards.
