@@ -53,3 +53,10 @@ Persetujuan untuk menguji adapter tidak sama dengan persetujuan memproses data k
 Sesi Menggambar menggunakan adapter terpisah untuk tiga penyedia: Cloudflare Workers AI (Llama Vision), Anthropic Claude Haiku 5.5, dan OpenAI GPT-4.1 mini. Ketiga panggilan dijalankan independen melalui `Promise.all`; kegagalan satu provider tidak menghapus hasil provider lain. Anthropic menerima gambar sebagai blok konten `image` dengan sumber base64 dan MIME type asli yang telah divalidasi (JPEG/WebP). Nama, email, nomor kontak, dan ID klien tidak dimasukkan ke prompt.
 
 CI hanya menguji format payload dan isolasi data dengan mock. Sebelum uji live, tambahkan `ANTHROPIC_API_KEY` sebagai Cloudflare Worker Secret. Uji live harus memakai gambar sintetis yang jelas dan tidak mengandung orang nyata atau data klien. Gerbang produksi tetap `false`; uji live sukses tidak otomatis mengaktifkan inferensi klien.
+
+
+## Uji vision live tiga provider
+
+Workflow manual `.github/workflows/drawing-vision-live-synthetic.yml` menjalankan `run-drawing-vision-validation.mjs` dengan satu ilustrasi WebP sintetis yang menggambarkan rumah, pohon, dan figur manusia. Harness memanggil Cloudflare Workers AI, Anthropic Claude Haiku 5.5, dan OpenAI GPT-4.1 mini secara paralel melalui adapter Sesi Menggambar. Ia tidak membaca R2/KV produksi dan tidak menggunakan foto atau identitas klien.
+
+Workflow memerlukan GitHub Actions secrets `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, dan `CLOUDFLARE_API_TOKEN`. Hasil lengkap hanya berisi keluaran untuk ilustrasi sintetis dan disimpan sebagai artefak 14 hari. Uji ini memeriksa konektivitas, format multimodal, dan keluaran model; penilaian mutu tetap memerlukan pemeriksaan manusia. Menjalankan workflow ini tidak mengubah gerbang produksi.

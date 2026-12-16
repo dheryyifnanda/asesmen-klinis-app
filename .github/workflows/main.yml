@@ -112,6 +112,7 @@ jobs:
           node --check psych-tools-workflow.js
           node --input-type=module --check < drawing-session-worker.js
           node --input-type=module --check < drawing-ai-parallel.js
+          node --check run-drawing-vision-validation.mjs
           node --check drawing-session-client.js
           node --check app-v20261210.js
           node --check integrated-assessment-report-v20261210.js
