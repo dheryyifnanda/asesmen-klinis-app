@@ -1058,9 +1058,9 @@ jobs:
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
           grep -Fq 'placeholder="User"' <<< "$html"
           if grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          grep -Fq 'psych-tools-workflow.js?v=20261216-drawing-role-controls-v1' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261216-drawing-role-controls-v2' <<< "$html"
           if grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$html"; then echo "::error::MBTI must load only on the standalone Menu 6 page, not the main counselor shell"; exit 1; fi
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-drawing-role-controls-v1")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261216-drawing-role-controls-v2")"
           grep -Fq 'module:"personality-mbti40"' <<< "$workflow_js"
           grep -Fq 'module:"personality-big5"' <<< "$workflow_js"
           grep -Fq 'module:"personality-hexaco"' <<< "$workflow_js"

@@ -88,7 +88,7 @@ test("app and production bundle issue the correct independent module URLs and re
   assert.match(app, /personality-assessment\.html/);
   assert.match(app, /url\.searchParams\.set\("instrument", type\.slice\("personality-"\.length\)\)/);
   assert.match(index, /app-v20261210\.js\?v=20261216-sesi-menggambar-v1/);
-  assert.match(index, /psych-tools-workflow\.js\?v=20261216-drawing-role-controls-v1/);
+  assert.match(index, /psych-tools-workflow\.js\?v=20261216-drawing-role-controls-v2/);
 });
 
 test("counselor Menu 6 activates every supported module and retrieves results by module ID", () => {
