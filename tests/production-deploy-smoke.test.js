@@ -129,7 +129,7 @@ test("RuangTeduh dashboard assets and release are wired into the PWA shell", () 
   assert.match(drawer, /window\.innerWidth < 900/);
   assert.ok(dashboard.includes('displayLabel:"Dashboard"'));
   assert.ok(dashboard.includes('displayLabel:"Alat Test Psikologi"'));
-  assert.ok(dashboard.includes('href="/jurnal/"'));
+  assert.ok(dashboard.includes('label:"Jurnaling Klien"'));
   assert.ok(dashboard.includes('displayLabel:"Telehealth Session"'));
   assert.ok(dashboard.includes('data-section="billing"'));
   assert.ok(dashboard.includes('aria-current","page"'));
