@@ -60,14 +60,14 @@ jobs:
           ok=0
           for attempt in $(seq 1 15); do
             body="$(curl --silent --show-error --location --max-time 15 "$base/api/version?deploy_check=$GITHUB_SHA-$attempt" || true)"
-            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.35"'; then
+            if VERSION_BODY="$body" python3 -c 'import json,os; d=json.loads(os.environ["VERSION_BODY"]); assert d.get("ok") is True and d.get("version") == "1.36"'; then
               ok=1
               break
             fi
             sleep 4
           done
           if [ "$ok" -ne 1 ]; then
-            echo "::error::Production Worker API did not report version 1.35 after deployment."
+            echo "::error::Production Worker API did not report version 1.36 after deployment."
             exit 1
           fi
           for asset in /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=5 /telehealth-dashboard.css?v=2; do
