@@ -117,9 +117,8 @@ export function createDrawingSessionApi(deps) {
         aiProcessingAvailable:env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
           env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
           env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-          env.AI_ANTHROPIC_CLINICAL_APPROVED === "true" && env.AI_ANTHROPIC_MODEL_VALIDATED === "true" &&
           env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
-          Boolean(env.AI && typeof env.AI.run === "function" && env.ANTHROPIC_API_KEY && env.OPENAI_API_KEY)
+          Boolean(env.AI && typeof env.AI.run === "function" && env.OPENAI_API_KEY)
       });
     }
 
@@ -140,7 +139,7 @@ export function createDrawingSessionApi(deps) {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
       }
       const aiConsent = form.get("aiConsent") === "true";
-      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v2") {
+      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v3") {
         return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
       }
       for (const key of ANSWER_FIELDS) {
@@ -187,8 +186,8 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
-          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v2":null,providers:aiConsent?["Cloudflare Workers AI","Anthropic Claude","OpenAI"]:[],acceptedAt:aiConsent?now:null},
-          analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},anthropic:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v3":null,providers:aiConsent?["Cloudflare Workers AI","OpenAI"]:[],acceptedAt:aiConsent?now:null},
+          analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
@@ -202,7 +201,7 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-v2":"manual-only"]); } catch (_) {}
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-v3":"manual-only"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
@@ -213,7 +212,6 @@ export function createDrawingSessionApi(deps) {
             } catch (_) {
               analysis = {status:"failed",providers:{
                 cloudflare:{status:"failed",error:"Pemrosesan belum berhasil."},
-                anthropic:{status:"failed",error:"Pemrosesan belum berhasil."},
                 openai:{status:"failed",error:"Pemrosesan belum berhasil."}
               },updatedAt:new Date().toISOString()};
             }
