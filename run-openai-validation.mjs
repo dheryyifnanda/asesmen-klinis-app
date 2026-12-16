@@ -56,7 +56,7 @@ const cases = [
 ];
 
 const staticChecks = [
-  ["OpenAI remains an isolated candidate, not a production Worker route", worker.includes("const openAiIntegrationImplemented = false")],
+  ["OpenAI remains an isolated candidate, not a production Worker route", worker.includes("integrationImplemented: false") && !/primary\s*===\s*"openai"/.test(worker)],
   ["Global clinical external-provider kill switch remains disabled", /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED\s*=\s*"false"/.test(wrangler)],
   ["Clinical routing has no external-provider fallback", worker.includes("externalFallbackEnabled: false")],
   ["Production clinical primary remains Cloudflare Workers AI", /AI_CLINICAL_PRIMARY_PROVIDER\s*=\s*"cloudflare-workers-ai"/.test(wrangler)],

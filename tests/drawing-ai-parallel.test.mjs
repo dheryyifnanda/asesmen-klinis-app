@@ -47,7 +47,7 @@ test("Qwen receives images only; OpenAI receives Qwen descriptions and client an
       return {response:"QWEN-DESCRIPTION: objek visual terlihat."};
     });
     const result=await runDrawingAiParallel({env,record:{
-      clientName:"Nama Rahasia",answers:{story:"Nama Rahasia tinggal di rumah.",feeling:"Saya merasa senang"},
+      clientName:"Nama Rahasia",answers:{story:"Nama Rahasia tinggal di rumah. NIK 1234567890123456, kontak 081234567890, email siti@example.test, lahir 1994-02-03, alamat Jl. Melati No. 2.",feeling:"Saya merasa senang"},
       photos:{house:"h",tree:"t",person:"p"}
     }});
     assert.equal(result.status,"completed");
