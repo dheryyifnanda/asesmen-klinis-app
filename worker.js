@@ -4705,6 +4705,12 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     throw error;
   }
   const config = options && typeof options === "object" ? options : {};
+  // Fail closed BEFORE any provider request if the audit signing key is missing.
+  if (new TextEncoder().encode(String(env.CLINICAL_AUDIT_HMAC_KEY || "")).byteLength < 32) {
+    const error = new Error("Kunci HMAC audit klinis belum dikonfigurasi atau terlalu pendek. Tidak ada data klien yang dikirim.");
+    error.code = "CLINICAL_AI_HMAC_KEY_UNAVAILABLE";
+    throw error;
+  }
   const primary = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
   const consentAllowed = consent && consent.consentStatus === "setuju" &&
     ((consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim()) ||
