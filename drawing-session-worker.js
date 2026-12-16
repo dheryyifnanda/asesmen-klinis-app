@@ -66,6 +66,7 @@ export function createDrawingSessionApi(deps) {
     if (url.pathname === "/api/drawing/link" && request.method === "POST") {
       const actor = await authenticateCounselor(request, env);
       if (!actor) return jsonResponse({ok:false,message:"Sesi profesional tidak valid atau kedaluwarsa."},401);
+      if (actor.role !== "counselor") return jsonResponse({ok:false,message:"Penerbitan tautan Sesi Menggambar hanya dapat dilakukan akun Konselor."},403);
       const parsed = await readJson(request, 8192);
       if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
       const clientId = String((parsed.body || {}).clientId || "").trim();
