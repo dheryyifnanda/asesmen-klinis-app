@@ -34,8 +34,8 @@ async function compressPhoto(file){
   context.fillStyle="#fff";context.fillRect(0,0,width,height);
   context.drawImage(image,0,0,width,height);
   for(const quality of [0.88,0.82,0.76,0.70]){
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",quality));
-   if(blob&&blob.type==="image/webp"&&blob.size<=5*1024*1024)return new File([blob],file.name.replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+   if(blob&&blob.type==="image/jpeg"&&blob.size<=5*1024*1024)return new File([blob],file.name.replace(/\.[^.]+$/,"")+".jpg",{type:"image/jpeg",lastModified:Date.now()});
   }
   width=Math.max(1,Math.round(width*0.82));height=Math.max(1,Math.round(height*0.82));
  }
