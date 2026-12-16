@@ -24,10 +24,35 @@ function normalizeWhatsApp(value) {
   return digits.slice(0, 15);
 }
 function isValidPhotoPayload(file, bytes) {
-  if (!file || !bytes || bytes.byteLength < 12) return false;
+  if (!file || !bytes || bytes.byteLength < 4) return false;
   const view = new Uint8Array(bytes);
-  if (file.type === "image/jpeg") return view[0] === 0xff && view[1] === 0xd8 && view[2] === 0xff;
-  if (file.type === "image/webp") return String.fromCharCode(...view.slice(0,4)) === "RIFF" && String.fromCharCode(...view.slice(8,12)) === "WEBP";
+  if (file.type === "image/jpeg") {
+    // Require both JPEG start-of-image and end-of-image markers; a MIME label
+    // plus a three-byte prefix is not sufficient to accept a truncated upload.
+    return view.byteLength >= 4 &&
+      view[0] === 0xff && view[1] === 0xd8 &&
+      view[view.byteLength - 2] === 0xff && view[view.byteLength - 1] === 0xd9;
+  }
+  if (file.type === "image/webp") {
+    if (view.byteLength < 20 ||
+        String.fromCharCode(...view.slice(0,4)) !== "RIFF" ||
+        String.fromCharCode(...view.slice(8,12)) !== "WEBP") return false;
+    const data = new DataView(bytes);
+    if (data.getUint32(4, true) !== view.byteLength - 8) return false;
+    // Walk RIFF chunks, checking declared sizes and padding. This rejects a
+    // header-only/truncated payload while allowing additional WebP metadata chunks.
+    let offset = 12;
+    let chunks = 0;
+    while (offset + 8 <= view.byteLength) {
+      const chunkSize = data.getUint32(offset + 4, true);
+      if (chunkSize < 1) return false;
+      const next = offset + 8 + chunkSize + (chunkSize % 2);
+      if (next > view.byteLength) return false;
+      offset = next;
+      chunks += 1;
+    }
+    return chunks > 0 && offset === view.byteLength;
+  }
   return false;
 }
 function responseHeaders(extra = {}) {
