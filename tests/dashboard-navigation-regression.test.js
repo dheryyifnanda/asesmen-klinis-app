@@ -8,10 +8,11 @@ const recovery = fs.readFileSync("dashboard-recovery.js", "utf8");
 const cleanWorkspaceCss = fs.readFileSync("clinical-workspace-clean.css", "utf8");
 const psychTools = fs.readFileSync("psych-tools-workflow.js", "utf8");
 
-test("counselor dashboard retains all six primary workspaces", () => {
+test("counselor dashboard retains all seven primary workspaces", () => {
   for (const label of [
     "Ringkasan",
     "Alat Tes Psikologi",
+    "Jurnaling Klien",
     "Hasil Asesmen",
     "Lembar Kerja Ringkasan",
     "Rekam Klien",
@@ -27,7 +28,9 @@ test("counselor dashboard retains all six primary workspaces", () => {
     "client-summary-workspace"
   ]) assert.ok(html.includes('id="' + id + '"'), "Missing workspace node: " + id);
 
-  assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
+  assert.ok(dashboard.includes("nodes:[summary]"));
+  assert.ok(dashboard.includes("nodes:[journalPanel]"));
+  assert.ok(dashboard.includes('id:"client-journaling",label:"Jurnaling Klien"'));
   assert.ok(dashboard.includes("nodes:[integratedResultsHost]"));
   assert.doesNotMatch(dashboard,/affirmativeTools|clinician-lgbtq-tools/);
   assert.doesNotMatch(recovery,/clinician-lgbtq-tools|nodes:\[integratedResultsHost, affirmative\]/);
@@ -139,9 +142,13 @@ test("AI Copilot floating launcher is mounted and not removed by dashboard navig
   assert.ok(recovery.includes('id:"overview", label:"Ringkasan"'));
   assert.ok(recovery.includes('id:"psych-tests", label:"Alat Tes Psikologi"'));
 
-  assert.ok(recovery.includes("nodes:[summary, journal]"));
+  assert.ok(recovery.includes("nodes:[summary]"));
+  assert.ok(recovery.includes("nodes:[journal]"));
+  assert.ok(recovery.includes('id:"client-journaling", label:"Jurnaling Klien"'));
   assert.ok(recovery.includes("nodes:[sessionTools]"));
-  assert.ok(dashboard.includes("nodes:[summary,journalPanel]"));
+  assert.ok(dashboard.includes("nodes:[summary]"));
+  assert.ok(dashboard.includes("nodes:[journalPanel]"));
+  assert.ok(dashboard.includes('id:"client-journaling",label:"Jurnaling Klien"'));
   assert.ok(dashboard.includes("nodes:[sessionTools]"));
   assert.ok(!recovery.includes('data-psych-tools-tab="journal"'));
   assert.ok(!dashboard.includes('data-psych-tools-tab="journal"'));
