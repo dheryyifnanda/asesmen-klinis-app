@@ -271,3 +271,33 @@ test("Gemini administrative app support uses a nonclinical-only system instructi
     assert.equal(result.text, "Langkah pengaturan aplikasi.");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("Gemini rejects multimodal and structured client payloads before network", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("unexpected Gemini request"); };
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true", GEMINI_API_KEY: "test-key"
+      }, [{ role: "user", content: [{ type: "image_url", image_url: { url: "data:image/png;base64,AA==" } }] }]),
+      error => error.code === "ASSISTANT_GEMINI_NONCLINICAL_SCOPE_ONLY"
+    );
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Gemini rejects client drawing and mental health terms before network", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("unexpected Gemini request"); };
+  try {
+    await assert.rejects(
+      callGeneralAssistantProvider("gemini", {
+        AI_ASSISTANT_GEMINI_ENABLED: "true", GEMINI_API_KEY: "test-key"
+      }, [{ role: "user", content: "Tolong jelaskan gambar klien untuk asesmen mental." }]),
+      error => error.code === "ASSISTANT_GEMINI_NONCLINICAL_SCOPE_ONLY"
+    );
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
