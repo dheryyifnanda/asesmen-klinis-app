@@ -1274,7 +1274,7 @@ jobs:
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v7' <<< "$html"
           grep -Fq 'client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
-          grep -Fq "asesmen-klinis-shell-v72-clean-workspace-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v74-telehealth-legacy-route-fix-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
           grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v74-telehealth-legacy-route-fix-"' <<< "$sw_js"
