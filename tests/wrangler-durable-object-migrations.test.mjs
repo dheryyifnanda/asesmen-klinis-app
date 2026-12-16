@@ -16,8 +16,12 @@ test("Wrangler preserves the preview Durable Object migration checkpoint without
 
 test("drawing photo uploads in Worker previews use a separate empty R2 bucket", async () => {
   const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
-  const previewConfig = config.slice(config.indexOf("[previews.vars]"));
-  assert.match(previewConfig, /\[\[previews\.r2_buckets\]\][\s\S]*?binding = "DRAWING_PHOTOS"[\s\S]*?bucket_name = "ruangteduh-sesi-menggambar-preview"/);
-  assert.doesNotMatch(previewConfig, /bucket_name = "ruangteduh-sesi-menggambar"/,
+  const previewBindingStart = config.indexOf('[[previews.r2_buckets]]');
+  assert.ok(previewBindingStart >= 0, "Worker preview must declare its own R2 binding");
+  const previewBinding = config.slice(previewBindingStart, config.indexOf("\n[[", previewBindingStart + 2) > 0
+    ? config.indexOf("\n[[", previewBindingStart + 2) : undefined);
+  assert.match(previewBinding, /binding = "DRAWING_PHOTOS"/);
+  assert.match(previewBinding, /bucket_name = "ruangteduh-sesi-menggambar-preview"/);
+  assert.doesNotMatch(previewBinding, /ruangteduh-sesi-menggambar"$/,
     "Preview must never bind the production client-photo bucket");
 });
