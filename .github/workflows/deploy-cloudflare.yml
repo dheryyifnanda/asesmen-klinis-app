@@ -35,6 +35,9 @@ jobs:
           test -f index.html
           test -f sw.js
           test -f telehealth-client.html
+          test -f telecounseling.html
+          test -f dashboard-ui.js
+          test -f sw-v11.js
           test -f telehealth-dashboard.js
           grep -q 'name = "asesmen-klinis-app"' wrangler.toml
           grep -q 'directory = "."' wrangler.toml
@@ -70,7 +73,9 @@ jobs:
             echo "::error::Production Worker API did not report version 1.36 after deployment."
             exit 1
           fi
-          for asset in /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=5 /telehealth-dashboard.css?v=2; do
+          for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=5 /telehealth-dashboard.css?v=2; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
-          echo "Production API v1.36 and Telehealth client/dashboard assets are reachable."
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /dev/null
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=6" -o /dev/null
+          echo "Production API v1.36, legacy Telehealth route, and current dashboard assets are reachable."
