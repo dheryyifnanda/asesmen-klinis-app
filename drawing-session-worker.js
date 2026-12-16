@@ -201,18 +201,25 @@ export function createDrawingSessionApi(deps) {
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
             const recordKey = RESULT_PREFIX + link.clientId + ":" + sessionId;
+            let analysis;
             try {
-              const analysis = await runDrawingAiParallel({env,record});
-              record.analysis = analysis;
+              analysis = await runDrawingAiParallel({env,record});
             } catch (_) {
-              record.analysis = {status:"failed",providers:{
+              analysis = {status:"failed",providers:{
                 cloudflare:{status:"failed",error:"Pemrosesan belum berhasil."},
                 gemini:{status:"failed",error:"Pemrosesan belum berhasil."},
                 openai:{status:"failed",error:"Pemrosesan belum berhasil."}
               },updatedAt:new Date().toISOString()};
             }
-            record.updatedAt = new Date().toISOString();
-            await env.ASESMEN_KV.put(recordKey,JSON.stringify(record));
+            // Merge only the analysis field into the latest record so a psychologist's
+            // concurrent review or safety update cannot be overwritten by this job.
+            let latest = null;
+            try { latest = JSON.parse(await env.ASESMEN_KV.get(recordKey) || "null"); } catch (_) {}
+            if (latest && latest.sessionId === sessionId && latest.clientId === link.clientId) {
+              latest.analysis = analysis;
+              latest.updatedAt = new Date().toISOString();
+              await env.ASESMEN_KV.put(recordKey,JSON.stringify(latest));
+            }
           })();
           ctx.waitUntil(analysisTask.catch(()=>{}));
         }
