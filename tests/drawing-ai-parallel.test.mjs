@@ -7,7 +7,7 @@ function imageObject() {
   return { body:new Response(bytes).body, httpMetadata:{contentType:"image/webp"} };
 }
 
-test("all three approved providers run in parallel and return separate non-diagnostic outputs",async()=>{
+test("Cloudflare, Anthropic, and OpenAI run in parallel with separate non-diagnostic outputs",async()=>{
   const originalFetch=globalThis.fetch;
   const started=[];
   const requestBodies=[];
@@ -17,8 +17,13 @@ test("all three approved providers run in parallel and return separate non-diagn
   globalThis.fetch=async (url,options)=>{
     requestBodies.push(String(options?.body||""));
     await waitForAll();
-    if(String(url).includes("generativelanguage.googleapis.com")){
-      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Gemini: deskripsi visual tentatif."}]}}]}),{status:200});
+    if(String(url).includes("api.anthropic.com")){
+      const payload=JSON.parse(options.body);
+      assert.equal(payload.model,"claude-haiku-5-5");
+      assert.equal(payload.messages[0].content.filter(part=>part.type==="image").length,3);
+      assert.equal(payload.messages[0].content[0].source.type,"base64");
+      assert.doesNotMatch(JSON.stringify(payload),/Nama Rahasia/);
+      return new Response(JSON.stringify({model:"claude-haiku-5-5",stop_reason:"end_turn",content:[{type:"text",text:"Anthropic: deskripsi visual tentatif."}]}),{status:200});
     }
     return new Response(JSON.stringify({choices:[{message:{content:"OpenAI: pengamatan visual tentatif."}}]}),{status:200});
   };
@@ -28,11 +33,11 @@ test("all three approved providers run in parallel and return separate non-diagn
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       AI_CLINICAL_CLOUDFLARE_APPROVED:"true",
       AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-      AI_CLINICAL_GEMINI_APPROVED:"true",
-      AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
+      AI_ANTHROPIC_CLINICAL_APPROVED:"true",
+      AI_ANTHROPIC_MODEL_VALIDATED:"true",
       AI_CLINICAL_OPENAI_APPROVED:"true",
       AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
-      GEMINI_API_KEY:"test-gemini-key",
+      ANTHROPIC_API_KEY:"test-anthropic-key",
       OPENAI_API_KEY:"test-openai-key",
       AI:{run:async(_model,input)=>{assert.equal(typeof input.image_b64,"string");assert.ok(input.image_b64.length>0);assert.equal(input.image,undefined);assert.doesNotMatch(input.prompt,/Nama Rahasia/);await waitForAll();return {response:"Cloudflare: deskripsi gambar."};}},
       DRAWING_PHOTOS:{get:async()=>imageObject()}
@@ -44,12 +49,12 @@ test("all three approved providers run in parallel and return separate non-diagn
     }});
     assert.equal(result.status,"completed");
     assert.equal(result.providers.cloudflare.status,"completed");
-    assert.equal(result.providers.gemini.status,"completed");
+    assert.equal(result.providers.anthropic.status,"completed");
     assert.equal(result.providers.openai.status,"completed");
     assert.equal(started.length,5);
     assert.ok(requestBodies.every(body=>!body.includes("Nama Rahasia")));
     assert.match(result.providers.cloudflare.result,/Cloudflare/);
-    assert.match(result.providers.gemini.result,/Gemini/);
+    assert.match(result.providers.anthropic.result,/Anthropic/);
     assert.match(result.providers.openai.result,/OpenAI/);
   }finally{globalThis.fetch=originalFetch;}
 });
@@ -62,10 +67,9 @@ test("Cloudflare model license approval is required before any provider receives
     const result=await runDrawingAiParallel({env:{
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-      AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
+      AI_ANTHROPIC_CLINICAL_APPROVED:"true",AI_ANTHROPIC_MODEL_VALIDATED:"true",
       AI_CLINICAL_OPENAI_APPROVED:"true",AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
-      AI:{run:async()=>{aiCalls++;return {response:""};}},
-      GEMINI_API_KEY:"key",OPENAI_API_KEY:"key",
+      AI:{run:async()=>{aiCalls++;return {response:""};}},ANTHROPIC_API_KEY:"key",OPENAI_API_KEY:"key",
       DRAWING_PHOTOS:{get:async()=>imageObject()}
     },record:{answers:{},photos:{house:"h",tree:"t",person:"p"}}});
     assert.equal(result.status,"blocked_setup");
@@ -83,7 +87,7 @@ test("provider calls remain blocked until all clinical approvals and model valid
       AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
       AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
       AI:{run:async()=>{aiCalls++;return {response:""};}},
-      GEMINI_API_KEY:"key",OPENAI_API_KEY:"key",
+      ANTHROPIC_API_KEY:"key",OPENAI_API_KEY:"key",
       DRAWING_PHOTOS:{get:async()=>imageObject()}
     },record:{answers:{},photos:{house:"h",tree:"t",person:"p"}}});
     assert.equal(result.status,"blocked_setup");
