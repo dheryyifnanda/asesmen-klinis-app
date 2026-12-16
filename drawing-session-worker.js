@@ -191,16 +191,19 @@ export function createDrawingSessionApi(deps) {
         try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (ctx && typeof ctx.waitUntil === "function" && notifyCounselorOfEvent) {
-          ctx.waitUntil(notifyCounselorOfEvent(env,{
-            clientId:link.clientId,clientName:link.clientName,
-            eventType:dangerFlag?"drawing_session_urgent_signal":"drawing_session_submitted",
-            severity:dangerFlag?"urgent":"normal",
-            title:dangerFlag?"Sinyal keselamatan dari Sesi Menggambar":"Kiriman Sesi Menggambar baru",
-            body:dangerFlag
-              ? "Terdapat jawaban yang memerlukan pemeriksaan keselamatan segera pada Sesi Menggambar klien " + (link.clientName || link.clientId) + "."
-              : "Foto dan jawaban Sesi Menggambar klien " + (link.clientName || link.clientId) + " menunggu peninjauan Psikolog Klinis.",
-            sessionKey:"Sesi Menggambar"
-          }));
+          try {
+            const notification = notifyCounselorOfEvent(env,{
+              clientId:link.clientId,clientName:link.clientName,
+              eventType:dangerFlag?"drawing_session_urgent_signal":"drawing_session_submitted",
+              severity:dangerFlag?"urgent":"normal",
+              title:dangerFlag?"Sinyal keselamatan dari Sesi Menggambar":"Kiriman Sesi Menggambar baru",
+              body:dangerFlag
+                ? "Terdapat jawaban yang memerlukan pemeriksaan keselamatan segera pada Sesi Menggambar klien " + (link.clientName || link.clientId) + "."
+                : "Foto dan jawaban Sesi Menggambar klien " + (link.clientName || link.clientId) + " menunggu peninjauan Psikolog Klinis.",
+              sessionKey:"Sesi Menggambar"
+            });
+            ctx.waitUntil(Promise.resolve(notification).catch(()=>{}));
+          } catch (_) {}
         }
         return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
       } catch (error) {
