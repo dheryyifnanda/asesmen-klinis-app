@@ -101,7 +101,7 @@ export async function runDrawingAiParallel({ env, record }) {
             { type: "image_url", image_url: { url: "data:" + image.mimeType + ";base64," + image.data } }
           ] }
         ],
-        max_tokens: 1000, temperature: 0.2, reasoning_effort: "low"
+        max_completion_tokens: 1000, temperature: 0.2, reasoning_effort: "low"
       });
       const output = extractCloudflareText(response);
       if (!output) throw new Error("Cloudflare returned empty output");
