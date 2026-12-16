@@ -91,6 +91,7 @@
     list.append(loading);
     try {
       const data = await api("/api/admin/professionals");
+      setAdminAccess(true);
       list.replaceChildren();
       if (!data.accounts || !data.accounts.length) {
         const empty = document.createElement("p");
@@ -101,6 +102,7 @@
       }
       data.accounts.forEach(account => list.append(makeAccountRow(account)));
     } catch (error) {
+      setAdminAccess(false);
       list.replaceChildren();
       const failure = document.createElement("p");
       failure.className = "text-xs text-red-700";
