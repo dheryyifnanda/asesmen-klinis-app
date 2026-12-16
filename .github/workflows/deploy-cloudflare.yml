@@ -73,9 +73,14 @@ jobs:
             echo "::error::Production Worker API did not report version 1.36 after deployment."
             exit 1
           fi
-          for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=5 /telehealth-dashboard.css?v=2; do
+          for asset in /telecounseling.html /telehealth-client.html /telehealth-client.js?v=1 /telehealth-client.css?v=1 /telehealth-dashboard.js?v=6 /telehealth-dashboard.css?v=2; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base$asset" -o /dev/null
           done
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /dev/null
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=6" -o /dev/null
-          echo "Production API v1.36, legacy Telehealth route, and current dashboard assets are reachable."
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telecounseling.html" -o /tmp/telecounseling.html
+          grep -q 'open=telehealth-session' /tmp/telecounseling.html
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
+          grep -q 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=6" -o /dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sw-v11.js" -o /tmp/sw-v11.js
+          grep -q 'asesmen-klinis-shell-v74-telehealth-legacy-route-fix-' /tmp/sw-v11.js
+          echo "Production API v1.36, legacy Telehealth entry, dashboard activation, and PWA cache version are verified."
