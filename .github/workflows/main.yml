@@ -32,6 +32,7 @@ jobs:
           grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"' wrangler.toml
