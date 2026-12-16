@@ -95,7 +95,7 @@ test("counselor profile stays at the top-left without an intrusive install contr
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(worker.includes('version:"1.42"'));
- assert.match(androidBuild,/versionCode 22/);
+ assert.match(androidBuild,/versionCode 23/);
  assert.match(androidBuild,/versionName '1.42'/);
 });
 
