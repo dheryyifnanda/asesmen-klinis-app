@@ -59,7 +59,7 @@ async function init(){
 }
 PHOTO_KINDS.forEach(kind=>{
  $("photo-"+kind).addEventListener("change",async event=>{
-  const file=event.target.files&&event.target.files[0];if(!file)return;
+  const file=event.target.files&&event.target.files[0];delete event.target.__compressedFile;if(!file)return;
   const sizeNode=$("size-"+kind);sizeNode.textContent="Mengoptimalkan foto…";
   try{const compressed=await compressPhoto(file);Object.defineProperty(event.target,"__compressedFile",{value:compressed,writable:true,configurable:true});sizeNode.textContent="Siap diunggah: "+(file.size/1024/1024).toFixed(2)+" MB → "+(compressed.size/1024/1024).toFixed(2)+" MB ("+compressed.type+").";}
   catch(error){event.target.value="";sizeNode.textContent=error.message;setStatus(error.message,true);}
