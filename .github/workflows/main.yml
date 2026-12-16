@@ -538,15 +538,18 @@ jobs:
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
+          const anthropicAdapter = readFileSync("anthropic-adapter.js", "utf8");
           if (!worker.includes("async function readClientAnthropicConsent") ||
               !worker.includes("async function callClinicalAiModel") ||
               !worker.includes("callAnthropicClinicalModel") ||
               !worker.includes("anthropicProviderStatus") ||
-              (!worker.includes('consent.aiAnthropicConsent !== "setuju"') || !worker.includes('consentDocumentation.aiAnthropicConsent === "setuju"')) ||
-              !worker.includes("AI_ANTHROPIC_CLINICAL_APPROVED") ||
-              !worker.includes("AI_ANTHROPIC_MODEL_VALIDATED") ||
+              !worker.includes('consent.aiAnthropicConsent !== "setuju"') ||
+              !worker.includes('consentDocumentation.aiAnthropicConsent === "setuju"') ||
+              !anthropicAdapter.includes("AI_ANTHROPIC_CLINICAL_APPROVED") ||
+              !anthropicAdapter.includes("AI_ANTHROPIC_MODEL_VALIDATED") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
-              worker.includes("env.AI.run(CLOUDFLARE_CLINICAL_MODEL") ||
+              !worker.includes("externalFallbackEnabled: false") ||
+              !worker.includes("fallback: []") ||
               worker.includes("Optional Cloudflare Workers AI inference failed")) {
             throw new Error("Anthropic provider consent, owner approval, model validation, or no-fallback safeguards are missing.");
           }
