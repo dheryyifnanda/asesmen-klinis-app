@@ -12,6 +12,7 @@ on:
     paths:
       - "drawing-ai-parallel.js"
       - "run-drawing-vision-validation.mjs"
+      - "run-drawing-openai-text-validation.mjs"
       - ".github/workflows/drawing-vision-live-synthetic.yml"
 
 permissions:
