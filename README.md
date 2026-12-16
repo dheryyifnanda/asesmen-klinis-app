@@ -173,3 +173,5 @@ Pembayaran manual dicatat oleh konselor dan baru menjadi lunas setelah konselor 
 Deployment validation: Worker API v1.36 and Telehealth static assets are checked by GitHub Actions.
 
 Android WebView media access is requested at runtime and scoped to the exact Jitsi test origin.
+
+The production smoke check validates Worker API release 1.36 and all Telehealth client/dashboard assets.
