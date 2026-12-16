@@ -49,3 +49,7 @@ drawing-session-worker.js
 clinical-session-history.js
 
 drawing-ai-parallel.js
+
+ai-area-lock.js
+ai-privacy-guard.js
+multi-provider-tri-ai.js
