@@ -92,7 +92,7 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1" -o /tmp/dashboard-ui.js
           grep -Fq 'requestedSection === "telehealth-session"' /tmp/dashboard-ui.js || { echo "::error::Dashboard activation handler is missing"; exit 1; }
           echo "Checking Telehealth panel and PWA cache"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=7" -o /dev/null
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=7" -o /tmp/telehealth-dashboard.js
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sw-v11.js" -o /tmp/sw-v11.js
           grep -Fq 'asesmen-klinis-shell-v75-telehealth-static-redirect-v2-' /tmp/sw-v11.js || { echo "::error::Service Worker cache version is stale"; exit 1; }
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.css?v=3" -o /dev/null
