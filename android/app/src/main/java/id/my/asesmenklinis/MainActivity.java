@@ -12,6 +12,7 @@ import android.webkit.SafeBrowsingResponse;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -30,9 +31,11 @@ public class MainActivity extends Activity {
     private static final String APP_HOST = "asesmenklinis.my.id";
     private static final String WWW_HOST = "www.asesmenklinis.my.id";
     private static final int FILE_CHOOSER_REQUEST = 4107;
+    private static final int MEDIA_PERMISSION_REQUEST = 4108;
 
     private WebView webView;
     private ValueCallback<Uri[]> uploadCallback;
+    private PermissionRequest pendingMediaPermissionRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +71,45 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private boolean isAllowedMediaOrigin(Uri origin) {
+        if (origin == null) return false;
+        return "https".equalsIgnoreCase(origin.getScheme()) &&
+            "meet.jit.si".equalsIgnoreCase(origin.getHost()) &&
+            (origin.getPort() == -1 || origin.getPort() == 443);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != MEDIA_PERMISSION_REQUEST) return;
+        PermissionRequest pending = pendingMediaPermissionRequest;
+        pendingMediaPermissionRequest = null;
+        if (pending == null) return;
+        if (!isAllowedMediaOrigin(pending.getOrigin())) {
+            pending.deny();
+            return;
+        }
+        boolean cameraNeeded = false;
+        boolean microphoneNeeded = false;
+        ArrayList<String> approved = new ArrayList<>();
+        for (String resource : pending.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                cameraNeeded = true;
+                approved.add(resource);
+            } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                microphoneNeeded = true;
+                approved.add(resource);
+            } else {
+                pending.deny();
+                return;
+            }
+        }
+        boolean cameraGranted = !cameraNeeded || checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean microphoneGranted = !microphoneNeeded || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (!approved.isEmpty() && cameraGranted && microphoneGranted) pending.grant(approved.toArray(new String[0]));
+        else pending.deny();
     }
 
     private void configureWebView() {
@@ -131,6 +173,44 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                webView.post(() -> {
+                    if (request == null || !isAllowedMediaOrigin(request.getOrigin())) {
+                        if (request != null) request.deny();
+                        return;
+                    }
+                    String[] requested = request.getResources();
+                    ArrayList<String> approved = new ArrayList<>();
+                    for (String resource : requested) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource) ||
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                            approved.add(resource);
+                        } else {
+                            request.deny();
+                            return;
+                        }
+                    }
+                    if (approved.isEmpty()) {
+                        request.deny();
+                        return;
+                    }
+                    boolean needsCamera = approved.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE);
+                    boolean needsMicrophone = approved.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+                    boolean cameraGranted = !needsCamera || checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                    boolean microphoneGranted = !needsMicrophone || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                    if (cameraGranted && microphoneGranted) {
+                        request.grant(approved.toArray(new String[0]));
+                        return;
+                    }
+                    if (pendingMediaPermissionRequest != null) pendingMediaPermissionRequest.deny();
+                    pendingMediaPermissionRequest = request;
+                    ArrayList<String> permissions = new ArrayList<>();
+                    if (needsCamera && !cameraGranted) permissions.add(android.Manifest.permission.CAMERA);
+                    if (needsMicrophone && !microphoneGranted) permissions.add(android.Manifest.permission.RECORD_AUDIO);
+                    requestPermissions(permissions.toArray(new String[0]), MEDIA_PERMISSION_REQUEST);
+                });
+            }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (uploadCallback != null) uploadCallback.onReceiveValue(null);
@@ -209,6 +289,10 @@ public class MainActivity extends Activity {
         if (uploadCallback != null) {
             uploadCallback.onReceiveValue(null);
             uploadCallback = null;
+        }
+        if (pendingMediaPermissionRequest != null) {
+            pendingMediaPermissionRequest.deny();
+            pendingMediaPermissionRequest = null;
         }
         if (webView != null) {
             webView.stopLoading();
