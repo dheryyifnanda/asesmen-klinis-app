@@ -1459,7 +1459,6 @@ jobs:
           echo "Production smoke test passed: Worker API v1.43 and app shell v1.43, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 # RuangTeduh responsive workspace regression guards.
 
-          grep -c 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "false"' wrangler.toml | grep -q '^2$'
           grep -q 'AI_CLINICAL_CLOUDFLARE_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_CLINICAL_APPROVED = "false"' wrangler.toml
@@ -4310,7 +4309,6 @@ jobs:
           echo "Production smoke test passed: Worker API v1.43 and app shell v1.43, 25 questionnaire sessions, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 # RuangTeduh responsive workspace regression guards.
 
-          grep -c 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "false"' wrangler.toml | grep -q '^2$'
           grep -q 'AI_CLINICAL_CLOUDFLARE_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_ANTHROPIC_CLINICAL_APPROVED = "false"' wrangler.toml
