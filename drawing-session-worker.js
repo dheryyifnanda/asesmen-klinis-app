@@ -61,6 +61,8 @@ export function createDrawingSessionApi(deps) {
       let client = null;
       try { client = JSON.parse(await env.ASESMEN_KV.get("client:" + clientId) || "null"); } catch (_) {}
       if (!client) return jsonResponse({ok:false,message:"Identitas klien tidak ditemukan di server."},404);
+      const clientName = cleanText(client.clientName || "",160);
+      if (!clientName) return jsonResponse({ok:false,message:"Lengkapi nama klien pada data klien sebelum menerbitkan tautan."},422);
       let profile = {};
       try {
         const key = actor.role === "counselor" ? "counselor:profile" : "counselor:profile:" + await sha256Hex(String(actor.user || ""));
@@ -72,7 +74,7 @@ export function createDrawingSessionApi(deps) {
       const tokenHash = await sha256Hex(token);
       const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
       const link = {
-        schemaVersion:1, clientId, clientName:cleanText(client.clientName || actor.name || "",160),
+        schemaVersion:1, clientId, clientName,
         issuedBy:String(actor.user || "").slice(0,120), issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
         counselorWhatsApp,
         createdAt:new Date().toISOString(), expiresAt, status:"issued"
