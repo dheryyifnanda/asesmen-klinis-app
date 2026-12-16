@@ -1,0 +1,53 @@
+name: Deploy RuangTeduh to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ruangteduh-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Validate and deploy Worker + static assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check required deployment configuration
+        shell: bash
+        run: |
+          test -f wrangler.toml
+          test -f worker.js
+          test -f index.html
+          test -f sw.js
+          test -f telehealth-client.html
+          test -f telehealth-dashboard.js
+          grep -q 'name = "asesmen-klinis-app"' wrangler.toml
+          grep -q 'directory = "."' wrangler.toml
+          grep -q 'binding = "ASESMEN_KV"' wrangler.toml
+          grep -q 'name = "CLIENT_ACCESS_LOCKS"' wrangler.toml
+
+      - name: Deploy Worker and complete static asset manifest
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ce93322c6516395f79966d951d57ab99
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.toml --keep-vars
