@@ -275,3 +275,38 @@ test("parallel-processing consent rejects an unsupported consent version",async(
   const response=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(response.status,422);
 });
+
+
+test("client AI readiness is true only when every Cloudflare, Qwen, OpenAI and credential gate is satisfied",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
+  Object.assign(h.env,{
+    AI:{run:async()=>({response:"synthetic"})},
+    AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
+    AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+    AI_CLINICAL_OPENAI_APPROVED:"true",
+    AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
+    OPENAI_API_KEY:"synthetic-openai-key"
+  });
+  const ready=await h.call(path);
+  assert.equal(ready.status,200);
+  assert.equal(ready.body.aiProcessingAvailable,true);
+
+  delete h.env.AI_CLINICAL_QWEN_LICENSE_APPROVED;
+  const qwenBlocked=await h.call(path);
+  assert.equal(qwenBlocked.body.aiProcessingAvailable,false);
+
+  h.env.AI_CLINICAL_QWEN_LICENSE_APPROVED="true";
+  h.env.OPENAI_API_KEY="   ";
+  const missingCredential=await h.call(path);
+  assert.equal(missingCredential.body.aiProcessingAvailable,false);
+
+  h.env.OPENAI_API_KEY="synthetic-openai-key";
+  h.env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED="false";
+  const globalKillSwitch=await h.call(path);
+  assert.equal(globalKillSwitch.body.aiProcessingAvailable,false);
+});
