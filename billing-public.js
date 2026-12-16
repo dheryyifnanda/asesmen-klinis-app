@@ -41,7 +41,7 @@
     return;
   }
 
-  pay.addEventListener("click", async () => {
+  const handleCheckout = async () => {
     if (busy) return;
     if (!invoiceReady || !snapReady || !window.snap || typeof window.snap.pay !== "function") {
       showError("Komponen pembayaran belum siap. Muat ulang halaman dan coba kembali.");
@@ -73,7 +73,8 @@
       if (!data.token) throw new Error("Server belum memberikan token pembayaran Midtrans.");
       pay.textContent = "Membuka pembayaran…";
       status.textContent = "Token pembayaran berhasil dibuat. Membuka jendela Midtrans…";
-      window.snap.pay(data.token, {
+      try {
+        window.snap.pay(data.token, {
         onSuccess: () => {
           paymentStatus.textContent = "Pembayaran berhasil diterima. Status lunas menunggu verifikasi notifikasi Midtrans.";
           status.textContent = "Terima kasih. Anda dapat menutup halaman ini.";
@@ -98,7 +99,15 @@
           pay.textContent = "Coba bayar online";
           busy = false;
         }
-      });
+        });
+      } catch (snapError) {
+        if (data.redirectUrl && /^https:\/\/app\.(sandbox\.)?midtrans\.com\//.test(data.redirectUrl)) {
+          status.textContent = "Jendela pembayaran tidak dapat dibuka. Mengalihkan ke halaman pembayaran Midtrans…";
+          location.assign(data.redirectUrl);
+          return;
+        }
+        throw snapError;
+      }
     } catch (error) {
       const message = error && error.name === "AbortError"
         ? "Permintaan ke server melewati batas waktu 25 detik. Periksa koneksi lalu coba lagi."
@@ -108,7 +117,18 @@
       pay.textContent = "Coba bayar online";
       busy = false;
     }
-  });
+  };
+
+  // Delegated capture listener is resilient to late-rendered invoice controls.
+  // It also provides an explicit status if the control is activated more than once.
+  document.addEventListener("click", event => {
+    const target = event.target;
+    const button = target && typeof target.closest === "function" ? target.closest("[data-pay]") : null;
+    if (!button || button !== pay) return;
+    event.preventDefault();
+    event.stopPropagation();
+    handleCheckout();
+  }, true);
 
   (async () => {
     try {
