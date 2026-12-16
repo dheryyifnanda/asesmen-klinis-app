@@ -169,3 +169,5 @@ Pembayaran manual dicatat oleh konselor dan baru menjadi lunas setelah konselor 
 - Klaim tautan dibatasi ke satu perangkat melalui Durable Object.
 - Integrasi video saat ini memakai `meet.jit.si` hanya untuk simulasi dengan data dummy. Jangan gunakan untuk konseling klinis rahasia atau data identitas.
 - Untuk penggunaan produksi, migrasikan ke Jitsi as a Service dengan JWT atau server Jitsi yang dikelola sendiri setelah peninjauan keamanan dan privasi.
+
+Deployment validation: Worker API v1.36 and Telehealth static assets are checked by GitHub Actions.
