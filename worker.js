@@ -845,6 +845,22 @@ async function handleJoinTelehealthSession(request, env) {
   if (result.error) return result.error;
   return jsonResponse({ok:true,roomName:result.record.roomName,durationMinutes:result.record.durationMinutes,scheduledDate:result.record.scheduledDate,scheduledTime:result.record.scheduledTime});
 }
+
+async function handleJoinTelehealthHost(request, env) {
+  const actor = await authenticateCounselor(request, env);
+  if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
+  const parsed = await readJson(request,8192);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const sessionId = String((parsed.body || {}).sessionId || "");
+  if (!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId)) return jsonResponse({ok:false,message:"ID sesi tidak valid."},400);
+  let record;
+  try { record = JSON.parse(await env.ASESMEN_KV.get(TELEHEALTH_PREFIX + sessionId) || "null"); }
+  catch (_) { return jsonResponse({ok:false,message:"Data sesi tidak dapat dibaca."},500); }
+  if (!record || record.createdBy !== String(actor.user || "konselor")) return jsonResponse({ok:false,message:"Sesi tidak ditemukan."},404);
+  if (record.status !== "active" || Date.now() > Number(record.expiresAt)) return jsonResponse({ok:false,message:"Sesi sudah dicabut atau kedaluwarsa."},410);
+  return jsonResponse({ok:true,roomName:record.roomName,durationMinutes:record.durationMinutes});
+}
+
 async function handleRevokeTelehealthSession(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
@@ -871,7 +887,7 @@ function appVersionInfo(env) {
   const deployedAt = typeof metadata.timestamp === "string" ? metadata.timestamp : null;
   const buildId = String(metadata.id || "local").slice(0,8);
   // Semantic application release. The service worker uses this value for cache rotation.
-  return { ok:true, version:"1.35", buildId, deployedAt };
+  return { ok:true, version:"1.36", buildId, deployedAt };
 }
 
 export default {
@@ -926,6 +942,7 @@ export default {
     if (url.pathname === "/api/telehealth/sessions" && request.method === "POST") return handleCreateTelehealthSession(request,env);
     if (url.pathname === "/api/telehealth/claim" && request.method === "POST") return handleClaimTelehealthSession(request,env);
     if (url.pathname === "/api/telehealth/join" && request.method === "POST") return handleJoinTelehealthSession(request,env);
+    if (url.pathname === "/api/telehealth/host" && request.method === "POST") return handleJoinTelehealthHost(request,env);
     if (url.pathname === "/api/telehealth/revoke" && request.method === "POST") return handleRevokeTelehealthSession(request,env);
     if (url.pathname === "/api/version" && request.method === "GET") return jsonResponse(appVersionInfo(env));
     if (url.pathname === "/api/push-public-key" && request.method === "GET") return handlePushPublicKey(env);
