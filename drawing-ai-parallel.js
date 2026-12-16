@@ -1,9 +1,9 @@
-import { callAnthropicClinicalModel } from "./anthropic-adapter.js";
+import { callGeminiClinicalModel } from "./gemini-adapter.js";
 
-const PROVIDER_NAMES = ["cloudflare", "anthropic", "openai"];
+const PROVIDER_NAMES = ["cloudflare", "gemini", "openai"];
 const DEFAULT_MODELS = {
   cloudflare: "@cf/meta/llama-3.2-11b-vision-instruct",
-  anthropic: "claude-haiku-5-5",
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4.1-mini"
 };
 const SYSTEM_PROMPT = [
@@ -51,7 +51,7 @@ function extractOpenAiText(data) {
 export async function runDrawingAiParallel({ env, record }) {
   const model = {
     cloudflare: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || DEFAULT_MODELS.cloudflare),
-    anthropic: String(env.ANTHROPIC_MODEL || DEFAULT_MODELS.anthropic),
+    gemini: String(env.GEMINI_MODEL || DEFAULT_MODELS.gemini),
     openai: String(env.AI_CLINICAL_OPENAI_MODEL || DEFAULT_MODELS.openai)
   };
   const providers = Object.fromEntries(PROVIDER_NAMES.map(name => [name, {
@@ -61,7 +61,7 @@ export async function runDrawingAiParallel({ env, record }) {
   // Fail closed until each provider has a documented approval and model validation.
   const providerApprovals = {
     cloudflare: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true",
-    anthropic: env.AI_ANTHROPIC_CLINICAL_APPROVED === "true" && env.AI_ANTHROPIC_MODEL_VALIDATED === "true",
+    gemini: env.AI_GEMINI_CLINICAL_APPROVED === "true" && env.AI_GEMINI_MODEL_VALIDATED === "true",
     openai: env.AI_CLINICAL_OPENAI_APPROVED === "true" && env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true"
   };
   if (env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED !== "true" ||
@@ -76,7 +76,7 @@ export async function runDrawingAiParallel({ env, record }) {
           : !providerApprovals[name] ? "Persetujuan klinis atau validasi model penyedia belum lengkap." : "Menunggu seluruh penyedia siap; tidak ada data yang dikirim."
     }])), updatedAt: new Date().toISOString() };
   }
-  if (!env.AI || typeof env.AI.run !== "function" || !env.ANTHROPIC_API_KEY || !env.OPENAI_API_KEY) {
+  if (!env.AI || typeof env.AI.run !== "function" || !env.GEMINI_API_KEY || !env.OPENAI_API_KEY) {
     return { status: "blocked_setup", providers: Object.fromEntries(PROVIDER_NAMES.map(name => [name, {
       ...providers[name], status: "blocked_setup", error: "Konfigurasi salah satu penyedia belum lengkap; tidak ada pemrosesan parsial."
     }])), updatedAt: new Date().toISOString() };
@@ -119,19 +119,19 @@ export async function runDrawingAiParallel({ env, record }) {
     return outputs.join("\n\n");
   };
 
-  const anthropic = async () => {
+  const gemini = async () => {
     const content = images.map(image => ({
       type: "image",
       source: { type: "base64", media_type: image.mimeType, data: image.data }
     }));
     content.push({ type: "text", text: prompt });
-    const result = await callAnthropicClinicalModel(
-      { ...env, ANTHROPIC_MODEL: model.anthropic },
+    const result = await callGeminiClinicalModel(
+      { ...env, GEMINI_MODEL: model.gemini },
       SYSTEM_PROMPT,
       content,
       { allowParallel: true, timeoutMs: 55000, maxOutputTokens: 3000 }
     );
-    if (!result.text) throw new Error("Anthropic returned empty output");
+    if (!result.text) throw new Error("Gemini returned empty output");
     return result.text;
   };
 
@@ -155,7 +155,7 @@ export async function runDrawingAiParallel({ env, record }) {
 
   await Promise.all([
     execute("cloudflare", cloudflare),
-    execute("anthropic", anthropic),
+    execute("gemini", gemini),
     execute("openai", openai)
   ]);
   const states = Object.values(providers).map(provider => provider.status);
