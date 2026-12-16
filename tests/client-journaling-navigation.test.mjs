@@ -9,6 +9,9 @@ test("Jurnaling Klien is a dedicated counselor dashboard workspace", () => {
   assert.match(dashboard, /id:"client-journaling",label:"Jurnaling Klien"[^\n]*nodes:\[journalPanel\]/);
   assert.match(dashboard, /nodes:\[summary\]/);
   assert.doesNotMatch(dashboard, /nodes:\[summary,journalPanel\]/);
+  assert.match(dashboard, /document\.querySelectorAll\("#client-journaling-panel"\)/);
+  assert.match(dashboard, /journalPanel\.parentElement !== journalPage\) journalPage\.appendChild\(journalPanel\)/);
+  assert.doesNotMatch(dashboard, /if \(!journalPanel \|\| !journalPanel\.isConnected\)/);
   assert.doesNotMatch(dashboard, /href="\/jurnal\/" aria-label="Jurnaling Harianku"/);
 });
 

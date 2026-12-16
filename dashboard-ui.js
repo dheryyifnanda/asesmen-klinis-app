@@ -16,7 +16,14 @@
     integratedResultsHost.id = "integrated-results-host";
     integratedResultsHost.setAttribute("aria-label","Hasil Asesmen Terintegrasi");
     if (!integratedResultsHost.parentElement) panel.prepend(integratedResultsHost);
-    let journalPanel = window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function" ? window.ClientJournaling.createExaminerPanel() : null;
+    // Reuse the existing examiner panel if an earlier/legacy layout already mounted it.
+    // Creating a second element with the same ID leaves the visible journal in Alat Tes Psikologi.
+    const existingJournalPanels = Array.from(document.querySelectorAll("#client-journaling-panel"));
+    let journalPanel = existingJournalPanels.find(item => item.querySelector("#j30-client-select")) || existingJournalPanels[0] || null;
+    if (!journalPanel && window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function") {
+      journalPanel = window.ClientJournaling.createExaminerPanel();
+    }
+    existingJournalPanels.filter(item => item !== journalPanel).forEach(item => item.remove());
     if (!journalPanel) {
       journalPanel = document.createElement("section");
       journalPanel.id = "client-journaling-panel";
@@ -294,12 +301,14 @@
     const mountJournalWorkspace = () => {
       const journalPage = document.getElementById("dashboard-section-client-journaling");
       if (!journalPage) return false;
-      if (!journalPanel || !journalPanel.isConnected) {
+      if (!journalPanel) {
         journalPanel = window.ClientJournaling && typeof window.ClientJournaling.createExaminerPanel === "function"
-          ? window.ClientJournaling.createExaminerPanel() : journalPanel;
-        if (journalPanel && !journalPanel.isConnected) journalPage.replaceChildren(journalPanel);
+          ? window.ClientJournaling.createExaminerPanel() : null;
       }
       if (!journalPanel) return false;
+      // Always enforce ownership, even when the legacy panel is already connected
+      // elsewhere in the document. isConnected alone does not mean it is in this page.
+      if (journalPanel.parentElement !== journalPage) journalPage.appendChild(journalPanel);
       if (window.ClientJournaling && typeof window.ClientJournaling.mountExaminer === "function" && journalPanel.dataset.examinerMounted !== "true") {
         try {
           window.ClientJournaling.mountExaminer(journalPanel);

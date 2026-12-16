@@ -72,14 +72,16 @@ test("dashboard recovery relocates an existing Jurnaling Klien panel out of Alat
 });
 
 test("Jurnaling Klien workspace is always mounted and retried when its dashboard tab opens", () => {
-  assert.match(dashboard, /let journalPanel = window\.ClientJournaling/);
+  assert.match(dashboard, /let journalPanel = existingJournalPanels\.find/);
+  assert.match(dashboard, /journalPanel\.parentElement !== journalPage\) journalPage\.appendChild\(journalPanel\)/);
+  assert.doesNotMatch(dashboard, /if \(!journalPanel \|\| !journalPanel\.isConnected\)/);
   assert.match(dashboard, /const mountJournalWorkspace = \(\) =>/);
   assert.match(dashboard, /dashboard-section-client-journaling/);
   assert.match(dashboard, /mountJournalWorkspace\(\);/);
   assert.match(dashboard, /data-section="client-journaling"[^]*?dispatchEvent\(new Event\("counselor:dashboard-ready"\)\)/);
   assert.match(dashboard, /Ruang kerja Jurnaling Klien gagal diinisialisasi:/);
-  assert.ok(index.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journaling-workspace-mount-v2"));
-  assert.ok(serviceWorker.includes("/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journaling-workspace-mount-v2"));
+  assert.ok(index.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3"));
+  assert.ok(serviceWorker.includes("/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3"));
 });
 
 test("client detail errors are visible instead of looking like an empty report", () => {
