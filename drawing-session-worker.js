@@ -113,7 +113,10 @@ export function createDrawingSessionApi(deps) {
         expiresAt:new Date(link.expiresAt).toISOString(),
         counselorName:link.issuedByName,
         counselorWhatsApp:link.counselorWhatsApp,
-        alreadySubmitted:link.status === "submitted"
+        alreadySubmitted:link.status === "submitted",
+        aiProcessingAvailable:env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
+          env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+          Boolean(env.AI && typeof env.AI.run === "function" && env.GEMINI_API_KEY && env.OPENAI_API_KEY)
       });
     }
 
