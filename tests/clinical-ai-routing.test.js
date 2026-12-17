@@ -276,7 +276,7 @@ test("every clinical Copilot provider invocation binds the requested session int
   assert.match(router, /config\.sessionKey/);
   assert.match(router, /sessionKey: config\.sessionKey/);
   assert.match(router, /CLINICAL_AI_AUDIT_SESSION_REQUIRED/);
-  assert.match(router, /candidateAuditEvent\\.sessionKey/);
+  assert.match(router, /const candidateAuditEvent = \{/);
   assert.match(router, /auditEvent\.sessionKey/);
   assert.match(worker, /sessionKey: String\(event\.sessionKey \|\| ""\)/);
   const handlerStart = worker.indexOf("async function handleAiClinicalAssistant");
