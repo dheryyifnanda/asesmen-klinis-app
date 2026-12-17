@@ -5242,8 +5242,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
     outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null
   };
-  // The provider executor is single-call per attempt; fallbackUsed stays false inside each attempt.
-  const providerAttemptFallbackUsed = false;
+  // Per-attempt invokeApprovedProviderOnce remains single-call (fallbackUsed: false); outer router owns sequential fallback.
   const providerFailures = [];
   let providerOutcome = null;
   let selectedProvider = "";
