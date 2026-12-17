@@ -187,3 +187,16 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
   assert.equal(validConsent.aiCloudflareConsent, "setuju");
   assert.equal(validConsent.aiConsentSource, "client_digital_consent_and_counselor_documentation");
 });
+
+test("client Cloudflare/Groq consent is explicit, optional, signed, versioned and provider-bound", () => {
+  assert.match(html, /id="consent-ai-cloudflare-groq-checkbox"/);
+  assert.match(html, /Cloudflare Workers AI dan Groq/);
+  assert.match(app, /aiCloudflareGroqConsent: cloudflareGroqConsentSelected/);
+  assert.match(app, /cloudflare-groq-client-ai-consent-2026-12-v1/);
+  const start = worker.indexOf("const cloudflareGroqConsentSelected = consent.aiCloudflareGroqConsent === true");
+  assert.ok(start >= 0);
+  const block = worker.slice(start, worker.indexOf("const consentAcceptedAt", start));
+  assert.match(block, /CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION/);
+  assert.match(block, /cloudflare-groq/);
+  assert.match(block, /consentSignatureHash/);
+});
