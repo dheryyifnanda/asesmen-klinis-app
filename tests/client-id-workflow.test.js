@@ -125,9 +125,9 @@ test("existing four-card roots re-emit the HIV module mount event after dashboar
 });
 
 test("PWA loads and precaches the new workflow while retaining journal offline availability", () => {
-  assert.ok(index.includes("psych-tools-workflow.js?v=20261217-htp-single-composition-v1"));
+  assert.ok(index.includes("psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2"));
   assert.match(index, /client-journaling-v20261210\.js/);
-  assert.ok(sw.includes("psych-tools-workflow.js?v=20261217-htp-single-composition-v1"));
+  assert.ok(sw.includes("psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2"));
   assert.match(sw, /personality.html/);
   assert.match(sw, /personality-client.js/);
   assert.match(sw, /personality-assessment.html/);

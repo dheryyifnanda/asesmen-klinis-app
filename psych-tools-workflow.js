@@ -525,7 +525,7 @@
               if(provider&&provider.role)block.append(element("small","ptw-muted",provider.role==="fallback_draft"?"Penyusun draf cadangan":provider.role==="cross_check"?"Pemeriksaan silang":"Peran provider: "+provider.role));
               if(provider&&provider.model)block.append(element("small","ptw-muted","Model: "+provider.model));
               if(provider&&provider.error)block.append(element("p","ptw-muted",provider.error));
-              if(provider&&provider.result)block.append(element("p","ptw-muted",provider.result));
+              if(provider&&provider.result){const output=element("pre","ptw-muted",provider.result);output.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto;font-family:inherit";block.append(output);}
               analysisPanel.append(block);
             });
           }
