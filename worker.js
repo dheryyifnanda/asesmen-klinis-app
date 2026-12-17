@@ -953,8 +953,15 @@ async function handleAiJournalSummary(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_generated",[sessionKey,"entries_"+entries.length,summary.provider]);
     return jsonResponse({ok:true,summary});
   } catch(error) {
-    console.error("AI journal summary failed",String(error&&error.code||"AI_JOURNAL_SUMMARY_ERROR"));
-    return jsonResponse({ok:false,message:"Ringkasan AI Jurnaling belum dapat dibuat. Periksa persetujuan provider dan kesiapan Cloudflare Workers AI + Groq."},502);
+    const code=String(error&&error.code||"AI_JOURNAL_SUMMARY_ERROR");
+    console.error("AI journal summary failed",code);
+    const providerBlocked=["CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED","CLINICAL_AI_COLLABORATION_NOT_APPROVED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE"].includes(code);
+    return jsonResponse({
+      ok:false,code,
+      message:providerBlocked
+        ?"Fitur ringkasan AI sudah tersedia, tetapi Cloudflare Workers AI + Groq belum diaktifkan setelah persetujuan, validasi model, lisensi/DPA, dan audit dinyatakan lengkap. Tidak ada data jurnal yang dikirim."
+        :"Ringkasan AI Jurnaling belum dapat dibuat. Periksa koneksi dan kesiapan provider."
+    },providerBlocked?503:502);
   }
 }
 
