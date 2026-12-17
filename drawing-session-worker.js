@@ -75,8 +75,8 @@ function isDrawingAiProcessingAvailable(env) {
     Boolean(env.AI && typeof env.AI.run === "function" &&
       typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim());
 }
-function isPsychologist(actor) {
-  return Boolean(actor && actor.role === "psychologist");
+function isClinicalReviewer(actor) {
+  return Boolean(actor && (actor.role === "psychologist" || actor.role === "psychiatrist"));
 }
 function hasDangerSignal(answers) {
   const text = ANSWER_FIELDS.map(key => String(answers[key] || "")).join(" ").toLowerCase();
@@ -105,7 +105,8 @@ export function createDrawingSessionApi(deps) {
       return jsonResponse({
         ok:true,
         canIssueLink:actor.role === "counselor",
-        canReview:actor.role === "psychologist"
+        canViewSummary:actor.role === "counselor",
+        canReview:isClinicalReviewer(actor)
       });
     }
 
@@ -300,9 +301,33 @@ export function createDrawingSessionApi(deps) {
       }
     }
 
+    if (url.pathname === "/api/drawing/summary" && request.method === "GET") {
+      const actor = await authenticateCounselor(request,env);
+      if (!actor || actor.role !== "counselor") return jsonResponse({ok:false,message:"Ringkasan pendampingan hanya tersedia untuk akun Peer Counselor."},403);
+      const clientId = String(url.searchParams.get("clientId") || "").trim();
+      if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
+      const listed = await env.ASESMEN_KV.list({prefix:RESULT_PREFIX + clientId + ":",limit:100});
+      const summaries = [];
+      for (const item of listed.keys || []) {
+        try {
+          const record = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
+          if (!record || record.clientId !== clientId || record.status !== "approved" || record.approval?.approved !== true) continue;
+          const soap = record.soapDraft || {};
+          summaries.push({
+            sessionId:record.sessionId, clientName:record.clientName,
+            createdAt:record.createdAt, approvedAt:record.approval.approvedAt,
+            reviewerName:record.review?.reviewerName || "",
+            summary:{subjective:soap.subjective || "", objective:soap.objective || "", assessment:soap.assessment || "", plan:soap.plan || ""}
+          });
+        } catch (_) {}
+      }
+      summaries.sort((a,b)=>Date.parse(b.approvedAt||0)-Date.parse(a.approvedAt||0));
+      return jsonResponse({ok:true,clientId,summaries});
+    }
+
     if (url.pathname === "/api/drawing/results" && request.method === "GET") {
       const actor = await authenticateCounselor(request,env);
-      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Hasil Sesi Menggambar hanya dapat diakses akun Psikolog Klinis."},403);
+      if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil lengkap Sesi Menggambar hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
       const listed = await env.ASESMEN_KV.list({prefix:RESULT_PREFIX + clientId + ":",limit:100});
@@ -325,7 +350,7 @@ export function createDrawingSessionApi(deps) {
 
     if (url.pathname === "/api/drawing/photo" && request.method === "GET") {
       const actor = await authenticateCounselor(request,env);
-      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Foto hanya dapat diakses akun Psikolog Klinis."},403);
+      if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Foto hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       const sessionId = String(url.searchParams.get("sessionId") || "").trim();
       const kind = String(url.searchParams.get("kind") || "");
@@ -341,7 +366,7 @@ export function createDrawingSessionApi(deps) {
 
     if (url.pathname === "/api/drawing/review" && request.method === "POST") {
       const actor = await authenticateCounselor(request,env);
-      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Penyuntingan dan pengesahan hanya dapat dilakukan akun Psikolog Klinis."},403);
+      if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Peninjauan dan pengesahan hanya dapat dilakukan Psikolog Klinis atau Psikiater."},403);
       const parsed = await readJson(request,20000);
       if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
       const body = parsed.body || {};
@@ -381,7 +406,7 @@ export function createDrawingSessionApi(deps) {
 
     if (url.pathname === "/api/drawing/integrated" && request.method === "GET") {
       const actor=await authenticateCounselor(request,env);
-      if (!isPsychologist(actor)) return jsonResponse({ok:false,message:"Hasil terintegrasi hanya dapat diakses akun Psikolog Klinis."},403);
+      if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil terintegrasi hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId=String(url.searchParams.get("clientId")||"").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
       const listed=await env.ASESMEN_KV.list({prefix:RESULT_PREFIX+clientId+":",limit:100});
