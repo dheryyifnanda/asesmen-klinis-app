@@ -432,7 +432,7 @@
           content.append(element("small","ptw-muted","Ringkasan ini telah disahkan profesional. Peer Counselor dapat menggunakannya untuk dukungan dan rujukan, bukan untuk menetapkan diagnosis atau mengubah kesimpulan klinis."));
           panel.append(content);host.append(panel);
         }
-        drawingStatus.textContent=data.summaries.length+" ringkasan yang telah disahkan dimuat. Foto asli, jawaban mentah, dan draf AI tidak disertakan.";
+        drawingStatus.textContent=data.summaries.length+" ringkasan yang telah disahkan dimuat. Foto asli, jawaban mentah, dan hasil otomatis yang belum ditinjau tidak disertakan.";
         drawingStatus.dataset.tone="success";
       }catch(error){drawingStatus.textContent=error.message||"Ringkasan belum dapat dimuat.";drawingStatus.dataset.tone="error";}
       finally{
