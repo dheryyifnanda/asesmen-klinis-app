@@ -6449,36 +6449,14 @@ async function handleAiClinicalAssistant(request, env) {
     if (!/^[A-Za-z0-9_-]{1,40}$/.test(key)) continue;
     questionnaireResponses[key] = Array.isArray(value) ? value.slice(0,100).map(v => v && typeof v === "object" ? Object.fromEntries(Object.entries(v).slice(0,8)) : v) : value;
   }
-  const allowedContextIdsBySession = {
-    sesi1: ["DERS-16", "LEC-5", "PCL-5"],
-    sesi2: ["ACES", "POLA-ASUH", "BULLYING"],
-    sesi3: ["WHO-5", "PHQ-9", "GAD-7", "DASS-21", "WHODAS-2-12"],
-    sesi4: ["KONDISI-TERKINI-25"],
-
-    sesi5: ["EKSPLORASI-AFEK-15"],
-
-    sesi6: ["EKSPLORASI-MOOD-16"],
-
-    sesi7: ["EKSPLORASI-TEMPERAMEN-15"],
-
-    sesi8: ["EKSPLORASI-KEPRIBADIAN-15"],
-
-    sesi9: ["EKSPLORASI-RELASI-15"],
-
-    sesi10: ["EKSPLORASI-DUKUNGAN-16"],
-
-    sesi11: ["EKSPLORASI-INTERPERSONAL-16"],
-
-    sesi12: ["EKSPLORASI-KELUARGA-16"],
-
-    sesi13: ["EKSPLORASI-RENCANA-DUKUNGAN-16"],
-    sesi14: ["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"],
-    sesi17: ["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"]
-  };
-  const allowedContextIds = allowedContextIdsBySession[sessionKey] || [];
+  // Accept instrument labels for every supported questionnaire session, but only
+  // when the instrument ID is present in the server-stored submission. This keeps
+  // browser-supplied labels untrusted while avoiding a stale per-session allowlist
+  // that silently drops Sesi 15, 16, and 18–25 from AI interpretation context.
+  const storedAnswerIds = new Set(Object.keys(submittedSession.answers || {}));
   const safeInstrumentContext = Array.isArray(body.instrumentContext) ? body.instrumentContext
-    .filter(item => item && allowedContextIds.includes(String(item.id || "")))
-    .slice(0, allowedContextIds.length)
+    .filter(item => item && storedAnswerIds.has(String(item.id || "")))
+    .slice(0, storedAnswerIds.size)
     .map(item => {
       const id=String(item.id || "").slice(0,40);
       const serverValues=submittedSession.answers[id];
