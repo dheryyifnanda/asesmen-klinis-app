@@ -2864,7 +2864,7 @@ function buildPrintableDocument() {
     clientAge: "Usia klien", guardianName: "Nama orang tua / wali",
     guardianRelationship: "Hubungan orang tua / wali", consentStatus: "Persetujuan klien",
     guardianConsent: "Persetujuan orang tua / wali", childAssent: "Assent anak / remaja",
-    consentNotes: "Catatan proses persetujuan", aiCloudflareConsent: "Persetujuan pemrosesan AI klinis Cloudflare Workers AI + Groq", aiCloudflareConsentNotes: "Catatan persetujuan Cloudflare + Groq"
+    consentNotes: "Catatan proses persetujuan", aiCloudflareConsent: "Persetujuan pemrosesan AI klinis Qwen / Cloudflare Workers AI", aiCloudflareConsentNotes: "Catatan persetujuan Qwen / Cloudflare Workers AI"
   };
   var clinicalRows = Object.keys(clinicalLabels).map(function (key) {
     var value = String(clinicalDoc[key] || "").trim();
