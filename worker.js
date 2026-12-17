@@ -549,7 +549,7 @@ async function handleClientJournal30(request, url, env, ctx) {
     await appendClinicalAudit(env, clientId, role === "counselor" ? {user:"counselor"} : {user:"client"}, "view_client_journal_30days", []);
     const clientRecordRaw = await env.ASESMEN_KV.get("client:" + clientId);
     let clientName = ""; try { clientName = String((clientRecordRaw && JSON.parse(clientRecordRaw).clientName) || store.client_name || ""); } catch (_) {}
-    const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,privacy_consent:store.privacy_consent||null,entries,overwhelm_signals:overwhelmSignals});
+    const overwhelmSignals = role === "counselor" ? (Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : []) : []; return jsonResponse({ok:true,client_id:clientId,client_name:clientName,start_date:store.start_date||null,duration_days:30,privacy_consent:store.privacy_consent||null,ai_summary_consent:store.ai_summary_consent||null,entries,overwhelm_signals:overwhelmSignals});
   }
   if (request.method !== "POST" && !(request.method === "PUT" && url.pathname.endsWith("/signal"))) return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   const parsed = await readJson(request, 65000);
@@ -613,6 +613,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       store.overwhelm_signals = store.overwhelm_signals.slice(0,100);
       store.updated_at = now;
       await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
       if (ctx && typeof ctx.waitUntil === "function") {
         const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -639,6 +640,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       store.overwhelm_signals[index] = oldSignal;
       store.updated_at = now;
       await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       await appendClinicalAudit(env,clientId,{user:"counselor"},"review_client_safe_mode_signal",[]);
       return jsonResponse({ok:true,signal:oldSignal});
     }
@@ -722,6 +724,7 @@ async function handleClientJournal30(request, url, env, ctx) {
   }
   try {
     await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
@@ -750,6 +753,228 @@ function telehealthOpaqueToken() {
   crypto.getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 }
+
+async function handleJournalAiSummaryConsent(request, url, env) {
+  const clientId = String(url.searchParams.get("clientId") || "").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const role = await authorizeClientRequest(request,clientId,env);
+  if (role !== "client") return jsonResponse({ok:false,message:"Persetujuan AI Jurnaling hanya dapat diberikan atau ditarik oleh klien melalui tautan pribadinya."},403);
+  const parsed = await readJson(request,12000);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  if (typeof body.accepted !== "boolean" || body.version !== "journal30-ai-summary-consent-2026-12-v1") {
+    return jsonResponse({ok:false,message:"Pilihan dan versi persetujuan ringkasan AI Jurnaling tidak valid."},400);
+  }
+  const identityRaw = await env.ASESMEN_KV.get("client:" + clientId);
+  let identity = {};
+  try { identity = identityRaw ? JSON.parse(identityRaw) : {}; } catch (_) {
+    return jsonResponse({ok:false,message:"Identitas klien tidak dapat diverifikasi."},500);
+  }
+  const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g," ");
+  if (!identity.clientName || normalizeClientIdentityName(identity.clientName) !== normalizeClientIdentityName(submittedName)) {
+    return jsonResponse({ok:false,message:"Nama tidak cocok dengan identitas klien yang sudah terverifikasi. Hubungi konselor bila perlu koreksi."},403);
+  }
+  const now = new Date().toISOString();
+  const acknowledgedAt = Date.parse(body.acknowledgedAt || "");
+  if (body.accepted && (!Number.isFinite(acknowledgedAt) || acknowledgedAt > Date.now() + 5 * 60 * 1000 || Date.now() - acknowledgedAt > 10 * 60 * 1000)) {
+    return jsonResponse({ok:false,message:"Waktu persetujuan tidak valid. Centang kembali dan simpan pilihan persetujuan."},422);
+  }
+  const key = "journal30:" + clientId;
+  let store = {};
+  try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {
+    return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500);
+  }
+  if (!store || typeof store !== "object" || Array.isArray(store)) store = {};
+  if (store.client_id && String(store.client_id) !== clientId) return jsonResponse({ok:false,message:"Data jurnal tidak cocok dengan identitas klien."},409);
+  const previous = store.ai_summary_consent && typeof store.ai_summary_consent === "object" ? store.ai_summary_consent : {};
+  if (body.accepted && (!store.privacy_consent || store.privacy_consent.accepted !== true || store.privacy_consent.version !== "journal30-privacy-2026-12-v1")) {
+    return jsonResponse({ok:false,code:"JOURNAL_PRIVACY_CONSENT_REQUIRED",message:"Setujui Panduan, Privasi & Batas Layanan Jurnaling terlebih dahulu. Persetujuan AI tetap opsional."},422);
+  }
+  const clientNameHash = body.accepted ? await sha256Hex(normalizeClientIdentityName(identity.clientName)) : null;
+  store.ai_summary_consent = body.accepted
+    ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now,clientNameHash}
+    : {accepted:false,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
+  store.client_id = clientId;
+  store.schema_version = store.schema_version || "1.1.0";
+  store.updated_at = now;
+  await env.ASESMEN_KV.put(key,JSON.stringify(store));
+  await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
+  await appendClinicalAudit(env,clientId,{user:"client"},"journal_ai_summary_consent_updated",[body.accepted?"accepted":"withdrawn",body.version]);
+  return jsonResponse({ok:true,ai_summary_consent:store.ai_summary_consent});
+}
+
+async function handleGetAiJournalSummary(request, url, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const clientId=String(url.searchParams.get("clientId")||"").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  if (String(url.searchParams.get("area")||"") !== "ASSESSMENT_RESULTS") {
+    return jsonResponse({ok:false,code:"AI_AREA_CONTEXT_REQUIRED",message:"Ringkasan jurnal AI hanya tersedia pada menu Hasil Asesmen."},403);
+  }
+  try { assertAiAllowedForArea({area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}); }
+  catch (_) { return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan pada area ini."},403); }
+  const [raw,journalRaw,clientRaw]=await Promise.all([
+    env.ASESMEN_KV.get("ai-journal-summary:"+clientId),
+    env.ASESMEN_KV.get("journal30:"+clientId),
+    env.ASESMEN_KV.get("client:"+clientId)
+  ]);
+  if (!raw || !journalRaw || !clientRaw) return jsonResponse({ok:true,summary:null});
+  try {
+    const summary=JSON.parse(raw),journal=JSON.parse(journalRaw),clientRecord=JSON.parse(clientRaw);
+    const journalConsent=journal.ai_summary_consent||{};
+    if (!summary || summary.clientId!==clientId || summary.status!=="draft" ||
+        !journal.privacy_consent || journal.privacy_consent.accepted!==true ||
+        journalConsent.accepted!==true ||
+        journalConsent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
+        journalConsent.scope!=="journal-summary-only" ||
+        journalConsent.provider!=="cloudflare-workers-ai+groq" ||
+        journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||"")) ||
+        summary.sourceJournalUpdatedAt!== (journal.updated_at||null)) {
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
+      return jsonResponse({ok:true,summary:null,stale:true});
+    }
+    const providerConsent=await readClientCloudflareConsent(env,clientId,summary.sessionKey);
+    if (providerConsent.aiCloudflareConsent!=="setuju" ||
+        !hasCompleteCloudflareGroqConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
+      return jsonResponse({ok:true,summary:null,stale:true});
+    }
+    return jsonResponse({ok:true,summary});
+  } catch (_) { return jsonResponse({ok:false,message:"Draf ringkasan jurnal tersimpan tidak dapat dibaca."},500); }
+}
+
+async function handleAiJournalSummary(request, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const parsed = await readJson(request,12000);
+  if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+  const body = parsed.body || {};
+  try {
+    assertAiAllowedForArea(requestAreaContext(request,body.sourceAreaContext||{}));
+  } catch (_) {
+    return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan bekerja pada Lembar Kerja Ringkasan atau Rekam Klien."},403);
+  }
+  if (String(body.sourceAreaContext && body.sourceAreaContext.area || "") !== "ASSESSMENT_RESULTS") {
+    return jsonResponse({ok:false,code:"AI_AREA_CONTEXT_REQUIRED",message:"Ringkasan AI jurnal hanya dapat dibuat dari menu Hasil Asesmen."},403);
+  }
+  const clientId = String(body.clientId||"").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  const [journalRaw,clientRaw] = await Promise.all([
+    env.ASESMEN_KV.get("journal30:"+clientId),
+    env.ASESMEN_KV.get("client:"+clientId)
+  ]);
+  if (!journalRaw || !clientRaw) return jsonResponse({ok:false,message:"Data jurnal atau identitas klien tidak ditemukan."},404);
+  let journal,clientRecord;
+  try { journal=JSON.parse(journalRaw);clientRecord=JSON.parse(clientRaw); } catch (_) {
+    return jsonResponse({ok:false,message:"Data jurnal atau identitas klien tidak dapat dibaca."},500);
+  }
+  const journalConsent=journal.ai_summary_consent;
+  if (!journal.privacy_consent || journal.privacy_consent.accepted!==true ||
+      !journalConsent || journalConsent.accepted!==true ||
+      journalConsent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
+      journalConsent.scope!=="journal-summary-only" ||
+      journalConsent.provider!=="cloudflare-workers-ai+groq" ||
+      !Number.isFinite(Date.parse(journalConsent.acknowledgedAt||"")) ||
+      journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||""))) {
+    await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_consent",["journal_ai_summary_consent"]);
+    return jsonResponse({ok:false,code:"JOURNAL_AI_CONSENT_REQUIRED",message:"Persetujuan khusus klien untuk ringkasan AI Jurnaling belum diberikan atau sudah ditarik. Jurnal tetap dapat digunakan tanpa AI."},409);
+  }
+  const completedSessions=Array.isArray(clientRecord.completedSessions)?clientRecord.completedSessions:[];
+  let sessionKey="",consentDocumentation=null;
+  for (const candidate of [...QUESTIONNAIRE_SESSION_KEYS].reverse()) {
+    if (!completedSessions.includes(candidate)) continue;
+    const candidateConsent=await readClientCloudflareConsent(env,clientId,candidate);
+    if (candidateConsent.aiCloudflareConsent==="setuju" &&
+        hasCompleteCloudflareGroqConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
+      sessionKey=candidate;consentDocumentation=candidateConsent;break;
+    }
+  }
+  if (!sessionKey || !consentDocumentation) {
+    await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_provider_consent",[]);
+    return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Belum ada sesi asesmen selesai dengan persetujuan provider Cloudflare Workers AI + Groq yang lengkap. Tidak ada data jurnal yang dikirim."},409);
+  }
+  const journalScale=value=>{
+    const number=Number(value);
+    return Number.isFinite(number)&&number>=1&&number<=10?number:null;
+  };
+  const emotionKeys=["happiness","sadness","anger","fear","disgust","anxiety"];
+  const entries=Object.entries(journal.entries||{}).map(([day,entry])=>{
+    const metrics=entry&&entry.observation_metrics||{};
+    const reflection=entry&&entry.counseling_reflection||{};
+    const emotions=metrics.emotion_intensity_scores&&typeof metrics.emotion_intensity_scores==="object"?metrics.emotion_intensity_scores:{};
+    return {
+      dayNumber:Number(entry&&entry.day_number)||Number(day)||null,
+      moodOrDistressScale:journalScale(metrics.distress_or_mood_scale),
+      sleepQualityScale:journalScale(metrics.sleep_quality_scale),
+      emotionRegulationEaseScale:journalScale(metrics.emotion_regulation_ease_scale),
+      emotionIntensityScores:Object.fromEntries(emotionKeys.map(key=>[key,journalScale(emotions[key])])),
+      mainEventOrTrigger:String(metrics.main_event_or_trigger||"").slice(0,600),
+      reflectionText:String(reflection.reflection_text||"").slice(0,900),
+      helpfulStrategyOrExercise:String(reflection.helpful_strategy_or_exercise||"").slice(0,600)
+    };
+  }).filter(item=>item.dayNumber!==null).sort((a,b)=>a.dayNumber-b.dayNumber).slice(0,30);
+  if (!entries.length) return jsonResponse({ok:false,code:"JOURNAL_EMPTY",message:"Belum ada entri jurnal yang dapat diringkas."},409);
+  const schema={
+    type:"OBJECT",
+    properties:{
+      summary:{type:"STRING"},
+      recurringThemes:{type:"STRING"},
+      emotionalPatterns:{type:"STRING"},
+      sleepAndDailyFunctioning:{type:"STRING"},
+      copingAndStrengths:{type:"STRING"},
+      pointsForProfessionalReview:{type:"STRING"},
+      limitations:{type:"STRING"}
+    },
+    required:["summary","recurringThemes","emotionalPatterns","sleepAndDailyFunctioning","copingAndStrengths","pointsForProfessionalReview","limitations"]
+  };
+  const prompt={
+    purpose:"Ringkasan sementara jurnal klien untuk ditinjau profesional pada menu Hasil Asesmen.",
+    rules:[
+      "Gunakan hanya entri jurnal yang diberikan; jangan mengarang atau mengisi data yang kosong.",
+      "Jangan menetapkan, menyebut, atau menyimpulkan diagnosis.",
+      "Jangan menulis atau mengubah Lembar Kerja Ringkasan maupun Rekam Klien.",
+      "Pisahkan laporan diri klien, pola deskriptif, dan pertanyaan yang perlu diverifikasi profesional.",
+      "Jangan menyamakan skor mood, tidur, atau emosi dengan tingkat keparahan gangguan.",
+      "Jika ada sinyal keselamatan yang jelas, sebutkan sebagai hal yang perlu diperiksa profesional segera, bukan diagnosis atau penilaian final.",
+      "Keluaran adalah draf sementara; keputusan klinis tetap sepenuhnya pada psikolog atau psikiater."
+    ],
+    entryCount:entries.length,
+    entries
+  };
+  const system="Anda adalah asisten peringkas jurnal kesehatan mental untuk profesional. Hasilkan JSON sesuai skema. Ringkas secara deskriptif, netral, tidak menghakimi, dan tidak diagnostik. Jangan membuat diagnosis, keputusan klinis final, atau mengubah catatan profesional.";
+  const promptContent=JSON.stringify(prompt);
+  if (promptContent.length > 70000) return jsonResponse({ok:false,code:"JOURNAL_AI_PAYLOAD_TOO_LARGE",message:"Isi jurnal terlalu panjang untuk diringkas dalam satu proses. Tidak ada data yang dikirim."},413);
+  try {
+    const aiResult=await callClinicalAiModel(env,system,promptContent,consentDocumentation,{
+      maxOutputTokens:5000,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:schema,timeoutMs:45000,
+      clientId,sessionKey,clientName:String(clientRecord.clientName||""),actor
+    });
+    const parsedOutput=JSON.parse(String(aiResult.output||""));
+    const required=schema.required;
+    if (!parsedOutput || required.some(key=>typeof parsedOutput[key]!=="string"||!parsedOutput[key].trim())) throw new Error("Struktur ringkasan jurnal AI tidak lengkap.");
+    const summary={
+      clientId,sessionKey,status:"draft",provider:aiResult.provider||"cloudflare-groq",
+      createdAt:new Date().toISOString(),sourceEntryCount:entries.length,
+      sourceJournalUpdatedAt:journal.updated_at||null,
+      sections:Object.fromEntries(required.map(key=>[key,String(parsedOutput[key]).slice(0,12000)])),
+      disclaimer:"Ringkasan AI sementara dari laporan diri; bukan diagnosis dan wajib ditinjau profesional."
+    };
+    await env.ASESMEN_KV.put("ai-journal-summary:"+clientId,JSON.stringify(summary),{expirationTtl:60*60*24*90});
+    await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_generated",[sessionKey,"entries_"+entries.length,summary.provider]);
+    return jsonResponse({ok:true,summary});
+  } catch(error) {
+    const code=String(error&&error.code||"AI_JOURNAL_SUMMARY_ERROR");
+    console.error("AI journal summary failed",code);
+    const providerBlocked=["CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED","CLINICAL_AI_COLLABORATION_NOT_APPROVED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE"].includes(code);
+    return jsonResponse({
+      ok:false,code,
+      message:providerBlocked
+        ?"Fitur ringkasan AI sudah tersedia, tetapi Cloudflare Workers AI + Groq belum diaktifkan setelah persetujuan, validasi model, lisensi/DPA, dan audit dinyatakan lengkap. Tidak ada data jurnal yang dikirim."
+        :"Ringkasan AI Jurnaling belum dapat dibuat. Periksa koneksi dan kesiapan provider."
+    },providerBlocked?503:502);
+  }
+}
+
 async function handleCreateTelehealthSession(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
@@ -943,6 +1168,9 @@ export default {
     if (url.pathname === "/api/hiv-psychosocial/results" && request.method === "GET") return hivPsychosocialApi.results(request, url, env);
     if (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") return hivPsychosocialApi.review(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
+    if (url.pathname === "/api/journal/ai-summary-consent" && request.method === "POST") return handleJournalAiSummaryConsent(request, url, env);
+    if (url.pathname === "/api/ai-journal-summary" && request.method === "GET") return handleGetAiJournalSummary(request, url, env);
+    if (url.pathname === "/api/ai-journal-summary" && request.method === "POST") return handleAiJournalSummary(request, env);
     if (url.pathname === "/api/journal/push-public-key" && request.method === "GET") return handleJournalPushPublicKey(env);
     if (url.pathname === "/api/journal/push-subscription" && request.method === "POST") return handleSaveJournalPushSubscription(request, env);
     if (url.pathname === "/api/journal/messages" && ["GET","POST"].includes(request.method)) return handleJournalClientMessages(request, url, env);
@@ -2482,7 +2710,8 @@ async function handleDeleteClient(request, url, env) {
       "clinical-sessions:" + clientId,
       "clinical-photo:" + clientId,
       "adult-clinical-record:" + clientId,
-      "ai-clinical-draft:" + clientId
+      "ai-clinical-draft:" + clientId,
+      "ai-journal-summary:" + clientId
     ];
     for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
 
@@ -2615,6 +2844,7 @@ async function handleClientRetention(request, env) {
     }
 
     record.anonymizedAt=new Date().toISOString();
+    await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
     await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",[
       "clientName","submission.meta.clientName","consentLog.clientNameAtConsent",
       "aiConsentsBySession.clientNameAtConsent","lgbtqAffirmative.clientConsent.clientName",
