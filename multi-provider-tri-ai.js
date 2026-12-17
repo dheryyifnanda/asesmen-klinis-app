@@ -353,7 +353,7 @@ export async function runClinicalCopilotPipeline({
       ? raw.slice(noteHeaderEnd + 1, revisionHeadingIndex).trim() : "";
     const revisionText = revisionHeaderEnd >= 0
       ? raw.slice(revisionHeaderEnd + 1).trim() : "";
-    const amanHasContradiction = /(?:perlu|harus|sebaiknya|disarankan|belum|risiko|kontradiksi|tidak didukung|tidak akurat|kurang|bias|revisi|perbaikan|kesalahan|keliru|bahaya|terlewat)/i.test(notesText);
+    const amanHasContradiction = /(?:perlu|harus|sebaiknya|disarankan|belum|risiko|kontradiksi|tidak didukung|tidak akurat|kurang|bias|perbaikan|kesalahan|keliru|bahaya|terlewat)/i.test(notesText);
     const amanExplicitNoFindings = /(?:tidak ada|nihil|tanpa).{0,100}(?:temuan|masalah|revisi|risiko)|(?:temuan|masalah|revisi|risiko).{0,100}(?:tidak ada|nihil)/i.test(notesText);
     const validReview = statusLines.length === 1 && noteHeadings.length === 1 &&
       revisionHeadings.length === 1 && statusMatch && notesText.length > 0 &&
