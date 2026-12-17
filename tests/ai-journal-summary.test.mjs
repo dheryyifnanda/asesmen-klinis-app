@@ -30,7 +30,7 @@ test("AI journal summary requires both journal-specific and Cloudflare/Groq cons
   assert.match(handler, /sourceAreaContext\.area.*ASSESSMENT_RESULTS/);
   assert.match(handler, /journalConsent\.accepted!==true/);
   assert.match(handler, /journal30-ai-summary-consent-2026-12-v1/);
-  assert.match(handler, /readClientCloudflareConsent\(env,clientId,sessionKey\)/);
+  assert.match(handler, /readClientCloudflareConsent\\(env,clientId,candidate\\)/);
   assert.match(handler, /hasCompleteCloudflareGroqConsentDisclosure/);
   assert.match(handler, /callClinicalAiModel/);
   assert.match(handler, /ai-journal-summary:/);
