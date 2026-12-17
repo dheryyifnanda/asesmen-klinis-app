@@ -5851,6 +5851,7 @@ async function handleAiClinicalAssistant(request, env) {
       available: groqAvailable && cloudflareAvailable,
       routing: {
         mode: "cloudflare-groq-collaboration",
+        pipelineRevision: "cloudflare-groq-v1",
         requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
         requiredProviders: ["cloudflare", "groq"],
         synthesisProvider: "cloudflare",
