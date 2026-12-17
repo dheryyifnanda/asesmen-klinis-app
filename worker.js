@@ -6303,11 +6303,11 @@ async function handleAiClinicalAssistant(request, env) {
     const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
       String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
-    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") && hmacConfigured;
+    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") &&\n      env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&\n      env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&\n      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&\n      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && hmacConfigured;
     const providers = {
       gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GEMINI_API_KEY), clientConsentRequired: true },
       grok: { credentialConfigured: Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GROK_API_KEY || env.XAI_API_KEY), clientConsentRequired: true },
-      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
+      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
       openrouter: { credentialConfigured: Boolean(String(env.OPENROUTER_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.OPENROUTER_API_KEY), clientConsentRequired: true },
       xai: { credentialConfigured: Boolean(String(env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.XAI_API_KEY), clientConsentRequired: true }
     };
@@ -6459,13 +6459,13 @@ async function handleAiClinicalAssistant(request, env) {
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
   const consentDocumentation = await readClientCloudflareConsent(env, clientId, requestedSessionKey);
-  const cloudflareGroqConsentAllowed = consentDocumentation &&
+  const cloudflareConsentAllowed = consentDocumentation &&
     consentDocumentation.consentStatus === "setuju" &&
     consentDocumentation.aiCloudflareConsent === "setuju" &&
     String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
-  if (!cloudflareGroqConsentAllowed) {
+  if (!cloudflareConsentAllowed) {
     await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_cloudflare_consent", ["aiCloudflareConsent"]);
-    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI dan Groq belum tercatat. Jelaskan provider, data yang diproses, tujuan, wilayah/pemrosesan, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI belum tercatat. Jelaskan provider yang menerima data, data yang diproses, tujuan, wilayah/pemrosesan, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
