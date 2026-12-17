@@ -565,7 +565,7 @@ jobs:
               !worker.includes("ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey))") ||
               app.includes("sections: draft.sections") ||
               !html.includes("data asesmen minimum yang sudah disanitasi") ||
-              !worker.includes("no Anthropic, Gemini, or single-provider fallback") ||
+              !worker.includes("A failed provider is never replaced by an unapproved provider.") ||
               !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
               !app.includes("aiCloudflareConsent:")) {
@@ -598,7 +598,14 @@ jobs:
           const clinicalRouterStart = worker.indexOf("async function callClinicalAiModel");
           const clinicalRouterEnd = worker.indexOf("\nasync function claimAiGenerationSlot", clinicalRouterStart);
           const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
-          if (clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
+          const strictClinicalGate = readFileSync("strict-clinical-ai-gate.js", "utf8");
+          if (!strictClinicalGate.includes("BACKEND_CONSENT_REQUIRED") ||
+              !strictClinicalGate.includes("BACKEND_PII_SANITIZATION_REQUIRED") ||
+              !strictClinicalGate.includes("HMAC_SIGNATURE_INVALID") ||
+              !strictClinicalGate.includes("SESSION_CHECKPOINT_INVALID") ||
+              !strictClinicalGate.includes("PROVIDER_DPA_OR_VALIDATION_PENDING") ||
+              !strictClinicalGate.includes("fallbackUsed: false") ||
+              clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
               !clinicalRouter.includes('consent.aiCloudflareConsent === "setuju"') ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_MODEL_VALIDATED") ||
