@@ -73,6 +73,7 @@
     if (!card) return;
     const issue = $("psych-tools-drawing-issue", card);
     const results = $("psych-tools-drawing-results", card);
+    const summary = $("psych-tools-drawing-summary", card);
     const ready = Boolean(currentClientId() && isCounselorReady() && getState() && getState().clientAccessReady === true);
     const verified = Boolean(drawingPermissions);
     if (issue) {
@@ -82,6 +83,10 @@
     if (results) {
       results.hidden = !verified || drawingPermissions.canReview !== true;
       results.disabled = !ready || !verified || drawingPermissions.canReview !== true;
+    }
+    if (summary) {
+      summary.hidden = !verified || drawingPermissions.canViewSummary !== true;
+      summary.disabled = !ready || !verified || drawingPermissions.canViewSummary !== true;
     }
   }
 
@@ -122,10 +127,10 @@
         if (!response.ok || !data.ok) throw new Error(data.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.");
         const latest = getState();
         if (!latest || latest.counselorToken !== token) return;
-        drawingPermissions = {canIssueLink:data.canIssueLink === true,canReview:data.canReview === true};
+        drawingPermissions = {canIssueLink:data.canIssueLink === true,canReview:data.canReview === true,canViewSummary:data.canViewSummary === true};
         drawingPermissionsToken = token;
         applyDrawingPermissions(root);
-        if (!drawingPermissions.canIssueLink && !drawingPermissions.canReview) {
+        if (!drawingPermissions.canIssueLink && !drawingPermissions.canReview && !drawingPermissions.canViewSummary) {
           const status = $("psych-tools-drawing-status", root);
           if (status) status.textContent = "Akun ini tidak memiliki kewenangan penerbitan tautan atau peninjauan Sesi Menggambar.";
         }
@@ -387,18 +392,55 @@
     const drawingCard = createCard(
       "psych-tools-drawing-card",
       "6. Sesi Menggambar",
-      "Pengumpulan gambar rumah, pohon, dan orang beserta refleksi klien. Foto tersimpan privat di R2; hasil hanya dapat ditinjau dan disahkan Psikolog Klinis."
+      "Pengumpulan gambar rumah, pohon, dan orang beserta refleksi klien. Foto dan jawaban lengkap hanya dapat diakses Psikolog Klinis/Psikiater; Peer Counselor hanya melihat ringkasan yang telah disahkan."
     );
     const drawingNotice = element("div", "ptw-lock-note", "Tautan khusus klien berlaku 7 hari. Pastikan nomor WhatsApp konselor sudah diisi pada Edit Profil agar klien memiliki kontak bantuan.");
     const drawingSafetyNotice = element("div", "ptw-lock-note", "Peringatan kata kunci pada jawaban hanya pemicu tinjauan, bukan diagnosis atau penilaian risiko otomatis. Analisis visual AI belum aktif; semua foto tetap wajib diperiksa langsung oleh Psikolog Klinis.");
     drawingCard.append(drawingNotice,drawingSafetyNotice);
     const drawingActions = element("div", "ptw-row");
     const drawingIssue = createButton("psych-tools-drawing-issue", "Buat & Salin Tautan Sesi Menggambar", "primary");
-    const drawingResults = createButton("psych-tools-drawing-results", "Muat Hasil (Psikolog)");
+    const drawingResults = createButton("psych-tools-drawing-results", "Muat Hasil Lengkap (Psikolog/Psikiater)");
+    const drawingSummary = createButton("psych-tools-drawing-summary", "Muat Ringkasan Disahkan (Peer Counselor)");
     const drawingStatus = element("p", "ptw-status", "Pilih dan verifikasi ID Klien terlebih dahulu.");
     drawingStatus.id = "psych-tools-drawing-status";
     drawingIssue.disabled = true;
     drawingResults.disabled = true;
+    drawingSummary.disabled = true;
+    drawingSummary.addEventListener("click", async function(){
+      drawingSummary.disabled = true; drawingSummary.textContent = "Memuat ringkasan…";
+      try {
+        const current=getState(), clientId=currentClientId();
+        const response=await fetch("/api/drawing/summary?clientId="+encodeURIComponent(clientId),{
+          headers:{Authorization:"Bearer "+current.counselorToken,Accept:"application/json"},cache:"no-store"
+        });
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok)throw new Error(data.message||"Ringkasan belum dapat dimuat.");
+        let host=$("psych-tools-drawing-submissions",root);
+        if(!host){host=element("div","ptw-list");host.id="psych-tools-drawing-submissions";drawingCard.append(host);}
+        host.replaceChildren();
+        if(!data.summaries.length)host.append(element("p","ptw-muted","Belum ada ringkasan Sesi Menggambar yang disahkan profesional."));
+        const labels=[["subjective","Ringkasan laporan klien"],["objective","Catatan hasil peninjauan"],["assessment","Ringkasan asesmen profesional"],["plan","Rencana tindak lanjut"]];
+        for(const item of data.summaries){
+          const panel=element("section","ptw-instrument");
+          const content=element("div","w-full min-w-0");
+          content.append(element("strong","",item.clientName+" · Disahkan "+new Date(item.approvedAt).toLocaleString("id-ID")));
+          if(item.reviewerName)content.append(element("small","", "Ditinjau oleh: "+item.reviewerName));
+          for(const [key,label] of labels){
+            const value=String(item.summary&&item.summary[key]||"").trim();
+            if(value){content.append(element("strong","",label));content.append(element("p","ptw-muted",value));}
+          }
+          content.append(element("small","ptw-muted","Ringkasan ini telah disahkan profesional. Peer Counselor dapat menggunakannya untuk dukungan dan rujukan, bukan untuk menetapkan diagnosis atau mengubah kesimpulan klinis."));
+          panel.append(content);host.append(panel);
+        }
+        drawingStatus.textContent=data.summaries.length+" ringkasan yang telah disahkan dimuat. Foto asli, jawaban mentah, dan draf AI tidak disertakan.";
+        drawingStatus.dataset.tone="success";
+      }catch(error){drawingStatus.textContent=error.message||"Ringkasan belum dapat dimuat.";drawingStatus.dataset.tone="error";}
+      finally{
+        const latest=getState();
+        drawingSummary.disabled=!(currentClientId()&&isCounselorReady()&&latest&&latest.clientAccessReady===true&&drawingPermissions&&drawingPermissions.canViewSummary===true);
+        drawingSummary.textContent="Muat Ulang Ringkasan Disahkan";
+      }
+    });
     drawingIssue.addEventListener("click", async function(){
       drawingIssue.disabled = true; drawingIssue.textContent = "Menerbitkan tautan…";
       try {
@@ -534,7 +576,7 @@
         drawingResults.disabled=!(currentClientId()&&isCounselorReady()&&getState()&&getState().clientAccessReady===true&&drawingPermissions&&drawingPermissions.canReview===true);drawingResults.textContent="Muat Ulang Hasil (Psikolog)";
       }
     });
-    drawingActions.append(drawingIssue,drawingResults);
+    drawingActions.append(drawingIssue,drawingSummary,drawingResults);
     drawingCard.append(drawingActions,drawingStatus);
     grid.append(drawingCard);
 
