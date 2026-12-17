@@ -5178,6 +5178,7 @@ async function claimAiGenerationSlot(actor, env) {
 
 
 // Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis. Gunakan hanya hasil server_calculated yang tervalidasi pada payload.
+// Sesi 25 MACE-52 reports response states only; no Rasch, severity, norm, cutoff, or diagnostic score is generated.
 function calculateServerClinicalScores(sessionKey, answers) {
   const out = {};
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) return out;
