@@ -196,3 +196,4 @@ test("Qwen clinical model requires explicit model-specific license approval", ()
   assert.match(worker, /cloudflareModelLicenseApproved,/);
   assert.match(worker, /modelLicenseApproved: cloudflareModelLicenseApproved/);
 });
+
