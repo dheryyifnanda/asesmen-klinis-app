@@ -5036,9 +5036,13 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
     env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" &&
     typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim();
+  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
+  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
   const cloudflareReady = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
     env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
     env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+    cloudflareModelLicenseApproved &&
     env.AI && typeof env.AI.run === "function";
   if (!groqReady || !cloudflareReady) {
     const error = new Error("Kolaborasi klinis mensyaratkan Cloudflare Workers AI dan Groq sama-sama lolos persetujuan, validasi model, lisensi/DPA, dan konfigurasi.");
@@ -6191,9 +6195,13 @@ async function handleAiClinicalAssistant(request, env) {
     const groqApproved = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
       env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" && env.AI_CLINICAL_GROQ_DPA_APPROVED === "true";
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
+    const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
+    const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
     const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true";
+      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+      cloudflareModelLicenseApproved;
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
     const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
     const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
@@ -6221,7 +6229,7 @@ async function handleAiClinicalAssistant(request, env) {
       providers: {
         gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
         groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true", available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
-        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: cloudflareApproved, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
+        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
         anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
         openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
       },
