@@ -581,7 +581,7 @@ jobs:
           const clinicalRouterEnd = worker.indexOf("\nasync function claimAiGenerationSlot", clinicalRouterStart);
           const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
           if (clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
-              !clinicalRouter.includes('consent.aiProcessingConsent === "setuju"') ||
+              !clinicalRouter.includes('consent.aiCloudflareConsent === "setuju"') ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_MODEL_VALIDATED") ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_DPA_APPROVED") ||
