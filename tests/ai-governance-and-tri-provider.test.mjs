@@ -191,6 +191,74 @@ test("Qwen adapter uses the Cloudflare AI binding and returns a human-review dra
   assert.equal(result.diagnosisFinalized, false);
 });
 
+test("sequential clinical router advances only on retryable provider failures and records fallback", async () => {
+  const { runSequentialClinicalProviderAttempts } = await import("../multi-provider-tri-ai.js");
+  const calls = [];
+  const result = await runSequentialClinicalProviderAttempts(["qwen", "gemini", "openrouter"], async provider => {
+    calls.push(provider);
+    if (provider === "qwen") {
+      throw Object.assign(new Error("daily quota exhausted"), {
+        code: "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED", httpStatus: 429
+      });
+    }
+    return { ok: true, body: { data: { output: "synthetic draft" } } };
+  });
+  assert.deepEqual(calls, ["qwen", "gemini"]);
+  assert.equal(result.provider, "gemini");
+  assert.equal(result.ok, true);
+  assert.equal(result.providerFailures.length, 1);
+  assert.equal(result.providerFailures[0].provider, "qwen");
+});
+
+test("sequential clinical router fails closed on consent, governance, auth and privacy errors", async () => {
+  const { runSequentialClinicalProviderAttempts } = await import("../multi-provider-tri-ai.js");
+  for (const error of [
+    { code: "AI_CLIENT_PROVIDER_CONSENT_REQUIRED" },
+    { code: "CLINICAL_PROVIDER_VALIDATION_PENDING" },
+    { code: "HMAC_SIGNATURE_INVALID" },
+    { code: "SESSION_CHECKPOINT_INVALID" },
+    { code: "AI_PRIVACY_SANITIZATION_EMPTY" },
+    { code: "AI_PROVIDER_KEY_MISSING" },
+    { code: "AI_PROVIDER_AUTH_FAILED", httpStatus: 401 },
+    { code: "AI_PROVIDER_FORBIDDEN", httpStatus: 403 },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "generic rate limit" }
+  ]) {
+    const calls = [];
+    await assert.rejects(
+      runSequentialClinicalProviderAttempts(["qwen", "gemini"], async provider => {
+        calls.push(provider);
+        throw Object.assign(new Error(error.message || error.code), error);
+      }),
+      caught => caught.code === error.code
+    );
+    assert.deepEqual(calls, ["qwen"]);
+  }
+});
+
+test("sequential clinical router skips governance-denied candidates without invoking them", async () => {
+  const { runSequentialClinicalProviderAttempts } = await import("../multi-provider-tri-ai.js");
+  const invoked = [];
+  const result = await runSequentialClinicalProviderAttempts(["qwen", "gemini"], async provider => {
+    if (provider === "qwen") return { skip: true, failure: { code: "CLINICAL_PROVIDER_VALIDATION_PENDING" } };
+    invoked.push(provider);
+    return { ok: true, output: "synthetic" };
+  });
+  assert.deepEqual(invoked, ["gemini"]);
+  assert.equal(result.provider, "gemini");
+  assert.equal(result.providerFailures[0].code, "CLINICAL_PROVIDER_VALIDATION_PENDING");
+});
+
+test("sequential clinical router returns exhausted state after retryable outages", async () => {
+  const { runSequentialClinicalProviderAttempts } = await import("../multi-provider-tri-ai.js");
+  const result = await runSequentialClinicalProviderAttempts(["qwen", "gemini"], async provider => {
+    throw Object.assign(new Error(provider + " unavailable"), {
+      code: "AI_PROVIDER_NETWORK_ERROR", httpStatus: 503
+    });
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.providerFailures.map(item => item.provider), ["qwen", "gemini"]);
+});
+
 test("Qwen daily quota exhaustion is classified for sequential failover without retry", async () => {
   let calls = 0;
   const execute = resolveFiveProviderExecutor({
