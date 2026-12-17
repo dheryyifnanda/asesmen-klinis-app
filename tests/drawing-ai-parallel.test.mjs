@@ -119,6 +119,44 @@ test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observation
  }finally{globalThis.fetch=original;}
 });
 
+
+test("Qwen daily quota failure does not block Grok text-only cross-check of a successful Gemini draft",async()=>{
+ const original=globalThis.fetch;let grokCalls=0,geminiCalls=0;
+ globalThis.fetch=async(url,options)=>{
+  const host=String(url);
+  if(host.includes("generativelanguage.googleapis.com")){
+   geminiCalls++;
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Draf HTP Gemini sintetis; observasi visual dari foto tersedia."}]}}]}),{status:200});
+  }
+  if(host.includes("api.x.ai")){
+   grokCalls++;
+   const payload=JSON.parse(options.body);
+   assert.equal(payload.store,false);
+   assert.match(payload.input[1].content,/DRAF UTAMA GEMINI/);
+   assert.match(payload.input[1].content,/STATUS VISUAL QWEN: GAGAL\/TIDAK TERSEDIA/);
+   assert.match(payload.input[1].content,/JAWABAN PDI/);
+   assert.doesNotMatch(payload.input[1].content,/DESKRIPSI VISUAL QWEN \(hasil observasi visual independen\)/);
+   assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
+   return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang teks Grok selesai; verifikasi visual independen Qwen tidak tersedia."}]}]}),{status:200});
+  }
+  throw new Error("Unexpected provider host "+host);
+ };
+ try{
+  const {env}=readyEnv(async()=>{throw Object.assign(new Error("Qwen daily quota exhausted (3036)"),{code:3036});});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
+  assert.equal(result.status,"partial","missing Qwen visual support must be reported as partial, not complete");
+  assert.equal(result.degraded,true);
+  assert.equal(result.draftProvider,"gemini");
+  assert.equal(result.providers.gemini.status,"completed");
+  assert.equal(result.providers.cloudflare.status,"failed");
+  assert.match(result.providers.cloudflare.error,/alokasi harian gratis habis/);
+  assert.equal(result.providers.grok.status,"completed");
+  assert.equal(result.providers.grok.role,"cross_check");
+  assert.equal(geminiCalls,1);
+  assert.equal(grokCalls,1,"Grok cross-check should run even when Qwen quota is exhausted");
+ }finally{globalThis.fetch=original;}
+});
+
 test("Grok empty Responses output reports sanitized status and output type for diagnosis",async()=>{
  const original=globalThis.fetch;
  globalThis.fetch=async(url,options)=>{
