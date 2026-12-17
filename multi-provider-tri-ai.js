@@ -446,7 +446,7 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
           });
         }
         const model = env.QWEN_MODEL || env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
-        result = await env.AI.run(model, {
+        const qwenInput = {
           messages: [
             ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
             { role: "user", content: userText }
@@ -454,7 +454,31 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
           max_tokens: Number(payload.maxOutputTokens) || 8192,
           temperature: 0.2,
           ...(payload.responseMimeType === "application/json" ? { response_format: { type: "json_object" } } : {})
-        });
+        };
+        const capacityBackoffMs = [1200, 2800];
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            result = await env.AI.run(model, qwenInput);
+            break;
+          } catch (cause) {
+            const detail = String(cause && (cause.message || cause.cause && cause.cause.message) || cause || "");
+            if (/3036|daily allocation|daily quota|quota exhausted/i.test(detail)) {
+              throw Object.assign(new Error("Qwen daily quota exhausted (3036)."), {
+                code: "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED", httpStatus: 429
+              });
+            }
+            if (/3040|capacity|temporarily unavailable|overloaded/i.test(detail) && attempt < capacityBackoffMs.length) {
+              await new Promise(resolve => setTimeout(resolve, capacityBackoffMs[attempt]));
+              continue;
+            }
+            if (/3040|capacity|temporarily unavailable|overloaded/i.test(detail)) {
+              throw Object.assign(new Error("Qwen temporary capacity unavailable after bounded retries."), {
+                code: "AI_PROVIDER_CAPACITY_TEMPORARY", httpStatus: 503
+              });
+            }
+            throw cause;
+          }
+        }
       } else {
         const endpointMap = {
           gemini: {
@@ -545,6 +569,13 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
     };
     try {
       return await Promise.race([invoke(), timeout]);
+    } catch (cause) {
+      if (cause && cause.name === "TypeError" && !cause.code) {
+        throw Object.assign(new Error(`${key} network transport unavailable.`), {
+          code: "AI_PROVIDER_NETWORK_ERROR", httpStatus: 503
+        });
+      }
+      throw cause;
     } finally {
       clearTimeout(timer);
       if (!controller.signal.aborted) controller.abort();
