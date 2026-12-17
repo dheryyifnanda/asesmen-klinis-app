@@ -5826,25 +5826,6 @@ function availableMessage(groq, cloudflare, anthropic, hmac, external) {
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
-  const requestedMode = String(env.AI_CLINICAL_ROUTING_MODE || "hybrid").toLowerCase();
-  const providerPolicy = {
-    mode: requestedMode === "hybrid" ? "hybrid" : "hybrid",
-    primary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
-    fallback: [],
-    externalFallbackEnabled: false,
-    approvalRequired: String(env.AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED || "true") !== "false",
-    providers: {
-      "cloudflare-workers-ai": {
-        status: String(env.AI_CLINICAL_CLOUDFLARE_APPROVED || "false") === "true"
-          ? "approval_flag_set_client_consent_and_model_review_still_required"
-          : "blocked_pending_clinical_data_processing_approval"
-      },
-      anthropic: { status: anthropicProviderStatus(env) },
-      "google-gemini": { status: "blocked_by_google_healthcare_use_restriction" },
-      groq: { status: "blocked_pending_zdr_contract_region_and_clinical_use_review" },
-      openrouter: { status: "blocked_free_tier_provider_routing_not_approved_for_clinical_data" }
-    }
-  };
   const parsed = await readJson(request, 90000);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const body = parsed.body || {};
@@ -5863,24 +5844,25 @@ async function handleAiClinicalAssistant(request, env) {
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true";
     const hmacConfigured = new TextEncoder().encode(String(env.CLINICAL_AUDIT_HMAC_KEY || "")).byteLength >= 32;
-    const anthropicStatus = anthropicProviderStatus(env);
     const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
     const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
-    const anthropicAvailable = externalEnabled && anthropicStatus === "ready_client_consent_still_required" && hmacConfigured;
     return jsonResponse({
       ok: true,
       available: groqAvailable && cloudflareAvailable,
       routing: {
         mode: "cloudflare-groq-collaboration",
         requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
-        requestedFallback: String(env.AI_CLINICAL_PROVIDER_ORDER || "groq,cloudflare").split(",").map(value => value.trim()).filter(Boolean),
-        externalFallbackEnabled: externalEnabled
+        requiredProviders: ["cloudflare", "groq"],
+        synthesisProvider: "cloudflare",
+        reviewerProvider: "groq",
+        singleProviderFallback: false,
+        externalProcessingEnabled: externalEnabled
       },
       providers: {
         gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
         groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true", available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
         cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: cloudflareApproved, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
-        anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, status: anthropicStatus, available: anthropicAvailable },
+        anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
         openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
       },
       governance: {
@@ -5890,7 +5872,7 @@ async function handleAiClinicalAssistant(request, env) {
         draftStatus: CLINICAL_AI_DRAFT_STATUS,
         humanReviewRequired: true
       },
-      message: availableMessage(groqAvailable, cloudflareAvailable, anthropicAvailable, hmacConfigured, externalEnabled)
+      message: availableMessage(groqAvailable, cloudflareAvailable, false, hmacConfigured, externalEnabled)
     });
   }
 
