@@ -6053,7 +6053,7 @@ function isAllowedCopilotTopic(messages) {
   const generalPharmacology = /\b(farmakolog|farmakoterapi|pharmacolog)\b/i;
   const neurology = /\b(neurolog|saraf|neurosains|neuroscience|neuropsik)\b/i;
   const sexualHealth = /\b(kesehatan seksual|sexual health|kesehatan reproduksi|reproduksi|disfungsi seksual|fungsi seksual|hiv|ims|infeksi menular seksual|kondom|kontrasepsi|fertilitas|kesuburan)\b/i;
-  const physicalHealthImpact = /\b(psikosomatik|psychosomatic|gejala fisik|keluhan fisik|dampak fisik|kesehatan fisik|somatik|nyeri kronis|gangguan tidur|insomnia|gangguan pencernaan|tekanan darah|kardiovaskular|imunitas|sistem imun|kelelahan fisik|sakit kepala|ketegangan otot)\b/i;
+  const physicalHealthImpact = /\b(psikosomatik|psychosomatic|gejala fisik|keluhan fisik|dampak fisik|kondisi fisik|penyakit fisik|kesehatan fisik|somatik|nyeri kronis|gangguan tidur|insomnia|gangguan pencernaan|tekanan darah|kardiovaskular|imunitas|sistem imun|kelelahan fisik|sakit kepala|ketegangan otot)\b/i;
   if (psychologyOrMentalHealth.test(query) || psychiatricPharmacology.test(query) || sexualHealth.test(query)) return true;
   return (generalPharmacology.test(query) || neurology.test(query) || physicalHealthImpact.test(query)) && psychologyOrMentalHealth.test(query);
   return (generalPharmacology.test(query) || neurology.test(query)) && psychologyOrMentalHealth.test(query);
