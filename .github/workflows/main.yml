@@ -547,8 +547,8 @@ jobs:
               !worker.includes('if (body.action === "save-deterministic-draft")') ||
               !worker.includes("ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey))") ||
               app.includes("sections: draft.sections") ||
-              !html.includes('data asesmen minimum dari sesi terpilih') ||
-              !worker.includes("tidak ada fallback ke provider yang belum disetujui") ||
+              !html.includes("data asesmen minimum yang sudah disanitasi") ||
+              !worker.includes("no Anthropic, Gemini, or single-provider fallback") ||
               !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
               !app.includes("aiCloudflareConsent:")) {
