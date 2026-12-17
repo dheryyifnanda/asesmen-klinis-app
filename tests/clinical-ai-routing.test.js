@@ -23,6 +23,9 @@ test("Gemini remains explicitly blocked and external fallback remains disabled",
   assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
   assert.match(worker, /requiredProviders: \["cloudflare", "groq"\]/);
   assert.match(worker, /singleProviderFallback: false/);
+  assert.match(worker, /analysisMode: "parallel-independent"/);
+  assert.match(worker, /synthesisMode: "cloudflare-reconcile"/);
+  assert.match(worker, /reviewMode: "groq-safety-review"/);
   assert.match(worker, /externalProcessingEnabled: externalEnabled/);
   assert.match(worker, /gemini: \{[^}]*available: false/s);
 });
