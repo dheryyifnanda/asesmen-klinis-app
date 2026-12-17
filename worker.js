@@ -5178,6 +5178,7 @@ async function claimAiGenerationSlot(actor, env) {
 
 
 // Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis. Gunakan hanya hasil server_calculated yang tervalidasi pada payload.
+// Sesi 25 MACE-52 reports response states only; no Rasch, severity, norm, cutoff, or diagnostic score is generated.
 function calculateServerClinicalScores(sessionKey, answers) {
   const out = {};
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) return out;
@@ -5606,22 +5607,26 @@ function calculateServerClinicalScores(sessionKey, answers) {
     }
     const mace=answers["MACE-52-WORKING-ID"];
     if(Array.isArray(mace)&&mace.length===52&&mace.every(v=>Array.isArray(v)&&(
+      v.length===0 ||
       (v.length===1&&(v[0]===0||v[0]===-1)) ||
       (v.length>0&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)&&new Set(v).size===v.length)
     ))) {
+      const missing=mace.filter(v=>v.length===0).length;
       const declined=mace.filter(v=>v.length===1&&v[0]===-1).length;
       const noExposure=mace.filter(v=>v.length===1&&v[0]===0).length;
       const exposed=mace.filter(v=>v.length>0&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)).length;
-      const answered=52-declined;
+      const answered=52-declined-missing;
       save("MACE-52-WORKING-ID",
-        "Status respons: "+answered+" dari 52 butir; usia ditandai pada "+exposed+" butir; tidak pernah/tidak ada usia sesuai: "+noExposure+" butir; tidak ingin menjawab: "+declined+" butir",
+        "Status respons: "+answered+" dari 52 butir; belum dijawab: "+missing+"; usia ditandai pada "+exposed+" butir; tidak pernah/tidak ada usia sesuai: "+noExposure+" butir; tidak ingin menjawab: "+declined+" butir",
         "Ringkasan kronologi deskriptif; skor Rasch, severity, multiplicity, norma, dan cut-off tidak dihitung",
         "Terjemahan kerja MACE-52 belum dicocokkan dengan formulir sumber S2 dan belum divalidasi di Indonesia. Ringkasan hanya membedakan status respons dan usia yang ditandai; bukan skor klinis, ukuran keparahan, norma, cut-off, atau diagnosis.");
       out["MACE-52-WORKING-ID"].numericScoreAvailable=false;
       out["MACE-52-WORKING-ID"].answeredCount=answered;
+      out["MACE-52-WORKING-ID"].missingCount=missing;
       out["MACE-52-WORKING-ID"].declinedCount=declined;
       out["MACE-52-WORKING-ID"].noExposureCount=noExposure;
       out["MACE-52-WORKING-ID"].exposedItemCount=exposed;
+      out["MACE-52-WORKING-ID"].markedItemCount=exposed;
       out["MACE-52-WORKING-ID"].exploratory=true;
     }
     const ceca=answers["CECAQ-ID-WORKING"];
