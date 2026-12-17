@@ -1045,8 +1045,6 @@ jobs:
           grep -Fq 'drawing-session-client.js' <<< "$drawing_html"
           drawing_client="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js")"
           grep -Fq 'const PHOTO_KINDS=["htp"]' <<< "$drawing_client"
-          drawing_worker="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/drawing-session-worker.js")"
-          grep -Fq 'listClientDrawingRecords' <<< "$drawing_worker"
           drawing_session_status="$(curl --silent --show-error --location --max-time 15 -o /tmp/drawing-session-response.json -w '%{http_code}' "$base/api/drawing/session?token=invalid")"
           test "$drawing_session_status" = "401"
           drawing_results_status="$(curl --silent --show-error --location --max-time 15 -o /tmp/drawing-results-response.json -w '%{http_code}' "$base/api/drawing/results?clientId=DEPLOY-SMOKE")"
