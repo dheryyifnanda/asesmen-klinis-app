@@ -71,6 +71,9 @@ jobs:
           grep -q 'APP_ENV = "production"' wrangler.toml
           grep -q 'APP_ENV = "preview"' wrangler.toml
           grep -q 'DPA_APPROVED_PROVIDERS = ""' wrangler.toml
+          grep -q 'CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""' wrangler.toml
+          grep -q 'CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""' wrangler.toml
+          grep -q 'CLINICAL_AI_ALLOW_SENSITIVE_MEDIA = "false"' wrangler.toml
           grep -q 'PREVIEW_AI_ISOLATED_ENABLED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED = "true"' wrangler.toml
