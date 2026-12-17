@@ -193,6 +193,7 @@ export function createDrawingSessionApi(deps) {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
       }
       const aiConsent = form.get("aiConsent") === "true";
+      // HTP consent v7 explicitly covers handwriting transcription and neutral grafonomic description; graphology-based personality inference is prohibited.
       if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v7") {
         return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
       }
