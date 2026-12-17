@@ -151,6 +151,7 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
   assert.equal(counselor.body.canIssueLink,true);
   assert.equal(counselor.body.canReview,false);
   assert.equal(counselor.body.canViewSummary,true);
+  assert.equal(counselor.body.aiProcessingAvailable,false,"AI readiness must reflect the closed production gates");
   const psychologist=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(psychologist.status,200);
   assert.equal(psychologist.body.canIssueLink,false);
@@ -162,6 +163,60 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
   assert.equal(psychiatrist.body.canViewSummary,false);
   const anonymous=await h.call("/api/drawing/permissions");
   assert.equal(anonymous.status,401);
+});
+
+test("synthetic HTP submission runs providers, persists all drafts, and exposes them only to clinical reviewers",async()=>{
+  const h=makeHarness();
+  Object.assign(h.env,{
+    AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
+    AI:{run:async(_model,input)=>{
+      assert.equal(input.messages[1].content.some(part=>part.type==="image_url"),true);
+      return {response:"Deskripsi visual Qwen: rumah di kiri, pohon di kanan, figur manusia di tengah; tulisan tidak terbaca."};
+    }}
+  });
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    const host=new URL(String(url)).host,payload=JSON.parse(options.body);
+    if(host==="generativelanguage.googleapis.com"){
+      assert.equal(payload.contents[0].parts.some(part=>part.inlineData),true);
+      assert.match(payload.contents[0].parts.find(part=>part.text).text,/tujuh pertanyaan PDI/i);
+      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Draf Gemini HTP 14 bagian: observasi objektif, deskripsi tulisan tangan, PDI, dan batasan."}]}}]}),{status:200});
+    }
+    if(host==="api.x.ai"){
+      assert.equal(payload.store,false);
+      assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
+      assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);
+      assert.match(payload.input[1].content,/JAWABAN PDI/);
+      return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang Grok selesai; tidak ada klaim di luar data."}]}]}),{status:200});
+    }
+    throw new Error("Unexpected provider host "+host);
+  };
+  try{
+    const link=await h.createLink();
+    const form=h.makeForm();
+    form.set("aiConsent","true");
+    form.set("aiConsentVersion","drawing-ai-consent-2026-12-v6");
+    const submitted=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
+    assert.equal(submitted.status,201);
+    await Promise.all(h.pending);
+    const results=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+    assert.equal(results.status,200);
+    const record=results.body.submissions.find(item=>item.sessionId===submitted.body.sessionId);
+    assert.equal(record.analysis.status,"completed");
+    assert.equal(record.analysis.providers.gemini.status,"completed");
+    assert.equal(record.analysis.providers.cloudflare.status,"completed");
+    assert.equal(record.analysis.providers.grok.status,"completed");
+    assert.match(record.analysis.providers.gemini.result,/deskripsi tulisan tangan/i);
+    assert.match(record.analysis.providers.cloudflare.result,/tulisan tidak terbaca/i);
+    assert.match(record.analysis.providers.grok.result,/Pemeriksaan silang Grok/);
+    const counselorResults=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer counselor"}});
+    assert.equal(counselorResults.status,403,"non-clinical counselor must not access raw image or provider drafts");
+  }finally{globalThis.fetch=originalFetch;}
 });
 
 test("only counselor accounts may issue drawing links",async()=>{
