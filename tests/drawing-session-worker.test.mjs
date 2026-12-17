@@ -418,7 +418,7 @@ test("parallel-processing consent rejects an unsupported consent version",async(
 });
 
 
-test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/cross-check and all closed governance gates",async()=>{
+test("client AI readiness requires provider validation, not legacy DPA allowlists",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
@@ -437,7 +437,7 @@ test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/c
   assert.equal(ready.status,200);
   assert.equal(ready.body.aiProcessingAvailable,true);
   h.env.DPA_APPROVED_PROVIDERS="cloudflare,grok";
-  assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
+  assert.equal((await h.call(path)).body.aiProcessingAvailable,true);
   h.env.DPA_APPROVED_PROVIDERS="gemini,cloudflare,grok";
   h.env.XAI_API_KEY=" ";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);

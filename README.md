@@ -102,7 +102,7 @@ APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build A
 
 ## AI Assistant umum dan pemrosesan AI klinis
 
-AI Assistant umum pada dashboard konselor terpisah dari router pemrosesan klinis. Provider umum (Gemini, OpenAI, Qroq, dan Cloudflare Workers AI) mengikuti flag konfigurasi dan ketersediaan kredensial. Urutan default konfigurasi saat ini: Gemini → Groq → OpenAI → Cloudflare Workers AI; Groq dinonaktifkan. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider. Tombol **Cari Web** memakai OpenAI Responses API dengan hosted `web_search`.
+AI Copilot umum pada dashboard konselor terpisah dari router pemrosesan klinis. Copilot dapat membantu mencari dan merangkum rujukan psikologi, psikiatri, kesehatan mental, kondisi fisik yang berkaitan dengan kesehatan mental, psikofarmakologi dari sudut pandang psikiatri, serta pendekatan terapi kesehatan mental. Copilot umum hanya menerima pertanyaan non-identifiable; jangan memasukkan identitas, jawaban asesmen, jurnal, foto, atau rekam klien. Provider Copilot mengikuti flag konfigurasi dan ketersediaan kredensial. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider.
 
 Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/assistant/status` hanya mengembalikan status konfigurasi, bukan nilai secret. Pemeriksaan pola data sensitif bukan perlindungan sempurna.
 
@@ -110,13 +110,13 @@ Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/
 
 ### Status jalur pemrosesan klinis
 
-- Konfigurasi produksi saat ini mempertahankan `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`; pemrosesan AI eksternal tidak aktif secara default dan router harus menolak permintaan ketika flag ini tertutup.
-- Gemini secara eksplisit dikecualikan dari inferensi klinis pada kebijakan saat ini. Jangan menyamakan ketersediaan Gemini untuk Copilot umum dengan persetujuan penggunaan klinis.
-- Adapter kandidat OpenAI klinis tersedia untuk pengujian sintetis, tetapi belum terhubung ke router Worker produksi (`integrationImplemented:true` pada status router).
-- Cloudflare Workers AI/Qwen serta OpenAI untuk Sesi Menggambar sudah memiliki kode alur khusus, namun flag persetujuan, validasi model, lisensi Qwen, dan aktivasi eksternal masih tertutup. Tidak ada pengiriman foto/jawaban ke provider selama prasyarat tersebut belum terpenuhi.
-- Sebelum mengaktifkan provider klinis, pemilik aplikasi harus menyelesaikan peninjauan DPA/ketentuan pemrosesan, lokasi pemrosesan, retensi, subprosesor, lisensi model, pemberitahuan, dan persetujuan khusus klien. Lihat `AI_GOVERNANCE_SETUP.md`. Jangan membuka flag hanya karena API key atau binding tersedia.
+- Registry router klinis mencakup Gemini, Grok, Qwen (Cloudflare Workers AI), OpenRouter, dan xAI. Registry aktif tidak berarti provider otomatis menerima data klien: setiap provider tetap memerlukan flag validasi teknis/model yang sesuai serta consent klien yang secara eksplisit menyebut provider tujuan.
+- Allowlist DPA/scope lama tidak lagi menjadi gerbang runtime. Penghapusan gerbang lama **tidak** menghapus validasi consent klien, autentikasi klinisi, sanitasi PII backend, HMAC audit, checkpoint sesi, validasi model/lisensi, atau isolasi preview.
+- Tidak ada fallback lintas provider untuk data klien. Jika provider terpilih belum tervalidasi atau consent spesifik tidak tersedia, permintaan ditolak tanpa mengirim payload ke provider lain.
+- Jurnaling 30 hari dan semua sesi kuesioner menggunakan alur governance yang sama. Ringkasan jurnal/asesmen yang dihasilkan AI berstatus draf sementara; psikolog/psikiater meninjau, menyempurnakan, dan menetapkan diagnosis.
 
-Worker tetap melakukan validasi struktur jawaban dan skoring deterministik di sisi server. Semua keluaran AI yang kelak diaktifkan harus diperlakukan sebagai draf dan ditinjau psikolog; AI tidak menetapkan diagnosis atau menggantikan keputusan profesional.
+Worker tetap melakukan validasi struktur jawaban dan skoring deterministik di sisi server. Semua keluaran AI berupa draf sementara untuk ditinjau psikolog/psikiater; AI tidak menetapkan diagnosis atau menggantikan keputusan profesional. Lembar Kerja Ringkasan dan Rekam Klien diblokir dari generasi AI; penyimpanannya disinkronkan sebagai sumber data ke Hasil Asesmen.
+
 
 ### Sesi Menggambar: Qwen visual-only dan OpenAI text-only
 
@@ -133,11 +133,11 @@ Worker tetap melakukan validasi struktur jawaban dan skoring deterministik di si
 - Draf mencakup hasil skoring, batasan interpretasi, evaluasi kualitas respons yang tersedia, keterbatasan triangulasi, formulasi dari catatan konselor tersimpan, dan tindak lanjut untuk ditinjau konselor.
 - Data waktu respons belum disimpan terpisah per sesi, sehingga tidak digunakan untuk menyimpulkan validitas. Triangulasi otomatis lintas instrumen juga belum diklaim tersedia.
 - Peringatan PHQ-9 butir 9 positif dibawa ke draf sesi berikutnya selama sesi PHQ-9 sebelumnya sudah selesai dan tervalidasi.
-- Provider AI eksternal dan Cloudflare Workers AI tidak aktif untuk pemrosesan klinis selama gerbang produksi belum disetujui. Tidak ada inferensi klinis eksternal yang boleh diasumsikan tersedia dari sekadar konfigurasi API key atau binding.
+- Lima adapter klinis tersedia di kode, tetapi konfigurasi produksi saat ini masih menutup flag persetujuan/validasi provider. Karena itu, tidak boleh diklaim bahwa inferensi klinis produksi sudah berjalan sebelum uji integrasi dan verifikasi konfigurasi berhasil.
 - Secret API provider tidak diubah dan tidak digunakan oleh fitur deterministik. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
 ## Fondasi Multi-AI Privat
 
-Dokumen arsitektur multi-provider menjelaskan rancangan dan gerbang tata kelola. Dokumen tersebut bukan bukti bahwa inferensi klinis telah diaktifkan; seluruh provider klinis tetap tertutup sampai persetujuan organisasi dan verifikasi teknis selesai.
+Dokumen arsitektur multi-provider menjelaskan adapter dan gerbang governance. Status registry/secret bukan bukti inferensi klinis aktif; aktivasi tetap bergantung pada validasi teknis, persetujuan provider-spesifik dari klien, HMAC, checkpoint, dan sanitasi backend.
 
 ## Pengujian kandidat provider klinis (sintetis)
 
@@ -185,4 +185,9 @@ The production smoke check validates Worker API release 1.36 and all Telehealth 
 
 Alur kode saat ini menggunakan Cloudflare Workers AI dengan model Qwen untuk membaca foto secara visual saja: mendeskripsikan objek/unsur yang benar-benar terlihat dan menyalin tulisan. OpenAI menerima teks deskripsi Qwen serta jawaban klien yang telah disanitasi; foto asli tidak dikirim ke OpenAI. Gemini dan Anthropic bukan provider pada alur Sesi Menggambar ini.
 
-Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`, persetujuan/lisensi Qwen belum lengkap, dan persetujuan serta validasi model OpenAI/Cloudflare belum aktif. Karena itu, analisis otomatis belum tersedia di produksi. Klien tetap dapat mengirim foto dan jawaban untuk penyimpanan privat serta peninjauan manual, dengan persetujuan psikolog sebelum hasil masuk ke laporan asesmen terintegrasi. Keluaran eksploratif AI bukan diagnosis dan tidak boleh menjadi dasar keputusan klinis tunggal.
+Gerbang Sesi Menggambar tetap fail-closed sampai validasi teknis/model, lisensi Qwen, dan persetujuan klien untuk setiap provider tujuan lengkap. Foto dan jawaban tetap tersimpan privat untuk peninjauan manual; tidak ada fallback lintas provider tanpa consent eksplisit.
+
+
+## Tata kelola AI klinis v1.44
+
+Adapter klinis menyediakan lima provider, tetapi konfigurasi produksi masih fail-closed karena flag persetujuan/validasi model belum aktif. Qwen menjadi provider utama setelah gate lengkap. Provider eksternal lain memerlukan consent digital bertanda tangan per sesi yang secara eksplisit mencakup provider tujuan. Semua hasil adalah draf sementara; AI tidak menetapkan diagnosis. AI diblokir dari Lembar Kerja Ringkasan dan Rekam Klien. Detail konfigurasi dan pemeriksaan ada di `AI_GOVERNANCE_SETUP.md`.

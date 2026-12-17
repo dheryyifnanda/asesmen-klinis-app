@@ -58,20 +58,19 @@ jobs:
           node-version: "22"
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
-          grep -q 'AI_ASSISTANT_AUTO_ORDER = "gemini,groq,openai,cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_AUTO_ORDER = "cloudflare"' wrangler.toml
           grep -q 'AI_ASSISTANT_GROQ_ENABLED = "false"' wrangler.toml
           grep -q 'invocation_logs = false' wrangler.toml
           grep -A4 '\[observability.logs\]' wrangler.toml | grep -q 'persist = false'
           grep -A3 '\[observability.traces\]' wrangler.toml | grep -q 'persist = false'
-          grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "true"' wrangler.toml
-          grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "true"' wrangler.toml
+          grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "false"' wrangler.toml
+          grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "false"' wrangler.toml
           grep -q 'AI_ENABLED = "true"' wrangler.toml
           grep -q 'CLINICAL_GATE_ENABLED = "true"' wrangler.toml
           grep -q 'APP_ENV = "production"' wrangler.toml
           grep -q 'APP_ENV = "preview"' wrangler.toml
-          grep -q 'DPA_APPROVED_PROVIDERS = ""' wrangler.toml
-          grep -q 'CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""' wrangler.toml
-          grep -q 'CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""' wrangler.toml
+          grep -q 'ACTIVE_AI_PROVIDERS = "gemini,grok,qwen,openrouter,xai"' wrangler.toml
+          grep -q 'ACTIVE_AI_PROVIDERS = ""' wrangler.toml
           grep -q 'CLINICAL_AI_ALLOW_SENSITIVE_MEDIA = "false"' wrangler.toml
           grep -q 'PREVIEW_AI_ISOLATED_ENABLED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED' wrangler.toml
@@ -87,17 +86,19 @@ jobs:
           grep -q 'AI_ANTHROPIC_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_GROQ_APPROVED = "true"' wrangler.toml
-          grep -q 'mode: "cloudflare-groq-collaboration"' worker.js
-          grep -Fq 'requiredProviders: ["cloudflare", "groq"]' worker.js
-          grep -q 'synthesisProvider: "cloudflare"' worker.js
-          grep -q 'reviewerProvider: "groq"' worker.js
-          grep -q 'singleProviderFallback: false' worker.js
+          grep -q 'mode: "single-provider-per-request"' worker.js
+          grep -q 'activeClinicalProvider: primaryProvider' worker.js
+grep -q 'CLINICAL_AI_PRIMARY_PROVIDER' worker.js
+          grep -q 'diagnosisFinalized: false' worker.js
+          grep -q 'FIVE_AI_PROVIDERS' multi-provider-tri-ai.js
+          grep -q 'parseApprovedProviderList = parseActiveProviderList' strict-clinical-ai-gate.js
+          ! grep -q 'DPA_APPROVED_PROVIDERS' worker.js
           grep -q 'AI_CLINICAL_GROQ_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROQ_MODEL_VALIDATED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_GROK_APPROVED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_GROK_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROK_MODEL_VALIDATED = "false"' wrangler.toml
-          grep -q 'integrationImplemented: false' worker.js
+          grep -q 'integrationImplemented: true' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
         run: |
@@ -233,7 +234,9 @@ jobs:
           node --check hiv-psychosocial-dashboard.js
           node --input-type=module --check < hiv-psychosocial-worker.js
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
-        run: node --test tests/*.test.js tests/*.test.mjs
+        run: |
+          node --test tests/*.test.js tests/*.test.mjs > /tmp/test-output.log 2>&1 || { tail -n 80 /tmp/test-output.log; exit 1; }
+          tail -n 30 /tmp/test-output.log
       - name: Run synthetic-only clinical provider validation
         run: |
           node --check run-cloudflare-groq-validation.mjs

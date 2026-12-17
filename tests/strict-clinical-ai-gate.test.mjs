@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateStrictClinicalGate, invokeApprovedProviderOnce } from "../strict-clinical-ai-gate.js";
+import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseActiveProviderList, parseApprovedProviderList } from "../strict-clinical-ai-gate.js";
 
 function createValidContext(overrides = {}) {
   return {
@@ -57,17 +57,17 @@ test("mewajibkan HMAC dan checkpoint valid", () => {
   assert.equal(badCheckpoint.httpStatus, 409);
 });
 
-test("memblokir provider yang belum disetujui DPA tanpa fallback", async () => {
+test("memblokir provider yang tidak aktif atau belum tervalidasi tanpa fallback", async () => {
   const called = [];
   const out = await invokeApprovedProviderOnce({
     requestCtx: createValidContext({ requestedProvider: "qwen" }),
-    env: createProdEnv({ DPA_APPROVED_PROVIDERS: "gemini" }),
+    env: createProdEnv({ ACTIVE_AI_PROVIDERS: "gemini" }),
     sanitizedPayload: { anonymized: true },
     executor: async provider => { called.push(provider); return "must not run"; }
   });
   assert.equal(out.ok, false);
   assert.equal(out.status, 428);
-  assert.equal(out.body.code, "PROVIDER_DPA_OR_VALIDATION_PENDING");
+  assert.equal(out.body.code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
   assert.equal(out.body.fallbackUsed, false);
   assert.deepEqual(called, []);
 });
@@ -98,5 +98,11 @@ test("tidak menganggap policy provider yang hilang sebagai persetujuan", () => {
   const ctx = createValidContext({ providerApprovalMap: {} });
   const res = evaluateStrictClinicalGate(ctx, createProdEnv());
   assert.equal(res.allowed, false);
-  assert.equal(res.code, "PROVIDER_DPA_OR_VALIDATION_PENDING");
+  assert.equal(res.code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
+});
+
+test("maintains parser export compatibility and normalizes active provider names", () => {
+  const csv = " Gemini, qwen,gemini,, OPENROUTER ";
+  assert.deepEqual(parseActiveProviderList(csv), ["gemini", "qwen", "openrouter"]);
+  assert.deepEqual(parseApprovedProviderList(csv), parseActiveProviderList(csv));
 });

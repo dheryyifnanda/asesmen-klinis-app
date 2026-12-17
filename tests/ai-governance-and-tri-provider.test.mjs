@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
-import { runTriProviderAi } from "../multi-provider-tri-ai.js";
+import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor } from "../multi-provider-tri-ai.js";
 
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
@@ -110,4 +110,77 @@ test("drawing-style parallel adapters settle and preserve partial successes", as
   assert.equal(result.ok, true);
   assert.equal(result.output, "deskripsi visual");
   assert.deepEqual(result.successfulProviders.sort(), ["cloudflare", "groq"]);
+});
+
+test("five provider registry is explicit and stable", () => {
+  assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
+});
+
+test("Qwen adapter uses the Cloudflare AI binding and returns a human-review draft", async () => {
+  const calls = [];
+  const execute = resolveFiveProviderExecutor({
+    AI: { run: async (model, input) => {
+      calls.push({ model, input });
+      return { response: "Draf analisis sementara." };
+    } }
+  });
+  const result = await execute("qwen", { systemPrompt: "system", input: { answer: 1 } });
+  assert.equal(calls[0].model, "@cf/qwen/qwen3.8-27b");
+  assert.equal(result.provider, "qwen");
+  assert.equal(result.output, "Draf analisis sementara.");
+  assert.equal(result.status, "DRAFT_AI_PENDING_REVIEW");
+  assert.equal(result.humanReviewRequired, true);
+  assert.equal(result.diagnosisFinalized, false);
+});
+
+test("Gemini adapter uses its API key header and extracts generated text", async () => {
+  let request;
+  const execute = resolveFiveProviderExecutor({ GEMINI_API_KEY: "test-key" }, async (url, options) => {
+    request = { url, options };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "Draf Gemini." }] } }] }) };
+  });
+  const result = await execute("gemini", { input: "anonim" });
+  assert.equal(request.options.headers["x-goog-api-key"], "test-key");
+  assert.match(request.url, /generateContent$/);
+  assert.equal(result.output, "Draf Gemini.");
+  assert.equal(result.status, "DRAFT_AI_PENDING_REVIEW");
+});
+
+test("Grok and xAI use xAI credentials; OpenRouter uses its own credential", async () => {
+  const calls = [];
+  const execute = resolveFiveProviderExecutor({
+    XAI_API_KEY: "xai-test", OPENROUTER_API_KEY: "or-test"
+  }, async (url, options) => {
+    calls.push({ url, authorization: options.headers.Authorization, body: JSON.parse(options.body) });
+    return { ok: true, json: async () => ({ choices: [{ message: { content: "draf" } }] }) };
+  });
+  await execute("grok", { input: "x" });
+  await execute("xai", { input: "x" });
+  await execute("openrouter", { input: "x" });
+  assert.equal(calls[0].authorization, "Bearer xai-test");
+  assert.equal(calls[1].authorization, "Bearer xai-test");
+  assert.equal(calls[2].authorization, "Bearer or-test");
+  assert.match(calls[2].url, /openrouter/);
+});
+
+test("five-provider adapter rejects missing credentials and unknown provider", async () => {
+  const execute = resolveFiveProviderExecutor({});
+  await assert.rejects(execute("gemini", { input: "x" }), error => error.code === "AI_PROVIDER_KEY_MISSING");
+  await assert.rejects(execute("unknown", { input: "x" }), /tidak didukung/);
+});
+
+test("five-provider adapter enforces timeout", async () => {
+  const execute = resolveFiveProviderExecutor({ XAI_API_KEY: "x" }, async () => {
+    await new Promise(resolve => setTimeout(resolve, 30));
+    return { ok: true, json: async () => ({ choices: [{ message: { content: "late" } }] }) };
+  });
+  await assert.rejects(execute("xai", { input: "x", timeoutMs: 5 }), error => error.code === "AI_PROVIDER_TIMEOUT");
+});
+
+test("30-day journal search cannot bypass explicit AI consent", () => {
+  assert.throws(() => prepareGovernedAIRequest({
+    areaContext: { area: "JOURNAL" }, consentRecord: {},
+    rawClinicalData: { query: "ringkas jurnal" }, featureType: "JOURNAL_SEARCH",
+    clinicianId: "clinician-1"
+  }), error => error.code === "PRIVACY_BLOCK");
 });

@@ -9,7 +9,7 @@ import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { runClinicalCopilotPipeline, createGroqAdapter, createCloudflareAiAdapter } from "./multi-provider-tri-ai.js";
+import { resolveFiveProviderExecutor } from "./multi-provider-tri-ai.js";
 import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
@@ -836,7 +836,7 @@ async function handleGetAiJournalSummary(request, url, env) {
     }
     const providerConsent=await readClientCloudflareConsent(env,clientId,summary.sessionKey);
     if (providerConsent.aiCloudflareConsent!=="setuju" ||
-        !hasCompleteCloudflareGroqConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
+        !hasCompleteCloudflareConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
       await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       return jsonResponse({ok:true,summary:null,stale:true});
     }
@@ -886,13 +886,13 @@ async function handleAiJournalSummary(request, env) {
     if (!completedSessions.includes(candidate)) continue;
     const candidateConsent=await readClientCloudflareConsent(env,clientId,candidate);
     if (candidateConsent.aiCloudflareConsent==="setuju" &&
-        hasCompleteCloudflareGroqConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
+        hasCompleteCloudflareConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
       sessionKey=candidate;consentDocumentation=candidateConsent;break;
     }
   }
   if (!sessionKey || !consentDocumentation) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_provider_consent",[]);
-    return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Belum ada sesi asesmen selesai dengan persetujuan provider Cloudflare Workers AI + Groq yang lengkap. Tidak ada data jurnal yang dikirim."},409);
+    return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Belum ada sesi asesmen selesai dengan persetujuan eksplisit untuk Cloudflare Workers AI. Tidak ada data jurnal yang dikirim."},409);
   }
   const journalScale=value=>{
     const number=Number(value);
@@ -954,11 +954,11 @@ async function handleAiJournalSummary(request, env) {
     const required=schema.required;
     if (!parsedOutput || required.some(key=>typeof parsedOutput[key]!=="string"||!parsedOutput[key].trim())) throw new Error("Struktur ringkasan jurnal AI tidak lengkap.");
     const summary={
-      clientId,sessionKey,status:"draft",provider:aiResult.provider||"cloudflare-groq",
+      clientId,sessionKey,status:"DRAFT_AI_PENDING_REVIEW",provider:aiResult.provider||"qwen",
       createdAt:new Date().toISOString(),sourceEntryCount:entries.length,
       sourceJournalUpdatedAt:journal.updated_at||null,
       sections:Object.fromEntries(required.map(key=>[key,String(parsedOutput[key]).slice(0,12000)])),
-      disclaimer:"Ringkasan AI sementara dari laporan diri; bukan diagnosis dan wajib ditinjau profesional."
+      disclaimer:"DRAF SEMENTARA dari laporan diri; bukan diagnosis. Wajib ditinjau dan disempurnakan psikolog/psikiater.",humanReviewRequired:true,diagnosisFinalized:false
     };
     await env.ASESMEN_KV.put("ai-journal-summary:"+clientId,JSON.stringify(summary),{expirationTtl:60*60*24*90});
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_generated",[sessionKey,"entries_"+entries.length,summary.provider]);
@@ -966,11 +966,11 @@ async function handleAiJournalSummary(request, env) {
   } catch(error) {
     const code=String(error&&error.code||"AI_JOURNAL_SUMMARY_ERROR");
     console.error("AI journal summary failed",code);
-    const providerBlocked=["CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED","CLINICAL_AI_COLLABORATION_NOT_APPROVED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE"].includes(code);
+    const providerBlocked=["PROVIDER_INACTIVE_OR_VALIDATION_PENDING","AI_CLIENT_CONSENT_REQUIRED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE","SESSION_CHECKPOINT_INVALID","CLINICAL_GATE_CLOSED","PREVIEW_ISOLATED"].includes(code);
     return jsonResponse({
       ok:false,code,
       message:providerBlocked
-        ?"Fitur ringkasan AI sudah tersedia, tetapi Cloudflare Workers AI + Groq belum diaktifkan setelah persetujuan, validasi model, lisensi/DPA, dan audit dinyatakan lengkap. Tidak ada data jurnal yang dikirim."
+        ?"Fitur ringkasan AI tersedia, tetapi provider belum lolos validasi atau persetujuan klien belum lengkap. Tidak ada data jurnal yang dikirim."
         :"Ringkasan AI Jurnaling belum dapat dibuat. Periksa koneksi dan kesiapan provider."
     },providerBlocked?503:502);
   }
@@ -3312,11 +3312,10 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
   return documentation;
 }
 
-function hasCompleteCloudflareGroqConsentDisclosure(value) {
+function hasCompleteCloudflareConsentDisclosure(value) {
   const notes = String(value || "").trim().toLowerCase();
   return notes.length >= 80 &&
     /cloudflare workers ai/.test(notes) &&
-    /groq/.test(notes) &&
     /tujuan/.test(notes) &&
     /data/.test(notes) &&
     /(wilayah|lokasi pemrosesan)/.test(notes) &&
@@ -3339,9 +3338,17 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
   const clientName = String(clientRecord.clientName || "").trim().toLowerCase();
   const consentName = String(entry && entry.clientNameAtConsent || "").trim().toLowerCase();
+  const validProviderConsentRecord = entry &&
+    entry.providerConsentVersion === FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION &&
+    typeof entry.providerConsentSignatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.providerConsentSignatureHash) &&
+    Number.isFinite(Date.parse(entry.providerConsentAcceptedAt || "")) &&
+    entry.providerConsents && typeof entry.providerConsents === "object" && !Array.isArray(entry.providerConsents);
+  const signedProviderConsents = validProviderConsentRecord
+    ? Object.fromEntries(["gemini","grok","qwen","openrouter","xai"].filter(provider => entry.providerConsents[provider] === true).map(provider => [provider, "setuju"]))
+    : {};
   const validDigitalConsent = entry && entry.accepted === true &&
-    entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION &&
-    entry.provider === "cloudflare-groq" &&
+    ((entry.version === QWEN_CLIENT_AI_CONSENT_VERSION && entry.provider === "qwen") ||
+      (entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION && entry.provider === "cloudflare-groq")) &&
     typeof entry.signatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.signatureHash) &&
     Number.isFinite(Date.parse(entry.acceptedAt || "")) &&
     clientName.length > 0 && clientName === consentName;
@@ -3350,12 +3357,13 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   // provider-specific consent. Legacy Gemini/Anthropic consent is never reused.
   const documentedConsent = documentation.consentStatus === "setuju" &&
     documentation.aiCloudflareConsent === "setuju" &&
-    hasCompleteCloudflareGroqConsentDisclosure(documentation.aiCloudflareConsentNotes);
+    hasCompleteCloudflareConsentDisclosure(documentation.aiCloudflareConsentNotes);
   if (!validDigitalConsent || !documentedConsent) {
     return {
       ...documentation,
-      aiCloudflareConsent: entry && entry.provider === "cloudflare-groq" && entry.accepted === false ? "menolak" : "belum",
-      aiCloudflareConsentNotes: ""
+      aiCloudflareConsent: entry && ["qwen","cloudflare-groq"].includes(entry.provider) && entry.accepted === false ? "menolak" : "belum",
+      aiCloudflareConsentNotes: "",
+      aiProviderConsents: {}
     };
   }
   return {
@@ -3363,7 +3371,8 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
     aiCloudflareConsent: "setuju",
     aiCloudflareConsentNotes: documentation.aiCloudflareConsentNotes,
     aiConsentSource: "client_digital_consent_and_counselor_documentation",
-    aiConsentAcceptedAt: entry.acceptedAt
+    aiConsentAcceptedAt: entry.acceptedAt,
+    aiProviderConsents: signedProviderConsents
   };
 }
 
@@ -3590,9 +3599,9 @@ async function handleSaveClientProgress(request, env, ctx) {
         (consent.clientNameAtConsent != null && (typeof consent.clientNameAtConsent !== "string" || consent.clientNameAtConsent.length > 160))) {
       return jsonResponse({ ok: false, message: "Catatan informed consent tidak valid." }, 400);
     }
-    const cloudflareGroqConsentSelected = consent.aiCloudflareGroqConsent === true;
-    if (consent.aiCloudflareGroqConsent !== undefined && typeof consent.aiCloudflareGroqConsent !== "boolean") {
-      return jsonResponse({ ok: false, message: "Pilihan persetujuan Cloudflare Workers AI + Groq tidak valid." }, 400);
+    const qwenConsentSelected = consent.aiQwenConsent === true || consent.aiCloudflareGroqConsent === true;
+    if (consent.aiQwenConsent !== undefined && typeof consent.aiQwenConsent !== "boolean") {
+      return jsonResponse({ ok: false, message: "Pilihan persetujuan Qwen melalui Cloudflare Workers AI tidak valid." }, 400);
     }
     // The client sends a compact PNG once with the consent acceptance. Hash it,
     // then keep only the hash in the general consent record so autosaves never
@@ -3616,14 +3625,16 @@ async function handleSaveClientProgress(request, env, ctx) {
       return jsonResponse({ ok:false, code:"CLIENT_IDENTITY_CONSENT_MISMATCH", message:"Nama pada persetujuan tidak sesuai dengan identitas klien yang tersimpan." },409);
     }
     let cloudflareGroqConsentSignatureHash = "";
-    if (cloudflareGroqConsentSelected) {
+    if (qwenConsentSelected) {
       const consentName = String(consent.clientNameAtConsent || clientName || record.clientName || "").trim().toLowerCase();
       const storedName = String(record.clientName || clientName || "").trim().toLowerCase();
-      if (consent.aiCloudflareGroqConsentVersion !== CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION ||
-          consent.aiCloudflareGroqConsentProvider !== "cloudflare-groq" ||
+      if ((consent.aiQwenConsentVersion !== QWEN_CLIENT_AI_CONSENT_VERSION ||
+          consent.aiQwenConsentProvider !== "qwen") &&
+          (consent.aiCloudflareGroqConsentVersion !== CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION ||
+          consent.aiCloudflareGroqConsentProvider !== "cloudflare-groq") ||
           !consentSignatureHash ||
           !storedName || consentName !== storedName) {
-        return jsonResponse({ ok: false, message: "Persetujuan khusus Cloudflare Workers AI + Groq memerlukan pilihan eksplisit, tanda tangan elektronik, versi persetujuan, dan identitas sesi yang valid." }, 400);
+        return jsonResponse({ ok: false, message: "Persetujuan khusus Qwen melalui Cloudflare Workers AI memerlukan pilihan eksplisit, tanda tangan elektronik, versi persetujuan, dan identitas sesi yang valid." }, 400);
       }
       cloudflareGroqConsentSignatureHash = consentSignatureHash;
     }
@@ -3634,11 +3645,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       clientNameAtConsent, acceptedAt: consentAcceptedAt, sessionKey,
       signatureMethod: consentSignatureHash ? "touchscreen-or-pointer" : null,
       signatureHash: consentSignatureHash || null,
-      aiCloudflareGroqConsent: cloudflareGroqConsentSelected,
-      aiCloudflareGroqConsentVersion: cloudflareGroqConsentSelected ? CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION : null,
-      aiCloudflareGroqConsentProvider: cloudflareGroqConsentSelected ? "cloudflare-groq" : null,
-      aiCloudflareGroqConsentAcceptedAt: cloudflareGroqConsentSelected ? consentAcceptedAt : null,
-      aiCloudflareGroqConsentSignatureHash: cloudflareGroqConsentSelected ? cloudflareGroqConsentSignatureHash : null
+      aiQwenConsent: qwenConsentSelected,
+      aiQwenConsentVersion: qwenConsentSelected ? QWEN_CLIENT_AI_CONSENT_VERSION : null,
+      aiQwenConsentProvider: qwenConsentSelected ? "qwen" : null,
+      aiQwenConsentAcceptedAt: qwenConsentSelected ? consentAcceptedAt : null,
+      aiQwenConsentSignatureHash: qwenConsentSelected ? cloudflareGroqConsentSignatureHash : null
     };
     if (!record.consentsBySession || typeof record.consentsBySession !== "object" || Array.isArray(record.consentsBySession)) {
       record.consentsBySession = {};
@@ -3653,11 +3664,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       record.aiConsentsBySession = {};
     }
     record.aiConsentsBySession[sessionKey] = {
-      accepted: cloudflareGroqConsentSelected,
-      version: cloudflareGroqConsentSelected ? CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION : null,
-      provider: cloudflareGroqConsentSelected ? "cloudflare-groq" : null,
-      acceptedAt: cloudflareGroqConsentSelected ? consentAcceptedAt : null,
-      signatureHash: cloudflareGroqConsentSelected ? cloudflareGroqConsentSignatureHash : null,
+      accepted: qwenConsentSelected,
+      version: qwenConsentSelected ? QWEN_CLIENT_AI_CONSENT_VERSION : null,
+      provider: qwenConsentSelected ? "qwen" : null,
+      acceptedAt: qwenConsentSelected ? consentAcceptedAt : null,
+      signatureHash: qwenConsentSelected ? cloudflareGroqConsentSignatureHash : null,
       clientNameAtConsent
     };
     const consentKey = "consent-audit:" + clientId;
@@ -3666,15 +3677,15 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (!Array.isArray(consentHistory)) consentHistory = [];
     consentHistory.unshift({
       acceptedAt: consentAcceptedAt, version: record.consentLog.version, sessionKey,
-      aiCloudflareGroqConsent: cloudflareGroqConsentSelected,
-      aiCloudflareGroqConsentVersion: record.consentLog.aiCloudflareGroqConsentVersion,
-      aiCloudflareGroqConsentProvider: record.consentLog.aiCloudflareGroqConsentProvider,
+      aiQwenConsent: qwenConsentSelected,
+      aiQwenConsentVersion: record.consentLog.aiQwenConsentVersion,
+      aiQwenConsentProvider: record.consentLog.aiQwenConsentProvider,
       signatureCaptured: Boolean(consentSignatureHash)
     });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
     const consentAuditTask = appendClinicalAudit(env, clientId, { user: "klien" },
-      cloudflareGroqConsentSelected ? "client_cloudflare_groq_ai_consent_accepted" : "client_cloudflare_groq_ai_consent_not_granted",
-      ["accepted","aiCloudflareGroqConsent","signatureCaptured"]);
+      qwenConsentSelected ? "client_qwen_ai_consent_accepted" : "client_qwen_ai_consent_not_granted",
+      ["accepted","aiQwenConsent","signatureCaptured"]);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(consentAuditTask.catch(() => {}));
     else await consentAuditTask;
   }
@@ -4323,6 +4334,14 @@ async function handleGetReportSnapshot(request, url, env) {
     reportSections.recommendationDirection = defaultClinicalRecommendationDirection();
   }
 
+  const [summarySourceRaw, adultRecordRaw] = await Promise.all([
+    env.ASESMEN_KV.get("client-psychological-summary:" + clientId),
+    env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey)
+  ]);
+  let professionalWorkspaceUpdates = { clientSummary: null, adultClinicalRecord: null };
+  try { if (summarySourceRaw) professionalWorkspaceUpdates.clientSummary = JSON.parse(summarySourceRaw); } catch (_) {}
+  try { if (adultRecordRaw) professionalWorkspaceUpdates.adultClinicalRecord = JSON.parse(adultRecordRaw); } catch (_) {}
+
   const now = new Date().toISOString();
   if (!state) {
     state = {
@@ -4353,7 +4372,8 @@ async function handleGetReportSnapshot(request, url, env) {
       ringkasanSesi: context.draft && context.draft.ringkasan_sesi || null,
       assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
       criticalFlags: context.criticalFlags,
-      draftAvailable: Boolean(context.draft && reportSections)
+      draftAvailable: Boolean(context.draft && reportSections),
+      professionalWorkspaceUpdates
     }
   });
 }
@@ -4613,7 +4633,7 @@ async function handleSaveClinicalDocumentation(request, env) {
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
   const aiConsentNotes = input.aiConsentNotes == null ? "" : String(input.aiConsentNotes).trim();
   const aiCloudflareConsentNotes = input.aiCloudflareConsentNotes == null ? "" : String(input.aiCloudflareConsentNotes).trim();
-  if (aiCloudflareConsentNotes.length > 3000) return jsonResponse({ ok: false, message: "Catatan persetujuan Cloudflare/Groq melebihi batas 3.000 karakter." }, 400);
+  if (aiCloudflareConsentNotes.length > 3000) return jsonResponse({ ok: false, message: "Catatan persetujuan Cloudflare Workers AI melebihi batas 3.000 karakter." }, 400);
   const aiAnthropicConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiAnthropicConsent) ? input.aiAnthropicConsent : "belum";
   const aiAnthropicConsentNotes = input.aiAnthropicConsentNotes == null ? "" : String(input.aiAnthropicConsentNotes).trim();
   if (aiAnthropicConsentNotes.length > 3000) return jsonResponse({ ok:false, message:"Catatan persetujuan Anthropic melebihi batas 3.000 karakter." },400);
@@ -4968,6 +4988,8 @@ async function handleAllowSession(request, env) {
 
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";
+const QWEN_CLIENT_AI_CONSENT_VERSION = "qwen-client-ai-consent-2026-12-v1";
+const FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION = "five-provider-client-ai-consent-2026-12-v1";
 
 // Compatibility stub only. Gemini clinical inference is not implemented or called.
 // Keep the explicit status code for legacy callers and regression tests.
@@ -5064,10 +5086,17 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_AI_HMAC_KEY_UNAVAILABLE";
     throw error;
   }
-  const consentAllowed = consent && consent.consentStatus === "setuju" &&
-    consent.aiCloudflareConsent === "setuju" &&
-    hasCompleteCloudflareGroqConsentDisclosure(consent.aiCloudflareConsentNotes);
-  if (!consentAllowed) {
+  const requestedProvider = String(config.provider || env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
+  const providerConsentMap = consent && consent.aiProviderConsents && typeof consent.aiProviderConsents === "object"
+    ? consent.aiProviderConsents : {};
+  const providerConsentAllowed = requestedProvider === "qwen"
+    ? Boolean(consent && consent.consentStatus === "setuju" &&
+        consent.aiCloudflareConsent === "setuju" &&
+        hasCompleteCloudflareConsentDisclosure(consent.aiCloudflareConsentNotes))
+    : Boolean(consent && consent.consentStatus === "setuju" &&
+        providerConsentMap[requestedProvider] === "setuju" &&
+        String(consent.aiProviderConsentNotes && consent.aiProviderConsentNotes[requestedProvider] || "").trim().length >= 80);
+  if (!providerConsentAllowed) {
     const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
     throw error;
@@ -5126,7 +5155,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     clientId: config.clientId,
     sessionKey: config.sessionKey,
     triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
-    provider: "cloudflare+groq",
+    provider: requestedProvider,
     payloadSha256: payloadHash,
     status: "provider_request_authorized",
     timestamp: new Date().toISOString()
@@ -5139,121 +5168,105 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     throw error;
   }
 
-  const approvedList = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
-  const clinicalScopeApprovedList = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
-  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
-  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
-    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-  const consentVerified = consentAllowed === true;
+  const consentVerified = providerConsentAllowed === true;
   const piiSanitizedBackend = safeUserContent.trim().length > 0;
   const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
-    ["counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
+    ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
+  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
+  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
   const providerApprovalMap = {
-    cloudflare: {
-      dpaApproved: approvedList.includes("cloudflare"),
-      providerValidated: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+    gemini: {
+      providerValidated: Boolean(env.GEMINI_API_KEY &&
+        env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
+        env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    grok: {
+      providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
+        env.AI_CLINICAL_GROK_APPROVED === "true" &&
+        env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    qwen: {
+      providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
+        env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-        cloudflareModelLicenseApproved && Boolean(env.AI && typeof env.AI.run === "function"),
-      clinicalScopeAllowed: clinicalScopeApprovedList.includes("cloudflare")
+        cloudflareModelLicenseApproved),
+      clinicalScopeAllowed: true,
+      cloudflareModelLicenseApproved,
+      modelLicenseApproved: cloudflareModelLicenseApproved
     },
-    groq: {
-      dpaApproved: approvedList.includes("groq"),
-      providerValidated: env.AI_CLINICAL_GROQ_APPROVED === "true" &&
-        env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
-        typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0,
-      clinicalScopeAllowed: clinicalScopeApprovedList.includes("groq")
+    openrouter: {
+      providerValidated: Boolean(env.OPENROUTER_API_KEY &&
+        env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
+        env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    xai: {
+      providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
+        env.AI_CLINICAL_XAI_APPROVED === "true" &&
+        env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
     }
   };
   const strictContext = {
     clinicalRoleVerified, consentVerified, piiSanitizedBackend, hmacValid, checkpointValid,
     isClinicalData: true, providerApprovalMap
   };
-  for (const providerName of ["cloudflare", "groq"]) {
-    const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider: providerName }, env);
-    if (!gate.allowed) {
-      const error = new Error(gate.reason);
-      error.code = gate.code;
-      error.httpStatus = gate.httpStatus;
-      throw error;
-    }
-  }
-
-  // Write a signed, PHI-free intent record only after every required provider passes governance.
-  // If durable audit persistence fails, this throws and provider invocation never begins.
-  await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
-    "clinical_ai_provider_request_started_hmac", [
-      requestAuditEvent.provider, requestAuditEvent.sessionKey, payloadHash, requestAuditEvent.status,
-      requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
-    ]);
-
-  const rawProviders = {
-    groq: createGroqAdapter({
-      apiKey: env.GROQ_API_KEY,
-      model: String(env.AI_CLINICAL_GROQ_MODEL || "openai/gpt-oss-120b")
-    }),
-    cloudflare: createCloudflareAiAdapter({
-      aiBinding: env.AI,
-      model: cloudflareModel
-    })
-  };
-  const gateProvider = (providerName, adapter) => async (input) => {
-    const outcome = await invokeApprovedProviderOnce({
-      requestCtx: { ...strictContext, requestedProvider: providerName },
-      env,
-      sanitizedPayload: {
-        prompt: String(input.prompt || ""),
-        systemPrompt: String(input.systemPrompt || ""),
-        signal: input.signal
-      },
-      executor: async (_approvedProvider, payload) => adapter(payload)
-    });
-    if (!outcome.ok) {
-      const error = new Error(outcome.body.message || "Provider ditolak oleh governance gate.");
-      error.code = outcome.body.code;
-      error.httpStatus = outcome.status;
-      throw error;
-    }
-    return outcome.body.data;
-  };
-  const providers = {
-    groq: gateProvider("groq", rawProviders.groq),
-    cloudflare: gateProvider("cloudflare", rawProviders.cloudflare)
-  };
-  // Both required providers are individually re-checked immediately before invocation.
-  // A failed provider is never replaced by an unapproved provider.
-  result = await runClinicalCopilotPipeline({
-    query: safeUserContent,
-    systemPrompts: {
-      cloudflare: guardedSystemInstruction,
-      groq: guardedSystemInstruction,
-      synthesis: guardedSystemInstruction,
-      evaluation: guardedSystemInstruction
-    },
-    providers,
-    outputContract: config.responseMimeType === "application/json"
-      ? { type: "json", schema: config.responseSchema || null }
-      : null,
-    timeoutMs: Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000))
-  });
-  if (!result.ok || result.status !== "AMAN") {
-    const error = new Error(result.answer || "Kolaborasi AI klinis belum menghasilkan draf terverifikasi.");
-    error.code = result.status === "PERLU_REVISI" ? "CLINICAL_AI_REVIEW_REQUIRED" : "CLINICAL_AI_NOT_VERIFIED";
-    error.pipeline = result;
+  const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider }, env);
+  if (!gate.allowed) {
+    const error = new Error(gate.reason);
+    error.code = gate.code;
+    error.httpStatus = gate.httpStatus;
     throw error;
   }
+
+  // Existing Cloudflare Workers AI consent covers Qwen on the Cloudflare binding.
+  // Other vendors are not selected for client data until a provider-specific
+  // consent record is introduced and verified.
+  await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
+    "clinical_ai_provider_request_started_hmac", [
+      requestAuditEvent.provider, requestAuditEvent.sessionKey, payloadHash,
+      requestAuditEvent.status, requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
+    ]);
+
+  const executeFiveProvider = resolveFiveProviderExecutor(env);
+  const providerOutcome = await invokeApprovedProviderOnce({
+    requestCtx: { ...strictContext, requestedProvider },
+    env,
+    sanitizedPayload: { input: safeUserContent, systemPrompt: guardedSystemInstruction,
+      maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
+      responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
+      outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null },
+    executor: async (provider, payload) => executeFiveProvider(provider, payload)
+  });
+  if (!providerOutcome.ok) {
+    const error = new Error(providerOutcome.body.message || "Provider ditolak oleh governance gate.");
+    error.code = providerOutcome.body.code;
+    error.httpStatus = providerOutcome.status;
+    throw error;
+  }
+  const providerData = providerOutcome.body.data;
   result = {
-    output: result.answer,
-    provider: result.provider,
-    usage: null,
+    output: String(providerData && providerData.output || ""),
+    provider: requestedProvider,
+    usage: providerData && providerData.raw && providerData.raw.usage || null,
     fallbackUsed: false,
-    collaboration: {
-      status: result.status,
-      independent: result.independent.map(item => item.provider),
-      synthesis: result.synthesis.status,
-      evaluation: result.evaluation.status
+    governance: {
+      status: CLINICAL_AI_DRAFT_STATUS,
+      disclaimer: CLINICAL_AI_DRAFT_NOTICE,
+      payloadSha256: payloadHash,
+      humanReviewRequired: true,
+      diagnosisFinalized: false
     }
   };
+  if (!result.output.trim()) {
+    const error = new Error("Provider Qwen mengembalikan draf kosong.");
+    error.code = "AI_PROVIDER_EMPTY_RESPONSE";
+    throw error;
+  }
 
   const auditEvent = {
     clientId: config.clientId,
@@ -6031,7 +6044,9 @@ function isAllowedCopilotTopic(messages) {
   const generalPharmacology = /\b(farmakolog|farmakoterapi|pharmacolog)\b/i;
   const neurology = /\b(neurolog|saraf|neurosains|neuroscience|neuropsik)\b/i;
   const sexualHealth = /\b(kesehatan seksual|sexual health|kesehatan reproduksi|reproduksi|disfungsi seksual|fungsi seksual|hiv|ims|infeksi menular seksual|kondom|kontrasepsi|fertilitas|kesuburan)\b/i;
+  const physicalHealthImpact = /\b(psikosomatik|psychosomatic|gejala fisik|keluhan fisik|dampak fisik|kesehatan fisik|somatik|nyeri kronis|gangguan tidur|insomnia|gangguan pencernaan|tekanan darah|kardiovaskular|imunitas|sistem imun|kelelahan fisik|sakit kepala|ketegangan otot)\b/i;
   if (psychologyOrMentalHealth.test(query) || psychiatricPharmacology.test(query) || sexualHealth.test(query)) return true;
+  return (generalPharmacology.test(query) || neurology.test(query) || physicalHealthImpact.test(query)) && psychologyOrMentalHealth.test(query);
   return (generalPharmacology.test(query) || neurology.test(query)) && psychologyOrMentalHealth.test(query);
 }
 
@@ -6058,7 +6073,7 @@ async function callGeneralAssistantWebSearch(env, messages) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
   const system = [
-    "Anda adalah AI Copilot pencarian informasi khusus psikologi, kesehatan mental/psikiatri, neurologi yang terkait masalah kejiwaan, farmakologi kejiwaan, serta kesehatan seksual/reproduksi.",
+    "Anda adalah AI Copilot pencarian informasi khusus psikologi, kesehatan mental/psikiatri, dampak kesehatan mental terhadap kondisi fisik, neurologi yang terkait masalah kejiwaan, psikofarmakologi, serta kesehatan seksual/reproduksi.",
     "Tolak pencarian di luar ruang lingkup tersebut. Jawab dalam Bahasa Indonesia kecuali diminta bahasa lain. Gunakan hasil web terbaru, utamakan sumber primer/resmi, pedoman pemerintah, WHO, publikasi ilmiah peer-reviewed, dan dokumentasi resmi.",
     "Untuk psikologi/psikiatri, bedakan informasi edukatif dari diagnosis individual. Untuk kode ICD-10 atau PPDGJ, jelaskan versi/klasifikasi dan konteks subkode; jangan menebak bila sumber tidak mendukung.",
     "Sertakan sitasi inline yang disediakan sistem dan jangan membuat URL, kutipan, atau referensi palsu. Nyatakan bila sumber bertentangan atau bukti terbatas.",
@@ -6224,7 +6239,7 @@ async function handleGeneralAssistantChat(request, env) {
 
   const systemInstruction = [
     "Anda adalah AI Copilot khusus bidang psikologi dan kesehatan mental.",
-    "BATAS TOPIK WAJIB: hanya jawab/cari informasi tentang pendidikan dan ilmu psikologi; kesehatan mental dan kedokteran jiwa/psikiatri; neurologi atau ilmu saraf hanya jika relevan dengan masalah kejiwaan; farmakologi terkait kejiwaan; serta kesehatan seksual dan kesehatan reproduksi. Tolak permintaan di luar ruang lingkup tersebut dengan singkat dan arahkan pengguna untuk mengajukan pertanyaan yang sesuai.",
+    "BATAS TOPIK WAJIB: hanya jawab/cari informasi tentang pendidikan dan ilmu psikologi; kesehatan mental dan kedokteran jiwa/psikiatri; dampak kondisi kesehatan mental terhadap kesehatan fisik (misalnya gejala psikosomatik, tidur, nyeri, kardiovaskular, pencernaan, dan imunitas) hanya jika hubungan dengan kesehatan mental dibahas; neurologi atau ilmu saraf hanya jika relevan dengan masalah kejiwaan; psikofarmakologi dari sudut pandang psikiatri; serta kesehatan seksual dan kesehatan reproduksi. Tolak permintaan di luar ruang lingkup tersebut dengan singkat dan arahkan pengguna untuk mengajukan pertanyaan yang sesuai.",
     "Jangan menjawab pertanyaan umum di luar bidang tersebut, bantuan menulis umum, teknologi umum, pemrograman, atau navigasi aplikasi melalui Copilot.",
     "PETA FITUR DASHBOARD: Ringkasan adalah ikhtisar dashboard; Alat Test Psikologi adalah tempat instrumen/kuesioner dan hasil skoring; LGBTQ+ dan HIV Awareness adalah area edukasi/asesmen afirmatif; Hasil Asesmen menampilkan hasil sementara AI untuk ditinjau profesional; Rekam Klinis/Rekam Klien adalah ruang dokumentasi profesional dan tidak boleh dikerjakan AI; Lembar Kerja Ringkasan adalah ruang kerja profesional dan tidak boleh dikerjakan AI; Jurnaling Harianku adalah sumber jurnal klien yang dapat diringkas melalui alur AI yang diotorisasi.",
     "BATAS DATA: Anda tidak memiliki akses ke identitas, berkas, jawaban, hasil asesmen, catatan konseling, atau database klien melalui chat Copilot umum. Jangan mengaku telah membaca atau mengubah data aplikasi.",
@@ -6322,13 +6337,6 @@ async function handleGeneralAssistantChat(request, env) {
   }, 502);
 }
 
-function availableMessage(groq, cloudflare, anthropic, hmac, external) {
-  if (groq && cloudflare) return "Kolaborasi Cloudflare Workers AI + Groq siap; persetujuan klien tetap wajib untuk setiap permintaan.";
-  if (groq || cloudflare) return "Kolaborasi belum siap: Cloudflare Workers AI dan Groq wajib tersedia bersamaan.";
-  if (!hmac) return "Pemrosesan klinis tetap ditutup sampai CLINICAL_AUDIT_HMAC_KEY minimal 32 byte dikonfigurasi.";
-  if (!external) return "Pemrosesan AI klinis eksternal masih dinonaktifkan. Tidak ada data klien yang dikirim ke provider.";
-  return "Belum ada provider klinis yang lolos seluruh gerbang persetujuan, validasi model, kontrak, dan kredensial.";
-}
 
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -6344,61 +6352,54 @@ async function handleAiClinicalAssistant(request, env) {
   if (body.action === "status") {
     const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
       String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
-    const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
-    const clinicalScopeApprovedProviders = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
-    const groqCredentialConfigured = typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0;
-    const groqApproved = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
-      env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
-      dpaApprovedProviders.includes("groq") && clinicalScopeApprovedProviders.includes("groq");
-    const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
-    const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
-    const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
-      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-    const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+    const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
+    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") &&
+      env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-      dpaApprovedProviders.includes("cloudflare") && clinicalScopeApprovedProviders.includes("cloudflare") && cloudflareModelLicenseApproved;
-    const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
-    const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
-    const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
+      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && hmacConfigured;
+    const geminiCredential = Boolean(String(env.GEMINI_API_KEY || "").trim());
+    const grokCredential = Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim());
+    const openrouterCredential = Boolean(String(env.OPENROUTER_API_KEY || "").trim());
+    const xaiCredential = Boolean(String(env.XAI_API_KEY || env.GROK_API_KEY || "").trim());
+    const providers = {
+      gemini: { credentialConfigured: geminiCredential, modelValidated: env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_GEMINI_APPROVED === "true", integrationImplemented: true, available: externalEnabled && geminiCredential && env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      grok: { credentialConfigured: grokCredential, modelValidated: env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_GROK_APPROVED === "true", integrationImplemented: true, available: externalEnabled && grokCredential && env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", licenseApproved: env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
+      openrouter: { credentialConfigured: openrouterCredential, modelValidated: env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_OPENROUTER_APPROVED === "true", integrationImplemented: true, available: externalEnabled && openrouterCredential && env.AI_CLINICAL_OPENROUTER_APPROVED === "true" && env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      xai: { credentialConfigured: xaiCredential, modelValidated: env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_XAI_APPROVED === "true", integrationImplemented: true, available: externalEnabled && xaiCredential && env.AI_CLINICAL_XAI_APPROVED === "true" && env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", clientConsentRequired: true }
+    };
+    const primaryProvider = String(env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
+    const primaryProviderAvailable = Boolean(providers[primaryProvider] && providers[primaryProvider].available === true);
     return jsonResponse({
       ok: true,
-      available: groqAvailable && cloudflareAvailable,
+      available: primaryProviderAvailable,
       routing: {
-        mode: "cloudflare-groq-collaboration",
-        pipelineRevision: "cloudflare-groq-v1",
-        requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
-        requiredProviders: ["cloudflare", "groq"],
-        synthesisProvider: "cloudflare",
-        reviewerProvider: "groq",
-        analysisMode: "parallel-independent",
-        synthesisMode: "cloudflare-reconcile",
-        reviewMode: "groq-safety-review",
+        mode: "single-provider-per-request",
+        pipelineRevision: "five-provider-adapters-v1",
+        activeClinicalProvider: primaryProvider,
+        availableProviders: Object.keys(providers).filter(name => providers[name].available),
         humanReviewRequired: true,
         draftOnly: true,
+        diagnosisFinalized: false,
         clientConsentRequired: true,
         privacySanitizationRequired: true,
         auditHmacRequired: true,
-        singleProviderFallback: false,
-        externalProcessingEnabled: externalEnabled,
-        approvedDpaProviders: dpaApprovedProviders,
+        checkpointRequired: true,
         previewIsolated: String(env.APP_ENV || "").toLowerCase() === "preview"
       },
-      providers: {
-        gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
-        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: dpaApprovedProviders.includes("groq"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("groq"), available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
-        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", dpaApproved: dpaApprovedProviders.includes("cloudflare"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("cloudflare"), modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
-        anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
-        openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
-      },
+      providers,
       governance: {
         hmacConfigured,
         hmacRequired: true,
         clientConsentRequired: true,
         draftStatus: CLINICAL_AI_DRAFT_STATUS,
-        humanReviewRequired: true
+        humanReviewRequired: true,
+        diagnosisFinalized: false
       },
-      message: availableMessage(groqAvailable, cloudflareAvailable, false, hmacConfigured, externalEnabled)
+      message: primaryProviderAvailable
+        ? `Provider ${primaryProvider} memenuhi validasi teknis; pemrosesan tetap memerlukan consent klien per sesi dan checkpoint yang sah.`
+        : `Provider utama ${primaryProvider} belum lolos validasi/aktivasi. Tidak ada data klien yang dikirim.`
     });
   }
 
@@ -6518,13 +6519,13 @@ async function handleAiClinicalAssistant(request, env) {
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
   const consentDocumentation = await readClientCloudflareConsent(env, clientId, requestedSessionKey);
-  const cloudflareGroqConsentAllowed = consentDocumentation &&
+  const cloudflareConsentAllowed = consentDocumentation &&
     consentDocumentation.consentStatus === "setuju" &&
     consentDocumentation.aiCloudflareConsent === "setuju" &&
     String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
-  if (!cloudflareGroqConsentAllowed) {
+  if (!cloudflareConsentAllowed) {
     await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_cloudflare_consent", ["aiCloudflareConsent"]);
-    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI dan Groq belum tercatat. Jelaskan provider, data yang diproses, tujuan, wilayah/pemrosesan, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI belum tercatat. Jelaskan data yang diproses, tujuan, lokasi pemrosesan, retensi, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -6789,6 +6790,10 @@ async function handleSaveAdultClinicalRecord(request, env) {
   if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), reviewStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120) };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
+  await env.ASESMEN_KV.put("assessment-results-source:record:" + clientId + ":" + sessionKey, JSON.stringify({
+    source: "REKAM_KLIEN", clientId, sessionKey, updatedAt: record.updatedAt,
+    storageKey: "adult-clinical-record:" + clientId + ":" + sessionKey
+  }));
   await appendClinicalAudit(env, clientId, actor, "update_adult_clinical_record", ["adult_clinical_record", sessionKey, ...Object.keys(data).slice(0, 25)]);
   return jsonResponse({ ok: true, record });
 }
@@ -7485,8 +7490,13 @@ async function handleSaveClientPsychologicalSummary(request, env) {
     if (saved && saved.reason === "conflict") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_CONFLICT", message: "Ringkasan telah diubah di perangkat lain. Muat ulang sebelum menyimpan.", revision: saved.revision || 0 }, 409);
     return jsonResponse({ ok: false, message: "Penyimpanan ringkasan menolak perubahan." }, 409);
   }
-  try { await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(saved.entry)); }
-  catch (_) { /* Durable Object remains authoritative; the KV copy is only a mirror. */ }
+  try {
+    await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(saved.entry));
+    await env.ASESMEN_KV.put("assessment-results-source:summary:" + clientId, JSON.stringify({
+      source: "LEMBAR_KERJA_RINGKASAN", clientId, updatedAt: saved.entry.updatedAt || new Date().toISOString(),
+      revision: saved.revision, storageKey: "client-psychological-summary:" + clientId
+    }));
+  } catch (_) { /* Durable Object remains authoritative; KV mirrors are best-effort. */ }
   await appendClinicalAudit(env, clientId, actor, action === "discussed" ? "client_summary_discussed" : action === "ready" ? "client_summary_marked_ready" : "client_summary_saved", ["revision:" + saved.revision]);
   return jsonResponse({ ok: true, revision: saved.revision, client_summary: normalized, updatedAt: saved.entry.updatedAt });
 }

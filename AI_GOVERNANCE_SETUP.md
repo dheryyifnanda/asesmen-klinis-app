@@ -1,37 +1,44 @@
-# AI governance deployment checklist
+# Tata kelola AI — asesmen-klinis-app v1.44
 
-This change deliberately does not enable external clinical providers by default.
+## Provider adapter
 
-## Required Worker secrets
+Router menyediakan adapter terstandar untuk lima provider:
+- Gemini: `GEMINI_API_KEY`, model `GEMINI_MODEL` atau `AI_CLINICAL_GEMINI_MODEL`.
+- Grok: `GROK_API_KEY` atau `XAI_API_KEY`, endpoint xAI.
+- Qwen: binding Cloudflare Workers AI `AI`, model `QWEN_MODEL` atau `AI_CLINICAL_CLOUDFLARE_MODEL`.
+- OpenRouter: `OPENROUTER_API_KEY`, model `OPENROUTER_MODEL`.
+- xAI: `XAI_API_KEY`, model `XAI_MODEL`.
 
-- `CLINICAL_AUDIT_HMAC_KEY`: random secret with at least 32 UTF-8 bytes.
-- `CLINICAL_AUDIT_HMAC_KEY_ID`: optional identifier; defaults to `clinical-ai-audit-v1`.
-- `GROQ_API_KEY`: only if Groq has passed the organization's privacy, contractual, region and clinical-processing review.
+Kunci rahasia hanya disimpan sebagai Worker Secrets, tidak pernah dimasukkan ke Git. Adapter menggunakan timeout, status HTTP/error terstruktur, dan menandai keluaran sebagai draf yang memerlukan tinjauan profesional.
 
-Configured model candidates: Cloudflare Workers AI `@cf/qwen/qwen3.8-27b`; Groq `openai/gpt-oss-120b`. These are model selections for technical validation, not proof of clinical validation or approval.
-- Existing `GEMINI_API_KEY` is not used for clinical inference. The current application policy explicitly excludes Gemini Developer API from clinical inference.
+## Jalur data klien
 
-Set secrets with Wrangler, never commit values:
+- Qwen melalui binding Cloudflare Workers AI ditetapkan sebagai provider klinis utama. Namun konfigurasi produksi saat ini masih fail-closed karena flag persetujuan provider dan validasi model Cloudflare belum aktif; jangan mengklaim inferensi klinis produksi sudah berjalan. Jika seluruh flag dan prasyarat dibuka setelah pengujian, Qwen hanya dipanggil setelah autentikasi konselor, consent klien bertanda tangan per sesi, sanitasi PII backend, HMAC audit, dan checkpoint sesi lolos.
+- Allowlist DPA/scope lama bukan gerbang runtime. Penghapusan gerbang tersebut tidak menghapus consent klien. Gemini, Grok, OpenRouter, dan xAI tetap ditolak untuk data klien sampai catatan consent digital bertanda tangan per sesi secara eksplisit mencakup provider tujuan dan catatan itu diverifikasi backend.
+- Jangan melakukan fallback lintas vendor untuk data klien tanpa consent yang mencakup vendor tujuan.
+- Jurnaling 30 hari memakai gerbang consent dan audit yang sama; persetujuan layanan ringkasan jurnal harus masih berlaku. Penarikan consent menghentikan pemrosesan tanpa menghapus jurnal asli.
+- Semua hasil skoring, kategori, interpretasi, analisis, ringkasan jurnal, dan rekomendasi merupakan **DRAF SEMENTARA**. Psikolog/psikiater melakukan verifikasi, penyempurnaan, dan penetapan diagnosis.
+- AI tidak boleh menulis atau mengubah Lembar Kerja Ringkasan maupun Rekam Klien. Kedua area tetap diblokir melalui `AI_AREA_BLOCKED`.
+
+## Kontrol wajib
+
+- `AI_ENABLED=true` dan `CLINICAL_GATE_ENABLED=true`.
+- HMAC audit menggunakan `CLINICAL_AUDIT_HMAC_KEY_V1` (minimal 32 byte) dan key ID yang sesuai.
+- Consent diverifikasi di backend; payload disanitasi sebelum adapter menerima data.
+- Checkpoint membuktikan sesi kuesioner selesai atau persetujuan sesi afirmatif masih aktif.
+- Preview menggunakan KV, Durable Object, dan R2 terpisah; `PREVIEW_AI_ISOLATED_ENABLED=false`; tidak memakai data atau secret produksi.
+- Versi rilis tetap `APP_VERSION=1.44` dan `ANDROID_VERSION_CODE=25`.
+
+## Verifikasi
+
+Jalankan dari root repository:
+
 ```sh
-npx wrangler secret put CLINICAL_AUDIT_HMAC_KEY
-npx wrangler secret put CLINICAL_AUDIT_HMAC_KEY_ID
-npx wrangler secret put GROQ_API_KEY
+node --check strict-clinical-ai-gate.js
+node --check multi-provider-tri-ai.js
+node --check worker.js
+node --test tests/*.test.js tests/*.test.mjs > /tmp/test-output.log 2>&1
+tail -n 30 /tmp/test-output.log
 ```
 
-## Approval gates
-
-The clinical route remains fail-closed unless all required flags are explicitly approved:
-
-- `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=true`
-- Groq: `AI_CLINICAL_GROQ_APPROVED=true`, `AI_CLINICAL_GROQ_MODEL_VALIDATED=true`, and `AI_CLINICAL_GROQ_DPA_APPROVED=true`.
-- Cloudflare Workers AI: `AI_CLINICAL_CLOUDFLARE_APPROVED=true`, `AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED=true`, and `AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED=true`.
-
-Clinical inference now requires **both Cloudflare Workers AI and Groq together**. The route fails closed unless both provider gates, the audit HMAC key, and explicit client consent are satisfied. The workflow is: parallel independent analysis by both models → Cloudflare synthesis that reconciles agreement/disagreement → Groq safety/consistency review. No single-provider fallback is allowed for clinical inference. A missing provider, failed synthesis, malformed review, or `PERLU_REVISI` result prevents a verified draft from being returned.
-
-The current production `wrangler.toml` values intentionally keep clinical processing disabled and approval flags false. Do not change them until the controller has verified provider terms, data processing agreements, processing regions, retention, subprocessors, and the required client notice/consent. Gemini remains excluded from clinical inference under the project's current policy review; it can only be used by the separate nonclinical Copilot guardrail.
-
-## Test
-
-```sh
-node --experimental-default-type=module --test tests/ai-governance-and-tri-provider.test.mjs tests/clinical-copilot-pipeline.test.mjs
-```
+Jangan deploy bila pemeriksaan sintaks, seluruh unit test, validasi workflow, atau pemeriksaan isolasi preview gagal. Deploy hanya dari `main` setelah branch perubahan di-merge dan seluruh pemeriksaan wajib sukses.
