@@ -578,7 +578,7 @@ jobs:
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
           const clinicalRouterStart = worker.indexOf("async function callClinicalAiModel");
-          const clinicalRouterEnd = worker.indexOf("\\nasync function claimAiGenerationSlot", clinicalRouterStart);
+          const clinicalRouterEnd = worker.indexOf("\nasync function claimAiGenerationSlot", clinicalRouterStart);
           const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
           if (clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
               !clinicalRouter.includes('consent.aiProcessingConsent === "setuju"') ||
@@ -593,6 +593,9 @@ jobs:
               clinicalRouter.includes("callGeminiClinicalModel(") ||
               !worker.includes('requiredProviders: ["cloudflare", "groq"]') ||
               !worker.includes("singleProviderFallback: false") ||
+              !worker.includes('analysisMode: "parallel-independent"') ||
+              !worker.includes('synthesisMode: "cloudflare-reconcile"') ||
+              !worker.includes('reviewMode: "groq-safety-review"') ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
             throw new Error("Cloudflare + Groq dual-provider consent, approval, validation, and no-fallback safeguards are missing.");
           }
