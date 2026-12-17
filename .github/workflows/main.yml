@@ -111,7 +111,7 @@ jobs:
           test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
-          grep -q 'drawing-ai-consent-2026-12-v4' drawing-session-client.js
+          grep -q 'drawing-ai-consent-2026-12-v5' drawing-session-client.js
           grep -Fq 'const PHOTO_KINDS=["htp"]' drawing-session-client.js
           grep -Fq 'photo-htp' sesi-menggambar.html
           grep -Fq 'Unggah hasil gambar HTP (satu paket)' sesi-menggambar.html
