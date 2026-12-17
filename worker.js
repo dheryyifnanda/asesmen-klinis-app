@@ -3338,6 +3338,14 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
   const clientName = String(clientRecord.clientName || "").trim().toLowerCase();
   const consentName = String(entry && entry.clientNameAtConsent || "").trim().toLowerCase();
+  const validProviderConsentRecord = entry &&
+    entry.providerConsentVersion === FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION &&
+    typeof entry.providerConsentSignatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.providerConsentSignatureHash) &&
+    Number.isFinite(Date.parse(entry.providerConsentAcceptedAt || "")) &&
+    entry.providerConsents && typeof entry.providerConsents === "object" && !Array.isArray(entry.providerConsents);
+  const signedProviderConsents = validProviderConsentRecord
+    ? Object.fromEntries(["gemini","grok","qwen","openrouter","xai"].filter(provider => entry.providerConsents[provider] === true).map(provider => [provider, "setuju"]))
+    : {};
   const validDigitalConsent = entry && entry.accepted === true &&
     ((entry.version === QWEN_CLIENT_AI_CONSENT_VERSION && entry.provider === "qwen") ||
       (entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION && entry.provider === "cloudflare-groq")) &&
@@ -3354,7 +3362,8 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
     return {
       ...documentation,
       aiCloudflareConsent: entry && ["qwen","cloudflare-groq"].includes(entry.provider) && entry.accepted === false ? "menolak" : "belum",
-      aiCloudflareConsentNotes: ""
+      aiCloudflareConsentNotes: "",
+      aiProviderConsents: {}
     };
   }
   return {
@@ -3362,7 +3371,8 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
     aiCloudflareConsent: "setuju",
     aiCloudflareConsentNotes: documentation.aiCloudflareConsentNotes,
     aiConsentSource: "client_digital_consent_and_counselor_documentation",
-    aiConsentAcceptedAt: entry.acceptedAt
+    aiConsentAcceptedAt: entry.acceptedAt,
+    aiProviderConsents: signedProviderConsents
   };
 }
 
@@ -4979,6 +4989,7 @@ async function handleAllowSession(request, env) {
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
 const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";
 const QWEN_CLIENT_AI_CONSENT_VERSION = "qwen-client-ai-consent-2026-12-v1";
+const FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION = "five-provider-client-ai-consent-2026-12-v1";
 
 // Compatibility stub only. Gemini clinical inference is not implemented or called.
 // Keep the explicit status code for legacy callers and regression tests.
