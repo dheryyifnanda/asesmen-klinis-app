@@ -4298,7 +4298,15 @@ async function handleGetReportSnapshot(request, url, env) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
   if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
-    return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
+    const [summarySourceRaw, adultRecordRaw] = await Promise.all([
+    env.ASESMEN_KV.get("client-psychological-summary:" + clientId),
+    env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey)
+  ]);
+  let professionalWorkspaceUpdates = { clientSummary: null, adultClinicalRecord: null };
+  try { if (summarySourceRaw) professionalWorkspaceUpdates.clientSummary = JSON.parse(summarySourceRaw); } catch (_) {}
+  try { if (adultRecordRaw) professionalWorkspaceUpdates.adultClinicalRecord = JSON.parse(adultRecordRaw); } catch (_) {}
+
+  return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
   }
   const statusKey = "clinical-report-status:" + clientId + ":" + sessionKey;
   let state = null;
@@ -4353,7 +4361,8 @@ async function handleGetReportSnapshot(request, url, env) {
       ringkasanSesi: context.draft && context.draft.ringkasan_sesi || null,
       assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
       criticalFlags: context.criticalFlags,
-      draftAvailable: Boolean(context.draft && reportSections)
+      draftAvailable: Boolean(context.draft && reportSections),
+      professionalWorkspaceUpdates
     }
   });
 }
@@ -6721,6 +6730,10 @@ async function handleSaveAdultClinicalRecord(request, env) {
   if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), reviewStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120) };
   await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
+  await env.ASESMEN_KV.put("assessment-results-source:record:" + clientId + ":" + sessionKey, JSON.stringify({
+    source: "REKAM_KLIEN", clientId, sessionKey, updatedAt: record.updatedAt,
+    storageKey: "adult-clinical-record:" + clientId + ":" + sessionKey
+  }));
   await appendClinicalAudit(env, clientId, actor, "update_adult_clinical_record", ["adult_clinical_record", sessionKey, ...Object.keys(data).slice(0, 25)]);
   return jsonResponse({ ok: true, record });
 }
@@ -7418,6 +7431,10 @@ async function handleSaveClientPsychologicalSummary(request, env) {
     return jsonResponse({ ok: false, message: "Penyimpanan ringkasan menolak perubahan." }, 409);
   }
   try { await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(saved.entry)); }
+  await env.ASESMEN_KV.put("assessment-results-source:summary:" + clientId, JSON.stringify({
+    source: "LEMBAR_KERJA_RINGKASAN", clientId, updatedAt: saved.entry.updatedAt || new Date().toISOString(),
+    revision: saved.revision, storageKey: "client-psychological-summary:" + clientId
+  }));
   catch (_) { /* Durable Object remains authoritative; the KV copy is only a mirror. */ }
   await appendClinicalAudit(env, clientId, actor, action === "discussed" ? "client_summary_discussed" : action === "ready" ? "client_summary_marked_ready" : "client_summary_saved", ["revision:" + saved.revision]);
   return jsonResponse({ ok: true, revision: saved.revision, client_summary: normalized, updatedAt: saved.entry.updatedAt });
