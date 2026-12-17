@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const read = path => fs.readFileSync(path, "utf8");
+const page = read("sesi-menggambar.html");
+const client = read("drawing-session-client.js");
+const worker = read("drawing-session-worker.js");
+const ai = read("drawing-ai-gemini.js");
+const reviewer = read("psych-tools-workflow.js");
+const index = read("index.html");
+const sw = read("sw.js");
+const swV11 = read("sw-v11.js");
+
+test("HTP client form contains seven required PDI responses and one composite HTP image", () => {
+  for (const id of ["story", "household", "treeDescription", "personDescription", "firstDrawn", "feeling", "anythingElse"]) {
+    assert.match(page, new RegExp('id="' + id + '"[^>]*required'));
+  }
+  assert.equal((page.match(/id="photo-htp"/g) || []).length, 1);
+  assert.match(page, /Foto paket gambar HTP/);
+  assert.doesNotMatch(page, /id="photo-(house|tree|person)"/);
+});
+
+test("AI processing consent is optional, explicit, versioned, and independent of storage consent", () => {
+  assert.match(page, /Persetujuan opsional pemrosesan otomatis/);
+  assert.match(page, /Persetujuan pemrosesan otomatis tidak wajib/);
+  assert.match(page, /bukan menilai kepribadian melalui grafologi/);
+  assert.match(client, /aiConsentVersion","drawing-ai-consent-2026-12-v7"/);
+  assert.match(worker, /aiConsentVersion\) !== "drawing-ai-consent-2026-12-v7"/);
+  assert.match(worker, /form\.get\("consentVersion"\) !== "drawing-consent-2026-12-v2"/);
+});
+
+test("HTP provider boundaries keep original image away from text-only Grok", () => {
+  assert.match(ai, /Gemini primary: direct original image/);
+  assert.match(ai, /Qwen independently observes image only/);
+  assert.match(ai, /xAI Grok is text-only: it never receives the original HTP photo/);
+  assert.match(ai, /Deskripsi grafonomis tulisan tangan tanpa grafologi kepribadian/);
+  assert.match(ai, /Jangan gunakan grafologi untuk menyimpulkan kepribadian/);
+  assert.equal((ai.match(/timer=setTimeout\(\(\)=>controller\.abort\(\),180000\)/g) || []).length, 2);
+});
+
+test("counselor review UI exposes draft review and approval without automatic final diagnosis", () => {
+  assert.match(reviewer, /api\/drawing\/review/);
+  assert.match(reviewer, /review\("save"/);
+  assert.match(reviewer, /review\("approve"/);
+  assert.match(worker, /if \(!isClinicalReviewer\(actor\)\).*Peninjauan dan pengesahan/);
+  assert.match(worker, /status:"pending_review"/);
+});
+
+test("index and both PWA shells precache the exact current HTP reviewer workflow asset", () => {
+  const match = index.match(/psych-tools-workflow\.js\?v=([^"]+)/);
+  assert.ok(match, "index must version the HTP reviewer workflow");
+  const asset = "psych-tools-workflow.js?v=" + match[1];
+  assert.ok(sw.includes(asset), "active service worker must precache " + asset);
+  assert.ok(swV11.includes(asset), "legacy versioned service worker shell must precache " + asset);
+});
