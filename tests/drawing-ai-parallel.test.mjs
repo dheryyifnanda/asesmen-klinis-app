@@ -80,7 +80,7 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
  }finally{globalThis.fetch=original;}
 });
 
-test("provider governance gates block all external calls until every approval and DPA gate is true",async()=>{
+test("legacy DPA allowlists do not block provider execution; provider approvals remain authoritative",async()=>{
  const original=globalThis.fetch;let fetchCalls=0,visionCalls=0;
  globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
  try{
