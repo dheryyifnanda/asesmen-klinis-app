@@ -6426,7 +6426,7 @@ async function handleAiClinicalAssistant(request, env) {
       ok: true,
       available: primaryProviderAvailable,
       routing: {
-        mode: "single-provider-per-request",
+        mode: "sequential-approved-provider-failover",
         pipelineRevision: "five-provider-adapters-v1",
         activeClinicalProvider: primaryProvider,
         availableProviders: Object.keys(providers).filter(name => providers[name].available),
