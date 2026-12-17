@@ -56,7 +56,7 @@ async function init(){
   const aiConsent=$("ai-consent"),aiConsentStatus=$("ai-consent-status");
   if(aiConsent)aiConsent.disabled=data.aiProcessingAvailable!==true;
   if(aiConsentStatus)aiConsentStatus.textContent=data.aiProcessingAvailable
-    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf utama. Qwen mendeskripsikan foto secara terpisah. xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto) untuk membuat draf cadangan saat Gemini gagal atau memeriksa silang draf Gemini. Pemrosesan AI bersifat opsional dan hasil wajib ditinjau profesional."
+    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf utama. Qwen mendeskripsikan foto dan tulisan yang terlihat secara terpisah. Gemini/Qwen hanya mendeskripsikan ciri tulisan tangan secara netral; tidak menggunakan grafologi untuk menyimpulkan kepribadian, emosi, trauma, atau diagnosis. xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto) untuk membuat draf cadangan saat Gemini gagal atau memeriksa silang draf Gemini. Pemrosesan AI bersifat opsional dan hasil wajib ditinjau profesional."
     :"Pemrosesan otomatis belum tersedia. Pilihan ini dinonaktifkan dan foto/jawaban tidak akan dikirim ke penyedia eksternal.";
   if(data.counselorWhatsApp)showEmergency(data.counselorWhatsApp,data.counselorName);
   if(data.alreadySubmitted){
