@@ -521,13 +521,11 @@
         };
         aiJournalButton.addEventListener("click",async()=>{
           if(aiJournalButton.disabled||!selected||selected.clientId!==r.clientId)return;
-          const consentSession=[...sessionKeys].reverse().find(key=>r.questionnaires&&r.questionnaires[key]&&r.questionnaires[key].completed===true);
-          if(!consentSession){aiJournalStatus.textContent="Belum ada sesi kuesioner selesai untuk mengikat persetujuan provider AI.";return;}
           aiJournalButton.disabled=true;aiJournalStatus.textContent="Memeriksa persetujuan dan menyiapkan ringkasan jurnal…";
           try{
             const generated=await request("/api/ai-journal-summary",{
               method:"POST",headers:{"Content-Type":"application/json"},
-              body:JSON.stringify({clientId:r.clientId,sessionKey:consentSession,sourceAreaContext:{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}})
+              body:JSON.stringify({clientId:r.clientId,sourceAreaContext:{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}})
             });
             if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
             renderAiJournalSummary(generated.summary);
