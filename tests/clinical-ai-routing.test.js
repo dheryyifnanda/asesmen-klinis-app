@@ -140,21 +140,50 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
   assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
 });
 
-test("Cloudflare/Groq consent is never inferred from Gemini or Anthropic consent", async () => {
+test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
   const start = worker.indexOf("async function readClientCloudflareConsent");
-  const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
+  const end = worker.indexOf("\\nasync function generateAutomaticDeterministicClinicalDraft", start);
   assert.ok(start >= 0 && end > start);
-  const sandbox = {
-    env: { ASESMEN_KV: { get: async () => JSON.stringify({
-      consentStatus: "setuju",
-      aiProcessingConsent: "setuju",
-      aiConsentNotes: "legacy Gemini consent",
-      aiAnthropicConsent: "setuju",
-      aiAnthropicConsentNotes: "legacy Anthropic consent"
-    }) } }
+  const helperSource = worker.slice(start, end);
+  const now = new Date().toISOString();
+  const documentation = {
+    consentStatus: "setuju",
+    aiCloudflareConsent: "setuju",
+    aiCloudflareConsentNotes: "synthetic provider-specific explanation"
   };
-  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.readConsent = readClientCloudflareConsent;", sandbox);
-  const consent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC");
-  assert.notEqual(consent.aiCloudflareConsent, "setuju");
-  assert.equal(consent.aiCloudflareConsentNotes, "");
+  const legacyClient = {
+    clientName: "Synthetic Client",
+    aiConsentsBySession: { sesi1: {
+      accepted: true, version: "gemini-client-ai-consent-2026-12-v1",
+      provider: "google-gemini", acceptedAt: now,
+      signatureHash: "a".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  const store = new Map([
+    ["clinical-documentation:CLIENT-SYNTHETIC", JSON.stringify(documentation)],
+    ["client:CLIENT-SYNTHETIC", JSON.stringify(legacyClient)]
+  ]);
+  const sandbox = {
+    env: { ASESMEN_KV: { get: async key => store.get(key) || null } }
+  };
+  vm.runInNewContext(
+    'const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";\\n' +
+    helperSource + '\\nglobalThis.readConsent = readClientCloudflareConsent;',
+    sandbox
+  );
+  const legacyConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
+  assert.notEqual(legacyConsent.aiCloudflareConsent, "setuju");
+
+  const signedClient = {
+    clientName: "Synthetic Client",
+    aiConsentsBySession: { sesi1: {
+      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
+      provider: "cloudflare-groq", acceptedAt: now,
+      signatureHash: "b".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  store.set("client:CLIENT-SYNTHETIC", JSON.stringify(signedClient));
+  const validConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
+  assert.equal(validConsent.aiCloudflareConsent, "setuju");
+  assert.equal(validConsent.aiConsentSource, "client_digital_consent_and_counselor_documentation");
 });
