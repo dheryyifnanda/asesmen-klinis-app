@@ -5303,7 +5303,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       const code = String(error && error.code || "");
       const status = Number(error && error.httpStatus || 0);
       const message = String(error && error.message || "");
-      const retryable = code === "AI_PROVIDER_TIMEOUT" ||
+      const retryable = code === "AI_PROVIDER_TIMEOUT" || code === "AI_PROVIDER_NETWORK_ERROR" ||
         code === "AI_PROVIDER_CAPACITY_TEMPORARY" ||
         (code === "AI_PROVIDER_REQUEST_FAILED" && status >= 500 && status <= 599) ||
         ((code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" || code === "AI_PROVIDER_RATE_LIMITED") &&
