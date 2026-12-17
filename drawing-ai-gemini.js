@@ -88,13 +88,34 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
  // Qwen independently observes image only; no answers or client identifiers.
  providers.cloudflare.status="running";providers.cloudflare.startedAt=stamp();
  const qwenTask=(async()=>{
-  const out=await env.AI.run(models.cloudflare,{messages:[{role:"system",content:OBSERVE},{role:"user",content:[{type:"text",text:"Deskripsikan lembar HTP komposit dan transkripsikan tulisan yang terlihat."},{type:"image_url",image_url:{url:"data:"+mimeType+";base64,"+imageData}}]}],max_tokens:1800,temperature:0.1});
+  let out=null,lastError=null;
+  // Retry only Cloudflare's documented transient capacity error (3040).
+  // Account daily-allocation error (3036), auth, input and unknown failures are never retried.
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    out=await env.AI.run(models.cloudflare,{messages:[{role:"system",content:OBSERVE},{role:"user",content:[{type:"text",text:"Deskripsikan lembar HTP komposit dan transkripsikan tulisan yang terlihat."},{type:"image_url",image_url:{url:"data:"+mimeType+";base64,"+imageData}}]}],max_tokens:1800,temperature:0.1});
+    lastError=null;break;
+   }catch(error){
+    lastError=error;
+    const errorMessage=String(error?.message||"");
+    const errorCode=Number(error?.code||error?.cause?.code||errorMessage.match(/\b(30\d{2})\b/)?.[1]||0);
+    if(errorCode!==3040||attempt===2)throw error;
+    await new Promise(resolve=>setTimeout(resolve,[1200,2800][attempt]));
+   }
+  }
+  if(lastError)throw lastError;
   const value=String(out?.response||out?.choices?.[0]?.message?.content||"").trim();if(!value)throw new Error("Qwen empty output");return value;
  })();
  const [g,q]=await Promise.allSettled([geminiTask,qwenTask]);
  if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";const geminiError=String(g.reason?.message||"");providers.gemini.error=/^Gemini HTTP [0-9]{3}/.test(geminiError)?geminiError.slice(0,240):"Gemini gagal menghasilkan draf multimodal.";}
  providers.gemini.completedAt=stamp();
- if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error=String(q.reason?.message||"").match(/(?:HTTP|status)\s*[0-9]{3}/i)?.[0]||"Qwen gagal menghasilkan deskripsi visual (periksa format input/model Workers AI).";;}
+ if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";{
+  const error=q.reason;
+  const message=String(error?.message||"");
+  const code=Number(error?.code||error?.cause?.code||message.match(/\b(30\d{2})\b/)?.[1]||0);
+  const status=Number(error?.status||message.match(/(?:HTTP|status)\s*([0-9]{3})/i)?.[1]||0);
+  providers.cloudflare.error=code===3036?"Qwen Workers AI 3036: alokasi harian gratis habis; tidak diulang otomatis.":code===3040?"Qwen Workers AI 3040: kapasitas sementara penuh setelah 3 percobaan.":(status?"Qwen Workers AI HTTP "+status+(code?" kode "+code:"")+".":code?"Qwen Workers AI error kode "+code+".":"Qwen gagal; kode penyebab tidak tersedia dari binding.");
+ }
  providers.cloudflare.completedAt=stamp();
  // xAI Grok is text-only: it never receives the original HTP photo.
  // When Gemini is unavailable, Grok creates a clearly attributed fallback draft
