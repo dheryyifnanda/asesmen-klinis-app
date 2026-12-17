@@ -6304,7 +6304,11 @@ async function handleAiClinicalAssistant(request, env) {
     const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
       String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
-    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") &&\n      env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&\n      env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&\n      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&\n      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && hmacConfigured;
+    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") &&
+      env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+      env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && hmacConfigured;
     const providers = {
       gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GEMINI_API_KEY), clientConsentRequired: true },
       grok: { credentialConfigured: Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GROK_API_KEY || env.XAI_API_KEY), clientConsentRequired: true },
