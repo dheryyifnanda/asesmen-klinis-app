@@ -61,7 +61,7 @@ test("five-provider clinical routing enforces per-provider DPA, scope, validatio
     assert.match(router, new RegExp(provider + ": \\{"));
   }
   assert.match(router, /providerConsentMap\[provider\] === "setuju"/);
-  assert.match(router, /for \(const candidate of providerOrder\)/);
+  assert.match(router, /runSequentialClinicalProviderAttempts\\(providerOrder, async candidate =>/);
   assert.match(router, /candidateGate = evaluateStrictClinicalGate\(candidateContext, env\)/);
   assert.match(router, /selectedProvider !== requestedProvider/);
   assert.match(router, /runSequentialClinicalProviderAttempts\(providerOrder/);
@@ -276,7 +276,7 @@ test("every clinical Copilot provider invocation binds the requested session int
   assert.match(router, /config\.sessionKey/);
   assert.match(router, /sessionKey: config\.sessionKey/);
   assert.match(router, /CLINICAL_AI_AUDIT_SESSION_REQUIRED/);
-  assert.match(router, /requestAuditEvent\.sessionKey/);
+  assert.match(router, /candidateAuditEvent\\.sessionKey/);
   assert.match(router, /auditEvent\.sessionKey/);
   assert.match(worker, /sessionKey: String\(event\.sessionKey \|\| ""\)/);
   const handlerStart = worker.indexOf("async function handleAiClinicalAssistant");
