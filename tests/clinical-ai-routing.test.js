@@ -17,7 +17,8 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.match(router, /PREVIEW_ISOLATED/);
   assert.match(router, /evaluateStrictClinicalGate/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
@@ -50,17 +51,18 @@ test("clinical provider request HMAC is durably written before either provider c
   assert.match(router, /status: "provider_request_authorized"/);
 });
 
-test("five-provider clinical routing uses per-provider validation and client consent without legacy DPA gates", () => {
+test("five-provider clinical routing enforces per-provider DPA, scope, validation, and client consent", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   const router = worker.slice(start, end);
   for (const provider of ["gemini", "grok", "qwen", "openrouter", "xai"]) {
     assert.match(router, new RegExp(provider + ": \\{"));
   }
-  assert.match(router, /providerConsentMap\\[requestedProvider\\] === "setuju"/);
+  assert.match(router, /providerConsentMap\[requestedProvider\] === "setuju"/);
   assert.match(router, /requestedProvider/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|cloudflare\\+groq/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /humanReviewRequired: true/);
   assert.match(router, /diagnosisFinalized: false/);
 });
@@ -174,7 +176,7 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
 });
 
 test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
-  const disclosureStart = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+  const disclosureStart = worker.indexOf("function hasCompleteCloudflareConsentDisclosure");
   const start = worker.indexOf("async function readClientCloudflareConsent");
   const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
   assert.ok(disclosureStart >= 0 && start > disclosureStart && end > start);
@@ -250,11 +252,11 @@ test("client Cloudflare/Groq consent is explicit, optional, signed, versioned an
 });
 
 test("provider consent disclosure requires both providers, purpose, data, region, retention and withdrawal rights", () => {
-  const start = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+  const start = worker.indexOf("function hasCompleteCloudflareConsentDisclosure");
   const end = worker.indexOf("\nasync function readClientCloudflareConsent", start);
   assert.ok(start >= 0 && end > start);
   const sandbox = {};
-  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.validateDisclosure = hasCompleteCloudflareGroqConsentDisclosure;", sandbox);
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.validateDisclosure = hasCompleteCloudflareConsentDisclosure;", sandbox);
   assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI dan Groq untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
   assert.equal(sandbox.validateDisclosure("Cloudflare dan Groq digunakan untuk membuat analisis."), false);
 });
