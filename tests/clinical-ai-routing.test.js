@@ -27,10 +27,12 @@ test("clinical provider request HMAC is durably written before either provider c
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
   const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
+  const auditCall = router.lastIndexOf("await appendClinicalAudit(", requestAudit);
+  const hmacCall = router.indexOf("createClinicalAiAuditHmac(", start);
   const providerCall = router.indexOf("runClinicalCopilotPipeline({");
-  assert.ok(requestAudit >= 0 && providerCall > requestAudit);
-  assert.match(router.slice(requestAudit, providerCall), /await appendClinicalAudit/);
-  assert.match(router.slice(requestAudit, providerCall), /createClinicalAiAuditHmac/);
+  assert.ok(requestAudit >= 0 && auditCall >= 0 && hmacCall >= 0 && providerCall > requestAudit);
+  assert.ok(hmacCall < auditCall && auditCall < requestAudit && requestAudit < providerCall);
+  assert.match(router.slice(auditCall, providerCall), /await appendClinicalAudit/);
   assert.match(router, /provider: "cloudflare\\+groq"/);
   assert.match(router, /status: "provider_request_authorized"/);
 });
