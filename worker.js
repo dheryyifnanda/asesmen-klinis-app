@@ -4298,15 +4298,7 @@ async function handleGetReportSnapshot(request, url, env) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   const sessionKey = String(url.searchParams.get("sessionKey") || "sesi1");
   if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
-    const [summarySourceRaw, adultRecordRaw] = await Promise.all([
-    env.ASESMEN_KV.get("client-psychological-summary:" + clientId),
-    env.ASESMEN_KV.get("adult-clinical-record:" + clientId + ":" + sessionKey)
-  ]);
-  let professionalWorkspaceUpdates = { clientSummary: null, adultClinicalRecord: null };
-  try { if (summarySourceRaw) professionalWorkspaceUpdates.clientSummary = JSON.parse(summarySourceRaw); } catch (_) {}
-  try { if (adultRecordRaw) professionalWorkspaceUpdates.adultClinicalRecord = JSON.parse(adultRecordRaw); } catch (_) {}
-
-  return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
+    return jsonResponse({ ok: false, message: "ID klien atau sesi tidak valid." }, 400);
   }
   const statusKey = "clinical-report-status:" + clientId + ":" + sessionKey;
   let state = null;
