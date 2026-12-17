@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
-import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates } from "../multi-provider-tri-ai.js";
+import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "../multi-provider-tri-ai.js";
 
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
@@ -143,6 +143,35 @@ test("Grok and xAI aliases resolve to one vendor and cannot create duplicate fai
     ["xai", "openrouter"]
   );
   assert.deepEqual(dedupeProviderCandidates(["unknown", "GROK", "xai"]), ["grok"]);
+});
+
+test("clinical provider failover retries availability failures only", () => {
+  for (const error of [
+    { code: "AI_PROVIDER_TIMEOUT", httpStatus: 504 },
+    { code: "AI_PROVIDER_NETWORK_ERROR", httpStatus: 503 },
+    { code: "AI_PROVIDER_CAPACITY_TEMPORARY", httpStatus: 503 },
+    { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 500 },
+    { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 599 },
+    { code: "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED", httpStatus: 429, message: "Qwen daily quota exhausted (3036)." },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "daily allocation exhausted" }
+  ]) {
+    assert.equal(isRetryableClinicalProviderFailure(error), true, JSON.stringify(error));
+  }
+  for (const error of [
+    { code: "AI_CLIENT_CONSENT_REQUIRED", httpStatus: 403 },
+    { code: "AI_CLIENT_PROVIDER_CONSENT_REQUIRED", httpStatus: 403 },
+    { code: "PROVIDER_INACTIVE_OR_VALIDATION_PENDING", httpStatus: 428 },
+    { code: "HMAC_SIGNATURE_INVALID", httpStatus: 401 },
+    { code: "SESSION_CHECKPOINT_INVALID", httpStatus: 409 },
+    { code: "AI_PRIVACY_SANITIZATION_EMPTY", httpStatus: 400 },
+    { code: "AI_PROVIDER_KEY_MISSING", httpStatus: 503 },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "too many requests" },
+    { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 401 },
+    { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 403 },
+    { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 429, message: "rate limit" }
+  ]) {
+    assert.equal(isRetryableClinicalProviderFailure(error), false, JSON.stringify(error));
+  }
 });
 
 test("Qwen adapter uses the Cloudflare AI binding and returns a human-review draft", async () => {
