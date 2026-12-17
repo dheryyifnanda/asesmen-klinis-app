@@ -87,8 +87,9 @@ test("missing DPA approval for one HTP provider blocks the entire multimodal req
   const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
   env.DPA_APPROVED_PROVIDERS="qwen,grok";
   const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
-  assert.equal(result.status,"partial");
-  assert.ok(fetchCalls > 0);assert.equal(visionCalls,1);
+  assert.equal(result.status,"blocked_setup");
+  assert.equal(fetchCalls,0,"no provider may be called when any HTP provider lacks DPA approval");
+  assert.equal(visionCalls,0,"Qwen must not receive the image when Gemini DPA approval is missing");
  }finally{globalThis.fetch=original;}
 });
 
