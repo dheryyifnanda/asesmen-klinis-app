@@ -30,7 +30,7 @@ const env={
  AI:{run:async(model,input)=>{
   const response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(input)});
   const payload=await response.json().catch(()=>({}));
-  if(!response.ok||payload.success===false||!payload.result)throw new Error("Cloudflare Workers AI synthetic call failed.");
+  if(!response.ok||payload.success===false||!payload.result){const code=payload.errors?.[0]?.code;const message=String(payload.errors?.[0]?.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").slice(0,180);throw new Error("Cloudflare Workers AI HTTP "+response.status+(code?" error "+code:"")+(message?": "+message:""));}
   return payload.result;
  }},
  DRAWING_PHOTOS:{get:async()=>({body:new Response(bytes).body,httpMetadata:{contentType:"image/png"}})}
