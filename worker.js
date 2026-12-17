@@ -4730,8 +4730,13 @@ async function callGeminiClinicalModel() {
   throw error;
 }
 
+function getClinicalAuditHmacSecret(env) {
+  // Prefer the explicitly versioned production binding; retain the legacy name for controlled rotation.
+  return String(env.CLINICAL_AUDIT_HMAC_KEY_V1 || env.CLINICAL_AUDIT_HMAC_KEY || "");
+}
+
 async function createClinicalAiAuditHmac(env, event) {
-  const secret = String(env.CLINICAL_AUDIT_HMAC_KEY || "");
+  const secret = getClinicalAuditHmacSecret(env);
   const keyId = String(env.CLINICAL_AUDIT_HMAC_KEY_ID || "clinical-ai-audit-v1");
   if (new TextEncoder().encode(secret).byteLength < 32) {
     const error = new Error("Kunci HMAC audit klinis belum dikonfigurasi atau terlalu pendek. Pemrosesan AI dihentikan.");
@@ -4767,7 +4772,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
   const config = options && typeof options === "object" ? options : {};
   // Fail closed BEFORE any provider request if the audit signing key is missing.
-  if (new TextEncoder().encode(String(env.CLINICAL_AUDIT_HMAC_KEY || "")).byteLength < 32) {
+  if (new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength < 32) {
     const error = new Error("Kunci HMAC audit klinis belum dikonfigurasi atau terlalu pendek. Tidak ada data klien yang dikirim.");
     error.code = "CLINICAL_AI_HMAC_KEY_UNAVAILABLE";
     throw error;
@@ -5932,7 +5937,7 @@ async function handleAiClinicalAssistant(request, env) {
     const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true";
-    const hmacConfigured = new TextEncoder().encode(String(env.CLINICAL_AUDIT_HMAC_KEY || "")).byteLength >= 32;
+    const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
     const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
     const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
     return jsonResponse({
