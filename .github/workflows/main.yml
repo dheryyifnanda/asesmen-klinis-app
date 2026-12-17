@@ -214,12 +214,9 @@ jobs:
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: node --test tests/*.test.js tests/*.test.mjs
       - name: Run synthetic-only clinical provider validation
-        env:
-          VALIDATION_DRY_RUN: "1"
         run: |
-          node --check run-openai-validation.mjs
-          node run-validation.mjs
-          node run-openai-validation.mjs
+          node --check run-cloudflare-groq-validation.mjs
+          node run-cloudflare-groq-validation.mjs
       - name: Check DOM references, API routes, and local assets
         run: |
           node --input-type=module <<'NODE'
@@ -580,20 +577,24 @@ jobs:
           if (!app.includes("loadClinicalAudit") || !worker.includes("appendClinicalAudit") || !html.includes("Persetujuan klien, wali")) {
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
-          const anthropicAdapter = readFileSync("anthropic-adapter.js", "utf8");
-          if (!worker.includes("async function readClientAnthropicConsent") ||
-              !worker.includes("async function callClinicalAiModel") ||
-              !worker.includes("callAnthropicClinicalModel") ||
-              !worker.includes("anthropicProviderStatus") ||
-              !worker.includes('consent.aiAnthropicConsent !== "setuju"') ||
-              !worker.includes('consentDocumentation.aiAnthropicConsent === "setuju"') ||
-              !anthropicAdapter.includes("AI_ANTHROPIC_CLINICAL_APPROVED") ||
-              !anthropicAdapter.includes("AI_ANTHROPIC_MODEL_VALIDATED") ||
-              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
-              !worker.includes("externalFallbackEnabled: false") ||
-              !worker.includes("fallback: []") ||
-              worker.includes("Optional Cloudflare Workers AI inference failed")) {
-            throw new Error("Anthropic provider consent, owner approval, model validation, or no-fallback safeguards are missing.");
+          const clinicalRouterStart = worker.indexOf("async function callClinicalAiModel");
+          const clinicalRouterEnd = worker.indexOf("\\nasync function claimAiGenerationSlot", clinicalRouterStart);
+          const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
+          if (clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
+              !clinicalRouter.includes('consent.aiProcessingConsent === "setuju"') ||
+              !clinicalRouter.includes("AI_CLINICAL_GROQ_APPROVED") ||
+              !clinicalRouter.includes("AI_CLINICAL_GROQ_MODEL_VALIDATED") ||
+              !clinicalRouter.includes("AI_CLINICAL_GROQ_DPA_APPROVED") ||
+              !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_APPROVED") ||
+              !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED") ||
+              !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED") ||
+              !clinicalRouter.includes("runClinicalCopilotPipeline") ||
+              clinicalRouter.includes("callAnthropicClinicalModel(") ||
+              clinicalRouter.includes("callGeminiClinicalModel(") ||
+              !worker.includes('requiredProviders: ["cloudflare", "groq"]') ||
+              !worker.includes("singleProviderFallback: false") ||
+              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
+            throw new Error("Cloudflare + Groq dual-provider consent, approval, validation, and no-fallback safeguards are missing.");
           }
           if (!worker.includes("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") ||
               !worker.includes('AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false"') ||

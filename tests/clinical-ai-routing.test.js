@@ -10,15 +10,21 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
-  assert.match(router, /primary === "anthropic"/);
-  assert.match(router, /CLINICAL_AI_PROVIDER_UNAVAILABLE/);
+  assert.match(router, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED/);
+  assert.match(router, /const groqReady/);
+  assert.match(router, /const cloudflareReady/);
+  assert.match(router, /if \(!groqReady \|\| !cloudflareReady\)/);
+  assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
+  assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
 });
 
 test("Gemini remains explicitly blocked and external fallback remains disabled", () => {
   assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
-  assert.match(worker, /externalFallbackEnabled: false/);
-  assert.match(worker, /tidak ada fallback ke provider yang belum disetujui/);
+  assert.match(worker, /requiredProviders: \["cloudflare", "groq"\]/);
+  assert.match(worker, /singleProviderFallback: false/);
+  assert.match(worker, /externalProcessingEnabled: externalEnabled/);
+  assert.match(worker, /gemini: \{[^}]*available: false/s);
 });
 
 test("Gemini opt-out is not misinterpreted as Anthropic opt-out", async () => {

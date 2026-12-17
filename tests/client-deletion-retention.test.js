@@ -69,7 +69,9 @@ test("anonymization continues to warn counselors that free-text notes require ma
 test("clinical provider routing enforces the global external-provider kill switch before any provider adapter", async () => {
   const router = block("async function callClinicalAiModel", "\nasync function claimAiGenerationSlot");
   assert.match(router, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED/);
-  assert.ok(router.indexOf("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") < router.indexOf('primary === "anthropic"'));
+  assert.ok(router.indexOf("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") < router.indexOf("const groqReady"));
+  assert.match(router, /if \(!groqReady \|\| !cloudflareReady\)/);
+  assert.match(router, /runClinicalCopilotPipeline/);
 
   const sandbox = {
     adapterCalled: false,
@@ -81,10 +83,10 @@ test("clinical provider routing enforces the global external-provider kill switc
   vm.runInNewContext(router + "\nglobalThis.invokeClinicalRouter = callClinicalAiModel;", sandbox);
   await assert.rejects(
     sandbox.invokeClinicalRouter(
-      { AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED: "false", AI_CLINICAL_PRIMARY_PROVIDER: "anthropic" },
+      { AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED: "false" },
       "synthetic system prompt",
       "synthetic user content",
-      { consentStatus: "setuju", aiAnthropicConsent: "setuju", aiAnthropicConsentNotes: "Synthetic explicit consent." },
+      null,
       {}
     ),
     error => error.code === "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED"
