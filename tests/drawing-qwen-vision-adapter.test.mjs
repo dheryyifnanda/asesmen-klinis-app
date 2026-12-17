@@ -46,9 +46,10 @@ test("Qwen vision adapter sends image-only prompts and OpenAI receives text-only
   }
 });
 
-test("Qwen license and external clinical processing remain disabled in production configuration", async () => {
+test("Qwen license is approved only for production while clinical processing remains disabled", async () => {
   const wrangler = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"/g) || []).length, 2);
+  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "true"/g) || []).length, 1);
+  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"/g) || []).length, 1);
   assert.equal((wrangler.match(/AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/g) || []).length, 2);
   assert.equal((wrangler.match(/AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"/g) || []).length, 2);
 });
