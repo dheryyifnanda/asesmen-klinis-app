@@ -66,13 +66,14 @@ test("anonymization continues to warn counselors that free-text notes require ma
   assert.match(dashboard, /Periksa teks bebas\/dokumen terkait secara manual/);
 });
 
-test("clinical provider routing enforces the global external-provider kill switch before any provider adapter", async () => {
+test("clinical provider routing enforces the AI kill switch before any provider adapter", async () => {
   const router = block("async function callClinicalAiModel", "\nasync function claimAiGenerationSlot");
   assert.match(router, /AI_ENABLED/);
   assert.match(router, /CLINICAL_GATE_ENABLED/);
   assert.match(router, /evaluateStrictClinicalGate/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
 
   const sandbox = {
@@ -85,7 +86,7 @@ test("clinical provider routing enforces the global external-provider kill switc
   vm.runInNewContext(router + "\nglobalThis.invokeClinicalRouter = callClinicalAiModel;", sandbox);
   await assert.rejects(
     sandbox.invokeClinicalRouter(
-      { AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED: "false" },
+      { AI_ENABLED: "false" },
       "synthetic system prompt",
       "synthetic user content",
       null,
