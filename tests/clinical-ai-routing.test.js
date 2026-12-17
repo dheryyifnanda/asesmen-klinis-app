@@ -139,3 +139,22 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
   assert.match(router, /consent\.aiCloudflareConsentNotes/);
   assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
 });
+
+test("Cloudflare/Groq consent is never inferred from Gemini or Anthropic consent", async () => {
+  const start = worker.indexOf("async function readClientCloudflareConsent");
+  const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {
+    env: { ASESMEN_KV: { get: async () => JSON.stringify({
+      consentStatus: "setuju",
+      aiProcessingConsent: "setuju",
+      aiConsentNotes: "legacy Gemini consent",
+      aiAnthropicConsent: "setuju",
+      aiAnthropicConsentNotes: "legacy Anthropic consent"
+    }) } }
+  };
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.readConsent = readClientCloudflareConsent;", sandbox);
+  const consent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC");
+  assert.notEqual(consent.aiCloudflareConsent, "setuju");
+  assert.equal(consent.aiCloudflareConsentNotes, "");
+});
