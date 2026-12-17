@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
-import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "../multi-provider-tri-ai.js";
+import { runTriProviderAi, FIVE_AI_PROVIDERS, CLINICAL_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "../multi-provider-tri-ai.js";
 
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
@@ -129,14 +129,21 @@ test("five provider registry is explicit and stable", () => {
   assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
 });
 
+test("GroqCloud is registered as a sixth independent provider while legacy five-provider export stays stable", () => {
+  assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
+  assert.deepEqual(CLINICAL_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai", "groq"]);
+  assert.equal(getProviderVendorKey("groq"), "groq");
+  assert.notEqual(getProviderVendorKey("groq"), getProviderVendorKey("grok"));
+});
+
 test("Grok and xAI aliases resolve to one vendor and cannot create duplicate failover", () => {
   assert.equal(getProviderVendorKey("grok"), "xai");
   assert.equal(getProviderVendorKey("xai"), "xai");
   assert.equal(getProviderVendorKey("qwen"), "qwen");
   assert.equal(getProviderVendorKey("unknown"), "");
   assert.deepEqual(
-    dedupeProviderCandidates(["grok", "qwen", "xai", "openrouter", "gemini", "grok"]),
-    ["grok", "qwen", "openrouter", "gemini"]
+    dedupeProviderCandidates(["grok", "qwen", "xai", "openrouter", "gemini", "groq", "grok"]),
+    ["grok", "qwen", "openrouter", "gemini", "groq"]
   );
   assert.deepEqual(
     dedupeProviderCandidates(["xai", "openrouter", "grok"]),
@@ -300,6 +307,34 @@ test("Grok and xAI use xAI credentials; OpenRouter uses its own credential", asy
   assert.equal(calls[1].authorization, "Bearer xai-test");
   assert.equal(calls[2].authorization, "Bearer or-test");
   assert.match(calls[2].url, /openrouter/);
+});
+
+test("GroqCloud clinical adapter uses its own endpoint, credential and explicit model", async () => {
+  let request;
+  const execute = resolveFiveProviderExecutor({
+    GROQ_API_KEY: "groq-test-key",
+    AI_CLINICAL_GROQ_MODEL: "synthetic-groq-model"
+  }, async (url, options) => {
+    request = { url, options, body: JSON.parse(options.body) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: "Draf Groq sintetis." } }] }) };
+  });
+  const result = await execute("groq", { systemPrompt: "system", input: "synthetic-only" });
+  assert.equal(request.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(request.options.headers.Authorization, "Bearer groq-test-key");
+  assert.equal(request.body.model, "synthetic-groq-model");
+  assert.equal(result.provider, "groq");
+  assert.equal(result.output, "Draf Groq sintetis.");
+  assert.equal(result.humanReviewRequired, true);
+  assert.equal(result.diagnosisFinalized, false);
+});
+
+test("GroqCloud adapter fails closed when model or credential is missing", async () => {
+  const execute = resolveFiveProviderExecutor({ GROQ_API_KEY: "groq-test-key" }, async () => {
+    throw new Error("fetch must not run");
+  });
+  await assert.rejects(execute("groq", { input: "synthetic-only" }), error => error.code === "AI_PROVIDER_MODEL_MISSING");
+  const noKey = resolveFiveProviderExecutor({ AI_CLINICAL_GROQ_MODEL: "synthetic-model" });
+  await assert.rejects(noKey("groq", { input: "synthetic-only" }), error => error.code === "AI_PROVIDER_KEY_MISSING");
 });
 
 test("five-provider adapter rejects missing credentials and unknown provider", async () => {
