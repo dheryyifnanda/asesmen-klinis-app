@@ -326,24 +326,26 @@ export function createDrawingSessionApi(deps) {
               );
               const hmacValid = checkpointValid && await verifyDrawingCheckpoint(env,persisted);
               const approvedProviders = String(env.DPA_APPROVED_PROVIDERS || "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean);
+              const clinicalScopeProviders = String(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS || "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean);
+              const mediaScopeProviders = String(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS || "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean);
               const providerApprovalMap = {
                 gemini:{
-                  dpaApproved:env.AI_CLINICAL_GEMINI_DPA_APPROVED === "true" && approvedProviders.includes("gemini"),
+                  dpaApproved:approvedProviders.includes("gemini"),
                   providerValidated:env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true" && Boolean(String(env.GEMINI_API_KEY||"").trim()),
-                  clinicalScopeAllowed:env.AI_CLINICAL_GEMINI_DPA_APPROVED === "true",
-                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED === "true"
+                  clinicalScopeAllowed:clinicalScopeProviders.includes("gemini"),
+                  sensitiveMediaScopeAllowed:mediaScopeProviders.includes("gemini")
                 },
                 cloudflare:{
-                  dpaApproved:env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && approvedProviders.includes("cloudflare"),
+                  dpaApproved:approvedProviders.includes("cloudflare"),
                   providerValidated:env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && Boolean(env.AI&&typeof env.AI.run==="function"),
-                  clinicalScopeAllowed:env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true",
-                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED === "true"
+                  clinicalScopeAllowed:clinicalScopeProviders.includes("cloudflare"),
+                  sensitiveMediaScopeAllowed:mediaScopeProviders.includes("cloudflare")
                 },
                 grok:{
-                  dpaApproved:env.AI_CLINICAL_GROK_DPA_APPROVED === "true" && approvedProviders.includes("grok"),
+                  dpaApproved:approvedProviders.includes("grok"),
                   providerValidated:env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true" && Boolean(String(env.XAI_API_KEY||"").trim()),
-                  clinicalScopeAllowed:env.AI_CLINICAL_GROK_DPA_APPROVED === "true",
-                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED === "true"
+                  clinicalScopeAllowed:clinicalScopeProviders.includes("grok"),
+                  sensitiveMediaScopeAllowed:mediaScopeProviders.includes("grok")
                 }
               };
               const requestCtx = {
