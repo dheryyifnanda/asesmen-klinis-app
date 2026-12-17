@@ -5154,7 +5154,11 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
   const providerApprovalMap = {
     qwen: {
-      providerValidated: Boolean(env.AI && typeof env.AI.run === "function"),
+      providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
+        env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+        env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true"),
       clinicalScopeAllowed: true
     }
   };
