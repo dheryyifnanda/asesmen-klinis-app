@@ -398,13 +398,20 @@ export const FIVE_AI_PROVIDERS = Object.freeze([
   "gemini", "grok", "qwen", "openrouter", "xai"
 ]);
 
+// GroqCloud is a sixth, independent vendor adapter. The legacy five-provider
+// export remains stable for compatibility with older consumers.
+export const CLINICAL_AI_PROVIDERS = Object.freeze([
+  ...FIVE_AI_PROVIDERS, "groq"
+]);
+
 // "grok" and "xai" are compatibility aliases for the same xAI service.
 // They share the xAI endpoint and may share the same credential/quota, so
 // they must never be counted as independent sequential failover candidates.
 export function getProviderVendorKey(provider) {
   const key = String(provider || "").trim().toLowerCase();
-  if (!FIVE_AI_PROVIDERS.includes(key)) return "";
-  return key === "grok" || key === "xai" ? "xai" : key;
+  if (!CLINICAL_AI_PROVIDERS.includes(key)) return "";
+  if (key === "grok" || key === "xai") return "xai";
+  return key;
 }
 
 export function dedupeProviderCandidates(candidates = []) {
@@ -457,8 +464,8 @@ function providerOutputText(value) {
 export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
   return async function executeFiveProvider(provider, payload = {}) {
     const key = String(provider || "").trim().toLowerCase();
-    if (!FIVE_AI_PROVIDERS.includes(key)) {
-      throw new Error(`Provider '${key}' tidak didukung dalam daftar 5 provider.`);
+    if (!CLINICAL_AI_PROVIDERS.includes(key)) {
+      throw new Error(`Provider '${key}' tidak didukung dalam registry provider klinis.`);
     }
     const timeoutMs = Math.min(60000, Math.max(1, Number(payload.timeoutMs) || 30000));
     const controller = new AbortController();
@@ -533,12 +540,21 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
           openrouter: {
             url: "https://openrouter.ai/api/v1/chat/completions",
             apiKey: env.OPENROUTER_API_KEY
+          },
+          groq: {
+            url: "https://api.groq.com/openai/v1/chat/completions",
+            apiKey: env.GROQ_API_KEY
           }
         };
         const cfg = endpointMap[key];
         if (!cfg || !String(cfg.apiKey || "").trim()) {
           throw Object.assign(new Error(`API key untuk provider '${key}' belum dikonfigurasi.`), {
             code: "AI_PROVIDER_KEY_MISSING", httpStatus: 503
+          });
+        }
+        if (key === "groq" && !String(env.GROQ_MODEL || env.AI_CLINICAL_GROQ_MODEL || "").trim()) {
+          throw Object.assign(new Error("Model GroqCloud belum ditentukan; adapter tidak akan menebak model aktif."), {
+            code: "AI_PROVIDER_MODEL_MISSING", httpStatus: 503
           });
         }
         const headers = { "Content-Type": "application/json" };
@@ -559,7 +575,8 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
           const models = {
             grok: env.GROK_MODEL || env.AI_CLINICAL_GROK_MODEL || "grok-4.7",
             xai: env.XAI_MODEL || env.AI_CLINICAL_XAI_MODEL || env.GROK_MODEL || "grok-4.7",
-            openrouter: env.OPENROUTER_MODEL || "openrouter/auto"
+            openrouter: env.OPENROUTER_MODEL || "openrouter/auto",
+            groq: env.GROQ_MODEL || env.AI_CLINICAL_GROQ_MODEL
           };
           body = {
             model: models[key],
