@@ -763,7 +763,7 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   const parsed = await readJson(request,12000);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
   const body = parsed.body || {};
-  if (typeof body.accepted !== "boolean" || body.version !== "journal30-ai-summary-consent-2026-12-v1") {
+  if (typeof body.accepted !== "boolean" || body.version !== "journal30-ai-summary-consent-2026-12-v2") {
     return jsonResponse({ok:false,message:"Pilihan dan versi persetujuan ringkasan AI Jurnaling tidak valid."},400);
   }
   const identityRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -793,8 +793,8 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   }
   const clientNameHash = body.accepted ? await sha256Hex(normalizeClientIdentityName(identity.clientName)) : null;
   store.ai_summary_consent = body.accepted
-    ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now,clientNameHash}
-    : {accepted:false,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
+    ? {accepted:true,version:body.version,provider:"qwen",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now,clientNameHash}
+    : {accepted:false,version:body.version,provider:"qwen",scope:"journal-summary-only",withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
   store.client_id = clientId;
   store.schema_version = store.schema_version || "1.1.0";
   store.updated_at = now;
@@ -823,12 +823,12 @@ async function handleGetAiJournalSummary(request, url, env) {
   try {
     const summary=JSON.parse(raw),journal=JSON.parse(journalRaw),clientRecord=JSON.parse(clientRaw);
     const journalConsent=journal.ai_summary_consent||{};
-    if (!summary || summary.clientId!==clientId || summary.status!=="draft" ||
+    if (!summary || summary.clientId!==clientId || summary.status!==CLINICAL_AI_DRAFT_STATUS ||
         !journal.privacy_consent || journal.privacy_consent.accepted!==true ||
         journalConsent.accepted!==true ||
-        journalConsent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
+        journalConsent.version!=="journal30-ai-summary-consent-2026-12-v2" ||
         journalConsent.scope!=="journal-summary-only" ||
-        journalConsent.provider!=="cloudflare-workers-ai+groq" ||
+        journalConsent.provider!=="qwen" ||
         journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||"")) ||
         summary.sourceJournalUpdatedAt!== (journal.updated_at||null)) {
       await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
@@ -872,9 +872,9 @@ async function handleAiJournalSummary(request, env) {
   const journalConsent=journal.ai_summary_consent;
   if (!journal.privacy_consent || journal.privacy_consent.accepted!==true ||
       !journalConsent || journalConsent.accepted!==true ||
-      journalConsent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
+      journalConsent.version!=="journal30-ai-summary-consent-2026-12-v2" ||
       journalConsent.scope!=="journal-summary-only" ||
-      journalConsent.provider!=="cloudflare-workers-ai+groq" ||
+      journalConsent.provider!=="qwen" ||
       !Number.isFinite(Date.parse(journalConsent.acknowledgedAt||"")) ||
       journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||""))) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_consent",["journal_ai_summary_consent"]);
