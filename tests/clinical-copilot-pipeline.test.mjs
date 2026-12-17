@@ -12,7 +12,7 @@ test("Cloudflare and Groq independently analyze, Cloudflare synthesizes, Groq re
     groq: async ({ prompt }) => {
       calls.push(prompt.includes("TINJAU DRAF TERPADU") ? "groq-review" : "groq-analysis");
       return prompt.includes("TINJAU DRAF TERPADU")
-        ? "STATUS: AMAN\nCATATAN:\n- Konsisten\nREVISI_DISARANKAN:\nTIDAK ADA"
+        ? "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi.\nREVISI_DISARANKAN:\nTIDAK ADA"
         : "Analisis Groq.";
     }
   };
@@ -148,7 +148,7 @@ test("enforces one total timeout budget across independent analysis, synthesis a
     groq: async ({ prompt }) => {
       await delay(35);
       return prompt.includes("TINJAU DRAF TERPADU")
-        ? "STATUS: AMAN\nCATATAN:\n- Konsisten\nREVISI_DISARANKAN:\nTIDAK ADA"
+        ? "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi.\nREVISI_DISARANKAN:\nTIDAK ADA"
         : "Analisis Groq";
     }
   };

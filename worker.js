@@ -4852,6 +4852,9 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       evaluation: guardedSystemInstruction
     },
     providers,
+    outputContract: config.responseMimeType === "application/json"
+      ? { type: "json", schema: config.responseSchema || null }
+      : null,
     timeoutMs: Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000))
   });
   if (!result.ok || result.status !== "AMAN") {
