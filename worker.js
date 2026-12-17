@@ -3011,7 +3011,10 @@ async function readClientGeminiConsent(env, clientId, sessionKey) {
   try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
 
   const consentSession = sessionKey === "affirmative"
-    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
+    ? (clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession.affirmative
+        ? "affirmative"
+        : String(clientRecord.consentLog && clientRecord.consentLog.sessionKey === "affirmative"
+          ? "affirmative" : clientRecord.allowedSession || ""))
     : sessionKey;
   const entry = clientRecord.aiConsentsBySession &&
     clientRecord.aiConsentsBySession[consentSession];
