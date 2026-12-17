@@ -22,22 +22,24 @@ function b64(bytes) {
 }
 function readiness(env) {
  const approved = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+ const clinicalScopeApproved = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
+ const mediaScopeApproved = parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS);
  const switches = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
    String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
  const mediaAllowed = String(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA || "false").toLowerCase() === "true";
  return {
-  gemini:switches && mediaAllowed && approved.includes("gemini") &&
+  gemini:switches && mediaAllowed && approved.includes("gemini") && clinicalScopeApproved.includes("gemini") && mediaScopeApproved.includes("gemini") &&
    env.AI_CLINICAL_GEMINI_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED==="true" &&
-   env.AI_CLINICAL_GEMINI_DPA_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED==="true" &&
+   
    Boolean(String(env.GEMINI_API_KEY||"").trim()),
-  cloudflare:switches && mediaAllowed && approved.includes("cloudflare") &&
+  cloudflare:switches && mediaAllowed && approved.includes("cloudflare") && clinicalScopeApproved.includes("cloudflare") && mediaScopeApproved.includes("cloudflare") &&
    env.AI_CLINICAL_CLOUDFLARE_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED==="true" &&
    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED==="true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED==="true" &&
-   env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED==="true" &&
+   
    Boolean(env.AI&&typeof env.AI.run==="function"),
-  grok:switches && mediaAllowed && approved.includes("grok") &&
+  grok:switches && mediaAllowed && approved.includes("grok") && clinicalScopeApproved.includes("grok") && mediaScopeApproved.includes("grok") &&
    env.AI_CLINICAL_GROK_APPROVED==="true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED==="true" &&
-   env.AI_CLINICAL_GROK_DPA_APPROVED==="true" && env.AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED==="true" &&
+   
    Boolean(String(env.XAI_API_KEY||"").trim())
  };
 }
