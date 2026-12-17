@@ -70,7 +70,7 @@ test("live notifications have polling, foreground toast, badge, sound and vibrat
 test("installed PWA fetches current deployed scripts before using offline cache",()=>{
  assert.match(sw,/const CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-"/);
  assert.ok(sw.includes('/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1'));
- assert.ok(sw.includes('/psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2'));
+ assert.ok(sw.includes('/psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3'));
  assert.ok(sw.includes('/dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation'));
  assert.ok(sw.includes('/clinical-workspace-clean.css?v=20261216-clean-shell-v1'));
  assert.ok(!sw.includes('/theme-modern-lavender-counselor.css?v=20261212-counselor-palette-v2'));
