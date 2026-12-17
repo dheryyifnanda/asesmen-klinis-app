@@ -66,9 +66,9 @@ export async function runDrawingAiParallel({env,record}) {
   const value=String(out?.response||out?.choices?.[0]?.message?.content||"").trim();if(!value)throw new Error("Qwen empty output");return value;
  })();
  const [g,q]=await Promise.allSettled([geminiTask,qwenTask]);
- if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";providers.gemini.error="Gemini gagal menghasilkan draf multimodal.";}
+ if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";providers.gemini.error=/^Gemini HTTP \\d+$/.test(String(g.reason?.message||""))?String(g.reason.message):"Gemini gagal menghasilkan draf multimodal.";}
  providers.gemini.completedAt=stamp();
- if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error="Qwen gagal menghasilkan deskripsi visual.";}
+ if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error=String(q.reason?.message||"").match(/(?:HTTP|status)\\s*\\d{3}/i)?.[0]||"Qwen gagal menghasilkan deskripsi visual.";}
  providers.cloudflare.completedAt=stamp();
  // Groq is text-only cross-check; never receives original image.
  if(g.status==="fulfilled"){
@@ -83,7 +83,7 @@ export async function runDrawingAiParallel({env,record}) {
     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error("Groq HTTP "+response.status);
     const out=groqText(data);if(!out)throw new Error("Groq empty output");providers.groq.result=out.slice(0,16000);providers.groq.status="completed";
    }finally{clearTimeout(timer);}
-  }catch(_){providers.groq.status="failed";providers.groq.error="Groq gagal menyelesaikan pemeriksaan silang.";}
+  }catch(error){providers.groq.status="failed";providers.groq.error=/^Groq HTTP \\d+$/.test(String(error?.message||""))?String(error.message):"Groq gagal menyelesaikan pemeriksaan silang.";}
   providers.groq.completedAt=stamp();
  }else{providers.groq.status="blocked_dependency";providers.groq.error="Dilewati karena draf utama Gemini gagal.";providers.groq.completedAt=stamp();}
  const states=Object.values(providers).map(p=>p.status),complete=states.every(s=>s==="completed"),partial=states.some(s=>s==="completed");
