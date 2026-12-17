@@ -221,7 +221,7 @@ test("Gemini provider error message is retained in bounded diagnostics", async (
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("provider status and default automatic order keep Gemini first, Groq second, and OpenAI third", () => {
+test("provider status and default automatic order include the supported OpenRouter adapter", () => {
   const env = {
     AI_ASSISTANT_GEMINI_ENABLED: "true",
     GEMINI_API_KEY: "gemini-test",
@@ -232,7 +232,7 @@ test("provider status and default automatic order keep Gemini first, Groq second
     AI: { run: async () => ({ response: "ok" }) }
   };
   const status = assistantProviderStatus(env);
-  assert.deepEqual(status.order, ["gemini", "groq", "openai", "cloudflare", "anthropic"]);
+  assert.deepEqual(status.order, ["gemini", "groq", "openai", "cloudflare", "openrouter", "anthropic"]);
   assert.deepEqual(getGeneralAssistantProviderOrder(env), ["gemini", "openai", "cloudflare"]);
 });
 
