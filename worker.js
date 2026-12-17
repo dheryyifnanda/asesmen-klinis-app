@@ -5829,7 +5829,7 @@ async function handleAiClinicalAssistant(request, env) {
     approvalRequired: String(env.AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED || "true") !== "false",
     providers: {
       "cloudflare-workers-ai": {
-        status: String(env.AI_CLOUDFLARE_CLINICAL_APPROVED || "false") === "true"
+        status: String(env.AI_CLINICAL_CLOUDFLARE_APPROVED || "false") === "true"
           ? "approval_flag_set_client_consent_and_model_review_still_required"
           : "blocked_pending_clinical_data_processing_approval"
       },
