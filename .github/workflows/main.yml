@@ -226,7 +226,7 @@ jobs:
           node --input-type=module --check < hiv-psychosocial-worker.js
       - name: Run deterministic clinical and LGBTQ/HIV result regression tests
         run: |
-          node --test tests/*.test.js tests/*.test.mjs > /tmp/test-output.log 2>&1 || { grep -n -B 3 -A 14 -E "not ok |failureType:|error:" /tmp/test-output.log || tail -n 120 /tmp/test-output.log; exit 1; }
+          node --test tests/*.test.js tests/*.test.mjs > /tmp/test-output.log 2>&1 || { cat /tmp/test-output.log; exit 1; }
           tail -n 30 /tmp/test-output.log
       - name: Run synthetic-only clinical provider validation
         run: |
