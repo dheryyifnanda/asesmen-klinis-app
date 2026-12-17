@@ -112,8 +112,8 @@ jobs:
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
           grep -q 'drawing-ai-consent-2026-12-v4' drawing-session-client.js
-          grep -q 'Qwen) hanya untuk dideskripsikan secara visual' sesi-menggambar.html
-          grep -q 'Gemini tidak menerima foto, deskripsi, atau jawaban dari sesi ini' sesi-menggambar.html
+          grep -q 'Qwen hanya untuk deskripsi visual' sesi-menggambar.html
+          grep -q 'Gemini tidak menerima data sesi ini' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
