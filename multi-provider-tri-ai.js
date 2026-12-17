@@ -172,6 +172,7 @@ export async function runClinicalCopilotPipeline({
   query,
   systemPrompts = {},
   providers = {},
+  outputContract = null,
   timeoutMs = 25000
 } = {}) {
   if (typeof query !== "string" || !query.trim()) {
@@ -242,7 +243,15 @@ export async function runClinicalCopilotPipeline({
     "ANALISIS INDEPENDEN CLOUDFLARE:", byName.cloudflare,
     "ANALISIS INDEPENDEN GROQ:", byName.groq,
     "Susun satu draf terpadu. Prioritaskan fakta yang didukung kedua analisis; bila berbeda, nyatakan perbedaannya dan jangan memilih klaim tanpa dasar. Jangan mengarang sumber, jangan mendiagnosis, jangan menyarankan obat atau dosis individual.",
-    "Format: Jawaban Terpadu; Kesepakatan; Perbedaan/ketidakpastian; Batasan; Disclaimer."
+    ...(outputContract && outputContract.type === "json" ? [
+      "KONTRAK OUTPUT WAJIB: balas hanya satu objek JSON valid. Jangan gunakan Markdown/code fence, teks pembuka, atau teks setelah JSON.",
+      "Jika schema tersedia, penuhi seluruh properti wajib dan tipe datanya. Jika tidak tersedia, kembalikan objek JSON yang mempertahankan struktur yang diminta oleh instruksi tugas."
+    ] : [
+      "Format: Jawaban Terpadu; Kesepakatan; Perbedaan/ketidakpastian; Batasan; Disclaimer."
+    ]),
+    ...(outputContract && outputContract.type === "json" && outputContract.schema
+      ? ["JSON SCHEMA / KONTRAK PROPERTI:", JSON.stringify(outputContract.schema)]
+      : [])
   ].join("\n\n");
   let answer;
   const synthesisBudgetMs = remainingMs();
@@ -273,7 +282,42 @@ export async function runClinicalCopilotPipeline({
     };
   }
 
-  answer = ensureClinicalDisclaimer(answer);
+  if (outputContract && outputContract.type === "json") {
+    // Preserve machine-readable output: appending prose outside JSON breaks the
+    // endpoint's JSON.parse contract and can discard an otherwise valid draft.
+    const candidate = answer.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "").trim();
+    let parsedOutput;
+    try { parsedOutput = JSON.parse(candidate); } catch (_) {
+      return {
+        ok: true, status: "BELUM_TERVERIFIKASI", stage: "output-validation",
+        answer: "DRAF BELUM TERVERIFIKASI — sintesis tidak menghasilkan JSON valid.",
+        provider: "cloudflare+groq", independent,
+        synthesis: { ok: false, status: "FORMAT_TIDAK_VALID" },
+        evaluation: { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Output JSON tidak dapat diparsing." }
+      };
+    }
+    const schema = outputContract.schema;
+    const required = schema && Array.isArray(schema.required) ? schema.required : [];
+    const properties = schema && schema.properties && typeof schema.properties === "object" ? schema.properties : {};
+    const missing = required.filter(key => {
+      const value = parsedOutput && parsedOutput[key];
+      const expected = properties[key] && String(properties[key].type || "").toUpperCase();
+      if (expected === "STRING") return typeof value !== "string" || !value.trim();
+      return value === undefined || value === null;
+    });
+    if (!parsedOutput || typeof parsedOutput !== "object" || Array.isArray(parsedOutput) || missing.length) {
+      return {
+        ok: true, status: "BELUM_TERVERIFIKASI", stage: "output-validation",
+        answer: "DRAF BELUM TERVERIFIKASI — struktur JSON tidak memenuhi kontrak keluaran.",
+        provider: "cloudflare+groq", independent,
+        synthesis: { ok: false, status: "SKEMA_TIDAK_LENGKAP", missing },
+        evaluation: { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Properti wajib tidak lengkap." }
+      };
+    }
+    answer = JSON.stringify(parsedOutput);
+  } else {
+    answer = ensureClinicalDisclaimer(answer);
+  }
   const evaluationPrompt = [
     "TINJAU DRAF TERPADU BERIKUT:", answer,
     "PERTANYAAN ASLI:", query,
@@ -310,10 +354,11 @@ export async function runClinicalCopilotPipeline({
     const revisionText = revisionHeaderEnd >= 0
       ? raw.slice(revisionHeaderEnd + 1).trim() : "";
     const amanHasContradiction = /(?:perlu|harus|sebaiknya|disarankan|belum|risiko|kontradiksi|tidak didukung|tidak akurat|kurang|bias|revisi|perbaikan|kesalahan|keliru|bahaya|terlewat)/i.test(notesText);
+    const amanExplicitNoFindings = /(?:tidak ada|nihil|tanpa).{0,100}(?:temuan|masalah|revisi|risiko)|(?:temuan|masalah|revisi|risiko).{0,100}(?:tidak ada|nihil)/i.test(notesText);
     const validReview = statusLines.length === 1 && noteHeadings.length === 1 &&
       revisionHeadings.length === 1 && statusMatch && notesText.length > 0 &&
       (statusMatch[1] === "AMAN"
-        ? /^TIDAK ADA[.!]?$/i.test(revisionText) && !amanHasContradiction
+        ? /^TIDAK ADA[.!]?$/i.test(revisionText) && amanExplicitNoFindings && !amanHasContradiction
         : revisionText.length > 0 && !/^TIDAK ADA[.!]?$/i.test(revisionText));
     evaluation = validReview
       ? { ok: true, status: statusMatch[1], output: raw }
