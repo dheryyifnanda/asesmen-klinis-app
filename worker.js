@@ -3348,16 +3348,22 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
     : {};
   const validDigitalConsent = entry && entry.accepted === true &&
     ((entry.version === QWEN_CLIENT_AI_CONSENT_VERSION && entry.provider === "qwen") ||
-      (entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION && entry.provider === "cloudflare-groq")) &&
+      (entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION && entry.provider === "cloudflare-groq") ||
+      (entry.version === FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION && entry.provider === "clinical-five-provider" && validProviderConsentRecord)) &&
     typeof entry.signatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.signatureHash) &&
     Number.isFinite(Date.parse(entry.acceptedAt || "")) &&
     clientName.length > 0 && clientName === consentName;
 
   // Counselor documentation alone is not proof of the client's signed,
-  // provider-specific consent. Legacy Gemini/Anthropic consent is never reused.
-  const documentedConsent = documentation.consentStatus === "setuju" &&
-    documentation.aiCloudflareConsent === "setuju" &&
+  // provider-specific consent. Legacy records are not reused for other vendors.
+  const providerConsentNotes = documentation.aiProviderConsentNotes && typeof documentation.aiProviderConsentNotes === "object"
+    ? documentation.aiProviderConsentNotes : {};
+  const documentedQwenConsent = documentation.aiCloudflareConsent === "setuju" &&
     hasCompleteCloudflareConsentDisclosure(documentation.aiCloudflareConsentNotes);
+  const documentedSelectedProviders = Object.keys(signedProviderConsents).filter(provider =>
+    String(providerConsentNotes[provider] || "").trim().length >= 80);
+  const documentedConsent = documentation.consentStatus === "setuju" &&
+    (documentedQwenConsent || documentedSelectedProviders.length > 0);
   if (!validDigitalConsent || !documentedConsent) {
     return {
       ...documentation,
@@ -3372,7 +3378,8 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
     aiCloudflareConsentNotes: documentation.aiCloudflareConsentNotes,
     aiConsentSource: "client_digital_consent_and_counselor_documentation",
     aiConsentAcceptedAt: entry.acceptedAt,
-    aiProviderConsents: signedProviderConsents
+    aiProviderConsents: signedProviderConsents,
+    aiProviderConsentNotes: providerConsentNotes
   };
 }
 
