@@ -59,9 +59,11 @@ Worker `asesmen-klinis-app` masih terdaftar pada Cloudflare dan deployment aktif
 ## Berkas yang diubah pada branch audit
 
 1. `README.md` — menyelaraskan versi dan pernyataan AI/privasi.
-2. `.github/workflows/main.yml` — menghapus dependensi terhadap secret account ID kedua yang tidak diperlukan.
+2. `.github/workflows/main.yml` — menghapus dependensi terhadap secret account ID kedua yang tidak diperlukan dan memperjelas pesan ketika token tidak memiliki akses ke account.
 3. `.github/workflows/deploy-cloudflare.yml` — menjadikannya workflow manual-only dan mematok versi Wrangler.
-4. `docs/AUDIT-REPOSITORI-2026-12-17.md` — laporan temuan dan tindak lanjut.
+4. `worker.js` — menyamakan pembacaan flag persetujuan Cloudflare dengan nama kanonis.
+5. `tests/clinical-ai-routing.test.js` — menambahkan regression test untuk mencegah perbedaan nama flag.
+6. `docs/AUDIT-REPOSITORI-2026-12-17.md` — laporan temuan dan tindak lanjut.
 
 ## Verifikasi lanjutan yang belum selesai
 
