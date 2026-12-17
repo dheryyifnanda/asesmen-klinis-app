@@ -5605,9 +5605,25 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["ACE-IQ-ID-29"].numericScoreAvailable=false;out["ACE-IQ-ID-29"].answeredCount=aceAnswered;out["ACE-IQ-ID-29"].skippedCount=29-aceAnswered;out["ACE-IQ-ID-29"].exploratory=true;
     }
     const mace=answers["MACE-52-WORKING-ID"];
-    if(Array.isArray(mace)&&mace.length===52&&mace.every(v=>Array.isArray(v)&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)&&new Set(v).size===v.length)) {
-      const marked=mace.filter(v=>v.length>0).length;
-      save("MACE-52-WORKING-ID","Kronologi tersimpan: "+marked+" dari 52 butir memiliki usia yang ditandai","Deskriptif; skor Rasch tidak dihitung","Terjemahan kerja dari deskripsi artikel, belum dicocokkan dengan S2 dan belum divalidasi di Indonesia. Tidak ada skor severity, multiplicity, norma, cut-off, atau diagnosis.");
+    if(Array.isArray(mace)&&mace.length===52&&mace.every(v=>Array.isArray(v)&&(
+      (v.length===1&&(v[0]===0||v[0]===-1)) ||
+      (v.length>0&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)&&new Set(v).size===v.length)
+    ))) {
+      const declined=mace.filter(v=>v.length===1&&v[0]===-1).length;
+      const noExposure=mace.filter(v=>v.length===1&&v[0]===0).length;
+      const exposed=mace.filter(v=>v.length>0&&v.every(age=>Number.isInteger(age)&&age>=1&&age<=18)).length;
+      const answered=52-declined;
+      save("MACE-52-WORKING-ID",
+        "Status respons: "+answered+" dari 52 butir; usia ditandai pada "+exposed+" butir; tidak pernah/tidak ada usia sesuai: "+noExposure+" butir; tidak ingin menjawab: "+declined+" butir",
+        "Ringkasan kronologi deskriptif; skor Rasch, severity, multiplicity, norma, dan cut-off tidak dihitung",
+        "Terjemahan kerja MACE-52 belum dicocokkan dengan formulir sumber S2 dan belum divalidasi di Indonesia. Ringkasan hanya membedakan status respons dan usia yang ditandai; bukan skor klinis, ukuran keparahan, norma, cut-off, atau diagnosis.");
+      out["MACE-52-WORKING-ID"].numericScoreAvailable=false;
+      out["MACE-52-WORKING-ID"].answeredCount=answered;
+      out["MACE-52-WORKING-ID"].declinedCount=declined;
+      out["MACE-52-WORKING-ID"].noExposureCount=noExposure;
+      out["MACE-52-WORKING-ID"].exposedItemCount=exposed;
+      out["MACE-52-WORKING-ID"].exploratory=true;
+    }
       out["MACE-52-WORKING-ID"].numericScoreAvailable=false;out["MACE-52-WORKING-ID"].markedItemCount=marked;out["MACE-52-WORKING-ID"].exploratory=true;
     }
     const ceca=answers["CECAQ-ID-WORKING"];
