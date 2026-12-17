@@ -164,6 +164,7 @@ test("Copilot allows only psychology, mental health, related neurology/pharmacol
     "Jelaskan teori kognitif dalam psikologi.",
     "Apa hubungan Parkinson dengan depresi?",
     "Apa yang perlu diketahui tentang efek samping antidepresan?",
+    "Apa dampak stres kronis terhadap tekanan darah dan sistem pencernaan?",
     "Bagaimana pencegahan infeksi menular seksual?"
   ];
   const blocked = [
