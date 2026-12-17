@@ -10,6 +10,7 @@ const worker = fs.readFileSync("worker.js", "utf8");
 const index = fs.readFileSync("index.html", "utf8");
 const dashboard = fs.readFileSync("dashboard-ui.js", "utf8");
 const sw = fs.readFileSync("sw-v11.js", "utf8");
+const activeSw = fs.readFileSync("sw.js", "utf8");
 
 test("new workflow and updated browser modules parse as JavaScript", () => {
   assert.doesNotThrow(() => new Function(app));
@@ -128,6 +129,7 @@ test("PWA loads and precaches the new workflow while retaining journal offline a
   assert.ok(index.includes("psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3"));
   assert.match(index, /client-journaling-v20261210\.js/);
   assert.ok(sw.includes("psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3"));
+  assert.ok(activeSw.includes("psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3"));
   assert.match(sw, /personality.html/);
   assert.match(sw, /personality-client.js/);
   assert.match(sw, /personality-assessment.html/);
