@@ -569,6 +569,13 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
     };
     try {
       return await Promise.race([invoke(), timeout]);
+    } catch (cause) {
+      if (cause && cause.name === "TypeError" && !cause.code) {
+        throw Object.assign(new Error(`${key} network transport unavailable.`), {
+          code: "AI_PROVIDER_NETWORK_ERROR", httpStatus: 503
+        });
+      }
+      throw cause;
     } finally {
       clearTimeout(timer);
       if (!controller.signal.aborted) controller.abort();
