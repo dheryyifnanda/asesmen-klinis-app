@@ -609,10 +609,13 @@ jobs:
               !clinicalRouter.includes('consent.aiCloudflareConsent === "setuju"') ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_GROQ_MODEL_VALIDATED") ||
-              !clinicalRouter.includes("AI_CLINICAL_GROQ_DPA_APPROVED") ||
+              !clinicalRouter.includes('approvedList.includes("groq")') ||
+              !clinicalRouter.includes('clinicalScopeApprovedList.includes("groq")') ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED") ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED") ||
+              !clinicalRouter.includes('approvedList.includes("cloudflare")') ||
+              !clinicalRouter.includes('clinicalScopeApprovedList.includes("cloudflare")') ||
               !clinicalRouter.includes("runClinicalCopilotPipeline") ||
               clinicalRouter.includes("callAnthropicClinicalModel(") ||
               clinicalRouter.includes("callGeminiClinicalModel(") ||
