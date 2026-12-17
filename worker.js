@@ -846,10 +846,7 @@ async function handleAiJournalSummary(request, env) {
     return jsonResponse({ok:false,code:"AI_AREA_CONTEXT_REQUIRED",message:"Ringkasan AI jurnal hanya dapat dibuat dari menu Hasil Asesmen."},403);
   }
   const clientId = String(body.clientId||"").trim();
-  const sessionKey = String(body.sessionKey||"");
-  if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
-    return jsonResponse({ok:false,message:"ID klien atau sesi persetujuan AI tidak valid."},400);
-  }
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
   const [journalRaw,clientRaw] = await Promise.all([
     env.ASESMEN_KV.get("journal30:"+clientId),
     env.ASESMEN_KV.get("client:"+clientId)
@@ -870,11 +867,19 @@ async function handleAiJournalSummary(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_consent",["journal_ai_summary_consent"]);
     return jsonResponse({ok:false,code:"JOURNAL_AI_CONSENT_REQUIRED",message:"Persetujuan khusus klien untuk ringkasan AI Jurnaling belum diberikan atau sudah ditarik. Jurnal tetap dapat digunakan tanpa AI."},409);
   }
-  const consentDocumentation=await readClientCloudflareConsent(env,clientId,sessionKey);
-  if (consentDocumentation.aiCloudflareConsent!=="setuju" ||
-      !hasCompleteCloudflareGroqConsentDisclosure(consentDocumentation.aiCloudflareConsentNotes)) {
-    await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_provider_consent",[sessionKey]);
-    return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Persetujuan provider Cloudflare Workers AI + Groq untuk sesi terkait belum lengkap. Tidak ada data jurnal yang dikirim."},409);
+  const completedSessions=Array.isArray(clientRecord.completedSessions)?clientRecord.completedSessions:[];
+  let sessionKey="",consentDocumentation=null;
+  for (const candidate of [...QUESTIONNAIRE_SESSION_KEYS].reverse()) {
+    if (!completedSessions.includes(candidate)) continue;
+    const candidateConsent=await readClientCloudflareConsent(env,clientId,candidate);
+    if (candidateConsent.aiCloudflareConsent==="setuju" &&
+        hasCompleteCloudflareGroqConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
+      sessionKey=candidate;consentDocumentation=candidateConsent;break;
+    }
+  }
+  if (!sessionKey || !consentDocumentation) {
+    await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_provider_consent",[]);
+    return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Belum ada sesi asesmen selesai dengan persetujuan provider Cloudflare Workers AI + Groq yang lengkap. Tidak ada data jurnal yang dikirim."},409);
   }
   const entries=Object.entries(journal.entries||{}).map(([day,entry])=>{
     const metrics=entry&&entry.observation_metrics||{};
