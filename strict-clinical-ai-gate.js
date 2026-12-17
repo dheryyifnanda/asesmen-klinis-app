@@ -56,7 +56,7 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   if (!provider) return deny(400, "PROVIDER_NOT_SPECIFIED", "Provider AI belum ditentukan.");
   const activeProviders = parseActiveProviderList(
     env.ACTIVE_AI_PROVIDERS === undefined || env.ACTIVE_AI_PROVIDERS === null
-      ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS
+      ? "gemini,grok,qwen,openrouter,xai,groq" : env.ACTIVE_AI_PROVIDERS
   );
   const dpaApprovedProviders = new Set(parseActiveProviderList(env.DPA_APPROVED_PROVIDERS));
   const clinicalScopeProviders = new Set(parseActiveProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
