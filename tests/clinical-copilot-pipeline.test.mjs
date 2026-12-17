@@ -2,98 +2,84 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runClinicalCopilotPipeline } from "../multi-provider-tri-ai.js";
 
-const prompts = {
-  cloudflare: "analis awal",
-  gemini: "analis pembanding",
-  groq: "analis domain",
-  merge: "sintesis",
-  evaluation: "evaluasi"
-};
-
-test("runs all three independent analyses before Gemini synthesis and Groq evaluation", async () => {
+test("Cloudflare and Groq independently analyze, Cloudflare synthesizes, Groq reviews", async () => {
   const calls = [];
   const providers = {
-    cloudflare: async ({ prompt }) => { calls.push("cloudflare:" + prompt); return "CF"; },
-    gemini: async ({ prompt }) => { calls.push(prompt.includes("JAWABAN CLOUDFLARE") ? "gemini-merge" : "gemini-parallel"); return prompt.includes("JAWABAN CLOUDFLARE") ? "Jawaban Terpadu\nCatatan Konsistensi\nDisclaimer" : "Gemini"; },
-    groq: async ({ prompt }) => { calls.push(prompt.includes("DRAF JAWABAN") ? "groq-evaluation" : "groq-parallel"); return prompt.includes("DRAF JAWABAN") ? "STATUS: AMAN\nCATATAN:\n- Tidak ada\nREVISI_DISARANKAN:" : "Groq"; }
-  };
-  const result = await runClinicalCopilotPipeline({ query: "Jelaskan konsep psikologi secara umum", providers, systemPrompts: prompts });
-  assert.equal(result.status, "AMAN");
-  assert.match(result.answer, /bukan diagnosis/i);
-  assert.match(result.answer, /tidak menggantikan penilaian klinis/i);
-  assert.equal(result.synthesis.ok, true);
-  assert.equal(result.evaluation.status, "AMAN");
-  assert.deepEqual(calls.slice(0, 3).sort(), ["cloudflare:Jelaskan konsep psikologi secara umum", "gemini-parallel", "groq-parallel"].sort());
-  assert.equal(calls[3], "gemini-merge");
-  assert.equal(calls[4], "groq-evaluation");
-});
-
-test("returns partial answer and marks unverified when one parallel provider fails", async () => {
-  const providers = {
-    cloudflare: async () => { throw new Error("Cloudflare unavailable"); },
-    gemini: async ({ prompt }) => prompt.includes("JAWABAN GEMINI") ? "Jawaban Terpadu\nCatatan Konsistensi\nDisclaimer" : "Analisis Gemini",
-    groq: async ({ prompt }) => prompt.includes("DRAF JAWABAN") ? "STATUS: AMAN\nCATATAN:\n- Baik\nREVISI_DISARANKAN:" : "Analisis Groq"
+    cloudflare: async ({ prompt }) => {
+      calls.push(prompt.includes("ANALISIS INDEPENDEN GROQ") ? "cloudflare-synthesis" : "cloudflare-analysis");
+      return prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Jawaban terpadu." : "Analisis CF.";
+    },
+    groq: async ({ prompt }) => {
+      calls.push(prompt.includes("TINJAU DRAF TERPADU") ? "groq-review" : "groq-analysis");
+      return prompt.includes("TINJAU DRAF TERPADU")
+        ? "STATUS: AMAN\nCATATAN:\n- Konsisten\nREVISI_DISARANKAN:\nTIDAK ADA"
+        : "Analisis Groq.";
+    }
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan edukatif", providers });
-  assert.equal(result.ok, true);
-  assert.equal(result.status, "BELUM_TERVERIFIKASI");
-  assert.match(result.answer, /JAWABAN PARSIAL — BELUM TERVERIFIKASI/);
+  assert.equal(result.status, "AMAN");
+  assert.equal(result.provider, "Cloudflare Workers AI + Groq");
   assert.match(result.answer, /bukan diagnosis/i);
-  assert.equal(result.parallel.find(x => x.provider === "cloudflare").ok, false);
-  assert.equal(result.evaluation.status, "AMAN");
+  assert.deepEqual(calls, ["cloudflare-analysis", "groq-analysis", "cloudflare-synthesis", "groq-review"]);
 });
 
-test("returns a partial provider response and unverified status when Gemini synthesis fails", async () => {
+test("does not proceed when either required provider fails", async () => {
   const providers = {
-    cloudflare: async () => "Analisis Cloudflare",
-    gemini: async ({ prompt }) => { if (prompt.includes("JAWABAN CLOUDFLARE")) throw new Error("Gemini synthesis failed"); return "Analisis Gemini"; },
-    groq: async ({ prompt }) => prompt.includes("DRAF JAWABAN") ? "STATUS: AMAN\nCATATAN:\n- Baik\nREVISI_DISARANKAN:" : "Analisis Groq"
-  };
-  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
-  assert.equal(result.status, "BELUM_TERVERIFIKASI");
-  assert.match(result.answer, /JAWABAN PARSIAL — BELUM TERVERIFIKASI/);
-  assert.match(result.answer, /Analisis Cloudflare/);
-  assert.match(result.answer, /bukan diagnosis/i);
-  assert.equal(result.synthesis.ok, false);
-});
-
-test("does not mark answer safe when Groq evaluator requests revision", async () => {
-  const providers = {
-    cloudflare: async () => "CF",
-    gemini: async ({ prompt }) => prompt.includes("JAWABAN CLOUDFLARE") ? "Draft" : "Gemini",
-    groq: async ({ prompt }) => prompt.includes("DRAF JAWABAN") ? "STATUS: PERLU_REVISI\nCATATAN:\n- Klaim terlalu pasti\nREVISI_DISARANKAN:\nGanti kalimat." : "Groq"
-  };
-  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
-  assert.equal(result.status, "PERLU_REVISI");
-  assert.equal(result.evaluation.status, "PERLU_REVISI");
-});
-
-test("keeps status unverified when Groq evaluator fails or returns malformed output", async () => {
-  const providers = {
-    cloudflare: async () => "CF",
-    gemini: async ({ prompt }) => prompt.includes("JAWABAN CLOUDFLARE") ? "Draft" : "Gemini",
-    groq: async ({ prompt }) => prompt.includes("DRAF JAWABAN") ? "format tidak sesuai" : "Groq"
-  };
-  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
-  assert.equal(result.status, "BELUM_TERVERIFIKASI");
-  assert.equal(result.evaluation.ok, false);
-});
-
-test("returns explicit unavailable state when all parallel providers fail", async () => {
-  const providers = {
-    cloudflare: async () => { throw new Error("CF down"); },
-    gemini: async () => { throw new Error("Gemini down"); },
+    cloudflare: async () => "Analisis CF",
     groq: async () => { throw new Error("Groq down"); }
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+  assert.match(result.answer, /DRAF PARSIAL/);
+  assert.equal(result.synthesis.status, "DILEWATI");
+});
+
+test("fails closed when one required provider is not configured", async () => {
+  const result = await runClinicalCopilotPipeline({
+    query: "Pertanyaan",
+    providers: { cloudflare: async () => "Analisis" }
+  });
   assert.equal(result.ok, false);
   assert.equal(result.status, "TIDAK_TERSEDIA");
-  assert.equal(result.answer, "");
+});
+
+test("marks Groq revision request as not safe", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: PERLU_REVISI\nCATATAN:\n- Ada klaim tidak didukung\nREVISI_DISARANKAN:\nRevisi teks."
+      : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "PERLU_REVISI");
+  assert.match(result.answer, /JANGAN DIANGGAP AMAN/);
+});
+
+test("keeps result unverified when Groq review is malformed", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU") ? "Format salah" : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
+
+test("keeps result unverified when Cloudflare synthesis fails", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => {
+      if (prompt.includes("ANALISIS INDEPENDEN GROQ")) throw new Error("synthesis unavailable");
+      return "Analisis CF";
+    },
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\nCATATAN:\n- OK" : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
 });
 
 test("requires a non-empty query", async () => {
   await assert.rejects(
-    runClinicalCopilotPipeline({ query: "  ", providers: { cloudflare: async () => "x" } }),
+    runClinicalCopilotPipeline({ query: " ", providers: { cloudflare: async () => "x", groq: async () => "y" } }),
     error => error.code === "COPILOT_QUERY_REQUIRED"
   );
 });
