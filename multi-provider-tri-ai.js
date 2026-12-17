@@ -397,3 +397,162 @@ export async function runClinicalCopilotPipeline({
     evaluation
   };
 }
+
+
+// Five-provider clinical adapter registry. Each invocation is single-provider;
+// the caller must ensure the client's consent explicitly covers that vendor.
+export const FIVE_AI_PROVIDERS = Object.freeze([
+  "gemini", "grok", "qwen", "openrouter", "xai"
+]);
+
+function providerOutputText(value) {
+  if (typeof value === "string") return value.trim();
+  const root = value && value.result && typeof value.result === "object" ? value.result : value;
+  const direct = root && (root.response || root.output_text);
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+  const choice = root && root.choices && root.choices[0] && root.choices[0].message &&
+    root.choices[0].message.content;
+  if (typeof choice === "string" && choice.trim()) return choice.trim();
+  const parts = root && root.candidates && root.candidates[0] &&
+    root.candidates[0].content && root.candidates[0].content.parts;
+  if (Array.isArray(parts)) {
+    const text = parts.map(part => part && part.text || "").join("").trim();
+    if (text) return text;
+  }
+  throw Object.assign(new Error("Provider mengembalikan format kosong/tidak dikenal."), {
+    code: "AI_PROVIDER_INVALID_RESPONSE"
+  });
+}
+
+export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
+  return async function executeFiveProvider(provider, payload = {}) {
+    const key = String(provider || "").trim().toLowerCase();
+    if (!FIVE_AI_PROVIDERS.includes(key)) {
+      throw new Error(`Provider '${key}' tidak didukung dalam daftar 5 provider.`);
+    }
+    const timeoutMs = Math.min(60000, Math.max(1000, Number(payload.timeoutMs) || 30000));
+    const controller = new AbortController();
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(Object.assign(new Error(`${key} timeout setelah ${timeoutMs}ms.`), {
+          code: "AI_PROVIDER_TIMEOUT", httpStatus: 504
+        }));
+      }, timeoutMs);
+    });
+    const invoke = async () => {
+      const systemPrompt = String(payload.systemPrompt || "");
+      const userText = typeof payload.input === "string"
+        ? payload.input : JSON.stringify(payload.input ?? {});
+      let result;
+      if (key === "qwen") {
+        if (!env.AI || typeof env.AI.run !== "function") {
+          throw Object.assign(new Error("Binding Cloudflare Workers AI (env.AI) belum tersedia untuk Qwen."), {
+            code: "AI_PROVIDER_BINDING_MISSING", httpStatus: 503
+          });
+        }
+        const model = env.QWEN_MODEL || env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
+        result = await env.AI.run(model, {
+          messages: [
+            ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
+            { role: "user", content: userText }
+          ],
+          max_tokens: Number(payload.maxOutputTokens) || 8192,
+          temperature: 0.2
+        });
+      } else {
+        const endpointMap = {
+          gemini: {
+            url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL || env.AI_CLINICAL_GEMINI_MODEL || "gemini-3.5-flash-lite")}:generateContent`,
+            apiKey: env.GEMINI_API_KEY
+          },
+          grok: {
+            url: "https://api.x.ai/v1/chat/completions",
+            apiKey: env.GROK_API_KEY || env.XAI_API_KEY
+          },
+          xai: {
+            url: "https://api.x.ai/v1/chat/completions",
+            apiKey: env.XAI_API_KEY || env.GROK_API_KEY
+          },
+          openrouter: {
+            url: "https://openrouter.ai/api/v1/chat/completions",
+            apiKey: env.OPENROUTER_API_KEY
+          }
+        };
+        const cfg = endpointMap[key];
+        if (!cfg || !String(cfg.apiKey || "").trim()) {
+          throw Object.assign(new Error(`API key untuk provider '${key}' belum dikonfigurasi.`), {
+            code: "AI_PROVIDER_KEY_MISSING", httpStatus: 503
+          });
+        }
+        const headers = { "Content-Type": "application/json" };
+        let body;
+        if (key === "gemini") {
+          headers["x-goog-api-key"] = cfg.apiKey;
+          body = {
+            systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined,
+            contents: [{ role: "user", parts: [{ text: userText }] }],
+            generationConfig: { maxOutputTokens: Number(payload.maxOutputTokens) || 8192, temperature: 0.2 }
+          };
+        } else {
+          headers.Authorization = "Bearer " + cfg.apiKey;
+          if (key === "openrouter") {
+            headers["HTTP-Referer"] = "https://asesmenklinis.my.id";
+            headers["X-Title"] = "Asesmen Klinis App v1.44";
+          }
+          const models = {
+            grok: env.GROK_MODEL || env.AI_CLINICAL_GROK_MODEL || "grok-4.7",
+            xai: env.XAI_MODEL || env.AI_CLINICAL_XAI_MODEL || env.GROK_MODEL || "grok-4.7",
+            openrouter: env.OPENROUTER_MODEL || "openrouter/auto"
+          };
+          body = {
+            model: models[key],
+            messages: [
+              ...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []),
+              { role: "user", content: userText }
+            ],
+            temperature: 0.2,
+            max_tokens: Number(payload.maxOutputTokens) || 8192
+          };
+        }
+        const url = key === "gemini" ? cfg.url : cfg.url;
+        const response = await fetchImpl(
+          key === "gemini" ? url : url,
+          {
+            method: "POST",
+            headers,
+            signal: controller.signal,
+            body: JSON.stringify(body)
+          }
+        );
+        if (!response.ok) {
+          const detail = (await response.text().catch(() => "")).slice(0, 300);
+          throw Object.assign(new Error(`${key} HTTP ${response.status}${detail ? ": " + detail : ""}`), {
+            code: response.status === 429 ? "AI_PROVIDER_RATE_LIMITED" :
+              response.status === 401 || response.status === 403 ? "AI_PROVIDER_AUTH_FAILED" :
+              "AI_PROVIDER_REQUEST_FAILED",
+            httpStatus: response.status
+          });
+        }
+        result = await response.json();
+      }
+      return {
+        ok: true,
+        provider: key,
+        status: "DRAFT_AI_PENDING_REVIEW",
+        draft: true,
+        humanReviewRequired: true,
+        diagnosisFinalized: false,
+        output: providerOutputText(result),
+        raw: result
+      };
+    };
+    try {
+      return await Promise.race([invoke(), timeout]);
+    } finally {
+      clearTimeout(timer);
+      if (!controller.signal.aborted) controller.abort();
+    }
+  };
+}
