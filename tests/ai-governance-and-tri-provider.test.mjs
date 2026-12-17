@@ -82,34 +82,46 @@ test("consent and clinician identity are mandatory; output receives draft govern
   assert.equal(JSON.stringify(prepared.payload).includes("Budi Santoso"), false);
 });
 
-test("fallback continues to Groq and Cloudflare after Gemini HTTP 403", async () => {
+test("legacy router rejects fallback to another provider", async () => {
   const calls = [];
-  const result = await runTriProviderAi({
-    prompt: "buat draf anonim", preferredOrder: ["gemini", "groq", "cloudflare"],
+  await assert.rejects(runTriProviderAi({
+    prompt: "buat draf anonim",
+    preferredOrder: ["gemini", "grok"],
     providers: {
-      gemini: async () => { calls.push("gemini"); const e = new Error("forbidden"); e.httpStatus = 403; throw e; },
-      groq: async () => { calls.push("groq"); return "hasil Groq"; },
-      cloudflare: async () => { calls.push("cloudflare"); return "hasil Cloudflare"; }
+      gemini: async () => { calls.push("gemini"); return "hasil"; },
+      grok: async () => { calls.push("grok"); return "hasil lain"; }
     }
-  });
-  assert.deepEqual(calls, ["gemini", "groq"]);
-  assert.equal(result.provider, "groq");
-  assert.equal(result.fallbackUsed, true);
-  assert.equal(result.output, "hasil Groq");
+  }), error => error.code === "MULTI_PROVIDER_ROUTING_DISABLED");
+  assert.deepEqual(calls, []);
 });
 
-test("drawing-style parallel adapters settle and preserve partial successes", async () => {
-  const result = await runTriProviderAi({
-    prompt: "deskripsikan gambar anonim", strategy: "parallel",
+test("legacy router rejects parallel provider fan-out", async () => {
+  const calls = [];
+  await assert.rejects(runTriProviderAi({
+    prompt: "deskripsikan gambar anonim",
+    provider: "gemini",
+    strategy: "parallel",
     providers: {
-      gemini: async () => { throw new Error("blocked"); },
-      groq: async () => "deskripsi visual",
-      cloudflare: async () => "hasil alternatif"
+      gemini: async () => { calls.push("gemini"); return "deskripsi"; }
+    }
+  }), error => error.code === "MULTI_PROVIDER_ROUTING_DISABLED");
+  assert.deepEqual(calls, []);
+});
+
+test("legacy router permits exactly one explicit supported provider", async () => {
+  const calls = [];
+  const result = await runTriProviderAi({
+    prompt: "buat draf anonim",
+    provider: "grok",
+    providers: {
+      grok: async () => { calls.push("grok"); return "hasil Grok"; },
+      gemini: async () => { calls.push("gemini"); return "hasil Gemini"; }
     }
   });
-  assert.equal(result.ok, true);
-  assert.equal(result.output, "deskripsi visual");
-  assert.deepEqual(result.successfulProviders.sort(), ["cloudflare", "groq"]);
+  assert.deepEqual(calls, ["grok"]);
+  assert.equal(result.provider, "grok");
+  assert.equal(result.fallbackUsed, false);
+  assert.equal(result.output, "hasil Grok");
 });
 
 test("five provider registry is explicit and stable", () => {
