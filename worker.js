@@ -5175,24 +5175,18 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
   const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
     env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-  const dpaApprovedProviders = new Set(parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS));
-  const clinicalScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
   const mediaScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
   const providerApprovalMap = {
     gemini: {
       providerValidated: Boolean(env.GEMINI_API_KEY &&
         env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
         env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
-      dpaApproved: dpaApprovedProviders.has("gemini"),
-      clinicalScopeAllowed: clinicalScopeProviders.has("gemini"),
       sensitiveMediaScopeAllowed: mediaScopeProviders.has("gemini")
     },
     grok: {
       providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
         env.AI_CLINICAL_GROK_APPROVED === "true" &&
         env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
-      dpaApproved: dpaApprovedProviders.has("grok"),
-      clinicalScopeAllowed: clinicalScopeProviders.has("grok"),
       sensitiveMediaScopeAllowed: mediaScopeProviders.has("grok")
     },
     qwen: {
@@ -5201,8 +5195,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
         cloudflareModelLicenseApproved),
-      dpaApproved: dpaApprovedProviders.has("qwen"),
-      clinicalScopeAllowed: clinicalScopeProviders.has("qwen"),
       sensitiveMediaScopeAllowed: mediaScopeProviders.has("qwen"),
       cloudflareModelLicenseApproved,
       modelLicenseApproved: cloudflareModelLicenseApproved
@@ -5211,16 +5203,12 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       providerValidated: Boolean(env.OPENROUTER_API_KEY &&
         env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
         env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
-      dpaApproved: dpaApprovedProviders.has("openrouter"),
-      clinicalScopeAllowed: clinicalScopeProviders.has("openrouter"),
       sensitiveMediaScopeAllowed: mediaScopeProviders.has("openrouter")
     },
     xai: {
       providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
         env.AI_CLINICAL_XAI_APPROVED === "true" &&
         env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
-      dpaApproved: dpaApprovedProviders.has("xai"),
-      clinicalScopeAllowed: clinicalScopeProviders.has("xai"),
       sensitiveMediaScopeAllowed: mediaScopeProviders.has("xai")
     }
   };
