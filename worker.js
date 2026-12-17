@@ -6003,6 +6003,10 @@ async function handleAiClinicalAssistant(request, env) {
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
   if (![...QUESTIONNAIRE_SESSION_KEYS,"affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
+  // Legacy action used AI to write the Rekam Klien module. This is explicitly prohibited.
+  if (body.action === "generate-session-record") {
+    return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan mengerjakan atau mengubah Rekam Klien. Dokumentasi tersebut hanya dikerjakan profesional."},403);
+  }
   const storageKey = "ai-clinical-draft:" + clientId + ":" + requestedSessionKey;
   const reportStatusRaw = await env.ASESMEN_KV.get("clinical-report-status:" + clientId + ":" + requestedSessionKey);
   if (reportStatusRaw && body.action !== "load") {
