@@ -9,7 +9,7 @@ import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { resolveFiveProviderExecutor, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "./multi-provider-tri-ai.js";
+import { resolveFiveProviderExecutor, dedupeProviderCandidates, runSequentialClinicalProviderAttempts } from "./multi-provider-tri-ai.js";
 import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
@@ -5242,71 +5242,62 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
     outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null
   };
-  // Per-attempt invokeApprovedProviderOnce remains single-call (fallbackUsed: false); outer router owns sequential fallback.
-  const providerFailures = [];
-  let providerOutcome = null;
-  let selectedProvider = "";
-  for (const candidate of providerOrder) {
+  // The orchestration helper is runtime-tested with synthetic provider callbacks.
+  // This callback still performs every provider-specific consent, strict gate,
+  // HMAC and durable audit check before invokeApprovedProviderOnce can call an adapter.
+  const attempts = await runSequentialClinicalProviderAttempts(providerOrder, async candidate => {
     if (!providerConsentAllowed(candidate)) {
-      providerFailures.push({ provider: candidate, code: "AI_CLIENT_PROVIDER_CONSENT_REQUIRED" });
-      continue;
+      return { skip: true, failure: { code: "AI_CLIENT_PROVIDER_CONSENT_REQUIRED" } };
     }
     const strictContext = {
       clinicalRoleVerified, consentVerified: Boolean(consent && consent.consentStatus === "setuju"), piiSanitizedBackend,
       hmacValid: false, checkpointValid, isClinicalData: true, providerApprovalMap,
       requestedProvider: candidate
     };
-    const requestAuditEvent = {
+    const candidateAuditEvent = {
       clientId: config.clientId, sessionKey: config.sessionKey,
       triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
       provider: candidate, payloadSha256: payloadHash,
       status: "provider_request_authorized", timestamp: new Date().toISOString()
     };
-    const requestHmac = await createClinicalAiAuditHmac(env, requestAuditEvent);
-    const hmacValid = await verifyClinicalAiAuditHmac(env, requestAuditEvent, requestHmac);
-    if (!hmacValid) {
+    const candidateHmac = await createClinicalAiAuditHmac(env, candidateAuditEvent);
+    const candidateHmacValid = await verifyClinicalAiAuditHmac(env, candidateAuditEvent, candidateHmac);
+    if (!candidateHmacValid) {
       const error = new Error("Verifikasi HMAC audit klinis gagal.");
       error.code = "HMAC_SIGNATURE_INVALID";
       throw error;
     }
-    const candidateContext = { ...strictContext, hmacValid, requestedProvider: candidate };
+    const candidateContext = { ...strictContext, hmacValid: candidateHmacValid, requestedProvider: candidate };
     const candidateGate = evaluateStrictClinicalGate(candidateContext, env);
     if (!candidateGate.allowed) {
-      providerFailures.push({ provider: candidate, code: candidateGate.code });
       if (candidate === requestedProvider) {
         const error = new Error(candidateGate.reason);
         error.code = candidateGate.code;
         error.httpStatus = candidateGate.httpStatus;
         throw error;
       }
-      continue;
+      return { skip: true, failure: { code: candidateGate.code } };
     }
     await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
       "clinical_ai_provider_request_started_hmac", [
-        candidate, requestAuditEvent.sessionKey, payloadHash, requestAuditEvent.status,
-        requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
+        candidate, candidateAuditEvent.sessionKey, payloadHash, candidateAuditEvent.status,
+        candidateAuditEvent.timestamp, candidateHmac.keyId, candidateHmac.mac
       ]);
-    try {
-      providerOutcome = await invokeApprovedProviderOnce({
-        requestCtx: candidateContext, env, sanitizedPayload,
-        executor: async (provider, payload) => executeFiveProvider(provider, payload)
-      });
-      if (providerOutcome.ok) {
-        selectedProvider = candidate;
-        break;
-      }
-      const denied = new Error(providerOutcome.body.message || "Provider ditolak oleh governance gate.");
-      denied.code = providerOutcome.body.code;
-      denied.httpStatus = providerOutcome.status;
+    const outcome = await invokeApprovedProviderOnce({
+      requestCtx: candidateContext, env, sanitizedPayload,
+      executor: async (provider, payload) => executeFiveProvider(provider, payload)
+    });
+    if (!outcome.ok) {
+      const denied = new Error(outcome.body.message || "Provider ditolak oleh governance gate.");
+      denied.code = outcome.body.code;
+      denied.httpStatus = outcome.status;
       throw denied;
-    } catch (error) {
-      const code = String(error && error.code || "");
-      const status = Number(error && error.httpStatus || 0);
-      providerFailures.push({ provider: candidate, code: code || "AI_PROVIDER_ERROR", httpStatus: status || null });
-      if (!isRetryableClinicalProviderFailure(error)) throw error;
-      // Only transient provider failures may advance to the next already-authorized candidate.
     }
-  }
+    return outcome;
+  });
+  providerOutcome = attempts;
+  selectedProvider = attempts.provider || "";
+  const providerFailures = attempts.providerFailures || [];
   if (!providerOutcome || !providerOutcome.ok) {
     const error = new Error("Tidak ada provider klinis yang sekaligus disetujui klien, lolos governance, dan tersedia. Tidak ada provider yang tidak disetujui yang dipanggil.");
     error.code = providerFailures.some(item => item.code === "AI_CLIENT_PROVIDER_CONSENT_REQUIRED")
