@@ -247,11 +247,11 @@ test("provider consent disclosure requires both providers, purpose, data, region
 
 test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
-  assert.match(router, /outputContract: config\.responseMimeType === "application\\/json"/);
-  assert.match(router, /schema: config\.responseSchema \\|\\| null/);
+  assert.ok(router.includes('outputContract: config.responseMimeType === "application/json"'));
+  assert.ok(router.includes("schema: config.responseSchema || null"));
 });
 
 test("clinical report endpoint requests all seven required structured JSON sections", () => {
