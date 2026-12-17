@@ -50,7 +50,13 @@ function makeHarness(options = {}) {
       get:async key=>kv.get(key)||null,
       put:async(key,value)=>kv.set(key,String(value)),
       delete:async key=>kv.delete(key),
-      list:async({prefix})=>({keys:Array.from(kv.keys()).filter(key=>key.startsWith(prefix)).map(name=>({name}))})
+      list:async({prefix,limit=100,cursor})=>{
+        const names=Array.from(kv.keys()).filter(key=>key.startsWith(prefix)).sort();
+        const start=cursor?Number(cursor):0;
+        const keys=names.slice(start,start+limit).map(name=>({name}));
+        const next=start+keys.length;
+        return {keys,list_complete:next>=names.length,cursor:next<names.length?String(next):undefined};
+      }
     },
     DRAWING_PHOTOS:{
       put:async(key,stream,options)=>{
@@ -95,6 +101,31 @@ function makeHarness(options = {}) {
   };
   return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm};
 }
+
+
+test("drawing result, approved summary, and integrated endpoints paginate beyond the first KV page",async()=>{
+  const h=makeHarness();
+  for(let i=0;i<205;i++){
+    const sessionId=("session_"+String(i).padStart(4,"0")).replace(/[^A-Za-z0-9_-]/g,"");
+    const record={
+      sessionId,clientId:"CLIENT-1",clientName:"Klien Uji",createdAt:new Date(1700000000000+i).toISOString(),
+      status:"approved",approval:{approved:true,approvedAt:new Date(1700000000000+i).toISOString()},
+      soapDraft:{subjective:"Subjektif",objective:"Objektif",assessment:"Eksplorasi",plan:"Tindak lanjut"},
+      review:{reviewerName:"Psikolog Uji"}
+    };
+    h.kv.set("drawing-result:CLIENT-1:"+sessionId,JSON.stringify(record));
+  }
+  const query="?clientId=CLIENT-1";
+  const results=await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(results.status,200);
+  assert.equal(results.body.submissions.length,205);
+  const summary=await h.call("/api/drawing/summary"+query,{headers:{Authorization:"Bearer counselor"}});
+  assert.equal(summary.status,200);
+  assert.equal(summary.body.summaries.length,205);
+  const integrated=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(integrated.status,200);
+  assert.equal(integrated.body.assessments.length,205);
+});
 
 test("drawing links are seven-day, client-scoped, and require counselor WhatsApp",async()=>{
   const h=makeHarness();
