@@ -86,7 +86,7 @@ test("provider governance gates block all external calls until every approval an
  try{
   const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
   env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
-  const result=await runDrawingAiParallel({env,record:{answers:{},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"blocked_setup");
   assert.equal(fetchCalls,0);assert.equal(visionCalls,0);
  }finally{globalThis.fetch=original;}
@@ -102,7 +102,7 @@ test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observation
  };
  try{
   const {env}=readyEnv(async()=>({response:"Qwen visual facts"}));
-  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"completed");
   assert.equal(result.degraded,true);
   assert.equal(result.draftProvider,"grok");
@@ -133,7 +133,7 @@ test("Grok empty Responses output reports sanitized status and output type for d
  };
  try{
   const {env}=readyEnv(async()=>({response:"Qwen synthetic visual facts"}));
-  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Klien Sintetis",answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"partial");
   assert.equal(result.providers.grok.status,"failed");
   assert.match(result.providers.grok.error,/Grok empty output/);
