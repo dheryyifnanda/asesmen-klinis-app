@@ -168,11 +168,13 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
 test("synthetic HTP submission runs providers, persists all drafts, and exposes them only to clinical reviewers",async()=>{
   const h=makeHarness();
   Object.assign(h.env,{
-    AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
-    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
+    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_DPA_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED:"true",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED:"true",
     GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
     AI:{run:async(_model,input)=>{
       assert.equal(input.messages[1].content.some(part=>part.type==="image_url"),true);
@@ -422,11 +424,13 @@ test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/c
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
   Object.assign(h.env,{
     AI:{run:async()=>({response:"synthetic"})},
-    AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
-    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
+    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",AI_CLINICAL_CLOUDFLARE_DPA_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED:"true",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED:"true",
     GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key"
   });
   const ready=await h.call(path);
@@ -438,6 +442,6 @@ test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/c
   h.env.XAI_API_KEY=" ";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
   h.env.XAI_API_KEY="synthetic-xai-key";
-  h.env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED="false";
+  h.env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA="false";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
 });
