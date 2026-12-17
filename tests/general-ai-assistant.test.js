@@ -179,7 +179,7 @@ test("Copilot allows only psychology, mental health, related neurology/pharmacol
 
 test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
-  assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
+  assert.match(worker, /https:\/\/openrouter\.ai\/api\/v1\/chat\/completions/);
   assert.match(worker, /type: "openrouter:web_search"/);
   assert.match(worker, /message\.annotations/);
   assert.match(worker, /conversationStorage: "browser_memory_only"/);
