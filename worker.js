@@ -4789,7 +4789,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   let safeUserContent = "";
   try {
     const parsed = JSON.parse(String(userContent || ""));
-    safeUserContent = JSON.stringify(sanitizeClinicalPayloadForAI(parsed));
+    safeUserContent = JSON.stringify(sanitizeClinicalPayloadForAI(parsed, [config.clientName, consent && consent.clientName, consent && consent.participantName]));
   } catch (_) {
     const knownName = consent.clientName || consent.participantName || "";
     safeUserContent = sanitizeClinicalTextForAI(String(userContent || ""), [knownName]);
@@ -6160,7 +6160,7 @@ async function handleAiClinicalAssistant(request, env) {
       data:safe
     };
     try {
-      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,actor});
+      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,clientName:String(clientRecord.clientName||""),actor});
       const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true}};
       await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
       await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
@@ -6232,7 +6232,7 @@ async function handleAiClinicalAssistant(request, env) {
       existingData:existing.data||{}
     };
     let generated, generatedProvider;
-    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",clientId,sessionKey,actor}); generated=aiResult.output; generatedProvider=aiResult.provider; }
+    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",clientId,sessionKey,clientName:String(clientRecord.clientName||""),actor}); generated=aiResult.output; generatedProvider=aiResult.provider; }
     catch(error){ console.error("Clinical session AI failed",String(error&&error.code||"AI_ERROR")); return jsonResponse({ok:false,message:error.message||"AI belum dapat membuat draf. Rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
@@ -6374,7 +6374,7 @@ async function handleAiClinicalAssistant(request, env) {
   };
   let structuredSections = null;
   try {
-    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor});
+    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,clientName:String(clientForAnalysis.clientName||""),actor});
     output=aiResult.output; provider=aiResult.provider;
     const parsedOutput=JSON.parse(output);
     const keys=clinicalSchema.required;

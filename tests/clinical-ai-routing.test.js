@@ -270,10 +270,18 @@ test("every clinical Copilot provider invocation binds the requested session int
   const handlerStart = worker.indexOf("async function handleAiClinicalAssistant");
   const handlerEnd = worker.indexOf("\nasync function ", handlerStart + 10);
   const handler = worker.slice(handlerStart, handlerEnd);
-  assert.match(handler, /clientId,sessionKey:requestedSessionKey,actor/);
+  assert.match(handler, /clientId,sessionKey:requestedSessionKey,clientName:String\(clientRecord\.clientName\|\|""\),actor/);
   assert.match(handler, /requestedSessionKey = String\(body\.sessionKey/);
-  assert.match(handler, /clientId,sessionKey,actor/);
-  assert.match(handler, /responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor/);
+  assert.match(handler, /clientId,sessionKey,clientName:String\(clientRecord\.clientName\|\|""\),actor/);
+  assert.match(handler, /responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,clientName:String\(clientForAnalysis\.clientName\|\|""\),actor/);
+});
+
+test("all clinical AI call sites pass the server-known client name to privacy sanitization", () => {
+  assert.match(worker, /sanitizeClinicalPayloadForAI\(parsed, \[config\.clientName/);
+  const handler = worker.slice(worker.indexOf("async function handleAiClinicalAssistant"), worker.indexOf("async function handleGetAdultClinicalRecord"));
+  assert.match(handler, /sessionKey:requestedSessionKey,clientName:String\(clientRecord\.clientName\|\|""\)/);
+  assert.match(handler, /sessionKey,clientName:String\(clientRecord\.clientName\|\|""\)/);
+  assert.match(handler, /sessionKey,clientName:String\(clientForAnalysis\.clientName\|\|""\)/);
 });
 
 test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
