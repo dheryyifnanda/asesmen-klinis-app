@@ -104,6 +104,7 @@ test("late client detail responses cannot replace the currently selected client"
   assert.match(clientRecords, /const requestId=\+\+activeClientRequest/);
   assert.match(clientRecords, /if\(requestId!==activeClientRequest\)return/);
   assert.doesNotMatch(clientRecords, /pending\.then\(cleanup,cleanup\)/);
+  assert.doesNotMatch(clientRecords, /inFlightRequests|\/api\/ai-clinical-assistant/);
   assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+/);
 });
 
