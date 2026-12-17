@@ -5152,13 +5152,16 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const piiSanitizedBackend = safeUserContent.trim().length > 0;
   const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
     ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
+  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
+  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
   const providerApprovalMap = {
     qwen: {
       providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
         env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-        env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true"),
+        cloudflareModelLicenseApproved),
       clinicalScopeAllowed: true
     }
   };
