@@ -10,13 +10,15 @@ const index = readFileSync("index.html", "utf8");
 const serviceWorker = readFileSync("sw-v11.js", "utf8");
 const worker = readFileSync("worker.js", "utf8");
 
-test("Hasil Asesmen aggregates all twenty-five sessions in canonical order across scores, psychology drafts, and recommendations",()=>{
+test("Hasil Asesmen is separate; Rekam Klien keeps deterministic scores and professional-authored records only",()=>{
   assert.match(clientRecords,/function orderedSessionKeys\(\)[\s\S]{0,240}length:25/);
   assert.match(clientRecords,/function canonicalSessionKey\([\s\S]{0,240}sesi/);
   assert.match(clientRecords,/Urutan sesi selalu Sesi 1–25/);
   assert.match(clientRecords,/sessionKeys\.forEach\(sessionKey=>\{[\s\S]{0,500}scoreRowsBySession/);
-  assert.match(clientRecords,/const psych=makeCard\("3\. Hasil Asesmen Psikologis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
-  assert.match(clientRecords,/const rec=makeCard\("6\. Rekomendasi Arah Intervensi Klinis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
+  assert.doesNotMatch(clientRecords,/Hasil Asesmen Psikologis|aiAssessments|aiAssessmentErrors|recommendationDirection|clinicalIssuesAndFollowUp/);
+  assert.match(clientRecords,/Catatan Profesional & Riwayat Intervensi/);
+  assert.match(clientRecords,/Rekomendasi pemeriksa/);
+  assert.match(clientRecords,/AI tidak membaca, membuat, atau mengubah dokumentasi Rekam Klien/);
   assert.match(clientRecords,/Belum diisi/);
   assert.match(clientRecords,/Belum tersedia/);
 });
@@ -113,10 +115,10 @@ test("late client-list responses cannot repopulate private data after the worksp
   assert.match(clientRecords, /function lock\(\)\{activeClientRequest\+\+;activeListRequest\+\+/);
 });
 
-test("AI draft preparation errors are visible in the selected client report", () => {
-  assert.match(clientRecords, /Draf analisis belum tersedia/);
-  assert.match(clientRecords, /const aiErrors=Object\.keys\(selected\.aiAssessmentErrors\|\|\{\}\)\.length/);
-  assert.match(clientRecords, /Rincian tersedia pada bagian Hasil Asesmen Psikologis/);
+test("Rekam Klien never triggers or surfaces AI draft preparation", () => {
+  assert.doesNotMatch(clientRecords, /api\(["']\/api\/ai-clinical-assistant/);
+  assert.doesNotMatch(clientRecords, /Draf analisis belum tersedia|aiAssessments|aiAssessmentErrors/);
+  assert.match(clientRecords, /Hasil Asesmen/);
 });
 
 test("the selected-client event is emitted once and asynchronous report rendering failures remain visible", () => {
