@@ -26,7 +26,7 @@ test("AI processing consent is optional, explicit, versioned, and independent of
   assert.match(page, /Persetujuan pemrosesan otomatis tidak wajib/);
   assert.match(page, /bukan menilai kepribadian melalui grafologi/);
   assert.match(client, /aiConsentVersion","drawing-ai-consent-2026-12-v7"/);
-  assert.match(worker, /aiConsentVersion\) !== "drawing-ai-consent-2026-12-v7"/);
+  assert.match(worker, /form\.get\("aiConsentVersion"\) !== "drawing-ai-consent-2026-12-v7"/);
   assert.match(worker, /form\.get\("consentVersion"\) !== "drawing-consent-2026-12-v2"/);
 });
 
