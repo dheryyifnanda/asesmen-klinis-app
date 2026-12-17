@@ -480,7 +480,7 @@ async function clientPage(){
  async function saveAiSummaryConsent(){
    const button=el("j30-ai-summary-consent-save"),status=el("j30-ai-summary-consent-status");
    const accepted=Boolean(el("j30-ai-summary-consent").checked);
-   const clientName=String(el("j30-client-name").value||"").trim().replace(/\\s+/g," ");
+   const clientName=String(el("j30-client-name").value||"").trim().replace(/\s+/g," ");
    if(clientName.length<3){status.textContent="Lengkapi nama lengkap dan pastikan identitas klien sudah tersimpan sebelum memilih persetujuan.";return;}
    button.disabled=true;status.textContent="Menyimpan pilihan persetujuan…";
    try{
