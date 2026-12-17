@@ -56,7 +56,7 @@ async function init(){
   const aiConsent=$("ai-consent"),aiConsentStatus=$("ai-consent-status");
   if(aiConsent)aiConsent.disabled=data.aiProcessingAvailable!==true;
   if(aiConsentStatus)aiConsentStatus.textContent=data.aiProcessingAvailable
-    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf analisis. Qwen membantu deskripsi visual secara terpisah; Groq memeriksa teks draf, deskripsi Qwen, dan jawaban PDI tanpa menerima foto. Pemrosesan AI bersifat opsional dan hasil ditinjau profesional."
+    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf utama. Qwen mendeskripsikan foto secara terpisah. xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto) untuk membuat draf cadangan saat Gemini gagal atau memeriksa silang draf Gemini. Pemrosesan AI bersifat opsional dan hasil wajib ditinjau profesional."
     :"Pemrosesan otomatis belum tersedia. Pilihan ini dinonaktifkan dan foto/jawaban tidak akan dikirim ke penyedia eksternal.";
   if(data.counselorWhatsApp)showEmergency(data.counselorWhatsApp,data.counselorName);
   if(data.alreadySubmitted){
@@ -83,7 +83,7 @@ form.addEventListener("submit",async event=>{
  const answers={story:$("story").value,household:$("household").value,treeDescription:$("treeDescription").value,personDescription:$("personDescription").value,firstDrawn:$("firstDrawn").value,feeling:$("feeling").value,anythingElse:$("anythingElse").value};
  if(["story","household","treeDescription","personDescription","firstDrawn","feeling","anythingElse"].some(key=>!answers[key].trim())){setStatus("Lengkapi seluruh pertanyaan wajib.",true);return;}
  const body=new FormData();body.append("answers",JSON.stringify(answers));body.append("consent","true");body.append("consentVersion","drawing-consent-2026-12-v2");
- if($("ai-consent")&&$("ai-consent").checked){body.append("aiConsent","true");body.append("aiConsentVersion","drawing-ai-consent-2026-12-v5");}
+ if($("ai-consent")&&$("ai-consent").checked){body.append("aiConsent","true");body.append("aiConsentVersion","drawing-ai-consent-2026-12-v6");}
  for(const kind of PHOTO_KINDS)body.append("photo_"+kind,$("photo-"+kind).__compressedFile);
  submit.disabled=true;submit.textContent="Mengirim dan menyimpan…";setStatus("Mengunggah foto dan jawaban secara aman. Jangan tutup halaman ini.");
  try{
