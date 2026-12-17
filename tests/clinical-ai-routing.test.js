@@ -276,6 +276,14 @@ test("every clinical Copilot provider invocation binds the requested session int
   assert.match(handler, /responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor/);
 });
 
+test("all clinical AI call sites pass the server-known client name to privacy sanitization", () => {
+  assert.match(worker, /sanitizeClinicalPayloadForAI\(parsed, \[config\.clientName/);
+  const handler = worker.slice(worker.indexOf("async function handleAiClinicalAssistant"), worker.indexOf("async function handleGetAdultClinicalRecord"));
+  assert.match(handler, /sessionKey:requestedSessionKey,clientName:String\(clientRecord\.clientName\|\|""\)/);
+  assert.match(handler, /sessionKey,clientName:String\(clientRecord\.clientName\|\|""\)/);
+  assert.match(handler, /sessionKey,clientName:String\(clientForAnalysis\.clientName\|\|""\)/);
+});
+
 test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
   const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
