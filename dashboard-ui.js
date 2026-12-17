@@ -522,6 +522,22 @@
           section.appendChild(scoreBox);
 
           const reportRecord=reportSnapshots[sessionKey]||{};
+          const workspaceUpdates=reportRecord.professionalWorkspaceUpdates||{};
+          const syncDetails=document.createElement("details");
+          syncDetails.className="rounded-xl border border-slate-200 bg-white p-3 text-xs";
+          const syncSummary=document.createElement("summary");
+          syncSummary.className="cursor-pointer font-semibold text-slate-800";
+          syncSummary.textContent="Sinkronisasi otomatis: Lembar Kerja Ringkasan & Rekam Klien";
+          syncDetails.appendChild(syncSummary);
+          const syncBody=document.createElement("div");syncBody.className="mt-3 space-y-3";
+          for(const [label,source] of [["Lembar Kerja Ringkasan",workspaceUpdates.clientSummary],["Rekam Klien",workspaceUpdates.adultClinicalRecord]]){
+            const block=document.createElement("section");
+            const heading=document.createElement("p");heading.className="font-semibold text-slate-700";heading.textContent=label;block.appendChild(heading);
+            const pre=document.createElement("pre");pre.className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-2 text-[11px] text-slate-700";
+            pre.textContent=source?JSON.stringify(source,null,2):"Belum ada pembaruan tersimpan untuk sesi ini.";
+            block.appendChild(pre);syncBody.appendChild(block);
+          }
+          syncDetails.appendChild(syncBody);section.appendChild(syncDetails);
           const reportSections=reportRecord.sections||reportRecord.draft&&reportRecord.draft.sections||{};
           const hasReportSections=["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"].every(key=>typeof reportSections[key]==="string");
           const summaryPractice=(Array.isArray(summaryPlan.home_practice)?summaryPlan.home_practice:[]).map(item=>typeof item==="string"?item:[item&&item.task,item&&item.safety_note].filter(Boolean).join(" — ")).filter(Boolean);
