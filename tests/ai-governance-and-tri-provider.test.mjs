@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
-import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor } from "../multi-provider-tri-ai.js";
+import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates } from "../multi-provider-tri-ai.js";
 
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
@@ -127,6 +127,22 @@ test("legacy router permits exactly one explicit supported provider", async () =
 
 test("five provider registry is explicit and stable", () => {
   assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
+});
+
+test("Grok and xAI aliases resolve to one vendor and cannot create duplicate failover", () => {
+  assert.equal(getProviderVendorKey("grok"), "xai");
+  assert.equal(getProviderVendorKey("xai"), "xai");
+  assert.equal(getProviderVendorKey("qwen"), "qwen");
+  assert.equal(getProviderVendorKey("unknown"), "");
+  assert.deepEqual(
+    dedupeProviderCandidates(["grok", "qwen", "xai", "openrouter", "gemini", "grok"]),
+    ["grok", "qwen", "openrouter", "gemini"]
+  );
+  assert.deepEqual(
+    dedupeProviderCandidates(["xai", "openrouter", "grok"]),
+    ["xai", "openrouter"]
+  );
+  assert.deepEqual(dedupeProviderCandidates(["unknown", "GROK", "xai"]), ["grok"]);
 });
 
 test("Qwen adapter uses the Cloudflare AI binding and returns a human-review draft", async () => {

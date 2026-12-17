@@ -9,7 +9,7 @@ import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { resolveFiveProviderExecutor } from "./multi-provider-tri-ai.js";
+import { resolveFiveProviderExecutor, dedupeProviderCandidates } from "./multi-provider-tri-ai.js";
 import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
@@ -5235,7 +5235,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const executeFiveProvider = resolveFiveProviderExecutor(env);
   const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
     ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
-  const providerOrder = [requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)];
+  const providerOrder = dedupeProviderCandidates([requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)]);
   const sanitizedPayload = {
     input: safeUserContent, systemPrompt: guardedSystemInstruction,
     maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
