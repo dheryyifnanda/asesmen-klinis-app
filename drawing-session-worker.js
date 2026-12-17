@@ -1,4 +1,4 @@
-import { runDrawingAiParallel } from "./drawing-ai-parallel.js";
+import { runDrawingAiParallel, isDrawingAiProcessingAvailable } from "./drawing-ai-parallel.js";
 
 const LINK_PREFIX = "drawing-link:";
 const RESULT_PREFIX = "drawing-result:";
@@ -63,17 +63,6 @@ function responseHeaders(extra = {}) {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Resource-Policy": "same-origin"
   }, extra);
-}
-function isDrawingAiProcessingAvailable(env) {
-  return env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED === "true" &&
-    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" &&
-    env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
-    env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-    env.AI_CLINICAL_OPENAI_APPROVED === "true" &&
-    env.AI_CLINICAL_OPENAI_MODEL_VALIDATED === "true" &&
-    Boolean(env.AI && typeof env.AI.run === "function" &&
-      typeof env.OPENAI_API_KEY === "string" && env.OPENAI_API_KEY.trim());
 }
 function isClinicalReviewer(actor) {
   return Boolean(actor && (actor.role === "psychologist" || actor.role === "psychiatrist"));
@@ -253,8 +242,8 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
-          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v4":null,providers:aiConsent?["Cloudflare Workers AI (Qwen visual-only)","OpenAI (text-only exploration)"]:[],acceptedAt:aiConsent?now:null},
-          analysis:aiConsent?{status:"queued",providers:{cloudflare:{status:"queued"},openai:{status:"queued"}}}:{status:"manual_only",providers:{}},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v4":null,providers:aiConsent?["Google Gemini (primary multimodal HTP analysis)","Cloudflare Workers AI / Qwen (visual-only cross-check)","Groq (text-only cross-check)"]:[],acceptedAt:aiConsent?now:null},
+          analysis:aiConsent?{status:"queued",primaryProvider:"gemini",providers:{gemini:{status:"queued"},cloudflare:{status:"queued"},groq:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
@@ -278,8 +267,9 @@ export function createDrawingSessionApi(deps) {
               analysis = await runDrawingAiParallel({env,record});
             } catch (_) {
               analysis = {status:"failed",providers:{
+                gemini:{status:"failed",error:"Pemrosesan belum berhasil."},
                 cloudflare:{status:"failed",error:"Pemrosesan belum berhasil."},
-                openai:{status:"failed",error:"Pemrosesan belum berhasil."}
+                groq:{status:"failed",error:"Pemrosesan belum berhasil."}
               },updatedAt:new Date().toISOString()};
             }
             // Merge only the analysis field into the latest record so a psychologist's
