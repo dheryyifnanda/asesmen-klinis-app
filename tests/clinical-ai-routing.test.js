@@ -142,7 +142,7 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
 
 test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
   const start = worker.indexOf("async function readClientCloudflareConsent");
-  const end = worker.indexOf("\\nasync function generateAutomaticDeterministicClinicalDraft", start);
+  const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
   assert.ok(start >= 0 && end > start);
   const helperSource = worker.slice(start, end);
   const now = new Date().toISOString();
@@ -167,8 +167,8 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
     env: { ASESMEN_KV: { get: async key => store.get(key) || null } }
   };
   vm.runInNewContext(
-    'const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";\\n' +
-    helperSource + '\\nglobalThis.readConsent = readClientCloudflareConsent;',
+    'const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";\n' +
+    helperSource + '\nglobalThis.readConsent = readClientCloudflareConsent;',
     sandbox
   );
   const legacyConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
