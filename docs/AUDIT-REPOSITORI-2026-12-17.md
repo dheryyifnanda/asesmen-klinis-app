@@ -30,6 +30,10 @@ Workflow deploy terpisah (run 49845284890) juga gagal dengan Wrangler error 1000
 
 **Perbaikan pada branch audit:** README diselaraskan ke versi 1.44, kebijakan Copilot umum diperjelas (tidak mengirim data klien), dan alur gambar ditulis sesuai pemisahan Qwen visual-only serta OpenAI text-only. Klaim aktivasi klinis yang tidak didukung kode dihapus/diperbaiki.
 
+### P1 — Nama flag persetujuan Cloudflare tidak konsisten
+
+Endpoint status klinis membaca `AI_CLOUDFLARE_CLINICAL_APPROVED`, sedangkan konfigurasi Worker dan pemeriksaan runtime menggunakan `AI_CLINICAL_CLOUDFLARE_APPROVED`. Akibatnya, endpoint status dapat melaporkan provider tertahan walaupun flag kanonis sudah disetujui. Perbedaan nama ini diperbaiki pada `worker.js` di branch audit dan ditambahkan regression test agar tidak kembali.
+
 ### P1 — Jalur AI klinis belum terpasang/diaktifkan sepenuhnya
 
 - Konfigurasi produksi mempertahankan `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`.
