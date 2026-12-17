@@ -31,6 +31,8 @@ test("all generative providers are disabled in public Worker Previews and no sec
   assert.match(preview, /IS_PREVIEW\s*=\s*"true"/);
   assert.match(preview, /PREVIEW_AI_ISOLATED_ENABLED\s*=\s*"false"/);
   assert.match(preview, /DPA_APPROVED_PROVIDERS\s*=\s*""/);
-  assert.match(preview, /AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED\s*=\s*"true"/);
+  assert.match(preview, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS\s*=\s*""/);
+  assert.match(preview, /CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS\s*=\s*""/);
+  assert.match(preview, /CLINICAL_AI_ALLOW_SENSITIVE_MEDIA\s*=\s*"false"/);
   assert.doesNotMatch(preview, /(?:API_KEY|API_TOKEN|PASSWORD|SECRET)\s*=/i);
 });
