@@ -78,7 +78,7 @@ export async function runDrawingAiParallel({env,record}) {
   providers.grok.status="running";providers.grok.startedAt=stamp();
   providers.grok.role=fallbackDraft?"fallback_draft":"cross_check";
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),55000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),180000);
    try{
     const system=fallbackDraft
      ?"Anda menyusun draf eksplorasi HTP berdasarkan deskripsi visual Qwen dan jawaban PDI. Anda TIDAK melihat foto asli. Jangan mengarang detail visual; atribusikan observasi pada deskripsi Qwen; tandai ketidakpastian; jangan diagnosis; keputusan akhir milik psikolog."
