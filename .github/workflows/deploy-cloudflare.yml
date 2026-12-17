@@ -42,6 +42,8 @@ jobs:
           grep -q 'bucket_name = "ruangteduh-sesi-menggambar"' wrangler.toml
           test -f drawing-session-worker.js
           test -f drawing-session-client.js
+          test -f drawing-session-client-v7.js
+          test -f psych-tools-workflow-htp-v3.js
           test -f sesi-menggambar.html
           grep -q 'directory = "."' wrangler.toml
           grep -Fq 'run_worker_first = ["/api/*"]' wrangler.toml
@@ -105,7 +107,7 @@ jobs:
           grep -Fq 'existingJournalPanels' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not reuse the existing examiner journal panel"; exit 1; }
           grep -Fq 'journalPanel.parentElement !== journalPage' /tmp/dashboard-ui.js || { echo "::error::Dashboard does not relocate a connected journal panel into its dedicated workspace"; exit 1; }
           echo "Checking Alat Tes Psikologi no longer contains the journal card"
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3" -o /tmp/psych-tools-workflow.js
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow-htp-v3.js" -o /tmp/psych-tools-workflow.js
           if grep -Fq 'psych-tools-journal-card' /tmp/psych-tools-workflow.js; then echo "::error::Jurnaling Klien is still duplicated inside Alat Tes Psikologi"; exit 1; fi
           grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' /tmp/psych-tools-workflow.js || { echo "::error::Personality menu was not renumbered after removing the journal card"; exit 1; }
           grep -Fq 'journalPage.appendChild(journal)' /tmp/psych-tools-workflow.js || { echo "::error::Journal workspace ownership guard is missing"; exit 1; }
@@ -122,9 +124,9 @@ jobs:
           grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
           curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/sesi-menggambar.html" -o /tmp/sesi-menggambar.html
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7" -o /tmp/drawing-session-client.js
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "$base/drawing-session-client-v7.js" -o /tmp/drawing-session-client.js
           grep -Fq 'Sesi Menggambar' /tmp/sesi-menggambar.html
-          grep -Fq 'drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7' /tmp/sesi-menggambar.html
+          grep -Fq 'drawing-session-client-v7.js' /tmp/sesi-menggambar.html
           grep -Fq '/api/drawing/session' /tmp/drawing-session-client.js
           grep -Fq 'image/jpeg' /tmp/drawing-session-client.js
           grep -Fq 'xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto)' /tmp/drawing-session-client.js
