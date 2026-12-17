@@ -16,19 +16,19 @@ test("journal AI consent is optional, client-controlled, versioned, and withdraw
   assert.match(journalClient, /journal30-ai-summary-consent-2026-12-v1/);
   assert.match(worker, /async function handleJournalAiSummaryConsent/);
   assert.match(worker, /role !== "client"/);
-  assert.match(worker, /normalizeClientIdentityName\\(identity\\.clientName\\).*normalizeClientIdentityName\\(submittedName\\)/);
-  assert.match(worker, /accepted:false,version:body\\.version/);
+  assert.match(worker, /normalizeClientIdentityName\(identity\.clientName\).*normalizeClientIdentityName\(submittedName\)/);
+  assert.match(worker, /accepted:false,version:body\.version/);
 });
 
 test("AI journal summary requires both journal-specific and Cloudflare/Groq consent", () => {
   const start = worker.indexOf("async function handleAiJournalSummary");
-  const end = worker.indexOf("\\nasync function handleCreateTelehealthSession", start);
+  const end = worker.indexOf("\nasync function handleCreateTelehealthSession", start);
   assert.ok(start >= 0 && end > start);
   const handler = worker.slice(start, end);
-  assert.match(handler, /sourceAreaContext\\.area.*ASSESSMENT_RESULTS/);
-  assert.match(handler, /journalConsent\\.accepted!==true/);
+  assert.match(handler, /sourceAreaContext\.area.*ASSESSMENT_RESULTS/);
+  assert.match(handler, /journalConsent\.accepted!==true/);
   assert.match(handler, /journal30-ai-summary-consent-2026-12-v1/);
-  assert.match(handler, /readClientCloudflareConsent\\(env,clientId,sessionKey\\)/);
+  assert.match(handler, /readClientCloudflareConsent\(env,clientId,sessionKey\)/);
   assert.match(handler, /hasCompleteCloudflareGroqConsentDisclosure/);
   assert.match(handler, /callClinicalAiModel/);
   assert.match(handler, /ai-journal-summary:/);
@@ -37,19 +37,19 @@ test("AI journal summary requires both journal-specific and Cloudflare/Groq cons
 });
 
 test("AI journal summary is only generated and displayed in Hasil Asesmen", () => {
-  assert.match(worker, /url\\.pathname === "\\/api\\/ai-journal-summary" && request\\.method === "POST"/);
-  assert.match(worker, /url\\.pathname === "\\/api\\/ai-journal-summary" && request\\.method === "GET"/);
+  assert.match(worker, /url\.pathname === "\/api\/ai-journal-summary" && request\.method === "POST"/);
+  assert.match(worker, /url\.pathname === "\/api\/ai-journal-summary" && request\.method === "GET"/);
   assert.match(resultsClient, /Buat ringkasan AI sementara/);
-  assert.match(resultsClient, /sourceAreaContext:\\{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"\\}/);
+  assert.match(resultsClient, /sourceAreaContext:\{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"\}/);
   assert.match(resultsClient, /Draf ringkasan AI tersimpan/);
   assert.doesNotMatch(adultRecordClient, /ai-journal-summary|ai-clinical-assistant|generateAutomaticDraft/);
 });
 
 test("journal-to-summary worksheet import remains deterministic and never invokes AI", () => {
   const start = worksheetClient.indexOf("window.importJournal30Summary = async function");
-  const end = worksheetClient.indexOf("\\nasync function saveClientSummary", start);
+  const end = worksheetClient.indexOf("\nasync function saveClientSummary", start);
   assert.ok(start >= 0 && end > start);
   const importFunction = worksheetClient.slice(start, end);
   assert.match(importFunction, /Rekap deskriptif Jurnaling 30 Hari/);
-  assert.doesNotMatch(importFunction, /api\\/ai-clinical-assistant|api\\/ai-journal-summary|callClinicalAiModel/);
+  assert.doesNotMatch(importFunction, /api\/ai-clinical-assistant|api\/ai-journal-summary|callClinicalAiModel/);
 });
