@@ -12,6 +12,7 @@ test("journal AI consent is optional, client-controlled, versioned, and withdraw
   assert.match(journalClient, /j30-ai-summary-consent-panel/);
   assert.match(journalClient, /Cloudflare Workers AI dan Groq/);
   assert.match(journalClient, /tidak wajib untuk menggunakan Jurnaling Harianku/);
+  assert.match(journalClient, /disimpan maksimal 90 hari/);
   assert.match(journalClient, /Simpan pilihan persetujuan AI/);
   assert.match(journalClient, /journal30-ai-summary-consent-2026-12-v1/);
   assert.match(worker, /async function handleJournalAiSummaryConsent/);
