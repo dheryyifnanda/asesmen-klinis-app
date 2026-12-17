@@ -4762,11 +4762,11 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     const providers = {
       groq: createGroqAdapter({
         apiKey: env.GROQ_API_KEY,
-        model: String(env.AI_CLINICAL_GROQ_MODEL || "llama-3.3-70b-versatile")
+        model: String(env.AI_CLINICAL_GROQ_MODEL || "openai/gpt-oss-120b")
       }),
       cloudflare: createCloudflareAiAdapter({
         aiBinding: env.AI,
-        model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct")
+        model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b")
       })
     };
     // Gemini remains excluded. Both approved providers are mandatory; no fallback-only clinical mode.
