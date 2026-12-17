@@ -5236,7 +5236,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const providerData = providerOutcome.body.data;
   result = {
     output: String(providerData && providerData.output || ""),
-    provider: "qwen",
+    provider: requestedProvider,
     usage: providerData && providerData.raw && providerData.raw.usage || null,
     fallbackUsed: false,
     governance: {
