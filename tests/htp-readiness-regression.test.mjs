@@ -4,10 +4,10 @@ import fs from "node:fs";
 
 const read = path => fs.readFileSync(path, "utf8");
 const page = read("sesi-menggambar.html");
-const client = read("drawing-session-client.js");
+const client = read("drawing-session-client-v7.js");
 const worker = read("drawing-session-worker.js");
 const ai = read("drawing-ai-gemini.js");
-const reviewer = read("psych-tools-workflow.js");
+const reviewer = read("psych-tools-workflow-htp-v3.js");
 const index = read("index.html");
 const sw = read("sw.js");
 const swV11 = read("sw-v11.js");
@@ -18,6 +18,7 @@ test("HTP client form contains seven required PDI responses and one composite HT
   }
   assert.equal((page.match(/id="photo-htp"/g) || []).length, 1);
   assert.match(page, /Foto paket gambar HTP/);
+  assert.match(page, /drawing-session-client-v7\.js/);
   assert.doesNotMatch(page, /id="photo-(house|tree|person)"/);
 });
 
@@ -48,9 +49,8 @@ test("counselor review UI exposes draft review and approval without automatic fi
 });
 
 test("index and both PWA shells precache the exact current HTP reviewer workflow asset", () => {
-  const match = index.match(/psych-tools-workflow\.js\?v=([^"]+)/);
-  assert.ok(match, "index must version the HTP reviewer workflow");
-  const asset = "psych-tools-workflow.js?v=" + match[1];
+  const asset = "psych-tools-workflow-htp-v3.js";
+  assert.ok(index.includes("/" + asset), "index must load the immutable HTP reviewer workflow");
   assert.ok(sw.includes(asset), "active service worker must precache " + asset);
   assert.ok(swV11.includes(asset), "legacy versioned service worker shell must precache " + asset);
 });
