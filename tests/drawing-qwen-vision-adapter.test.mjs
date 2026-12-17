@@ -87,6 +87,9 @@ test("Qwen license is approved only in production while DPA allowlist remains em
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "true"/g)||[]).length,1);
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"/g)||[]).length,1);
  assert.equal((wrangler.match(/DPA_APPROVED_PROVIDERS = ""/g)||[]).length,2);
+ assert.equal((wrangler.match(/CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""/g)||[]).length,2);
+ assert.equal((wrangler.match(/CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""/g)||[]).length,2);
+ assert.equal((wrangler.match(/CLINICAL_AI_ALLOW_SENSITIVE_MEDIA = "false"/g)||[]).length,2);
  assert.equal((wrangler.match(/AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"/g)||[]).length,2);
 });
 
