@@ -31,6 +31,8 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
   assert.equal(payload.store,false);
   assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
   assert.match(payload.input[1].content,/DRAF UTAMA GEMINI/);
+  assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);
+  assert.match(payload.input[1].content,/JAWABAN PDI/);
   return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang Grok selesai."}]}]}),{status:200});
  };
  try{
