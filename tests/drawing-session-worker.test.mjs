@@ -175,6 +175,38 @@ test("only counselor accounts may issue drawing links",async()=>{
   assert.equal(counselor.status,201);
 });
 
+test("drawing endpoint authorization matrix denies counselor and anonymous access to clinical-only operations",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  const sessionId=saved.body.sessionId;
+  const query="?clientId=CLIENT-1";
+  const photoPath="/api/drawing/photo?clientId=CLIENT-1&sessionId="+sessionId+"&kind=htp";
+  const reviewBody={clientId:"CLIENT-1",sessionId,action:"save",soapDraft:{subjective:"Subjektif",objective:"Objektif",assessment:"Eksplorasi",plan:"Rencana"}};
+  for (const headers of [{Authorization:"Bearer counselor"},{}]) {
+    assert.equal((await h.call("/api/drawing/results"+query,{headers})).status,403);
+    assert.equal((await h.call(photoPath,{headers})).status,403);
+    assert.equal((await h.call("/api/drawing/integrated"+query,{headers})).status,403);
+    assert.equal((await h.call("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(reviewBody)})).status,403);
+  }
+  assert.equal((await h.call("/api/drawing/summary"+query)).status,403);
+  assert.equal((await h.call("/api/drawing/permissions")).status,401);
+});
+
+test("only authenticated clinical reviewers can change safety flags or approve a drawing record",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm("Saya ingin mengakhiri hidup.")});
+  const body={clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"flag_reviewed"};
+  for (const headers of [{Authorization:"Bearer counselor"},{}]) {
+    const denied=await h.call("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body)});
+    assert.equal(denied.status,403);
+  }
+  const allowed=await h.call("/api/drawing/review",{method:"POST",headers:{"Authorization":"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
+  assert.equal(allowed.status,200);
+  assert.equal(allowed.body.record.dangerFlagReviewed,true);
+});
+
 test("client upload requires consent and one integrated HTP composite photo, stores it privately, and rejects reuse",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
