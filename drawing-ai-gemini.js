@@ -1,6 +1,6 @@
 import { assertAiAllowedForArea } from "./ai-area-lock.js";
 import { sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { evaluateStrictClinicalGate, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
+import { evaluateStrictClinicalGate, parseActiveProviderList } from "./strict-clinical-ai-gate.js";
 
 const NAMES = ["gemini", "cloudflare", "grok"];
 const MODELS = { gemini:"gemini-3.5-flash-lite", cloudflare:"@cf/qwen/qwen3.8-27b", grok:"grok-4.7" };
@@ -21,25 +21,20 @@ function b64(bytes) {
   let s=""; for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(s);
 }
 function readiness(env) {
- const approved = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
- const clinicalScopeApproved = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
- const mediaScopeApproved = parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS);
+ const active = parseActiveProviderList(env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai");
  const switches = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
    String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
  const mediaAllowed = String(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA || "false").toLowerCase() === "true";
  return {
-  gemini:switches && mediaAllowed && approved.includes("gemini") && clinicalScopeApproved.includes("gemini") && mediaScopeApproved.includes("gemini") &&
+  gemini:switches && mediaAllowed && active.includes("gemini") &&
    env.AI_CLINICAL_GEMINI_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED==="true" &&
-   
    Boolean(String(env.GEMINI_API_KEY||"").trim()),
-  cloudflare:switches && mediaAllowed && approved.includes("cloudflare") && clinicalScopeApproved.includes("cloudflare") && mediaScopeApproved.includes("cloudflare") &&
+  cloudflare:switches && mediaAllowed && active.includes("qwen") &&
    env.AI_CLINICAL_CLOUDFLARE_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED==="true" &&
    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED==="true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED==="true" &&
-   
    Boolean(env.AI&&typeof env.AI.run==="function"),
-  grok:switches && mediaAllowed && approved.includes("grok") && clinicalScopeApproved.includes("grok") && mediaScopeApproved.includes("grok") &&
+  grok:switches && mediaAllowed && active.includes("grok") &&
    env.AI_CLINICAL_GROK_APPROVED==="true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED==="true" &&
-   
    Boolean(String(env.XAI_API_KEY||"").trim())
  };
 }
@@ -57,13 +52,13 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
  const providers=Object.fromEntries(NAMES.map(n=>[n,item(n,models[n])]));
  const ready=readiness(env);
  const blockAll=(message)=>{for(const n of NAMES){providers[n].status="blocked_setup";providers[n].error=message;}return {status:"blocked_setup",draftStatus:"DRAFT_AI_PENDING_REVIEW",humanReviewRequired:true,providers,updatedAt:new Date().toISOString()};};
- if(NAMES.some(n=>!ready[n])) return blockAll("Sakelar AI, persetujuan DPA, validasi provider, cakupan media sensitif, kredensial, atau kunci audit HMAC belum lengkap.");
+ if(NAMES.some(n=>!ready[n])) return blockAll("Sakelar AI, validasi provider/model, izin pemrosesan media sensitif, kredensial, atau kunci audit HMAC belum lengkap.");
  if(!requestCtx || requestCtx.clinicalRoleVerified!==true || requestCtx.consentVerified!==true ||
     requestCtx.piiSanitizedBackend!==true || requestCtx.hmacValid!==true || requestCtx.checkpointValid!==true) {
   return blockAll("Konteks otorisasi, consent, sanitasi PII, HMAC, dan checkpoint sesi backend belum tervalidasi.");
  }
  for(const providerName of NAMES) {
-  const gate=evaluateStrictClinicalGate({...requestCtx,requestedProvider:providerName,containsSensitiveMedia:true},env);
+  const gateProvider = providerName === "cloudflare" ? "qwen" : providerName;\n  const providerApprovalMap = { ...(requestCtx.providerApprovalMap || {}), qwen: (requestCtx.providerApprovalMap || {}).qwen || (requestCtx.providerApprovalMap || {}).cloudflare };\n  const gate=evaluateStrictClinicalGate({...requestCtx,providerApprovalMap,requestedProvider:gateProvider,containsSensitiveMedia:true},env);
   if(!gate.allowed) return blockAll(gate.reason);
  }
  const photo=await env.DRAWING_PHOTOS.get(record.photos?.htp);
