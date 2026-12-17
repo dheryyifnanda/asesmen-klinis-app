@@ -102,7 +102,7 @@ APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build A
 
 ## AI Assistant umum dan pemrosesan AI klinis
 
-AI Copilot umum pada dashboard konselor terpisah dari router pemrosesan klinis. Copilot dapat membantu mencari dan merangkum rujukan psikologi, psikiatri, kesehatan mental, kondisi fisik yang berkaitan dengan kesehatan mental, psikofarmakologi dari sudut pandang psikiatri, serta pendekatan terapi kesehatan mental. Copilot umum hanya menerima pertanyaan non-identifiable; jangan memasukkan identitas, jawaban asesmen, jurnal, foto, atau rekam klien. Provider Copilot mengikuti flag konfigurasi dan ketersediaan kredensial. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider.
+AI Copilot umum pada dashboard konselor terpisah dari router pemrosesan klinis. Copilot dapat membantu mencari dan merangkum rujukan psikologi, psikiatri, kesehatan mental, kondisi fisik yang berkaitan dengan kesehatan mental, psikofarmakologi dari sudut pandang psikiatri, serta pendekatan terapi kesehatan mental. Copilot umum hanya menerima pertanyaan non-identifiable; jangan memasukkan identitas, jawaban asesmen, jurnal, foto, atau rekam klien. Provider Copilot mengikuti flag konfigurasi dan ketersediaan kredensial; produksi menggunakan Cloudflare Workers AI dengan OpenRouter sebagai opsi provider dan pencarian web referensi melalui server tool `openrouter:web_search`. Pencarian web dan pemanggilan model dapat menimbulkan biaya provider. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider.
 
 Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/assistant/status` hanya mengembalikan status konfigurasi, bukan nilai secret. Pemeriksaan pola data sensitif bukan perlindungan sempurna.
 
@@ -191,14 +191,3 @@ Gerbang Sesi Menggambar tetap fail-closed sampai validasi teknis/model, lisensi 
 ## Tata kelola AI klinis v1.44
 
 Adapter klinis menyediakan lima provider, tetapi konfigurasi produksi masih fail-closed karena flag persetujuan/validasi model belum aktif. Qwen menjadi provider utama setelah gate lengkap. Provider eksternal lain memerlukan consent digital bertanda tangan per sesi yang secara eksplisit mencakup provider tujuan. Semua hasil adalah draf sementara; AI tidak menetapkan diagnosis. AI diblokir dari Lembar Kerja Ringkasan dan Rekam Klien. Detail konfigurasi dan pemeriksaan ada di `AI_GOVERNANCE_SETUP.md`.
-
-
-## Pembaruan governance AI v1.44
-
-Lima adapter klinis yang tersedia adalah Gemini, Grok, Qwen, OpenRouter, dan xAI. Ketersediaan adapter tidak memberikan izin otomatis untuk memproses data klien. Jalur klinis tetap fail-closed dan memerlukan persetujuan DPA provider, validasi teknis/model, clinical scope, consent klien yang secara eksplisit mencakup provider tujuan, sanitasi PII backend, HMAC, dan checkpoint sesi. Allowlist DPA atau scope yang kosong berarti seluruh pemrosesan klinis melalui provider terkait ditolak tanpa fallback.
-
-Semua hasil AI untuk sesi kuesioner dan Jurnaling 30 hari merupakan draf sementara untuk ditinjau psikolog/psikiater. Kategori dan interpretasi hanya ditampilkan jika norma/cut-off instrumen yang tepat tersedia; jika tidak, hasil tetap deskriptif dan keterbatasannya dinyatakan. AI tidak menetapkan diagnosis.
-
-Lembar Kerja Ringkasan dan Rekam Klien tetap diblokir dari AI dengan AI_AREA_BLOCKED; sinkronisasi ke Hasil Asesmen dilakukan oleh sistem. AI Copilot umum hanya untuk edukasi/rujukan psikologi, psikiatri, kesehatan mental, kondisi fisik terkait, psikofarmakologi, dan terapi; jangan masukkan data klinis mentah atau identitas klien.
-
-Versi aplikasi tetap 1.44 dan Android versionCode 25. Lihat AI_GOVERNANCE_SETUP.md untuk variabel dan prosedur verifikasi.
