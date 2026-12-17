@@ -18,6 +18,8 @@ test("journal AI consent is optional, client-controlled, versioned, and withdraw
   assert.match(worker, /role !== "client"/);
   assert.match(worker, /normalizeClientIdentityName\(identity\.clientName\).*normalizeClientIdentityName\(submittedName\)/);
   assert.match(worker, /accepted:false,version:body\.version/);
+  assert.match(worker, /clientNameHash/);
+  assert.match(worker, /JOURNAL_PRIVACY_CONSENT_REQUIRED/);
 });
 
 test("AI journal summary requires both journal-specific and Cloudflare/Groq consent", () => {
@@ -33,6 +35,8 @@ test("AI journal summary requires both journal-specific and Cloudflare/Groq cons
   assert.match(handler, /callClinicalAiModel/);
   assert.match(handler, /ai-journal-summary:/);
   assert.match(handler, /ai_journal_summary_generated/);
+  assert.match(handler, /clientNameHash/);
+  assert.match(handler, /sourceJournalUpdatedAt/);
   assert.doesNotMatch(handler, /adult-clinical-record:|client-psychological-summary:|clinical-documentation:/);
 });
 
@@ -42,6 +46,7 @@ test("AI journal summary is only generated and displayed in Hasil Asesmen", () =
   assert.match(resultsClient, /Buat ringkasan AI sementara/);
   assert.match(resultsClient, /sourceAreaContext:\{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"\}/);
   assert.match(resultsClient, /Draf ringkasan AI tersimpan/);
+  assert.match(worker, /delete\("ai-journal-summary:"\+clientId\)/);
   assert.doesNotMatch(adultRecordClient, /ai-journal-summary|ai-clinical-assistant|generateAutomaticDraft/);
 });
 
