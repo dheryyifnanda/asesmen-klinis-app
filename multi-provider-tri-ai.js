@@ -619,3 +619,48 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
     }
   };
 }
+
+
+/**
+ * Execute already-ordered, already-deduplicated provider candidates sequentially.
+ * The caller owns consent, DPA, scope, HMAC, checkpoint and audit gates in
+ * attempt(). Only classified availability failures advance to the next candidate.
+ * A skipped candidate is an explicit governance decision, never a provider call.
+ */
+export async function runSequentialClinicalProviderAttempts(candidates = [], attempt) {
+  if (!Array.isArray(candidates) || typeof attempt !== "function") {
+    const error = new Error("Clinical provider candidates and attempt callback are required.");
+    error.code = "AI_PROVIDER_ROUTER_CONFIGURATION_INVALID";
+    throw error;
+  }
+  const providerFailures = [];
+  for (const rawCandidate of candidates) {
+    const provider = String(rawCandidate || "").trim().toLowerCase();
+    if (!provider) continue;
+    try {
+      const outcome = await attempt(provider);
+      if (outcome && outcome.skip === true) {
+        providerFailures.push({ provider, ...(outcome.failure || { code: "AI_PROVIDER_SKIPPED" }) });
+        continue;
+      }
+      if (outcome && outcome.ok === true) {
+        return { ...outcome, provider, providerFailures };
+      }
+      const error = new Error("Provider returned no successful outcome.");
+      error.code = "AI_PROVIDER_INVALID_ROUTER_OUTCOME";
+      throw error;
+    } catch (error) {
+      const failure = {
+        provider,
+        code: String(error && error.code || "AI_PROVIDER_ERROR"),
+        httpStatus: Number(error && error.httpStatus || 0) || null
+      };
+      providerFailures.push(failure);
+      if (!isRetryableClinicalProviderFailure(error)) {
+        error.providerFailures = providerFailures;
+        throw error;
+      }
+    }
+  }
+  return { ok: false, providerFailures };
+}
