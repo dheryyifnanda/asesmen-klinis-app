@@ -5861,6 +5861,9 @@ async function handleAiClinicalAssistant(request, env) {
         reviewMode: "groq-safety-review",
         humanReviewRequired: true,
         draftOnly: true,
+        clientConsentRequired: true,
+        privacySanitizationRequired: true,
+        auditHmacRequired: true,
         singleProviderFallback: false,
         externalProcessingEnabled: externalEnabled
       },
