@@ -8,7 +8,8 @@ const providerValidationDocs = fs.readFileSync("docs/PROVIDER-SYNTHETIC-VALIDATI
 
 test("README documents the complete current assessment sessions and guarded clinical AI state", () => {
   assert.match(readme, /WHODAS 2\.0/);
-  assert.match(readme, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false/);
+  assert.match(readme, /DPA_APPROVED_PROVIDERS/);
+  assert.match(readme, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(readme, /AI Assistant umum/);
   assert.match(readme, /Cari Web/);
   assert.doesNotMatch(readme, /gemini-3\.8-flash/);
