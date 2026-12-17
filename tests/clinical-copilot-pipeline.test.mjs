@@ -83,3 +83,46 @@ test("requires a non-empty query", async () => {
     error => error.code === "COPILOT_QUERY_REQUIRED"
   );
 });
+
+
+test("does not accept AMAN when required review sections are missing", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU") ? "STATUS: AMAN" : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
+
+test("does not accept AMAN when reviewer suggests changes", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nCATATAN:\\n- Ada klaim belum didukung\\nREVISI_DISARANKAN:\\nPerlu perbaikan."
+      : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
+
+test("accepts PERLU_REVISI only with an explicit revision body", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: PERLU_REVISI\\nCATATAN:\\n- Klaim perlu dilunakkan\\nREVISI_DISARANKAN:\\nGanti klaim menjadi hipotesis."
+      : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "PERLU_REVISI");
+});
+
+test("rejects duplicate reviewer status headings", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nSTATUS: PERLU_REVISI\\nCATATAN:\\n- Tidak konsisten\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
