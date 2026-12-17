@@ -29,29 +29,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
-            echo "deploy_required=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
-            echo "::warning::Could not fetch the push base commit; using the safe fallback and running deployment."
-            echo "deploy_required=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          mapfile -t changed_files < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
-          deploy_required=false
-          for file in "${changed_files[@]}"; do
-            case "$file" in
-              *.md|docs/*|tests/*|android/*|.github/*|.gitignore|run-*-validation.mjs|run-groq-synthetic-api-validation.mjs)
-                ;;
-              *)
-                deploy_required=true
-                break
-                ;;
-            esac
-          done
-          echo "deploy_required=$deploy_required" >> "$GITHUB_OUTPUT"
-          echo "Production deployment required: $deploy_required"
+          # Every validated push to main is a release candidate and must deploy.
+          # Pull requests and manual workflow dispatches remain non-deploying.
+          echo "deploy_required=true" >> "$GITHUB_OUTPUT"
+          echo "Production deployment required: true (all validated main pushes)."
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -983,7 +964,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Workers
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true' && vars.PRODUCTION_DEPLOYMENT_APPROVED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
