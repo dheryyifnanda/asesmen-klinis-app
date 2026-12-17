@@ -162,3 +162,29 @@ test("AI draft context accepts every stored instrument ID across all questionnai
   assert.match(contextBlock, /storedAnswerIds\.has\(String\(item\.id \|\| ""\)\)/);
   assert.match(contextBlock, /const serverValues=submittedSession\.answers\[id\]/);
 });
+
+
+test("Cloudflare clinical adapter accepts Workers AI chat-completion response shapes", async () => {
+  const source = fs.readFileSync("multi-provider-tri-ai.js", "utf8");
+  const moduleUrl = "data:text/javascript;base64," + Buffer.from(source, "utf8").toString("base64");
+  const { createCloudflareAiAdapter } = await import(moduleUrl);
+  const model = "@cf/qwen/qwen3.8-27b";
+
+  const topLevel = createCloudflareAiAdapter({
+    aiBinding: { run: async () => ({ choices: [{ message: { content: "synthetic top-level response" } }] }) },
+    model
+  });
+  assert.equal(await topLevel({ prompt: "synthetic test" }), "synthetic top-level response");
+
+  const wrapped = createCloudflareAiAdapter({
+    aiBinding: { run: async () => ({ result: { choices: [{ message: { content: "synthetic wrapped response" } }] } }) },
+    model
+  });
+  assert.equal(await wrapped({ prompt: "synthetic test" }), "synthetic wrapped response");
+
+  const legacy = createCloudflareAiAdapter({
+    aiBinding: { run: async () => ({ response: "synthetic legacy response" }) },
+    model
+  });
+  assert.equal(await legacy({ prompt: "synthetic test" }), "synthetic legacy response");
+});
