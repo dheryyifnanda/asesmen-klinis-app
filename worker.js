@@ -5141,6 +5141,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
 
   const approvedList = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+  const clinicalScopeApprovedList = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
   const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
   const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
     env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
@@ -5150,19 +5151,19 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     ["counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
   const providerApprovalMap = {
     cloudflare: {
-      dpaApproved: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && approvedList.includes("cloudflare"),
+      dpaApproved: approvedList.includes("cloudflare"),
       providerValidated: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
         cloudflareModelLicenseApproved && Boolean(env.AI && typeof env.AI.run === "function"),
-      clinicalScopeAllowed: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true"
+      clinicalScopeAllowed: clinicalScopeApprovedList.includes("cloudflare")
     },
     groq: {
-      dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && approvedList.includes("groq"),
+      dpaApproved: approvedList.includes("groq"),
       providerValidated: env.AI_CLINICAL_GROQ_APPROVED === "true" &&
         env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
         typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0,
-      clinicalScopeAllowed: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true"
+      clinicalScopeAllowed: clinicalScopeApprovedList.includes("groq")
     }
   };
   const strictContext = {
@@ -6345,10 +6346,11 @@ async function handleAiClinicalAssistant(request, env) {
     const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
       String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
     const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+    const clinicalScopeApprovedProviders = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
     const groqCredentialConfigured = typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0;
     const groqApproved = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
       env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
-      env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && dpaApprovedProviders.includes("groq");
+      dpaApprovedProviders.includes("groq") && clinicalScopeApprovedProviders.includes("groq");
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
     const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
     const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
@@ -6356,8 +6358,7 @@ async function handleAiClinicalAssistant(request, env) {
     const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-      env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" &&
-      dpaApprovedProviders.includes("cloudflare") && cloudflareModelLicenseApproved;
+      dpaApprovedProviders.includes("cloudflare") && clinicalScopeApprovedProviders.includes("cloudflare") && cloudflareModelLicenseApproved;
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
     const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
     const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
@@ -6382,12 +6383,12 @@ async function handleAiClinicalAssistant(request, env) {
         singleProviderFallback: false,
         externalProcessingEnabled: externalEnabled,
         approvedDpaProviders: dpaApprovedProviders,
-        previewIsolated: String(env.IS_PREVIEW || "false").toLowerCase() === "true" || String(env.APP_ENV || "").toLowerCase() === "preview"
+        previewIsolated: String(env.APP_ENV || "").toLowerCase() === "preview"
       },
       providers: {
         gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
-        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && dpaApprovedProviders.includes("groq"), available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
-        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", dpaApproved: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && dpaApprovedProviders.includes("cloudflare"), modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
+        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: dpaApprovedProviders.includes("groq"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("groq"), available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
+        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", dpaApproved: dpaApprovedProviders.includes("cloudflare"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("cloudflare"), modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
         anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
         openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
       },
