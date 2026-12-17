@@ -5252,8 +5252,8 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       continue;
     }
     const strictContext = {
-      clinicalRoleVerified, consentVerified: true, piiSanitizedBackend,
-      hmacValid: true, checkpointValid: true, isClinicalData: true, providerApprovalMap,
+      clinicalRoleVerified, consentVerified: Boolean(consent && consent.consentStatus === "setuju"), piiSanitizedBackend,
+      hmacValid: false, checkpointValid, isClinicalData: true, providerApprovalMap,
       requestedProvider: candidate
     };
     const requestAuditEvent = {

@@ -607,7 +607,7 @@ jobs:
               !strictClinicalGate.includes("mediaScopeProviders.has(provider)") ||
               !strictClinicalGate.includes("fallbackUsed: false") ||
               !clinicalRouter.includes('consent.aiCloudflareConsent === "setuju"') ||
-              !clinicalRouter.includes("providerConsentMap[requestedProvider] === \"setuju\"") ||
+              !clinicalRouter.includes('providerConsentMap[provider] === "setuju"') ||
               !clinicalRouter.includes("AI_CLINICAL_GROK_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_GROK_MODEL_VALIDATED") ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_APPROVED") ||
