@@ -16,7 +16,7 @@ test("general assistant endpoints are separate from the clinical AI endpoint", (
   assert.match(worker, /\/api\/assistant\/chat/);
   assert.match(worker, /handleGeneralAssistantChat/);
   assert.match(worker, /handleAiClinicalAssistant/);
-  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+  assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
 
 test("general assistant requires counselor authentication and explicit privacy acknowledgement", () => {
@@ -68,7 +68,7 @@ test("production general assistant uses Cloudflare Workers AI only and disables 
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
-  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+  assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
 
 test("floating assistant is only visible inside an authenticated counselor dashboard", () => {
@@ -195,7 +195,7 @@ test("external web search remains counselor-authenticated and independent of cli
   assert.match(handler, /containsPotentialClientData\(messages\)/);
   assert.match(handler, /body\.privacyAcknowledged !== true/);
   assert.doesNotMatch(handler, /ASESMEN_KV\.(get|put)/);
-  assert.match(wrangler, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/);
+  assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
 
 
