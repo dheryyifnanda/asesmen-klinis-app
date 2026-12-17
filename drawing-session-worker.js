@@ -280,7 +280,7 @@ export function createDrawingSessionApi(deps) {
         const now = new Date().toISOString();
         const record = {
           schemaVersion:1, sessionId, clientId:link.clientId, clientName:link.clientName,
-          issuedByRole:link.issuedByRole || "counselor", linkTokenHash:link.tokenHash,
+          linkTokenHash:link.tokenHash,
           issuedBy:link.issuedBy, issuedByRole:link.issuedByRole || "counselor", issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
