@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
 import { runTriProviderAi } from "../multi-provider-tri-ai.js";
@@ -15,6 +16,17 @@ test("AI blocked on Summary Workspace and Client Records routes", () => {
     assert.throws(() => assertAiAllowedForArea(context), error => error.code === "AI_AREA_BLOCKED" && error.status === 403);
   }
   assert.equal(assertAiAllowedForArea({ area: "DRAWING_SESSION", route: "/sesi-menggambar" }), true);
+});
+
+test("Rekam Klien has no AI generation or AI-derived review unlock", () => {
+  const ui = readFileSync("rekam-klinis-dewasa.js", "utf8");
+  const worker = readFileSync("worker.js", "utf8");
+  assert.doesNotMatch(ui, /aiDraftStatus|generateAutomaticDraft|\/api\/ai-clinical-assistant/);
+  assert.match(ui, /reviewStatus === "reviewed"/);
+  assert.doesNotMatch(worker, /generate_session_record_ai_draft/);
+  assert.match(worker, /if \(body\.action === "generate-session-record"\) \{\s*return jsonResponse\(\{ok:false,code:"AI_AREA_BLOCKED"/);
+  assert.match(worker, /reviewStatus: "reviewed"/);
+  assert.doesNotMatch(worker, /aiDraftStatus: "reviewed"/);
 });
 
 test("sanitizes client name, NIK, phone, email and identity URLs", () => {
