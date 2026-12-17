@@ -599,38 +599,38 @@ jobs:
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
           const clinicalRouterStart = worker.indexOf("async function callClinicalAiModel");
-          const clinicalRouterEnd = worker.indexOf("\nasync function claimAiGenerationSlot", clinicalRouterStart);
+          const clinicalRouterEnd = worker.indexOf("\\nasync function claimAiGenerationSlot", clinicalRouterStart);
           const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
           const strictClinicalGate = readFileSync("strict-clinical-ai-gate.js", "utf8");
-          if (!strictClinicalGate.includes("BACKEND_CONSENT_REQUIRED") ||
+          const multiProvider = readFileSync("multi-provider-tri-ai.js", "utf8");
+          if (clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
+              !strictClinicalGate.includes("BACKEND_CONSENT_REQUIRED") ||
               !strictClinicalGate.includes("BACKEND_PII_SANITIZATION_REQUIRED") ||
               !strictClinicalGate.includes("HMAC_SIGNATURE_INVALID") ||
               !strictClinicalGate.includes("SESSION_CHECKPOINT_INVALID") ||
-              !strictClinicalGate.includes("PROVIDER_DPA_OR_VALIDATION_PENDING") ||
+              !strictClinicalGate.includes("DPA_APPROVED_PROVIDERS") ||
+              !strictClinicalGate.includes("CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS") ||
+              !strictClinicalGate.includes("CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS") ||
+              !strictClinicalGate.includes("dpaApprovedProviders.has(provider)") ||
+              !strictClinicalGate.includes("clinicalScopeProviders.has(provider)") ||
+              !strictClinicalGate.includes("mediaScopeProviders.has(provider)") ||
               !strictClinicalGate.includes("fallbackUsed: false") ||
-              clinicalRouterStart < 0 || clinicalRouterEnd <= clinicalRouterStart ||
               !clinicalRouter.includes('consent.aiCloudflareConsent === "setuju"') ||
-              !clinicalRouter.includes("AI_CLINICAL_GROQ_APPROVED") ||
-              !clinicalRouter.includes("AI_CLINICAL_GROQ_MODEL_VALIDATED") ||
-              !clinicalRouter.includes('approvedList.includes("groq")') ||
-              !clinicalRouter.includes('clinicalScopeApprovedList.includes("groq")') ||
+              !clinicalRouter.includes("providerConsentMap[requestedProvider] === \"setuju\"") ||
+              !clinicalRouter.includes("AI_CLINICAL_GROK_APPROVED") ||
+              !clinicalRouter.includes("AI_CLINICAL_GROK_MODEL_VALIDATED") ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_APPROVED") ||
               !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED") ||
-              !clinicalRouter.includes("AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED") ||
-              !clinicalRouter.includes('approvedList.includes("cloudflare")') ||
-              !clinicalRouter.includes('clinicalScopeApprovedList.includes("cloudflare")') ||
-              !clinicalRouter.includes("runClinicalCopilotPipeline") ||
+              !clinicalRouter.includes("AI_CLINICAL_QWEN_LICENSE_APPROVED") ||
+              !clinicalRouter.includes("resolveFiveProviderExecutor") ||
+              !clinicalRouter.includes("invokeApprovedProviderOnce") ||
+              !clinicalRouter.includes("humanReviewRequired: true") ||
+              !clinicalRouter.includes("diagnosisFinalized: false") ||
+              !multiProvider.includes("FIVE_AI_PROVIDERS") ||
+              !multiProvider.includes("MULTI_PROVIDER_ROUTING_DISABLED") ||
               clinicalRouter.includes("callAnthropicClinicalModel(") ||
-              clinicalRouter.includes("callGeminiClinicalModel(") ||
-              !worker.includes('requiredProviders: ["cloudflare", "groq"]') ||
-              !worker.includes("singleProviderFallback: false") ||
-              !worker.includes('analysisMode: "parallel-independent"') ||
-              !worker.includes('synthesisMode: "cloudflare-reconcile"') ||
-              !worker.includes('reviewMode: "groq-safety-review"') ||
-              !worker.includes("humanReviewRequired: true") ||
-              !worker.includes("draftOnly: true") ||
-              !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
-            throw new Error("Cloudflare + Groq dual-provider consent, approval, validation, and no-fallback safeguards are missing.");
+              clinicalRouter.includes("callGeminiClinicalModel(")) {
+            throw new Error("Five-provider single-route governance, DPA/scope allowlists, consent, HMAC/checkpoint, and no-fallback safeguards are missing.");
           }
           if (!worker.includes('env.AI_ENABLED || "false"') ||
               !worker.includes('env.CLINICAL_GATE_ENABLED || "true"') ||
