@@ -5224,7 +5224,8 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     env,
     sanitizedPayload: { input: safeUserContent, systemPrompt: guardedSystemInstruction,
       maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
-      responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null },
+      responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
+      outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null },
     executor: async (provider, payload) => executeFiveProvider(provider, payload)
   });
   if (!providerOutcome.ok) {
