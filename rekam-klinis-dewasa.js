@@ -124,21 +124,7 @@
       return {id,title:inst.title||id,items,score:score?{display:score.display||"",level:score.level||""}:null};
     }).filter(Boolean);
   }
-  async function generateAutomaticDraft() {
-    const sessionKey = state.meta.activeSessionKey || "sesi1";
-    const submission = state.serverRecord && state.serverRecord.submissions && state.serverRecord.submissions[sessionKey];
-    if (!submission || !submission.answers) { status("Jawaban kuesioner untuk "+sessionKey.toUpperCase()+" belum tersedia.",false); return null; }
-    status("AI sedang menyusun draf rekam klinis berdasarkan jawaban "+sessionKey.toUpperCase()+"...");
-    const response = await fetch("/api/ai-clinical-assistant", {
-      method:"POST", headers:{"Content-Type":"application/json",Authorization:"Bearer "+state.counselorToken},
-      body:JSON.stringify({action:"generate-session-record",clientId:state.clientId,sessionKey,answers:submission.answers,bullyingContextAnswers:submission.bullyingContextAnswers||[],instrumentContext:buildSessionInstrumentContext(sessionKey,submission)})
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) throw Error(result.message || "Gagal membuat draf otomatis.");
-    fillForm(result.record && result.record.data || {});
-    status(result.alreadyGenerated ? "Draf sebelumnya dimuat. Periksa dan edit sebelum disimpan atau dicetak." : "Draf berhasil dibuat. Periksa dan edit setiap kolom; data yang tidak tersedia tetap kosong.");
-    return result.record;
-  }
+
   async function load() {
     if(!state.counselorToken || !state.clientId){status("Login konselor dan pilih ID klien terlebih dahulu.",true);return;}
     status("Memuat rekam klinis "+state.clientId+"...");
@@ -199,25 +185,6 @@
     window.openAdultClinicalRecord = load;
     fields.forEach(f=>{ const node=$("record-"+f[0]); node?.addEventListener("input",()=>{ counselorReviewed=false; }); });
     $("btn-close-adult-record")?.addEventListener("click",()=>{$("adult-record-panel").classList.add("hidden");});
-    $("btn-generate-adult-record-ai")?.addEventListener("click", async () => {
-      const button = $("btn-generate-adult-record-ai");
-      if (!state.counselorToken || !state.clientId) {
-        status("Login konselor dan pilih klien yang sudah menyelesaikan sesi terlebih dahulu.", true);
-        return;
-      }
-      button.disabled = true;
-      const previousText = button.textContent;
-      button.textContent = "Menyusun draf...";
-      try {
-        const record = await generateAutomaticDraft();
-        if (record) counselorReviewed = record.aiDraftStatus === "reviewed";
-      } catch (error) {
-        status(error && error.message || "Draf belum dapat dibuat. Periksa koneksi dan konfigurasi AI.", true);
-      } finally {
-        button.disabled = false;
-        button.textContent = previousText;
-      }
-    });
     $("btn-save-adult-record")?.addEventListener("click",save);
     $("btn-generate-adult-record")?.addEventListener("click",printable);
     document.addEventListener("click",e=>{if(e.target&&e.target.id==="btn-new-client-id")setTimeout(()=>{if(!$("adult-record-panel").classList.contains("hidden"))load();},300);});

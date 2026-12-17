@@ -10,7 +10,6 @@ export const AI_BLOCKED_AREAS = Object.freeze([
 const BLOCKED_TERMS = Object.freeze([
   "client-records", "client_records", "rekam-klien", "rekam-klinis",
   "rekam_klinis", "rekam-klinis-dewasa", "adult-clinical-record",
-  "summary-journaling", "summary_journaling", "psychological-summary",
   "lembar-kerja-ringkasan", "lembar_kerja_ringkasan", "summary-workspace",
   "summary-worksheet"
 ]);

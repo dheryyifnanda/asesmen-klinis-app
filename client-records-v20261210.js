@@ -172,32 +172,10 @@
         if(requestId!==activeClientRequest)return;
         if(!d.record||String(d.record.clientId||"")!==String(id))throw Error("Respons server tidak cocok dengan Client ID yang dipilih.");
         selected=d.record;
-        selected.aiAssessments=selected.aiAssessments||{};
+        // Rekam Klien is a professional-only workspace. AI must not read,
+        // generate, or populate any draft in this module.
+        selected.aiAssessments={};
         selected.aiAssessmentErrors={};
-        for(const [sessionKey,submission] of Object.entries(selected.questionnaires||{})){
-          if(requestId!==activeClientRequest)return;
-          if(!submission||submission.completed!==true)continue;
-          const requestKey=selected.clientId+":"+sessionKey;
-          try{
-            let pending=inFlightRequests.get(requestKey);
-            if(!pending){
-              pending=request("/api/ai-clinical-assistant",{
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify({action:"ensure",clientId:selected.clientId,sessionKey,instrumentContext:assessmentContext(sessionKey)})
-              });
-              inFlightRequests.set(requestKey,pending);
-              const cleanup=()=>{if(inFlightRequests.get(requestKey)===pending)inFlightRequests.delete(requestKey);};
-              pending.then(cleanup,cleanup);
-            }
-            const result=await pending;
-            if(requestId!==activeClientRequest)return;
-            if(result.draft && selected && selected.clientId===d.record.clientId)selected.aiAssessments[sessionKey]=result.draft;
-          }catch(error){
-            if(requestId!==activeClientRequest)return;
-            if(selected && selected.clientId===d.record.clientId)selected.aiAssessmentErrors[sessionKey]=error.message||"Analisis AI belum dapat dibuat.";
-          }
-        }
         if(requestId!==activeClientRequest)return;
         renderDetail();
         window.dispatchEvent(new CustomEvent("clinical:client-selected",{detail:{clientId:selected.clientId}}));
