@@ -5289,8 +5289,8 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       const retryable = code === "AI_PROVIDER_TIMEOUT" ||
         code === "AI_PROVIDER_CAPACITY_TEMPORARY" ||
         (code === "AI_PROVIDER_REQUEST_FAILED" && status >= 500 && status <= 599) ||
-        (code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" && status === 429 &&
-          /(?:3036|daily quota|quota exhausted|allocation exhausted)/i.test(message));
+        ((code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" || code === "AI_PROVIDER_RATE_LIMITED") &&
+          status === 429 && /(?:3036|daily quota|quota exhausted|allocation exhausted|daily limit reached|credits exhausted)/i.test(message));
       providerFailures.push({ provider: candidate, code: code || "AI_PROVIDER_ERROR", httpStatus: status || null });
       if (!retryable) throw error;
       // Only transient provider failures may advance to the next already-authorized candidate.
