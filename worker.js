@@ -5858,6 +5858,8 @@ async function handleAiClinicalAssistant(request, env) {
         analysisMode: "parallel-independent",
         synthesisMode: "cloudflare-reconcile",
         reviewMode: "groq-safety-review",
+        humanReviewRequired: true,
+        draftOnly: true,
         singleProviderFallback: false,
         externalProcessingEnabled: externalEnabled
       },
