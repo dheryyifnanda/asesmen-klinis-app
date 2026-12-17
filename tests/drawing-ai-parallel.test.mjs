@@ -65,8 +65,8 @@ test("provider governance gates block all external calls until every approval an
 });
 
 test("Gemini failure blocks Groq dependent review while preserving independent Qwen result",async()=>{
- const original=globalThis.fetch;let groqCalls=0;
- globalThis.fetch=async(url)=>{if(String(url).includes("groq.com"))groqCalls++;return new Response("{}",{status:503});};
+ const original=globalThis.fetch;let groqCalls=0,geminiCalls=0;
+ globalThis.fetch=async(url)=>{if(String(url).includes("groq.com"))groqCalls++;if(String(url).includes("generativelanguage.googleapis.com"))geminiCalls++;return new Response("{}",{status:503});};
  try{
   const {env}=readyEnv(async()=>({response:"Qwen visual facts"}));
   const result=await runDrawingAiParallel({env,record:{answers:{},photos:{htp:"synthetic"}}});
@@ -74,6 +74,7 @@ test("Gemini failure blocks Groq dependent review while preserving independent Q
   assert.equal(result.providers.gemini.status,"failed");
   assert.equal(result.providers.cloudflare.status,"completed");
   assert.equal(result.providers.groq.status,"blocked_dependency");
+  assert.equal(geminiCalls,4,"Gemini should use the bounded four-attempt retry policy for 503 responses");
   assert.equal(groqCalls,0);
  }finally{globalThis.fetch=original;}
 });
