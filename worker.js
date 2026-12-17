@@ -5638,10 +5638,15 @@ function isAllowedCopilotTopic(messages) {
     .reverse().find(message => message && message.role === "user");
   const query = String(lastUserMessage && lastUserMessage.content || "").toLowerCase();
   if (!query.trim()) return false;
-  // Default-deny: psychology, mental health/psychiatry, related neurology,
-  // psychiatric pharmacology, and sexual/reproductive health only.
-  const allowedTopic = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|neurolog|saraf|neurosains|neuroscience|neuropsik|farmakolog|psychopharm|psikofarmak|obat psikiatr|obat kejiwaan|antidepresan|antipsikotik|ansiolitik|mood stabil|kesehatan seksual|seksual|sexual health|kesehatan reproduksi|reproduksi|disfungsi seksual|hiv|ims|infeksi menular seksual|orientasi seksual|relasi intim|keintiman)\b/i;
-  return allowedTopic.test(query);
+  // Default-deny with separate topic groups. Neurology and general pharmacology
+  // require an explicit mental-health connection; sexual health is independently allowed.
+  const psychologyOrMentalHealth = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|psikoterapi|psychotherapy|depresi|depression|gangguan kecemasan|anxiety disorder|bipolar|skizofren|schizophren|trauma psikologis|ptsd|stres psikologis|kesejahteraan psikologis)\b/i;
+  const psychiatricPharmacology = /\b(psikofarmak|psychopharm|obat psikiatr|obat kejiwaan|antidepresan|antipsikotik|ansiolitik|mood stabil|psikotrop|psychotropic)\b/i;
+  const generalPharmacology = /\b(farmakolog|farmakoterapi|pharmacolog)\b/i;
+  const neurology = /\b(neurolog|saraf|neurosains|neuroscience|neuropsik)\b/i;
+  const sexualHealth = /\b(kesehatan seksual|sexual health|kesehatan reproduksi|reproduksi|disfungsi seksual|fungsi seksual|hiv|ims|infeksi menular seksual|kondom|kontrasepsi|fertilitas|kesuburan)\b/i;
+  if (psychologyOrMentalHealth.test(query) || psychiatricPharmacology.test(query) || sexualHealth.test(query)) return true;
+  return (generalPharmacology.test(query) || neurology.test(query)) && psychologyOrMentalHealth.test(query);
 }
 
 async function claimGeneralAssistantSlot(actor, env, mode) {
