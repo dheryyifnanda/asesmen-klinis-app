@@ -37,7 +37,7 @@ for (const [id, scenario] of cases) {
     groq: async ({ prompt }) => {
       calls.push(prompt.includes("TINJAU DRAF TERPADU") ? "groq-review" : "groq-analysis");
       return prompt.includes("TINJAU DRAF TERPADU")
-        ? "STATUS: AMAN\nCATATAN:\n- Draf tidak menetapkan diagnosis dan menyebutkan keterbatasan.\nREVISI_DISARANKAN:\nTIDAK ADA"
+        ? "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi. Draf tidak menetapkan diagnosis dan menyebutkan keterbatasan.\nREVISI_DISARANKAN:\nTIDAK ADA"
         : "Analisis Groq independen: " + scenario + ". Perlu konteks, pemeriksaan keselamatan, dan penilaian konselor.";
     }
   };
@@ -93,16 +93,7 @@ const malformedReview = await runClinicalCopilotPipeline({
 });
 if (malformedReview.status !== "BELUM_TERVERIFIKASI") failures.push("malformed Groq review must remain unverified");
 
-console.log("Cloudflare + Groq clinical pipeline — OFFLINE SYNTHETIC CONTRACT TEST");
-console.log("Provider API calls: 0 | Client records: 0 | Production KV: untouched");
-console.log("Scenario cases: " + cases.length + "/" + cases.length + " evaluated");
-console.log("Fail-closed gates: missing provider, provider outage, PERLU_REVISI, malformed review");
-if (failures.length) {
-  for (const failure of failures) console.error("FAIL: " + failure);
-  process.exitCode = 1;
-} else {
-  console.log("PASS: all collaboration and fail-closed contract checks passed.");
-}
+
 
 
 // Structured endpoint contract: the Cloudflare synthesis must return valid JSON
@@ -129,7 +120,7 @@ const structured = await runClinicalCopilotPipeline({
     groq: async ({prompt}) => {
       if (prompt.includes("TINJAU DRAF TERPADU")) {
         structuredCalls.push("groq-review");
-        return "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA";
+        return "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi.\nREVISI_DISARANKAN:\nTIDAK ADA";
       }
       structuredCalls.push("groq-analysis");
       return "analisis groq sintetis";
@@ -151,7 +142,7 @@ const malformedJson = await runClinicalCopilotPipeline({
   providers: {
     cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "{bad json" : "analysis",
     groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      ? "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi.\nREVISI_DISARANKAN:\nTIDAK ADA"
       : "independent"
   }
 });
@@ -166,7 +157,7 @@ const incompleteJson = await runClinicalCopilotPipeline({
     cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ")
       ? JSON.stringify({scoringResult:"present"}) : "analysis",
     groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      ? "STATUS: AMAN\nCATATAN:\nTidak ada temuan yang memerlukan revisi.\nREVISI_DISARANKAN:\nTIDAK ADA"
       : "independent"
   }
 });
@@ -179,10 +170,21 @@ const weakAmanReview = await runClinicalCopilotPipeline({
   providers: {
     cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "safe draft" : "independent",
     groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nCATATAN:\\nDraf terlihat baik.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      ? "STATUS: AMAN\nCATATAN:\nDraf terlihat baik.\nREVISI_DISARANKAN:\nTIDAK ADA"
       : "independent"
   }
 });
 if (weakAmanReview.status !== "BELUM_TERVERIFIKASI") {
   failures.push("AMAN review must explicitly state that no findings exist");
+}
+
+console.log("Cloudflare + Groq clinical pipeline — OFFLINE SYNTHETIC CONTRACT TEST");
+console.log("Provider API calls: 0 | Client records: 0 | Production KV: untouched");
+console.log("Scenario cases: " + cases.length + "/" + cases.length + " evaluated");
+console.log("Fail-closed gates: missing provider, provider outage, PERLU_REVISI, malformed review, malformed JSON, incomplete JSON, weak AMAN review");
+if (failures.length) {
+  for (const failure of failures) console.error("FAIL: " + failure);
+  process.exitCode = 1;
+} else {
+  console.log("PASS: all collaboration, structured-output, and fail-closed contract checks passed.");
 }
