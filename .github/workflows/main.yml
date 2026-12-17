@@ -79,7 +79,7 @@ jobs:
           grep -q 'AI_CLINICAL_CLOUDFLARE_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"' wrangler.toml
-          grep -q 'mode: "single-provider-per-request"' worker.js
+          grep -q 'mode: "sequential-approved-provider-failover"' worker.js
           grep -q 'activeClinicalProvider: primaryProvider' worker.js
           grep -q 'CLINICAL_AI_PRIMARY_PROVIDER' worker.js
           grep -q 'diagnosisFinalized: false' worker.js
