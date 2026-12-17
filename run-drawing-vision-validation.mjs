@@ -28,9 +28,18 @@ const env={
  GEMINI_API_KEY:process.env.GEMINI_API_KEY,XAI_API_KEY:process.env.XAI_API_KEY,
  AI_CLINICAL_GEMINI_MODEL:"gemini-3.5-flash-lite",AI_CLINICAL_CLOUDFLARE_MODEL:"@cf/qwen/qwen3.8-27b",AI_CLINICAL_GROK_MODEL:"grok-4.7",
  AI:{run:async(model,input)=>{
+  const requestBody=JSON.stringify(input);
+  if(requestBody.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT"))throw new Error("Synthetic privacy marker leaked to Cloudflare Workers AI.");
   hosts.push("api.cloudflare.com");
-  const response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(input)});
-  const payload=await response.json().catch(()=>({}));
+  let response,payload;
+  for(let attempt=0;attempt<3;attempt++){
+   response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:requestBody});
+   payload=await response.json().catch(()=>({}));
+   if(response.status!==429||attempt===2)break;
+   const retryAfter=Number(response.headers.get("retry-after")||0);
+   const delayMs=Math.min(10000,Math.max(retryAfter>0?retryAfter*1000:0,1000*(attempt+1)));
+   await new Promise(resolve=>setTimeout(resolve,delayMs));
+  }
   if(!response.ok||payload.success===false||!payload.result){const code=payload.errors?.[0]?.code;const message=String(payload.errors?.[0]?.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").slice(0,180);throw new Error("Cloudflare Workers AI HTTP "+response.status+(code?" error "+code:"")+(message?": "+message:""));}
   return payload.result;
  }},
