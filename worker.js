@@ -4362,7 +4362,6 @@ async function handleGetReportSnapshot(request, url, env) {
       assessmentSummary: context.draft && context.draft.instrument_scores_by_session || null,
       criticalFlags: context.criticalFlags,
       draftAvailable: Boolean(context.draft && reportSections),
-      professionalWorkspaceUpdates,
       professionalWorkspaceUpdates
     }
   });
