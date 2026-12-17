@@ -3138,7 +3138,7 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
       "ACE-IQ-ID-29": { length:29, type:"item-scale", allowedByIndex:Array.from({length:29},(_,i)=>(i<2?[0,1,2,3,4]:[2,3,4].includes(i)?[0,1,2,3]:[5,6,7,8,9].includes(i)?[0,1]:[0,1,2,3]).concat([-1])) },
       "MACE-52-WORKING-ID": { length:52, type:"age-chronology", minAge:1, maxAge:18 },
       "CECAQ-ID-WORKING": { length:68, type:"item-scale", allowedByIndex:Array.from({length:68},(_,i)=>(i<2?[0,1,2,3,4,5]:[3,5,39,44,52,60].includes(i)?Array.from({length:17},(_,j)=>j).concat([-2]):[40,45].includes(i)?[0,1]:i>=6&&i<38?[1,2,3,4,5,-2]:[0,1]).concat([-1])) },
-      "TAT-ADMIN-20": { length:20, type:"text", maxLength:6000 },
+      "TAT-ADMIN-20": { length:20, type:"text", maxLength:6000, examinerOnly:true },
       "SSCT-SACKS-60-ID": { length:60, type:"text", maxLength:2000 },
       "SCT-EKSPLORASI-08": { length:8, type:"text", maxLength:2000 },
       "NARASI-TEMATIK-04": { length:4, type:"text", maxLength:3000 }
@@ -3158,11 +3158,17 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
   for (const [instrumentId, schema] of Object.entries(expected)) {
     const values = answers[instrumentId];
     if (values === undefined) {
-      if (requireComplete) return { ok: false, message: "Jawaban " + instrumentId + " belum lengkap." };
+      if (requireComplete && schema.examinerOnly !== true) return { ok: false, message: "Jawaban " + instrumentId + " belum lengkap." };
       continue;
     }
     if (!Array.isArray(values) || values.length !== schema.length) {
       return { ok: false, message: "Struktur jawaban " + instrumentId + " tidak sesuai." };
+    }
+    if (schema.examinerOnly === true) {
+      if (values.some(value => value !== null && value !== undefined && value !== "")) {
+        return { ok:false, message:"Instrumen " + instrumentId + " hanya boleh diisi oleh pemeriksa melalui panel administrasi terpisah." };
+      }
+      continue;
     }
     if (schema.type === "dual") {
       for (const pair of values) {
@@ -3211,14 +3217,14 @@ function validateSessionSubmission(sessionKey, submission, requireComplete) {
     }
   }
   if (requireComplete) {
-    const missing = Object.keys(expected).filter(id => !Array.isArray(answers[id]) ||
+    const missing = Object.keys(expected).filter(id => expected[id].examinerOnly !== true && (!Array.isArray(answers[id]) ||
       (schemaHasDual(expected[id])
         ? !answers[id].every(pair => pair && Number.isInteger(pair.ibu) && Number.isInteger(pair.ayah))
         : expected[id].type === "text"
           ? !answers[id].every(value => typeof value === "string" && value.length <= expected[id].maxLength)
           : expected[id].type === "age-chronology"
             ? !answers[id].every(value => Array.isArray(value))
-            : !answers[id].every(Number.isInteger)));
+            : !answers[id].every(Number.isInteger))));
     if (missing.length) return { ok: false, message: "Sesi belum lengkap. Periksa kembali: " + missing.join(", ") + "." };
   }
   if (sessionKey === "sesi2" && requireComplete) {
