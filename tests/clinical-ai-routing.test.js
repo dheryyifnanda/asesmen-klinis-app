@@ -259,6 +259,7 @@ test("every clinical Copilot provider invocation binds the requested session int
   const handlerEnd = worker.indexOf("\nasync function ", handlerStart + 10);
   const handler = worker.slice(handlerStart, handlerEnd);
   assert.match(handler, /clientId,sessionKey:requestedSessionKey,actor/);
+  assert.match(handler, /requestedSessionKey = String\(body\.sessionKey/);
   assert.match(handler, /clientId,sessionKey,actor/);
   assert.match(handler, /responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor/);
 });
