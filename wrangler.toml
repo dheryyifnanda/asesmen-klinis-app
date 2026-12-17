@@ -87,7 +87,6 @@ AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"
 AI_ASSISTANT_OPENAI_MODEL = "gpt-4.1-mini"
 AI_ASSISTANT_ANTHROPIC_MODEL = "claude-haiku-5-5"
 AI_ASSISTANT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
 [triggers]
 crons = ["*/5 * * * *"]
 
@@ -159,7 +158,6 @@ AI_ASSISTANT_OPENROUTER_ENABLED = "false"
 AI_ASSISTANT_OPENROUTER_MODEL = "openrouter/auto"
 AI_ASSISTANT_OPENROUTER_WEB_SEARCH_MODEL = "openrouter/auto"
 AI_ASSISTANT_AUTO_ORDER = "cloudflare"
-AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-20b"
 CLOUDFLARE_ACCOUNT_ID = "preview-disabled"
 
 [[previews.kv_namespaces]]
