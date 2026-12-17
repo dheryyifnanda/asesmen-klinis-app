@@ -64,8 +64,14 @@ function drawingCheckpointCanonical(record) {
     issuedBy:String(record.issuedBy||""),
     issuedByRole:String(record.issuedByRole||""),
     linkTokenHash:String(record.linkTokenHash||""),
+    status:String(record.status||""),
+    consentAccepted:record.consent?.accepted===true,
     consentVersion:String(record.consent?.version||""),
+    consentAcceptedAt:String(record.consent?.acceptedAt||""),
+    aiConsentAccepted:record.aiConsent?.accepted===true,
     aiConsentVersion:String(record.aiConsent?.version||""),
+    aiConsentAcceptedAt:String(record.aiConsent?.acceptedAt||""),
+    aiConsentProviders:Array.isArray(record.aiConsent?.providers)?record.aiConsent.providers:[],
     photos:record.photos||{},
     answers:record.answers||{}
   });
