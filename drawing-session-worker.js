@@ -4,7 +4,7 @@ const LINK_PREFIX = "drawing-link:";
 const RESULT_PREFIX = "drawing-result:";
 const LINK_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const PHOTO_KINDS = ["house", "tree", "person"];
+const PHOTO_KINDS = ["htp"];
 const ANSWER_FIELDS = [
   "story", "household", "treeDescription", "personDescription",
   "firstDrawn", "feeling", "anythingElse"
@@ -194,17 +194,17 @@ export function createDrawingSessionApi(deps) {
         const max = key === "anythingElse" ? 4000 : 2500;
         if (String(answers[key] || "").length > max) return jsonResponse({ok:false,message:"Salah satu jawaban melebihi batas karakter yang diizinkan."},413);
       }
-      for (const key of ANSWER_FIELDS.slice(0,6)) {
+      for (const key of ANSWER_FIELDS) {
         if (typeof answers[key] !== "string" || !answers[key].trim()) return jsonResponse({ok:false,message:"Mohon lengkapi seluruh pertanyaan wajib sebelum mengirim."},422);
       }
       const photoFiles = {};
       for (const kind of PHOTO_KINDS) {
         const file = form.get("photo_" + kind);
         if (!(file instanceof File) || !["image/webp","image/jpeg"].includes(file.type) || file.size < 1 || file.size > MAX_PHOTO_BYTES) {
-          return jsonResponse({ok:false,message:"Foto " + kind + " tidak valid atau melebihi batas 5 MB setelah kompresi."},422);
+          return jsonResponse({ok:false,message:"Paket gambar HTP tidak valid atau melebihi batas 5 MB setelah kompresi."},422);
         }
         const bytes = await file.arrayBuffer();
-        if (!isValidPhotoPayload(file, bytes)) return jsonResponse({ok:false,message:"Isi berkas foto " + kind + " tidak sesuai format gambar yang diizinkan."},422);
+        if (!isValidPhotoPayload(file, bytes)) return jsonResponse({ok:false,message:"Isi berkas paket gambar HTP tidak sesuai format gambar yang diizinkan."},422);
         photoFiles[kind] = {file,bytes};
       }
       if (typeof callClientAccessLock !== "function") return jsonResponse({ok:false,message:"Pengamanan pengiriman belum tersedia. Silakan coba kembali."},503);
@@ -344,6 +344,7 @@ export function createDrawingSessionApi(deps) {
         createdAt:record.createdAt,status:record.status,dangerFlag:record.dangerFlag,
         dangerFlagReviewed:record.dangerFlagReviewed,answers:record.answers,
         aiConsent:record.aiConsent||{accepted:false},analysis:record.analysis||{status:"manual_only",providers:{}},
+        photoKinds:Object.keys(record.photos||{}),
         soapDraft:record.soapDraft,review:record.review,approval:record.approval
       }))});
     }
@@ -354,7 +355,7 @@ export function createDrawingSessionApi(deps) {
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       const sessionId = String(url.searchParams.get("sessionId") || "").trim();
       const kind = String(url.searchParams.get("kind") || "");
-      if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId) || !PHOTO_KINDS.includes(kind)) return jsonResponse({ok:false,message:"Parameter foto tidak valid."},400);
+      if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId) || !["htp","house","tree","person"].includes(kind)) return jsonResponse({ok:false,message:"Parameter foto tidak valid."},400);
       let record = null;
       try { record = JSON.parse(await env.ASESMEN_KV.get(RESULT_PREFIX+clientId+":"+sessionId)||"null"); } catch (_) {}
       if (!record || record.clientId !== clientId || !record.photos || !record.photos[kind]) return jsonResponse({ok:false,message:"Foto tidak ditemukan."},404);
