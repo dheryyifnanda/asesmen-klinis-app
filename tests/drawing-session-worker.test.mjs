@@ -168,8 +168,8 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
 test("synthetic HTP submission runs providers, persists all drafts, and exposes them only to clinical reviewers",async()=>{
   const h=makeHarness();
   Object.assign(h.env,{
-    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
-    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",ACTIVE_AI_PROVIDERS:"gemini,grok,qwen,openrouter,xai",
+    DPA_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
     CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
     AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
@@ -418,7 +418,7 @@ test("parallel-processing consent rejects an unsupported consent version",async(
 });
 
 
-test("client AI readiness requires provider validation, not legacy DPA allowlists",async()=>{
+test("client AI readiness requires active provider, DPA, clinical scope and media scope allowlists",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
@@ -436,9 +436,9 @@ test("client AI readiness requires provider validation, not legacy DPA allowlist
   const ready=await h.call(path);
   assert.equal(ready.status,200);
   assert.equal(ready.body.aiProcessingAvailable,true);
-  h.env.DPA_APPROVED_PROVIDERS="cloudflare,grok";
-  assert.equal((await h.call(path)).body.aiProcessingAvailable,true);
-  h.env.DPA_APPROVED_PROVIDERS="gemini,cloudflare,grok";
+  h.env.DPA_APPROVED_PROVIDERS="qwen,grok";
+  assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
+  h.env.DPA_APPROVED_PROVIDERS="gemini,qwen,grok";
   h.env.XAI_API_KEY=" ";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
   h.env.XAI_API_KEY="synthetic-xai-key";
