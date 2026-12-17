@@ -1013,6 +1013,15 @@
           </span>
         </label>
 
+        <div class="mt-4 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+          <div class="text-sm font-bold text-slate-900">Persetujuan opsional pemrosesan AI klinis</div>
+          <p class="mt-1 text-xs leading-relaxed text-slate-700">Jika Anda memilih setuju, data asesmen minimum yang telah disanitasi dari sesi ini dapat diproses bersama oleh Cloudflare Workers AI dan Groq untuk membantu menyusun draf analisis. Kedua provider wajib tersedia; tidak ada pengiriman ke provider lain sebagai fallback. Hasil hanya draf, bukan diagnosis atau keputusan klinis, dan wajib ditinjau konselor. Data yang diproses, tujuan, wilayah pemrosesan, retensi, dan hak menarik persetujuan harus dijelaskan oleh konselor sebelum Anda memilih. Pilihan ini opsional; jika tidak dicentang, layanan asesmen tetap dapat digunakan tanpa AI klinis.</p>
+          <label for="consent-ai-cloudflare-groq-checkbox" class="mt-3 flex items-start gap-3 cursor-pointer select-none">
+            <input id="consent-ai-cloudflare-groq-checkbox" type="checkbox" class="mt-1 h-4 w-4 rounded cursor-pointer" />
+            <span class="text-sm font-semibold text-slate-800">Saya secara terpisah menyetujui pemrosesan AI klinis melalui Cloudflare Workers AI dan Groq untuk tujuan yang dijelaskan di atas.</span>
+          </label>
+        </div>
+
         <div class="mt-5 rounded-xl border border-slate-200 bg-white/80 p-4">
           <label for="consent-signature-pad" class="block text-xs font-bold uppercase tracking-wide text-slate-800">Tanda tangan elektronik *</label>
           <p class="mt-1 text-xs text-slate-600">Bubuhkan tanda tangan dengan jari atau stylus pada area di bawah ini sebagai persetujuan untuk sesi ini.</p>
