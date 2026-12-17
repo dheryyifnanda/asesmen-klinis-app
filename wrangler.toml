@@ -45,8 +45,9 @@ PREVIEW_AI_ISOLATED_ENABLED = "false"
 AI_ENABLED = "true"
 CLINICAL_GATE_ENABLED = "true"
 ACTIVE_AI_PROVIDERS = "gemini,grok,qwen,openrouter,xai"
-# Clinical data is denied unless the selected provider is explicitly listed in each
-# governance allowlist and also passes backend DPA, scope, consent, HMAC and checkpoint checks.
+# Legacy DPA/clinical-scope variables below are retained as empty compatibility metadata only.
+# They are not read by the clinical runtime gate; consent, provider validation, HMAC,
+# checkpoint, backend PII sanitization and preview isolation remain enforced.
 DPA_APPROVED_PROVIDERS = ""
 CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""
 CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""
