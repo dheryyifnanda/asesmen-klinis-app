@@ -4894,7 +4894,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const hmac = await createClinicalAiAuditHmac(env, auditEvent);
   // Persist only the HMAC-signed metadata and payload digest, never the prompt or clinical content.
   await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
-    "clinical_ai_provider_request_hmac", [auditEvent.provider, payloadHash, auditEvent.status, auditEvent.timestamp, hmac.keyId, hmac.mac]);
+    "clinical_ai_provider_request_hmac", [auditEvent.provider, auditEvent.sessionKey, payloadHash, auditEvent.status, auditEvent.timestamp, hmac.keyId, hmac.mac]);
   return {
     output: result.output,
     provider: result.provider,
