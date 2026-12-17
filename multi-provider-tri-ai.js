@@ -430,7 +430,7 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
     if (!FIVE_AI_PROVIDERS.includes(key)) {
       throw new Error(`Provider '${key}' tidak didukung dalam daftar 5 provider.`);
     }
-    const timeoutMs = Math.min(60000, Math.max(1000, Number(payload.timeoutMs) || 30000));
+    const timeoutMs = Math.min(60000, Math.max(1, Number(payload.timeoutMs) || 30000));
     const controller = new AbortController();
     let timer;
     const timeout = new Promise((_, reject) => {
