@@ -5098,18 +5098,13 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const requestedProvider = String(config.provider || env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
   const providerConsentMap = consent && consent.aiProviderConsents && typeof consent.aiProviderConsents === "object"
     ? consent.aiProviderConsents : {};
-  const providerConsentAllowed = requestedProvider === "qwen"
+  const providerConsentAllowed = (provider) => provider === "qwen"
     ? Boolean(consent && consent.consentStatus === "setuju" &&
         consent.aiCloudflareConsent === "setuju" &&
         hasCompleteCloudflareConsentDisclosure(consent.aiCloudflareConsentNotes))
     : Boolean(consent && consent.consentStatus === "setuju" &&
-        providerConsentMap[requestedProvider] === "setuju" &&
-        String(consent.aiProviderConsentNotes && consent.aiProviderConsentNotes[requestedProvider] || "").trim().length >= 80);
-  if (!providerConsentAllowed) {
-    const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
-    error.code = "AI_CLIENT_CONSENT_REQUIRED";
-    throw error;
-  }
+        providerConsentMap[provider] === "setuju" &&
+        String(consent.aiProviderConsentNotes && consent.aiProviderConsentNotes[provider] || "").trim().length >= 80);
 
   let safeUserContent = "";
   try {
@@ -5177,7 +5172,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     throw error;
   }
 
-  const consentVerified = providerConsentAllowed === true;
   const piiSanitizedBackend = safeUserContent.trim().length > 0;
   const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
     ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
@@ -5228,49 +5222,142 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       clinicalScopeAllowed: true
     }
   };
-  const strictContext = {
-    clinicalRoleVerified, consentVerified, piiSanitizedBackend, hmacValid, checkpointValid,
-    isClinicalData: true, providerApprovalMap
-  };
-  const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider }, env);
-  if (!gate.allowed) {
-    const error = new Error(gate.reason);
-    error.code = gate.code;
-    error.httpStatus = gate.httpStatus;
-    throw error;
-  }
-
-  // Existing Cloudflare Workers AI consent covers Qwen on the Cloudflare binding.
-  // Other vendors are not selected for client data until a provider-specific
-  // consent record is introduced and verified.
-  await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
-    "clinical_ai_provider_request_started_hmac", [
-      requestAuditEvent.provider, requestAuditEvent.sessionKey, payloadHash,
-      requestAuditEvent.status, requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
-    ]);
-
   const executeFiveProvider = resolveFiveProviderExecutor(env);
-  const providerOutcome = await invokeApprovedProviderOnce({
-    requestCtx: { ...strictContext, requestedProvider },
-    env,
-    sanitizedPayload: { input: safeUserContent, systemPrompt: guardedSystemInstruction,
-      maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
-      responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
-      outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null },
-    executor: async (provider, payload) => executeFiveProvider(provider, payload)
-  });
-  if (!providerOutcome.ok) {
-    const error = new Error(providerOutcome.body.message || "Provider ditolak oleh governance gate.");
-    error.code = providerOutcome.body.code;
-    error.httpStatus = providerOutcome.status;
+  const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
+    ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
+  const providerOrder = [requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)];
+  const piiSanitizedBackend = safeUserContent.trim().length > 0;
+  const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
+    ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
+  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
+  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
+  const dpaApprovedProviders = new Set(parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS));
+  const clinicalScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
+  const mediaScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
+  const providerApprovalMap = {
+    gemini: {
+      dpaApproved: dpaApprovedProviders.has("gemini"),
+      providerValidated: Boolean(env.GEMINI_API_KEY && env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
+        env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    grok: {
+      dpaApproved: dpaApprovedProviders.has("grok"),
+      providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
+        env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    qwen: {
+      dpaApproved: dpaApprovedProviders.has("qwen"),
+      providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
+        env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" && cloudflareModelLicenseApproved),
+      clinicalScopeAllowed: true, cloudflareModelLicenseApproved,
+      modelLicenseApproved: cloudflareModelLicenseApproved
+    },
+    openrouter: {
+      dpaApproved: dpaApprovedProviders.has("openrouter"),
+      providerValidated: Boolean(env.OPENROUTER_API_KEY &&
+        env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
+        env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    xai: {
+      dpaApproved: dpaApprovedProviders.has("xai"),
+      providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
+        env.AI_CLINICAL_XAI_APPROVED === "true" && env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    }
+  };
+  const sanitizedPayload = {
+    input: safeUserContent, systemPrompt: guardedSystemInstruction,
+    maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
+    responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null,
+    outputContract: config.responseMimeType === "application/json", schema: config.responseSchema || null
+  };
+  const providerFailures = [];
+  let providerOutcome = null;
+  let selectedProvider = "";
+  for (const candidate of providerOrder) {
+    if (!providerConsentAllowed(candidate)) {
+      providerFailures.push({ provider: candidate, code: "AI_CLIENT_PROVIDER_CONSENT_REQUIRED" });
+      continue;
+    }
+    const strictContext = {
+      clinicalRoleVerified, consentVerified: true, piiSanitizedBackend,
+      hmacValid: true, checkpointValid: true, isClinicalData: true, providerApprovalMap,
+      requestedProvider: candidate
+    };
+    const gate = evaluateStrictClinicalGate(strictContext, env);
+    if (!gate.allowed) {
+      providerFailures.push({ provider: candidate, code: gate.code });
+      continue;
+    }
+    const requestAuditEvent = {
+      clientId: config.clientId, sessionKey: config.sessionKey,
+      triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
+      provider: candidate, payloadSha256: payloadHash,
+      status: "provider_request_authorized", timestamp: new Date().toISOString()
+    };
+    const requestHmac = await createClinicalAiAuditHmac(env, requestAuditEvent);
+    const hmacValid = await verifyClinicalAiAuditHmac(env, requestAuditEvent, requestHmac);
+    if (!hmacValid) {
+      const error = new Error("Verifikasi HMAC audit klinis gagal.");
+      error.code = "HMAC_SIGNATURE_INVALID";
+      throw error;
+    }
+    const candidateContext = { ...strictContext, hmacValid, requestedProvider: candidate };
+    const candidateGate = evaluateStrictClinicalGate(candidateContext, env);
+    if (!candidateGate.allowed) {
+      providerFailures.push({ provider: candidate, code: candidateGate.code });
+      continue;
+    }
+    await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
+      "clinical_ai_provider_request_started_hmac", [
+        candidate, requestAuditEvent.sessionKey, payloadHash, requestAuditEvent.status,
+        requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
+      ]);
+    try {
+      providerOutcome = await invokeApprovedProviderOnce({
+        requestCtx: candidateContext, env, sanitizedPayload,
+        executor: async (provider, payload) => executeFiveProvider(provider, payload)
+      });
+      if (providerOutcome.ok) {
+        selectedProvider = candidate;
+        break;
+      }
+      const denied = new Error(providerOutcome.body.message || "Provider ditolak oleh governance gate.");
+      denied.code = providerOutcome.body.code;
+      denied.httpStatus = providerOutcome.status;
+      throw denied;
+    } catch (error) {
+      const code = String(error && error.code || "");
+      const status = Number(error && error.httpStatus || 0);
+      const message = String(error && error.message || "");
+      const retryable = code === "AI_PROVIDER_TIMEOUT" || status >= 500 ||
+        (status === 429 && /(?:3036|daily quota|quota exhausted|allocation exhausted)/i.test(message));
+      providerFailures.push({ provider: candidate, code: code || "AI_PROVIDER_ERROR", httpStatus: status || null });
+      if (!retryable) throw error;
+      // Only transient provider failures may advance to the next already-authorized candidate.
+    }
+  }
+  if (!providerOutcome || !providerOutcome.ok) {
+    const error = new Error("Tidak ada provider klinis yang sekaligus disetujui klien, lolos governance, dan tersedia. Tidak ada provider yang tidak disetujui yang dipanggil.");
+    error.code = providerFailures.some(item => item.code === "AI_CLIENT_PROVIDER_CONSENT_REQUIRED")
+      ? "AI_CLIENT_CONSENT_REQUIRED" : "CLINICAL_AI_NO_APPROVED_PROVIDER_AVAILABLE";
+    error.httpStatus = 503;
+    error.providerFailures = providerFailures;
     throw error;
   }
   const providerData = providerOutcome.body.data;
   result = {
     output: String(providerData && providerData.output || ""),
-    provider: requestedProvider,
+    provider: selectedProvider,
     usage: providerData && providerData.raw && providerData.raw.usage || null,
-    fallbackUsed: false,
+    fallbackUsed: selectedProvider !== requestedProvider,
+    providerFailures,
     governance: {
       status: CLINICAL_AI_DRAFT_STATUS,
       disclaimer: CLINICAL_AI_DRAFT_NOTICE,
