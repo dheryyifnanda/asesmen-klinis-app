@@ -6040,15 +6040,15 @@ function isAllowedCopilotTopic(messages) {
   if (!query.trim()) return false;
   // Default-deny with separate topic groups. Neurology and general pharmacology
   // require an explicit mental-health connection; sexual health is independently allowed.
-  const psychologyOrMentalHealth = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|psikoterapi|psychotherapy|depresi|depression|gangguan kecemasan|anxiety disorder|bipolar|skizofren|schizophren|trauma psikologis|ptsd|stres psikologis|kesejahteraan psikologis)\b/i;
+  const psychologyOrMentalHealth = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|psikoterapi|psychotherapy|depresi|depression|gangguan kecemasan|anxiety disorder|kecemasan|anxiety|stres|stress|burnout|kelelahan emosional|bipolar|skizofren|schizophren|trauma psikologis|ptsd|kesejahteraan psikologis)\b/i;
   const psychiatricPharmacology = /\b(psikofarmak|psychopharm|obat psikiatr|obat kejiwaan|antidepresan|antipsikotik|ansiolitik|mood stabil|psikotrop|psychotropic)\b/i;
   const generalPharmacology = /\b(farmakolog|farmakoterapi|pharmacolog)\b/i;
   const neurology = /\b(neurolog|saraf|neurosains|neuroscience|neuropsik)\b/i;
   const sexualHealth = /\b(kesehatan seksual|sexual health|kesehatan reproduksi|reproduksi|disfungsi seksual|fungsi seksual|hiv|ims|infeksi menular seksual|kondom|kontrasepsi|fertilitas|kesuburan)\b/i;
-  const physicalHealthImpact = /\b(psikosomatik|psychosomatic|gejala fisik|keluhan fisik|dampak fisik|kesehatan fisik|somatik|nyeri kronis|gangguan tidur|insomnia|gangguan pencernaan|tekanan darah|kardiovaskular|imunitas|sistem imun|kelelahan fisik|sakit kepala|ketegangan otot)\b/i;
+  const physicalHealthImpact = /\b(psikosomatik|psychosomatic|gejala fisik|keluhan fisik|dampak fisik|kondisi fisik|penyakit fisik|kesehatan fisik|somatik|nyeri kronis|gangguan tidur|insomnia|gangguan pencernaan|tekanan darah|kardiovaskular|imunitas|sistem imun|kelelahan fisik|sakit kepala|ketegangan otot)\b/i;
   if (psychologyOrMentalHealth.test(query) || psychiatricPharmacology.test(query) || sexualHealth.test(query)) return true;
   return (generalPharmacology.test(query) || neurology.test(query) || physicalHealthImpact.test(query)) && psychologyOrMentalHealth.test(query);
-  return (generalPharmacology.test(query) || neurology.test(query)) && psychologyOrMentalHealth.test(query);
+
 }
 
 async function claimGeneralAssistantSlot(actor, env, mode) {
