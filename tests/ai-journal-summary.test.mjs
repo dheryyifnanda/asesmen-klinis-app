@@ -38,6 +38,8 @@ test("AI journal summary requires both journal-specific and Cloudflare/Groq cons
   assert.match(handler, /ai_journal_summary_generated/);
   assert.match(handler, /clientNameHash/);
   assert.match(handler, /sourceJournalUpdatedAt/);
+  assert.match(handler, /JOURNAL_AI_PAYLOAD_TOO_LARGE/);
+  assert.match(handler, /emotionKeys=\["happiness","sadness","anger","fear","disgust","anxiety"\]/);
   assert.doesNotMatch(handler, /adult-clinical-record:|client-psychological-summary:|clinical-documentation:/);
 });
 
