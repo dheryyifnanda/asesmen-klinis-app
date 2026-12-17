@@ -157,10 +157,11 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
 });
 
 test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
+  const disclosureStart = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
   const start = worker.indexOf("async function readClientCloudflareConsent");
   const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
-  assert.ok(start >= 0 && end > start);
-  const helperSource = worker.slice(start, end);
+  assert.ok(disclosureStart >= 0 && start > disclosureStart && end > start);
+  const helperSource = worker.slice(disclosureStart, end);
   const now = new Date().toISOString();
   const documentation = {
     consentStatus: "setuju",
