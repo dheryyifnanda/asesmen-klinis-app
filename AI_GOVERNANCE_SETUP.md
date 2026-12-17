@@ -13,10 +13,10 @@ Kunci rahasia hanya disimpan sebagai Worker Secrets, tidak pernah dimasukkan ke 
 
 ## Jalur data klien
 
-- Jalur klinis produksi saat ini menggunakan Qwen melalui binding Cloudflare Workers AI, setelah autentikasi konselor, persetujuan klien, sanitasi PII backend, HMAC audit, dan checkpoint sesi lolos.
-- Penghapusan allowlist DPA lama tidak menghapus persetujuan pemrosesan data. Jangan mengirim data klien ke Gemini, Grok/xAI, atau OpenRouter sebelum persetujuan klien secara eksplisit mencakup provider tersebut dan implementasi verifikasi consent provider-spesifik tersedia.
+- Qwen melalui binding Cloudflare Workers AI ditetapkan sebagai provider klinis utama. Namun konfigurasi produksi saat ini masih fail-closed karena flag persetujuan provider dan validasi model Cloudflare belum aktif; jangan mengklaim inferensi klinis produksi sudah berjalan. Jika seluruh flag dan prasyarat dibuka setelah pengujian, Qwen hanya dipanggil setelah autentikasi konselor, consent klien bertanda tangan per sesi, sanitasi PII backend, HMAC audit, dan checkpoint sesi lolos.
+- Allowlist DPA/scope lama bukan gerbang runtime. Penghapusan gerbang tersebut tidak menghapus consent klien. Gemini, Grok, OpenRouter, dan xAI tetap ditolak untuk data klien sampai catatan consent digital bertanda tangan per sesi secara eksplisit mencakup provider tujuan dan catatan itu diverifikasi backend.
 - Jangan melakukan fallback lintas vendor untuk data klien tanpa consent yang mencakup vendor tujuan.
-- Jurnal 30 hari tetap membutuhkan persetujuan khusus ringkasan jurnal serta consent pemrosesan AI yang masih berlaku. Penarikan consent menghentikan pemrosesan.
+- Jurnaling 30 hari memakai gerbang consent dan audit yang sama; persetujuan layanan ringkasan jurnal harus masih berlaku. Penarikan consent menghentikan pemrosesan tanpa menghapus jurnal asli.
 - Semua hasil skoring, kategori, interpretasi, analisis, ringkasan jurnal, dan rekomendasi merupakan **DRAF SEMENTARA**. Psikolog/psikiater melakukan verifikasi, penyempurnaan, dan penetapan diagnosis.
 - AI tidak boleh menulis atau mengubah Lembar Kerja Ringkasan maupun Rekam Klien. Kedua area tetap diblokir melalui `AI_AREA_BLOCKED`.
 
