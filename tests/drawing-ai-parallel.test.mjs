@@ -9,15 +9,15 @@ function readyEnv(aiRun) {
     AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
     AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-    AI_CLINICAL_GROQ_APPROVED:"true",AI_CLINICAL_GROQ_MODEL_VALIDATED:"true",AI_CLINICAL_GROQ_DPA_APPROVED:"true",
-    GEMINI_API_KEY:"synthetic-gemini-key",GROQ_API_KEY:"synthetic-groq-key",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
     AI:{run:aiRun},
     DRAWING_PHOTOS:{get:async()=>({body:new Response(new Uint8Array([255,216,255,217])).body,httpMetadata:{contentType:"image/jpeg"}})}
   };
   return {env,requests};
 }
 
-test("Gemini receives original HTP image and PDI; Qwen receives image only; Groq receives text only",async()=>{
+test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok receives text only",async()=>{
  const original=globalThis.fetch, calls=[];
  globalThis.fetch=async(url,options)=>{
   const host=new URL(url).host,payload=JSON.parse(options.body);calls.push({host,payload});
@@ -27,10 +27,11 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Groq
    assert.match(payload.contents[0].parts.find(p=>p.text)?.text,/jawaban/i);
    return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Draf HTP 14 bagian. Observasi dan hipotesis dipisahkan."}]}}]}),{status:200});
   }
-  assert.equal(host,"api.groq.com");
+  assert.equal(host,"api.x.ai");
+  assert.equal(payload.store,false);
   assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
-  assert.match(payload.messages[1].content,/DRAF UTAMA GEMINI/);
-  return new Response(JSON.stringify({choices:[{message:{content:"Pemeriksaan silang Groq selesai."}}]}),{status:200});
+  assert.match(payload.input[1].content,/DRAF UTAMA GEMINI/);
+  return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang Grok selesai."}]}]}),{status:200});
  };
  try{
   const {env}=readyEnv(async(model,input)=>{
@@ -47,8 +48,8 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Groq
   assert.equal(result.reportSections,14);
   assert.equal(result.providers.gemini.status,"completed");
   assert.equal(result.providers.cloudflare.status,"completed");
-  assert.equal(result.providers.groq.status,"completed");
-  assert.deepEqual(calls.map(c=>c.host).sort(),["api.groq.com","generativelanguage.googleapis.com"]);
+  assert.equal(result.providers.grok.status,"completed");
+  assert.deepEqual(calls.map(c=>c.host).sort(),["api.x.ai","generativelanguage.googleapis.com"]);
  }finally{globalThis.fetch=original;}
 });
 
@@ -64,20 +65,28 @@ test("provider governance gates block all external calls until every approval an
  }finally{globalThis.fetch=original;}
 });
 
-test("Gemini failure blocks Groq dependent review while preserving independent Qwen result",async()=>{
- const original=globalThis.fetch;let groqCalls=0,geminiCalls=0;
- globalThis.fetch=async(url)=>{if(String(url).includes("groq.com"))groqCalls++;if(String(url).includes("generativelanguage.googleapis.com"))geminiCalls++;return new Response(JSON.stringify({error:{status:"UNAVAILABLE",message:"Synthetic provider overload"}}),{status:503,headers:{"Content-Type":"application/json","Retry-After":"2"}});};
+test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observations and PDI",async()=>{
+ const original=globalThis.fetch;let grokCalls=0,geminiCalls=0;
+ globalThis.fetch=async(url,options)=>{
+  const host=String(url);
+  if(host.includes("generativelanguage.googleapis.com")){geminiCalls++;return new Response(JSON.stringify({error:{status:"UNAVAILABLE",message:"Synthetic provider overload"}}),{status:503,headers:{"Content-Type":"application/json","Retry-After":"2"}});}
+  if(host.includes("api.x.ai")){grokCalls++;const payload=JSON.parse(options.body);assert.equal(payload.store,false);assert.match(payload.input[1].content,/MODE CADANGAN/);assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Draf HTP cadangan lengkap 14 bagian berdasarkan deskripsi Qwen dan PDI."}]}]}),{status:200});}
+  throw new Error("Unexpected provider host "+host);
+ };
  try{
   const {env}=readyEnv(async()=>({response:"Qwen visual facts"}));
-  const result=await runDrawingAiParallel({env,record:{answers:{},photos:{htp:"synthetic"}}});
-  assert.equal(result.status,"partial");
+  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
+  assert.equal(result.status,"completed");
+  assert.equal(result.degraded,true);
+  assert.equal(result.draftProvider,"grok");
   assert.equal(result.providers.gemini.status,"failed");
   assert.equal(result.providers.cloudflare.status,"completed");
-  assert.equal(result.providers.groq.status,"blocked_dependency");
+  assert.equal(result.providers.grok.status,"completed");
+  assert.equal(result.providers.grok.role,"fallback_draft");
   assert.match(result.providers.gemini.error,/UNAVAILABLE/);
   assert.match(result.providers.gemini.error,/Synthetic provider overload/);
   assert.match(result.providers.gemini.error,/Retry-After 2s/);
   assert.equal(geminiCalls,4,"Gemini should use the bounded four-attempt retry policy for 503 responses");
-  assert.equal(groqCalls,0);
+  assert.equal(grokCalls,1,"Grok should generate the fallback draft without receiving the original image");
  }finally{globalThis.fetch=original;}
 });
