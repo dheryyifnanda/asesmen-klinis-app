@@ -146,19 +146,15 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
 });
 
-test("Sesi 17 AI draft context includes all four session-specific instruments", () => {
-  const marker = "const allowedContextIdsBySession = {";
+test("AI draft context accepts every stored instrument ID across all questionnaire sessions", () => {
+  assert.doesNotMatch(worker, /allowedContextIdsBySession/);
+  const marker = "const storedAnswerIds = new Set(Object.keys(submittedSession.answers || {}));";
   const start = worker.indexOf(marker);
-  assert.notEqual(start, -1, "AI draft session context allow-list is required");
-  const end = worker.indexOf("\n  };", start);
-  assert.notEqual(end, -1, "AI draft session context allow-list must close");
-  const source = worker.slice(start, end + 5).replace("const allowedContextIdsBySession =", "globalThis.__contextIds =");
-  const sandbox = {};
-  vm.runInNewContext(source, sandbox);
-  assert.deepEqual(
-    Array.from(sandbox.__contextIds.sesi17),
-    ["S17-EI-01", "S17-EMP-02", "S17-PS-03", "S17-AM-04"]
-  );
-  assert.match(worker.slice(end, end + 700), /allowedContextIds\.includes\(String\(item\.id \|\| ""\)\)/);
-  assert.match(worker.slice(end, end + 1200), /response:Array\.isArray\(serverValues\)\?serverValues\[index\]:null/);
+  assert.notEqual(start, -1, "AI instrument context must be bound to server-stored answer IDs");
+  const contextBlock = worker.slice(start, start + 1400);
+  assert.match(contextBlock, /body\.instrumentContext/);
+  assert.match(contextBlock, /storedAnswerIds\.has\(String\(item\.id \|\| ""\)\)/);
+  assert.match(contextBlock, /const serverValues=submittedSession\.answers\[id\]/);
+  assert.match(contextBlock, /response:Array\.isArray\(serverValues\)\?serverValues\[index\]:null/);
+  assert.match(contextBlock, /slice\(0,100\)/);
 });
