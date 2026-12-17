@@ -31,6 +31,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(deployWorkflow, /drawingPermissionsPromiseToken/);
   assert.match(deployWorkflow, /latest\.counselorToken === token/);
   assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback'));
+  assert.ok(workflow.includes('drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback'));
   assert.ok(deployWorkflow.includes("/api/drawing/session?token=invalid"));
   assert.ok(deployWorkflow.includes("/api/drawing/results?clientId=CLI-TEST"));
   assert.ok(deployWorkflow.includes("/api/drawing/permissions"));

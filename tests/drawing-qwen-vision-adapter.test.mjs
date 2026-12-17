@@ -92,5 +92,6 @@ test("counselor HTP review UI displays Gemini, Qwen and Grok results including f
  assert.match(ui,/analysis\.degraded===true/);
  assert.match(ui,/provider\.role==="fallback_draft"/);
  assert.match(ui,/provider\.result/);
+ assert.match(ui,/element\("pre","ptw-muted",provider\.result\)/);
  assert.doesNotMatch(ui,/providerLabels=\{cloudflare:"Cloudflare Workers AI",openai:"OpenAI"\}/);
 });

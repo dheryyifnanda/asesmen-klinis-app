@@ -155,7 +155,7 @@ test("Sesi 16 loads after the base and communication banks in the web client and
   assert.equal(catalog["MBTI-40-ID"].session16, false);
   assert.equal(catalog["MBTI-40-ID"].standaloneModule, true);
   assert.ok(appIndex > guideIndex);
-  assert.match(html, /psych-tools-workflow\.js\?v=20261217-htp-single-composition-v1/);
+  assert.match(html, /psych-tools-workflow\.js\?v=20261217-htp-grok-provider-review-v2/);
 });
 
 test("MBTI electronic signature requires an actual pointer stroke, not a canvas tap", () => {
