@@ -809,11 +809,24 @@ async function handleGetAiJournalSummary(request, url, env) {
   }
   try { assertAiAllowedForArea({area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}); }
   catch (_) { return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan pada area ini."},403); }
-  const raw=await env.ASESMEN_KV.get("ai-journal-summary:"+clientId);
-  if (!raw) return jsonResponse({ok:true,summary:null});
+  const [raw,journalRaw]=await Promise.all([
+    env.ASESMEN_KV.get("ai-journal-summary:"+clientId),
+    env.ASESMEN_KV.get("journal30:"+clientId)
+  ]);
+  if (!raw || !journalRaw) return jsonResponse({ok:true,summary:null});
   try {
-    const summary=JSON.parse(raw);
-    if (!summary || summary.clientId!==clientId || summary.status!=="draft") return jsonResponse({ok:true,summary:null});
+    const summary=JSON.parse(raw),journal=JSON.parse(journalRaw);
+    if (!summary || summary.clientId!==clientId || summary.status!=="draft" ||
+        !journal.ai_summary_consent || journal.ai_summary_consent.accepted!==true ||
+        journal.ai_summary_consent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
+        summary.sourceJournalUpdatedAt!== (journal.updated_at||null)) {
+      return jsonResponse({ok:true,summary:null,stale:true});
+    }
+    const providerConsent=await readClientCloudflareConsent(env,clientId,summary.sessionKey);
+    if (providerConsent.aiCloudflareConsent!=="setuju" ||
+        !hasCompleteCloudflareGroqConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
+      return jsonResponse({ok:true,summary:null,stale:true});
+    }
     return jsonResponse({ok:true,summary});
   } catch (_) { return jsonResponse({ok:false,message:"Draf ringkasan jurnal tersimpan tidak dapat dibaca."},500); }
 }
