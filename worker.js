@@ -5164,23 +5164,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   // Existing Cloudflare Workers AI consent covers Qwen on the Cloudflare binding.
   // Other vendors are not selected for client data until a provider-specific
   // consent record is introduced and verified.
-  const payloadHash = await sha256Hex(safeUserContent);
-  const requestAuditEvent = {
-    clientId: config.clientId,
-    sessionKey: config.sessionKey,
-    triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
-    provider: "qwen",
-    payloadSha256: payloadHash,
-    status: "provider_request_authorized",
-    timestamp: new Date().toISOString()
-  };
-  const requestHmac = await createClinicalAiAuditHmac(env, requestAuditEvent);
-  const requestHmacValid = await verifyClinicalAiAuditHmac(env, requestAuditEvent, requestHmac);
-  if (!requestHmacValid) {
-    const error = new Error("Verifikasi HMAC audit klinis gagal.");
-    error.code = "HMAC_SIGNATURE_INVALID";
-    throw error;
-  }
   await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
     "clinical_ai_provider_request_started_hmac", [
       requestAuditEvent.provider, requestAuditEvent.sessionKey, payloadHash,
