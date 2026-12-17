@@ -33,5 +33,5 @@ The current production `wrangler.toml` values intentionally keep clinical proces
 ## Test
 
 ```sh
-node --experimental-default-type=module --test tests/ai-governance-and-tri-provider.test.mjs
+node --experimental-default-type=module --test tests/ai-governance-and-tri-provider.test.mjs tests/clinical-copilot-pipeline.test.mjs
 ```
