@@ -1088,9 +1088,9 @@ jobs:
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
           grep -Fq 'placeholder="User"' <<< "$html"
           if grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          grep -Fq 'psych-tools-workflow.js?v=20261217-htp-single-composition-v1' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2' <<< "$html"
           if grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$html"; then echo "::error::MBTI must load only on the standalone Menu 6 page, not the main counselor shell"; exit 1; fi
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261217-htp-single-composition-v1")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2")"
           grep -Fq 'module:"personality-mbti40"' <<< "$workflow_js"
           grep -Fq 'module:"personality-big5"' <<< "$workflow_js"
           grep -Fq 'module:"personality-hexaco"' <<< "$workflow_js"
@@ -1349,10 +1349,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261217-ai-journal-summary-v1' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js?v=20261217-ai-journal-consent-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
-          grep -Fq "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v76-htp-grok-provider-review-v1-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v76-htp-grok-provider-review-v1-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js drawing-session-worker.js drawing-ai-parallel.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
