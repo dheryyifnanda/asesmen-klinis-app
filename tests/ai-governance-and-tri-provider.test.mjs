@@ -160,7 +160,8 @@ test("clinical provider failover retries availability failures only", () => {
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 500 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 599 },
     { code: "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED", httpStatus: 429, message: "Qwen daily quota exhausted (3036)." },
-    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "daily allocation exhausted" }
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "daily allocation exhausted" },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "rate limit reached: 120000 tokens per day" }
   ]) {
     assert.equal(isRetryableClinicalProviderFailure(error), true, JSON.stringify(error));
   }
@@ -173,6 +174,7 @@ test("clinical provider failover retries availability failures only", () => {
     { code: "AI_PRIVACY_SANITIZATION_EMPTY", httpStatus: 400 },
     { code: "AI_PROVIDER_KEY_MISSING", httpStatus: 503 },
     { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "too many requests" },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "rate limit reached per minute" },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 401 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 403 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 429, message: "rate limit" }
