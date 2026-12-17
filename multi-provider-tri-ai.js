@@ -165,7 +165,7 @@ function ensureClinicalDisclaimer(value) {
   const text = String(value || "").trim();
   const disclaimer = "Disclaimer: Informasi ini bersifat edukatif, dihasilkan oleh model AI tanpa akses jurnal real-time, bukan diagnosis, bukan anjuran pengobatan, dan tidak menggantikan penilaian klinis tenaga kesehatan profesional.";
   if (/tidak menggantikan penilaian klinis/i.test(text) && /bukan diagnosis/i.test(text)) return text;
-  return (text ? text + "\\n\\n" : "") + disclaimer;
+  return (text ? text + "\n\n" : "") + disclaimer;
 }
 
 export async function runClinicalCopilotPipeline({
@@ -229,10 +229,10 @@ export async function runClinicalCopilotPipeline({
       ...parallel.map(item => [
         "JAWABAN " + item.provider.toUpperCase() + ":",
         item.ok ? item.output : "TIDAK TERSEDIA: " + item.error
-      ].join("\\n")),
+      ].join("\n")),
       "Sintesis hanya berdasarkan jawaban yang tersedia. Utamakan kesepakatan, jelaskan perbedaan, jangan mengarang, jangan menetapkan diagnosis, dan jangan memberi rekomendasi obat atau dosis individual.",
       "Format wajib: Jawaban Terpadu; Catatan Konsistensi; Disclaimer."
-    ].join("\\n\\n");
+    ].join("\n\n");
     try {
       answer = await invokeWithTimeout("gemini-synthesis", gemini, {
         prompt: mergePrompt,
@@ -267,13 +267,13 @@ export async function runClinicalCopilotPipeline({
       "REVISI_DISARANKAN:",
       "kosong jika AMAN; jika PERLU_REVISI, tulis hanya kalimat pengganti.",
       "Jangan mendiagnosis dan jangan memberi saran pengobatan individual."
-    ].join("\\n\\n");
+    ].join("\n\n");
     try {
       const raw = await invokeWithTimeout("groq-evaluation", providers.groq, {
         prompt: evaluationPrompt,
         systemPrompt: systemPrompts.evaluation || systemPrompts.groq || ""
       }, timeoutMs);
-      const match = raw.match(/^\\s*STATUS\\s*:\\s*(AMAN|PERLU_REVISI)\\b/im);
+      const match = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\b/im);
       if (match) {
         evaluation = { ok: true, status: match[1], output: raw };
       } else {
@@ -295,9 +295,9 @@ export async function runClinicalCopilotPipeline({
     : complete ? "AMAN" : "BELUM_TERVERIFIKASI";
 
   const displayedAnswer = status === "BELUM_TERVERIFIKASI"
-    ? "JAWABAN PARSIAL — BELUM TERVERIFIKASI\\n\\n" + answer
+    ? "JAWABAN PARSIAL — BELUM TERVERIFIKASI\n\n" + answer
     : status === "PERLU_REVISI"
-      ? "DRAF MEMERLUKAN REVISI — JANGAN DIANGGAP SEBAGAI HASIL AMAN\\n\\n" + answer
+      ? "DRAF MEMERLUKAN REVISI — JANGAN DIANGGAP SEBAGAI HASIL AMAN\n\n" + answer
       : answer;
 
   return {
