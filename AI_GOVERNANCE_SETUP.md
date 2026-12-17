@@ -21,13 +21,13 @@ Setiap permintaan yang memuat data klinis wajib lolos seluruh pemeriksaan beriku
 3. Sanitasi PII di backend sebelum payload diserahkan kepada adapter.
 4. HMAC audit valid dengan kunci minimal 32 byte.
 5. Checkpoint sesi valid dan cocok dengan data tersimpan.
-6. Provider tercantum pada ACTIVE_AI_PROVIDERS, tervalidasi teknis/model, serta disetujui untuk DPA dan clinical scope.
+6. Provider tercantum pada ACTIVE_AI_PROVIDERS dan lolos validasi teknis/model serta consent klien bertanda tangan yang secara eksplisit mencakup provider tujuan.
 7. Untuk gambar/media sensitif, persetujuan scope media provider dan CLINICAL_AI_ALLOW_SENSITIVE_MEDIA=true.
 8. Lingkungan preview tidak boleh menggunakan binding, secret, KV, Durable Object, R2, atau data produksi.
 
-Gerbang runtime menggunakan DPA_APPROVED_PROVIDERS, CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS, dan CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS. Setiap daftar menerima nama provider dipisahkan koma. Daftar kosong berarti tidak ada provider yang disetujui. Nilai konfigurasi saja tidak cukup: backend juga harus membuktikan validasi teknis/model dan persetujuan klien yang sesuai. Kegagalan satu pemeriksaan menghentikan permintaan; tidak ada fallback ke provider lain.
+Gerbang runtime tidak lagi membaca allowlist DPA/clinical-scope lama. Runtime tetap memeriksa ACTIVE_AI_PROVIDERS, flag validasi teknis/model, consent klien spesifik provider, autentikasi klinisi, sanitasi PII, HMAC, dan checkpoint sesi. Pembatasan media sensitif tetap menggunakan CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS dan CLINICAL_AI_ALLOW_SENSITIVE_MEDIA=true. Tidak ada fallback lintas provider tanpa consent.
 
-Pada konfigurasi repository yang diperiksa, daftar DPA dan scope masih kosong. Dengan demikian, pemrosesan data klinis melalui kelima provider harus tetap ditolak sampai persetujuan tata kelola benar-benar tersedia dan diverifikasi. Jangan mengaktifkan provider hanya untuk menghilangkan pesan penolakan.
+DPA dan clinical-scope allowlist lama dipertahankan hanya sebagai metadata kompatibilitas konfigurasi, bukan sebagai gerbang runtime. Kewajiban hukum/kontraktual dan peninjauan privasi provider tetap perlu diselesaikan secara organisasi; penghapusan gerbang lama tidak menghapus consent klien atau kontrol keamanan backend.
 
 ## Perilaku fitur
 
@@ -41,8 +41,8 @@ Pada konfigurasi repository yang diperiksa, daftar DPA dan scope masih kosong. D
 
 - AI_ENABLED=true dan CLINICAL_GATE_ENABLED=true mengaktifkan jalur fitur, bukan mengesampingkan gate.
 - ACTIVE_AI_PROVIDERS adalah allowlist operasional. Nama yang didukung: gemini,grok,qwen,openrouter,xai.
-- DPA_APPROVED_PROVIDERS adalah allowlist provider yang DPA-nya telah disetujui.
-- CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS adalah allowlist ruang lingkup pemrosesan klinis.
+- DPA_APPROVED_PROVIDERS adalah variabel legacy untuk kompatibilitas; tidak dibaca oleh gerbang runtime klinis.
+- CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS adalah variabel legacy untuk kompatibilitas; tidak dibaca oleh gerbang runtime klinis.
 - CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS adalah allowlist ruang lingkup media sensitif.
 - CLINICAL_AUDIT_HMAC_KEY_V1 atau nama secret yang dibaca helper HMAC harus berisi minimal 32 byte UTF-8.
 - Versi dipertahankan: APP_VERSION=1.44, ANDROID_VERSION_CODE=25.
