@@ -126,3 +126,32 @@ test("rejects duplicate reviewer status headings", async () => {
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
   assert.equal(result.status, "BELUM_TERVERIFIKASI");
 });
+
+test("fails closed when AMAN notes contain an unresolved concern despite TIDAK ADA revision", async () => {
+  const providers = {
+    cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
+    groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nCATATAN:\\n- Ada risiko yang belum terjawab\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      : "Analisis Groq"
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
+
+test("enforces one total timeout budget across independent analysis, synthesis and review", async () => {
+  const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const providers = {
+    cloudflare: async ({ prompt }) => {
+      await delay(35);
+      return prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF";
+    },
+    groq: async ({ prompt }) => {
+      await delay(35);
+      return prompt.includes("TINJAU DRAF TERPADU")
+        ? "STATUS: AMAN\\nCATATAN:\\n- Konsisten\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+        : "Analisis Groq";
+    }
+  };
+  const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers, timeoutMs: 55 });
+  assert.equal(result.status, "BELUM_TERVERIFIKASI");
+});
