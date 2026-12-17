@@ -436,9 +436,9 @@ test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/c
   const ready=await h.call(path);
   assert.equal(ready.status,200);
   assert.equal(ready.body.aiProcessingAvailable,true);
-  h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
+  h.env.DPA_APPROVED_PROVIDERS="cloudflare,grok";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
-  h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="true";
+  h.env.DPA_APPROVED_PROVIDERS="gemini,cloudflare,grok";
   h.env.XAI_API_KEY=" ";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
   h.env.XAI_API_KEY="synthetic-xai-key";
