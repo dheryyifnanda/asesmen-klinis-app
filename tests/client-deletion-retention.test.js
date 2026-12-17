@@ -72,7 +72,7 @@ test("clinical provider routing enforces the global external-provider kill switc
   assert.match(router, /CLINICAL_GATE_ENABLED/);
   assert.match(router, /evaluateStrictClinicalGate/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
 
   const sandbox = {
