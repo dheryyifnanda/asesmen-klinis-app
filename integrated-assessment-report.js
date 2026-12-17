@@ -32,7 +32,7 @@
       const ids=(typeof SESSION_CONFIG!=="undefined"&&SESSION_CONFIG[sessionKey])?SESSION_CONFIG[sessionKey].instruments:[];
       ids.forEach(id=>{
         const inst=typeof INSTRUMENTS!=="undefined"?INSTRUMENTS[id]:null, values=(submission.answers||{})[id];
-        if(!inst || typeof inst.score!=="function" || !Array.isArray(values)) return;
+        if(!inst || inst.administrationMode==="examiner-only" || typeof inst.score!=="function" || !Array.isArray(values)) return;
         const complete=inst.type==="age-chronology"
           ? values.length===inst.items.length&&values.every(x=>Array.isArray(x)&&((x.length===1&&(x[0]===-1||x[0]===0))||(x.length>0&&x.every(age=>Number.isInteger(age)&&age>=1&&age<=18))))
           : inst.type==="dual-parent"
