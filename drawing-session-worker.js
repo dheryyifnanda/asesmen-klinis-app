@@ -79,7 +79,7 @@ async function signDrawingCheckpoint(env,record) {
   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(drawingCheckpointCanonical(record))));
   let binary="";for(const byte of mac)binary+=String.fromCharCode(byte);
-  return {keyId:String(env.CLINICAL_AUDIT_HMAC_KEY_ID||"clinical-ai-audit-v1"),mac:btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"")};
+  return {keyId:String(env.CLINICAL_AUDIT_HMAC_KEY_ID||"clinical-ai-audit-v1"),mac:btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
 }
 async function verifyDrawingCheckpoint(env,record) {
   const signature=record?.aiCheckpointHmac;
