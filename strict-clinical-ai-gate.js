@@ -62,13 +62,13 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   }
   const activeProviders = parseActiveProviderList(env.ACTIVE_AI_PROVIDERS);
   if (!activeProviders.includes(provider)) {
-    return deny(428, "PROVIDER_NOT_ACTIVE", `Provider '${provider}' tidak tercantum pada ACTIVE_AI_PROVIDERS.`, provider);
+    return deny(428, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING", `Provider '${provider}' tidak tercantum pada ACTIVE_AI_PROVIDERS.`, provider);
   }
   const policyMap = requestCtx.providerApprovalMap && typeof requestCtx.providerApprovalMap === "object"
     ? requestCtx.providerApprovalMap : {};
   const policy = policyMap[provider] && typeof policyMap[provider] === "object" ? policyMap[provider] : {};
   if (policy.providerValidated !== true) {
-    return deny(428, "PROVIDER_VALIDATION_PENDING", `Validasi teknis provider '${provider}' belum disetujui.`, provider);
+    return deny(428, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING", `Validasi teknis provider '${provider}' belum disetujui.`, provider);
   }
   if (isClinicalData) {
     const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
