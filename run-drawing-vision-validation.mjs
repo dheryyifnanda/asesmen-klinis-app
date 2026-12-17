@@ -60,4 +60,4 @@ const report={mode:"SYNTHETIC ONLY",date:new Date().toISOString(),productionWork
 await mkdir("validation-output",{recursive:true});
 await writeFile("validation-output/drawing-vision-validation.json",JSON.stringify(report,null,2),"utf8");
 console.log(JSON.stringify(report,null,2));
-if(result.status!=="completed")process.exitCode=1;
+if(!["completed","partial"].includes(result.status)||result.providers?.gemini?.status!=="completed"||result.draftProvider!=="gemini")process.exitCode=1;
