@@ -5242,7 +5242,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   };
   const executeFiveProvider = resolveFiveProviderExecutor(env);
   const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
-    ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
+    ? "gemini,grok,qwen,openrouter,xai,groq" : env.ACTIVE_AI_PROVIDERS);
   const providerOrder = dedupeProviderCandidates([requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)]);
   const sanitizedPayload = {
     input: safeUserContent, systemPrompt: guardedSystemInstruction,
