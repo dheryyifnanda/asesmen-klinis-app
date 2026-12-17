@@ -3329,9 +3329,9 @@ async function handleSaveClientProgress(request, env, ctx) {
         (consent.clientNameAtConsent != null && (typeof consent.clientNameAtConsent !== "string" || consent.clientNameAtConsent.length > 160))) {
       return jsonResponse({ ok: false, message: "Catatan informed consent tidak valid." }, 400);
     }
-    const aiConsentSelected = consent.aiProcessingConsent === true;
-    if (consent.aiProcessingConsent !== undefined && typeof consent.aiProcessingConsent !== "boolean") {
-      return jsonResponse({ ok: false, message: "Pilihan persetujuan Google Gemini tidak valid." }, 400);
+    const cloudflareGroqConsentSelected = consent.aiCloudflareGroqConsent === true;
+    if (consent.aiCloudflareGroqConsent !== undefined && typeof consent.aiCloudflareGroqConsent !== "boolean") {
+      return jsonResponse({ ok: false, message: "Pilihan persetujuan Cloudflare Workers AI + Groq tidak valid." }, 400);
     }
     // The client sends a compact PNG once with the consent acceptance. Hash it,
     // then keep only the hash in the general consent record so autosaves never
@@ -3354,17 +3354,17 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (!canonicalName || normalizeClientIdentityName(consentName) !== normalizeClientIdentityName(canonicalName)) {
       return jsonResponse({ ok:false, code:"CLIENT_IDENTITY_CONSENT_MISMATCH", message:"Nama pada persetujuan tidak sesuai dengan identitas klien yang tersimpan." },409);
     }
-    let aiConsentSignatureHash = "";
-    if (aiConsentSelected) {
+    let cloudflareGroqConsentSignatureHash = "";
+    if (cloudflareGroqConsentSelected) {
       const consentName = String(consent.clientNameAtConsent || clientName || record.clientName || "").trim().toLowerCase();
       const storedName = String(record.clientName || clientName || "").trim().toLowerCase();
-      if (consent.aiConsentVersion !== GEMINI_CLIENT_AI_CONSENT_VERSION ||
-          consent.aiConsentProvider !== "google-gemini" ||
+      if (consent.aiCloudflareGroqConsentVersion !== CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION ||
+          consent.aiCloudflareGroqConsentProvider !== "cloudflare-groq" ||
           !consentSignatureHash ||
           !storedName || consentName !== storedName) {
-        return jsonResponse({ ok: false, message: "Persetujuan khusus Google Gemini memerlukan pilihan eksplisit, tanda tangan, dan identitas sesi yang valid." }, 400);
+        return jsonResponse({ ok: false, message: "Persetujuan khusus Cloudflare Workers AI + Groq memerlukan pilihan eksplisit, tanda tangan elektronik, versi persetujuan, dan identitas sesi yang valid." }, 400);
       }
-      aiConsentSignatureHash = consentSignatureHash;
+      cloudflareGroqConsentSignatureHash = consentSignatureHash;
     }
     const consentAcceptedAt = new Date().toISOString();
     const clientNameAtConsent = String(consent.clientNameAtConsent || clientName || "").slice(0,160);
@@ -3373,11 +3373,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       clientNameAtConsent, acceptedAt: consentAcceptedAt, sessionKey,
       signatureMethod: consentSignatureHash ? "touchscreen-or-pointer" : null,
       signatureHash: consentSignatureHash || null,
-      aiProcessingConsent: aiConsentSelected,
-      aiConsentVersion: aiConsentSelected ? GEMINI_CLIENT_AI_CONSENT_VERSION : null,
-      aiConsentProvider: aiConsentSelected ? "google-gemini" : null,
-      aiConsentAcceptedAt: aiConsentSelected ? consentAcceptedAt : null,
-      aiConsentSignatureHash: aiConsentSelected ? aiConsentSignatureHash : null
+      aiCloudflareGroqConsent: cloudflareGroqConsentSelected,
+      aiCloudflareGroqConsentVersion: cloudflareGroqConsentSelected ? CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION : null,
+      aiCloudflareGroqConsentProvider: cloudflareGroqConsentSelected ? "cloudflare-groq" : null,
+      aiCloudflareGroqConsentAcceptedAt: cloudflareGroqConsentSelected ? consentAcceptedAt : null,
+      aiCloudflareGroqConsentSignatureHash: cloudflareGroqConsentSelected ? cloudflareGroqConsentSignatureHash : null
     };
     if (!record.consentsBySession || typeof record.consentsBySession !== "object" || Array.isArray(record.consentsBySession)) {
       record.consentsBySession = {};
@@ -3392,11 +3392,11 @@ async function handleSaveClientProgress(request, env, ctx) {
       record.aiConsentsBySession = {};
     }
     record.aiConsentsBySession[sessionKey] = {
-      accepted: aiConsentSelected,
-      version: aiConsentSelected ? GEMINI_CLIENT_AI_CONSENT_VERSION : null,
-      provider: aiConsentSelected ? "google-gemini" : null,
-      acceptedAt: aiConsentSelected ? consentAcceptedAt : null,
-      signatureHash: aiConsentSelected ? aiConsentSignatureHash : null,
+      accepted: cloudflareGroqConsentSelected,
+      version: cloudflareGroqConsentSelected ? CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION : null,
+      provider: cloudflareGroqConsentSelected ? "cloudflare-groq" : null,
+      acceptedAt: cloudflareGroqConsentSelected ? consentAcceptedAt : null,
+      signatureHash: cloudflareGroqConsentSelected ? cloudflareGroqConsentSignatureHash : null,
       clientNameAtConsent
     };
     const consentKey = "consent-audit:" + clientId;
@@ -3405,15 +3405,15 @@ async function handleSaveClientProgress(request, env, ctx) {
     if (!Array.isArray(consentHistory)) consentHistory = [];
     consentHistory.unshift({
       acceptedAt: consentAcceptedAt, version: record.consentLog.version, sessionKey,
-      aiProcessingConsent: aiConsentSelected,
-      aiConsentVersion: record.consentLog.aiConsentVersion,
-      aiConsentProvider: record.consentLog.aiConsentProvider,
+      aiCloudflareGroqConsent: cloudflareGroqConsentSelected,
+      aiCloudflareGroqConsentVersion: record.consentLog.aiCloudflareGroqConsentVersion,
+      aiCloudflareGroqConsentProvider: record.consentLog.aiCloudflareGroqConsentProvider,
       signatureCaptured: Boolean(consentSignatureHash)
     });
     await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
     const consentAuditTask = appendClinicalAudit(env, clientId, { user: "klien" },
-      aiConsentSelected ? "client_gemini_ai_consent_accepted" : "client_gemini_ai_consent_not_granted",
-      ["accepted","aiProcessingConsent","signatureCaptured"]);
+      cloudflareGroqConsentSelected ? "client_cloudflare_groq_ai_consent_accepted" : "client_cloudflare_groq_ai_consent_not_granted",
+      ["accepted","aiCloudflareGroqConsent","signatureCaptured"]);
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(consentAuditTask.catch(() => {}));
     else await consentAuditTask;
   }
