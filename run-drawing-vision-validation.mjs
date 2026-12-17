@@ -12,7 +12,7 @@ const originalFetch=globalThis.fetch;
 const hosts=[];
 globalThis.fetch=async(url,init={})=>{
  const host=new URL(String(url)).host;
- if(host==="generativelanguage.googleapis.com"||host==="api.api.x.ai"){
+ if(host==="generativelanguage.googleapis.com"||host==="api.x.ai"){
   const body=String(init.body||"");
   if(body.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT"))throw new Error("Synthetic privacy marker leaked.");
   hosts.push(host);
