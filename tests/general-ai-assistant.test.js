@@ -61,12 +61,12 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
   assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
-test("production general assistant uses Cloudflare Workers AI only and disables paid external providers", () => {
+test("production Copilot uses Cloudflare Workers AI with OpenRouter web search", () => {
   assert.match(wrangler, /AI_ASSISTANT_OPENAI_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"/);
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare"/);
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare,openrouter"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
   assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
@@ -176,15 +176,15 @@ test("Copilot allows only psychology, mental health, related neurology/pharmacol
 
 test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
-  assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
+  assert.match(worker, /https:\/\/openrouter\.ai\/api\/v1\/chat\/completions/);
   assert.match(worker, /type: "web_search"/);
-  assert.match(worker, /web_search_call\.action\.sources/);
+  assert.match(worker, /message\.annotations/);
   assert.match(worker, /conversationStorage: "browser_memory_only"/);
   assert.match(worker, /mode === "web_search"/);
   assert.doesNotMatch(ui, /gaa-web-search-send|Cari Web|send\("web_search"\)/);
   assert.match(ui, /message\.sources/);
   assert.match(ui, /noopener noreferrer/);
-  assert.match(wrangler, /AI_ASSISTANT_WEB_SEARCH_MODEL = "gpt-6\.2-astra"/);
+  assert.match(wrangler, /AI_ASSISTANT_OPENROUTER_WEB_SEARCH_MODEL = "openrouter\/auto"/);
 });
 
 test("external web search remains counselor-authenticated and independent of clinical AI", () => {
