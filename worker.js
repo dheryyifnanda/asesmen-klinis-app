@@ -830,11 +830,13 @@ async function handleGetAiJournalSummary(request, url, env) {
         journalConsent.provider!=="cloudflare-workers-ai+groq" ||
         journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||"")) ||
         summary.sourceJournalUpdatedAt!== (journal.updated_at||null)) {
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       return jsonResponse({ok:true,summary:null,stale:true});
     }
     const providerConsent=await readClientCloudflareConsent(env,clientId,summary.sessionKey);
     if (providerConsent.aiCloudflareConsent!=="setuju" ||
         !hasCompleteCloudflareGroqConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       return jsonResponse({ok:true,summary:null,stale:true});
     }
     return jsonResponse({ok:true,summary});
