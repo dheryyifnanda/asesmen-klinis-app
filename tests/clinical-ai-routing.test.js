@@ -23,10 +23,10 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
 
 test("clinical audit HMAC reads the versioned production secret binding", () => {
   const start = worker.indexOf("function getClinicalAuditHmacSecret");
-  const end = worker.indexOf("\\n}", start) + 2;
+  const end = worker.indexOf("\n}", start) + 2;
   assert.ok(start >= 0 && end > start);
   const sandbox = {};
-  vm.runInNewContext(worker.slice(start, end) + "\\nglobalThis.getClinicalAuditHmacSecret = getClinicalAuditHmacSecret;", sandbox);
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.getClinicalAuditHmacSecret = getClinicalAuditHmacSecret;", sandbox);
   assert.equal(sandbox.getClinicalAuditHmacSecret({ CLINICAL_AUDIT_HMAC_KEY_V1: "v".repeat(32) }), "v".repeat(32));
   assert.equal(sandbox.getClinicalAuditHmacSecret({ CLINICAL_AUDIT_HMAC_KEY: "l".repeat(32) }), "l".repeat(32));
   assert.equal(sandbox.getClinicalAuditHmacSecret({}), "");
