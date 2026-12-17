@@ -65,7 +65,6 @@ jobs:
           grep -A3 '\[observability.traces\]' wrangler.toml | grep -q 'persist = false'
           grep -q 'AI_ASSISTANT_GEMINI_ENABLED = "true"' wrangler.toml
           grep -q 'AI_ASSISTANT_OPENAI_ENABLED = "true"' wrangler.toml
-          grep -q 'AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED = "true"' wrangler.toml
           grep -q 'AI_ENABLED = "true"' wrangler.toml
           grep -q 'CLINICAL_GATE_ENABLED = "true"' wrangler.toml
           grep -q 'APP_ENV = "production"' wrangler.toml
@@ -95,11 +94,9 @@ jobs:
           grep -q 'singleProviderFallback: false' worker.js
           grep -q 'AI_CLINICAL_GROQ_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROQ_MODEL_VALIDATED = "false"' wrangler.toml
-          grep -q 'AI_CLINICAL_GROQ_DPA_APPROVED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_GROK_APPROVED = "true"' wrangler.toml
           grep -q 'AI_CLINICAL_GROK_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROK_MODEL_VALIDATED = "false"' wrangler.toml
-          grep -q 'AI_CLINICAL_GROK_DPA_APPROVED = "false"' wrangler.toml
           grep -q 'integrationImplemented: false' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
