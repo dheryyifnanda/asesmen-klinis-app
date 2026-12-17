@@ -288,7 +288,7 @@ test("all clinical AI call sites pass the server-known client name to privacy sa
   assert.match(handler, /sessionKey,clientName:String\(clientForAnalysis\.clientName\|\|""\)/);
 });
 
-test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
+test("clinical endpoint passes JSON response schema into the selected provider executor", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
   const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
