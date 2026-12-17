@@ -19,6 +19,8 @@ test("runs all three independent analyses before Gemini synthesis and Groq evalu
   };
   const result = await runClinicalCopilotPipeline({ query: "Jelaskan konsep psikologi secara umum", providers, systemPrompts: prompts });
   assert.equal(result.status, "AMAN");
+  assert.match(result.answer, /bukan diagnosis/i);
+  assert.match(result.answer, /tidak menggantikan penilaian klinis/i);
   assert.equal(result.synthesis.ok, true);
   assert.equal(result.evaluation.status, "AMAN");
   assert.deepEqual(calls.slice(0, 3).sort(), ["cloudflare:Jelaskan konsep psikologi secara umum", "gemini-parallel", "groq-parallel"].sort());
@@ -35,7 +37,8 @@ test("returns partial answer and marks unverified when one parallel provider fai
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan edukatif", providers });
   assert.equal(result.ok, true);
   assert.equal(result.status, "BELUM_TERVERIFIKASI");
-  assert.match(result.answer, /Jawaban Terpadu/);
+  assert.match(result.answer, /JAWABAN PARSIAL — BELUM TERVERIFIKASI/);
+  assert.match(result.answer, /bukan diagnosis/i);
   assert.equal(result.parallel.find(x => x.provider === "cloudflare").ok, false);
   assert.equal(result.evaluation.status, "AMAN");
 });
@@ -48,7 +51,9 @@ test("returns a partial provider response and unverified status when Gemini synt
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
   assert.equal(result.status, "BELUM_TERVERIFIKASI");
-  assert.equal(result.answer, "Analisis Cloudflare");
+  assert.match(result.answer, /JAWABAN PARSIAL — BELUM TERVERIFIKASI/);
+  assert.match(result.answer, /Analisis Cloudflare/);
+  assert.match(result.answer, /bukan diagnosis/i);
   assert.equal(result.synthesis.ok, false);
 });
 
