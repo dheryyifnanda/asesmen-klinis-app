@@ -3086,9 +3086,9 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
   try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
 
-  const consentSession = sessionKey === "affirmative"
-    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
-    : sessionKey;
+  // Provider consent is session-scoped. Never substitute a generic allowedSession
+  // or a different questionnaire's consent for the affirmative module.
+  const consentSession = sessionKey;
   const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
   const clientName = String(clientRecord.clientName || "").trim().toLowerCase();
   const consentName = String(entry && entry.clientNameAtConsent || "").trim().toLowerCase();
