@@ -499,34 +499,38 @@
         const aiJournalButton=el("button",{type:"button",class:"cw-soft",text:"Buat ringkasan AI sementara"});
         const aiJournalStatus=el("p",{class:"cw-muted",role:"status","aria-live":"polite",text:"Hasil hanya ditampilkan pada Hasil Asesmen setelah persetujuan klien dan kesiapan provider diverifikasi."});
         const aiJournalResult=el("div",{class:"cw-report-grid"});
+        const renderAiJournalSummary=summary=>{
+          aiJournalResult.replaceChildren();
+          const labels={
+            summary:"Ringkasan jurnal",
+            recurringThemes:"Tema berulang",
+            emotionalPatterns:"Pola emosi",
+            sleepAndDailyFunctioning:"Tidur & fungsi harian",
+            copingAndStrengths:"Strategi koping & kekuatan",
+            pointsForProfessionalReview:"Hal yang perlu ditinjau profesional",
+            limitations:"Keterbatasan data"
+          };
+          Object.entries(labels).forEach(([key,label])=>{
+            const value=summary&&summary.sections&&summary.sections[key];
+            if(!String(value||"").trim())return;
+            const item=el("article",{class:"cw-report-note"});
+            item.append(el("strong",{text:label}),el("p",{text:String(value)}));
+            aiJournalResult.append(item);
+          });
+          aiJournalResult.append(el("p",{class:"cw-muted",text:summary&&summary.disclaimer||"Draf sementara; bukan diagnosis dan wajib ditinjau profesional."}));
+        };
         aiJournalButton.addEventListener("click",async()=>{
           if(aiJournalButton.disabled||!selected||selected.clientId!==r.clientId)return;
           const consentSession=[...sessionKeys].reverse().find(key=>r.questionnaires&&r.questionnaires[key]&&r.questionnaires[key].completed===true);
           if(!consentSession){aiJournalStatus.textContent="Belum ada sesi kuesioner selesai untuk mengikat persetujuan provider AI.";return;}
-          aiJournalButton.disabled=true;aiJournalStatus.textContent="Memeriksa persetujuan dan menyiapkan ringkasan jurnal…";aiJournalResult.replaceChildren();
+          aiJournalButton.disabled=true;aiJournalStatus.textContent="Memeriksa persetujuan dan menyiapkan ringkasan jurnal…";
           try{
             const generated=await request("/api/ai-journal-summary",{
               method:"POST",headers:{"Content-Type":"application/json"},
               body:JSON.stringify({clientId:r.clientId,sessionKey:consentSession,sourceAreaContext:{area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}})
             });
             if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
-            const labels={
-              summary:"Ringkasan jurnal",
-              recurringThemes:"Tema berulang",
-              emotionalPatterns:"Pola emosi",
-              sleepAndDailyFunctioning:"Tidur & fungsi harian",
-              copingAndStrengths:"Strategi koping & kekuatan",
-              pointsForProfessionalReview:"Hal yang perlu ditinjau profesional",
-              limitations:"Keterbatasan data"
-            };
-            Object.entries(labels).forEach(([key,label])=>{
-              const value=generated.summary&&generated.summary.sections&&generated.summary.sections[key];
-              if(!String(value||"").trim())return;
-              const item=el("article",{class:"cw-report-note"});
-              item.append(el("strong",{text:label}),el("p",{text:String(value)}));
-              aiJournalResult.append(item);
-            });
-            aiJournalResult.append(el("p",{class:"cw-muted",text:generated.summary.disclaimer||"Draf sementara; bukan diagnosis dan wajib ditinjau profesional."}));
+            renderAiJournalSummary(generated.summary);
             aiJournalStatus.textContent="Ringkasan AI berhasil dibuat sebagai draf sementara. Tidak ada perubahan pada Lembar Kerja Ringkasan atau Rekam Klien.";
           }catch(error){aiJournalStatus.textContent=error.message||"Ringkasan AI Jurnaling belum dapat dibuat.";}
           finally{aiJournalButton.disabled=false;}
@@ -534,6 +538,13 @@
         aiJournalBox.append(aiJournalButton,aiJournalStatus,aiJournalResult);
         journalCard.append(aiJournalBox);
         shell.append(journalCard);
+        request("/api/ai-journal-summary?clientId="+encodeURIComponent(r.clientId)+"&area=ASSESSMENT_RESULTS")
+          .then(data=>{
+            if(!selected||selected.clientId!==r.clientId||!shell.isConnected||!data.summary)return;
+            renderAiJournalSummary(data.summary);
+            aiJournalStatus.textContent="Draf ringkasan AI tersimpan. Tinjau sebagai hasil sementara sebelum digunakan profesional.";
+          })
+          .catch(()=>{});
         const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
         const recordSessionsByKey=new Map(sessionKeys.map(key=>[key,[]]));
         (r.sessions||[]).forEach(item=>{const key=sessionKeyFromRecordSession(item);if(key&&recordSessionsByKey.has(key))recordSessionsByKey.get(key).push(item);});
