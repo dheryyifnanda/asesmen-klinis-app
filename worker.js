@@ -5105,6 +5105,16 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     : Boolean(consent && consent.consentStatus === "setuju" &&
         providerConsentMap[provider] === "setuju" &&
         String(consent.aiProviderConsentNotes && consent.aiProviderConsentNotes[provider] || "").trim().length >= 80);
+  if (!["gemini", "grok", "qwen", "openrouter", "xai"].includes(requestedProvider)) {
+    const error = new Error("Provider klinis utama tidak didukung.");
+    error.code = "PROVIDER_NOT_SPECIFIED_OR_UNSUPPORTED";
+    throw error;
+  }
+  if (!providerConsentAllowed(requestedProvider)) {
+    const error = new Error("Persetujuan eksplisit klien untuk provider utama belum tercatat. Tidak ada provider yang dipanggil.");
+    error.code = "AI_CLIENT_CONSENT_REQUIRED";
+    throw error;
+  }
 
   let safeUserContent = "";
   try {
@@ -5262,6 +5272,12 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     const candidateGate = evaluateStrictClinicalGate(candidateContext, env);
     if (!candidateGate.allowed) {
       providerFailures.push({ provider: candidate, code: candidateGate.code });
+      if (candidate === requestedProvider) {
+        const error = new Error(candidateGate.reason);
+        error.code = candidateGate.code;
+        error.httpStatus = candidateGate.httpStatus;
+        throw error;
+      }
       continue;
     }
     await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
