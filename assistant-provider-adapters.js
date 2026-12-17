@@ -1,6 +1,6 @@
 // General-purpose assistant adapters. These providers are isolated from all clinical AI routes.
 // Each provider is disabled unless its dedicated AI_ASSISTANT_*_ENABLED flag is true.
-const PROVIDER_ORDER = ["gemini", "groq", "openai", "cloudflare", "anthropic"];
+const PROVIDER_ORDER = ["gemini", "groq", "openai", "cloudflare", "openrouter", "anthropic"];
 
 function enabled(value) {
   return String(value || "false").toLowerCase() === "true";
@@ -36,6 +36,12 @@ export function assistantProviderStatus(env = {}) {
       enabled: enabled(env.AI_ASSISTANT_CLOUDFLARE_ENABLED),
       credentialConfigured: Boolean(env.AI && typeof env.AI.run === "function"),
       model: String(env.AI_ASSISTANT_CLOUDFLARE_MODEL || ""),
+      integrationImplemented: true
+    },
+    openrouter: {
+      enabled: enabled(env.AI_ASSISTANT_OPENROUTER_ENABLED),
+      credentialConfigured: Boolean(String(env.OPENROUTER_API_KEY || "").trim()),
+      model: String(env.AI_ASSISTANT_OPENROUTER_MODEL || env.OPENROUTER_MODEL || "openrouter/auto"),
       integrationImplemented: true
     }
   };
@@ -110,7 +116,7 @@ function normalizeGeminiContents(messages) {
 
 function extractText(provider, data) {
   let text = "";
-  if (provider === "openai" || provider === "groq") {
+  if (provider === "openai" || provider === "groq" || provider === "openrouter") {
     const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
     text = typeof content === "string" ? content :
       Array.isArray(content) ? content.map(part => part && part.text || "").join("\n") : "";
@@ -228,6 +234,23 @@ export async function callGeneralAssistantProvider(provider, env, messages, opti
           systemInstruction: { parts: [{ text: system }] },
           contents: normalizeGeminiContents(messages),
           generationConfig: { maxOutputTokens: maxTokens }
+        }),
+        signal: controller.signal
+      });
+      data = await readProviderJson(response, provider);
+    } else if (provider === "openrouter") {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          Authorization: "Bearer " + env.OPENROUTER_API_KEY.trim(),
+          "HTTP-Referer": "https://asesmenklinis.my.id",
+          "X-Title": "Asesmen Klinis App AI Copilot"
+        },
+        body: JSON.stringify({
+          model: config.model,
+          messages: [{ role: "system", content: system }, ...messages],
+          max_tokens: maxTokens
         }),
         signal: controller.signal
       });
