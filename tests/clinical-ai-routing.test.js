@@ -28,7 +28,7 @@ test("clinical provider request HMAC is durably written before either provider c
   const router = worker.slice(start, end);
   const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
   const auditCall = router.lastIndexOf("await appendClinicalAudit(", requestAudit);
-  const hmacCall = router.indexOf("createClinicalAiAuditHmac(", start);
+  const hmacCall = router.indexOf("createClinicalAiAuditHmac(");
   const providerCall = router.indexOf("runClinicalCopilotPipeline({");
   assert.ok(requestAudit >= 0 && auditCall >= 0 && hmacCall >= 0 && providerCall > requestAudit);
   assert.ok(hmacCall < auditCall && auditCall < requestAudit && requestAudit < providerCall);
