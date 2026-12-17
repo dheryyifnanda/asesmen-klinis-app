@@ -120,7 +120,7 @@ test("Cloudflare clinical status reads the same approval flag used by deployment
 
 test("clinical draft endpoint is wired to Cloudflare/Groq consent, not legacy Anthropic selection", () => {
   const start = worker.indexOf("async function handleAiClinicalAssistant");
-  const end = worker.indexOf("\\nasync function handleGetAdultClinicalRecord", start);
+  const end = worker.indexOf("\nasync function ", start + 10);
   assert.ok(start >= 0 && end > start);
   const handler = worker.slice(start, end);
   assert.match(handler, /readClientCloudflareConsent/);
@@ -132,10 +132,10 @@ test("clinical draft endpoint is wired to Cloudflare/Groq consent, not legacy An
 
 test("clinical provider preflight requires explicit Cloudflare-specific consent", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
-  assert.match(router, /consent\\.aiCloudflareConsent === "setuju"/);
-  assert.match(router, /consent\\.aiCloudflareConsentNotes/);
-  assert.doesNotMatch(router, /consent\\.aiProcessingConsent === "setuju"/);
+  assert.match(router, /consent\.aiCloudflareConsent === "setuju"/);
+  assert.match(router, /consent\.aiCloudflareConsentNotes/);
+  assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
 });
