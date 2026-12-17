@@ -37,6 +37,7 @@ binding = "AI"
 
 [vars]
 # Compact per-provider allowlists keep this Worker within the 64-variable Free-plan limit.
+# Retired unused legacy flags are intentionally omitted; runtime defaults remain fail-closed.
 # Provider adapter registry. Client-data routing remains consent-gated in the Worker.
 APP_VERSION = "1.44"
 ANDROID_VERSION_CODE = "25"
