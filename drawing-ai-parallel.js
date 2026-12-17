@@ -107,7 +107,7 @@ export async function runDrawingAiParallel({ env, record }) {
         messages: [
           { role: "system", content: VISION_SYSTEM_PROMPT },
           { role: "user", content: [
-            { type: "text", text: image.kind === "htp" ? "Deskripsikan satu komposisi HTP secara utuh: rumah, pohon, orang, hubungan tata letak antarunsur, dan detail yang benar-benar terlihat. Jangan memperlakukan ketiganya sebagai tiga tugas gambar terpisah. Salin tulisan dan deskripsikan ciri tulisan tangan secara netral. Jangan memberi interpretasi psikologis." : "Deskripsikan hanya unsur visual yang terlihat pada gambar " + image.kind + " dari sesi HTP lama. Salin tulisan dan deskripsikan ciri tulisan tangan secara netral. Jangan memberi interpretasi psikologis." },
+            { type: "text", text: image.kind === "htp" ? "Deskripsikan satu komposisi HTP secara utuh: rumah, pohon, orang, hubungan tata letak antarunsur, dan detail yang benar-benar terlihat. Pastikan apakah rumah, pohon, dan orang masing-masing benar-benar terlihat pada lembar yang sama. Jika salah satu tidak terlihat, tertutup, atau terpotong, nyatakan secara eksplisit; jangan menganggapnya ada atau mengarang detail. Uraikan hubungan posisi ketiganya sebagai satu komposisi. Jangan memperlakukan ketiganya sebagai tiga tugas gambar terpisah. Salin tulisan dan deskripsikan ciri tulisan tangan secara netral. Jangan memberi interpretasi psikologis." : "Deskripsikan hanya unsur visual yang terlihat pada gambar " + image.kind + " dari sesi HTP lama. Salin tulisan dan deskripsikan ciri tulisan tangan secara netral. Jangan memberi interpretasi psikologis." },
             { type: "image_url", image_url: { url: "data:" + image.mimeType + ";base64," + image.data } }
           ] }
         ],
