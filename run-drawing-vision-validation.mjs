@@ -28,6 +28,7 @@ const env={
  GEMINI_API_KEY:process.env.GEMINI_API_KEY,XAI_API_KEY:process.env.XAI_API_KEY,
  AI_CLINICAL_GEMINI_MODEL:"gemini-3.5-flash-lite",AI_CLINICAL_CLOUDFLARE_MODEL:"@cf/qwen/qwen3.8-27b",AI_CLINICAL_GROK_MODEL:"grok-4.7",
  AI:{run:async(model,input)=>{
+  hosts.push("api.cloudflare.com");
   const response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(input)});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok||payload.success===false||!payload.result){const code=payload.errors?.[0]?.code;const message=String(payload.errors?.[0]?.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").slice(0,180);throw new Error("Cloudflare Workers AI HTTP "+response.status+(code?" error "+code:"")+(message?": "+message:""));}
