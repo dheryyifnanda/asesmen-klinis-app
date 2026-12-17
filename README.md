@@ -111,7 +111,7 @@ Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/
 ### Status jalur pemrosesan klinis
 
 - Registry router klinis mencakup Gemini, Grok, Qwen (Cloudflare Workers AI), OpenRouter, dan xAI. Registry aktif tidak berarti provider otomatis menerima data klien: setiap provider tetap memerlukan flag validasi teknis/model yang sesuai serta consent klien yang secara eksplisit menyebut provider tujuan.
-- Gerbang runtime memeriksa `ACTIVE_AI_PROVIDERS`, `DPA_APPROVED_PROVIDERS`, dan `CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS` per provider. Untuk media sensitif, `CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS` dan `CLINICAL_AI_ALLOW_SENSITIVE_MEDIA=true` juga wajib. Daftar kosong berarti tidak ada izin; nilai konfigurasi tidak menggantikan consent spesifik klien, validasi teknis/model, autentikasi klinisi, sanitasi PII backend, HMAC audit, checkpoint sesi, atau isolasi preview.
+- Gerbang runtime memeriksa `ACTIVE_AI_PROVIDERS`, validasi provider/model, consent klien spesifik provider, autentikasi klinisi, sanitasi PII backend, HMAC audit, dan checkpoint sesi. Allowlist DPA/clinical-scope lama bukan lagi gerbang runtime. Pembatasan media sensitif tetap menggunakan `CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS` dan `CLINICAL_AI_ALLOW_SENSITIVE_MEDIA=true`.
 - Tidak ada fallback lintas provider untuk data klien. Jika provider terpilih belum tervalidasi atau consent spesifik tidak tersedia, permintaan ditolak tanpa mengirim payload ke provider lain.
 - Jurnaling 30 hari dan semua sesi kuesioner menggunakan alur governance yang sama. Ringkasan jurnal/asesmen yang dihasilkan AI berstatus draf sementara; psikolog/psikiater meninjau, menyempurnakan, dan menetapkan diagnosis.
 
@@ -195,7 +195,7 @@ Adapter klinis menyediakan lima provider, tetapi konfigurasi produksi masih fail
 
 ## Pembaruan governance AI v1.44
 
-Lima adapter klinis yang tersedia adalah Gemini, Grok, Qwen, OpenRouter, dan xAI. Ketersediaan adapter tidak memberikan izin otomatis untuk memproses data klien. Jalur klinis tetap fail-closed dan memerlukan persetujuan DPA provider, validasi teknis/model, clinical scope, consent klien yang secara eksplisit mencakup provider tujuan, sanitasi PII backend, HMAC, dan checkpoint sesi. Allowlist DPA atau scope yang kosong berarti seluruh pemrosesan klinis melalui provider terkait ditolak tanpa fallback.
+Lima adapter klinis yang tersedia adalah Gemini, Grok, Qwen, OpenRouter, dan xAI. Ketersediaan adapter tidak memberikan izin otomatis untuk memproses data klien. Jalur klinis tetap fail-closed dan memerlukan validasi teknis/model, consent digital bertanda tangan per sesi yang secara eksplisit mencakup provider tujuan, sanitasi PII backend, HMAC, dan checkpoint sesi. Allowlist DPA/clinical-scope lama bukan gerbang runtime; tidak ada fallback lintas provider tanpa consent.
 
 Semua hasil AI untuk sesi kuesioner dan Jurnaling 30 hari merupakan draf sementara untuk ditinjau psikolog/psikiater. Kategori dan interpretasi hanya ditampilkan jika norma/cut-off instrumen yang tepat tersedia; jika tidak, hasil tetap deskriptif dan keterbatasannya dinyatakan. AI tidak menetapkan diagnosis.
 
