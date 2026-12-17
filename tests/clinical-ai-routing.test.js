@@ -100,3 +100,8 @@ test("Gemini clinical code has no reachable API integration or stale model const
   assert.doesNotMatch(worker, /generativelanguage\.googleapis\.com/);
   assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
 });
+
+test("Cloudflare clinical status reads the same approval flag used by deployment configuration", () => {
+  assert.match(worker, /AI_CLINICAL_CLOUDFLARE_APPROVED/);
+  assert.doesNotMatch(worker, /AI_CLOUDFLARE_CLINICAL_APPROVED/);
+});
