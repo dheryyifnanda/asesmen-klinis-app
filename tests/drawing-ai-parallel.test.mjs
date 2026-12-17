@@ -36,6 +36,8 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Groq
   const {env}=readyEnv(async(model,input)=>{
    assert.equal(model,"@cf/qwen/qwen3.8-27b");
    assert.equal(input.messages[1].content.some(p=>p.type==="image_url"),true);
+   assert.equal(input.max_tokens,1800);
+   assert.equal(input.max_completion_tokens,undefined);
    assert.doesNotMatch(JSON.stringify(input),/Jawaban PDI|saya merasa|Nama Klien/);
    return {response:"QWEN: rumah, pohon, figur manusia tampak dalam satu lembar."};
   });
