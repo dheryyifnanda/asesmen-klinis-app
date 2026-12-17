@@ -5240,9 +5240,9 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       clinicalScopeAllowed: true
     }
   };
-  const executeFiveProvider = resolveFiveProviderExecutor(env);
+  const executeClinicalProvider = resolveFiveProviderExecutor(env);
   const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
-    ? "gemini,grok,qwen,openrouter,xai,groq" : env.ACTIVE_AI_PROVIDERS);
+    ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
   const providerOrder = dedupeProviderCandidates([requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)]);
   const sanitizedPayload = {
     input: safeUserContent, systemPrompt: guardedSystemInstruction,
@@ -5293,7 +5293,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       ]);
     const outcome = await invokeApprovedProviderOnce({
       requestCtx: candidateContext, env, sanitizedPayload,
-      executor: async (provider, payload) => executeFiveProvider(provider, payload)
+      executor: async (provider, payload) => executeClinicalProvider(provider, payload)
     });
     if (!outcome.ok) {
       const denied = new Error(outcome.body.message || "Provider ditolak oleh governance gate.");
