@@ -59,7 +59,13 @@ test("five-provider clinical routing enforces per-provider DPA, scope, validatio
   for (const provider of ["gemini", "grok", "qwen", "openrouter", "xai"]) {
     assert.match(router, new RegExp(provider + ": \\{"));
   }
-  assert.match(router, /providerConsentMap\[requestedProvider\] === "setuju"/);
+  assert.match(router, /providerConsentMap\[provider\] === "setuju"/);
+  assert.match(router, /for \(const candidate of providerOrder\)/);
+  assert.match(router, /candidateGate = evaluateStrictClinicalGate\(candidateContext, env\)/);
+  assert.match(router, /selectedProvider !== requestedProvider/);
+  assert.match(router, /status >= 500/);
+  assert.match(router, /3036\|daily quota\|quota exhausted/);
+  assert.match(router, /AI_CLIENT_PROVIDER_CONSENT_REQUIRED/);
   assert.match(router, /requestedProvider/);
   assert.match(router, /invokeApprovedProviderOnce/);
   assert.match(router, /DPA_APPROVED_PROVIDERS/);
