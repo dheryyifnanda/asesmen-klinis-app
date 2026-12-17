@@ -836,7 +836,7 @@ async function handleGetAiJournalSummary(request, url, env) {
     }
     const providerConsent=await readClientCloudflareConsent(env,clientId,summary.sessionKey);
     if (providerConsent.aiCloudflareConsent!=="setuju" ||
-        !hasCompleteCloudflareGroqConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
+        !hasCompleteCloudflareConsentDisclosure(providerConsent.aiCloudflareConsentNotes)) {
       await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       return jsonResponse({ok:true,summary:null,stale:true});
     }
@@ -886,7 +886,7 @@ async function handleAiJournalSummary(request, env) {
     if (!completedSessions.includes(candidate)) continue;
     const candidateConsent=await readClientCloudflareConsent(env,clientId,candidate);
     if (candidateConsent.aiCloudflareConsent==="setuju" &&
-        hasCompleteCloudflareGroqConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
+        hasCompleteCloudflareConsentDisclosure(candidateConsent.aiCloudflareConsentNotes)) {
       sessionKey=candidate;consentDocumentation=candidateConsent;break;
     }
   }
@@ -3312,11 +3312,10 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
   return documentation;
 }
 
-function hasCompleteCloudflareGroqConsentDisclosure(value) {
+function hasCompleteCloudflareConsentDisclosure(value) {
   const notes = String(value || "").trim().toLowerCase();
   return notes.length >= 80 &&
     /cloudflare workers ai/.test(notes) &&
-    /groq/.test(notes) &&
     /tujuan/.test(notes) &&
     /data/.test(notes) &&
     /(wilayah|lokasi pemrosesan)/.test(notes) &&
@@ -3350,7 +3349,7 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   // provider-specific consent. Legacy Gemini/Anthropic consent is never reused.
   const documentedConsent = documentation.consentStatus === "setuju" &&
     documentation.aiCloudflareConsent === "setuju" &&
-    hasCompleteCloudflareGroqConsentDisclosure(documentation.aiCloudflareConsentNotes);
+    hasCompleteCloudflareConsentDisclosure(documentation.aiCloudflareConsentNotes);
   if (!validDigitalConsent || !documentedConsent) {
     return {
       ...documentation,
@@ -5075,7 +5074,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
   const consentAllowed = consent && consent.consentStatus === "setuju" &&
     consent.aiCloudflareConsent === "setuju" &&
-    hasCompleteCloudflareGroqConsentDisclosure(consent.aiCloudflareConsentNotes);
+    hasCompleteCloudflareConsentDisclosure(consent.aiCloudflareConsentNotes);
   if (!consentAllowed) {
     const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
@@ -5162,7 +5161,9 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
         cloudflareModelLicenseApproved),
-      clinicalScopeAllowed: true
+      clinicalScopeAllowed: true,
+      cloudflareModelLicenseApproved,
+      modelLicenseApproved: cloudflareModelLicenseApproved
     }
   };
   const strictContext = {
@@ -6476,7 +6477,7 @@ async function handleAiClinicalAssistant(request, env) {
     String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
   if (!cloudflareConsentAllowed) {
     await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_cloudflare_consent", ["aiCloudflareConsent"]);
-    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI belum tercatat. Jelaskan provider yang menerima data, data yang diproses, tujuan, wilayah/pemrosesan, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI belum tercatat. Jelaskan data yang diproses, tujuan, lokasi pemrosesan, retensi, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
