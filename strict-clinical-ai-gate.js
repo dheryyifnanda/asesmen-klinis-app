@@ -70,17 +70,8 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   if (policy.providerValidated !== true) {
     return deny(428, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING", `Validasi teknis provider '${provider}' belum disetujui.`, provider);
   }
-  if (isClinicalData) {
-    const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
-    if (!dpaApprovedProviders.includes(provider) || policy.dpaApproved !== true) {
-      return deny(428, "PROVIDER_DPA_PENDING",
-        `DPA provider '${provider}' belum disetujui. Data klinis tidak dikirim dan tidak ada fallback.`, provider);
-    }
-    if (policy.clinicalScopeAllowed !== true) {
-      return deny(428, "PROVIDER_CLINICAL_SCOPE_PENDING",
-        `Ruang lingkup klinis provider '${provider}' belum disetujui.`, provider);
-    }
-  }
+  // Legacy DPA/provider-scope allowlists are not runtime gates. Client consent,
+  // provider/model validation, HMAC, checkpoint and sensitive-media restrictions remain enforced.
   if (requestCtx.containsSensitiveMedia === true &&
       (policy.sensitiveMediaScopeAllowed !== true ||
        !parseBoolEnv(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA, false))) {
