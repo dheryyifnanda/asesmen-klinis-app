@@ -58,7 +58,9 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
   return blockAll("Konteks otorisasi, consent, sanitasi PII, HMAC, dan checkpoint sesi backend belum tervalidasi.");
  }
  for(const providerName of NAMES) {
-  const gateProvider = providerName === "cloudflare" ? "qwen" : providerName;\n  const providerApprovalMap = { ...(requestCtx.providerApprovalMap || {}), qwen: (requestCtx.providerApprovalMap || {}).qwen || (requestCtx.providerApprovalMap || {}).cloudflare };\n  const gate=evaluateStrictClinicalGate({...requestCtx,providerApprovalMap,requestedProvider:gateProvider,containsSensitiveMedia:true},env);
+  const gateProvider = providerName === "cloudflare" ? "qwen" : providerName;
+  const providerApprovalMap = { ...(requestCtx.providerApprovalMap || {}), qwen: (requestCtx.providerApprovalMap || {}).qwen || (requestCtx.providerApprovalMap || {}).cloudflare };
+  const gate=evaluateStrictClinicalGate({...requestCtx,providerApprovalMap,requestedProvider:gateProvider,containsSensitiveMedia:true},env);
   if(!gate.allowed) return blockAll(gate.reason);
  }
  const photo=await env.DRAWING_PHOTOS.get(record.photos?.htp);
