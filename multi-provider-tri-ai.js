@@ -275,10 +275,22 @@ export async function runClinicalCopilotPipeline({
       prompt: evaluationPrompt,
       systemPrompt: systemPrompts.evaluation || systemPrompts.groq || ""
     }, timeoutMs);
-    const match = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\b/im);
-    evaluation = match
-      ? { ok: true, status: match[1], output: raw }
-      : { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Format evaluasi Groq tidak valid.", output: raw };
+    const statusLines = raw.match(/^\s*STATUS\s*:/gim) || [];
+    const noteHeadings = raw.match(/^\s*CATATAN\s*:/gim) || [];
+    const revisionHeadings = raw.match(/^\s*REVISI_DISARANKAN\s*:/gim) || [];
+    const statusMatch = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\s*$/im);
+    const notesMatch = raw.match(/^\s*CATATAN\s*:\s*([\s\S]*?)(?=^\s*REVISI_DISARANKAN\s*:|$)/im);
+    const revisionMatch = raw.match(/^\s*REVISI_DISARANKAN\s*:\s*([\s\S]*)$/im);
+    const notesText = notesMatch ? notesMatch[1].trim() : "";
+    const revisionText = revisionMatch ? revisionMatch[1].trim() : "";
+    const validReview = statusLines.length === 1 && noteHeadings.length === 1 &&
+      revisionHeadings.length === 1 && statusMatch && notesText.length > 0 &&
+      (statusMatch[1] === "AMAN"
+        ? /^TIDAK ADA[.!]?$/i.test(revisionText)
+        : revisionText.length > 0 && !/^TIDAK ADA[.!]?$/i.test(revisionText));
+    evaluation = validReview
+      ? { ok: true, status: statusMatch[1], output: raw }
+      : { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Format atau isi evaluasi Groq tidak lengkap/konsisten.", output: raw };
   } catch (error) {
     evaluation = {
       ok: false, status: "BELUM_TERVERIFIKASI",
