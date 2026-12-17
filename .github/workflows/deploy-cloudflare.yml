@@ -48,9 +48,16 @@ jobs:
           grep -q 'binding = "ASESMEN_KV"' wrangler.toml
           grep -q 'name = "CLIENT_ACCESS_LOCKS"' wrangler.toml
 
+      - name: Verify Cloudflare API token and account access
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ce93322c6516395f79966d951d57ab99
+        shell: bash
+        run: bash .github/scripts/verify-cloudflare-token.sh
+
       - name: Deploy Worker and complete static asset manifest
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ env.CF_API_TOKEN_NORMALIZED }}
           CLOUDFLARE_ACCOUNT_ID: ce93322c6516395f79966d951d57ab99
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
