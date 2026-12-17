@@ -962,6 +962,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
       - name: Check Cloudflare deployment credentials
         id: credentials
         env:
@@ -981,9 +983,6 @@ jobs:
           CF_ACCOUNT_ID: ce93322c6516395f79966d951d57ab99
         shell: bash
         run: bash .github/scripts/verify-cloudflare-token.sh
-      - name: Checkout repository
-        if: steps.credentials.outputs.configured == 'true'
-        uses: actions/checkout@v7
       - name: Deploy Worker and static assets
         if: steps.credentials.outputs.configured == 'true'
         uses: cloudflare/wrangler-action@v4
