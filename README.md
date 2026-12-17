@@ -102,7 +102,7 @@ APK debug berada di `android/app/build/outputs/apk/debug/app-debug.apk`. Build A
 
 ## AI Assistant umum dan pemrosesan AI klinis
 
-AI Assistant umum pada dashboard konselor terpisah dari router pemrosesan klinis. Provider umum (Gemini, OpenAI, dan Cloudflare Workers AI) mengikuti flag konfigurasi dan ketersediaan kredensial. Urutan default konfigurasi saat ini: Gemini → Groq → OpenAI → Cloudflare Workers AI; Groq dinonaktifkan. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider. Tombol **Cari Web** memakai OpenAI Responses API dengan hosted `web_search`.
+AI Assistant umum pada dashboard konselor terpisah dari router pemrosesan klinis. Provider umum (Gemini, OpenAI, Qroq, dan Cloudflare Workers AI) mengikuti flag konfigurasi dan ketersediaan kredensial. Urutan default konfigurasi saat ini: Gemini → Groq → OpenAI → Cloudflare Workers AI; Groq dinonaktifkan. Mode Bandingkan dapat memanggil beberapa provider dan menimbulkan biaya pada masing-masing provider. Tombol **Cari Web** memakai OpenAI Responses API dengan hosted `web_search`.
 
 Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/assistant/status` hanya mengembalikan status konfigurasi, bukan nilai secret. Pemeriksaan pola data sensitif bukan perlindungan sempurna.
 
@@ -110,9 +110,9 @@ Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/
 
 ### Status jalur pemrosesan klinis
 
-- Konfigurasi produksi saat ini mempertahankan `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`; pemrosesan AI eksternal tidak aktif secara default dan router harus menolak permintaan ketika flag ini tertutup.
+- Konfigurasi produksi saat ini mempertahankan `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=true`; pemrosesan AI eksternal tidak aktif secara default dan router harus menolak permintaan ketika flag ini tertutup.
 - Gemini secara eksplisit dikecualikan dari inferensi klinis pada kebijakan saat ini. Jangan menyamakan ketersediaan Gemini untuk Copilot umum dengan persetujuan penggunaan klinis.
-- Adapter kandidat OpenAI klinis tersedia untuk pengujian sintetis, tetapi belum terhubung ke router Worker produksi (`integrationImplemented:false` pada status router).
+- Adapter kandidat OpenAI klinis tersedia untuk pengujian sintetis, tetapi belum terhubung ke router Worker produksi (`integrationImplemented:true` pada status router).
 - Cloudflare Workers AI/Qwen serta OpenAI untuk Sesi Menggambar sudah memiliki kode alur khusus, namun flag persetujuan, validasi model, lisensi Qwen, dan aktivasi eksternal masih tertutup. Tidak ada pengiriman foto/jawaban ke provider selama prasyarat tersebut belum terpenuhi.
 - Sebelum mengaktifkan provider klinis, pemilik aplikasi harus menyelesaikan peninjauan DPA/ketentuan pemrosesan, lokasi pemrosesan, retensi, subprosesor, lisensi model, pemberitahuan, dan persetujuan khusus klien. Lihat `AI_GOVERNANCE_SETUP.md`. Jangan membuka flag hanya karena API key atau binding tersedia.
 
@@ -185,4 +185,4 @@ The production smoke check validates Worker API release 1.36 and all Telehealth 
 
 Alur kode saat ini menggunakan Cloudflare Workers AI dengan model Qwen untuk membaca foto secara visual saja: mendeskripsikan objek/unsur yang benar-benar terlihat dan menyalin tulisan. OpenAI menerima teks deskripsi Qwen serta jawaban klien yang telah disanitasi; foto asli tidak dikirim ke OpenAI. Gemini dan Anthropic bukan provider pada alur Sesi Menggambar ini.
 
-Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`, persetujuan/lisensi Qwen belum lengkap, dan persetujuan serta validasi model OpenAI/Cloudflare belum aktif. Karena itu, analisis otomatis belum tersedia di produksi. Klien tetap dapat mengirim foto dan jawaban untuk penyimpanan privat serta peninjauan manual, dengan persetujuan psikolog sebelum hasil masuk ke laporan asesmen terintegrasi. Keluaran eksploratif AI bukan diagnosis dan tidak boleh menjadi dasar keputusan klinis tunggal.
+Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=true`, persetujuan/lisensi Qwen belum lengkap, dan persetujuan serta validasi model OpenAI/Cloudflare belum aktif. Karena itu, analisis otomatis belum tersedia di produksi. Klien tetap dapat mengirim foto dan jawaban untuk penyimpanan privat serta peninjauan manual, dengan persetujuan psikolog sebelum hasil masuk ke laporan asesmen terintegrasi. Keluaran eksploratif AI bukan diagnosis dan tidak boleh menjadi dasar keputusan klinis tunggal.
