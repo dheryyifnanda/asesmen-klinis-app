@@ -613,6 +613,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       store.overwhelm_signals = store.overwhelm_signals.slice(0,100);
       store.updated_at = now;
       await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
       if (ctx && typeof ctx.waitUntil === "function") {
         const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -639,6 +640,7 @@ async function handleClientJournal30(request, url, env, ctx) {
       store.overwhelm_signals[index] = oldSignal;
       store.updated_at = now;
       await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
       await appendClinicalAudit(env,clientId,{user:"counselor"},"review_client_safe_mode_signal",[]);
       return jsonResponse({ok:true,signal:oldSignal});
     }
@@ -722,6 +724,7 @@ async function handleClientJournal30(request, url, env, ctx) {
   }
   try {
     await env.ASESMEN_KV.put(key,JSON.stringify(store));
+      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
@@ -795,6 +798,7 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   store.schema_version = store.schema_version || "1.1.0";
   store.updated_at = now;
   await env.ASESMEN_KV.put(key,JSON.stringify(store));
+  await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   await appendClinicalAudit(env,clientId,{user:"client"},"journal_ai_summary_consent_updated",[body.accepted?"accepted":"withdrawn",body.version]);
   return jsonResponse({ok:true,ai_summary_consent:store.ai_summary_consent});
 }
