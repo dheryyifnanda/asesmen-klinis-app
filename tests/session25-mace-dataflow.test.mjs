@@ -6,9 +6,14 @@ const root = new URL("../", import.meta.url);
 const read = name => fs.readFileSync(new URL(name, root), "utf8");
 
 function extractFunction(source, name) {
-  const start = source.indexOf("function " + name + "(");
+  const asyncStart = source.indexOf("async function " + name + "(");
+  const normalStart = source.indexOf("function " + name + "(");
+  const start = asyncStart >= 0 ? asyncStart : normalStart;
   assert.ok(start >= 0, name + " must exist");
-  const end = source.indexOf("\nfunction ", start + 10);
+  const nextNormal = source.indexOf("\nfunction ", start + 10);
+  const nextAsync = source.indexOf("\nasync function ", start + 10);
+  const candidates = [nextNormal, nextAsync].filter(index => index > start);
+  const end = candidates.length ? Math.min(...candidates) : -1;
   assert.ok(end > start, name + " must have a clear function boundary");
   return source.slice(start, end);
 }
