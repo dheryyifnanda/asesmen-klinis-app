@@ -1674,7 +1674,7 @@ async function handleSelectSession(sessionKey) {
       researchConsentText.lastChild.textContent = ") memahami bahwa jawaban dan data demografis penelitian disimpan pada rekaman ID klien di aplikasi, dapat dilihat oleh konselor yang berwenang, tidak anonim, dan saya setuju berpartisipasi secara sukarela.";
     }
     el("consent-checkbox").checked = false;
-    if (el("consent-ai-cloudflare-groq-checkbox")) el("consent-ai-cloudflare-groq-checkbox").checked = false;
+    if (el("consent-ai-qwen-checkbox")) el("consent-ai-qwen-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
     el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner Penelitian HIV, IMS, dan Sikap Sosial →";
     showView("consent");
@@ -1694,7 +1694,7 @@ async function handleSelectSession(sessionKey) {
       affirmativeConsentText.lastChild.textContent = ") telah membaca informasi ini, memahami tujuan dan penggunaan hasil, serta secara sukarela bersedia mengisi kuisioner khusus LGBTQ+ dan HIV Awareness.";
     }
     el("consent-checkbox").checked = false;
-    if (el("consent-ai-cloudflare-groq-checkbox")) el("consent-ai-cloudflare-groq-checkbox").checked = false;
+    if (el("consent-ai-qwen-checkbox")) el("consent-ai-qwen-checkbox").checked = false;
     el("consent-error").classList.add("hidden");
     el("btn-begin-quiz").textContent = "Lanjut ke Kuisioner LGBTQ+ dan HIV Awareness →";
     showView("consent");
@@ -1709,7 +1709,7 @@ async function handleSelectSession(sessionKey) {
   el("consent-session-badge").textContent = SESSION_CONFIG[sessionKey].label + ": " + SESSION_CONFIG[sessionKey].title;
   el("consent-client-name").textContent = rawName;
   el("consent-checkbox").checked = false;
-    if (el("consent-ai-cloudflare-groq-checkbox")) el("consent-ai-cloudflare-groq-checkbox").checked = false;
+    if (el("consent-ai-qwen-checkbox")) el("consent-ai-qwen-checkbox").checked = false;
   el("consent-error").classList.add("hidden");
   el("btn-begin-quiz").textContent = "Lanjut ke Kuesioner →";
   showView("consent");
@@ -4178,12 +4178,12 @@ async function initApp() {
       : (window.ClinicalGovernanceSuite
         ? window.ClinicalGovernanceSuite.buildConsentRecord(state.meta.clientName, true)
         : { accepted: true, version: "consent-2026-12-07-v2", acceptedAt: new Date().toISOString(), clientNameAtConsent: state.meta.clientName });
-    var cloudflareGroqConsentSelected = Boolean(el("consent-ai-cloudflare-groq-checkbox") && el("consent-ai-cloudflare-groq-checkbox").checked);
+    var qwenConsentSelected = Boolean(el("consent-ai-qwen-checkbox") && el("consent-ai-qwen-checkbox").checked);
     state.consentLog = Object.assign({}, baseConsentLog, {
       aiProcessingConsent: false,
-      aiCloudflareGroqConsent: cloudflareGroqConsentSelected,
-      aiCloudflareGroqConsentVersion: cloudflareGroqConsentSelected ? "cloudflare-groq-client-ai-consent-2026-12-v1" : null,
-      aiCloudflareGroqConsentProvider: cloudflareGroqConsentSelected ? "cloudflare-groq" : null,
+      aiQwenConsent: qwenConsentSelected,
+      aiQwenConsentVersion: qwenConsentSelected ? "qwen-client-ai-consent-2026-12-v1" : null,
+      aiQwenConsentProvider: qwenConsentSelected ? "qwen" : null,
       signatureMethod: "touchscreen-or-pointer",
       signatureDataUrl: state.meta.consent.signatureDataUrl
     });
