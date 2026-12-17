@@ -243,3 +243,23 @@ test("provider consent disclosure requires both providers, purpose, data, region
   assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI dan Groq untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
   assert.equal(sandbox.validateDisclosure("Cloudflare dan Groq digunakan untuk membuat analisis."), false);
 });
+
+
+test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const router = worker.slice(start, end);
+  assert.match(router, /outputContract: config\.responseMimeType === "application\\/json"/);
+  assert.match(router, /schema: config\.responseSchema \\|\\| null/);
+});
+
+test("clinical report endpoint requests all seven required structured JSON sections", () => {
+  const start = worker.indexOf("const clinicalSchema = {");
+  const end = worker.indexOf("let structuredSections = null;", start);
+  assert.ok(start >= 0 && end > start);
+  const schema = worker.slice(start, end);
+  for (const key of ["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"]) {
+    assert.ok(schema.includes(key), "missing required schema key: " + key);
+  }
+});
