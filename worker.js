@@ -954,11 +954,11 @@ async function handleAiJournalSummary(request, env) {
     const required=schema.required;
     if (!parsedOutput || required.some(key=>typeof parsedOutput[key]!=="string"||!parsedOutput[key].trim())) throw new Error("Struktur ringkasan jurnal AI tidak lengkap.");
     const summary={
-      clientId,sessionKey,status:"draft",provider:aiResult.provider||"cloudflare-groq",
+      clientId,sessionKey,status:"DRAFT_AI_PENDING_REVIEW",provider:aiResult.provider||"qwen",
       createdAt:new Date().toISOString(),sourceEntryCount:entries.length,
       sourceJournalUpdatedAt:journal.updated_at||null,
       sections:Object.fromEntries(required.map(key=>[key,String(parsedOutput[key]).slice(0,12000)])),
-      disclaimer:"Ringkasan AI sementara dari laporan diri; bukan diagnosis dan wajib ditinjau profesional."
+      disclaimer:"DRAF SEMENTARA dari laporan diri; bukan diagnosis. Wajib ditinjau dan disempurnakan psikolog/psikiater.",humanReviewRequired:true,diagnosisFinalized:false
     };
     await env.ASESMEN_KV.put("ai-journal-summary:"+clientId,JSON.stringify(summary),{expirationTtl:60*60*24*90});
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_generated",[sessionKey,"entries_"+entries.length,summary.provider]);
@@ -966,11 +966,11 @@ async function handleAiJournalSummary(request, env) {
   } catch(error) {
     const code=String(error&&error.code||"AI_JOURNAL_SUMMARY_ERROR");
     console.error("AI journal summary failed",code);
-    const providerBlocked=["CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED","CLINICAL_AI_COLLABORATION_NOT_APPROVED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE"].includes(code);
+    const providerBlocked=["PROVIDER_INACTIVE_OR_VALIDATION_PENDING","AI_CLIENT_CONSENT_REQUIRED","CLINICAL_AI_HMAC_KEY_UNAVAILABLE","SESSION_CHECKPOINT_INVALID","CLINICAL_GATE_CLOSED","PREVIEW_ISOLATED"].includes(code);
     return jsonResponse({
       ok:false,code,
       message:providerBlocked
-        ?"Fitur ringkasan AI sudah tersedia, tetapi Cloudflare Workers AI + Groq belum diaktifkan setelah persetujuan, validasi model, lisensi/DPA, dan audit dinyatakan lengkap. Tidak ada data jurnal yang dikirim."
+        ?"Fitur ringkasan AI tersedia, tetapi provider belum lolos validasi atau persetujuan klien belum lengkap. Tidak ada data jurnal yang dikirim."
         :"Ringkasan AI Jurnaling belum dapat dibuat. Periksa koneksi dan kesiapan provider."
     },providerBlocked?503:502);
   }
