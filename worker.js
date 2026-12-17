@@ -2499,9 +2499,19 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
   const payload = parsed.body || {};
   const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
   if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
+  const sessionsKey = "clinical-sessions:" + clientId;
+  const sessionsRaw = await env.ASESMEN_KV.get(sessionsKey);
   let sessions = [];
-  try { sessions = JSON.parse(await env.ASESMEN_KV.get("clinical-sessions:" + clientId) || "[]"); } catch (_) {}
-  if (!Array.isArray(sessions)) sessions = [];
+  if (sessionsRaw !== null && sessionsRaw !== undefined) {
+    try {
+      sessions = JSON.parse(sessionsRaw);
+    } catch (_) {
+      return jsonResponse({ ok: false, message: "Riwayat sesi tersimpan tidak dapat dibaca. Data lama dipertahankan; hubungi administrator sebelum mencoba kembali." }, 500);
+    }
+    if (!Array.isArray(sessions)) {
+      return jsonResponse({ ok: false, message: "Format riwayat sesi tersimpan tidak valid. Data lama dipertahankan; hubungi administrator sebelum mencoba kembali." }, 500);
+    }
+  }
   const idx = sessions.findIndex(s => Number(s.sessionNumber) === sessionNumber);
   const previous = idx >= 0 ? sessions[idx] : null;
   const now = new Date().toISOString();
