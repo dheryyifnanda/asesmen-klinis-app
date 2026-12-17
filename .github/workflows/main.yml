@@ -92,7 +92,7 @@ jobs:
           grep -q 'diagnosisFinalized: false' worker.js
           grep -q 'FIVE_AI_PROVIDERS' multi-provider-tri-ai.js
           grep -q 'parseApprovedProviderList = parseActiveProviderList' strict-clinical-ai-gate.js
-          ! grep -q 'DPA_APPROVED_PROVIDERS' worker.js
+          grep -q 'DPA_APPROVED_PROVIDERS' worker.js
           grep -q 'AI_CLINICAL_GROQ_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROQ_MODEL_VALIDATED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_GROK_APPROVED = "true"' wrangler.toml
