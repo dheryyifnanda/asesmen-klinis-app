@@ -52,7 +52,12 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   const providerValidated = policy.providerValidated === true;
   const clinicalScopeAllowed = requestCtx.isClinicalData === true
     ? policy.clinicalScopeAllowed === true : true;
-  if (!approved.includes(provider) || !dpaApproved || !providerValidated || !clinicalScopeAllowed) {
+  const sensitiveMediaScopeAllowed = requestCtx.containsSensitiveMedia === true
+    ? policy.sensitiveMediaScopeAllowed === true &&
+      parseBoolEnv(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA, false)
+    : true;
+  if (!approved.includes(provider) || !dpaApproved || !providerValidated ||
+      !clinicalScopeAllowed || !sensitiveMediaScopeAllowed) {
     return deny(428, "PROVIDER_DPA_OR_VALIDATION_PENDING",
       `Provider '${provider}' belum lolos persetujuan DPA/validasi untuk jalur data ini; tidak ada fallback ke provider lain.`, provider);
   }
