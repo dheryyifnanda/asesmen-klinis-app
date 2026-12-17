@@ -146,8 +146,21 @@ export function createCloudflareAiAdapter({ aiBinding, model = "@cf/qwen/qwen3.8
       messages: [...(systemPrompt ? [{ role: "system", content: systemPrompt }] : []), { role: "user", content: prompt }],
       max_tokens: 8192, temperature: 0.2
     });
-    const text = data && (data.response || data.result && data.result.response);
-    if (typeof text !== "string" || !text.trim()) throw new Error("Cloudflare AI returned an empty response");
+    // Workers AI chat models may return the legacy { response } shape or an
+    // OpenAI-compatible { choices[0].message.content } completion. Support
+    // both top-level and wrapped result payloads without accepting empty output.
+    const payload = data && data.result && typeof data.result === "object" ? data.result : data;
+    const choiceContent = payload && payload.choices && payload.choices[0] &&
+      payload.choices[0].message && payload.choices[0].message.content;
+    const outputContent = payload && Array.isArray(payload.output)
+      ? payload.output.flatMap(item => Array.isArray(item && item.content) ? item.content : [])
+        .filter(item => item && (item.type === "output_text" || item.type === "text"))
+        .map(item => String(item.text || "")).join("\\n")
+      : "";
+    const candidate = payload && (payload.response || payload.output_text) || choiceContent || outputContent;
+    const text = typeof candidate === "string" ? candidate :
+      Array.isArray(candidate) ? candidate.map(part => part && (part.text || part.content) || "").join("\\n") : "";
+    if (!text.trim()) throw new Error("Cloudflare AI returned an empty response");
     return text.trim();
   };
 }
