@@ -92,3 +92,28 @@ test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observation
   assert.equal(grokCalls,1,"Grok should generate the fallback draft without receiving the original image");
  }finally{globalThis.fetch=original;}
 });
+
+test("Grok empty Responses output reports sanitized status and output type for diagnosis",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async(url,options)=>{
+  const host=String(url);
+  if(host.includes("generativelanguage.googleapis.com"))return new Response(JSON.stringify({error:{status:"UNAVAILABLE",message:"Synthetic primary outage"}}),{status:503,headers:{"Content-Type":"application/json"}});
+  if(host.includes("api.x.ai")){
+   const payload=JSON.parse(options.body);
+   assert.equal(payload.store,false);
+   assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
+   return new Response(JSON.stringify({status:"incomplete",incomplete_details:{reason:"max_output_tokens"},output:[{type:"reasoning"}]}),{status:200});
+  }
+  throw new Error("Unexpected provider host "+host);
+ };
+ try{
+  const {env}=readyEnv(async()=>({response:"Qwen synthetic visual facts"}));
+  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
+  assert.equal(result.status,"partial");
+  assert.equal(result.providers.grok.status,"failed");
+  assert.match(result.providers.grok.error,/Grok empty output/);
+  assert.match(result.providers.grok.error,/status incomplete/);
+  assert.match(result.providers.grok.error,/output types reasoning/);
+  assert.match(result.providers.grok.error,/max_output_tokens/);
+ }finally{globalThis.fetch=original;}
+});
