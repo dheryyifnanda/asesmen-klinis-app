@@ -157,4 +157,8 @@ test("AI draft context accepts every stored instrument ID across all questionnai
   assert.match(contextBlock, /const serverValues=submittedSession\.answers\[id\]/);
   assert.match(contextBlock, /response:Array\.isArray\(serverValues\)\?serverValues\[index\]:null/);
   assert.match(contextBlock, /slice\(0,100\)/);
+  assert.doesNotMatch(contextBlock, /response:\s*entry\.response/);
+  assert.match(contextBlock, /const storedAnswerIds = new Set\(Object\.keys\(submittedSession\.answers \|\| \{\}\)\)/);
+  assert.match(contextBlock, /storedAnswerIds\.has\(String\(item\.id \|\| ""\)\)/);
+  assert.match(contextBlock, /const serverValues=submittedSession\.answers\[id\]/);
 });
