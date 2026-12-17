@@ -26,7 +26,11 @@ test("all generative providers are disabled in public Worker Previews and no sec
   for (const provider of ["OPENAI", "ANTHROPIC", "GEMINI", "CLOUDFLARE"]) {
     assert.match(preview, new RegExp("AI_ASSISTANT_" + provider + "_ENABLED\\s*=\\s*\"false\""));
   }
-  assert.match(preview, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED\s*=\s*"false"/);
+  assert.match(preview, /AI_ENABLED\s*=\s*"true"/);
+  assert.match(preview, /CLINICAL_GATE_ENABLED\s*=\s*"true"/);
+  assert.match(preview, /IS_PREVIEW\s*=\s*"true"/);
+  assert.match(preview, /PREVIEW_AI_ISOLATED_ENABLED\s*=\s*"false"/);
+  assert.match(preview, /DPA_APPROVED_PROVIDERS\s*=\s*""/);
   assert.match(preview, /AI_CLINICAL_PROVIDER_APPROVAL_REQUIRED\s*=\s*"true"/);
   assert.doesNotMatch(preview, /(?:API_KEY|API_TOKEN|PASSWORD|SECRET)\s*=/i);
 });
