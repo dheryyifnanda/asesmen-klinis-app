@@ -118,7 +118,7 @@ jobs:
           grep -Fq 'listClientDrawingRecords(env,clientId)' drawing-session-worker.js
           grep -Fq 'limit:100' drawing-session-worker.js
           grep -q 'foto komposisi HTP dan tujuh jawaban PDI dikirim ke Gemini' sesi-menggambar.html
-          grep -q 'Groq menerima teks draf dan deskripsi' sesi-menggambar.html
+          grep -q 'Groq menerima teks draf, deskripsi visual Qwen, dan jawaban PDI' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
