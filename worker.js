@@ -3062,16 +3062,48 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
   return documentation;
 }
 
-async function readClientCloudflareConsent(env, clientId) {
-  const documentationRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
-  let documentation = {};
+async function readClientCloudflareConsent(env, clientId, sessionKey) {
+  const [documentationRaw, clientRaw] = await Promise.all([
+    env.ASESMEN_KV.get("clinical-documentation:" + clientId),
+    env.ASESMEN_KV.get("client:" + clientId)
+  ]);
+  let documentation = {}, clientRecord = {};
   try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
-  // Cloudflare/Groq consent is provider-specific. Never infer it from Gemini
-  // or Anthropic consent records, including legacy digital-consent entries.
-  if (documentation.aiCloudflareConsent !== "setuju") {
-    return { ...documentation, aiCloudflareConsent: documentation.aiCloudflareConsent || "belum", aiCloudflareConsentNotes: "" };
+  try { clientRecord = clientRaw ? JSON.parse(clientRaw) : {}; } catch (_) {}
+
+  const consentSession = sessionKey === "affirmative"
+    ? String(clientRecord.allowedSession || (clientRecord.consentLog && clientRecord.consentLog.sessionKey) || "")
+    : sessionKey;
+  const entry = clientRecord.aiConsentsBySession && clientRecord.aiConsentsBySession[consentSession];
+  const clientName = String(clientRecord.clientName || "").trim().toLowerCase();
+  const consentName = String(entry && entry.clientNameAtConsent || "").trim().toLowerCase();
+  const validDigitalConsent = entry && entry.accepted === true &&
+    entry.version === CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION &&
+    entry.provider === "cloudflare-groq" &&
+    typeof entry.signatureHash === "string" && /^[a-f0-9]{64}$/.test(entry.signatureHash) &&
+    Number.isFinite(Date.parse(entry.acceptedAt || "")) &&
+    clientName.length > 0 && clientName === consentName;
+
+  // Counselor documentation alone is not proof of the client's signed,
+  // provider-specific consent. Legacy Gemini/Anthropic consent is never reused.
+  const documentedConsent = documentation.consentStatus === "setuju" &&
+    documentation.aiCloudflareConsent === "setuju" &&
+    typeof documentation.aiCloudflareConsentNotes === "string" &&
+    documentation.aiCloudflareConsentNotes.trim().length > 0;
+  if (!validDigitalConsent || !documentedConsent) {
+    return {
+      ...documentation,
+      aiCloudflareConsent: entry && entry.provider === "cloudflare-groq" && entry.accepted === false ? "menolak" : "belum",
+      aiCloudflareConsentNotes: ""
+    };
   }
-  return documentation;
+  return {
+    ...documentation,
+    aiCloudflareConsent: "setuju",
+    aiCloudflareConsentNotes: documentation.aiCloudflareConsentNotes,
+    aiConsentSource: "client_digital_consent_and_counselor_documentation",
+    aiConsentAcceptedAt: entry.acceptedAt
+  };
 }
 
 async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
@@ -4674,6 +4706,7 @@ async function handleAllowSession(request, env) {
 
 
 const GEMINI_CLIENT_AI_CONSENT_VERSION = "gemini-client-ai-consent-2026-12-v1";
+const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";
 
 // Compatibility stub only. Gemini clinical inference is not implemented or called.
 // Keep the explicit status code for legacy callers and regression tests.
@@ -6010,7 +6043,7 @@ async function handleAiClinicalAssistant(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
-  const consentDocumentation = await readClientCloudflareConsent(env, clientId);
+  const consentDocumentation = await readClientCloudflareConsent(env, clientId, requestedSessionKey);
   const cloudflareGroqConsentAllowed = consentDocumentation &&
     consentDocumentation.consentStatus === "setuju" &&
     consentDocumentation.aiCloudflareConsent === "setuju" &&
