@@ -186,3 +186,8 @@ The production smoke check validates Worker API release 1.36 and all Telehealth 
 Alur kode saat ini menggunakan Cloudflare Workers AI dengan model Qwen untuk membaca foto secara visual saja: mendeskripsikan objek/unsur yang benar-benar terlihat dan menyalin tulisan. OpenAI menerima teks deskripsi Qwen serta jawaban klien yang telah disanitasi; foto asli tidak dikirim ke OpenAI. Gemini dan Anthropic bukan provider pada alur Sesi Menggambar ini.
 
 Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`, persetujuan/lisensi Qwen belum lengkap, dan persetujuan serta validasi model OpenAI/Cloudflare belum aktif. Karena itu, analisis otomatis belum tersedia di produksi. Klien tetap dapat mengirim foto dan jawaban untuk penyimpanan privat serta peninjauan manual, dengan persetujuan psikolog sebelum hasil masuk ke laporan asesmen terintegrasi. Keluaran eksploratif AI bukan diagnosis dan tidak boleh menjadi dasar keputusan klinis tunggal.
+
+
+## Tata kelola AI klinis v1.44
+
+Adapter AI mendukung Gemini, Grok, Qwen (Cloudflare Workers AI), OpenRouter, dan xAI. Setiap keluaran terkait asesmen dan jurnal berstatus draf sementara untuk ditinjau psikolog/psikiater; AI tidak menetapkan diagnosis. Jalur klinis aktif menggunakan Qwen setelah consent klien, sanitasi PII backend, HMAC audit, dan checkpoint sesi tervalidasi. Data klien tidak boleh dialihkan ke provider lain sampai consent secara eksplisit mencakup provider tujuan. AI diblokir dari Lembar Kerja Ringkasan dan Rekam Klien. Detail konfigurasi dan pemeriksaan ada di `AI_GOVERNANCE_SETUP.md`.
