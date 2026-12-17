@@ -90,7 +90,7 @@ function makeHarness(options = {}) {
       anythingElse:""
     }));
     const validWebp=Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==","base64").subarray(0,42);
-    for(const kind of ["house","tree","person"])form.append("photo_"+kind,new File([validWebp],kind+".webp",{type:"image/webp"}));
+    form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
     return form;
   };
   return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm};
@@ -144,7 +144,7 @@ test("only counselor accounts may issue drawing links",async()=>{
   assert.equal(counselor.status,201);
 });
 
-test("client upload requires consent and three compressed photos, stores privately, and rejects reuse",async()=>{
+test("client upload requires consent and one integrated HTP composite photo, stores it privately, and rejects reuse",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const missingConsent=makeHarness().makeForm();
@@ -155,7 +155,7 @@ test("client upload requires consent and three compressed photos, stores private
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
   assert.equal(saved.status,201);
   assert.equal(saved.body.status,"pending_review");
-  assert.equal(h.objects.size,3);
+  assert.equal(h.objects.size,1);
   assert.equal(h.notifications.length,1);
   assert.equal(h.notifications[0].eventType,"drawing_session_submitted");
   const duplicate=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
@@ -171,14 +171,14 @@ test("concurrent submissions using one drawing link are atomically limited to on
   const results=await Promise.all([send(),send()]);
   assert.equal(results.filter(result=>result.status===201).length,1);
   assert.equal(results.filter(result=>result.status===409).length,1);
-  assert.equal(h.objects.size,3);
+  assert.equal(h.objects.size,1);
 });
 
 test("drawing uploads reject spoofed image MIME types and malformed answer JSON",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const badImage=h.makeForm();
-  badImage.set("photo_house",new File([new Uint8Array([1,2,3,4,5,6,7,8,9,10,11,12])],"spoof.webp",{type:"image/webp"}));
+  badImage.set("photo_htp",new File([new Uint8Array([1,2,3,4,5,6,7,8,9,10,11,12])],"spoof.webp",{type:"image/webp"}));
   const rejectedImage=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:badImage});
   assert.equal(rejectedImage.status,422);
   const badAnswers=h.makeForm();
@@ -192,11 +192,11 @@ test("drawing uploads reject truncated RIFF/WebP and JPEG payloads even when MIM
   const h=makeHarness();
   const link=await h.createLink();
   const truncatedWebp=h.makeForm();
-  truncatedWebp.set("photo_house",new File([new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80])],"truncated.webp",{type:"image/webp"}));
+  truncatedWebp.set("photo_htp",new File([new Uint8Array([82,73,70,70,4,0,0,0,87,69,66,80])],"truncated.webp",{type:"image/webp"}));
   const webpResponse=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:truncatedWebp});
   assert.equal(webpResponse.status,422);
   const truncatedJpeg=h.makeForm();
-  truncatedJpeg.set("photo_house",new File([new Uint8Array([255,216,255,224,0,16,74,70,73,70])],"truncated.jpg",{type:"image/jpeg"}));
+  truncatedJpeg.set("photo_htp",new File([new Uint8Array([255,216,255,224,0,16,74,70,73,70])],"truncated.jpg",{type:"image/jpeg"}));
   const jpegResponse=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:truncatedJpeg});
   assert.equal(jpegResponse.status,422);
 });
@@ -216,7 +216,7 @@ test("photos and full results are restricted to clinical reviewers; counselors r
   assert.equal(results.status,200);
   const item=results.body.submissions[0];
   assert.equal(item.sessionId,saved.body.sessionId);
-  const photoPath="/api/drawing/photo?clientId=CLIENT-1&sessionId="+item.sessionId+"&kind=house";
+  const photoPath="/api/drawing/photo?clientId=CLIENT-1&sessionId="+item.sessionId+"&kind=htp";
   assert.equal((await h.call(photoPath,{headers:{Authorization:"Bearer counselor"}})).status,403);
   const photo=await h.call(photoPath,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(photo.status,200);
