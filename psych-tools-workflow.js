@@ -493,12 +493,13 @@
           ];
           prompts.forEach(([key,label])=>{const p=element("p","ptw-muted",label+" "+(answers[key]||"—"));content.append(p);});
           const photoGrid=element("div","ptw-grid");
-          for(const kind of ["house","tree","person"]){
+          const photoKinds=Array.isArray(item.photoKinds)&&item.photoKinds.includes("htp")?["htp"]:["house","tree","person"];
+          for(const kind of photoKinds){
             const photoWrap=element("div","ptw-card");
-            photoWrap.append(element("small","ptw-muted","Gambar "+({house:"Rumah",tree:"Pohon",person:"Orang"}[kind])));
+            photoWrap.append(element("small","ptw-muted",kind==="htp"?"Paket gambar HTP · satu komposisi utuh":"Dokumentasi gambar "+({house:"rumah",tree:"pohon",person:"orang"}[kind])));
             const img=element("img","");
-            img.alt="Gambar "+kind+" dari klien";
-            img.loading="lazy";img.style.cssText="width:100%;height:auto;max-height:280px;object-fit:contain;border-radius:8px;background:#f4f6f4";
+            img.alt=kind==="htp"?"Satu komposisi HTP rumah, pohon, dan orang dari klien":"Gambar "+kind+" dari klien";
+            img.loading="lazy";img.style.cssText="width:100%;height:auto;max-height:520px;object-fit:contain;border-radius:8px;background:#f4f6f4";
             try{
               const photoResponse=await fetch("/api/drawing/photo?clientId="+encodeURIComponent(clientId)+"&sessionId="+encodeURIComponent(item.sessionId)+"&kind="+kind,{headers:{Authorization:"Bearer "+current.counselorToken},cache:"no-store"});
               if(!photoResponse.ok)throw new Error("Foto tidak dapat dibuka.");
