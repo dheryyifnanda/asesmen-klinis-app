@@ -245,6 +245,22 @@ test("provider consent disclosure requires both providers, purpose, data, region
 });
 
 
+test("every clinical Copilot provider invocation binds the requested session into consent and audit context", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const router = worker.slice(start, end);
+  assert.match(router, /config\\.sessionKey/);
+  assert.match(router, /sessionKey: config\\.sessionKey/);
+  assert.match(router, /CLINICAL_AI_AUDIT_SESSION_REQUIRED/);
+  const handlerStart = worker.indexOf("async function handleAiClinicalAssistant");
+  const handlerEnd = worker.indexOf("\\nasync function ", handlerStart + 10);
+  const handler = worker.slice(handlerStart, handlerEnd);
+  assert.match(handler, /clientId,sessionKey:requestedSessionKey,actor/);
+  assert.match(handler, /clientId,sessionKey,actor/);
+  assert.match(handler, /responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor/);
+});
+
 test("clinical endpoint passes JSON response schema into Cloudflare/Groq synthesis", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
   const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
