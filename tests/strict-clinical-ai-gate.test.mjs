@@ -95,7 +95,13 @@ test("membuka gerbang dan memanggil tepat satu provider yang disetujui", async (
   assert.deepEqual(called, ["gemini"]);
 });
 
-test("DPA and clinical scope allowlists must explicitly approve the selected provider", () => {\n  const env = createProdEnv();\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "qwen" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n});\n\ntest("tidak menganggap policy provider yang hilang sebagai persetujuan", () => {
+test("DPA and clinical scope allowlists must explicitly approve the selected provider", () => {
+  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
+  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
+  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "qwen" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
+});
+
+test("tidak menganggap policy provider yang hilang sebagai persetujuan", () => {
   const ctx = createValidContext({ providerApprovalMap: {} });
   const res = evaluateStrictClinicalGate(ctx, createProdEnv());
   assert.equal(res.allowed, false);
