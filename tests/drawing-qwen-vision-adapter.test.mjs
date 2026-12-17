@@ -68,11 +68,11 @@ test("one HTP composite is loaded once and passed to both visual providers",asyn
  }finally{globalThis.fetch=original;}
 });
 
-test("Qwen license is approved only in production while external clinical processing stays disabled",async()=>{
+test("Qwen license is approved only in production while DPA allowlist remains empty",async()=>{
  const wrangler=await readFile(new URL("../wrangler.toml",import.meta.url),"utf8");
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "true"/g)||[]).length,1);
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"/g)||[]).length,1);
- assert.equal((wrangler.match(/AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/g)||[]).length,2);
+ assert.equal((wrangler.match(/DPA_APPROVED_PROVIDERS = ""/g)||[]).length,2);
  assert.equal((wrangler.match(/AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"/g)||[]).length,2);
 });
 
