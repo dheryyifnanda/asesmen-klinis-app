@@ -626,13 +626,15 @@ jobs:
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
             throw new Error("Cloudflare + Groq dual-provider consent, approval, validation, and no-fallback safeguards are missing.");
           }
-          if (!worker.includes("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") ||
-              !worker.includes('AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false"') ||
-              worker.includes("GEMINI_CLINICAL_MODEL") ||
-              worker.includes("gemini-3.8-flash") ||
+          if (!worker.includes('env.AI_ENABLED || "false"') ||
+              !worker.includes('env.CLINICAL_GATE_ENABLED || "true"') ||
+              !worker.includes("DPA_APPROVED_PROVIDERS") ||
+              !worker.includes("evaluateStrictClinicalGate") ||
+              !worker.includes("verifyClinicalAiAuditHmac") ||
+              !worker.includes("SESSION_CHECKPOINT_INVALID") ||
               worker.includes("generativelanguage.googleapis.com") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
-            throw new Error("Clinical AI must remain globally fail-closed with no reachable Gemini Developer API implementation.");
+            throw new Error("Strict clinical AI switches, provider allowlist, HMAC/checkpoint verification, or restricted Gemini clinical route are missing.");
           }
           const migrationStart = worker.indexOf("const legacyMigrationKey");
           const migrationEnd = worker.indexOf("const clients = []", migrationStart);
