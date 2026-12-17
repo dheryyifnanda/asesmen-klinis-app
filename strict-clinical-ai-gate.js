@@ -55,7 +55,7 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   const provider = String(requestCtx.requestedProvider ?? "").trim().toLowerCase();
   if (!provider) return deny(400, "PROVIDER_NOT_SPECIFIED", "Provider AI belum ditentukan.");
   const activeProviders = parseActiveProviderList(
-    env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai,cloudflare,groq"
+    env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai"
   );
   const policyMap = requestCtx.providerApprovalMap && typeof requestCtx.providerApprovalMap === "object"
     ? requestCtx.providerApprovalMap : {};
