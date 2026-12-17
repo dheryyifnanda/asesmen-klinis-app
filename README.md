@@ -77,7 +77,7 @@ Panduan konselor untuk membaca skor dan melakukan pendalaman wawancara tersedia 
 GitHub Actions menjalankan pemeriksaan sintaks JavaScript, referensi DOM, aset lokal, rute API, dan validasi sisi server untuk penyelesaian sesi pada setiap push ke `main` dan setiap pull request. Deployment Production berjalan pada push ke `main` setelah validasi berhasil dan secret deployment GitHub tersedia.
 
 
-AI Assistant umum hanya digunakan untuk pertanyaan umum/non-klinis. Jangan memasukkan identitas, jawaban asesmen, laporan, rekam klinis, catatan konseling, foto, atau informasi kesehatan klien. Gemini pada aplikasi ini adalah provider untuk Copilot umum, bukan provider inferensi klinis. Persetujuan penggunaan Copilot tidak menggantikan persetujuan khusus pemrosesan data klinis.
+AI Copilot umum dapat mencari dan merangkum rujukan pendidikan psikologi, psikiatri, kesehatan mental, dampak kesehatan mental terhadap kondisi fisik, psikofarmakologi dari sudut pandang psikiatri, dan terapi kesehatan mental. Pencarian referensi langsung memakai OpenRouter web-search server tool; penggunaan model dan pencarian dapat menimbulkan biaya provider. Jangan memasukkan identitas, jawaban asesmen, laporan, rekam klinis, catatan konseling, foto, atau informasi kesehatan klien. Copilot tidak membuat diagnosis individual dan tidak mengakses data aplikasi.
 
 ## Aplikasi Android WebView
 
