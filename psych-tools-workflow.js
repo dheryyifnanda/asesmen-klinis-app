@@ -511,14 +511,18 @@
           const analysis=item.analysis||{status:"manual_only",providers:{}};
           const analysisPanel=element("div","ptw-lock-note");
           analysisPanel.append(element("strong","","Hasil pengamatan berbantuan sistem otomatis"));
-          const analysisStatusLabels={manual_only:"Klien memilih peninjauan manual; tidak ada data yang dikirim ke penyedia eksternal.",queued:"Menunggu pemrosesan dua penyedia.",blocked_setup:"Belum diproses: konfigurasi atau persetujuan lisensi penyedia belum lengkap.",completed:"Kedua penyedia selesai memproses.",partial:"Sebagian penyedia selesai; hasil lain gagal atau belum tersedia.",failed:"Pemrosesan tidak berhasil."};
+          const analysisStatusLabels={manual_only:"Klien memilih peninjauan manual; tidak ada data yang dikirim ke penyedia AI.",queued:"Menunggu pemrosesan tiga provider: Gemini, Qwen, dan xAI Grok.",blocked_setup:"Belum diproses: persetujuan tata kelola, DPA/lisensi, validasi model, atau kredensial provider belum lengkap.",completed:"Draf sementara tersedia. Periksa status setiap provider dan verifikasi seluruh isi sebelum digunakan.",partial:"Hasil sebagian tersedia; periksa provider yang gagal atau belum selesai.",failed:"Pemrosesan AI tidak berhasil; lakukan peninjauan manual."};
           analysisPanel.append(element("p","ptw-muted",analysisStatusLabels[analysis.status]||"Status pemrosesan belum tersedia."));
+          const providerLabels={gemini:"Google Gemini",cloudflare:"Cloudflare Workers AI / Qwen",grok:"xAI Grok"};
+          if(analysis.draftProvider)analysisPanel.append(element("p","ptw-muted","Penyusun draf 14 bagian: "+(providerLabels[analysis.draftProvider]||analysis.draftProvider)+"." ));
+          if(analysis.degraded===true)analysisPanel.append(element("p","ptw-status","Mode cadangan aktif: Gemini tidak menghasilkan draf. Grok menyusun draf berdasarkan deskripsi visual Qwen dan tujuh jawaban PDI; Grok tidak menerima foto asli."));
+          if(analysis.draftNotice)analysisPanel.append(element("p","ptw-muted",analysis.draftNotice));
           if(item.aiConsent&&item.aiConsent.accepted){
-            const providerLabels={cloudflare:"Cloudflare Workers AI",openai:"OpenAI"};
             Object.entries(providerLabels).forEach(([key,label])=>{
               const provider=analysis.providers&&analysis.providers[key];
               const block=element("div","mt-2");
               block.append(element("strong","",label+" · "+(provider&&provider.status||"queued")));
+              if(provider&&provider.role)block.append(element("small","ptw-muted",provider.role==="fallback_draft"?"Penyusun draf cadangan":provider.role==="cross_check"?"Pemeriksaan silang":"Peran provider: "+provider.role));
               if(provider&&provider.model)block.append(element("small","ptw-muted","Model: "+provider.model));
               if(provider&&provider.error)block.append(element("p","ptw-muted",provider.error));
               if(provider&&provider.result)block.append(element("p","ptw-muted",provider.result));

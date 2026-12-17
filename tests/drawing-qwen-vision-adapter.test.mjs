@@ -83,3 +83,14 @@ test("client consent accurately discloses Gemini, Qwen and Grok processing",asyn
  assert.match(client,/xAI Grok menerima deskripsi visual Qwen dan jawaban PDI, tetapi tidak menerima foto/i);
  assert.doesNotMatch(client,/Gemini tidak menerima data sesi ini/);
 });
+
+
+test("counselor HTP review UI displays Gemini, Qwen and Grok results including fallback draft status",async()=>{
+ const ui=await readFile(new URL("../psych-tools-workflow.js",import.meta.url),"utf8");
+ assert.match(ui,/providerLabels=\{gemini:"Google Gemini",cloudflare:"Cloudflare Workers AI \/ Qwen",grok:"xAI Grok"\}/);
+ assert.match(ui,/analysis\.draftProvider/);
+ assert.match(ui,/analysis\.degraded===true/);
+ assert.match(ui,/provider\.role==="fallback_draft"/);
+ assert.match(ui,/provider\.result/);
+ assert.doesNotMatch(ui,/providerLabels=\{cloudflare:"Cloudflare Workers AI",openai:"OpenAI"\}/);
+});
