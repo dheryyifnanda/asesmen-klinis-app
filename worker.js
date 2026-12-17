@@ -5224,6 +5224,14 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
         env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
       clinicalScopeAllowed: true
     },
+    groq: {
+      dpaApproved: dpaApprovedProviders.has("groq"),
+      providerValidated: Boolean(env.GROQ_API_KEY &&
+        String(env.GROQ_MODEL || env.AI_CLINICAL_GROQ_MODEL || "").trim() &&
+        env.AI_CLINICAL_GROQ_APPROVED === "true" &&
+        env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
     xai: {
       dpaApproved: dpaApprovedProviders.has("xai"),
       providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
