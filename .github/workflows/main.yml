@@ -117,8 +117,8 @@ jobs:
           grep -Fq 'Unggah hasil gambar HTP (satu paket)' sesi-menggambar.html
           grep -Fq 'listClientDrawingRecords(env,clientId)' drawing-session-worker.js
           grep -Fq 'limit:100' drawing-session-worker.js
-          grep -q 'Qwen hanya untuk deskripsi visual' sesi-menggambar.html
-          grep -q 'Gemini tidak menerima data sesi ini' sesi-menggambar.html
+          grep -q 'foto komposisi HTP dan tujuh jawaban PDI dikirim ke Gemini' sesi-menggambar.html
+          grep -q 'Groq menerima teks draf dan deskripsi' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
@@ -166,6 +166,7 @@ jobs:
           node --check psych-tools-workflow.js
           node --input-type=module --check < drawing-session-worker.js
           node --input-type=module --check < drawing-ai-parallel.js
+          node --input-type=module --check < drawing-ai-gemini.js
           node --check run-drawing-vision-validation.mjs
           node --check drawing-session-client.js
           node --check app-v20261210.js
