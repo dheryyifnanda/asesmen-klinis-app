@@ -94,9 +94,9 @@ Pemeriksaan lanjutan dilakukan terhadap branch `main` pada commit `5fd6c297d5580
 
 5. **Pemeriksaan workflow.** Delapan workflow GitHub yang diperiksa menggunakan major action yang diperbarui; test `github-workflow-action-versions.test.js` sudah memeriksa agar action lama tidak kembali. PR #539 masih terbuka, tetapi perubahan pada tiga area diff-nya (pengecualian modul server dari static assets, fixture PII sintetis untuk uji sanitasi HTP, dan urutan provider) sudah terlihat pada `main`; PR tersebut tidak digabungkan ulang secara paksa.
 
-### Hardening workflow yang diajukan
+### Hardening workflow yang sudah digabungkan
 
-Branch audit lanjutan ini menyatukan pemeriksaan token Cloudflare untuk workflow deploy otomatis dan manual melalui `.github/scripts/verify-cloudflare-token.sh`, memperjelas pesan ketika token aktif tidak memiliki cakupan account/Workers Editor, serta menambahkan pemeriksaan sintaks skrip. Job deploy otomatis juga diberi deteksi perubahan agar perubahan yang hanya menyentuh Markdown, dokumentasi, tes, Android, atau file workflow tidak menjalankan deploy produksi. Perubahan tersebut perlu lolos CI pada PR sebelum digabungkan.
+PR #541 sudah digabungkan setelah seluruh pemeriksaan CI PR lulus. Implementasinya menyatukan pemeriksaan token Cloudflare untuk workflow deploy otomatis dan manual melalui `.github/scripts/verify-cloudflare-token.sh`, memperjelas pesan ketika token aktif tidak memiliki cakupan account/Workers Editor, dan memeriksa sintaks skrip. Job deploy otomatis memiliki deteksi perubahan: perubahan yang hanya menyentuh Markdown, dokumentasi, tes, Android, atau file workflow tidak menjalankan deploy produksi. Validasi tetap berjalan untuk seluruh perubahan.
 
 ### Batasan yang masih menghalangi penyelesaian produksi
 
@@ -107,3 +107,12 @@ Branch audit lanjutan ini menyatukan pemeriksaan token Cloudflare untuk workflow
 - Audit ini luas dan berbasis pemetaan seluruh tree, workflow, test suite, kode Worker utama dan subsistem berisiko tinggi. Ini bukan klaim inspeksi manual setiap baris dari seluruh file atau validasi klinis psikometrik.
 
 Tidak ada data klien, nilai secret, token, maupun API key yang dibaca atau dimasukkan ke laporan.
+
+
+### Hasil post-merge
+
+PR #541 digabungkan ke `main` sebagai commit `27fb560dba9eaeff41f814f7c8d989a0e10a0499`. Seluruh empat workflow PR (`Repository validation`, `AI governance unit tests`, `Deterministic Clinical Draft Checks`, dan `Anthropic adapter safety tests`) berakhir `success`. Run push main `49980125650` juga menyelesaikan job validasi dengan `success`; job deploy mendapat status `skipped` karena hanya file non-runtime yang berubah, sesuai filter yang baru digabungkan.
+
+### Temuan biaya pada AI Copilot umum
+
+Konfigurasi runtime umum masih menunjukkan `AI_ASSISTANT_GEMINI_ENABLED=true`, `AI_ASSISTANT_OPENAI_ENABLED=true`, dan `AI_ASSISTANT_CLOUDFLARE_ENABLED=true`, dengan urutan `gemini,openai,cloudflare`. Jalur AI klinis tetap terpisah dan tertutup, tetapi permintaan Copilot umum dapat memakai provider eksternal Gemini/OpenAI dan berpotensi menimbulkan biaya atau pemrosesan di luar Cloudflare. Perubahan ke Cloudflare-only belum diterapkan pada audit ini karena akan mengubah perilaku fallback Copilot; hal tersebut harus menjadi perubahan konfigurasi yang diuji dan dideploy secara eksplisit.
