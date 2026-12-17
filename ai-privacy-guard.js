@@ -128,7 +128,7 @@ export function sanitizeClinicalTextForAI(value, knownNames = []) {
 
 export function prepareGovernedAIRequest({ areaContext, consentRecord, rawClinicalData, featureType, clinicianId }) {
   assertAiAllowedForArea(areaContext);
-  if (featureType !== "JOURNAL_SEARCH") {
+  {
     const accepted = consentRecord && (
       consentRecord.aiProcessingConsent === true ||
       consentRecord.aiProcessingConsent === "setuju" ||
