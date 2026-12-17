@@ -8,7 +8,7 @@ function createValidContext(overrides = {}) {
     hmacValid: true, checkpointValid: true, requestedProvider: "gemini",
     isClinicalData: true,
     providerApprovalMap: {
-      gemini: { dpaApproved: true, providerValidated: true, clinicalScopeAllowed: true },
+      gemini: { dpaApproved: true, providerValidated: true, clinicalScopeAllowed: true, sensitiveMediaScopeAllowed: true },
       groq: { dpaApproved: false, providerValidated: false, clinicalScopeAllowed: false },
       qwen: { dpaApproved: false, providerValidated: false, clinicalScopeAllowed: false }
     },
@@ -21,7 +21,7 @@ function createProdEnv(overrides = {}) {
     IS_PREVIEW: "false", PREVIEW_AI_ISOLATED_ENABLED: "false",
     AI_ENABLED: "true", CLINICAL_GATE_ENABLED: "true",
     ACTIVE_AI_PROVIDERS: "gemini,grok,qwen,openrouter,xai",
-    DPA_APPROVED_PROVIDERS: "gemini", ...overrides
+    DPA_APPROVED_PROVIDERS: "gemini", CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS: "gemini", CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS: "gemini", ...overrides
   };
 }
 
@@ -95,7 +95,7 @@ test("membuka gerbang dan memanggil tepat satu provider yang disetujui", async (
   assert.deepEqual(called, ["gemini"]);
 });
 
-test("tidak menganggap policy provider yang hilang sebagai persetujuan", () => {
+test("DPA and clinical scope allowlists must explicitly approve the selected provider", () => {\n  const env = createProdEnv();\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS: "" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n  assert.equal(evaluateStrictClinicalGate(createValidContext(), createProdEnv({ DPA_APPROVED_PROVIDERS: "qwen" })).code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");\n});\n\ntest("tidak menganggap policy provider yang hilang sebagai persetujuan", () => {
   const ctx = createValidContext({ providerApprovalMap: {} });
   const res = evaluateStrictClinicalGate(ctx, createProdEnv());
   assert.equal(res.allowed, false);
