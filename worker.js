@@ -6048,7 +6048,7 @@ function isAllowedCopilotTopic(messages) {
   if (!query.trim()) return false;
   // Default-deny with separate topic groups. Neurology and general pharmacology
   // require an explicit mental-health connection; sexual health is independently allowed.
-  const psychologyOrMentalHealth = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|psikoterapi|psychotherapy|depresi|depression|gangguan kecemasan|anxiety disorder|bipolar|skizofren|schizophren|trauma psikologis|ptsd|stres psikologis|kesejahteraan psikologis)\b/i;
+  const psychologyOrMentalHealth = /\b(psikolog|psikologi|psycholog|psychology|kesehatan mental|mental health|kesehatan jiwa|kejiwaan|psikiatr|psychiatr|psikoterapi|psychotherapy|depresi|depression|gangguan kecemasan|anxiety disorder|kecemasan|anxiety|stres|stress|burnout|kelelahan emosional|bipolar|skizofren|schizophren|trauma psikologis|ptsd|kesejahteraan psikologis)\b/i;
   const psychiatricPharmacology = /\b(psikofarmak|psychopharm|obat psikiatr|obat kejiwaan|antidepresan|antipsikotik|ansiolitik|mood stabil|psikotrop|psychotropic)\b/i;
   const generalPharmacology = /\b(farmakolog|farmakoterapi|pharmacolog)\b/i;
   const neurology = /\b(neurolog|saraf|neurosains|neuroscience|neuropsik)\b/i;
