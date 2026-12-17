@@ -3062,6 +3062,18 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
   return documentation;
 }
 
+function hasCompleteCloudflareGroqConsentDisclosure(value) {
+  const notes = String(value || "").trim().toLowerCase();
+  return notes.length >= 80 &&
+    /cloudflare workers ai/.test(notes) &&
+    /groq/.test(notes) &&
+    /tujuan/.test(notes) &&
+    /data/.test(notes) &&
+    /(wilayah|lokasi pemrosesan)/.test(notes) &&
+    /retensi/.test(notes) &&
+    /(menolak|menarik|penarikan)/.test(notes);
+}
+
 async function readClientCloudflareConsent(env, clientId, sessionKey) {
   const [documentationRaw, clientRaw] = await Promise.all([
     env.ASESMEN_KV.get("clinical-documentation:" + clientId),
@@ -3088,8 +3100,7 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
   // provider-specific consent. Legacy Gemini/Anthropic consent is never reused.
   const documentedConsent = documentation.consentStatus === "setuju" &&
     documentation.aiCloudflareConsent === "setuju" &&
-    typeof documentation.aiCloudflareConsentNotes === "string" &&
-    documentation.aiCloudflareConsentNotes.trim().length > 0;
+    hasCompleteCloudflareGroqConsentDisclosure(documentation.aiCloudflareConsentNotes);
   if (!validDigitalConsent || !documentedConsent) {
     return {
       ...documentation,
@@ -4759,7 +4770,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   }
   const consentAllowed = consent && consent.consentStatus === "setuju" &&
     consent.aiCloudflareConsent === "setuju" &&
-    String(consent.aiCloudflareConsentNotes || "").trim();
+    hasCompleteCloudflareGroqConsentDisclosure(consent.aiCloudflareConsentNotes);
   if (!consentAllowed) {
     const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
