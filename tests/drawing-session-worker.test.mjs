@@ -342,7 +342,7 @@ test("server rejects optional AI processing consent while provider readiness gat
   form.set("aiConsent","true");
   form.set("aiConsentVersion","drawing-ai-consent-2026-12-v5");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
-  assert.equal(saved.status,503);
+  assert.equal(saved.status,503,saved.body.message);
   assert.match(saved.body.message,/Pemrosesan otomatis belum tersedia/i);
   assert.equal(h.objects.size,0,"No photos should be stored when the requested processing mode is unavailable");
   assert.equal(h.notifications.length,0,"No submitted-session notification should be emitted for a rejected upload");
