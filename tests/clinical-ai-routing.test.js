@@ -17,7 +17,7 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.match(router, /PREVIEW_ISOLATED/);
   assert.match(router, /evaluateStrictClinicalGate/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
@@ -42,25 +42,27 @@ test("clinical provider request HMAC is durably written before either provider c
   const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
   const auditCall = router.lastIndexOf("await appendClinicalAudit(", requestAudit);
   const hmacCall = router.indexOf("createClinicalAiAuditHmac(");
-  const providerCall = router.indexOf("runClinicalCopilotPipeline({");
+  const providerCall = router.indexOf("invokeApprovedProviderOnce({");
   assert.ok(requestAudit >= 0 && auditCall >= 0 && hmacCall >= 0 && providerCall > requestAudit);
   assert.ok(hmacCall < auditCall && auditCall < requestAudit && requestAudit < providerCall);
   assert.match(router.slice(auditCall, providerCall), /await appendClinicalAudit/);
-  assert.ok(router.includes('provider: "cloudflare+groq"'));
+  assert.ok(router.includes('provider: requestedProvider'));
   assert.match(router, /status: "provider_request_authorized"/);
 });
 
-test("Gemini remains explicitly blocked and external fallback remains disabled", () => {
-  assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
-  assert.match(worker, /requiredProviders: \["cloudflare", "groq"\]/);
-  assert.match(worker, /singleProviderFallback: false/);
-  assert.match(worker, /analysisMode: "parallel-independent"/);
-  assert.match(worker, /synthesisMode: "cloudflare-reconcile"/);
-  assert.match(worker, /reviewMode: "groq-safety-review"/);
-  assert.match(worker, /humanReviewRequired: true/);
-  assert.match(worker, /draftOnly: true/);
-  assert.match(worker, /externalProcessingEnabled: externalEnabled/);
-  assert.match(worker, /gemini: \{[^}]*available: false/s);
+test("five-provider clinical routing uses per-provider validation and client consent without legacy DPA gates", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const router = worker.slice(start, end);
+  for (const provider of ["gemini", "grok", "qwen", "openrouter", "xai"]) {
+    assert.match(router, new RegExp(provider + ": \\{"));
+  }
+  assert.match(router, /providerConsentMap\\[requestedProvider\\] === "setuju"/);
+  assert.match(router, /requestedProvider/);
+  assert.match(router, /invokeApprovedProviderOnce/);
+  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|cloudflare\\+groq/);
+  assert.match(router, /humanReviewRequired: true/);
+  assert.match(router, /diagnosisFinalized: false/);
 });
 
 test("Gemini opt-out is not misinterpreted as Anthropic opt-out", async () => {
