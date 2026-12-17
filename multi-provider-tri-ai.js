@@ -279,10 +279,14 @@ export async function runClinicalCopilotPipeline({
     const noteHeadings = raw.match(/^\s*CATATAN\s*:/gim) || [];
     const revisionHeadings = raw.match(/^\s*REVISI_DISARANKAN\s*:/gim) || [];
     const statusMatch = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\s*$/im);
-    const notesMatch = raw.match(/^\s*CATATAN\s*:\s*([\s\S]*?)(?=^\s*REVISI_DISARANKAN\s*:|$)/im);
-    const revisionMatch = raw.match(/^\s*REVISI_DISARANKAN\s*:\s*([\s\S]*)$/im);
-    const notesText = notesMatch ? notesMatch[1].trim() : "";
-    const revisionText = revisionMatch ? revisionMatch[1].trim() : "";
+    const noteHeadingIndex = raw.search(/^\s*CATATAN\s*:/im);
+    const revisionHeadingIndex = raw.search(/^\s*REVISI_DISARANKAN\s*:/im);
+    const noteHeaderEnd = noteHeadingIndex >= 0 ? raw.indexOf("\n", noteHeadingIndex) : -1;
+    const revisionHeaderEnd = revisionHeadingIndex >= 0 ? raw.indexOf("\n", revisionHeadingIndex) : -1;
+    const notesText = noteHeaderEnd >= 0 && revisionHeadingIndex > noteHeaderEnd
+      ? raw.slice(noteHeaderEnd + 1, revisionHeadingIndex).trim() : "";
+    const revisionText = revisionHeaderEnd >= 0
+      ? raw.slice(revisionHeaderEnd + 1).trim() : "";
     const validReview = statusLines.length === 1 && noteHeadings.length === 1 &&
       revisionHeadings.length === 1 && statusMatch && notesText.length > 0 &&
       (statusMatch[1] === "AMAN"
