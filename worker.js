@@ -10,6 +10,7 @@ import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
 import { runClinicalCopilotPipeline, createGroqAdapter, createCloudflareAiAdapter } from "./multi-provider-tri-ai.js";
+import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
@@ -5010,10 +5011,51 @@ async function createClinicalAiAuditHmac(env, event) {
   return { keyId, mac: btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "") };
 }
 
+async function verifyClinicalAiAuditHmac(env, event, signature) {
+  const secret = getClinicalAuditHmacSecret(env);
+  if (new TextEncoder().encode(secret).byteLength < 32 || !signature || typeof signature.mac !== "string") return false;
+  const keyId = String(env.CLINICAL_AUDIT_HMAC_KEY_ID || "clinical-ai-audit-v1");
+  const canonical = JSON.stringify({
+    domain: "asesmen-klinis-app:clinical-ai-audit",
+    version: 1,
+    clientId: String(event.clientId || ""),
+    sessionKey: String(event.sessionKey || ""),
+    triggeredBy: String(event.triggeredBy || ""),
+    provider: String(event.provider || ""),
+    payloadSha256: String(event.payloadSha256 || ""),
+    status: String(event.status || ""),
+    timestamp: String(event.timestamp || ""),
+    keyId
+  });
+  try {
+    const encoded = signature.mac.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(encoded + "=".repeat((4 - encoded.length % 4) % 4));
+    const mac = Uint8Array.from(binary, character => character.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+    );
+    return await crypto.subtle.verify("HMAC", key, mac, new TextEncoder().encode(canonical));
+  } catch (_) {
+    return false;
+  }
+}
+
 async function callClinicalAiModel(env, systemInstruction, userContent, consent, options) {
-  if (String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false").toLowerCase() !== "true") {
-    const error = new Error("Pemrosesan AI klinis eksternal dinonaktifkan oleh kebijakan aplikasi. Tidak ada data klien yang dikirim ke provider AI.");
-    error.code = "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED";
+  if (String(env.AI_ENABLED || "false").toLowerCase() !== "true") {
+    const error = new Error("Sakelar AI belum aktif pada konfigurasi.");
+    error.code = "AI_DISABLED_IN_CONFIG";
+    throw error;
+  }
+  if (String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() !== "true") {
+    const error = new Error("Gerbang klinis dinonaktifkan pada konfigurasi.");
+    error.code = "CLINICAL_GATE_DISABLED_IN_CONFIG";
+    throw error;
+  }
+  if ((String(env.IS_PREVIEW || "false").toLowerCase() === "true" ||
+      String(env.APP_ENV || "").toLowerCase() === "preview") &&
+      String(env.PREVIEW_AI_ISOLATED_ENABLED || "false").toLowerCase() !== "true") {
+    const error = new Error("Lingkungan preview terisolasi dan tidak dapat memproses data klinis produksi.");
+    error.code = "PREVIEW_ISOLATED";
     throw error;
   }
   const config = options && typeof options === "object" ? options : {};
@@ -5048,23 +5090,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const guardedSystemInstruction = CLINICAL_AI_SYSTEM_GUARDRAIL + "\n\n" + String(systemInstruction || "");
 
   let result;
-  const groqReady = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
-    env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
-    env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" &&
-    typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim();
-  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
-  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
-    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-  const cloudflareReady = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
-    env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-    cloudflareModelLicenseApproved &&
-    env.AI && typeof env.AI.run === "function";
-  if (!groqReady || !cloudflareReady) {
-    const error = new Error("Kolaborasi klinis mensyaratkan Cloudflare Workers AI dan Groq sama-sama lolos persetujuan, validasi model, lisensi/DPA, dan konfigurasi.");
-    error.code = "CLINICAL_AI_COLLABORATION_NOT_APPROVED";
-    throw error;
-  }
   if (typeof config.sessionKey !== "string" || !/^(?:sesi[1-9][0-9]*|affirmative)$/.test(config.sessionKey)) {
     const error = new Error("Identitas sesi diperlukan untuk mengikat persetujuan dan audit AI klinis.");
     error.code = "CLINICAL_AI_AUDIT_SESSION_REQUIRED";
@@ -5075,6 +5100,28 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_AI_AUDIT_CLIENT_REQUIRED";
     throw error;
   }
+  const storedClientRaw = await env.ASESMEN_KV.get("client:" + config.clientId);
+  let storedClientRecord;
+  try { storedClientRecord = storedClientRaw ? JSON.parse(storedClientRaw) : null; } catch (_) { storedClientRecord = null; }
+  if (!storedClientRecord) {
+    const error = new Error("Rekaman klien untuk validasi checkpoint tidak ditemukan.");
+    error.code = "CLINICAL_AI_CHECKPOINT_CLIENT_MISSING";
+    throw error;
+  }
+  const checkpointValid = config.sessionKey === "affirmative"
+    ? Boolean(storedClientRecord.lgbtqAffirmative && storedClientRecord.lgbtqAffirmative.enabled === true &&
+        storedClientRecord.lgbtqAffirmative.clientConsent && storedClientRecord.lgbtqAffirmative.clientConsent.accepted === true)
+    : Boolean(Array.isArray(storedClientRecord.completedSessions) &&
+        storedClientRecord.completedSessions.includes(config.sessionKey) &&
+        storedClientRecord.submissions && storedClientRecord.submissions[config.sessionKey] &&
+        storedClientRecord.submissions[config.sessionKey].answers &&
+        typeof storedClientRecord.submissions[config.sessionKey].answers === "object");
+  if (!checkpointValid) {
+    const error = new Error("Checkpoint sesi belum membuktikan bahwa pengisian klien telah selesai.");
+    error.code = "SESSION_CHECKPOINT_INVALID";
+    throw error;
+  }
+
   const payloadHash = await sha256Hex(safeUserContent);
   const requestAuditEvent = {
     clientId: config.clientId,
@@ -5086,7 +5133,53 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     timestamp: new Date().toISOString()
   };
   const requestHmac = await createClinicalAiAuditHmac(env, requestAuditEvent);
-  // Write a signed, PHI-free intent record BEFORE either provider receives the payload.
+  const hmacValid = await verifyClinicalAiAuditHmac(env, requestAuditEvent, requestHmac);
+  if (!hmacValid) {
+    const error = new Error("Verifikasi HMAC audit klinis gagal.");
+    error.code = "HMAC_SIGNATURE_INVALID";
+    throw error;
+  }
+
+  const approvedList = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
+  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
+    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
+  const consentVerified = consentAllowed === true;
+  const piiSanitizedBackend = safeUserContent.trim().length > 0;
+  const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
+    ["counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
+  const providerApprovalMap = {
+    cloudflare: {
+      dpaApproved: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && approvedList.includes("cloudflare"),
+      providerValidated: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
+        env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
+        cloudflareModelLicenseApproved && Boolean(env.AI && typeof env.AI.run === "function"),
+      clinicalScopeAllowed: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true"
+    },
+    groq: {
+      dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && approvedList.includes("groq"),
+      providerValidated: env.AI_CLINICAL_GROQ_APPROVED === "true" &&
+        env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
+        typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0,
+      clinicalScopeAllowed: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true"
+    }
+  };
+  const strictContext = {
+    clinicalRoleVerified, consentVerified, piiSanitizedBackend, hmacValid, checkpointValid,
+    isClinicalData: true, providerApprovalMap
+  };
+  for (const providerName of ["cloudflare", "groq"]) {
+    const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider: providerName }, env);
+    if (!gate.allowed) {
+      const error = new Error(gate.reason);
+      error.code = gate.code;
+      error.httpStatus = gate.httpStatus;
+      throw error;
+    }
+  }
+
+  // Write a signed, PHI-free intent record only after every required provider passes governance.
   // If durable audit persistence fails, this throws and provider invocation never begins.
   await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
     "clinical_ai_provider_request_started_hmac", [
@@ -5094,17 +5187,41 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
     ]);
 
-  const providers = {
+  const rawProviders = {
     groq: createGroqAdapter({
       apiKey: env.GROQ_API_KEY,
       model: String(env.AI_CLINICAL_GROQ_MODEL || "openai/gpt-oss-120b")
     }),
     cloudflare: createCloudflareAiAdapter({
       aiBinding: env.AI,
-      model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b")
+      model: cloudflareModel
     })
   };
-  // Clinical inference is collaborative-only: no Anthropic, Gemini, or single-provider fallback.
+  const gateProvider = (providerName, adapter) => async (input) => {
+    const outcome = await invokeApprovedProviderOnce({
+      requestCtx: { ...strictContext, requestedProvider: providerName },
+      env,
+      sanitizedPayload: {
+        prompt: String(input.prompt || ""),
+        systemPrompt: String(input.systemPrompt || ""),
+        signal: input.signal
+      },
+      executor: async (_approvedProvider, payload) => adapter(payload)
+    });
+    if (!outcome.ok) {
+      const error = new Error(outcome.body.message || "Provider ditolak oleh governance gate.");
+      error.code = outcome.body.code;
+      error.httpStatus = outcome.status;
+      throw error;
+    }
+    return outcome.body.data;
+  };
+  const providers = {
+    groq: gateProvider("groq", rawProviders.groq),
+    cloudflare: gateProvider("cloudflare", rawProviders.cloudflare)
+  };
+  // Both required providers are individually re-checked immediately before invocation.
+  // A failed provider is never replaced by an unapproved provider.
   result = await runClinicalCopilotPipeline({
     query: safeUserContent,
     systemPrompts: {
@@ -6225,10 +6342,13 @@ async function handleAiClinicalAssistant(request, env) {
     return jsonResponse({ ok: false, code: "AI_AREA_BLOCKED", message: "AI dinonaktifkan pada Lembar Kerja Ringkasan dan Rekam Klien." }, 403);
   }
   if (body.action === "status") {
-    const externalEnabled = String(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED || "false") === "true";
+    const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
+      String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
+    const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
     const groqCredentialConfigured = typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0;
     const groqApproved = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
-      env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" && env.AI_CLINICAL_GROQ_DPA_APPROVED === "true";
+      env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
+      env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && dpaApprovedProviders.includes("groq");
     const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
     const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
     const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
@@ -6236,7 +6356,8 @@ async function handleAiClinicalAssistant(request, env) {
     const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-      cloudflareModelLicenseApproved;
+      env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" &&
+      dpaApprovedProviders.includes("cloudflare") && cloudflareModelLicenseApproved;
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
     const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
     const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
@@ -6259,12 +6380,14 @@ async function handleAiClinicalAssistant(request, env) {
         privacySanitizationRequired: true,
         auditHmacRequired: true,
         singleProviderFallback: false,
-        externalProcessingEnabled: externalEnabled
+        externalProcessingEnabled: externalEnabled,
+        approvedDpaProviders: dpaApprovedProviders,
+        previewIsolated: String(env.IS_PREVIEW || "false").toLowerCase() === "true" || String(env.APP_ENV || "").toLowerCase() === "preview"
       },
       providers: {
         gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
-        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true", available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
-        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
+        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" && dpaApprovedProviders.includes("groq"), available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
+        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", dpaApproved: env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && dpaApprovedProviders.includes("cloudflare"), modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
         anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
         openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
       },
