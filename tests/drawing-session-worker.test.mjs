@@ -339,10 +339,10 @@ test("server rejects optional AI processing consent while provider readiness gat
   const h=makeHarness();
   const link=await h.createLink();
   const form=h.makeForm();
-  form.append("aiConsent","true");
-  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v4");
+  form.set("aiConsent","true");
+  form.set("aiConsentVersion","drawing-ai-consent-2026-12-v5");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
-  assert.equal(saved.status,503);
+  assert.equal(saved.status,503,saved.body.message);
   assert.match(saved.body.message,/Pemrosesan otomatis belum tersedia/i);
   assert.equal(h.objects.size,0,"No photos should be stored when the requested processing mode is unavailable");
   assert.equal(h.notifications.length,0,"No submitted-session notification should be emitted for a rejected upload");
@@ -361,36 +361,28 @@ test("parallel-processing consent rejects an unsupported consent version",async(
 });
 
 
-test("client AI readiness is true only when every Cloudflare, Qwen, OpenAI and credential gate is satisfied",async()=>{
+test("client AI readiness requires Gemini primary, Qwen support, Groq cross-check and all closed governance gates",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
   Object.assign(h.env,{
     AI:{run:async()=>({response:"synthetic"})},
     AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
-    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",
-    AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",
-    AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-    AI_CLINICAL_OPENAI_APPROVED:"true",
-    AI_CLINICAL_OPENAI_MODEL_VALIDATED:"true",
-    OPENAI_API_KEY:"synthetic-openai-key"
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+    AI_CLINICAL_GROQ_APPROVED:"true",AI_CLINICAL_GROQ_MODEL_VALIDATED:"true",AI_CLINICAL_GROQ_DPA_APPROVED:"true",
+    GEMINI_API_KEY:"synthetic-gemini-key",GROQ_API_KEY:"synthetic-groq-key"
   });
   const ready=await h.call(path);
   assert.equal(ready.status,200);
   assert.equal(ready.body.aiProcessingAvailable,true);
-
-  delete h.env.AI_CLINICAL_QWEN_LICENSE_APPROVED;
-  const qwenBlocked=await h.call(path);
-  assert.equal(qwenBlocked.body.aiProcessingAvailable,false);
-
-  h.env.AI_CLINICAL_QWEN_LICENSE_APPROVED="true";
-  h.env.OPENAI_API_KEY="   ";
-  const missingCredential=await h.call(path);
-  assert.equal(missingCredential.body.aiProcessingAvailable,false);
-
-  h.env.OPENAI_API_KEY="synthetic-openai-key";
+  h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
+  assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
+  h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="true";
+  h.env.GROQ_API_KEY=" ";
+  assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
+  h.env.GROQ_API_KEY="synthetic-groq-key";
   h.env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED="false";
-  const globalKillSwitch=await h.call(path);
-  assert.equal(globalKillSwitch.body.aiProcessingAvailable,false);
+  assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
 });
