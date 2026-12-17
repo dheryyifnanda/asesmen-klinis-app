@@ -340,7 +340,7 @@ test("server rejects optional AI processing consent while provider readiness gat
   const link=await h.createLink();
   const form=h.makeForm();
   form.set("aiConsent","true");
-  form.set("aiConsentVersion","drawing-ai-consent-2026-12-v5");
+  form.set("aiConsentVersion","drawing-ai-consent-2026-12-v6");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(saved.status,503,saved.body.message);
   assert.match(saved.body.message,/Pemrosesan otomatis belum tersedia/i);
@@ -361,7 +361,7 @@ test("parallel-processing consent rejects an unsupported consent version",async(
 });
 
 
-test("client AI readiness requires Gemini primary, Qwen support, Groq cross-check and all closed governance gates",async()=>{
+test("client AI readiness requires Gemini primary, Qwen support, Grok fallback/cross-check and all closed governance gates",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
@@ -371,8 +371,8 @@ test("client AI readiness requires Gemini primary, Qwen support, Groq cross-chec
     AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-    AI_CLINICAL_GROQ_APPROVED:"true",AI_CLINICAL_GROQ_MODEL_VALIDATED:"true",AI_CLINICAL_GROQ_DPA_APPROVED:"true",
-    GEMINI_API_KEY:"synthetic-gemini-key",GROQ_API_KEY:"synthetic-groq-key"
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key"
   });
   const ready=await h.call(path);
   assert.equal(ready.status,200);
@@ -380,9 +380,9 @@ test("client AI readiness requires Gemini primary, Qwen support, Groq cross-chec
   h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
   h.env.AI_CLINICAL_GEMINI_DPA_APPROVED="true";
-  h.env.GROQ_API_KEY=" ";
+  h.env.XAI_API_KEY=" ";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
-  h.env.GROQ_API_KEY="synthetic-groq-key";
+  h.env.XAI_API_KEY="synthetic-xai-key";
   h.env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED="false";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false);
 });
