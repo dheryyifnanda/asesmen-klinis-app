@@ -900,9 +900,9 @@ async function handleAiJournalSummary(request, env) {
       sleepQualityScale:metrics.sleep_quality_scale??null,
       emotionRegulationEaseScale:metrics.emotion_regulation_ease_scale??null,
       emotionIntensityScores:metrics.emotion_intensity_scores&&typeof metrics.emotion_intensity_scores==="object"?metrics.emotion_intensity_scores:{},
-      mainEventOrTrigger:String(metrics.main_event_or_trigger||"").slice(0,1200),
-      reflectionText:String(reflection.reflection_text||"").slice(0,1600),
-      helpfulStrategyOrExercise:String(reflection.helpful_strategy_or_exercise||"").slice(0,1200)
+      mainEventOrTrigger:String(metrics.main_event_or_trigger||"").slice(0,600),
+      reflectionText:String(reflection.reflection_text||"").slice(0,900),
+      helpfulStrategyOrExercise:String(reflection.helpful_strategy_or_exercise||"").slice(0,600)
     };
   }).filter(item=>item.dayNumber!==null).sort((a,b)=>a.dayNumber-b.dayNumber).slice(0,30);
   if (!entries.length) return jsonResponse({ok:false,code:"JOURNAL_EMPTY",message:"Belum ada entri jurnal yang dapat diringkas."},409);
