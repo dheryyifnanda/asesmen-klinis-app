@@ -596,6 +596,8 @@ jobs:
               !worker.includes('analysisMode: "parallel-independent"') ||
               !worker.includes('synthesisMode: "cloudflare-reconcile"') ||
               !worker.includes('reviewMode: "groq-safety-review"') ||
+              !worker.includes("humanReviewRequired: true") ||
+              !worker.includes("draftOnly: true") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED")) {
             throw new Error("Cloudflare + Groq dual-provider consent, approval, validation, and no-fallback safeguards are missing.");
           }
