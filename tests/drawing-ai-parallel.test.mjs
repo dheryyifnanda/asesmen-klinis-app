@@ -85,7 +85,7 @@ test("provider governance gates block all external calls until every approval an
  globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
  try{
   const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
-  env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
+  env.DPA_APPROVED_PROVIDERS="cloudflare,grok";
   const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"blocked_setup");
   assert.equal(fetchCalls,0);assert.equal(visionCalls,0);
