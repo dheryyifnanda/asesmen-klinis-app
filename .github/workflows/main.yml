@@ -115,14 +115,14 @@ jobs:
           test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
-          grep -q 'drawing-ai-consent-2026-12-v5' drawing-session-client.js
+          grep -q 'drawing-ai-consent-2026-12-v6' drawing-session-client.js
           grep -Fq 'const PHOTO_KINDS=["htp"]' drawing-session-client.js
           grep -Fq 'photo-htp' sesi-menggambar.html
           grep -Fq 'Unggah hasil gambar HTP (satu paket)' sesi-menggambar.html
           grep -Fq 'listClientDrawingRecords(env,clientId)' drawing-session-worker.js
           grep -Fq 'limit:100' drawing-session-worker.js
           grep -q 'foto komposisi HTP dan tujuh jawaban PDI dikirim ke Gemini' sesi-menggambar.html
-          grep -q 'Groq menerima teks draf, deskripsi visual Qwen, dan jawaban PDI' sesi-menggambar.html
+          grep -q 'xAI Grok menerima deskripsi visual Qwen dan jawaban PDI, tetapi tidak menerima foto' sesi-menggambar.html
           ! grep -q 'anthropic' drawing-ai-parallel.js
           ! grep -q 'Anthropic Claude' drawing-session-worker.js
           grep -q 'billing-dashboard.js?v=1.33' index.html
