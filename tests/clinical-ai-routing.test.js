@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const multiProvider = fs.readFileSync("multi-provider-tri-ai.js", "utf8");
 const app = fs.readFileSync("app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
@@ -63,8 +64,10 @@ test("five-provider clinical routing enforces per-provider DPA, scope, validatio
   assert.match(router, /for \(const candidate of providerOrder\)/);
   assert.match(router, /candidateGate = evaluateStrictClinicalGate\(candidateContext, env\)/);
   assert.match(router, /selectedProvider !== requestedProvider/);
-  assert.match(router, /status >= 500/);
-  assert.match(router, /3036\|daily quota\|quota exhausted/);
+  assert.match(router, /isRetryableClinicalProviderFailure\(error\)/);
+  assert.match(multiProvider, /status >= 500 && status <= 599/);
+  assert.match(multiProvider, /status === 429/);
+  assert.match(multiProvider, /3036\|daily quota\|quota exhausted/);
   assert.match(router, /AI_CLIENT_PROVIDER_CONSENT_REQUIRED/);
   assert.match(router, /requestedProvider/);
   assert.match(router, /invokeApprovedProviderOnce/);
