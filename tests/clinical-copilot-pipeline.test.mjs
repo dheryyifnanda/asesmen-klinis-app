@@ -131,7 +131,7 @@ test("fails closed when AMAN notes contain an unresolved concern despite TIDAK A
   const providers = {
     cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
     groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nCATATAN:\\n- Ada risiko yang belum terjawab\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      ? "STATUS: AMAN\nCATATAN:\n- Ada risiko yang belum terjawab\nREVISI_DISARANKAN:\nTIDAK ADA"
       : "Analisis Groq"
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
@@ -148,7 +148,7 @@ test("enforces one total timeout budget across independent analysis, synthesis a
     groq: async ({ prompt }) => {
       await delay(35);
       return prompt.includes("TINJAU DRAF TERPADU")
-        ? "STATUS: AMAN\\nCATATAN:\\n- Konsisten\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+        ? "STATUS: AMAN\nCATATAN:\n- Konsisten\nREVISI_DISARANKAN:\nTIDAK ADA"
         : "Analisis Groq";
     }
   };
