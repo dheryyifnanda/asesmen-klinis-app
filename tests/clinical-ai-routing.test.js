@@ -129,7 +129,7 @@ test("global external clinical AI kill switch is enforced centrally before provi
       { consentStatus: "setuju", aiAnthropicConsent: "setuju", aiAnthropicConsentNotes: "synthetic approval" },
       {}
     ),
-    error => error.code === "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED"
+    error => error.code === "AI_DISABLED_IN_CONFIG"
   );
   assert.equal(sandbox.adapterCalled, false);
 });
