@@ -68,9 +68,11 @@ test("anonymization continues to warn counselors that free-text notes require ma
 
 test("clinical provider routing enforces the global external-provider kill switch before any provider adapter", async () => {
   const router = block("async function callClinicalAiModel", "\nasync function claimAiGenerationSlot");
-  assert.match(router, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED/);
-  assert.ok(router.indexOf("CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED") < router.indexOf("const groqReady"));
-  assert.match(router, /if \(!groqReady \|\| !cloudflareReady\)/);
+  assert.match(router, /AI_ENABLED/);
+  assert.match(router, /CLINICAL_GATE_ENABLED/);
+  assert.match(router, /evaluateStrictClinicalGate/);
+  assert.match(router, /invokeApprovedProviderOnce/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
 
   const sandbox = {
@@ -89,7 +91,7 @@ test("clinical provider routing enforces the global external-provider kill switc
       null,
       {}
     ),
-    error => error.code === "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED"
+    error => error.code === "AI_DISABLED_IN_CONFIG"
   );
   assert.equal(sandbox.adapterCalled, false);
 });

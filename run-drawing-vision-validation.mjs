@@ -20,25 +20,45 @@ globalThis.fetch=async(url,init={})=>{
  return originalFetch(url,init);
 };
 const env={
- AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
- AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+ AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
+ DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+ CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+ AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED:"true",
  AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
- AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
- AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+ AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_DPA_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED:"true",
+ AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED:"true",
  GEMINI_API_KEY:process.env.GEMINI_API_KEY,XAI_API_KEY:process.env.XAI_API_KEY,
  AI_CLINICAL_GEMINI_MODEL:"gemini-3.5-flash-lite",AI_CLINICAL_CLOUDFLARE_MODEL:"@cf/qwen/qwen3.8-27b",AI_CLINICAL_GROK_MODEL:"grok-4.7",
  AI:{run:async(model,input)=>{
+  const requestBody=JSON.stringify(input);
+  if(requestBody.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT"))throw new Error("Synthetic privacy marker leaked to Cloudflare Workers AI.");
   hosts.push("api.cloudflare.com");
-  const response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(input)});
-  const payload=await response.json().catch(()=>({}));
+  let response,payload;
+  for(let attempt=0;attempt<3;attempt++){
+   response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:requestBody});
+   payload=await response.json().catch(()=>({}));
+   if(response.status!==429||attempt===2)break;
+   const retryAfter=Number(response.headers.get("retry-after")||0);
+   const delayMs=Math.min(10000,Math.max(retryAfter>0?retryAfter*1000:0,1000*(attempt+1)));
+   await new Promise(resolve=>setTimeout(resolve,delayMs));
+  }
   if(!response.ok||payload.success===false||!payload.result){const code=payload.errors?.[0]?.code;const message=String(payload.errors?.[0]?.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").slice(0,180);throw new Error("Cloudflare Workers AI HTTP "+response.status+(code?" error "+code:"")+(message?": "+message:""));}
   return payload.result;
  }},
  DRAWING_PHOTOS:{get:async()=>({body:new Response(bytes).body,httpMetadata:{contentType:"image/png"}})}
 };
+const requestCtx={
+ clinicalRoleVerified:true,consentVerified:true,piiSanitizedBackend:true,hmacValid:true,checkpointValid:true,
+ isClinicalData:true,containsSensitiveMedia:true,
+ providerApprovalMap:{
+  gemini:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+  cloudflare:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+  grok:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true}
+ }
+};
 let result;
 try{
- result=await runDrawingAiParallel({env,record:{clientName:"SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT",answers:{
+ result=await runDrawingAiParallel({env,requestCtx,record:{clientName:"SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT",answers:{
  story:"Gambar rumah, pohon dan manusia sintetis. SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT",
  household:"Informasi keluarga sintetis saja.",treeDescription:"Pohon sintetis.",personDescription:"Figur sintetis.",
  firstDrawn:"Rumah.",feeling:"Netral.",anythingElse:"Uji teknis tanpa data klien nyata."
@@ -51,4 +71,4 @@ const report={mode:"SYNTHETIC ONLY",date:new Date().toISOString(),productionWork
 await mkdir("validation-output",{recursive:true});
 await writeFile("validation-output/drawing-vision-validation.json",JSON.stringify(report,null,2),"utf8");
 console.log(JSON.stringify(report,null,2));
-if(result.status!=="completed")process.exitCode=1;
+if(!["completed","partial"].includes(result.status)||result.providers?.gemini?.status!=="completed"||result.draftProvider!=="gemini")process.exitCode=1;

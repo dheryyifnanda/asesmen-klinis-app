@@ -55,6 +55,51 @@ function isValidPhotoPayload(file, bytes) {
   }
   return false;
 }
+function drawingCheckpointCanonical(record) {
+  return JSON.stringify({
+    domain:"asesmen-klinis-app:drawing-ai-checkpoint",
+    version:1,
+    clientId:String(record.clientId||""),
+    sessionId:String(record.sessionId||""),
+    issuedBy:String(record.issuedBy||""),
+    issuedByRole:String(record.issuedByRole||""),
+    linkTokenHash:String(record.linkTokenHash||""),
+    status:String(record.status||""),
+    consentAccepted:record.consent?.accepted===true,
+    consentVersion:String(record.consent?.version||""),
+    consentAcceptedAt:String(record.consent?.acceptedAt||""),
+    aiConsentAccepted:record.aiConsent?.accepted===true,
+    aiConsentVersion:String(record.aiConsent?.version||""),
+    aiConsentAcceptedAt:String(record.aiConsent?.acceptedAt||""),
+    aiConsentProviders:Array.isArray(record.aiConsent?.providers)?record.aiConsent.providers:[],
+    photos:record.photos||{},
+    answers:record.answers||{}
+  });
+}
+function drawingHmacSecret(env) {
+  return String(env.CLINICAL_AUDIT_HMAC_KEY_V1||env.CLINICAL_AUDIT_HMAC_KEY||"");
+}
+async function signDrawingCheckpoint(env,record) {
+  const secret=drawingHmacSecret(env);
+  if(new TextEncoder().encode(secret).byteLength<32) throw new Error("DRAWING_CHECKPOINT_HMAC_KEY_UNAVAILABLE");
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const mac=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(drawingCheckpointCanonical(record))));
+  let binary="";for(const byte of mac)binary+=String.fromCharCode(byte);
+  return {keyId:String(env.CLINICAL_AUDIT_HMAC_KEY_ID||"clinical-ai-audit-v1"),mac:btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
+}
+async function verifyDrawingCheckpoint(env,record) {
+  const signature=record?.aiCheckpointHmac;
+  const secret=drawingHmacSecret(env);
+  if(new TextEncoder().encode(secret).byteLength<32||!signature||typeof signature.mac!=="string") return false;
+  try {
+    const encoded=signature.mac.replace(/-/g,"+").replace(/_/g,"/");
+    const binary=atob(encoded+"=".repeat((4-encoded.length%4)%4));
+    const mac=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+    return await crypto.subtle.verify("HMAC",key,mac,new TextEncoder().encode(drawingCheckpointCanonical(record)));
+  } catch (_) { return false; }
+}
+
 function responseHeaders(extra = {}) {
   return Object.assign({
     "Cache-Control": "no-store, no-cache, must-revalidate, private, max-age=0",
@@ -145,7 +190,7 @@ export function createDrawingSessionApi(deps) {
       const expiresAt = Date.now() + LINK_TTL_SECONDS * 1000;
       const link = {
         schemaVersion:1, clientId, clientName,
-        issuedBy:String(actor.user || "").slice(0,120), issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
+        issuedBy:String(actor.user || "").slice(0,120), issuedByRole:"counselor", issuedByName:cleanText(actor.name || profile.name || "Konselor",120),
         counselorWhatsApp,
         createdAt:new Date().toISOString(), expiresAt, status:"issued"
       };
@@ -241,7 +286,8 @@ export function createDrawingSessionApi(deps) {
         const now = new Date().toISOString();
         const record = {
           schemaVersion:1, sessionId, clientId:link.clientId, clientName:link.clientName,
-          issuedBy:link.issuedBy, issuedByName:link.issuedByName,
+          linkTokenHash:link.tokenHash,
+          issuedBy:link.issuedBy, issuedByRole:link.issuedByRole || "counselor", issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
           aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v7":null,providers:aiConsent?["Google Gemini (primary multimodal HTP analysis)","Cloudflare Workers AI / Qwen (visual-only cross-check)","xAI Grok (text-only fallback/cross-check)"]:[],acceptedAt:aiConsent?now:null},
@@ -250,6 +296,7 @@ export function createDrawingSessionApi(deps) {
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
           soapDraft:null, review:null, approval:null
         };
+        if (aiConsent) record.aiCheckpointHmac = await signDrawingCheckpoint(env,record);
         await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
         link.status = "submitted";
         link.submittedAt = now;
@@ -266,7 +313,52 @@ export function createDrawingSessionApi(deps) {
             const recordKey = RESULT_PREFIX + link.clientId + ":" + sessionId;
             let analysis;
             try {
-              analysis = await runDrawingAiParallel({env,record});
+              const persisted = JSON.parse(await env.ASESMEN_KV.get(recordKey) || "null");
+              const linked = persisted?.linkTokenHash
+                ? JSON.parse(await env.ASESMEN_KV.get(LINK_PREFIX + persisted.linkTokenHash) || "null")
+                : null;
+              const checkpointValid = Boolean(
+                persisted && persisted.clientId === link.clientId && persisted.sessionId === sessionId &&
+                persisted.status === "pending_review" && persisted.aiConsent?.accepted === true &&
+                persisted.consent?.accepted === true && persisted.photos?.htp &&
+                linked && linked.status === "submitted" && linked.sessionId === sessionId &&
+                linked.clientId === link.clientId
+              );
+              const hmacValid = checkpointValid && await verifyDrawingCheckpoint(env,persisted);
+              const approvedProviders = String(env.DPA_APPROVED_PROVIDERS || "").split(",").map(value=>value.trim().toLowerCase()).filter(Boolean);
+              const providerApprovalMap = {
+                gemini:{
+                  dpaApproved:env.AI_CLINICAL_GEMINI_DPA_APPROVED === "true" && approvedProviders.includes("gemini"),
+                  providerValidated:env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true" && Boolean(String(env.GEMINI_API_KEY||"").trim()),
+                  clinicalScopeAllowed:env.AI_CLINICAL_GEMINI_DPA_APPROVED === "true",
+                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED === "true"
+                },
+                cloudflare:{
+                  dpaApproved:env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true" && approvedProviders.includes("cloudflare"),
+                  providerValidated:env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && Boolean(env.AI&&typeof env.AI.run==="function"),
+                  clinicalScopeAllowed:env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED === "true",
+                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED === "true"
+                },
+                grok:{
+                  dpaApproved:env.AI_CLINICAL_GROK_DPA_APPROVED === "true" && approvedProviders.includes("grok"),
+                  providerValidated:env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true" && Boolean(String(env.XAI_API_KEY||"").trim()),
+                  clinicalScopeAllowed:env.AI_CLINICAL_GROK_DPA_APPROVED === "true",
+                  sensitiveMediaScopeAllowed:env.AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED === "true"
+                }
+              };
+              const requestCtx = {
+                clinicalRoleVerified:persisted?.issuedByRole === "counselor" && Boolean(persisted?.issuedBy),
+                consentVerified:persisted?.consent?.accepted === true &&
+                  persisted?.aiConsent?.accepted === true &&
+                  persisted?.aiConsent?.version === "drawing-ai-consent-2026-12-v7",
+                piiSanitizedBackend:true,
+                hmacValid,
+                checkpointValid,
+                isClinicalData:true,
+                containsSensitiveMedia:true,
+                providerApprovalMap
+              };
+              analysis = await runDrawingAiParallel({env,record:persisted || record,requestCtx});
             } catch (_) {
               analysis = {status:"failed",providers:{
                 gemini:{status:"failed",error:"Pemrosesan belum berhasil."},

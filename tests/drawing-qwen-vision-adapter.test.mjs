@@ -5,14 +5,28 @@ import { readFile } from "node:fs/promises";
 
 function environment(aiRun){
  return {
-  AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
-  AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+  AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
+  DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+  CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+  AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED:"true",
   AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-  AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-  AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+  AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_DPA_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED:"true",
+  AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED:"true",
   GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
   AI:{run:aiRun},
   DRAWING_PHOTOS:{get:async()=>({body:new Response(new Uint8Array([255,216,255,217])).body,httpMetadata:{contentType:"image/jpeg"}})}
+ };
+}
+
+function requestCtx(){
+ return {
+  clinicalRoleVerified:true,consentVerified:true,piiSanitizedBackend:true,hmacValid:true,checkpointValid:true,
+  isClinicalData:true,containsSensitiveMedia:true,
+  providerApprovalMap:{
+   gemini:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+   cloudflare:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+   grok:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true}
+  }
  };
 }
 
@@ -38,7 +52,7 @@ test("Gemini receives original HTP and PDI, Qwen is visual-only, Grok is text-on
    assert.doesNotMatch(JSON.stringify(input),/client answer|Synthetic Client/);
    return {response:"Qwen visual observation: rumah, pohon, dan manusia terlihat."};
   });
-  const result=await runDrawingAiParallel({env,record:{clientName:"Synthetic Client",answers:{story:"client answer"},photos:{htp:"htp-composite"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:requestCtx(),record:{clientName:"Synthetic Client",answers:{story:"client answer"},photos:{htp:"htp-composite"}}});
   assert.equal(result.status,"completed");
   assert.equal(result.primaryProvider,"gemini");
   assert.equal(result.reportSections,14);
@@ -62,17 +76,17 @@ test("one HTP composite is loaded once and passed to both visual providers",asyn
   let getCount=0,qwenCount=0;
   const env=environment(async(_model,input)=>{qwenCount++;return {response:"Qwen observes one integrated HTP sheet"};});
   env.DRAWING_PHOTOS.get=async key=>{getCount++;assert.equal(key,"htp-composite");return {body:new Response(new Uint8Array([255,216,255,217])).body,httpMetadata:{contentType:"image/jpeg"}};};
-  const result=await runDrawingAiParallel({env,record:{answers:{story:"synthetic"},photos:{htp:"htp-composite"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:requestCtx(),record:{answers:{story:"synthetic"},photos:{htp:"htp-composite"}}});
   assert.equal(result.status,"completed");assert.equal(getCount,1);assert.equal(qwenCount,1);
   assert.equal(geminiParts.filter(p=>p.inlineData).length,1);
  }finally{globalThis.fetch=original;}
 });
 
-test("Qwen license is approved only in production while external clinical processing stays disabled",async()=>{
+test("Qwen license is approved only in production while DPA allowlist remains empty",async()=>{
  const wrangler=await readFile(new URL("../wrangler.toml",import.meta.url),"utf8");
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "true"/g)||[]).length,1);
  assert.equal((wrangler.match(/AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"/g)||[]).length,1);
- assert.equal((wrangler.match(/AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED = "false"/g)||[]).length,2);
+ assert.equal((wrangler.match(/DPA_APPROVED_PROVIDERS = ""/g)||[]).length,2);
  assert.equal((wrangler.match(/AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED = "false"/g)||[]).length,2);
 });
 

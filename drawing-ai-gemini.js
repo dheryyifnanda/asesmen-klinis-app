@@ -1,5 +1,6 @@
 import { assertAiAllowedForArea } from "./ai-area-lock.js";
 import { sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
+import { evaluateStrictClinicalGate, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const NAMES = ["gemini", "cloudflare", "grok"];
 const MODELS = { gemini:"gemini-3.5-flash-lite", cloudflare:"@cf/qwen/qwen3.8-27b", grok:"grok-4.7" };
@@ -20,27 +21,48 @@ function b64(bytes) {
   let s=""; for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(s);
 }
 function readiness(env) {
+ const approved = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+ const switches = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
+   String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
+ const mediaAllowed = String(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA || "false").toLowerCase() === "true";
  return {
-  gemini:env.AI_CLINICAL_GEMINI_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED==="true" && env.AI_CLINICAL_GEMINI_DPA_APPROVED==="true" && Boolean(String(env.GEMINI_API_KEY||"").trim()),
-  cloudflare:env.AI_CLINICAL_CLOUDFLARE_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED==="true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED==="true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED==="true" && Boolean(env.AI&&typeof env.AI.run==="function"),
-  grok:env.AI_CLINICAL_GROK_APPROVED==="true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED==="true" && env.AI_CLINICAL_GROK_DPA_APPROVED==="true" && Boolean(String(env.XAI_API_KEY||"").trim())
+  gemini:switches && mediaAllowed && approved.includes("gemini") &&
+   env.AI_CLINICAL_GEMINI_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED==="true" &&
+   env.AI_CLINICAL_GEMINI_DPA_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED==="true" &&
+   Boolean(String(env.GEMINI_API_KEY||"").trim()),
+  cloudflare:switches && mediaAllowed && approved.includes("cloudflare") &&
+   env.AI_CLINICAL_CLOUDFLARE_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED==="true" &&
+   env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED==="true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED==="true" &&
+   env.AI_CLINICAL_CLOUDFLARE_DPA_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED==="true" &&
+   Boolean(env.AI&&typeof env.AI.run==="function"),
+  grok:switches && mediaAllowed && approved.includes("grok") &&
+   env.AI_CLINICAL_GROK_APPROVED==="true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED==="true" &&
+   env.AI_CLINICAL_GROK_DPA_APPROVED==="true" && env.AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED==="true" &&
+   Boolean(String(env.XAI_API_KEY||"").trim())
  };
 }
 export function isDrawingAiProcessingAvailable(env={}) {
  const r=readiness(env);
- return env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED==="true" && NAMES.every(n=>r[n]);
+ const secret=String(env.CLINICAL_AUDIT_HMAC_KEY_V1 || env.CLINICAL_AUDIT_HMAC_KEY || "");
+ return NAMES.every(n=>r[n]) && new TextEncoder().encode(secret).byteLength >= 32;
 }
 function item(provider,model){return {provider,model,status:"queued",startedAt:null,completedAt:null,result:null,error:null};}
 function geminiText(data){return (data?.candidates?.[0]?.content?.parts||[]).map(p=>String(p?.text||"")).join("\n").trim();}
 function grokText(data){return (data?.output||[]).filter(x=>x?.type==="message").flatMap(x=>x.content||[]).filter(x=>x?.type==="output_text").map(x=>String(x.text||"")).join("\n").trim();}
-export async function runDrawingAiParallel({env,record}) {
+export async function runDrawingAiParallel({env,record,requestCtx}) {
  assertAiAllowedForArea({area:"DRAWING_SESSION",route:"/api/drawing/session"});
  const models={gemini:String(env.AI_CLINICAL_GEMINI_MODEL||MODELS.gemini),cloudflare:String(env.AI_CLINICAL_CLOUDFLARE_MODEL||MODELS.cloudflare),grok:String(env.AI_CLINICAL_GROK_MODEL||MODELS.grok)};
  const providers=Object.fromEntries(NAMES.map(n=>[n,item(n,models[n])]));
  const ready=readiness(env);
- if(env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED!=="true"||NAMES.some(n=>!ready[n])){
-  for(const n of NAMES){providers[n].status="blocked_setup";providers[n].error=env.AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED!=="true"?"Pemrosesan AI eksternal belum diaktifkan oleh pengelola.":!ready[n]?"Persetujuan tata kelola, validasi model, atau kredensial provider belum lengkap.":null;}
-  return {status:"blocked_setup",draftStatus:"DRAFT_AI_PENDING_REVIEW",humanReviewRequired:true,providers,updatedAt:new Date().toISOString()};
+ const blockAll=(message)=>{for(const n of NAMES){providers[n].status="blocked_setup";providers[n].error=message;}return {status:"blocked_setup",draftStatus:"DRAFT_AI_PENDING_REVIEW",humanReviewRequired:true,providers,updatedAt:new Date().toISOString()};};
+ if(NAMES.some(n=>!ready[n])) return blockAll("Sakelar AI, persetujuan DPA, validasi provider, cakupan media sensitif, kredensial, atau kunci audit HMAC belum lengkap.");
+ if(!requestCtx || requestCtx.clinicalRoleVerified!==true || requestCtx.consentVerified!==true ||
+    requestCtx.piiSanitizedBackend!==true || requestCtx.hmacValid!==true || requestCtx.checkpointValid!==true) {
+  return blockAll("Konteks otorisasi, consent, sanitasi PII, HMAC, dan checkpoint sesi backend belum tervalidasi.");
+ }
+ for(const providerName of NAMES) {
+  const gate=evaluateStrictClinicalGate({...requestCtx,requestedProvider:providerName,containsSensitiveMedia:true},env);
+  if(!gate.allowed) return blockAll(gate.reason);
  }
  const photo=await env.DRAWING_PHOTOS.get(record.photos?.htp);
  if(!photo)throw new Error("Foto komposit HTP tidak tersedia.");

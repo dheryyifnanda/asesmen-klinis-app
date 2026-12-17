@@ -12,10 +12,12 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
-  assert.match(router, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED/);
-  assert.match(router, /const groqReady/);
-  assert.match(router, /const cloudflareReady/);
-  assert.match(router, /if \(!groqReady \|\| !cloudflareReady\)/);
+  assert.match(router, /AI_ENABLED/);
+  assert.match(router, /CLINICAL_GATE_ENABLED/);
+  assert.match(router, /PREVIEW_ISOLATED/);
+  assert.match(router, /evaluateStrictClinicalGate/);
+  assert.match(router, /invokeApprovedProviderOnce/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
@@ -129,7 +131,7 @@ test("global external clinical AI kill switch is enforced centrally before provi
       { consentStatus: "setuju", aiAnthropicConsent: "setuju", aiAnthropicConsentNotes: "synthetic approval" },
       {}
     ),
-    error => error.code === "CLINICAL_AI_EXTERNAL_PROVIDERS_DISABLED"
+    error => error.code === "AI_DISABLED_IN_CONFIG"
   );
   assert.equal(sandbox.adapterCalled, false);
 });

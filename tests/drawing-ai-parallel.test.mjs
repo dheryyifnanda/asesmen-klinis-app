@@ -14,16 +14,30 @@ test("Gemini and Grok use bounded 180-second deadlines; HTP prompt requires neut
 function readyEnv(aiRun) {
   const requests=[];
   const env={
-    AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED:"true",
-    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
+    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",AI_CLINICAL_GEMINI_MEDIA_SCOPE_APPROVED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
-    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
-    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_DPA_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MEDIA_SCOPE_APPROVED:"true",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",AI_CLINICAL_GROK_MEDIA_SCOPE_APPROVED:"true",
     GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
     AI:{run:aiRun},
     DRAWING_PHOTOS:{get:async()=>({body:new Response(new Uint8Array([255,216,255,217])).body,httpMetadata:{contentType:"image/jpeg"}})}
   };
   return {env,requests};
+}
+
+function validRequestCtx() {
+ return {
+  clinicalRoleVerified:true,consentVerified:true,piiSanitizedBackend:true,hmacValid:true,checkpointValid:true,
+  isClinicalData:true,containsSensitiveMedia:true,
+  providerApprovalMap:{
+   gemini:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+   cloudflare:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true},
+   grok:{dpaApproved:true,providerValidated:true,clinicalScopeAllowed:true,sensitiveMediaScopeAllowed:true}
+  }
+ };
 }
 
 test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok receives text only",async()=>{
@@ -55,7 +69,7 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
    assert.doesNotMatch(JSON.stringify(input),/Jawaban PDI|saya merasa|Nama Klien/);
    return {response:"QWEN: rumah, pohon, figur manusia tampak dalam satu lembar."};
   });
-  const result=await runDrawingAiParallel({env,record:{clientName:"Nama Klien",answers:{story:"Saya merasa tenang."},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Nama Klien",answers:{story:"Saya merasa tenang."},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"completed");
   assert.equal(result.primaryProvider,"gemini");
   assert.equal(result.reportSections,14);
@@ -72,7 +86,7 @@ test("provider governance gates block all external calls until every approval an
  try{
   const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
   env.AI_CLINICAL_GEMINI_DPA_APPROVED="false";
-  const result=await runDrawingAiParallel({env,record:{answers:{},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"blocked_setup");
   assert.equal(fetchCalls,0);assert.equal(visionCalls,0);
  }finally{globalThis.fetch=original;}
@@ -88,7 +102,7 @@ test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observation
  };
  try{
   const {env}=readyEnv(async()=>({response:"Qwen visual facts"}));
-  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Klien Sintetis",answers:{story:"Jawaban PDI sintetis."},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"completed");
   assert.equal(result.degraded,true);
   assert.equal(result.draftProvider,"grok");
@@ -119,7 +133,7 @@ test("Grok empty Responses output reports sanitized status and output type for d
  };
  try{
   const {env}=readyEnv(async()=>({response:"Qwen synthetic visual facts"}));
-  const result=await runDrawingAiParallel({env,record:{clientName:"Klien Sintetis",answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{clientName:"Klien Sintetis",answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"partial");
   assert.equal(result.providers.grok.status,"failed");
   assert.match(result.providers.grok.error,/Grok empty output/);
