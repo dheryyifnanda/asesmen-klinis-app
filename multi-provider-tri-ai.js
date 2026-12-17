@@ -161,6 +161,13 @@ export function createCloudflareAiAdapter({ aiBinding, model = "@cf/meta/llama-3
  * Stage 2 uses Gemini to synthesize only successful independent outputs.
  * Stage 3 uses Groq to evaluate the synthesized draft.
  */
+function ensureClinicalDisclaimer(value) {
+  const text = String(value || "").trim();
+  const disclaimer = "Disclaimer: Informasi ini bersifat edukatif, dihasilkan oleh model AI tanpa akses jurnal real-time, bukan diagnosis, bukan anjuran pengobatan, dan tidak menggantikan penilaian klinis tenaga kesehatan profesional.";
+  if (/tidak menggantikan penilaian klinis/i.test(text) && /bukan diagnosis/i.test(text)) return text;
+  return (text ? text + "\\n\\n" : "") + disclaimer;
+}
+
 export async function runClinicalCopilotPipeline({
   query,
   systemPrompts = {},
@@ -242,6 +249,9 @@ export async function runClinicalCopilotPipeline({
     }
   }
 
+  // Enforce the disclaimer in code, including partial provider output, before evaluation.
+  answer = ensureClinicalDisclaimer(answer);
+
   let evaluation = { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Evaluator Groq tidak tersedia." };
   if (typeof providers.groq === "function") {
     const evaluationPrompt = [
@@ -284,10 +294,16 @@ export async function runClinicalCopilotPipeline({
     ? "PERLU_REVISI"
     : complete ? "AMAN" : "BELUM_TERVERIFIKASI";
 
+  const displayedAnswer = status === "BELUM_TERVERIFIKASI"
+    ? "JAWABAN PARSIAL — BELUM TERVERIFIKASI\\n\\n" + answer
+    : status === "PERLU_REVISI"
+      ? "DRAF MEMERLUKAN REVISI — JANGAN DIANGGAP SEBAGAI HASIL AMAN\\n\\n" + answer
+      : answer;
+
   return {
     ok: true,
     status,
-    answer,
+    answer: displayedAnswer,
     parallel: parallel.map(item => item.ok
       ? { provider: item.provider, ok: true, output: item.output }
       : { provider: item.provider, ok: false, code: item.code, error: item.error }),
