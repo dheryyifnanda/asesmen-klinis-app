@@ -3062,6 +3062,18 @@ async function readClientAnthropicConsent(env, clientId, sessionKey) {
   return documentation;
 }
 
+async function readClientCloudflareConsent(env, clientId) {
+  const documentationRaw = await env.ASESMEN_KV.get("clinical-documentation:" + clientId);
+  let documentation = {};
+  try { documentation = documentationRaw ? JSON.parse(documentationRaw) : {}; } catch (_) {}
+  // Cloudflare/Groq consent is provider-specific. Never infer it from Gemini
+  // or Anthropic consent records, including legacy digital-consent entries.
+  if (documentation.aiCloudflareConsent !== "setuju") {
+    return { ...documentation, aiCloudflareConsent: documentation.aiCloudflareConsent || "belum", aiCloudflareConsentNotes: "" };
+  }
+  return documentation;
+}
+
 async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey) {
   const allowedSessions = QUESTIONNAIRE_SESSION_KEYS;
   if (!validClientId(clientId) || !allowedSessions.includes(sessionKey)) return;
@@ -4712,7 +4724,8 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     throw error;
   }
   const consentAllowed = consent && consent.consentStatus === "setuju" &&
-    consent.aiProcessingConsent === "setuju" && String(consent.aiConsentNotes || "").trim();
+    consent.aiCloudflareConsent === "setuju" &&
+    String(consent.aiCloudflareConsentNotes || "").trim();
   if (!consentAllowed) {
     const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
@@ -5996,22 +6009,14 @@ async function handleAiClinicalAssistant(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
-  const selectedProvider = String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai").toLowerCase();
-  if (selectedProvider !== "anthropic") {
-    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_provider_adapter_unavailable", [requestedSessionKey, selectedProvider]).catch(() => {});
-    return jsonResponse({ ok:false, code:"CLINICAL_AI_PROVIDER_UNAVAILABLE", message:"Provider utama yang dipilih belum memiliki adapter aktif. Tidak ada data klinis yang dikirim dan tidak ada fallback ke provider yang belum disetujui." },503);
-  }
-  const anthropicStatus = anthropicProviderStatus(env);
-  if (anthropicStatus !== "ready_client_consent_still_required") {
-    await appendClinicalAudit(env, clientId, actor, "clinical_ai_blocked_anthropic_gate", [requestedSessionKey, anthropicStatus]).catch(() => {});
-    return jsonResponse({ ok:false, code:"CLINICAL_AI_APPROVAL_REQUIRED", message:"Anthropic belum siap: persetujuan pemrosesan, validasi model, pemilihan provider, dan secret harus seluruhnya tersedia." },503);
-  }
-  const consentDocumentation = await readClientAnthropicConsent(env, clientId, requestedSessionKey);
-  const anthropicAiAllowed = consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
-    consentDocumentation.aiAnthropicConsent === "setuju" && String(consentDocumentation.aiAnthropicConsentNotes || "").trim();
-  if (!anthropicAiAllowed) {
-    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_anthropic_consent", ["aiAnthropicConsent"]);
-    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk penggunaan AI Anthropic belum tercatat. Jelaskan bahwa AI digunakan, data apa yang diproses, tujuan, dan hak menolak/menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
+  const consentDocumentation = await readClientCloudflareConsent(env, clientId);
+  const cloudflareGroqConsentAllowed = consentDocumentation &&
+    consentDocumentation.consentStatus === "setuju" &&
+    consentDocumentation.aiCloudflareConsent === "setuju" &&
+    String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
+  if (!cloudflareGroqConsentAllowed) {
+    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_cloudflare_consent", ["aiCloudflareConsent"]);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI dan Groq belum tercatat. Jelaskan provider, data yang diproses, tujuan, wilayah/pemrosesan, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
