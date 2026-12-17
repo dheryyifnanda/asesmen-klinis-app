@@ -87,6 +87,10 @@ jobs:
           grep -q 'AI_CLINICAL_GROQ_APPROVED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROQ_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_GROQ_DPA_APPROVED = "false"' wrangler.toml
+          ! grep -q 'AI_CLINICAL_GROK_APPROVED = "true"' wrangler.toml
+          grep -q 'AI_CLINICAL_GROK_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GROK_MODEL_VALIDATED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GROK_DPA_APPROVED = "false"' wrangler.toml
           grep -q 'integrationImplemented: false' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
