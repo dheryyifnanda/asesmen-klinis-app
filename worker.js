@@ -6337,13 +6337,6 @@ async function handleGeneralAssistantChat(request, env) {
   }, 502);
 }
 
-function availableMessage(groq, cloudflare, anthropic, hmac, external) {
-  if (groq && cloudflare) return "Kolaborasi Cloudflare Workers AI + Groq siap; persetujuan klien tetap wajib untuk setiap permintaan.";
-  if (groq || cloudflare) return "Kolaborasi belum siap: Cloudflare Workers AI dan Groq wajib tersedia bersamaan.";
-  if (!hmac) return "Pemrosesan klinis tetap ditutup sampai CLINICAL_AUDIT_HMAC_KEY minimal 32 byte dikonfigurasi.";
-  if (!external) return "Pemrosesan AI klinis eksternal masih dinonaktifkan. Tidak ada data klien yang dikirim ke provider.";
-  return "Belum ada provider klinis yang lolos seluruh gerbang persetujuan, validasi model, kontrak, dan kredensial.";
-}
 
 async function handleAiClinicalAssistant(request, env) {
   const actor = await authenticateCounselor(request, env);
@@ -6365,12 +6358,16 @@ async function handleAiClinicalAssistant(request, env) {
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
       env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && hmacConfigured;
+    const geminiCredential = Boolean(String(env.GEMINI_API_KEY || "").trim());
+    const grokCredential = Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim());
+    const openrouterCredential = Boolean(String(env.OPENROUTER_API_KEY || "").trim());
+    const xaiCredential = Boolean(String(env.XAI_API_KEY || env.GROK_API_KEY || "").trim());
     const providers = {
-      gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GEMINI_API_KEY), clientConsentRequired: true },
-      grok: { credentialConfigured: Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GROK_API_KEY || env.XAI_API_KEY), clientConsentRequired: true },
-      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
-      openrouter: { credentialConfigured: Boolean(String(env.OPENROUTER_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.OPENROUTER_API_KEY), clientConsentRequired: true },
-      xai: { credentialConfigured: Boolean(String(env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.XAI_API_KEY), clientConsentRequired: true }
+      gemini: { credentialConfigured: geminiCredential, modelValidated: env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_GEMINI_APPROVED === "true", integrationImplemented: true, available: externalEnabled && geminiCredential && env.AI_CLINICAL_GEMINI_APPROVED === "true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      grok: { credentialConfigured: grokCredential, modelValidated: env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_GROK_APPROVED === "true", integrationImplemented: true, available: externalEnabled && grokCredential && env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", licenseApproved: env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
+      openrouter: { credentialConfigured: openrouterCredential, modelValidated: env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_OPENROUTER_APPROVED === "true", integrationImplemented: true, available: externalEnabled && openrouterCredential && env.AI_CLINICAL_OPENROUTER_APPROVED === "true" && env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", clientConsentRequired: true },
+      xai: { credentialConfigured: xaiCredential, modelValidated: env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_XAI_APPROVED === "true", integrationImplemented: true, available: externalEnabled && xaiCredential && env.AI_CLINICAL_XAI_APPROVED === "true" && env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", clientConsentRequired: true }
     };
     return jsonResponse({
       ok: true,
@@ -6399,8 +6396,8 @@ async function handleAiClinicalAssistant(request, env) {
         diagnosisFinalized: false
       },
       message: qwenAvailable
-        ? "Jalur analisis sementara aktif melalui Qwen. Provider eksternal lain hanya dapat menerima data klien setelah persetujuan spesifik provider diverifikasi."
-        : "Jalur AI belum siap: periksa sakelar AI, binding Workers AI, dan kunci HMAC."
+        ? "Provider Qwen memenuhi validasi teknis; pemrosesan tetap memerlukan consent klien per sesi dan checkpoint yang sah."
+        : "Belum ada provider klinis yang lolos semua flag validasi, lisensi, consent, HMAC, dan checkpoint. Tidak ada data klien yang dikirim."
     });
   }
 
