@@ -9,7 +9,7 @@ import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { runTriProviderAi, createGroqAdapter, createCloudflareAiAdapter } from "./multi-provider-tri-ai.js";
+import { runClinicalCopilotPipeline, createGroqAdapter, createCloudflareAiAdapter } from "./multi-provider-tri-ai.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
 const professionalAccountsApi = createProfessionalAccountsApi({ jsonResponse, readJson, authenticateCounselor, sha256Hex });
@@ -4746,7 +4746,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     const anthropicResult = await callAnthropicClinicalModel(env, guardedSystemInstruction, safeUserContent, consent, config);
     result = { output: anthropicResult.text, provider: "Anthropic Claude (" + anthropicResult.model + ")", usage: anthropicResult.usage, fallbackUsed: false };
   } else {
-    const providers = {};
     const groqReady = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
       env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_GROQ_DPA_APPROVED === "true" &&
@@ -4755,33 +4754,51 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
       env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
       env.AI && typeof env.AI.run === "function";
-    if (groqReady) providers.groq = createGroqAdapter({
-      apiKey: env.GROQ_API_KEY,
-      model: String(env.AI_CLINICAL_GROQ_MODEL || "llama-3.3-70b-versatile")
-    });
-    if (cloudflareReady) providers.cloudflare = createCloudflareAiAdapter({
-      aiBinding: env.AI,
-      model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct")
-    });
-
-    // Gemini Developer API remains explicitly excluded from clinical inference
-    // under the project's current Google healthcare-use restriction review.
-    const configuredOrder = String(env.AI_CLINICAL_PROVIDER_ORDER || "groq,cloudflare")
-      .split(",").map(item => item.trim().toLowerCase()).filter(Boolean);
-    const preferredOrder = configuredOrder.filter(name => name !== "gemini" && providers[name]);
-    if (!preferredOrder.length) {
-      const error = new Error("Belum ada provider klinis yang lolos persetujuan, validasi model, dan konfigurasi kredensial.");
-      error.code = "CLINICAL_AI_PROVIDER_UNAVAILABLE";
+    if (!groqReady || !cloudflareReady) {
+      const error = new Error("Kolaborasi klinis mensyaratkan Cloudflare Workers AI dan Groq sama-sama lolos persetujuan, validasi model, lisensi/DPA, dan konfigurasi.");
+      error.code = "CLINICAL_AI_COLLABORATION_NOT_APPROVED";
       throw error;
     }
-    result = await runTriProviderAi({
-      prompt: safeUserContent,
-      systemPrompt: guardedSystemInstruction,
-      preferredOrder,
+    const providers = {
+      groq: createGroqAdapter({
+        apiKey: env.GROQ_API_KEY,
+        model: String(env.AI_CLINICAL_GROQ_MODEL || "llama-3.3-70b-versatile")
+      }),
+      cloudflare: createCloudflareAiAdapter({
+        aiBinding: env.AI,
+        model: String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/meta/llama-3.1-8b-instruct")
+      })
+    };
+    // Gemini remains excluded. Both approved providers are mandatory; no fallback-only clinical mode.
+    result = await runClinicalCopilotPipeline({
+      query: safeUserContent,
+      systemPrompts: {
+        cloudflare: guardedSystemInstruction,
+        groq: guardedSystemInstruction,
+        synthesis: guardedSystemInstruction,
+        evaluation: guardedSystemInstruction
+      },
       providers,
-      timeoutMs: Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000)),
-      strategy: "fallback"
+      timeoutMs: Math.min(55000, Math.max(10000, Number(config.timeoutMs) || 45000))
     });
+    if (!result.ok || result.status !== "AMAN") {
+      const error = new Error(result.answer || "Kolaborasi AI klinis belum menghasilkan draf terverifikasi.");
+      error.code = result.status === "PERLU_REVISI" ? "CLINICAL_AI_REVIEW_REQUIRED" : "CLINICAL_AI_NOT_VERIFIED";
+      error.pipeline = result;
+      throw error;
+    }
+    result = {
+      output: result.answer,
+      provider: result.provider,
+      usage: null,
+      fallbackUsed: false,
+      collaboration: {
+        status: result.status,
+        independent: result.independent.map(item => item.provider),
+        synthesis: result.synthesis.status,
+        evaluation: result.evaluation.status
+      }
+    };
   }
 
   const payloadHash = await sha256Hex(safeUserContent);
