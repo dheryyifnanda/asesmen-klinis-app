@@ -42,7 +42,7 @@ jobs:
           deploy_required=false
           for file in "${changed_files[@]}"; do
             case "$file" in
-              *.md|docs/*|tests/*|android/*|.github/*|.gitignore)
+              *.md|docs/*|tests/*|android/*|.github/*|.gitignore|run-*-validation.mjs|run-groq-synthetic-api-validation.mjs)
                 ;;
               *)
                 deploy_required=true
