@@ -146,6 +146,19 @@ test("Qwen adapter uses the Cloudflare AI binding and returns a human-review dra
   assert.equal(result.diagnosisFinalized, false);
 });
 
+test("Qwen daily quota exhaustion is classified for sequential failover without retry", async () => {
+  let calls = 0;
+  const execute = resolveFiveProviderExecutor({
+    AI: { run: async () => {
+      calls += 1;
+      throw new Error("Cloudflare Workers AI error 3036: daily allocation exhausted");
+    } }
+  });
+  await assert.rejects(execute("qwen", { input: "synthetic-only" }), error =>
+    error.code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" && error.httpStatus === 429);
+  assert.equal(calls, 1, "daily quota exhaustion must not be retried");
+});
+
 test("Gemini adapter uses its API key header and extracts generated text", async () => {
   let request;
   const execute = resolveFiveProviderExecutor({ GEMINI_API_KEY: "test-key" }, async (url, options) => {
