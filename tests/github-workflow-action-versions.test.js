@@ -34,13 +34,16 @@ test("Android build and artifact upload use the maintained action majors", () =>
 });
 
 
-test("automatic production deployment is skipped for documentation, tests and workflow-only commits", () => {
+test("every validated push to main requires production deployment, including docs, tests and workflow-only commits", () => {
   const main = workflows.find(item => item.file === "main.yml");
   assert.ok(main, "Main validation and deployment workflow must exist.");
   assert.match(main.content, /outputs:\s*\n\s*deploy_required:/);
   assert.match(main.content, /Detect production deployment changes/);
-  assert.match(main.content, /needs\.validate\.outputs\.deploy_required == 'true'/);
-  assert.match(main.content, /\*\.md\|docs\/\*\|tests\/\*\|android\/\*\|\.github\/\*\|\.gitignore/);
+  assert.match(main.content, /echo ["']deploy_required=true["'] >> ["']\$GITHUB_OUTPUT["']/);
+  assert.match(main.content, /Production deployment required: true \(all validated main pushes\)/);
+  assert.match(main.content, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.validate\.outputs\.deploy_required == 'true'/);
+  assert.doesNotMatch(main.content, /PRODUCTION_DEPLOYMENT_APPROVED/);
+  assert.doesNotMatch(main.content, /\*\.md\|docs\/\*\|tests\/\*\|android\/\*\|\.github\/\*\|\.gitignore/);
 });
 
 test("both Cloudflare deployment paths share fail-closed token verification and keep deployment credentials out of Worker code", () => {
