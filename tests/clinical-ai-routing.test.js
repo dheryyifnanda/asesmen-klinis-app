@@ -205,6 +205,20 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
   const validConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
   assert.equal(validConsent.aiCloudflareConsent, "setuju");
   assert.equal(validConsent.aiConsentSource, "client_digital_consent_and_counselor_documentation");
+
+  const affirmativeClient = {
+    clientName: "Synthetic Client",
+    allowedSession: "sesi1",
+    consentLog: { sessionKey: "affirmative" },
+    aiConsentsBySession: { affirmative: {
+      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
+      provider: "cloudflare-groq", acceptedAt: now,
+      signatureHash: "c".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  store.set("client:CLIENT-SYNTHETIC", JSON.stringify(affirmativeClient));
+  const affirmativeConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "affirmative");
+  assert.equal(affirmativeConsent.aiCloudflareConsent, "setuju");
 });
 
 test("client Cloudflare/Groq consent is explicit, optional, signed, versioned and provider-bound", () => {
