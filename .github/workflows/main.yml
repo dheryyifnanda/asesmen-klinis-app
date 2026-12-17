@@ -983,7 +983,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Workers
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true' && vars.PRODUCTION_DEPLOYMENT_APPROVED == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
