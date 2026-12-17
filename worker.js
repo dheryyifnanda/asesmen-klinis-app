@@ -5624,8 +5624,6 @@ function calculateServerClinicalScores(sessionKey, answers) {
       out["MACE-52-WORKING-ID"].exposedItemCount=exposed;
       out["MACE-52-WORKING-ID"].exploratory=true;
     }
-      out["MACE-52-WORKING-ID"].numericScoreAvailable=false;out["MACE-52-WORKING-ID"].markedItemCount=marked;out["MACE-52-WORKING-ID"].exploratory=true;
-    }
     const ceca=answers["CECAQ-ID-WORKING"];
     if(Array.isArray(ceca)&&ceca.length===68){
       function cecaParent(start,caregiverIndex){
