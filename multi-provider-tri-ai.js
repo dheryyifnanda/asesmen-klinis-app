@@ -139,7 +139,7 @@ export function createGroqAdapter({ apiKey, model = "llama-3.3-70b-versatile" } 
   };
 }
 
-export function createCloudflareAiAdapter({ aiBinding, model = "@cf/meta/llama-3.1-8b-instruct" } = {}) {
+export function createCloudflareAiAdapter({ aiBinding, model = "@cf/qwen/qwen3.8-27b" } = {}) {
   return async ({ prompt, systemPrompt }) => {
     if (!aiBinding || typeof aiBinding.run !== "function") throw new Error("CLOUDFLARE_AI_BINDING_UNAVAILABLE");
     const data = await aiBinding.run(model, {
@@ -154,12 +154,12 @@ export function createCloudflareAiAdapter({ aiBinding, model = "@cf/meta/llama-3
 
 
 /**
- * Three-stage clinical Copilot pipeline.
- * This helper is intentionally inert until a Worker route constructs providers
- * after all provider-specific legal, privacy, consent and model-validation gates.
- * Stage 1 runs Cloudflare, Gemini and Groq independently in parallel.
- * Stage 2 uses Gemini to synthesize only successful independent outputs.
- * Stage 3 uses Groq to evaluate the synthesized draft.
+ * Collaborative clinical Copilot pipeline.
+ * The Worker constructs providers only after privacy, consent, HMAC, contractual,
+ * model-validation and provider-approval gates have passed.
+ * Both Cloudflare and Groq analyze independently; Cloudflare synthesizes;
+ * Groq performs the final safety and consistency review. No single-provider
+ * fallback or Gemini clinical inference is permitted.
  */
 function ensureClinicalDisclaimer(value) {
   const text = String(value || "").trim();
