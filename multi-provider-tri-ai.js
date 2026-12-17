@@ -439,7 +439,7 @@ export function isRetryableClinicalProviderFailure(error = {}) {
     (code === "AI_PROVIDER_REQUEST_FAILED" && status >= 500 && status <= 599) ||
     ((code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" || code === "AI_PROVIDER_RATE_LIMITED") &&
       status === 429 &&
-      /(?:3036|daily quota|quota exhausted|allocation exhausted|daily limit reached|credits exhausted)/i.test(message));
+      /(?:3036|daily quota|quota exhausted|allocation exhausted|daily limit reached|credits exhausted|tokens? per day|requests? per day|daily token limit)/i.test(message));
 }
 
 function providerOutputText(value) {
