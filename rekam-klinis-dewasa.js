@@ -140,11 +140,13 @@
         affirmativeField.value=window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(affirmative)+"\n\nTINDAK LANJUT: Tinjau bersama klien, verifikasi kebutuhan saat sesi, dan rumuskan intervensi sesuai preferensi serta persetujuan klien. Jangan menyimpulkan diagnosis atau risiko dari ringkasan ini.";
       }
       // Rekam Klien is a professional-authored workspace. Legacy AI draft metadata
-      // is intentionally ignored; printing unlocks only after a fresh professional save.
-      counselorReviewed = false;
-      status(d.record && d.record.updatedAt
-        ? "Rekam klinis tersimpan dan berhasil dibuka. Tinjau isinya lalu simpan kembali sebelum mencetak."
-        : "Formulir rekam klinis siap diisi. Hasil asesmen sementara tersedia terpisah pada menu Hasil Asesmen.");
+      // is intentionally ignored; only an explicit professional review marker unlocks printing.
+      counselorReviewed = Boolean(d.record && d.record.reviewStatus === "reviewed" && d.record.reviewedAt && d.record.reviewedBy);
+      status(counselorReviewed
+        ? "Rekam klinis tersimpan dan telah ditinjau profesional."
+        : (d.record && d.record.updatedAt
+          ? "Rekam klinis tersimpan. Tinjau ulang lalu simpan untuk mencatat pemeriksaan profesional sebelum mencetak."
+          : "Formulir rekam klinis siap diisi. Hasil asesmen sementara tersedia terpisah pada menu Hasil Asesmen."));
     }catch(e){status(e.message,true);}
   }
   async function save() {
