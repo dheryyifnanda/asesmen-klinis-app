@@ -4730,8 +4730,13 @@ async function callGeminiClinicalModel() {
   throw error;
 }
 
+function getClinicalAuditHmacSecret(env) {
+  // Prefer the explicitly versioned production binding; retain the legacy name for controlled rotation.
+  return String(env.CLINICAL_AUDIT_HMAC_KEY_V1 || env.CLINICAL_AUDIT_HMAC_KEY || "");
+}
+
 async function createClinicalAiAuditHmac(env, event) {
-  const secret = String(env.CLINICAL_AUDIT_HMAC_KEY || "");
+  const secret = getClinicalAuditHmacSecret(env);
   const keyId = String(env.CLINICAL_AUDIT_HMAC_KEY_ID || "clinical-ai-audit-v1");
   if (new TextEncoder().encode(secret).byteLength < 32) {
     const error = new Error("Kunci HMAC audit klinis belum dikonfigurasi atau terlalu pendek. Pemrosesan AI dihentikan.");
