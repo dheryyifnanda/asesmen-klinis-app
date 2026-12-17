@@ -6401,6 +6401,7 @@ async function handleAiClinicalAssistant(request, env) {
   const clientId = String(body.clientId || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
   const requestedSessionKey = String(body.sessionKey || "sesi1");
+  const requestedProvider = String(body.provider || env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
   if (![...QUESTIONNAIRE_SESSION_KEYS,"affirmative"].includes(requestedSessionKey)) return jsonResponse({ok:false,message:"Sesi asesmen tidak valid."},400);
   // Legacy action used AI to write the Rekam Klien module. This is explicitly prohibited.
   if (body.action === "generate-session-record") {
@@ -6514,13 +6515,19 @@ async function handleAiClinicalAssistant(request, env) {
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
   const consentDocumentation = await readClientCloudflareConsent(env, clientId, requestedSessionKey);
-  const cloudflareConsentAllowed = consentDocumentation &&
-    consentDocumentation.consentStatus === "setuju" &&
-    consentDocumentation.aiCloudflareConsent === "setuju" &&
-    String(consentDocumentation.aiCloudflareConsentNotes || "").trim();
-  if (!cloudflareConsentAllowed) {
-    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_cloudflare_consent", ["aiCloudflareConsent"]);
-    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan eksplisit klien untuk pemrosesan AI melalui Cloudflare Workers AI belum tercatat. Jelaskan data yang diproses, tujuan, lokasi pemrosesan, retensi, serta hak menolak atau menarik persetujuan. Penolakan tidak menghalangi layanan." },409);
+  const selectedProviderConsentNotes = consentDocumentation &&
+    consentDocumentation.aiProviderConsentNotes && consentDocumentation.aiProviderConsentNotes[requestedProvider] || "";
+  const providerConsentAllowed = requestedProvider === "qwen"
+    ? Boolean(consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
+        consentDocumentation.aiCloudflareConsent === "setuju" &&
+        hasCompleteCloudflareConsentDisclosure(consentDocumentation.aiCloudflareConsentNotes))
+    : Boolean(consentDocumentation && consentDocumentation.consentStatus === "setuju" &&
+        consentDocumentation.aiProviderConsents &&
+        consentDocumentation.aiProviderConsents[requestedProvider] === "setuju" &&
+        String(selectedProviderConsentNotes).trim().length >= 80);
+  if (!providerConsentAllowed) {
+    await appendClinicalAudit(env, clientId, actor, "ai_processing_blocked_without_provider_consent", [requestedProvider]);
+    return jsonResponse({ ok:false, code:"CLIENT_AI_CONSENT_REQUIRED", message:"Persetujuan digital klien untuk provider AI yang dipilih belum lengkap atau tidak mencakup provider tersebut. Tidak ada data klien yang dikirim." },409);
   }
   if (requestedSessionKey === "affirmative" && body.action === "generate") {
     const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
@@ -6583,8 +6590,8 @@ async function handleAiClinicalAssistant(request, env) {
       data:safe
     };
     try {
-      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,clientName:String(clientRecord.clientName||""),actor});
-      const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true}};
+      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,clientName:String(clientRecord.clientName||""),actor,provider:requestedProvider});
+      const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||requestedProvider,createdAt:new Date().toISOString(),status:CLINICAL_AI_DRAFT_STATUS,content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true,diagnosisFinalized:false}};
       await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
       await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
       return jsonResponse({ok:true,draft});
@@ -6701,7 +6708,7 @@ async function handleAiClinicalAssistant(request, env) {
   };
   let structuredSections = null;
   try {
-    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,clientName:String(clientForAnalysis.clientName||""),actor});
+    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,clientName:String(clientForAnalysis.clientName||""),actor,provider:requestedProvider});
     output=aiResult.output; provider=aiResult.provider;
     const parsedOutput=JSON.parse(output);
     const keys=clinicalSchema.required;
