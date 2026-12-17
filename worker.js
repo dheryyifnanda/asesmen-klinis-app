@@ -4745,6 +4745,7 @@ async function createClinicalAiAuditHmac(env, event) {
     domain: "asesmen-klinis-app:clinical-ai-audit",
     version: 1,
     clientId: String(event.clientId || ""),
+    sessionKey: String(event.sessionKey || ""),
     triggeredBy: String(event.triggeredBy || ""),
     provider: String(event.provider || ""),
     payloadSha256: String(event.payloadSha256 || ""),
