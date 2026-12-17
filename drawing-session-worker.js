@@ -95,6 +95,26 @@ export function createDrawingSessionApi(deps) {
     return { ...link, tokenHash: hash };
   }
 
+  async function listClientDrawingRecords(env, clientId) {
+    const prefix = RESULT_PREFIX + clientId + ":";
+    const keys = [];
+    let cursor;
+    do {
+      const page = await env.ASESMEN_KV.list({prefix, limit:100, ...(cursor ? {cursor} : {})});
+      keys.push(...(page.keys || []).map(item => item.name));
+      if (page.list_complete === true || !page.cursor) break;
+      cursor = page.cursor;
+    } while (true);
+    const records = [];
+    for (const key of keys) {
+      try {
+        const record = JSON.parse(await env.ASESMEN_KV.get(key) || "null");
+        if (record && record.clientId === clientId) records.push(record);
+      } catch (_) {}
+    }
+    return records;
+  }
+
   async function handle(request, url, env, ctx) {
     if (!url.pathname.startsWith("/api/drawing/")) return null;
     if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan asesmen belum tersedia."},503);
@@ -306,20 +326,17 @@ export function createDrawingSessionApi(deps) {
       if (!actor || actor.role !== "counselor") return jsonResponse({ok:false,message:"Ringkasan pendampingan hanya tersedia untuk akun Peer Counselor."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const listed = await env.ASESMEN_KV.list({prefix:RESULT_PREFIX + clientId + ":",limit:100});
+      const records = await listClientDrawingRecords(env,clientId);
       const summaries = [];
-      for (const item of listed.keys || []) {
-        try {
-          const record = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
-          if (!record || record.clientId !== clientId || record.status !== "approved" || record.approval?.approved !== true) continue;
-          const soap = record.soapDraft || {};
-          summaries.push({
-            sessionId:record.sessionId, clientName:record.clientName,
-            createdAt:record.createdAt, approvedAt:record.approval.approvedAt,
-            reviewerName:record.review?.reviewerName || "",
-            summary:{subjective:soap.subjective || "", objective:soap.objective || "", assessment:soap.assessment || "", plan:soap.plan || ""}
-          });
-        } catch (_) {}
+      for (const record of records) {
+        if (record.status !== "approved" || record.approval?.approved !== true) continue;
+        const soap = record.soapDraft || {};
+        summaries.push({
+          sessionId:record.sessionId, clientName:record.clientName,
+          createdAt:record.createdAt, approvedAt:record.approval.approvedAt,
+          reviewerName:record.review?.reviewerName || "",
+          summary:{subjective:soap.subjective || "", objective:soap.objective || "", assessment:soap.assessment || "", plan:soap.plan || ""}
+        });
       }
       summaries.sort((a,b)=>Date.parse(b.approvedAt||0)-Date.parse(a.approvedAt||0));
       return jsonResponse({ok:true,clientId,summaries});
@@ -330,14 +347,7 @@ export function createDrawingSessionApi(deps) {
       if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil lengkap Sesi Menggambar hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const listed = await env.ASESMEN_KV.list({prefix:RESULT_PREFIX + clientId + ":",limit:100});
-      const records = [];
-      for (const item of listed.keys || []) {
-        try {
-          const record = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
-          if (record && record.clientId === clientId) records.push(record);
-        } catch (_) {}
-      }
+      const records = await listClientDrawingRecords(env,clientId);
       records.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
       return jsonResponse({ok:true,clientId,submissions:records.map(record=>({
         sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
@@ -410,15 +420,12 @@ export function createDrawingSessionApi(deps) {
       if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil terintegrasi hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId=String(url.searchParams.get("clientId")||"").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const listed=await env.ASESMEN_KV.list({prefix:RESULT_PREFIX+clientId+":",limit:100});
+      const records=await listClientDrawingRecords(env,clientId);
       const approved=[];
-      for (const item of listed.keys||[]) {
-        try {
-          const record=JSON.parse(await env.ASESMEN_KV.get(item.name)||"null");
-          if (record&&record.clientId===clientId&&record.status==="approved"&&record.approval?.approved===true) {
-            approved.push({sessionId:record.sessionId,clientId,clientName:record.clientName,createdAt:record.createdAt,approvedAt:record.approval.approvedAt,soap:record.soapDraft,review:record.review});
-          }
-        } catch (_) {}
+      for (const record of records) {
+        if (record.status==="approved"&&record.approval?.approved===true) {
+          approved.push({sessionId:record.sessionId,clientId,clientName:record.clientName,createdAt:record.createdAt,approvedAt:record.approval.approvedAt,soap:record.soapDraft,review:record.review});
+        }
       }
       approved.sort((a,b)=>Date.parse(b.approvedAt||0)-Date.parse(a.approvedAt||0));
       return jsonResponse({ok:true,clientId,assessments:approved});
