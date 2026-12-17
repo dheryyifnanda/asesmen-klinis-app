@@ -1,9 +1,7 @@
-name: Deploy RuangTeduh to Cloudflare Workers
+name: Manual fallback deploy to Cloudflare Workers
 
 on:
-  push:
-    branches:
-      - main
+  # Automatic production deployment is owned by the validated deploy job in main.yml.
   workflow_dispatch:
 
 permissions:
@@ -59,7 +57,7 @@ jobs:
             echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."
             exit 1
           fi
-          npx --yes wrangler@4 deploy --config wrangler.toml --keep-vars
+          npx --yes wrangler@4.171.0 deploy --config wrangler.toml --keep-vars
 
       - name: Verify production API and Telehealth static assets
         shell: bash
