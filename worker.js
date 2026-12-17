@@ -4809,6 +4809,11 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_AI_COLLABORATION_NOT_APPROVED";
     throw error;
   }
+  if (typeof config.sessionKey !== "string" || !/^(?:sesi[1-9][0-9]*|affirmative)$/.test(config.sessionKey)) {
+    const error = new Error("Identitas sesi diperlukan untuk mengikat persetujuan dan audit AI klinis.");
+    error.code = "CLINICAL_AI_AUDIT_SESSION_REQUIRED";
+    throw error;
+  }
   if (!config.clientId) {
     const error = new Error("ID klien diperlukan untuk mengikat permintaan AI ke audit klinis.");
     error.code = "CLINICAL_AI_AUDIT_CLIENT_REQUIRED";
@@ -4817,6 +4822,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const payloadHash = await sha256Hex(safeUserContent);
   const requestAuditEvent = {
     clientId: config.clientId,
+    sessionKey: config.sessionKey,
     triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
     provider: "cloudflare+groq",
     payloadSha256: payloadHash,
@@ -4828,7 +4834,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   // If durable audit persistence fails, this throws and provider invocation never begins.
   await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
     "clinical_ai_provider_request_started_hmac", [
-      requestAuditEvent.provider, payloadHash, requestAuditEvent.status,
+      requestAuditEvent.provider, requestAuditEvent.sessionKey, payloadHash, requestAuditEvent.status,
       requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
     ]);
 
@@ -4878,6 +4884,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
 
   const auditEvent = {
     clientId: config.clientId,
+    sessionKey: config.sessionKey,
     triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
     provider: result.provider || "unknown",
     payloadSha256: payloadHash,
@@ -4887,7 +4894,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const hmac = await createClinicalAiAuditHmac(env, auditEvent);
   // Persist only the HMAC-signed metadata and payload digest, never the prompt or clinical content.
   await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
-    "clinical_ai_provider_request_hmac", [auditEvent.provider, payloadHash, auditEvent.status, auditEvent.timestamp, hmac.keyId, hmac.mac]);
+    "clinical_ai_provider_request_hmac", [auditEvent.provider, auditEvent.sessionKey, payloadHash, auditEvent.status, auditEvent.timestamp, hmac.keyId, hmac.mac]);
   return {
     output: result.output,
     provider: result.provider,
@@ -6147,7 +6154,7 @@ async function handleAiClinicalAssistant(request, env) {
       data:safe
     };
     try {
-      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,actor});
+      const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,actor});
       const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true}};
       await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
       await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
@@ -6219,7 +6226,7 @@ async function handleAiClinicalAssistant(request, env) {
       existingData:existing.data||{}
     };
     let generated, generatedProvider;
-    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",clientId,actor}); generated=aiResult.output; generatedProvider=aiResult.provider; }
+    try { const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi klinis. Kembalikan JSON valid saja; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",clientId,sessionKey,actor}); generated=aiResult.output; generatedProvider=aiResult.provider; }
     catch(error){ console.error("Clinical session AI failed",String(error&&error.code||"AI_ERROR")); return jsonResponse({ok:false,message:error.message||"AI belum dapat membuat draf. Rekam klinis tidak diubah."},502); }
     let parsed; try { parsed=JSON.parse(generated.replace(/^\`{3}(?:json)?\s*/i,"").replace(/\s*\`{3}$/i,"").trim()); } catch (_) { return jsonResponse({ok:false,message:"Format keluaran AI tidak valid; rekam klinis tidak diubah."},502); }
     const allowed=new Set(["test1","test2","test3","test4","predisposing","precipitating","perpetuating","protective","shortTerm","longTerm","therapy","referralPrognosis"]);
@@ -6361,7 +6368,7 @@ async function handleAiClinicalAssistant(request, env) {
   };
   let structuredSections = null;
   try {
-    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,actor});
+    const aiResult=await callClinicalAiModel(env,systemPrompt,JSON.stringify(payload),consentDocumentation,{maxOutputTokens:8192,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:clinicalSchema,timeoutMs:45000,clientId,sessionKey,actor});
     output=aiResult.output; provider=aiResult.provider;
     const parsedOutput=JSON.parse(output);
     const keys=clinicalSchema.required;
