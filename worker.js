@@ -4320,6 +4320,7 @@ async function handleSaveClinicalDocumentation(request, env) {
   if (clientAge !== null && (!Number.isInteger(clientAge) || clientAge < 0 || clientAge > 120)) return jsonResponse({ ok: false, message: "Usia klien tidak valid." }, 400);
   const aiConsentNotes = input.aiConsentNotes == null ? "" : String(input.aiConsentNotes).trim();
   const aiCloudflareConsentNotes = input.aiCloudflareConsentNotes == null ? "" : String(input.aiCloudflareConsentNotes).trim();
+  if (aiCloudflareConsentNotes.length > 3000) return jsonResponse({ ok: false, message: "Catatan persetujuan Cloudflare/Groq melebihi batas 3.000 karakter." }, 400);
   const aiAnthropicConsent = ["belum", "setuju", "menolak", "ditunda"].includes(input.aiAnthropicConsent) ? input.aiAnthropicConsent : "belum";
   const aiAnthropicConsentNotes = input.aiAnthropicConsentNotes == null ? "" : String(input.aiAnthropicConsentNotes).trim();
   if (aiAnthropicConsentNotes.length > 3000) return jsonResponse({ ok:false, message:"Catatan persetujuan Anthropic melebihi batas 3.000 karakter." },400);
