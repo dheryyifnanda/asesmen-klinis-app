@@ -68,6 +68,8 @@ test("production Copilot uses Cloudflare Workers AI with OpenRouter web search",
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare,openrouter"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
+  assert.match(wrangler, /AI_ASSISTANT_OPENROUTER_ENABLED = "true"/);
+  assert.match(adapter, /openrouter: \{/);
   assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
 
@@ -177,7 +179,7 @@ test("Copilot allows only psychology, mental health, related neurology/pharmacol
 test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
   assert.match(worker, /https:\/\/openrouter\.ai\/api\/v1\/chat\/completions/);
-  assert.match(worker, /type: "web_search"/);
+  assert.match(worker, /type: "openrouter:web_search"/);
   assert.match(worker, /message\.annotations/);
   assert.match(worker, /conversationStorage: "browser_memory_only"/);
   assert.match(worker, /mode === "web_search"/);
