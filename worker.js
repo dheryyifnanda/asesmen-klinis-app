@@ -3372,10 +3372,12 @@ async function readClientCloudflareConsent(env, clientId, sessionKey) {
       aiProviderConsents: {}
     };
   }
+  const qwenConsentVerified = documentedQwenConsent &&
+    ((entry.provider === "qwen" || entry.provider === "cloudflare-groq") || signedProviderConsents.qwen === "setuju");
   return {
     ...documentation,
-    aiCloudflareConsent: "setuju",
-    aiCloudflareConsentNotes: documentation.aiCloudflareConsentNotes,
+    aiCloudflareConsent: qwenConsentVerified ? "setuju" : "belum",
+    aiCloudflareConsentNotes: qwenConsentVerified ? documentation.aiCloudflareConsentNotes : "",
     aiConsentSource: "client_digital_consent_and_counselor_documentation",
     aiConsentAcceptedAt: entry.acceptedAt,
     aiProviderConsents: signedProviderConsents,
