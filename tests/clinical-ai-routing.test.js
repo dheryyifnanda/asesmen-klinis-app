@@ -116,3 +116,45 @@ test("Cloudflare clinical status reads the same approval flag used by deployment
   assert.match(worker, /AI_CLINICAL_CLOUDFLARE_APPROVED/);
   assert.doesNotMatch(worker, /AI_CLOUDFLARE_CLINICAL_APPROVED/);
 });
+
+
+test("clinical draft endpoint is wired to Cloudflare/Groq consent, not legacy Anthropic selection", () => {
+  const start = worker.indexOf("async function handleAiClinicalAssistant");
+  const end = worker.indexOf("\nasync function ", start + 10);
+  assert.ok(start >= 0 && end > start);
+  const handler = worker.slice(start, end);
+  assert.match(handler, /readClientCloudflareConsent/);
+  assert.match(handler, /aiCloudflareConsent === "setuju"/);
+  assert.match(handler, /callClinicalAiModel/);
+  assert.doesNotMatch(handler, /selectedProvider !== "anthropic"/);
+  assert.doesNotMatch(handler, /readClientAnthropicConsent/);
+});
+
+test("clinical provider preflight requires explicit Cloudflare-specific consent", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const router = worker.slice(start, end);
+  assert.match(router, /consent\.aiCloudflareConsent === "setuju"/);
+  assert.match(router, /consent\.aiCloudflareConsentNotes/);
+  assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
+});
+
+test("Cloudflare/Groq consent is never inferred from Gemini or Anthropic consent", async () => {
+  const start = worker.indexOf("async function readClientCloudflareConsent");
+  const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {
+    env: { ASESMEN_KV: { get: async () => JSON.stringify({
+      consentStatus: "setuju",
+      aiProcessingConsent: "setuju",
+      aiConsentNotes: "legacy Gemini consent",
+      aiAnthropicConsent: "setuju",
+      aiAnthropicConsentNotes: "legacy Anthropic consent"
+    }) } }
+  };
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.readConsent = readClientCloudflareConsent;", sandbox);
+  const consent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC");
+  assert.notEqual(consent.aiCloudflareConsent, "setuju");
+  assert.equal(consent.aiCloudflareConsentNotes, "");
+});

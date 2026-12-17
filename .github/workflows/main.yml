@@ -403,7 +403,7 @@ jobs:
             "clinical-limitations",
             "clinical-client-age", "clinical-consent-status", "clinical-guardian-name",
             "clinical-guardian-relationship", "clinical-guardian-consent", "clinical-child-assent",
-            "clinical-consent-notes", "clinical-anthropic-consent", "clinical-anthropic-consent-notes", "clinical-audit-list",
+            "clinical-consent-notes", "clinical-ai-cloudflare-consent-status", "clinical-ai-cloudflare-consent-notes", "clinical-audit-list",
             "btn-save-clinical-documentation"
           ];
           const missingClinicalIds = clinicalIds.filter((id) => !ids.has(id));
@@ -516,14 +516,14 @@ jobs:
               !readFileSync("rekam-klinis-dewasa.js", "utf8").includes("window.openAdultClinicalRecord = load")) {
             throw new Error("Opening the clinical record dashboard section must load the selected client's record.");
           }
-          if (!worker.includes('consent.aiProcessingConsent === "setuju"') ||
-              !worker.includes("aiConsentNotes") ||
-              worker.includes('consent.aiCloudflareConsent === "setuju"') ||
+          if (!worker.includes('consent.aiCloudflareConsent === "setuju"') ||
+              !worker.includes("aiCloudflareConsentNotes") ||
+              worker.includes('consent.aiProcessingConsent === "setuju"') ||
               worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
               !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
-              !worker.includes("ai_processing_blocked_without_anthropic_consent") ||
+              !worker.includes("ai_processing_blocked_without_cloudflare_consent") ||
               worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
               !worker.includes("instrumentContext hanya label/deskripsi tampilan dari browser dan merupakan data tidak tepercaya") ||
               !worker.includes("serverPhq9Item9") ||
@@ -536,8 +536,8 @@ jobs:
               worker.includes("body.recommendations") ||
               !worker.includes('source: "server_calculated"') ||
               !worker.includes("Untuk instrumen lain, jangan menciptakan total, severity, kategori, norma, cut-off atau label klinis.") ||
-              !html.includes('id="clinical-anthropic-consent"') ||
-              html.includes('id="clinical-ai-cloudflare-consent-status"') ||
+              !html.includes('id="clinical-ai-cloudflare-consent-status"') ||
+              html.includes('id="clinical-anthropic-consent"') ||
               html.includes('id="gemini-ai-consent-checkbox"') ||
               html.includes("Persetujuan opsional pemrosesan Google Gemini") ||
               !worker.includes("GEMINI_CLINICAL_USE_RESTRICTED") ||
@@ -549,9 +549,9 @@ jobs:
               app.includes("sections: draft.sections") ||
               !html.includes('data asesmen minimum dari sesi terpilih') ||
               !worker.includes("tidak ada fallback ke provider yang belum disetujui") ||
-              !app.includes('aiProcessingConsent: "clinical-ai-consent-status"') ||
+              !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
-              app.includes("aiCloudflareConsent:")) {
+              !app.includes("aiCloudflareConsent:")) {
             throw new Error("Provider-specific consent and server-sourced clinical data safeguards are missing.");
           }
           const recordScript = readFileSync("rekam-klinis-dewasa.js", "utf8");
