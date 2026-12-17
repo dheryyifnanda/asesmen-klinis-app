@@ -111,7 +111,7 @@ Kunci API provider disimpan sebagai Cloudflare Worker Secrets; status `GET /api/
 ### Status jalur pemrosesan klinis
 
 - Registry router klinis mencakup Gemini, Grok, Qwen (Cloudflare Workers AI), OpenRouter, dan xAI. Registry aktif tidak berarti provider otomatis menerima data klien: setiap provider tetap memerlukan flag validasi teknis/model yang sesuai serta consent klien yang secara eksplisit menyebut provider tujuan.
-- Allowlist DPA/scope lama tidak lagi menjadi gerbang runtime. Penghapusan gerbang lama **tidak** menghapus validasi consent klien, autentikasi klinisi, sanitasi PII backend, HMAC audit, checkpoint sesi, validasi model/lisensi, atau isolasi preview.
+- Gerbang runtime memeriksa `ACTIVE_AI_PROVIDERS`, `DPA_APPROVED_PROVIDERS`, dan `CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS` per provider. Untuk media sensitif, `CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS` dan `CLINICAL_AI_ALLOW_SENSITIVE_MEDIA=true` juga wajib. Daftar kosong berarti tidak ada izin; nilai konfigurasi tidak menggantikan consent spesifik klien, validasi teknis/model, autentikasi klinisi, sanitasi PII backend, HMAC audit, checkpoint sesi, atau isolasi preview.
 - Tidak ada fallback lintas provider untuk data klien. Jika provider terpilih belum tervalidasi atau consent spesifik tidak tersedia, permintaan ditolak tanpa mengirim payload ke provider lain.
 - Jurnaling 30 hari dan semua sesi kuesioner menggunakan alur governance yang sama. Ringkasan jurnal/asesmen yang dihasilkan AI berstatus draf sementara; psikolog/psikiater meninjau, menyempurnakan, dan menetapkan diagnosis.
 

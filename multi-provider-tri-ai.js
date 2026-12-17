@@ -1,7 +1,8 @@
 /**
- * Governed multi-provider router. Sequential fallback is the default to avoid
- * disclosing the same clinical payload to multiple vendors unnecessarily.
- * Provider enablement must be separately approved in Worker secrets/vars.
+ * Governed provider adapters. The compatibility router below permits exactly
+ * one explicitly selected provider per invocation; fallback and fan-out are denied.
+ * Clinical authorization, consent, DPA, scope, HMAC and checkpoint checks belong
+ * to the server-side strict gate before this adapter layer is invoked.
  */
 function asText(value) { return typeof value === "string" ? value.trim() : ""; }
 function timeoutError(name, ms) {
