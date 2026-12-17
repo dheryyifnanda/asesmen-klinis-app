@@ -6293,61 +6293,44 @@ async function handleAiClinicalAssistant(request, env) {
   if (body.action === "status") {
     const externalEnabled = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
       String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
-    const dpaApprovedProviders = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
-    const clinicalScopeApprovedProviders = parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS);
-    const groqCredentialConfigured = typeof env.GROQ_API_KEY === "string" && env.GROQ_API_KEY.trim().length > 0;
-    const groqApproved = env.AI_CLINICAL_GROQ_APPROVED === "true" &&
-      env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true" &&
-      dpaApprovedProviders.includes("groq") && clinicalScopeApprovedProviders.includes("groq");
-    const cloudflareBindingAvailable = !!env.AI && typeof env.AI.run === "function";
-    const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b");
-    const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
-      env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-    const cloudflareApproved = env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
-      env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-      env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" &&
-      dpaApprovedProviders.includes("cloudflare") && clinicalScopeApprovedProviders.includes("cloudflare") && cloudflareModelLicenseApproved;
     const hmacConfigured = new TextEncoder().encode(getClinicalAuditHmacSecret(env)).byteLength >= 32;
-    const groqAvailable = externalEnabled && groqApproved && groqCredentialConfigured && hmacConfigured;
-    const cloudflareAvailable = externalEnabled && cloudflareApproved && cloudflareBindingAvailable && hmacConfigured;
+    const qwenAvailable = externalEnabled && Boolean(env.AI && typeof env.AI.run === "function") && hmacConfigured;
+    const providers = {
+      gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GEMINI_API_KEY), clientConsentRequired: true },
+      grok: { credentialConfigured: Boolean(String(env.GROK_API_KEY || env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.GROK_API_KEY || env.XAI_API_KEY), clientConsentRequired: true },
+      qwen: { bindingAvailable: Boolean(env.AI && typeof env.AI.run === "function"), integrationImplemented: true, available: qwenAvailable, clientConsentRequired: true },
+      openrouter: { credentialConfigured: Boolean(String(env.OPENROUTER_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.OPENROUTER_API_KEY), clientConsentRequired: true },
+      xai: { credentialConfigured: Boolean(String(env.XAI_API_KEY || "").trim()), integrationImplemented: true, available: Boolean(env.XAI_API_KEY), clientConsentRequired: true }
+    };
     return jsonResponse({
       ok: true,
-      available: groqAvailable && cloudflareAvailable,
+      available: qwenAvailable,
       routing: {
-        mode: "cloudflare-groq-collaboration",
-        pipelineRevision: "cloudflare-groq-v1",
-        requestedPrimary: String(env.AI_CLINICAL_PRIMARY_PROVIDER || "cloudflare-workers-ai"),
-        requiredProviders: ["cloudflare", "groq"],
-        synthesisProvider: "cloudflare",
-        reviewerProvider: "groq",
-        analysisMode: "parallel-independent",
-        synthesisMode: "cloudflare-reconcile",
-        reviewMode: "groq-safety-review",
+        mode: "single-provider-per-request",
+        pipelineRevision: "five-provider-adapters-v1",
+        activeClinicalProvider: "qwen",
+        availableProviders: Object.keys(providers).filter(name => providers[name].available),
         humanReviewRequired: true,
         draftOnly: true,
+        diagnosisFinalized: false,
         clientConsentRequired: true,
         privacySanitizationRequired: true,
         auditHmacRequired: true,
-        singleProviderFallback: false,
-        externalProcessingEnabled: externalEnabled,
-        approvedDpaProviders: dpaApprovedProviders,
+        checkpointRequired: true,
         previewIsolated: String(env.APP_ENV || "").toLowerCase() === "preview"
       },
-      providers: {
-        gemini: { credentialConfigured: Boolean(String(env.GEMINI_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak digunakan untuk inferensi klinis berdasarkan kebijakan penggunaan klinis yang sedang berlaku." },
-        groq: { credentialConfigured: groqCredentialConfigured, integrationImplemented: true, approvalFlagSet: groqApproved, modelValidated: env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true", dpaApproved: dpaApprovedProviders.includes("groq"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("groq"), available: groqAvailable, reason: groqAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_dpa_secret_and_hmac" },
-        cloudflare: { bindingAvailable: cloudflareBindingAvailable, approvalFlagSet: env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true", modelValidated: env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true", licenseApproved: env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true", dpaApproved: dpaApprovedProviders.includes("cloudflare"), clinicalScopeAllowed: clinicalScopeApprovedProviders.includes("cloudflare"), modelLicenseApproved: cloudflareModelLicenseApproved, model: cloudflareModel, inferenceImplemented: true, available: cloudflareAvailable, reason: cloudflareAvailable ? "ready_after_client_consent" : "requires_external_enablement_approval_model_validation_license_and_hmac" },
-        anthropic: { credentialConfigured: Boolean(String(env.ANTHROPIC_API_KEY || "").trim()), integrationImplemented: true, available: false, reason: "Tidak termasuk pipeline klinis kolaboratif Cloudflare + Groq." },
-        openai: { credentialConfigured: Boolean(String(env.OPENAI_API_KEY || "").trim()), integrationImplemented: false, available: false, reason: "Belum termasuk router klinis." }
-      },
+      providers,
       governance: {
         hmacConfigured,
         hmacRequired: true,
         clientConsentRequired: true,
         draftStatus: CLINICAL_AI_DRAFT_STATUS,
-        humanReviewRequired: true
+        humanReviewRequired: true,
+        diagnosisFinalized: false
       },
-      message: availableMessage(groqAvailable, cloudflareAvailable, false, hmacConfigured, externalEnabled)
+      message: qwenAvailable
+        ? "Jalur draf AI aktif melalui Qwen. Provider eksternal lain hanya dapat menerima data klien setelah persetujuan spesifik provider diverifikasi."
+        : "Jalur AI belum siap: periksa sakelar AI, binding Workers AI, dan kunci HMAC."
     });
   }
 
