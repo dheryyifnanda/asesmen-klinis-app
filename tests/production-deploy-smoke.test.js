@@ -27,10 +27,10 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1"));
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v8-journal-relocation/);
-  assert.match(workflow, /psych-tools-workflow\.js\?v=20261217-htp-single-composition-v1/);
+  assert.match(workflow, /psych-tools-workflow\.js\?v=20261217-htp-grok-provider-review-v2/);
   assert.match(deployWorkflow, /drawingPermissionsPromiseToken/);
   assert.match(deployWorkflow, /latest\.counselorToken === token/);
-  assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261216-drawing-ai-parallel-v3'));
+  assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback'));
   assert.ok(deployWorkflow.includes("/api/drawing/session?token=invalid"));
   assert.ok(deployWorkflow.includes("/api/drawing/results?clientId=CLI-TEST"));
   assert.ok(deployWorkflow.includes("/api/drawing/permissions"));
@@ -57,7 +57,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v75-telehealth-static-redirect-v2-/);
+  assert.match(workflow, /asesmen-klinis-shell-v76-htp-grok-provider-review-v1-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
@@ -71,7 +71,7 @@ test("production smoke verifies RuangTeduh split-screen login, clean workspace, 
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v75-telehealth-static-redirect-v2-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v76-htp-grok-provider-review-v1-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
 });
