@@ -56,7 +56,7 @@ test("Qwen license is approved only for production while clinical processing rem
 
 test("client consent explains separated image and text processing without Gemini", async () => {
   const client = await readFile(new URL("../sesi-menggambar.html", import.meta.url), "utf8");
-  assert.match(client,/Qwen\) hanya untuk dideskripsikan secara visual/);
+  assert.match(client,/Qwen hanya untuk deskripsi visual dan transkripsi tulisan/);
   assert.match(client,/OpenAI tidak menerima foto asli/);
-  assert.match(client,/Gemini tidak menerima foto, deskripsi, atau jawaban/);
+  assert.match(client,/Gemini tidak menerima data sesi ini/);
 });
