@@ -1,25 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+const source=await readFile(new URL("../run-drawing-vision-validation.mjs",import.meta.url),"utf8");
 
-const source = await readFile(new URL("../run-drawing-vision-validation.mjs", import.meta.url), "utf8");
-
-test("drawing vision validation only requires the active Cloudflare and OpenAI providers", () => {
-  assert.ok(source.includes('requiredSecrets = ["OPENAI_API_KEY", "CLOUDFLARE_API_TOKEN"]'));
-  assert.ok(!source.includes("ANTHROPIC_API_KEY"));
-  assert.ok(!source.includes("ANTHROPIC_MODEL"));
+test("synthetic drawing validation requires Gemini, Groq and Cloudflare credentials only",()=>{
+ assert.ok(source.includes('required=["GEMINI_API_KEY","GROQ_API_KEY","CLOUDFLARE_API_TOKEN"]'));
+ assert.ok(!source.includes("OPENAI_API_KEY"));
+ assert.ok(!source.includes("ANTHROPIC_API_KEY"));
 });
 
-test("synthetic privacy marker is placed in client answers and checked before provider dispatch", () => {
-  assert.ok(source.includes("story:"));
-  assert.ok(source.includes("anythingElse:"));
-  assert.ok(source.includes("bodyText.includes(marker)"));
-  assert.ok(source.includes('input.prompt || "").includes(marker)'));
+test("synthetic marker is included only in test data and checked before Gemini/Groq dispatch",()=>{
+ assert.ok(source.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT"));
+ assert.ok(source.includes('body.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT")'));
+ assert.ok(source.includes("story:"));
+ assert.ok(source.includes("anythingElse:"));
 });
 
-test("live synthetic test records both provider destinations and never authorizes activation", () => {
-  assert.ok(source.includes('outbound.push({host:"api.cloudflare.com"'));
-  assert.ok(source.includes("activationAllowed:false"));
-  assert.ok(source.includes("qualityValidated:false"));
-  assert.ok(source.includes("manualReviewRequired:true"));
+test("live synthetic test records provider destinations and explicitly denies clinical activation",()=>{
+ assert.ok(source.includes("generativelanguage.googleapis.com"));
+ assert.ok(source.includes("api.groq.com"));
+ assert.ok(source.includes("api.cloudflare.com"));
+ assert.ok(source.includes("clinicalActivationAllowed:false"));
+ assert.ok(source.includes("humanReviewRequired:true"));
 });
