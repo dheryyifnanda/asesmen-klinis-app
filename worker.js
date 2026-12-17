@@ -2693,7 +2693,8 @@ async function handleDeleteClient(request, url, env) {
       "clinical-sessions:" + clientId,
       "clinical-photo:" + clientId,
       "adult-clinical-record:" + clientId,
-      "ai-clinical-draft:" + clientId
+      "ai-clinical-draft:" + clientId,
+      "ai-journal-summary:" + clientId
     ];
     for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
 
@@ -2826,6 +2827,7 @@ async function handleClientRetention(request, env) {
     }
 
     record.anonymizedAt=new Date().toISOString();
+    await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
     await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",[
       "clientName","submission.meta.clientName","consentLog.clientNameAtConsent",
       "aiConsentsBySession.clientNameAtConsent","lgbtqAffirmative.clientConsent.clientName",
