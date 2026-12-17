@@ -8,6 +8,7 @@ import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor } from
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
     { area: "SUMMARY_WORKSPACE" },
+    { area: "LEMBAR_KERJA_RINGKASAN" },
     { route: "/lembar-kerja-ringkasan" },
     { module: "client-records.js" },
     { route: "/api/adult-clinical-record", module: "rekam-klinis-dewasa" }

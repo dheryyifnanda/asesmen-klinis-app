@@ -21,19 +21,24 @@ function b64(bytes) {
   let s=""; for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(s);
 }
 function readiness(env) {
- const active = parseActiveProviderList(env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai");
+ const active = new Set(parseActiveProviderList(env.ACTIVE_AI_PROVIDERS));
+ const dpa = new Set(parseActiveProviderList(env.DPA_APPROVED_PROVIDERS));
+ const clinicalScope = new Set(parseActiveProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
+ const mediaScope = new Set(parseActiveProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
  const switches = String(env.AI_ENABLED || "false").toLowerCase() === "true" &&
    String(env.CLINICAL_GATE_ENABLED || "true").toLowerCase() === "true";
  const mediaAllowed = String(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA || "false").toLowerCase() === "true";
+ const governed = provider => active.has(provider) && dpa.has(provider) &&
+   clinicalScope.has(provider) && mediaScope.has(provider);
  return {
-  gemini:switches && mediaAllowed && active.includes("gemini") &&
+  gemini:switches && mediaAllowed && governed("gemini") &&
    env.AI_CLINICAL_GEMINI_APPROVED==="true" && env.AI_CLINICAL_GEMINI_MODEL_VALIDATED==="true" &&
    Boolean(String(env.GEMINI_API_KEY||"").trim()),
-  cloudflare:switches && mediaAllowed && active.includes("qwen") &&
+  cloudflare:switches && mediaAllowed && governed("qwen") &&
    env.AI_CLINICAL_CLOUDFLARE_APPROVED==="true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED==="true" &&
    env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED==="true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED==="true" &&
    Boolean(env.AI&&typeof env.AI.run==="function"),
-  grok:switches && mediaAllowed && active.includes("grok") &&
+  grok:switches && mediaAllowed && governed("grok") &&
    env.AI_CLINICAL_GROK_APPROVED==="true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED==="true" &&
    Boolean(String(env.XAI_API_KEY||"").trim())
  };

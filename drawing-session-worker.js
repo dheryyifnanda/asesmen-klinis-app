@@ -336,10 +336,10 @@ export function createDrawingSessionApi(deps) {
                   sensitiveMediaScopeAllowed:mediaScopeProviders.includes("gemini")
                 },
                 cloudflare:{
-                  dpaApproved:approvedProviders.includes("cloudflare"),
+                  dpaApproved:approvedProviders.includes("qwen"),
                   providerValidated:env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" && env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" && env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" && env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true" && Boolean(env.AI&&typeof env.AI.run==="function"),
-                  clinicalScopeAllowed:clinicalScopeProviders.includes("cloudflare"),
-                  sensitiveMediaScopeAllowed:mediaScopeProviders.includes("cloudflare")
+                  clinicalScopeAllowed:clinicalScopeProviders.includes("qwen"),
+                  sensitiveMediaScopeAllowed:mediaScopeProviders.includes("qwen")
                 },
                 grok:{
                   dpaApproved:approvedProviders.includes("grok"),
