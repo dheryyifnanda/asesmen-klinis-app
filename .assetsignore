@@ -52,3 +52,5 @@ drawing-ai-parallel.js
 ai-area-lock.js
 ai-privacy-guard.js
 multi-provider-tri-ai.js
+
+strict-clinical-ai-gate.js
