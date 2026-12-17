@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assertAiAllowedForArea, isAiBlockedArea } from "../ai-area-lock.js";
 import { sanitizeClinicalPayloadForAI, prepareGovernedAIRequest, CLINICAL_AI_DRAFT_STATUS } from "../ai-privacy-guard.js";
-import { runTriProviderAi, FIVE_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "../multi-provider-tri-ai.js";
+import { runTriProviderAi, FIVE_AI_PROVIDERS, CLINICAL_AI_PROVIDERS, resolveFiveProviderExecutor, getProviderVendorKey, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "../multi-provider-tri-ai.js";
+import { evaluateStrictClinicalGate } from "../strict-clinical-ai-gate.js";
 
 test("AI blocked on Summary Workspace and Client Records routes", () => {
   for (const context of [
@@ -129,14 +130,45 @@ test("five provider registry is explicit and stable", () => {
   assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
 });
 
+test("GroqCloud is registered as a sixth independent provider while legacy five-provider export stays stable", () => {
+  assert.deepEqual(FIVE_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai"]);
+  assert.deepEqual(CLINICAL_AI_PROVIDERS, ["gemini", "grok", "qwen", "openrouter", "xai", "groq"]);
+  assert.equal(getProviderVendorKey("groq"), "groq");
+  assert.notEqual(getProviderVendorKey("groq"), getProviderVendorKey("grok"));
+});
+
+test("Groq clinical gate stays closed unless DPA, scope, model validation and explicit activation are all present", () => {
+  const requestCtx = {
+    clinicalRoleVerified: true, consentVerified: true, piiSanitizedBackend: true,
+    hmacValid: true, checkpointValid: true, isClinicalData: true,
+    requestedProvider: "groq",
+    providerApprovalMap: { groq: {
+      dpaApproved: true, providerValidated: true, clinicalScopeAllowed: true
+    } }
+  };
+  const env = {
+    AI_ENABLED: "true", CLINICAL_GATE_ENABLED: "true",
+    DPA_APPROVED_PROVIDERS: "groq",
+    CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS: "groq"
+  };
+  const inactive = evaluateStrictClinicalGate(requestCtx, env);
+  assert.equal(inactive.allowed, false);
+  assert.equal(inactive.code, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING");
+  const active = evaluateStrictClinicalGate(requestCtx, {
+    ...env, ACTIVE_AI_PROVIDERS: "groq"
+  });
+  assert.equal(active.allowed, true);
+  assert.equal(active.provider, "groq");
+});
+
 test("Grok and xAI aliases resolve to one vendor and cannot create duplicate failover", () => {
   assert.equal(getProviderVendorKey("grok"), "xai");
   assert.equal(getProviderVendorKey("xai"), "xai");
   assert.equal(getProviderVendorKey("qwen"), "qwen");
   assert.equal(getProviderVendorKey("unknown"), "");
   assert.deepEqual(
-    dedupeProviderCandidates(["grok", "qwen", "xai", "openrouter", "gemini", "grok"]),
-    ["grok", "qwen", "openrouter", "gemini"]
+    dedupeProviderCandidates(["grok", "qwen", "xai", "openrouter", "gemini", "groq", "grok"]),
+    ["grok", "qwen", "openrouter", "gemini", "groq"]
   );
   assert.deepEqual(
     dedupeProviderCandidates(["xai", "openrouter", "grok"]),
@@ -153,7 +185,8 @@ test("clinical provider failover retries availability failures only", () => {
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 500 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 599 },
     { code: "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED", httpStatus: 429, message: "Qwen daily quota exhausted (3036)." },
-    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "daily allocation exhausted" }
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "daily allocation exhausted" },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "rate limit reached: 120000 tokens per day" }
   ]) {
     assert.equal(isRetryableClinicalProviderFailure(error), true, JSON.stringify(error));
   }
@@ -166,6 +199,7 @@ test("clinical provider failover retries availability failures only", () => {
     { code: "AI_PRIVACY_SANITIZATION_EMPTY", httpStatus: 400 },
     { code: "AI_PROVIDER_KEY_MISSING", httpStatus: 503 },
     { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "too many requests" },
+    { code: "AI_PROVIDER_RATE_LIMITED", httpStatus: 429, message: "rate limit reached per minute" },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 401 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 403 },
     { code: "AI_PROVIDER_REQUEST_FAILED", httpStatus: 429, message: "rate limit" }
@@ -194,7 +228,7 @@ test("Qwen adapter uses the Cloudflare AI binding and returns a human-review dra
 test("sequential clinical router advances only on retryable provider failures and records fallback", async () => {
   const { runSequentialClinicalProviderAttempts } = await import("../multi-provider-tri-ai.js");
   const calls = [];
-  const result = await runSequentialClinicalProviderAttempts(["qwen", "gemini", "openrouter"], async provider => {
+  const result = await runSequentialClinicalProviderAttempts(["qwen", "groq", "gemini"], async provider => {
     calls.push(provider);
     if (provider === "qwen") {
       throw Object.assign(new Error("daily quota exhausted"), {
@@ -203,8 +237,8 @@ test("sequential clinical router advances only on retryable provider failures an
     }
     return { ok: true, body: { data: { output: "synthetic draft" } } };
   });
-  assert.deepEqual(calls, ["qwen", "gemini"]);
-  assert.equal(result.provider, "gemini");
+  assert.deepEqual(calls, ["qwen", "groq"]);
+  assert.equal(result.provider, "groq");
   assert.equal(result.ok, true);
   assert.equal(result.providerFailures.length, 1);
   assert.equal(result.providerFailures[0].provider, "qwen");
@@ -300,6 +334,34 @@ test("Grok and xAI use xAI credentials; OpenRouter uses its own credential", asy
   assert.equal(calls[1].authorization, "Bearer xai-test");
   assert.equal(calls[2].authorization, "Bearer or-test");
   assert.match(calls[2].url, /openrouter/);
+});
+
+test("GroqCloud clinical adapter uses its own endpoint, credential and explicit model", async () => {
+  let request;
+  const execute = resolveFiveProviderExecutor({
+    GROQ_API_KEY: "groq-test-key",
+    AI_CLINICAL_GROQ_MODEL: "synthetic-groq-model"
+  }, async (url, options) => {
+    request = { url, options, body: JSON.parse(options.body) };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: "Draf Groq sintetis." } }] }) };
+  });
+  const result = await execute("groq", { systemPrompt: "system", input: "synthetic-only" });
+  assert.equal(request.url, "https://api.groq.com/openai/v1/chat/completions");
+  assert.equal(request.options.headers.Authorization, "Bearer groq-test-key");
+  assert.equal(request.body.model, "synthetic-groq-model");
+  assert.equal(result.provider, "groq");
+  assert.equal(result.output, "Draf Groq sintetis.");
+  assert.equal(result.humanReviewRequired, true);
+  assert.equal(result.diagnosisFinalized, false);
+});
+
+test("GroqCloud adapter fails closed when model or credential is missing", async () => {
+  const execute = resolveFiveProviderExecutor({ GROQ_API_KEY: "groq-test-key" }, async () => {
+    throw new Error("fetch must not run");
+  });
+  await assert.rejects(execute("groq", { input: "synthetic-only" }), error => error.code === "AI_PROVIDER_MODEL_MISSING");
+  const noKey = resolveFiveProviderExecutor({ AI_CLINICAL_GROQ_MODEL: "synthetic-model" });
+  await assert.rejects(noKey("groq", { input: "synthetic-only" }), error => error.code === "AI_PROVIDER_KEY_MISSING");
 });
 
 test("five-provider adapter rejects missing credentials and unknown provider", async () => {

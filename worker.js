@@ -5224,6 +5224,14 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
         env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
       clinicalScopeAllowed: true
     },
+    groq: {
+      dpaApproved: dpaApprovedProviders.has("groq"),
+      providerValidated: Boolean(env.GROQ_API_KEY &&
+        String(env.GROQ_MODEL || env.AI_CLINICAL_GROQ_MODEL || "").trim() &&
+        env.AI_CLINICAL_GROQ_APPROVED === "true" &&
+        env.AI_CLINICAL_GROQ_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
     xai: {
       dpaApproved: dpaApprovedProviders.has("xai"),
       providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
@@ -5232,7 +5240,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       clinicalScopeAllowed: true
     }
   };
-  const executeFiveProvider = resolveFiveProviderExecutor(env);
+  const executeClinicalProvider = resolveFiveProviderExecutor(env);
   const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
     ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
   const providerOrder = dedupeProviderCandidates([requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)]);
@@ -5285,7 +5293,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       ]);
     const outcome = await invokeApprovedProviderOnce({
       requestCtx: candidateContext, env, sanitizedPayload,
-      executor: async (provider, payload) => executeFiveProvider(provider, payload)
+      executor: async (provider, payload) => executeClinicalProvider(provider, payload)
     });
     if (!outcome.ok) {
       const denied = new Error(outcome.body.message || "Provider ditolak oleh governance gate.");
