@@ -5184,20 +5184,26 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
   const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
     env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
+  const dpaApprovedProviders = new Set(parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS));
+  const clinicalScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
+  const mediaScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
   const providerApprovalMap = {
     gemini: {
+      dpaApproved: dpaApprovedProviders.has("gemini"),
       providerValidated: Boolean(env.GEMINI_API_KEY &&
         env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
         env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
       clinicalScopeAllowed: true
     },
     grok: {
+      dpaApproved: dpaApprovedProviders.has("grok"),
       providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
         env.AI_CLINICAL_GROK_APPROVED === "true" &&
         env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
       clinicalScopeAllowed: true
     },
     qwen: {
+      dpaApproved: dpaApprovedProviders.has("qwen"),
       providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
         env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
         env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
@@ -5208,12 +5214,14 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       modelLicenseApproved: cloudflareModelLicenseApproved
     },
     openrouter: {
+      dpaApproved: dpaApprovedProviders.has("openrouter"),
       providerValidated: Boolean(env.OPENROUTER_API_KEY &&
         env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
         env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
       clinicalScopeAllowed: true
     },
     xai: {
+      dpaApproved: dpaApprovedProviders.has("xai"),
       providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
         env.AI_CLINICAL_XAI_APPROVED === "true" &&
         env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
