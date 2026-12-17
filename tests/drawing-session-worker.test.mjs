@@ -87,7 +87,7 @@ function makeHarness(options = {}) {
       personDescription:"Seseorang sedang duduk dan merasa tenang.",
       firstDrawn:"Saya menggambar rumah terlebih dahulu.",
       feeling,
-      anythingElse:""
+      anythingElse:"Tidak ada hal lain."
     }));
     const validWebp=Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==","base64").subarray(0,42);
     form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
@@ -216,6 +216,7 @@ test("photos and full results are restricted to clinical reviewers; counselors r
   assert.equal(results.status,200);
   const item=results.body.submissions[0];
   assert.equal(item.sessionId,saved.body.sessionId);
+  assert.deepEqual(item.photoKinds,["htp"]);
   const photoPath="/api/drawing/photo?clientId=CLIENT-1&sessionId="+item.sessionId+"&kind=htp";
   assert.equal((await h.call(photoPath,{headers:{Authorization:"Bearer counselor"}})).status,403);
   const photo=await h.call(photoPath,{headers:{Authorization:"Bearer psychologist"}});
