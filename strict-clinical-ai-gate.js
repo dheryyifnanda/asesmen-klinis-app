@@ -8,9 +8,19 @@ function parseBoolEnv(value, defaultValue = false) {
   return String(value).trim().toLowerCase() === "true";
 }
 
-export function parseApprovedProviderList(csv) {
-  return [...new Set(String(csv ?? "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean))];
+export function parseActiveProviderList(csv) {
+  return [
+    ...new Set(
+      String(csv ?? "")
+        .split(",")
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean)
+    )
+  ];
 }
+
+// Alias kompatibilitas agar impor lama di worker.js / tests tetap bekerja.
+export const parseApprovedProviderList = parseActiveProviderList;
 
 export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   const deny = (httpStatus, code, reason, provider = null) => ({
@@ -44,11 +54,12 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   }
   const provider = String(requestCtx.requestedProvider ?? "").trim().toLowerCase();
   if (!provider) return deny(400, "PROVIDER_NOT_SPECIFIED", "Provider AI belum ditentukan.");
-  const approved = parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS);
+  const activeProviders = parseActiveProviderList(
+    env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai,cloudflare,groq"
+  );
   const policyMap = requestCtx.providerApprovalMap && typeof requestCtx.providerApprovalMap === "object"
     ? requestCtx.providerApprovalMap : {};
   const policy = policyMap[provider] && typeof policyMap[provider] === "object" ? policyMap[provider] : {};
-  const dpaApproved = policy.dpaApproved === true;
   const providerValidated = policy.providerValidated === true;
   const clinicalScopeAllowed = requestCtx.isClinicalData === true
     ? policy.clinicalScopeAllowed === true : true;
@@ -56,10 +67,10 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
     ? policy.sensitiveMediaScopeAllowed === true &&
       parseBoolEnv(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA, false)
     : true;
-  if (!approved.includes(provider) || !dpaApproved || !providerValidated ||
+  if (!activeProviders.includes(provider) || !providerValidated ||
       !clinicalScopeAllowed || !sensitiveMediaScopeAllowed) {
-    return deny(428, "PROVIDER_DPA_OR_VALIDATION_PENDING",
-      `Provider '${provider}' belum lolos persetujuan DPA/validasi untuk jalur data ini; tidak ada fallback ke provider lain.`, provider);
+    return deny(428, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING",
+      `Provider '${provider}' belum aktif atau belum lolos validasi teknis/ruang lingkup untuk jalur data ini; tidak ada fallback otomatis.`, provider);
   }
   return {
     allowed: true, httpStatus: 200, code: "CLINICAL_GATE_OPEN",
