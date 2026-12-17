@@ -80,6 +80,6 @@ test("client consent accurately discloses Gemini, Qwen and Groq processing",asyn
  const client=await readFile(new URL("../sesi-menggambar.html",import.meta.url),"utf8");
  assert.match(client,/foto komposisi HTP dan tujuh jawaban PDI dikirim ke Gemini/i);
  assert.match(client,/Qwen menerima foto untuk deskripsi visual/i);
- assert.match(client,/Groq menerima teks draf dan deskripsi/i);
+ assert.match(client,/Groq menerima teks draf, deskripsi visual Qwen, dan jawaban PDI/i);
  assert.doesNotMatch(client,/Gemini tidak menerima data sesi ini/);
 });
