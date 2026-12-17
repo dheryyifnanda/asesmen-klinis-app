@@ -9,7 +9,7 @@ import { createDrawingSessionApi } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
-import { resolveFiveProviderExecutor, dedupeProviderCandidates } from "./multi-provider-tri-ai.js";
+import { resolveFiveProviderExecutor, dedupeProviderCandidates, isRetryableClinicalProviderFailure } from "./multi-provider-tri-ai.js";
 import { evaluateStrictClinicalGate, invokeApprovedProviderOnce, parseApprovedProviderList } from "./strict-clinical-ai-gate.js";
 
 const billingApi = createBillingApi({ jsonResponse, readJson, authenticateCounselor, validClientId, sha256Hex });
@@ -5302,14 +5302,8 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     } catch (error) {
       const code = String(error && error.code || "");
       const status = Number(error && error.httpStatus || 0);
-      const message = String(error && error.message || "");
-      const retryable = code === "AI_PROVIDER_TIMEOUT" || code === "AI_PROVIDER_NETWORK_ERROR" ||
-        code === "AI_PROVIDER_CAPACITY_TEMPORARY" ||
-        (code === "AI_PROVIDER_REQUEST_FAILED" && status >= 500 && status <= 599) ||
-        ((code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" || code === "AI_PROVIDER_RATE_LIMITED") &&
-          status === 429 && /(?:3036|daily quota|quota exhausted|allocation exhausted|daily limit reached|credits exhausted)/i.test(message));
       providerFailures.push({ provider: candidate, code: code || "AI_PROVIDER_ERROR", httpStatus: status || null });
-      if (!retryable) throw error;
+      if (!isRetryableClinicalProviderFailure(error)) throw error;
       // Only transient provider failures may advance to the next already-authorized candidate.
     }
   }

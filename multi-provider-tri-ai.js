@@ -420,6 +420,21 @@ export function dedupeProviderCandidates(candidates = []) {
   return result;
 }
 
+// Retry only provider-availability failures. Governance, identity, consent,
+// privacy, authentication and safety failures must fail closed without fallback.
+export function isRetryableClinicalProviderFailure(error = {}) {
+  const code = String(error && error.code || "");
+  const status = Number(error && error.httpStatus || 0);
+  const message = String(error && error.message || "");
+  return code === "AI_PROVIDER_TIMEOUT" ||
+    code === "AI_PROVIDER_NETWORK_ERROR" ||
+    code === "AI_PROVIDER_CAPACITY_TEMPORARY" ||
+    (code === "AI_PROVIDER_REQUEST_FAILED" && status >= 500 && status <= 599) ||
+    ((code === "AI_PROVIDER_DAILY_QUOTA_EXHAUSTED" || code === "AI_PROVIDER_RATE_LIMITED") &&
+      status === 429 &&
+      /(?:3036|daily quota|quota exhausted|allocation exhausted|daily limit reached|credits exhausted)/i.test(message));
+}
+
 function providerOutputText(value) {
   if (typeof value === "string") return value.trim();
   const root = value && value.result && typeof value.result === "object" ? value.result : value;
