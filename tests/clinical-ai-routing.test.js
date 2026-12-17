@@ -23,7 +23,7 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
 
 test("clinical provider request HMAC is durably written before either provider can be invoked", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   assert.ok(start >= 0 && end > start);
   const router = worker.slice(start, end);
   const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
