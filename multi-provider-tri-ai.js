@@ -36,58 +36,50 @@ async function invokeWithTimeout(name, fn, args, timeoutMs) {
 }
 
 export async function runTriProviderAi({
-  prompt, systemPrompt = "", preferredOrder = ["gemini", "groq", "cloudflare"],
-  providers = {}, timeoutMs = 25000, strategy = "fallback"
-}) {
+  prompt,
+  systemPrompt = "",
+  provider,
+  preferredOrder,
+  providers = {},
+  timeoutMs = 25000,
+  strategy = "single"
+} = {}) {
   if (typeof prompt !== "string" || !prompt.trim()) {
     const error = new Error("PROMPT_REQUIRED: Teks prompt belum tersedia.");
     error.code = "PROMPT_REQUIRED";
     throw error;
   }
-  const order = preferredOrder.filter((name, index, all) =>
-    ["gemini", "groq", "cloudflare"].includes(name) && all.indexOf(name) === index &&
-    typeof providers[name] === "function"
-  );
-  if (!order.length) {
-    const error = new Error("NO_PROVIDER_CONFIGURED: Tidak ada provider yang disetujui dan siap.");
-    error.code = "NO_PROVIDER_CONFIGURED";
+  const requested = String(provider || (Array.isArray(preferredOrder) && preferredOrder.length === 1
+    ? preferredOrder[0] : "")).trim().toLowerCase();
+  if (Array.isArray(preferredOrder) && preferredOrder.length > 1) {
+    const error = new Error("MULTI_PROVIDER_ROUTING_DISABLED: Pilih tepat satu provider yang telah disetujui; fallback dan pemanggilan paralel dinonaktifkan.");
+    error.code = "MULTI_PROVIDER_ROUTING_DISABLED";
     throw error;
   }
-  const failures = [];
-  if (strategy === "parallel") {
-    const settled = await Promise.all(order.map(async name => {
-      try {
-        const output = await invokeWithTimeout(name, providers[name], { prompt, systemPrompt }, timeoutMs);
-        return { ok: true, provider: name, output };
-      } catch (error) {
-        return { ok: false, provider: name, error: String(error && error.message || "provider failed"),
-          code: String(error && error.code || "AI_PROVIDER_ERROR"), httpStatus: Number(error && error.httpStatus) || null };
-      }
-    }));
-    const successes = settled.filter(item => item.ok);
-    if (!successes.length) {
-      const error = new Error("ALL_PROVIDERS_FAILED: " + settled.map(x => x.provider + ": " + x.error).join(" | "));
-      error.code = "ALL_PROVIDERS_FAILED";
-      error.failures = settled;
-      throw error;
-    }
-    return { ok: true, output: successes[0].output, provider: successes[0].provider,
-      successfulProviders: successes.map(x => x.provider), failures: settled.filter(x => !x.ok) };
+  if (strategy !== "single") {
+    const error = new Error("MULTI_PROVIDER_ROUTING_DISABLED: Strategi fallback/parallel tidak diizinkan untuk payload AI.");
+    error.code = "MULTI_PROVIDER_ROUTING_DISABLED";
+    throw error;
   }
-  for (const name of order) {
-    try {
-      const output = await invokeWithTimeout(name, providers[name], { prompt, systemPrompt }, timeoutMs);
-      return { ok: true, output, provider: name, fallbackUsed: failures.length > 0, failures };
-    } catch (error) {
-      failures.push({ provider: name, code: String(error && error.code || "AI_PROVIDER_ERROR"),
-        httpStatus: Number(error && error.httpStatus) || null,
-        error: String(error && error.message || "provider failed").slice(0, 240) });
-    }
+  if (!FIVE_AI_PROVIDERS.includes(requested)) {
+    const error = new Error("PROVIDER_NOT_SPECIFIED_OR_UNSUPPORTED: Provider harus salah satu dari lima adapter yang didukung.");
+    error.code = "PROVIDER_NOT_SPECIFIED_OR_UNSUPPORTED";
+    throw error;
   }
-  const error = new Error("ALL_PROVIDERS_FAILED: " + failures.map(x => x.provider + ": " + x.error).join(" | "));
-  error.code = "ALL_PROVIDERS_FAILED";
-  error.failures = failures;
-  throw error;
+  if (typeof providers[requested] !== "function") {
+    const error = new Error("PROVIDER_NOT_CONFIGURED: Adapter provider terpilih belum dikonfigurasi.");
+    error.code = "PROVIDER_NOT_CONFIGURED";
+    throw error;
+  }
+  const output = await invokeWithTimeout(requested, providers[requested], { prompt, systemPrompt }, timeoutMs);
+  return {
+    ok: true,
+    output,
+    provider: requested,
+    fallbackUsed: false,
+    successfulProviders: [requested],
+    failures: []
+  };
 }
 
 export function createGeminiAdapter({ apiKey, model = "gemini-2.5-flash" } = {}) {
