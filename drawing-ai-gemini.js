@@ -66,7 +66,7 @@ export async function runDrawingAiParallel({env,record}) {
   const value=String(out?.response||out?.choices?.[0]?.message?.content||"").trim();if(!value)throw new Error("Qwen empty output");return value;
  })();
  const [g,q]=await Promise.allSettled([geminiTask,qwenTask]);
- if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";const geminiError=String(g.reason?.message||"");providers.gemini.error=/^Gemini HTTP [0-9]{3}(?:\\s|$)/.test(geminiError)?geminiError.slice(0,240):"Gemini gagal menghasilkan draf multimodal.";}
+ if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";const geminiError=String(g.reason?.message||"");providers.gemini.error=/^Gemini HTTP [0-9]{3}/.test(geminiError)?geminiError.slice(0,240):"Gemini gagal menghasilkan draf multimodal.";}
  providers.gemini.completedAt=stamp();
  if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error=String(q.reason?.message||"").match(/(?:HTTP|status)\s*[0-9]{3}/i)?.[0]||"Qwen gagal menghasilkan deskripsi visual (periksa format input/model Workers AI).";;}
  providers.cloudflare.completedAt=stamp();
