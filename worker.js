@@ -6369,13 +6369,15 @@ async function handleAiClinicalAssistant(request, env) {
       openrouter: { credentialConfigured: openrouterCredential, modelValidated: env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_OPENROUTER_APPROVED === "true", integrationImplemented: true, available: externalEnabled && openrouterCredential && env.AI_CLINICAL_OPENROUTER_APPROVED === "true" && env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true", clientConsentRequired: true },
       xai: { credentialConfigured: xaiCredential, modelValidated: env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", providerApproved: env.AI_CLINICAL_XAI_APPROVED === "true", integrationImplemented: true, available: externalEnabled && xaiCredential && env.AI_CLINICAL_XAI_APPROVED === "true" && env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true", clientConsentRequired: true }
     };
+    const primaryProvider = String(env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
+    const primaryProviderAvailable = Boolean(providers[primaryProvider] && providers[primaryProvider].available === true);
     return jsonResponse({
       ok: true,
-      available: qwenAvailable,
+      available: primaryProviderAvailable,
       routing: {
         mode: "single-provider-per-request",
         pipelineRevision: "five-provider-adapters-v1",
-        activeClinicalProvider: "qwen",
+        activeClinicalProvider: primaryProvider,
         availableProviders: Object.keys(providers).filter(name => providers[name].available),
         humanReviewRequired: true,
         draftOnly: true,
@@ -6395,9 +6397,9 @@ async function handleAiClinicalAssistant(request, env) {
         humanReviewRequired: true,
         diagnosisFinalized: false
       },
-      message: qwenAvailable
-        ? "Provider Qwen memenuhi validasi teknis; pemrosesan tetap memerlukan consent klien per sesi dan checkpoint yang sah."
-        : "Belum ada provider klinis yang lolos semua flag validasi, lisensi, consent, HMAC, dan checkpoint. Tidak ada data klien yang dikirim."
+      message: primaryProviderAvailable
+        ? `Provider ${primaryProvider} memenuhi validasi teknis; pemrosesan tetap memerlukan consent klien per sesi dan checkpoint yang sah.`
+        : `Provider utama ${primaryProvider} belum lolos validasi/aktivasi. Tidak ada data klien yang dikirim.`
     });
   }
 
