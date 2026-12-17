@@ -133,11 +133,11 @@ Worker tetap melakukan validasi struktur jawaban dan skoring deterministik di si
 - Draf mencakup hasil skoring, batasan interpretasi, evaluasi kualitas respons yang tersedia, keterbatasan triangulasi, formulasi dari catatan konselor tersimpan, dan tindak lanjut untuk ditinjau konselor.
 - Data waktu respons belum disimpan terpisah per sesi, sehingga tidak digunakan untuk menyimpulkan validitas. Triangulasi otomatis lintas instrumen juga belum diklaim tersedia.
 - Peringatan PHQ-9 butir 9 positif dibawa ke draf sesi berikutnya selama sesi PHQ-9 sebelumnya sudah selesai dan tervalidasi.
-- Provider AI eksternal dan Cloudflare Workers AI tidak aktif untuk pemrosesan klinis selama gerbang produksi belum disetujui. Tidak ada inferensi klinis eksternal yang boleh diasumsikan tersedia dari sekadar konfigurasi API key atau binding.
+- Lima adapter klinis tersedia di kode, tetapi konfigurasi produksi saat ini masih menutup flag persetujuan/validasi provider. Karena itu, tidak boleh diklaim bahwa inferensi klinis produksi sudah berjalan sebelum uji integrasi dan verifikasi konfigurasi berhasil.
 - Secret API provider tidak diubah dan tidak digunakan oleh fitur deterministik. Jangan menyalin nilai secret ke source code, frontend, issue, atau percakapan.
 ## Fondasi Multi-AI Privat
 
-Dokumen arsitektur multi-provider menjelaskan rancangan dan gerbang tata kelola. Dokumen tersebut bukan bukti bahwa inferensi klinis telah diaktifkan; seluruh provider klinis tetap tertutup sampai persetujuan organisasi dan verifikasi teknis selesai.
+Dokumen arsitektur multi-provider menjelaskan adapter dan gerbang governance. Status registry/secret bukan bukti inferensi klinis aktif; aktivasi tetap bergantung pada validasi teknis, persetujuan provider-spesifik dari klien, HMAC, checkpoint, dan sanitasi backend.
 
 ## Pengujian kandidat provider klinis (sintetis)
 
@@ -185,7 +185,7 @@ The production smoke check validates Worker API release 1.36 and all Telehealth 
 
 Alur kode saat ini menggunakan Cloudflare Workers AI dengan model Qwen untuk membaca foto secara visual saja: mendeskripsikan objek/unsur yang benar-benar terlihat dan menyalin tulisan. OpenAI menerima teks deskripsi Qwen serta jawaban klien yang telah disanitasi; foto asli tidak dikirim ke OpenAI. Gemini dan Anthropic bukan provider pada alur Sesi Menggambar ini.
 
-Gerbang produksi tetap tertutup: `AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`, persetujuan/lisensi Qwen belum lengkap, dan persetujuan serta validasi model OpenAI/Cloudflare belum aktif. Karena itu, analisis otomatis belum tersedia di produksi. Klien tetap dapat mengirim foto dan jawaban untuk penyimpanan privat serta peninjauan manual, dengan persetujuan psikolog sebelum hasil masuk ke laporan asesmen terintegrasi. Keluaran eksploratif AI bukan diagnosis dan tidak boleh menjadi dasar keputusan klinis tunggal.
+Gerbang Sesi Menggambar tetap fail-closed sampai validasi teknis/model, lisensi Qwen, dan persetujuan klien untuk setiap provider tujuan lengkap. Foto dan jawaban tetap tersimpan privat untuk peninjauan manual; tidak ada fallback lintas provider tanpa consent eksplisit.
 
 
 ## Tata kelola AI klinis v1.44
