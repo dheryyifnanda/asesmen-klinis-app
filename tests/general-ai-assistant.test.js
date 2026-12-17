@@ -151,6 +151,29 @@ test("privacy filter rejects high-confidence client identifiers but permits gene
 });
 
 
+
+test("Copilot allows only psychology, mental health, related neurology/pharmacology, and sexual health", () => {
+  const start = worker.indexOf("function isAllowedCopilotTopic(");
+  const end = worker.indexOf("\n}", start) + 2;
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.isAllowedCopilotTopic = isAllowedCopilotTopic;", sandbox);
+  const allowed = [
+    "Jelaskan teori kognitif dalam psikologi.",
+    "Apa hubungan Parkinson dengan depresi?",
+    "Apa yang perlu diketahui tentang efek samping antidepresan?",
+    "Bagaimana pencegahan infeksi menular seksual?"
+  ];
+  const blocked = [
+    "Bagaimana mengatasi saraf kejepit?",
+    "Jelaskan farmakologi antibiotik.",
+    "Buatkan analisis ekonomi makro.",
+    "Apa rekomendasi laptop untuk kuliah?"
+  ];
+  for (const content of allowed) assert.equal(sandbox.isAllowedCopilotTopic([{role:"user",content}]), true, content);
+  for (const content of blocked) assert.equal(sandbox.isAllowedCopilotTopic([{role:"user",content}]), false, content);
+});
+
 test("external web search backend remains available but is not exposed as a floating AI action", () => {
   assert.match(worker, /callGeneralAssistantWebSearch/);
   assert.match(worker, /https:\/\/api\.openai\.com\/v1\/responses/);
