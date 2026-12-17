@@ -5154,7 +5154,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     throw error;
   }
 
-  const consentVerified = consentAllowed === true;
+  const consentVerified = providerConsentAllowed === true;
   const piiSanitizedBackend = safeUserContent.trim().length > 0;
   const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
     ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
