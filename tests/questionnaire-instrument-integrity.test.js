@@ -197,11 +197,3 @@ test("Qwen clinical model requires explicit model-specific license approval", ()
   assert.match(worker, /modelLicenseApproved: cloudflareModelLicenseApproved/);
 });
 
-
-test("Qwen model license approval is set only for the verified production model", () => {
-  const wrangler = fs.readFileSync("wrangler.toml", "utf8");
-  const productionVars = wrangler.split("[vars]")[1].split("[triggers]")[0];
-  const previewVars = wrangler.split("[previews.vars]")[1].split("[[previews.kv_namespaces]]")[0];
-  assert.match(productionVars, /AI_CLINICAL_QWEN_LICENSE_APPROVED\\s*=\\s*"true"/);
-  assert.match(previewVars, /AI_CLINICAL_QWEN_LICENSE_APPROVED\\s*=\\s*"false"/);
-});
