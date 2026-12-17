@@ -14,10 +14,44 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
+    outputs:
+      deploy_required: ${{ steps.production_changes.outputs.deploy_required }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - name: Detect production deployment changes
+        id: production_changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BASE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "deploy_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+            echo "::warning::Could not fetch the push base commit; using the safe fallback and running deployment."
+            echo "deploy_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mapfile -t changed_files < <(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          deploy_required=false
+          for file in "${changed_files[@]}"; do
+            case "$file" in
+              *.md|docs/*|tests/*|android/*|.github/*|.gitignore)
+                ;;
+              *)
+                deploy_required=true
+                break
+                ;;
+            esac
+          done
+          echo "deploy_required=$deploy_required" >> "$GITHUB_OUTPUT"
+          echo "Production deployment required: $deploy_required"
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -92,6 +126,7 @@ jobs:
           grep -q 'client-registration.html' sw-v11.js
       - name: Check JavaScript syntax
         run: |
+          bash -n .github/scripts/verify-cloudflare-token.sh
           node --check questionnaire-ui.js
           node --check app.js
           node --check assistant-floating.js
@@ -911,7 +946,7 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Workers
     needs: validate
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.outputs.deploy_required == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check Cloudflare deployment credentials
@@ -932,48 +967,7 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ce93322c6516395f79966d951d57ab99
         shell: bash
-        run: |
-          set -euo pipefail
-          # Accept a raw API token or a mistakenly pasted "Bearer <token>" value.
-          # Never print the normalized token; mask it and pass it only to later deploy steps.
-          normalized_token="$(printf '%s' "$CF_API_TOKEN" | tr -d '\r\n' | sed -E 's/^[[:space:]]*Bearer[[:space:]]+/ /I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
-          normalized_token="${normalized_token# }"
-          if [[ "$normalized_token" == \"*\" && "$normalized_token" == *\" ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
-          if [[ "$normalized_token" == \'*\' && "$normalized_token" == *\' ]]; then normalized_token="${normalized_token:1:${#normalized_token}-2}"; fi
-          if [ -z "$normalized_token" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is empty after removing whitespace/prefix formatting."
-            exit 1
-          fi
-          echo "::add-mask::$normalized_token"
-          # Account-owned tokens use /accounts/{account_id}/tokens/verify;
-          # user-owned tokens use /user/tokens/verify.
-          account_response="$(curl --silent --show-error \
-            --header "Authorization: Bearer ${normalized_token}" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/tokens/verify")"
-          token_status="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.status // empty')"
-          if [ "$token_status" != "active" ]; then
-            user_response="$(curl --silent --show-error \
-              --header "Authorization: Bearer ${normalized_token}" \
-              https://api.cloudflare.com/client/v4/user/tokens/verify)"
-            token_status="$(printf '%s' "$user_response" | jq -r 'select(.success == true) | .result.status // empty')"
-            if [ "$token_status" != "active" ]; then
-              echo "::error::Cloudflare API token verification failed for both account-owned and user-owned token endpoints. Check that CLOUDFLARE_API_TOKEN is valid, active, and not expired/revoked."
-              printf '%s' "$account_response" | jq -c '{errors,messages}' || true
-              printf '%s' "$user_response" | jq -c '{errors,messages}' || true
-              exit 1
-            fi
-          fi
-          account_response="$(curl --silent --show-error \
-            --header "Authorization: Bearer ${normalized_token}" \
-            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}")"
-          account_id="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.id // empty')"
-          if [ "$account_id" != "$CF_ACCOUNT_ID" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN is not authorized to access the configured Cloudflare account. Check the token's account scope and Workers deployment permissions."
-            printf '%s' "$account_response" | jq -c '{errors,messages}' || true
-            exit 1
-          fi
-          echo "CF_API_TOKEN_NORMALIZED=$normalized_token" >> "$GITHUB_ENV"
-          echo "Cloudflare API token is active and the configured account is accessible."
+        run: bash .github/scripts/verify-cloudflare-token.sh
       - name: Checkout repository
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7

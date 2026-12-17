@@ -74,3 +74,36 @@ Worker `asesmen-klinis-app` masih terdaftar pada Cloudflare dan deployment aktif
 - Mengintegrasikan OpenAI klinis ke router hanya setelah gerbang persetujuan dan tata kelola diselesaikan.
 
 Tidak ada API key, token, identitas klien, atau data asesmen yang dicatat dalam laporan ini.
+
+
+---
+
+## Addendum verifikasi dan hardening — 17 Desember 2026
+
+Pemeriksaan lanjutan dilakukan terhadap branch `main` pada commit `5fd6c297d5580ea7345606b46615c129b90e6f09`, riwayat GitHub Actions terbaru, konfigurasi live Cloudflare, dan bundle Worker yang aktif.
+
+### Temuan dan tindakan yang sudah diverifikasi
+
+1. **CI valid, deploy produksi terblokir oleh otorisasi token.** Pada run `49969300794`, job `validate` selesai berhasil. Pemeriksaan sintaks, rangkaian regression test, synthetic-only validation, serta pemeriksaan 317 referensi DOM, 7 aset, dan 28 rute API lolos. Job deploy berhenti pada verifikasi account Cloudflare dengan error API 9109. Token berstatus aktif pada endpoint verifikasi, tetapi tidak mempunyai akses efektif ke account produksi yang dikonfigurasi. Deploy dan smoke test produksi tidak dijalankan.
+
+2. **Kode produksi tertinggal dari `main`.** Bundle Worker yang saat pemeriksaan diambil langsung dari Cloudflare berukuran sekitar 579 KB dan masih memuat nama flag lama `AI_CLOUDFLARE_CLINICAL_APPROVED`. Kode `worker.js` pada `main` sudah menggunakan nama kanonis `AI_CLINICAL_CLOUDFLARE_APPROVED`; regression test `tests/clinical-ai-routing.test.js` mengunci kesesuaian tersebut. Karena deploy GitHub gagal, perbaikan sumber itu belum dibuktikan aktif di produksi. Flag klinis produksi tetap tertutup (`AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false`, persetujuan Cloudflare/OpenAI dan validasi model belum lengkap); gerbang ini tidak diubah.
+
+3. **Binding kredensial deployment yang tidak terpakai dihapus.** Konfigurasi Worker produksi sebelumnya memiliki secret binding `CLOUDFLARE_API_TOKEN`, meski bundle aktif dan kode Worker di `main` tidak merujuknya. Binding secret tersebut sudah dihapus melalui Cloudflare API pada 17 Desember 2026. Pemeriksaan ulang `/settings` memastikan `CLOUDFLARE_API_TOKEN` tidak lagi terdaftar. Tindakan ini tidak mengubah secret GitHub Actions dan tidak mengungkap nilai token. Versi/deployment API sesudah tindakan itu hanya mencatat perubahan secret binding, bukan deploy kode aplikasi terbaru.
+
+4. **Resource binding cocok dengan `wrangler.toml`.** Namespace KV `ASESMEN_KV`, bucket R2 `ruangteduh-sesi-menggambar`, dan Durable Object class `ClientAccessLock` tersedia pada account yang benar dan ID binding produksinya sesuai konfigurasi. Bucket preview juga tersedia. Zone `asesmenklinis.my.id` berstatus aktif. Ini memverifikasi resource dan konfigurasi, bukan pengujian transaksi end-to-end data klien.
+
+5. **Pemeriksaan workflow.** Delapan workflow GitHub yang diperiksa menggunakan major action yang diperbarui; test `github-workflow-action-versions.test.js` sudah memeriksa agar action lama tidak kembali. PR #539 masih terbuka, tetapi perubahan pada tiga area diff-nya (pengecualian modul server dari static assets, fixture PII sintetis untuk uji sanitasi HTP, dan urutan provider) sudah terlihat pada `main`; PR tersebut tidak digabungkan ulang secara paksa.
+
+### Hardening workflow yang diajukan
+
+Branch audit lanjutan ini menyatukan pemeriksaan token Cloudflare untuk workflow deploy otomatis dan manual melalui `.github/scripts/verify-cloudflare-token.sh`, memperjelas pesan ketika token aktif tidak memiliki cakupan account/Workers Editor, serta menambahkan pemeriksaan sintaks skrip. Job deploy otomatis juga diberi deteksi perubahan agar perubahan yang hanya menyentuh Markdown, dokumentasi, tes, Android, atau file workflow tidak menjalankan deploy produksi. Perubahan tersebut perlu lolos CI pada PR sebelum digabungkan.
+
+### Batasan yang masih menghalangi penyelesaian produksi
+
+- Pemilik perlu memperbarui GitHub Actions secret `CLOUDFLARE_API_TOKEN` dengan API token Cloudflare yang mempunyai cakupan account produksi dan hak **Workers Editor** untuk Worker `asesmen-klinis-app` (atau template **Edit Cloudflare Workers**). Token harus disimpan hanya sebagai GitHub Actions secret, bukan Worker secret atau source code.
+- Setelah secret diperbaiki, jalankan ulang job deploy yang gagal atau workflow manual, lalu pastikan smoke test versi API, aset statis, rute privat, KV/R2, dan PWA berhasil.
+- Pemeriksaan URL produksi langsung dari lingkungan audit ini tidak dapat mengambil `/api/version`; smoke test workflow juga dilewati saat deploy gagal.
+- Belum dilakukan uji perangkat Android/WebView/PWA dan transaksi end-to-end dengan data sintetis di produksi.
+- Audit ini luas dan berbasis pemetaan seluruh tree, workflow, test suite, kode Worker utama dan subsistem berisiko tinggi. Ini bukan klaim inspeksi manual setiap baris dari seluruh file atau validasi klinis psikometrik.
+
+Tidak ada data klien, nilai secret, token, maupun API key yang dibaca atau dimasukkan ke laporan.
