@@ -89,10 +89,20 @@ export async function runDrawingAiParallel({env,record}) {
     const response=await fetch("https://api.x.ai/v1/responses",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+String(env.XAI_API_KEY).trim()},body:JSON.stringify({model:models.grok,store:false,max_output_tokens:fallbackDraft?7000:3000,input:[{role:"system",content:system},{role:"user",content:userContent}]}),signal:controller.signal});
     const data=await response.json().catch(()=>({}));
     if(!response.ok){const providerError=data?.error||{};const code=String(providerError.code||providerError.type||"").replace(/[^A-Z0-9_.-]/gi,"").slice(0,40);const message=String(providerError.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").replace(/\s+/g," ").trim().slice(0,140);throw new Error("Grok HTTP "+response.status+(code?" "+code:"")+(message?": "+message:""));}
-    const out=grokText(data);if(!out)throw new Error("Grok empty output");
+    const out=grokText(data);
+    if(!out){
+     const responseStatus=String(data?.status||"unknown").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,32);
+     const outputTypes=Array.isArray(data?.output)?data.output.map(x=>String(x?.type||"unknown").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,24)).slice(0,8).join(","):"none";
+     const detail=String(data?.error?.message||data?.incomplete_details?.reason||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").replace(/\s+/g," ").trim().slice(0,100);
+     throw new Error("Grok empty output (HTTP "+response.status+", status "+responseStatus+", output types "+outputTypes+(detail?", detail "+detail:"")+")");
+    }
     providers.grok.result=out.slice(0,30000);providers.grok.status="completed";
    }finally{clearTimeout(timer);}
-  }catch(error){providers.grok.status="failed";const message=String(error?.message||"");providers.grok.error=/^Grok HTTP [0-9]{3}/.test(message)?message.slice(0,220):"Grok gagal menyelesaikan draf cadangan/pemeriksaan silang.";}
+  }catch(error){
+   providers.grok.status="failed";
+   const message=String(error?.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").replace(/\s+/g," ").trim().slice(0,200);
+   providers.grok.error=error?.name==="AbortError"?"Grok request timed out after 55 seconds.":(message?message:"Grok gagal menyelesaikan draf cadangan/pemeriksaan silang.");
+  }
   providers.grok.completedAt=stamp();
  }else{providers.grok.status="blocked_dependency";providers.grok.error="Dilewati karena deskripsi visual Qwen tidak tersedia.";providers.grok.completedAt=stamp();}
  const states=Object.values(providers).map(p=>p.status);
