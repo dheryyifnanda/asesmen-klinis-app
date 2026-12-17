@@ -29,8 +29,7 @@ function createSession25Answers() {
 
 function validate(submission, requireComplete = true) {
   const sandbox = {
-    schemaHasDual: schema => schema.type === "dual",
-    globalThis: null
+    schemaHasDual: schema => schema.type === "dual"
   };
   vm.runInNewContext(
     validatorSource + "\nglobalThis.validate = validateSessionSubmission;",
