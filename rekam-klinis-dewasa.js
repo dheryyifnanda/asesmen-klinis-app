@@ -139,16 +139,14 @@
       if(affirmativeField&&!String(savedData.affirmativeSupport||"").trim()&&window.LgbtqAffirmativeModule&&affirmative&&affirmative.enabled===true&&affirmative.consentConfirmed===true){
         affirmativeField.value=window.LgbtqAffirmativeModule.buildLgbtqApaSummaryText(affirmative)+"\n\nTINDAK LANJUT: Tinjau bersama klien, verifikasi kebutuhan saat sesi, dan rumuskan intervensi sesuai preferensi serta persetujuan klien. Jangan menyimpulkan diagnosis atau risiko dari ringkasan ini.";
       }
-      counselorReviewed = Boolean(d.record && d.record.aiDraftStatus === "reviewed");
-      if (d.record && d.record.aiDraftStatus === "draft") {
-        status("Rekam klinis terbuka. Draf tersedia dan perlu ditinjau; periksa serta edit sebelum disimpan atau dicetak.");
-      } else if (d.record && d.record.aiDraftStatus === "reviewed") {
-        status("Rekam klinis terbuka. Catatan terakhir telah ditinjau konselor; simpan kembali setelah melakukan perubahan.");
-      } else {
-        status(d.record && d.record.updatedAt
-          ? "Rekam klinis tersimpan dan berhasil dibuka."
-          : "Formulir rekam klinis siap diisi. Data asesmen sesi terpilih tetap tersedia pada Hasil Asesmen.");
-      }
+      // Rekam Klien is a professional-authored workspace. Legacy AI draft metadata
+      // is intentionally ignored; only an explicit professional review marker unlocks printing.
+      counselorReviewed = Boolean(d.record && d.record.reviewStatus === "reviewed" && d.record.reviewedAt && d.record.reviewedBy);
+      status(counselorReviewed
+        ? "Rekam klinis tersimpan dan telah ditinjau profesional."
+        : (d.record && d.record.updatedAt
+          ? "Rekam klinis tersimpan. Tinjau ulang lalu simpan untuk mencatat pemeriksaan profesional sebelum mencetak."
+          : "Formulir rekam klinis siap diisi. Hasil asesmen sementara tersedia terpisah pada menu Hasil Asesmen."));
     }catch(e){status(e.message,true);}
   }
   async function save() {
