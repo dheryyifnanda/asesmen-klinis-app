@@ -784,8 +784,12 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   if (!store || typeof store !== "object" || Array.isArray(store)) store = {};
   if (store.client_id && String(store.client_id) !== clientId) return jsonResponse({ok:false,message:"Data jurnal tidak cocok dengan identitas klien."},409);
   const previous = store.ai_summary_consent && typeof store.ai_summary_consent === "object" ? store.ai_summary_consent : {};
+  if (body.accepted && (!store.privacy_consent || store.privacy_consent.accepted !== true || store.privacy_consent.version !== "journal30-privacy-2026-12-v1")) {
+    return jsonResponse({ok:false,code:"JOURNAL_PRIVACY_CONSENT_REQUIRED",message:"Setujui Panduan, Privasi & Batas Layanan Jurnaling terlebih dahulu. Persetujuan AI tetap opsional."},422);
+  }
+  const clientNameHash = body.accepted ? await sha256Hex(normalizeClientIdentityName(identity.clientName)) : null;
   store.ai_summary_consent = body.accepted
-    ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now}
+    ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now,clientNameHash}
     : {accepted:false,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
   store.client_id = clientId;
   store.schema_version = store.schema_version || "1.1.0";
@@ -848,7 +852,8 @@ async function handleAiJournalSummary(request, env) {
       journalConsent.version!=="journal30-ai-summary-consent-2026-12-v1" ||
       journalConsent.scope!=="journal-summary-only" ||
       journalConsent.provider!=="cloudflare-workers-ai+groq" ||
-      !Number.isFinite(Date.parse(journalConsent.acknowledgedAt||""))) {
+      !Number.isFinite(Date.parse(journalConsent.acknowledgedAt||"")) ||
+      journalConsent.clientNameHash!==await sha256Hex(normalizeClientIdentityName(clientRecord.clientName||""))) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_consent",["journal_ai_summary_consent"]);
     return jsonResponse({ok:false,code:"JOURNAL_AI_CONSENT_REQUIRED",message:"Persetujuan khusus klien untuk ringkasan AI Jurnaling belum diberikan atau sudah ditarik. Jurnal tetap dapat digunakan tanpa AI."},409);
   }
