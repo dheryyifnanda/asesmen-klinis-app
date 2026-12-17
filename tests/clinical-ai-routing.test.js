@@ -61,7 +61,7 @@ test("five-provider clinical routing enforces per-provider DPA, scope, validatio
     assert.match(router, new RegExp(provider + ": \\{"));
   }
   assert.match(router, /providerConsentMap\[provider\] === "setuju"/);
-  assert.match(router, /runSequentialClinicalProviderAttempts\\(providerOrder, async candidate =>/);
+  assert.match(router, /runSequentialClinicalProviderAttempts\(providerOrder, async candidate =>/);
   assert.match(router, /candidateGate = evaluateStrictClinicalGate\(candidateContext, env\)/);
   assert.match(router, /selectedProvider !== requestedProvider/);
   assert.match(router, /runSequentialClinicalProviderAttempts\(providerOrder/);
