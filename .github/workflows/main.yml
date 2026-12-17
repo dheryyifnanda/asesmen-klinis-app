@@ -568,7 +568,7 @@ jobs:
               !worker.includes("ctx.waitUntil(generateAutomaticDeterministicClinicalDraft(env, clientId, sessionKey))") ||
               app.includes("sections: draft.sections") ||
               !html.includes("data asesmen minimum yang sudah disanitasi") ||
-              !worker.includes("A failed provider is never replaced by an unapproved provider.") ||
+              (!worker.includes("fallbackUsed: false") || !worker.includes("invokeApprovedProviderOnce")) ||
               !app.includes('aiCloudflareConsent: "clinical-ai-cloudflare-consent-status"') ||
               !app.includes('aiProcessingConsent: false') ||
               !app.includes("aiCloudflareConsent:")) {
