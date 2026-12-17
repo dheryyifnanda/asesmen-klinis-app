@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { runDrawingAiParallel } from "../drawing-ai-parallel.js";
+
+test("Gemini and Grok use bounded 180-second deadlines; HTP prompt requires neutral handwriting description",()=>{
+ const source=readFileSync(new URL("../drawing-ai-gemini.js",import.meta.url),"utf8");
+ assert.equal((source.match(/timer=setTimeout\(\(\)=>controller\.abort\(\),180000\)/g)||[]).length,2);
+ assert.match(source,/Deskripsikan tulisan tangan hanya secara netral/);
+ assert.match(source,/Deskripsi grafonomis tulisan tangan tanpa grafologi kepribadian/);
+ assert.match(source,/Jangan gunakan grafologi untuk menyimpulkan kepribadian/);
+});
 
 function readyEnv(aiRun) {
   const requests=[];
