@@ -7,6 +7,8 @@ This change deliberately does not enable external clinical providers by default.
 - `CLINICAL_AUDIT_HMAC_KEY`: random secret with at least 32 UTF-8 bytes.
 - `CLINICAL_AUDIT_HMAC_KEY_ID`: optional identifier; defaults to `clinical-ai-audit-v1`.
 - `GROQ_API_KEY`: only if Groq has passed the organization's privacy, contractual, region and clinical-processing review.
+
+Configured model candidates: Cloudflare Workers AI `@cf/qwen/qwen3.8-27b`; Groq `openai/gpt-oss-120b`. These are model selections for technical validation, not proof of clinical validation or approval.
 - Existing `GEMINI_API_KEY` is not used for clinical inference. The current application policy explicitly excludes Gemini Developer API from clinical inference.
 
 Set secrets with Wrangler, never commit values:
