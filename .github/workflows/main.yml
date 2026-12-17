@@ -968,7 +968,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}")"
           account_id="$(printf '%s' "$account_response" | jq -r 'select(.success == true) | .result.id // empty')"
           if [ "$account_id" != "$CF_ACCOUNT_ID" ]; then
-            echo "::error::CLOUDFLARE_ACCOUNT_ID does not match an account accessible to CLOUDFLARE_API_TOKEN."
+            echo "::error::CLOUDFLARE_API_TOKEN is not authorized to access the configured Cloudflare account. Check the token's account scope and Workers deployment permissions."
             printf '%s' "$account_response" | jq -c '{errors,messages}' || true
             exit 1
           fi
