@@ -5072,10 +5072,17 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_AI_HMAC_KEY_UNAVAILABLE";
     throw error;
   }
-  const consentAllowed = consent && consent.consentStatus === "setuju" &&
-    consent.aiCloudflareConsent === "setuju" &&
-    hasCompleteCloudflareConsentDisclosure(consent.aiCloudflareConsentNotes);
-  if (!consentAllowed) {
+  const requestedProvider = String(config.provider || env.CLINICAL_AI_PRIMARY_PROVIDER || "qwen").trim().toLowerCase();
+  const providerConsentMap = consent && consent.aiProviderConsents && typeof consent.aiProviderConsents === "object"
+    ? consent.aiProviderConsents : {};
+  const providerConsentAllowed = requestedProvider === "qwen"
+    ? Boolean(consent && consent.consentStatus === "setuju" &&
+        consent.aiCloudflareConsent === "setuju" &&
+        hasCompleteCloudflareConsentDisclosure(consent.aiCloudflareConsentNotes))
+    : Boolean(consent && consent.consentStatus === "setuju" &&
+        providerConsentMap[requestedProvider] === "setuju" &&
+        String(consent.aiProviderConsentNotes && consent.aiProviderConsentNotes[requestedProvider] || "").trim().length >= 80);
+  if (!providerConsentAllowed) {
     const error = new Error("Persetujuan eksplisit klien untuk pemrosesan AI belum tercatat. Tidak ada data yang dikirim.");
     error.code = "AI_CLIENT_CONSENT_REQUIRED";
     throw error;
@@ -5134,7 +5141,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     clientId: config.clientId,
     sessionKey: config.sessionKey,
     triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
-    provider: "qwen",
+    provider: requestedProvider,
     payloadSha256: payloadHash,
     status: "provider_request_authorized",
     timestamp: new Date().toISOString()
@@ -5155,6 +5162,18 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
     env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
   const providerApprovalMap = {
+    gemini: {
+      providerValidated: Boolean(env.GEMINI_API_KEY &&
+        env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
+        env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    grok: {
+      providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
+        env.AI_CLINICAL_GROK_APPROVED === "true" &&
+        env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
     qwen: {
       providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
         env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
@@ -5164,13 +5183,25 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       clinicalScopeAllowed: true,
       cloudflareModelLicenseApproved,
       modelLicenseApproved: cloudflareModelLicenseApproved
+    },
+    openrouter: {
+      providerValidated: Boolean(env.OPENROUTER_API_KEY &&
+        env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
+        env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
+    },
+    xai: {
+      providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
+        env.AI_CLINICAL_XAI_APPROVED === "true" &&
+        env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
+      clinicalScopeAllowed: true
     }
   };
   const strictContext = {
     clinicalRoleVerified, consentVerified, piiSanitizedBackend, hmacValid, checkpointValid,
     isClinicalData: true, providerApprovalMap
   };
-  const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider: "qwen" }, env);
+  const gate = evaluateStrictClinicalGate({ ...strictContext, requestedProvider }, env);
   if (!gate.allowed) {
     const error = new Error(gate.reason);
     error.code = gate.code;
@@ -5189,11 +5220,12 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
 
   const executeFiveProvider = resolveFiveProviderExecutor(env);
   const providerOutcome = await invokeApprovedProviderOnce({
-    requestCtx: { ...strictContext, requestedProvider: "qwen" },
+    requestCtx: { ...strictContext, requestedProvider },
     env,
     sanitizedPayload: { input: safeUserContent, systemPrompt: guardedSystemInstruction,
-      maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000 },
-    executor: async (_provider, payload) => executeFiveProvider("qwen", payload)
+      maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
+      responseMimeType: config.responseMimeType || null, responseSchema: config.responseSchema || null },
+    executor: async (provider, payload) => executeFiveProvider(provider, payload)
   });
   if (!providerOutcome.ok) {
     const error = new Error(providerOutcome.body.message || "Provider ditolak oleh governance gate.");
