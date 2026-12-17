@@ -98,7 +98,7 @@ test("does not accept AMAN when reviewer suggests changes", async () => {
   const providers = {
     cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
     groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nCATATAN:\\n- Ada klaim belum didukung\\nREVISI_DISARANKAN:\\nPerlu perbaikan."
+      ? "STATUS: AMAN\nCATATAN:\n- Ada klaim belum didukung\nREVISI_DISARANKAN:\nPerlu perbaikan."
       : "Analisis Groq"
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
@@ -109,7 +109,7 @@ test("accepts PERLU_REVISI only with an explicit revision body", async () => {
   const providers = {
     cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
     groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: PERLU_REVISI\\nCATATAN:\\n- Klaim perlu dilunakkan\\nREVISI_DISARANKAN:\\nGanti klaim menjadi hipotesis."
+      ? "STATUS: PERLU_REVISI\nCATATAN:\n- Klaim perlu dilunakkan\nREVISI_DISARANKAN:\nGanti klaim menjadi hipotesis."
       : "Analisis Groq"
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
@@ -120,7 +120,7 @@ test("rejects duplicate reviewer status headings", async () => {
   const providers = {
     cloudflare: async ({ prompt }) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "Draf" : "Analisis CF",
     groq: async ({ prompt }) => prompt.includes("TINJAU DRAF TERPADU")
-      ? "STATUS: AMAN\\nSTATUS: PERLU_REVISI\\nCATATAN:\\n- Tidak konsisten\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      ? "STATUS: AMAN\nSTATUS: PERLU_REVISI\nCATATAN:\n- Tidak konsisten\nREVISI_DISARANKAN:\nTIDAK ADA"
       : "Analisis Groq"
   };
   const result = await runClinicalCopilotPipeline({ query: "Pertanyaan", providers });
