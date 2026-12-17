@@ -179,135 +179,124 @@ export async function runClinicalCopilotPipeline({
     error.code = "COPILOT_QUERY_REQUIRED";
     throw error;
   }
-  const names = ["cloudflare", "gemini", "groq"];
-  const available = names.filter(name => typeof providers[name] === "function");
-  if (!available.length) {
-    const error = new Error("COPILOT_NO_PROVIDER_CONFIGURED");
-    error.code = "COPILOT_NO_PROVIDER_CONFIGURED";
-    throw error;
+  const required = ["cloudflare", "groq"];
+  const missing = required.filter(name => typeof providers[name] !== "function");
+  if (missing.length) {
+    return {
+      ok: false,
+      status: "TIDAK_TERSEDIA",
+      stage: "preflight",
+      answer: "",
+      provider: "cloudflare+groq",
+      failures: missing.map(provider => ({ provider, code: "PROVIDER_NOT_CONFIGURED" })),
+      evaluation: { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Kedua provider wajib tersedia." }
+    };
   }
 
-  const parallel = await Promise.all(names.map(async name => {
-    if (typeof providers[name] !== "function") {
-      return { provider: name, ok: false, code: "PROVIDER_NOT_CONFIGURED", error: "Provider belum dikonfigurasi." };
-    }
+  // Both models independently analyze the same already-sanitized input.
+  const independent = await Promise.all(required.map(async provider => {
     try {
-      const output = await invokeWithTimeout(name, providers[name], {
+      const output = await invokeWithTimeout(provider, providers[provider], {
         prompt: query,
-        systemPrompt: systemPrompts[name] || ""
+        systemPrompt: systemPrompts[provider] || ""
       }, timeoutMs);
-      return { provider: name, ok: true, output };
+      return { provider, ok: true, output };
     } catch (error) {
       return {
-        provider: name,
-        ok: false,
+        provider, ok: false,
         code: String(error && error.code || "AI_PROVIDER_ERROR"),
         error: String(error && error.message || "Provider gagal.").slice(0, 240)
       };
     }
   }));
-
-  const successful = parallel.filter(item => item.ok);
-  if (!successful.length) {
+  if (independent.some(item => !item.ok)) {
+    const failures = independent.filter(item => !item.ok);
+    const partial = independent.filter(item => item.ok)
+      .map(item => "ANALISIS " + item.provider.toUpperCase() + ":\n" + item.output).join("\n\n");
     return {
-      ok: false,
-      status: "TIDAK_TERSEDIA",
-      stage: "parallel",
-      answer: "",
-      parallel: parallel.map(({ provider, ok, code, error }) => ({ provider, ok, code, error })),
-      evaluation: { status: "BELUM_DILAKUKAN", reason: "Tidak ada hasil provider." }
+      ok: true,
+      status: "BELUM_TERVERIFIKASI",
+      stage: "independent-analysis",
+      answer: "DRAF PARSIAL — BELUM TERVERIFIKASI\n\n" + partial +
+        "\n\nSatu provider gagal. Jangan gunakan sebagai kesimpulan klinis.",
+      provider: "cloudflare+groq",
+      independent: independent.map(({ provider, ok, output, code, error }) =>
+        ok ? { provider, ok, output } : { provider, ok, code, error }),
+      synthesis: { ok: false, status: "DILEWATI", reason: "Kedua analisis independen wajib berhasil." },
+      evaluation: { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Kedua analisis independen wajib berhasil." }
     };
   }
 
-  const gemini = providers.gemini;
-  let answer = successful[0].output;
-  let synthesis = { ok: false, status: "GAGAL", reason: "Gemini tidak tersedia; jawaban parsial dipilih dari hasil provider yang berhasil." };
-  if (typeof gemini === "function") {
-    const mergePrompt = [
-      "PERTANYAAN PENGGUNA:",
-      query,
-      ...parallel.map(item => [
-        "JAWABAN " + item.provider.toUpperCase() + ":",
-        item.ok ? item.output : "TIDAK TERSEDIA: " + item.error
-      ].join("\n")),
-      "Sintesis hanya berdasarkan jawaban yang tersedia. Utamakan kesepakatan, jelaskan perbedaan, jangan mengarang, jangan menetapkan diagnosis, dan jangan memberi rekomendasi obat atau dosis individual.",
-      "Format wajib: Jawaban Terpadu; Catatan Konsistensi; Disclaimer."
-    ].join("\n\n");
-    try {
-      answer = await invokeWithTimeout("gemini-synthesis", gemini, {
-        prompt: mergePrompt,
-        systemPrompt: systemPrompts.merge || systemPrompts.gemini || ""
-      }, timeoutMs);
-      synthesis = { ok: true, status: "BERHASIL" };
-    } catch (error) {
-      synthesis = {
-        ok: false,
-        status: "GAGAL",
-        code: String(error && error.code || "AI_PROVIDER_ERROR"),
-        reason: String(error && error.message || "Sintesis Gemini gagal.").slice(0, 240)
-      };
-    }
+  const byName = Object.fromEntries(independent.map(item => [item.provider, item.output]));
+  // Cloudflare integrates both analyses and must explicitly reconcile disagreements.
+  const synthesisPrompt = [
+    "PERTANYAAN ASLI:", query,
+    "ANALISIS INDEPENDEN CLOUDFLARE:", byName.cloudflare,
+    "ANALISIS INDEPENDEN GROQ:", byName.groq,
+    "Susun satu draf terpadu. Prioritaskan fakta yang didukung kedua analisis; bila berbeda, nyatakan perbedaannya dan jangan memilih klaim tanpa dasar. Jangan mengarang sumber, jangan mendiagnosis, jangan menyarankan obat atau dosis individual.",
+    "Format: Jawaban Terpadu; Kesepakatan; Perbedaan/ketidakpastian; Batasan; Disclaimer."
+  ].join("\n\n");
+  let answer;
+  try {
+    answer = await invokeWithTimeout("cloudflare-synthesis", providers.cloudflare, {
+      prompt: synthesisPrompt,
+      systemPrompt: systemPrompts.synthesis || systemPrompts.cloudflare || ""
+    }, timeoutMs);
+  } catch (error) {
+    return {
+      ok: true,
+      status: "BELUM_TERVERIFIKASI",
+      stage: "synthesis",
+      answer: "DRAF PARSIAL — SINTESIS GAGAL\n\n" + byName.cloudflare + "\n\nAnalisis Groq:\n" + byName.groq,
+      provider: "cloudflare+groq",
+      independent,
+      synthesis: { ok: false, status: "GAGAL", reason: String(error && error.message || "Sintesis Cloudflare gagal.").slice(0, 240) },
+      evaluation: { ok: false, status: "BELUM_TERVERIFIKASI" }
+    };
   }
 
-  // Enforce the disclaimer in code, including partial provider output, before evaluation.
   answer = ensureClinicalDisclaimer(answer);
-
-  let evaluation = { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Evaluator Groq tidak tersedia." };
-  if (typeof providers.groq === "function") {
-    const evaluationPrompt = [
-      "DRAF JAWABAN:",
-      answer,
-      "PERTANYAAN ASLI:",
-      query,
-      "Periksa klaim yang keliru/terlalu pasti, risiko klinis penting yang terlewat, kemungkinan diagnosis/resep, dan kecukupan disclaimer.",
-      "Balas hanya dengan format:",
-      "STATUS: AMAN | PERLU_REVISI",
-      "CATATAN:",
-      "- maksimal 5 poin singkat",
-      "REVISI_DISARANKAN:",
-      "kosong jika AMAN; jika PERLU_REVISI, tulis hanya kalimat pengganti.",
-      "Jangan mendiagnosis dan jangan memberi saran pengobatan individual."
-    ].join("\n\n");
-    try {
-      const raw = await invokeWithTimeout("groq-evaluation", providers.groq, {
-        prompt: evaluationPrompt,
-        systemPrompt: systemPrompts.evaluation || systemPrompts.groq || ""
-      }, timeoutMs);
-      const match = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\b/im);
-      if (match) {
-        evaluation = { ok: true, status: match[1], output: raw };
-      } else {
-        evaluation = { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Format evaluasi Groq tidak valid.", output: raw };
-      }
-    } catch (error) {
-      evaluation = {
-        ok: false,
-        status: "BELUM_TERVERIFIKASI",
-        code: String(error && error.code || "AI_PROVIDER_ERROR"),
-        reason: String(error && error.message || "Evaluasi Groq gagal.").slice(0, 240)
-      };
-    }
+  const evaluationPrompt = [
+    "TINJAU DRAF TERPADU BERIKUT:", answer,
+    "PERTANYAAN ASLI:", query,
+    "Bandingkan dengan analisis independen Groq berikut:", byName.groq,
+    "Audit akurasi, kontradiksi, klaim terlalu pasti, risiko klinis yang terlewat, bias, privasi, diagnosis/resep individual, dan kelengkapan disclaimer.",
+    "Jika ada masalah, berikan revisi substansial yang aman. Balas dengan format wajib:",
+    "STATUS: AMAN | PERLU_REVISI",
+    "CATATAN:",
+    "- poin temuan",
+    "REVISI_DISARANKAN:",
+    "teks revisi lengkap jika PERLU_REVISI; tulis TIDAK ADA jika AMAN.",
+    "Jangan memberi diagnosis atau rekomendasi obat/dosis individual."
+  ].join("\n\n");
+  let evaluation;
+  try {
+    const raw = await invokeWithTimeout("groq-evaluation", providers.groq, {
+      prompt: evaluationPrompt,
+      systemPrompt: systemPrompts.evaluation || systemPrompts.groq || ""
+    }, timeoutMs);
+    const match = raw.match(/^\s*STATUS\s*:\s*(AMAN|PERLU_REVISI)\b/im);
+    evaluation = match
+      ? { ok: true, status: match[1], output: raw }
+      : { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Format evaluasi Groq tidak valid.", output: raw };
+  } catch (error) {
+    evaluation = {
+      ok: false, status: "BELUM_TERVERIFIKASI",
+      reason: String(error && error.message || "Evaluasi Groq gagal.").slice(0, 240)
+    };
   }
-
-  const complete = synthesis.ok && evaluation.ok && evaluation.status === "AMAN" && parallel.every(item => item.ok);
-  const status = evaluation.ok && evaluation.status === "PERLU_REVISI"
-    ? "PERLU_REVISI"
-    : complete ? "AMAN" : "BELUM_TERVERIFIKASI";
-
-  const displayedAnswer = status === "BELUM_TERVERIFIKASI"
-    ? "JAWABAN PARSIAL — BELUM TERVERIFIKASI\n\n" + answer
-    : status === "PERLU_REVISI"
-      ? "DRAF MEMERLUKAN REVISI — JANGAN DIANGGAP SEBAGAI HASIL AMAN\n\n" + answer
-      : answer;
-
+  const status = !evaluation.ok ? "BELUM_TERVERIFIKASI" : evaluation.status;
+  const displayed = status === "AMAN" ? answer :
+    (status === "PERLU_REVISI"
+      ? "DRAF MEMERLUKAN REVISI — JANGAN DIANGGAP AMAN\n\n"
+      : "DRAF BELUM TERVERIFIKASI\n\n") + answer;
   return {
     ok: true,
     status,
-    answer: displayedAnswer,
-    parallel: parallel.map(item => item.ok
-      ? { provider: item.provider, ok: true, output: item.output }
-      : { provider: item.provider, ok: false, code: item.code, error: item.error }),
-    synthesis,
+    answer: displayed,
+    provider: "Cloudflare Workers AI + Groq",
+    independent,
+    synthesis: { ok: true, status: "BERHASIL" },
     evaluation
   };
 }
