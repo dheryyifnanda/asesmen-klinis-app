@@ -4,7 +4,7 @@ const token=new URLSearchParams(location.search).get("token")||"";
 const $=id=>document.getElementById(id);
 const form=$("drawing-form"),submit=$("submit"),status=$("status");
 let session=null;
-const PHOTO_KINDS=["house","tree","person"];
+const PHOTO_KINDS=["htp"];
 function setStatus(message,error){status.textContent=message||"";status.className=error?"error":"";}
 function showEmergency(number,name){
   $("emergency").style.display="block";
@@ -79,9 +79,9 @@ PHOTO_KINDS.forEach(kind=>{
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(!session||!token)return;
  if(!$("consent").checked){setStatus("Persetujuan wajib dicentang.",true);return;}
- for(const kind of PHOTO_KINDS){const input=$("photo-"+kind);if(!input.files||!input.files[0]||!input.__compressedFile){setStatus("Pilih dan tunggu kompresi ketiga foto terlebih dahulu.",true);return;}}
+ for(const kind of PHOTO_KINDS){const input=$("photo-"+kind);if(!input.files||!input.files[0]||!input.__compressedFile){setStatus("Pilih dan tunggu kompresi foto paket HTP terlebih dahulu.",true);return;}}
  const answers={story:$("story").value,household:$("household").value,treeDescription:$("treeDescription").value,personDescription:$("personDescription").value,firstDrawn:$("firstDrawn").value,feeling:$("feeling").value,anythingElse:$("anythingElse").value};
- if(["story","household","treeDescription","personDescription","firstDrawn","feeling"].some(key=>!answers[key].trim())){setStatus("Lengkapi seluruh pertanyaan wajib.",true);return;}
+ if(["story","household","treeDescription","personDescription","firstDrawn","feeling","anythingElse"].some(key=>!answers[key].trim())){setStatus("Lengkapi seluruh pertanyaan wajib.",true);return;}
  const body=new FormData();body.append("answers",JSON.stringify(answers));body.append("consent","true");body.append("consentVersion","drawing-consent-2026-12-v2");
  if($("ai-consent")&&$("ai-consent").checked){body.append("aiConsent","true");body.append("aiConsentVersion","drawing-ai-consent-2026-12-v4");}
  for(const kind of PHOTO_KINDS)body.append("photo_"+kind,$("photo-"+kind).__compressedFile);
