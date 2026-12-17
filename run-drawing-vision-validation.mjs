@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { runDrawingAiParallel } from "./drawing-ai-parallel.js";
 
-const required=["GEMINI_API_KEY","GROQ_API_KEY","CLOUDFLARE_API_TOKEN"];
+const required=["GEMINI_API_KEY","XAI_API_KEY","CLOUDFLARE_API_TOKEN"];
 for(const key of required)if(!String(process.env[key]||"").trim())throw new Error("Secret "+key+" tidak tersedia; tidak ada permintaan provider yang dikirim.");
 const wrangler=await (await import("node:fs/promises")).readFile(new URL("./wrangler.toml",import.meta.url),"utf8");
 const accountId=wrangler.match(/CLOUDFLARE_ACCOUNT_ID\s*=\s*"([^"]+)"/)?.[1];
@@ -12,7 +12,7 @@ const originalFetch=globalThis.fetch;
 const hosts=[];
 globalThis.fetch=async(url,init={})=>{
  const host=new URL(String(url)).host;
- if(host==="generativelanguage.googleapis.com"||host==="api.groq.com"){
+ if(host==="generativelanguage.googleapis.com"||host==="api.api.x.ai"){
   const body=String(init.body||"");
   if(body.includes("SYNTHETIC_CLIENT_MARKER_MUST_NOT_BE_SENT"))throw new Error("Synthetic privacy marker leaked.");
   hosts.push(host);
@@ -24,9 +24,9 @@ const env={
  AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",AI_CLINICAL_GEMINI_DPA_APPROVED:"true",
  AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
  AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
- AI_CLINICAL_GROQ_APPROVED:"true",AI_CLINICAL_GROQ_MODEL_VALIDATED:"true",AI_CLINICAL_GROQ_DPA_APPROVED:"true",
- GEMINI_API_KEY:process.env.GEMINI_API_KEY,GROQ_API_KEY:process.env.GROQ_API_KEY,
- AI_CLINICAL_GEMINI_MODEL:"gemini-3.5-flash-lite",AI_CLINICAL_CLOUDFLARE_MODEL:"@cf/qwen/qwen3.8-27b",AI_CLINICAL_GROQ_MODEL:"openai/gpt-oss-120b",
+ AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",AI_CLINICAL_GROK_DPA_APPROVED:"true",
+ GEMINI_API_KEY:process.env.GEMINI_API_KEY,XAI_API_KEY:process.env.XAI_API_KEY,
+ AI_CLINICAL_GEMINI_MODEL:"gemini-3.5-flash-lite",AI_CLINICAL_CLOUDFLARE_MODEL:"@cf/qwen/qwen3.8-27b",AI_CLINICAL_GROK_MODEL:"grok-4.7",
  AI:{run:async(model,input)=>{
   const response=await originalFetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+model,{method:"POST",headers:{Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify(input)});
   const payload=await response.json().catch(()=>({}));
@@ -44,7 +44,7 @@ try{
  },photos:{htp:"synthetic-htp"}}});
 }finally{globalThis.fetch=originalFetch;}
 const report={mode:"SYNTHETIC ONLY",date:new Date().toISOString(),productionWorkerChanged:false,realClientDataUsed:false,syntheticImage:true,outboundHosts:hosts,
- primaryProvider:result.primaryProvider,reportSections:result.reportSections,status:result.status,
+ primaryProvider:result.primaryProvider,draftProvider:result.draftProvider,degraded:result.degraded,reportSections:result.reportSections,status:result.status,
  providers:Object.fromEntries(Object.entries(result.providers).map(([k,v])=>[k,{status:v.status,model:v.model,error:v.error,resultCharacters:v.result?.length||0}])),
  humanReviewRequired:true,clinicalActivationAllowed:false};
 await mkdir("validation-output",{recursive:true});
