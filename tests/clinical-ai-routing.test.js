@@ -165,7 +165,7 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
   const documentation = {
     consentStatus: "setuju",
     aiCloudflareConsent: "setuju",
-    aiCloudflareConsentNotes: "synthetic provider-specific explanation"
+    aiCloudflareConsentNotes: "Cloudflare Workers AI dan Groq digunakan untuk tujuan menyusun draf dari data asesmen minimum; wilayah pemrosesan dan retensi dijelaskan; klien berhak menolak atau menarik persetujuan."
   };
   const legacyClient = {
     clientName: "Synthetic Client",
@@ -215,4 +215,14 @@ test("client Cloudflare/Groq consent is explicit, optional, signed, versioned an
   assert.match(block, /CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION/);
   assert.match(block, /cloudflare-groq/);
   assert.match(block, /consentSignatureHash/);
+});
+
+test("provider consent disclosure requires both providers, purpose, data, region, retention and withdrawal rights", () => {
+  const start = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+  const end = worker.indexOf("\\nasync function readClientCloudflareConsent", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(worker.slice(start, end) + "\\nglobalThis.validateDisclosure = hasCompleteCloudflareGroqConsentDisclosure;", sandbox);
+  assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI dan Groq untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
+  assert.equal(sandbox.validateDisclosure("Cloudflare dan Groq digunakan untuk membuat analisis."), false);
 });
