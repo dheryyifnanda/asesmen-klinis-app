@@ -71,8 +71,8 @@ if (typeof adapter.callAnthropicClinicalModel !== "function" ||
 const worker = await readFile(workerPath, "utf8");
 const staticChecks = [
   ["W1 consent status", worker.includes('consentDocumentation.consentStatus === "setuju"')],
-  ["W2 explicit Anthropic consent", worker.includes('consentDocumentation.aiAnthropicConsent === "setuju"')],
-  ["W3 consent notes", worker.includes("aiAnthropicConsentNotes")],
+  ["W2 explicit Cloudflare/Groq client consent", worker.includes("CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION") && worker.includes('consent.aiCloudflareConsent === "setuju"')],
+  ["W3 Cloudflare/Groq consent notes", worker.includes("aiCloudflareConsentNotes")],
   ["W4 seven-section schema", required.every(k => worker.includes(k))],
   ["W5 draft status", worker.includes('status: "draft"')],
   ["W6 review required", worker.includes("reviewRequired: true")]
