@@ -12,11 +12,11 @@ function parseBoolEnv(value, defaultValue = false) {
   return String(value).trim().toLowerCase() === "true";
 }
 
-export function parseApprovedProviderList(csv) {
+export function parseActiveProviderList(csv) {
   return [...new Set(String(csv ?? "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean))];
 }
 
-export const parseActiveProviderList = parseApprovedProviderList;
+export const parseApprovedProviderList = parseActiveProviderList;
 
 export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   const deny = (httpStatus, code, reason, provider = null) => ({
