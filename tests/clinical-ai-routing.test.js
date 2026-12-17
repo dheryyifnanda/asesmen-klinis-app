@@ -17,7 +17,8 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.match(router, /PREVIEW_ISOLATED/);
   assert.match(router, /evaluateStrictClinicalGate/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
@@ -50,17 +51,18 @@ test("clinical provider request HMAC is durably written before either provider c
   assert.match(router, /status: "provider_request_authorized"/);
 });
 
-test("five-provider clinical routing uses per-provider validation and client consent without legacy DPA gates", () => {
+test("five-provider clinical routing enforces per-provider DPA, scope, validation, and client consent", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
-  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
   const router = worker.slice(start, end);
   for (const provider of ["gemini", "grok", "qwen", "openrouter", "xai"]) {
     assert.match(router, new RegExp(provider + ": \\{"));
   }
-  assert.match(router, /providerConsentMap\\[requestedProvider\\] === "setuju"/);
+  assert.match(router, /providerConsentMap\[requestedProvider\] === "setuju"/);
   assert.match(router, /requestedProvider/);
   assert.match(router, /invokeApprovedProviderOnce/);
-  assert.doesNotMatch(router, /DPA_APPROVED_PROVIDERS|cloudflare\\+groq/);
+  assert.match(router, /DPA_APPROVED_PROVIDERS/);
+  assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
   assert.match(router, /humanReviewRequired: true/);
   assert.match(router, /diagnosisFinalized: false/);
 });
@@ -173,8 +175,8 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
   assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
 });
 
-test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
-  const disclosureStart = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+test("Qwen consent requires a matching signed client record and counselor documentation", async () => {
+  const disclosureStart = worker.indexOf("function hasCompleteCloudflareConsentDisclosure");
   const start = worker.indexOf("async function readClientCloudflareConsent");
   const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
   assert.ok(disclosureStart >= 0 && start > disclosureStart && end > start);
@@ -183,7 +185,7 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
   const documentation = {
     consentStatus: "setuju",
     aiCloudflareConsent: "setuju",
-    aiCloudflareConsentNotes: "Cloudflare Workers AI dan Groq digunakan untuk tujuan menyusun draf dari data asesmen minimum; wilayah pemrosesan dan retensi dijelaskan; klien berhak menolak atau menarik persetujuan."
+    aiCloudflareConsentNotes: "Cloudflare Workers AI digunakan untuk tujuan menyusun draf dari data asesmen minimum; wilayah pemrosesan Indonesia; retensi dijelaskan; klien berhak menolak atau menarik persetujuan."
   };
   const legacyClient = {
     clientName: "Synthetic Client",
@@ -197,38 +199,35 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
     ["clinical-documentation:CLIENT-SYNTHETIC", JSON.stringify(documentation)],
     ["client:CLIENT-SYNTHETIC", JSON.stringify(legacyClient)]
   ]);
-  const sandbox = {
-    env: { ASESMEN_KV: { get: async key => store.get(key) || null } }
-  };
+  const sandbox = { env: { ASESMEN_KV: { get: async key => store.get(key) || null } } };
   vm.runInNewContext(
     'const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";\n' +
+    'const QWEN_CLIENT_AI_CONSENT_VERSION = "qwen-client-ai-consent-2026-12-v1";\n' +
+    'const FIVE_PROVIDER_CLIENT_AI_CONSENT_VERSION = "five-provider-client-ai-consent-2026-12-v1";\n' +
     helperSource + '\nglobalThis.readConsent = readClientCloudflareConsent;',
     sandbox
   );
   const legacyConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
   assert.notEqual(legacyConsent.aiCloudflareConsent, "setuju");
 
-  const signedClient = {
-    clientName: "Synthetic Client",
-    aiConsentsBySession: { sesi1: {
-      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
-      provider: "cloudflare-groq", acceptedAt: now,
-      signatureHash: "b".repeat(64), clientNameAtConsent: "Synthetic Client"
-    } }
+  const signedEntry = {
+    accepted: true, version: "qwen-client-ai-consent-2026-12-v1", provider: "qwen",
+    acceptedAt: now, signatureHash: "b".repeat(64), clientNameAtConsent: "Synthetic Client",
+    providerConsentVersion: "five-provider-client-ai-consent-2026-12-v1",
+    providerConsentSignatureHash: "c".repeat(64), providerConsentAcceptedAt: now,
+    providerConsents: { qwen: true }
   };
+  const signedClient = { clientName: "Synthetic Client", aiConsentsBySession: { sesi1: signedEntry } };
   store.set("client:CLIENT-SYNTHETIC", JSON.stringify(signedClient));
   const validConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
   assert.equal(validConsent.aiCloudflareConsent, "setuju");
   assert.equal(validConsent.aiConsentSource, "client_digital_consent_and_counselor_documentation");
+  assert.equal(validConsent.aiProviderConsents.qwen, "setuju");
 
   const affirmativeClient = {
     clientName: "Synthetic Client",
-    allowedSession: "sesi1",
-    consentLog: { sessionKey: "affirmative" },
     aiConsentsBySession: { affirmative: {
-      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
-      provider: "cloudflare-groq", acceptedAt: now,
-      signatureHash: "c".repeat(64), clientNameAtConsent: "Synthetic Client"
+      ...signedEntry, clientNameAtConsent: "Synthetic Client"
     } }
   };
   store.set("client:CLIENT-SYNTHETIC", JSON.stringify(affirmativeClient));
@@ -236,29 +235,28 @@ test("Cloudflare/Groq consent requires a matching signed client record and couns
   assert.equal(affirmativeConsent.aiCloudflareConsent, "setuju");
 });
 
-test("client Cloudflare/Groq consent is explicit, optional, signed, versioned and provider-bound", () => {
-  assert.match(html, /id="consent-ai-cloudflare-groq-checkbox"/);
-  assert.match(html, /Cloudflare Workers AI dan Groq/);
-  assert.match(app, /aiCloudflareGroqConsent: cloudflareGroqConsentSelected/);
-  assert.match(app, /cloudflare-groq-client-ai-consent-2026-12-v1/);
-  const start = worker.indexOf("const cloudflareGroqConsentSelected = consent.aiCloudflareGroqConsent === true");
+test("client Qwen consent is explicit, optional, signed, versioned and provider-bound", () => {
+  assert.match(html, /id="consent-ai-qwen-checkbox"/);
+  assert.match(html, /model Qwen melalui Cloudflare Workers AI/);
+  assert.match(app, /aiQwenConsent: qwenConsentSelected/);
+  assert.match(app, /qwen-client-ai-consent-2026-12-v1/);
+  const start = worker.indexOf("const qwenConsentSelected = consent.aiQwenConsent === true");
   assert.ok(start >= 0);
   const block = worker.slice(start, worker.indexOf("const consentAcceptedAt", start));
-  assert.match(block, /CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION/);
-  assert.match(block, /cloudflare-groq/);
+  assert.match(block, /QWEN_CLIENT_AI_CONSENT_VERSION/);
+  assert.match(block, /provider: "qwen"/);
   assert.match(block, /consentSignatureHash/);
 });
 
-test("provider consent disclosure requires both providers, purpose, data, region, retention and withdrawal rights", () => {
-  const start = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+test("provider consent disclosure requires purpose, data, region, retention and withdrawal rights", () => {
+  const start = worker.indexOf("function hasCompleteCloudflareConsentDisclosure");
   const end = worker.indexOf("\nasync function readClientCloudflareConsent", start);
   assert.ok(start >= 0 && end > start);
   const sandbox = {};
-  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.validateDisclosure = hasCompleteCloudflareGroqConsentDisclosure;", sandbox);
-  assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI dan Groq untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
-  assert.equal(sandbox.validateDisclosure("Cloudflare dan Groq digunakan untuk membuat analisis."), false);
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.validateDisclosure = hasCompleteCloudflareConsentDisclosure;", sandbox);
+  assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
+  assert.equal(sandbox.validateDisclosure("Cloudflare digunakan untuk membuat analisis."), false);
 });
-
 
 test("every clinical Copilot provider invocation binds the requested session into consent and audit context", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
