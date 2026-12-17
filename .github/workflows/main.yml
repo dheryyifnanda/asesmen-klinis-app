@@ -180,6 +180,7 @@ jobs:
           node --check app-v20261210.js
           node --check integrated-assessment-report-v20261210.js
           node --input-type=module --check < worker.js
+          node --input-type=module --check < strict-clinical-ai-gate.js
           node --input-type=module --check < multi-provider-tri-ai.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
