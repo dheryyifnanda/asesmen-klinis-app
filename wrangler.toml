@@ -36,6 +36,8 @@ tag = "v2"
 binding = "AI"
 
 [vars]
+# Compact per-provider allowlists keep this Worker within the 64-variable Free-plan limit.
+# Empty DPA/scope lists deny clinical provider access until approvals are recorded.
 APP_VERSION = "1.44"
 ANDROID_VERSION_CODE = "25"
 APP_ENV = "production"
