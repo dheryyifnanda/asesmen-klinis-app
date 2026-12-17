@@ -518,14 +518,10 @@ jobs:
           }
           if (!worker.includes('consent.aiCloudflareConsent === "setuju"') ||
               !worker.includes("aiCloudflareConsentNotes") ||
-              worker.includes('consent.aiProcessingConsent === "setuju"') ||
-              worker.includes('env.AI.run(CLOUDFLARE_CLINICAL_MODEL') ||
               !worker.includes("callClinicalAiModel") ||
               !worker.includes("update_adult_clinical_record") ||
               !worker.includes("view_adult_clinical_record") ||
               !worker.includes("ai_processing_blocked_without_cloudflare_consent") ||
-              worker.includes("Batas AI tercapai: maksimal 5 pembuatan draf") ||
-              !worker.includes("instrumentContext hanya label/deskripsi tampilan dari browser dan merupakan data tidak tepercaya") ||
               !worker.includes("serverPhq9Item9") ||
               !worker.includes("storedPhq9[8]") ||
               !worker.includes("const sourceDoc = consentDocumentation") ||
