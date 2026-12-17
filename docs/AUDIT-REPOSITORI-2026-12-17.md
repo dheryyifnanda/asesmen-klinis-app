@@ -116,3 +116,12 @@ PR #541 digabungkan ke `main` sebagai commit `27fb560dba9eaeff41f814f7c8d989a0e1
 ### Temuan biaya pada AI Copilot umum
 
 Konfigurasi runtime umum masih menunjukkan `AI_ASSISTANT_GEMINI_ENABLED=true`, `AI_ASSISTANT_OPENAI_ENABLED=true`, dan `AI_ASSISTANT_CLOUDFLARE_ENABLED=true`, dengan urutan `gemini,openai,cloudflare`. Jalur AI klinis tetap terpisah dan tertutup, tetapi permintaan Copilot umum dapat memakai provider eksternal Gemini/OpenAI dan berpotensi menimbulkan biaya atau pemrosesan di luar Cloudflare. Perubahan ke Cloudflare-only belum diterapkan pada audit ini karena akan mengubah perilaku fallback Copilot; hal tersebut harus menjadi perubahan konfigurasi yang diuji dan dideploy secara eksplisit.
+
+
+### Inventaris repositori dan catatan biaya
+
+Pemetaan recursive tree pada `main` setelah hardening tidak terpotong dan menemukan 266 file terlacak pada 20 direktori: 162 file `.js`, 21 `.mjs`, 12 HTML, 19 CSS, 8 workflow YAML, serta aset, konfigurasi, dokumen, dan Android. Validasi pada PR #541 meliputi test suite yang tercakup oleh `node --test tests/*.test.js tests/*.test.mjs`; jumlah file inventaris bukan klaim bahwa seluruh 266 file telah ditelaah manual baris demi baris.
+
+Konfigurasi Copilot umum pada Worker aktif masih mengizinkan Gemini, OpenAI, dan Cloudflare Workers AI, dengan urutan `gemini,openai,cloudflare`. Penggunaan provider eksternal harus dipantau terhadap privasi dan biaya akun. Cloudflare menyebut Workers AI memiliki alokasi 10.000 Neurons/hari tanpa biaya; pada Workers Paid, penggunaan di atas alokasi ditagih US$0,011 per 1.000 Neurons. Detail: https://developers.cloudflare.com/workers-ai/platform/pricing/. Status plan Workers pada akun belum diverifikasi pada audit ini; karena itu penggunaan Cloudflare AI tidak boleh diasumsikan selalu tanpa biaya. Belum ada perubahan provider yang dilakukan.
+
+PR #539 ditutup tanpa merge setelah verifikasi bahwa seluruh tiga perubahan uniknya sudah hadir pada `main`. PR #541 sudah digabung, seluruh checks berhasil, dan pengaman deploy-only-on-runtime-change terverifikasi pada run main pascamerge.
