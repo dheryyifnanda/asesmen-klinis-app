@@ -20,6 +20,7 @@ function createProdEnv(overrides = {}) {
     APP_VERSION: "1.44", ANDROID_VERSION_CODE: "25", APP_ENV: "production",
     IS_PREVIEW: "false", PREVIEW_AI_ISOLATED_ENABLED: "false",
     AI_ENABLED: "true", CLINICAL_GATE_ENABLED: "true",
+    ACTIVE_AI_PROVIDERS: "gemini,grok,qwen,openrouter,xai",
     DPA_APPROVED_PROVIDERS: "gemini", ...overrides
   };
 }
