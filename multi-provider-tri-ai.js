@@ -398,6 +398,28 @@ export const FIVE_AI_PROVIDERS = Object.freeze([
   "gemini", "grok", "qwen", "openrouter", "xai"
 ]);
 
+// "grok" and "xai" are compatibility aliases for the same xAI service.
+// They share the xAI endpoint and may share the same credential/quota, so
+// they must never be counted as independent sequential failover candidates.
+export function getProviderVendorKey(provider) {
+  const key = String(provider || "").trim().toLowerCase();
+  if (!FIVE_AI_PROVIDERS.includes(key)) return "";
+  return key === "grok" || key === "xai" ? "xai" : key;
+}
+
+export function dedupeProviderCandidates(candidates = []) {
+  const seenVendors = new Set();
+  const result = [];
+  for (const candidate of Array.isArray(candidates) ? candidates : []) {
+    const key = String(candidate || "").trim().toLowerCase();
+    const vendor = getProviderVendorKey(key);
+    if (!vendor || seenVendors.has(vendor)) continue;
+    seenVendors.add(vendor);
+    result.push(key);
+  }
+  return result;
+}
+
 function providerOutputText(value) {
   if (typeof value === "string") return value.trim();
   const root = value && value.result && typeof value.result === "object" ? value.result : value;
