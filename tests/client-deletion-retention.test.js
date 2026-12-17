@@ -74,7 +74,7 @@ test("clinical provider routing enforces the AI kill switch before any provider 
   assert.match(router, /invokeApprovedProviderOnce/);
   assert.match(router, /DPA_APPROVED_PROVIDERS/);
   assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
-  assert.match(router, /runClinicalCopilotPipeline/);
+  assert.match(worker, /runClinicalCopilotPipeline/);
 
   const sandbox = {
     adapterCalled: false,
