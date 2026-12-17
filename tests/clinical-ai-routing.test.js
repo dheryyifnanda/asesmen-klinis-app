@@ -33,7 +33,7 @@ test("clinical provider request HMAC is durably written before either provider c
   assert.ok(requestAudit >= 0 && auditCall >= 0 && hmacCall >= 0 && providerCall > requestAudit);
   assert.ok(hmacCall < auditCall && auditCall < requestAudit && requestAudit < providerCall);
   assert.match(router.slice(auditCall, providerCall), /await appendClinicalAudit/);
-  assert.match(router, /provider: "cloudflare\\+groq"/);
+  assert.ok(router.includes('provider: "cloudflare+groq"'));
   assert.match(router, /status: "provider_request_authorized"/);
 });
 
