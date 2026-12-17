@@ -31,6 +31,8 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
   assert.equal(payload.store,false);
   assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
   assert.match(payload.input[1].content,/DRAF UTAMA GEMINI/);
+  assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);
+  assert.match(payload.input[1].content,/JAWABAN PDI/);
   return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang Grok selesai."}]}]}),{status:200});
  };
  try{
@@ -70,7 +72,7 @@ test("Gemini 503 falls back to a Grok text-only HTP draft using Qwen observation
  globalThis.fetch=async(url,options)=>{
   const host=String(url);
   if(host.includes("generativelanguage.googleapis.com")){geminiCalls++;return new Response(JSON.stringify({error:{status:"UNAVAILABLE",message:"Synthetic provider overload"}}),{status:503,headers:{"Content-Type":"application/json","Retry-After":"2"}});}
-  if(host.includes("api.x.ai")){grokCalls++;const payload=JSON.parse(options.body);assert.equal(payload.store,false);assert.match(payload.input[1].content,/MODE CADANGAN/);assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Draf HTP cadangan lengkap 14 bagian berdasarkan deskripsi Qwen dan PDI."}]}]}),{status:200});}
+  if(host.includes("api.x.ai")){grokCalls++;const payload=JSON.parse(options.body);assert.equal(payload.store,false);assert.match(payload.input[1].content,/MODE CADANGAN/);assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);assert.match(payload.input[1].content,/JAWABAN TUJUH PERTANYAAN PDI/);assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Draf HTP cadangan lengkap 14 bagian berdasarkan deskripsi Qwen dan PDI."}]}]}),{status:200});}
   throw new Error("Unexpected provider host "+host);
  };
  try{

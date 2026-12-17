@@ -11,6 +11,8 @@ on:
       - "run-drawing-vision-validation.mjs"
       - "tests/drawing-ai-parallel.test.mjs"
       - "tests/drawing-session-worker.test.mjs"
+      - "sesi-menggambar.html"
+      - "wrangler.toml"
       - ".github/workflows/drawing-vision-live-synthetic.yml"
   push:
     paths:
@@ -21,6 +23,8 @@ on:
       - "run-drawing-vision-validation.mjs"
       - "tests/drawing-ai-parallel.test.mjs"
       - "tests/drawing-session-worker.test.mjs"
+      - "sesi-menggambar.html"
+      - "wrangler.toml"
       - ".github/workflows/drawing-vision-live-synthetic.yml"
 
 permissions:
