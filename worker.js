@@ -891,15 +891,21 @@ async function handleAiJournalSummary(request, env) {
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_blocked_without_provider_consent",[]);
     return jsonResponse({ok:false,code:"CLIENT_AI_CONSENT_REQUIRED",message:"Belum ada sesi asesmen selesai dengan persetujuan provider Cloudflare Workers AI + Groq yang lengkap. Tidak ada data jurnal yang dikirim."},409);
   }
+  const journalScale=value=>{
+    const number=Number(value);
+    return Number.isFinite(number)&&number>=1&&number<=10?number:null;
+  };
+  const emotionKeys=["happiness","sadness","anger","fear","disgust","anxiety"];
   const entries=Object.entries(journal.entries||{}).map(([day,entry])=>{
     const metrics=entry&&entry.observation_metrics||{};
     const reflection=entry&&entry.counseling_reflection||{};
+    const emotions=metrics.emotion_intensity_scores&&typeof metrics.emotion_intensity_scores==="object"?metrics.emotion_intensity_scores:{};
     return {
       dayNumber:Number(entry&&entry.day_number)||Number(day)||null,
-      moodOrDistressScale:metrics.distress_or_mood_scale??null,
-      sleepQualityScale:metrics.sleep_quality_scale??null,
-      emotionRegulationEaseScale:metrics.emotion_regulation_ease_scale??null,
-      emotionIntensityScores:metrics.emotion_intensity_scores&&typeof metrics.emotion_intensity_scores==="object"?metrics.emotion_intensity_scores:{},
+      moodOrDistressScale:journalScale(metrics.distress_or_mood_scale),
+      sleepQualityScale:journalScale(metrics.sleep_quality_scale),
+      emotionRegulationEaseScale:journalScale(metrics.emotion_regulation_ease_scale),
+      emotionIntensityScores:Object.fromEntries(emotionKeys.map(key=>[key,journalScale(emotions[key])])),
       mainEventOrTrigger:String(metrics.main_event_or_trigger||"").slice(0,600),
       reflectionText:String(reflection.reflection_text||"").slice(0,900),
       helpfulStrategyOrExercise:String(reflection.helpful_strategy_or_exercise||"").slice(0,600)
@@ -934,8 +940,10 @@ async function handleAiJournalSummary(request, env) {
     entries
   };
   const system="Anda adalah asisten peringkas jurnal kesehatan mental untuk profesional. Hasilkan JSON sesuai skema. Ringkas secara deskriptif, netral, tidak menghakimi, dan tidak diagnostik. Jangan membuat diagnosis, keputusan klinis final, atau mengubah catatan profesional.";
+  const promptContent=JSON.stringify(prompt);
+  if (promptContent.length > 70000) return jsonResponse({ok:false,code:"JOURNAL_AI_PAYLOAD_TOO_LARGE",message:"Isi jurnal terlalu panjang untuk diringkas dalam satu proses. Tidak ada data yang dikirim."},413);
   try {
-    const aiResult=await callClinicalAiModel(env,system,JSON.stringify(prompt),consentDocumentation,{
+    const aiResult=await callClinicalAiModel(env,system,promptContent,consentDocumentation,{
       maxOutputTokens:5000,thinkingLevel:"LOW",responseMimeType:"application/json",responseSchema:schema,timeoutMs:45000,
       clientId,sessionKey,clientName:String(clientRecord.clientName||""),actor
     });
