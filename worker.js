@@ -6383,7 +6383,7 @@ async function handleAiClinicalAssistant(request, env) {
         diagnosisFinalized: false
       },
       message: qwenAvailable
-        ? "Jalur draf AI aktif melalui Qwen. Provider eksternal lain hanya dapat menerima data klien setelah persetujuan spesifik provider diverifikasi."
+        ? "Jalur analisis sementara aktif melalui Qwen. Provider eksternal lain hanya dapat menerima data klien setelah persetujuan spesifik provider diverifikasi."
         : "Jalur AI belum siap: periksa sakelar AI, binding Workers AI, dan kunci HMAC."
     });
   }
