@@ -21,6 +21,20 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
 });
 
+test("clinical provider request HMAC is durably written before either provider can be invoked", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const router = worker.slice(start, end);
+  const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
+  const providerCall = router.indexOf("runClinicalCopilotPipeline({");
+  assert.ok(requestAudit >= 0 && providerCall > requestAudit);
+  assert.match(router.slice(requestAudit, providerCall), /await appendClinicalAudit/);
+  assert.match(router.slice(requestAudit, providerCall), /createClinicalAiAuditHmac/);
+  assert.match(router, /provider: "cloudflare\\+groq"/);
+  assert.match(router, /status: "provider_request_authorized"/);
+});
+
 test("Gemini remains explicitly blocked and external fallback remains disabled", () => {
   assert.match(worker, /GEMINI_CLINICAL_USE_RESTRICTED/);
   assert.match(worker, /requiredProviders: \["cloudflare", "groq"\]/);
