@@ -45,7 +45,9 @@ APP_ENV = "production"
 PREVIEW_AI_ISOLATED_ENABLED = "false"
 AI_ENABLED = "true"
 CLINICAL_GATE_ENABLED = "true"
-ACTIVE_AI_PROVIDERS = "gemini,grok,qwen,openrouter,xai,groq"
+# Groq adapter is registered but intentionally inactive until DPA, clinical-scope approval,
+# provider validation, and a provider-specific client-consent flow are completed.
+ACTIVE_AI_PROVIDERS = "gemini,grok,qwen,openrouter,xai"
 # DPA and clinical-scope allowlists intentionally remain empty until documentary approval.
 # The strict clinical runtime gate reads these lists and fails closed when approval is absent.
 DPA_APPROVED_PROVIDERS = ""
