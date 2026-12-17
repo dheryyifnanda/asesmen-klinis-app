@@ -88,7 +88,7 @@ jobs:
           ! grep -q 'AI_CLINICAL_GROQ_APPROVED = "true"' wrangler.toml
           grep -q 'mode: "single-provider-per-request"' worker.js
           grep -q 'activeClinicalProvider: primaryProvider' worker.js
-grep -q 'CLINICAL_AI_PRIMARY_PROVIDER' worker.js
+          grep -q 'CLINICAL_AI_PRIMARY_PROVIDER' worker.js
           grep -q 'diagnosisFinalized: false' worker.js
           grep -q 'FIVE_AI_PROVIDERS' multi-provider-tri-ai.js
           grep -q 'parseApprovedProviderList = parseActiveProviderList' strict-clinical-ai-gate.js
