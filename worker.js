@@ -4795,6 +4795,29 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_AI_COLLABORATION_NOT_APPROVED";
     throw error;
   }
+  if (!config.clientId) {
+    const error = new Error("ID klien diperlukan untuk mengikat permintaan AI ke audit klinis.");
+    error.code = "CLINICAL_AI_AUDIT_CLIENT_REQUIRED";
+    throw error;
+  }
+  const payloadHash = await sha256Hex(safeUserContent);
+  const requestAuditEvent = {
+    clientId: config.clientId,
+    triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
+    provider: "cloudflare+groq",
+    payloadSha256: payloadHash,
+    status: "provider_request_authorized",
+    timestamp: new Date().toISOString()
+  };
+  const requestHmac = await createClinicalAiAuditHmac(env, requestAuditEvent);
+  // Write a signed, PHI-free intent record BEFORE either provider receives the payload.
+  // If durable audit persistence fails, this throws and provider invocation never begins.
+  await appendClinicalAudit(env, config.clientId, config.actor || { user: "system:clinical-ai" },
+    "clinical_ai_provider_request_started_hmac", [
+      requestAuditEvent.provider, payloadHash, requestAuditEvent.status,
+      requestAuditEvent.timestamp, requestHmac.keyId, requestHmac.mac
+    ]);
+
   const providers = {
     groq: createGroqAdapter({
       apiKey: env.GROQ_API_KEY,
@@ -4836,12 +4859,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     }
   };
 
-  const payloadHash = await sha256Hex(safeUserContent);
-  if (!config.clientId) {
-    const error = new Error("ID klien diperlukan untuk mengikat permintaan AI ke audit klinis.");
-    error.code = "CLINICAL_AI_AUDIT_CLIENT_REQUIRED";
-    throw error;
-  }
   const auditEvent = {
     clientId: config.clientId,
     triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
