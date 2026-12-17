@@ -424,8 +424,8 @@ test("client AI readiness requires active provider, DPA, clinical scope and medi
   const path="/api/drawing/session?token="+encodeURIComponent(link.body.token);
   Object.assign(h.env,{
     AI:{run:async()=>({response:"synthetic"})},
-    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
-    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",ACTIVE_AI_PROVIDERS:"gemini,grok,qwen,openrouter,xai",
+    DPA_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
     CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
     AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
     AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
