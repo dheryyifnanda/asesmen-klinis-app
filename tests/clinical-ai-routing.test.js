@@ -26,6 +26,8 @@ test("Gemini remains explicitly blocked and external fallback remains disabled",
   assert.match(worker, /analysisMode: "parallel-independent"/);
   assert.match(worker, /synthesisMode: "cloudflare-reconcile"/);
   assert.match(worker, /reviewMode: "groq-safety-review"/);
+  assert.match(worker, /humanReviewRequired: true/);
+  assert.match(worker, /draftOnly: true/);
   assert.match(worker, /externalProcessingEnabled: externalEnabled/);
   assert.match(worker, /gemini: \{[^}]*available: false/s);
 });
