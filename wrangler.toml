@@ -46,9 +46,8 @@ PREVIEW_AI_ISOLATED_ENABLED = "false"
 AI_ENABLED = "true"
 CLINICAL_GATE_ENABLED = "true"
 ACTIVE_AI_PROVIDERS = "gemini,grok,qwen,openrouter,xai,groq"
-# Legacy DPA/scope variables retained as empty compatibility metadata only.
-# They are not read by the clinical runtime gate; backend consent, HMAC, checkpoint,
-# provider validation, and preview isolation remain enforced.
+# DPA and clinical-scope allowlists intentionally remain empty until documentary approval.
+# The strict clinical runtime gate reads these lists and fails closed when approval is absent.
 DPA_APPROVED_PROVIDERS = ""
 CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""
 CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""
@@ -130,9 +129,8 @@ PREVIEW_AI_ISOLATED_ENABLED = "false"
 AI_ENABLED = "true"
 CLINICAL_GATE_ENABLED = "true"
 ACTIVE_AI_PROVIDERS = ""
-# Legacy DPA/scope variables retained as empty compatibility metadata only.
-# They are not read by the clinical runtime gate; backend consent, HMAC, checkpoint,
-# provider validation, and preview isolation remain enforced.
+# DPA and clinical-scope allowlists intentionally remain empty until documentary approval.
+# The strict clinical runtime gate reads these lists and fails closed when approval is absent.
 DPA_APPROVED_PROVIDERS = ""
 CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS = ""
 CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS = ""
