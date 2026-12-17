@@ -255,7 +255,7 @@ test("every clinical Copilot provider invocation binds the requested session int
   assert.match(router, /CLINICAL_AI_AUDIT_SESSION_REQUIRED/);
   assert.match(router, /requestAuditEvent\.sessionKey/);
   assert.match(router, /auditEvent\.sessionKey/);
-  assert.match(router, /sessionKey: String\(event\.sessionKey \|\| ""\)/);
+  assert.match(worker, /sessionKey: String\(event\.sessionKey \|\| ""\)/);
   const handlerStart = worker.indexOf("async function handleAiClinicalAssistant");
   const handlerEnd = worker.indexOf("\nasync function ", handlerStart + 10);
   const handler = worker.slice(handlerStart, handlerEnd);
