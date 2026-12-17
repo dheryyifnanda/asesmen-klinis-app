@@ -1739,7 +1739,7 @@ function restoreSession25DraftAnswers(savedAnswers) {
   // Keep initialized defaults for missing legacy/partial instrument arrays.
   // Restore only valid snapshots so a recovered queue cannot dereference holes.
   if (!savedAnswers || typeof savedAnswers !== "object" || Array.isArray(savedAnswers)) return;
-  ["ACE-IQ-ID-29", "MACE-52-WORKING-ID", "CECAQ-ID-WORKING", "TAT-ADMIN-20", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"].forEach(function (id) {
+  ["ACE-IQ-ID-29", "MACE-52-WORKING-ID", "CECAQ-ID-WORKING", "SSCT-SACKS-60-ID", "SCT-EKSPLORASI-08", "NARASI-TEMATIK-04"].forEach(function (id) {
     var instrument = INSTRUMENTS && INSTRUMENTS[id];
     var values = savedAnswers[id];
     if (!instrument || !Array.isArray(values) || values.length !== instrument.items.length) return;
@@ -2162,7 +2162,7 @@ function computeScores() {
     ? serverSubmission.bullyingContextAnswers : state.bullyingContextAnswers;
   state.selectedIds.forEach(function (id) {
     var inst = typeof INSTRUMENTS !== "undefined" ? INSTRUMENTS[id] : null;
-    if (!inst || typeof inst.score !== "function") return;
+    if (!inst || inst.administrationMode === "examiner-only" || typeof inst.score !== "function") return;
     var savedAnswers = Array.isArray(answerSource[id]) ? answerSource[id] : [];
     var scored = window.InstrumentScoring && typeof window.InstrumentScoring.scoreInstrument === "function"
       ? window.InstrumentScoring.scoreInstrument(id, savedAnswers, inst.type === "bullying" ? bullyingContext : undefined)
@@ -2522,6 +2522,25 @@ function renderClinicianReport() {
     card.append(badge,title,detail);
     grid.appendChild(card);
   });
+
+  if (state.meta.activeSessionKey === "sesi25") {
+    var examinerOnlyInstrument = INSTRUMENTS["TAT-ADMIN-20"];
+    if (examinerOnlyInstrument && examinerOnlyInstrument.administrationMode === "examiner-only") {
+      var tatCard = document.createElement("div");
+      tatCard.className = "glass-card rounded-2xl border border-slate-200 bg-white p-4 space-y-2";
+      var tatBadge = document.createElement("span");
+      tatBadge.className = "inline-flex rounded-full border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700";
+      tatBadge.textContent = "Administrasi pemeriksa";
+      var tatTitle = document.createElement("h4");
+      tatTitle.className = "text-sm font-bold text-slate-900";
+      tatTitle.textContent = examinerOnlyInstrument.shortName || "TAT";
+      var tatDetail = document.createElement("p");
+      tatDetail.className = "text-xs leading-relaxed text-slate-700";
+      tatDetail.textContent = "TAT tidak diisi melalui tautan klien dan tidak masuk validasi kelengkapan kuesioner. Catatan 20 slot, narasi, serta observasi dikelola pada panel Administrasi & Pencatatan TAT oleh pemeriksa.";
+      tatCard.append(tatBadge,tatTitle,tatDetail);
+      grid.appendChild(tatCard);
+    }
+  }
 
   var recBox = el("intervention-recommendations");
   recBox.innerHTML = "";
