@@ -103,3 +103,86 @@ if (failures.length) {
 } else {
   console.log("PASS: all collaboration and fail-closed contract checks passed.");
 }
+
+
+// Structured endpoint contract: the Cloudflare synthesis must return valid JSON
+// with every required section, and the pipeline must not append prose outside it.
+const requiredSections = ["scoringResult","recommendationDirection","normAndCutoffInterpretation","protocolValidityEvaluation","crossValidationTriangulation","caseConceptualization","clinicalIssuesAndFollowUp"];
+const structuredSchema = {
+  type: "OBJECT",
+  properties: Object.fromEntries(requiredSections.map(key => [key,{type:"STRING"}])),
+  required: requiredSections
+};
+const structuredCalls = [];
+const structured = await runClinicalCopilotPipeline({
+  query: JSON.stringify({instruction:"Return seven sections as JSON."}),
+  outputContract: {type:"json",schema:structuredSchema},
+  providers: {
+    cloudflare: async ({prompt}) => {
+      if (prompt.includes("ANALISIS INDEPENDEN GROQ")) {
+        structuredCalls.push("synthesis-json-contract:" + String(prompt.includes("JSON SCHEMA / KONTRAK PROPERTI")));
+        return JSON.stringify(Object.fromEntries(requiredSections.map(key => [key,"Draf sintetis untuk tinjauan konselor."])));
+      }
+      structuredCalls.push("cloudflare-analysis");
+      return "analisis cloudflare sintetis";
+    },
+    groq: async ({prompt}) => {
+      if (prompt.includes("TINJAU DRAF TERPADU")) {
+        structuredCalls.push("groq-review");
+        return "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA";
+      }
+      structuredCalls.push("groq-analysis");
+      return "analisis groq sintetis";
+    }
+  }
+});
+let parsedStructured = null;
+try { parsedStructured = JSON.parse(structured.answer); } catch (_) {}
+if (structured.status !== "AMAN" || !parsedStructured ||
+    requiredSections.some(key => typeof parsedStructured[key] !== "string" || !parsedStructured[key].trim()) ||
+    structured.answer.includes("Disclaimer:") ||
+    structuredCalls[0] !== "cloudflare-analysis") {
+  failures.push("structured JSON output contract must remain parseable and include every required section");
+}
+
+const malformedJson = await runClinicalCopilotPipeline({
+  query: "Return JSON only.",
+  outputContract: {type:"json",schema:structuredSchema},
+  providers: {
+    cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "{bad json" : "analysis",
+    groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      : "independent"
+  }
+});
+if (malformedJson.status !== "BELUM_TERVERIFIKASI" || malformedJson.stage !== "output-validation") {
+  failures.push("malformed structured JSON must fail closed before review or persistence");
+}
+
+const incompleteJson = await runClinicalCopilotPipeline({
+  query: "Return complete JSON only.",
+  outputContract: {type:"json",schema:structuredSchema},
+  providers: {
+    cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ")
+      ? JSON.stringify({scoringResult:"present"}) : "analysis",
+    groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nCATATAN:\\nTidak ada temuan yang memerlukan revisi.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      : "independent"
+  }
+});
+if (incompleteJson.status !== "BELUM_TERVERIFIKASI" || incompleteJson.synthesis.status !== "SKEMA_TIDAK_LENGKAP") {
+  failures.push("missing required structured sections must fail closed");
+}
+
+const weakAmanReview = await runClinicalCopilotPipeline({
+  query: "Synthetic review validation",
+  providers: {
+    cloudflare: async ({prompt}) => prompt.includes("ANALISIS INDEPENDEN GROQ") ? "safe draft" : "independent",
+    groq: async ({prompt}) => prompt.includes("TINJAU DRAF TERPADU")
+      ? "STATUS: AMAN\\nCATATAN:\\nDraf terlihat baik.\\nREVISI_DISARANKAN:\\nTIDAK ADA"
+      : "independent"
+  }
+});
+if (weakAmanReview.status !== "BELUM_TERVERIFIKASI") {
+  failures.push("AMAN review must explicitly state that no findings exist");
+}
