@@ -200,7 +200,7 @@ test("synthetic HTP submission runs providers, persists all drafts, and exposes 
     const link=await h.createLink();
     const form=h.makeForm();
     form.set("aiConsent","true");
-    form.set("aiConsentVersion","drawing-ai-consent-2026-12-v6");
+    form.set("aiConsentVersion","drawing-ai-consent-2026-12-v7");
     const submitted=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
     assert.equal(submitted.status,201);
     await Promise.all(h.pending);
@@ -395,7 +395,7 @@ test("server rejects optional AI processing consent while provider readiness gat
   const link=await h.createLink();
   const form=h.makeForm();
   form.set("aiConsent","true");
-  form.set("aiConsentVersion","drawing-ai-consent-2026-12-v6");
+  form.set("aiConsentVersion","drawing-ai-consent-2026-12-v7");
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(saved.status,503,saved.body.message);
   assert.match(saved.body.message,/Pemrosesan otomatis belum tersedia/i);
@@ -410,7 +410,7 @@ test("parallel-processing consent rejects an unsupported consent version",async(
   const link=await h.createLink();
   const form=h.makeForm();
   form.append("aiConsent","true");
-  form.append("aiConsentVersion","old-version");
+  form.append("aiConsentVersion","drawing-ai-consent-2026-12-v6");
   const response=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
   assert.equal(response.status,422);
 });
