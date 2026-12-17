@@ -24,6 +24,8 @@ The clinical route remains fail-closed unless all required flags are explicitly 
 - Groq: `AI_CLINICAL_GROQ_APPROVED=true`, `AI_CLINICAL_GROQ_MODEL_VALIDATED=true`, and `AI_CLINICAL_GROQ_DPA_APPROVED=true`.
 - Cloudflare Workers AI: `AI_CLINICAL_CLOUDFLARE_APPROVED=true`, `AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED=true`, and `AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED=true`.
 
+Clinical inference now requires **both Cloudflare Workers AI and Groq together**. The route fails closed unless both provider gates, the audit HMAC key, and explicit client consent are satisfied. The workflow is: parallel independent analysis by both models → Cloudflare synthesis that reconciles agreement/disagreement → Groq safety/consistency review. No single-provider fallback is allowed for clinical inference. A missing provider, failed synthesis, malformed review, or `PERLU_REVISI` result prevents a verified draft from being returned.
+
 The current production `wrangler.toml` values intentionally keep clinical processing disabled and approval flags false. Do not change them until the controller has verified provider terms, data processing agreements, processing regions, retention, subprocessors, and the required client notice/consent. Gemini remains excluded from clinical inference under the project's current policy review; it can only be used by the separate nonclinical Copilot guardrail.
 
 ## Test
