@@ -115,7 +115,8 @@ export function createDrawingSessionApi(deps) {
         ok:true,
         canIssueLink:actor.role === "counselor",
         canViewSummary:actor.role === "counselor",
-        canReview:isClinicalReviewer(actor)
+        canReview:isClinicalReviewer(actor),
+        aiProcessingAvailable:isDrawingAiProcessingAvailable(env)
       });
     }
 
