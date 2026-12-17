@@ -62,13 +62,13 @@ export async function runDrawingAiParallel({env,record}) {
  // Qwen independently observes image only; no answers or client identifiers.
  providers.cloudflare.status="running";providers.cloudflare.startedAt=stamp();
  const qwenTask=(async()=>{
-  const out=await env.AI.run(models.cloudflare,{messages:[{role:"system",content:OBSERVE},{role:"user",content:[{type:"text",text:"Deskripsikan lembar HTP komposit dan transkripsikan tulisan yang terlihat."},{type:"image_url",image_url:{url:"data:"+mimeType+";base64,"+imageData}}]}],max_completion_tokens:1800,temperature:0.1});
+  const out=await env.AI.run(models.cloudflare,{messages:[{role:"system",content:OBSERVE},{role:"user",content:[{type:"text",text:"Deskripsikan lembar HTP komposit dan transkripsikan tulisan yang terlihat."},{type:"image_url",image_url:{url:"data:"+mimeType+";base64,"+imageData}}]}],max_tokens:1800,temperature:0.1});
   const value=String(out?.response||out?.choices?.[0]?.message?.content||"").trim();if(!value)throw new Error("Qwen empty output");return value;
  })();
  const [g,q]=await Promise.allSettled([geminiTask,qwenTask]);
  if(g.status==="fulfilled"){providers.gemini.status="completed";providers.gemini.result=g.value.slice(0,30000);}else{providers.gemini.status="failed";providers.gemini.error=/^Gemini HTTP [0-9]+$/.test(String(g.reason?.message||""))?String(g.reason.message):"Gemini gagal menghasilkan draf multimodal.";}
  providers.gemini.completedAt=stamp();
- if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error=String(q.reason?.message||"").match(/(?:HTTP|status)\s*[0-9]{3}/i)?.[0]||"Qwen gagal menghasilkan deskripsi visual.";}
+ if(q.status==="fulfilled"){providers.cloudflare.status="completed";providers.cloudflare.result=q.value.slice(0,12000);}else{providers.cloudflare.status="failed";providers.cloudflare.error=String(q.reason?.message||"").match(/(?:HTTP|status)\s*[0-9]{3}/i)?.[0]||"Qwen gagal menghasilkan deskripsi visual (periksa format input/model Workers AI).";;}
  providers.cloudflare.completedAt=stamp();
  // Groq is text-only cross-check; never receives original image.
  if(g.status==="fulfilled"){
