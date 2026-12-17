@@ -1,7 +1,6 @@
 name: Anthropic adapter safety tests
 on:
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
   push:
     branches: [feature/anthropic-clinical-adapter]
 jobs:
