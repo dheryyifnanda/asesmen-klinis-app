@@ -19,7 +19,8 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.match(router, /invokeApprovedProviderOnce/);
   assert.match(router, /DPA_APPROVED_PROVIDERS/);
   assert.match(router, /CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS/);
-  assert.match(worker, /runClinicalCopilotPipeline/);
+  assert.match(worker, /async function handleGeneralAssistantChat/);
+  assert.match(worker, /function isAllowedCopilotTopic/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
 });
@@ -242,7 +243,7 @@ test("client Qwen consent is explicit, optional, signed, versioned and provider-
   assert.match(app, /qwen-client-ai-consent-2026-12-v1/);
   const start = worker.indexOf("const qwenConsentSelected = consent.aiQwenConsent === true || consent.aiCloudflareGroqConsent === true");
   assert.ok(start >= 0);
-  const block = worker.slice(start, worker.indexOf("record.consentLog", start));
+  const block = worker.slice(start, worker.indexOf("if (!record.consentsBySession", start));
   assert.match(block, /QWEN_CLIENT_AI_CONSENT_VERSION/);
   assert.match(block, /aiQwenConsentProvider: qwenConsentSelected \? "qwen"/);
   assert.match(block, /consentSignatureHash/);
