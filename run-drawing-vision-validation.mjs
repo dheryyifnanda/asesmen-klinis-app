@@ -90,7 +90,7 @@ try {
         feeling:"Netral.",
         anythingElse:"Uji teknis gambar sintetis saja. " + marker
       },
-      photos:{house:"synthetic-house",tree:"synthetic-tree",person:"synthetic-person"}
+      photos:{htp:"synthetic-htp"}
     }
   });
 } finally {
