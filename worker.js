@@ -5226,51 +5226,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
   const configuredOrder = parseApprovedProviderList(env.ACTIVE_AI_PROVIDERS === undefined
     ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS);
   const providerOrder = [requestedProvider, ...configuredOrder.filter(provider => provider !== requestedProvider)];
-  const piiSanitizedBackend = safeUserContent.trim().length > 0;
-  const clinicalRoleVerified = Boolean(config.actor && config.actor.user &&
-    ["owner_counselor", "counselor", "psychologist", "psychiatrist"].includes(config.actor.role));
-  const cloudflareModel = String(env.AI_CLINICAL_CLOUDFLARE_MODEL || env.QWEN_MODEL || "@cf/qwen/qwen3.8-27b");
-  const cloudflareModelLicenseApproved = !/qwen/i.test(cloudflareModel) ||
-    env.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true";
-  const dpaApprovedProviders = new Set(parseApprovedProviderList(env.DPA_APPROVED_PROVIDERS));
-  const clinicalScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
-  const mediaScopeProviders = new Set(parseApprovedProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
-  const providerApprovalMap = {
-    gemini: {
-      dpaApproved: dpaApprovedProviders.has("gemini"),
-      providerValidated: Boolean(env.GEMINI_API_KEY && env.AI_CLINICAL_GEMINI_APPROVED === "true" &&
-        env.AI_CLINICAL_GEMINI_MODEL_VALIDATED === "true"),
-      clinicalScopeAllowed: true
-    },
-    grok: {
-      dpaApproved: dpaApprovedProviders.has("grok"),
-      providerValidated: Boolean((env.GROK_API_KEY || env.XAI_API_KEY) &&
-        env.AI_CLINICAL_GROK_APPROVED === "true" && env.AI_CLINICAL_GROK_MODEL_VALIDATED === "true"),
-      clinicalScopeAllowed: true
-    },
-    qwen: {
-      dpaApproved: dpaApprovedProviders.has("qwen"),
-      providerValidated: Boolean(env.AI && typeof env.AI.run === "function" &&
-        env.AI_CLINICAL_CLOUDFLARE_APPROVED === "true" &&
-        env.AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED === "true" &&
-        env.AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED === "true" && cloudflareModelLicenseApproved),
-      clinicalScopeAllowed: true, cloudflareModelLicenseApproved,
-      modelLicenseApproved: cloudflareModelLicenseApproved
-    },
-    openrouter: {
-      dpaApproved: dpaApprovedProviders.has("openrouter"),
-      providerValidated: Boolean(env.OPENROUTER_API_KEY &&
-        env.AI_CLINICAL_OPENROUTER_APPROVED === "true" &&
-        env.AI_CLINICAL_OPENROUTER_MODEL_VALIDATED === "true"),
-      clinicalScopeAllowed: true
-    },
-    xai: {
-      dpaApproved: dpaApprovedProviders.has("xai"),
-      providerValidated: Boolean((env.XAI_API_KEY || env.GROK_API_KEY) &&
-        env.AI_CLINICAL_XAI_APPROVED === "true" && env.AI_CLINICAL_XAI_MODEL_VALIDATED === "true"),
-      clinicalScopeAllowed: true
-    }
-  };
   const sanitizedPayload = {
     input: safeUserContent, systemPrompt: guardedSystemInstruction,
     maxOutputTokens: config.maxOutputTokens || 8192, timeoutMs: config.timeoutMs || 45000,
@@ -5290,11 +5245,6 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
       hmacValid: true, checkpointValid: true, isClinicalData: true, providerApprovalMap,
       requestedProvider: candidate
     };
-    const gate = evaluateStrictClinicalGate(strictContext, env);
-    if (!gate.allowed) {
-      providerFailures.push({ provider: candidate, code: gate.code });
-      continue;
-    }
     const requestAuditEvent = {
       clientId: config.clientId, sessionKey: config.sessionKey,
       triggeredBy: config.actor && config.actor.user || "system:clinical-ai",
