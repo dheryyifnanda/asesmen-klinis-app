@@ -599,7 +599,7 @@ jobs:
             throw new Error("Guardian/child consent documentation or clinical audit trail is incomplete.");
           }
           const clinicalRouterStart = worker.indexOf("async function callClinicalAiModel");
-          const clinicalRouterEnd = worker.indexOf("\\nasync function claimAiGenerationSlot", clinicalRouterStart);
+          const clinicalRouterEnd = worker.indexOf("\nasync function claimAiGenerationSlot", clinicalRouterStart);
           const clinicalRouter = worker.slice(clinicalRouterStart, clinicalRouterEnd);
           const strictClinicalGate = readFileSync("strict-clinical-ai-gate.js", "utf8");
           const multiProvider = readFileSync("multi-provider-tri-ai.js", "utf8");
