@@ -56,7 +56,7 @@ async function init(){
   const aiConsent=$("ai-consent"),aiConsentStatus=$("ai-consent-status");
   if(aiConsent)aiConsent.disabled=data.aiProcessingAvailable!==true;
   if(aiConsentStatus)aiConsentStatus.textContent=data.aiProcessingAvailable
-    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf analisis. Qwen membantu deskripsi visual secara terpisah; Groq memeriksa teks draf tanpa menerima foto. Pemrosesan AI bersifat opsional dan hasil ditinjau profesional."
+    ?"Gemini menerima foto komposit HTP dan tujuh jawaban PDI untuk membuat draf analisis. Qwen membantu deskripsi visual secara terpisah; Groq memeriksa teks draf, deskripsi Qwen, dan jawaban PDI tanpa menerima foto. Pemrosesan AI bersifat opsional dan hasil ditinjau profesional."
     :"Pemrosesan otomatis belum tersedia. Pilihan ini dinonaktifkan dan foto/jawaban tidak akan dikirim ke penyedia eksternal.";
   if(data.counselorWhatsApp)showEmergency(data.counselorWhatsApp,data.counselorName);
   if(data.alreadySubmitted){
