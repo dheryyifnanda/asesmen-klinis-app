@@ -93,8 +93,13 @@ function collectNames(value, names = [], depth = 0) {
   }
   return [...new Set(names)];
 }
-export function sanitizeClinicalPayloadForAI(rawContext = {}) {
-  const names = collectNames(rawContext);
+export function sanitizeClinicalPayloadForAI(rawContext = {}, knownNames = []) {
+  const names = [...new Set([
+    ...collectNames(rawContext),
+    ...(Array.isArray(knownNames) ? knownNames : [knownNames])
+      .filter(name => typeof name === "string" && name.trim().length > 2)
+      .map(name => name.trim())
+  ])];
   const ageBracket = ageToBracket(rawContext.age);
   const payload = {};
   for (const [key, value] of Object.entries(rawContext || {})) {
