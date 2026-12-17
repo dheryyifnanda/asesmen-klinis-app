@@ -79,8 +79,14 @@ jobs:
           grep -q 'AI_ANTHROPIC_MODEL_VALIDATED = "false"' wrangler.toml
           grep -q 'AI_CLINICAL_QWEN_LICENSE_APPROVED = "false"' wrangler.toml
           ! grep -q 'AI_CLINICAL_GROQ_APPROVED = "true"' wrangler.toml
-          grep -q 'blocked_by_google_healthcare_use_restriction' worker.js
-          grep -q 'externalFallbackEnabled: false' worker.js
+          grep -q 'mode: "cloudflare-groq-collaboration"' worker.js
+          grep -Fq 'requiredProviders: ["cloudflare", "groq"]' worker.js
+          grep -q 'synthesisProvider: "cloudflare"' worker.js
+          grep -q 'reviewerProvider: "groq"' worker.js
+          grep -q 'singleProviderFallback: false' worker.js
+          grep -q 'AI_CLINICAL_GROQ_APPROVED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GROQ_MODEL_VALIDATED = "false"' wrangler.toml
+          grep -q 'AI_CLINICAL_GROQ_DPA_APPROVED = "false"' wrangler.toml
           grep -q 'integrationImplemented: false' worker.js
           grep -q '\[ai\]' wrangler.toml
       - name: Assert synchronized application release version
@@ -160,6 +166,7 @@ jobs:
           node --check app-v20261210.js
           node --check integrated-assessment-report-v20261210.js
           node --input-type=module --check < worker.js
+          node --input-type=module --check < multi-provider-tri-ai.js
           node --check rekam-klinis-dewasa.js
           node --check instruments.js
           node --check communication-instruments.js
