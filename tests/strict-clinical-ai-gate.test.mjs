@@ -8,9 +8,9 @@ function createValidContext(overrides = {}) {
     hmacValid: true, checkpointValid: true, requestedProvider: "gemini",
     isClinicalData: true,
     providerApprovalMap: {
-      gemini: { dpaApproved: true, providerValidated: true, clinicalScopeAllowed: true },
-      groq: { dpaApproved: false, providerValidated: false, clinicalScopeAllowed: false },
-      qwen: { dpaApproved: false, providerValidated: false, clinicalScopeAllowed: false }
+      gemini: { providerValidated: true },
+      grok: { providerValidated: false },
+      qwen: { providerValidated: false }
     },
     ...overrides
   };
@@ -21,7 +21,7 @@ function createProdEnv(overrides = {}) {
     IS_PREVIEW: "false", PREVIEW_AI_ISOLATED_ENABLED: "false",
     AI_ENABLED: "true", CLINICAL_GATE_ENABLED: "true",
     ACTIVE_AI_PROVIDERS: "gemini,grok,qwen,openrouter,xai",
-    DPA_APPROVED_PROVIDERS: "gemini", ...overrides
+    DPA_APPROVED_PROVIDERS: "", ...overrides
   };
 }
 
@@ -73,7 +73,7 @@ test("memblokir provider yang tidak aktif atau belum tervalidasi tanpa fallback"
   assert.deepEqual(called, []);
 });
 
-test("membuka gerbang dan memanggil tepat satu provider yang disetujui", async () => {
+test("membuka gerbang tanpa DPA/scope allowlist lama dan memanggil tepat satu provider tervalidasi", async () => {
   const called = [];
   const out = await invokeApprovedProviderOnce({
     requestCtx: createValidContext(),
