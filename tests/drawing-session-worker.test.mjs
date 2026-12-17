@@ -119,6 +119,7 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
   assert.equal(counselor.status,200);
   assert.equal(counselor.body.canIssueLink,true);
   assert.equal(counselor.body.canReview,false);
+  assert.equal(counselor.body.canViewSummary,true);
   const psychologist=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(psychologist.status,200);
   assert.equal(psychologist.body.canIssueLink,false);
@@ -126,7 +127,8 @@ test("drawing permissions expose only role-appropriate actions",async()=>{
   const psychiatrist=await h.call("/api/drawing/permissions",{headers:{Authorization:"Bearer psychiatrist"}});
   assert.equal(psychiatrist.status,200);
   assert.equal(psychiatrist.body.canIssueLink,false);
-  assert.equal(psychiatrist.body.canReview,false);
+  assert.equal(psychiatrist.body.canReview,true);
+  assert.equal(psychiatrist.body.canViewSummary,false);
   const anonymous=await h.call("/api/drawing/permissions");
   assert.equal(anonymous.status,401);
 });
@@ -199,13 +201,17 @@ test("drawing uploads reject truncated RIFF/WebP and JPEG payloads even when MIM
   assert.equal(jpegResponse.status,422);
 });
 
-test("photos and results are psychologist-only; only approved SOAP enters integrated report",async()=>{
+test("photos and full results are restricted to clinical reviewers; counselors receive approved summaries only",async()=>{
   const h=makeHarness();
   const link=await h.createLink();
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
   const query="?clientId=CLIENT-1";
   assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer counselor"}})).status,403);
-  assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychiatrist"}})).status,403);
+  assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychiatrist"}})).status,200);
+  const noSummaryYet=await h.call("/api/drawing/summary"+query,{headers:{Authorization:"Bearer counselor"}});
+  assert.equal(noSummaryYet.status,200);
+  assert.equal(noSummaryYet.body.summaries.length,0);
+  assert.equal((await h.call("/api/drawing/summary"+query,{headers:{Authorization:"Bearer psychiatrist"}})).status,403);
   const results=await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(results.status,200);
   const item=results.body.submissions[0];
@@ -214,17 +220,33 @@ test("photos and results are psychologist-only; only approved SOAP enters integr
   assert.equal((await h.call(photoPath,{headers:{Authorization:"Bearer counselor"}})).status,403);
   const photo=await h.call(photoPath,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(photo.status,200);
+  const psychiatristPhoto=await h.call(photoPath,{headers:{Authorization:"Bearer psychiatrist"}});
+  assert.equal(psychiatristPhoto.status,200);
   assert.equal(photo.headers.get("cache-control").includes("no-store"),true);
 
   const soapDraft={subjective:"Klien menjelaskan gambar.",objective:"Tiga gambar diterima.",assessment:"Perlu eksplorasi lanjutan.",plan:"Diskusikan saat sesi."};
   const review=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"save",soapDraft})});
   assert.equal(review.status,200);
+  const psychiatristSave=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychiatrist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"save",soapDraft})});
+  assert.equal(psychiatristSave.status,200);
   const before=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(before.body.assessments.length,0);
   const approved=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"approve",soapDraft})});
   assert.equal(approved.status,200);
   const after=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(after.body.assessments.length,1);
+  const psychiatristIntegrated=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychiatrist"}});
+  assert.equal(psychiatristIntegrated.status,200);
+  assert.equal(psychiatristIntegrated.body.assessments.length,1);
+  const counselorSummary=await h.call("/api/drawing/summary"+query,{headers:{Authorization:"Bearer counselor"}});
+  assert.equal(counselorSummary.status,200);
+  assert.equal(counselorSummary.body.summaries.length,1);
+  assert.deepEqual(counselorSummary.body.summaries[0].summary,soapDraft);
+  for(const forbidden of ["photos","answers","analysis","dangerFlag","approval"]) {
+    assert.equal(Object.hasOwn(counselorSummary.body.summaries[0],forbidden),false);
+  }
+  assert.equal((await h.call("/api/drawing/results"+query,{headers:{Authorization:"Bearer counselor"}})).status,403);
+  assert.equal((await h.call(photoPath,{headers:{Authorization:"Bearer counselor"}})).status,403);
   const attemptedMutation=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:item.sessionId,action:"save",soapDraft:{subjective:"Perubahan setelah pengesahan.",objective:"Objektif.",assessment:"Assessment.",plan:"Plan."}})});
   assert.equal(attemptedMutation.status,409);
   const stillApproved=await h.call("/api/drawing/integrated"+query,{headers:{Authorization:"Bearer psychologist"}});
