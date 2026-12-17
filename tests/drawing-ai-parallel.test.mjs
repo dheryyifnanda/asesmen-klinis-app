@@ -14,8 +14,8 @@ test("Gemini and Grok use bounded 180-second deadlines; HTP prompt requires neut
 function readyEnv(aiRun) {
   const requests=[];
   const env={
-    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",
-    DPA_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,cloudflare,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",ACTIVE_AI_PROVIDERS:"gemini,grok,qwen,openrouter,xai",
+    DPA_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
     CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
     AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
     AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
@@ -80,12 +80,12 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
  }finally{globalThis.fetch=original;}
 });
 
-test("legacy DPA allowlists do not block provider execution; provider approvals remain authoritative",async()=>{
+test("missing DPA approval for one HTP provider blocks the entire multimodal request",async()=>{
  const original=globalThis.fetch;let fetchCalls=0,visionCalls=0;
  globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
  try{
   const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
-  env.DPA_APPROVED_PROVIDERS="cloudflare,grok";
+  env.DPA_APPROVED_PROVIDERS="qwen,grok";
   const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
   assert.equal(result.status,"blocked_setup");
   assert.equal(fetchCalls,0);assert.equal(visionCalls,0);
