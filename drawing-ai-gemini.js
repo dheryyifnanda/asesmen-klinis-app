@@ -119,10 +119,12 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
   }
  providers.cloudflare.completedAt=stamp();
  // xAI Grok is text-only: it never receives the original HTP photo.
- // When Gemini is unavailable, Grok creates a clearly attributed fallback draft
- // from Qwen's visual description and the seven PDI answers.
+ // Run Grok when either upstream text source is available. Qwen is preferred
+ // for visual observations; if Qwen is unavailable but Gemini succeeded, Grok
+ // can still cross-check the Gemini draft and PDI without claiming visual review.
  const fallbackDraft=g.status!=="fulfilled";
- if(q.status==="fulfilled"){
+ const grokCanRun=q.status==="fulfilled"||g.status==="fulfilled";
+ if(grokCanRun){
   providers.grok.status="running";providers.grok.startedAt=stamp();
   providers.grok.role=fallbackDraft?"fallback_draft":"cross_check";
   try{
@@ -130,10 +132,13 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
    try{
     const system=fallbackDraft
      ?"Anda menyusun draf eksplorasi HTP berdasarkan deskripsi visual Qwen dan jawaban PDI. Anda TIDAK melihat foto asli. Jangan mengarang detail visual; atribusikan observasi pada deskripsi Qwen; tandai ketidakpastian; jangan diagnosis; keputusan akhir milik psikolog."
-     :"Anda pemeriksa silang tekstual draf HTP. Anda tidak menerima foto. Jangan mengarang fakta visual. Audit konsistensi 14 bagian, pemisahan observasi/hipotesis, PDI, alternatif non-klinis, batasan grafonomi, dan kebutuhan tinjauan manusia. Jangan diagnosis.";
+     :"Anda pemeriksa silang tekstual draf HTP. Anda tidak menerima foto. Jangan mengarang fakta visual. Jika deskripsi Qwen tidak tersedia, nyatakan bahwa pemeriksaan visual independen tidak dilakukan. Audit konsistensi draf, pemisahan observasi/hipotesis, PDI, alternatif non-klinis, batasan grafonomi, dan kebutuhan tinjauan manusia.";
+    const qwenContext=q.status==="fulfilled"
+     ?"\\n\\nDESKRIPSI VISUAL QWEN (hasil observasi visual independen):\\n"+safe(q.value,record.clientName,10000)
+     :"\\n\\nSTATUS VISUAL QWEN: GAGAL/TIDAK TERSEDIA. Jangan membuat atau mengklaim observasi visual independen.";
     const userContent=fallbackDraft
-     ?REPORT+"\n\nMODE CADANGAN: Gemini gagal tersedia. Buat draf 14 bagian dengan hanya memakai DESKRIPSI VISUAL QWEN dan JAWABAN TUJUH PERTANYAAN PDI di bawah. Jangan menyatakan Anda melihat foto. Semua rincian visual harus dinyatakan sebagai laporan Qwen. Bila informasi tidak tersedia, tulis belum diketahui.\n\nDESKRIPSI VISUAL QWEN:\n"+safe(q.value,record.clientName,10000)+"\n\nJAWABAN TUJUH PERTANYAAN PDI:\n"+answers
-     :"DRAF UTAMA GEMINI:\n"+safe(g.value,record.clientName)+"\n\nDESKRIPSI VISUAL QWEN:\n"+safe(q.value,record.clientName,10000)+"\n\nJAWABAN PDI:\n"+answers+"\n\nTandai klaim yang tidak didukung dan ketidaksesuaian; bukan kesimpulan klinis.";
+     ?REPORT+"\\n\\nMODE CADANGAN: Gemini gagal tersedia. Buat draf 14 bagian dengan hanya memakai DESKRIPSI VISUAL QWEN dan JAWABAN TUJUH PERTANYAAN PDI di bawah. Jangan menyatakan Anda melihat foto. Semua rincian visual harus dinyatakan sebagai laporan Qwen. Bila informasi tidak tersedia, tulis belum diketahui.\\n\\nDESKRIPSI VISUAL QWEN:\\n"+safe(q.value,record.clientName,10000)+"\\n\\nJAWABAN TUJUH PERTANYAAN PDI:\\n"+answers
+     :"DRAF UTAMA GEMINI:\\n"+safe(g.value,record.clientName)+qwenContext+"\\n\\nJAWABAN PDI:\\n"+answers+"\\n\\nTandai klaim yang tidak didukung dan ketidaksesuaian; bukan kesimpulan klinis.";
     const response=await fetch("https://api.x.ai/v1/responses",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+String(env.XAI_API_KEY).trim()},body:JSON.stringify({model:models.grok,store:false,reasoning:{effort:"low"},max_output_tokens:fallbackDraft?6000:1200,input:[{role:"system",content:system},{role:"user",content:userContent}]}),signal:controller.signal});
     const data=await response.json().catch(()=>({}));
     if(!response.ok){const providerError=data?.error||{};const code=String(providerError.code||providerError.type||"").replace(/[^A-Z0-9_.-]/gi,"").slice(0,40);const message=String(providerError.message||"").replace(/[^a-zA-Z0-9 .:_-]/g," ").replace(/\s+/g," ").trim().slice(0,140);throw new Error("Grok HTTP "+response.status+(code?" "+code:"")+(message?": "+message:""));}
@@ -157,5 +162,5 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
  const draftAvailable=g.status==="fulfilled"||(fallbackDraft&&q.status==="fulfilled"&&providers.grok.status==="completed");
  const complete=draftAvailable&&q.status==="fulfilled"&&providers.grok.status==="completed";
  const partial=states.some(s=>s==="completed");
- return {status:complete?"completed":partial?"partial":"failed",draftStatus:"DRAFT_AI_PENDING_REVIEW",draftNotice:"DRAF SEMENTARA AI — wajib diverifikasi, dikoreksi, dan disahkan profesional. Bukan diagnosis atau kesimpulan final.",reportSections:14,primaryProvider:"gemini",draftProvider:g.status==="fulfilled"?"gemini":(providers.grok.role==="fallback_draft"?"grok":null),degraded:fallbackDraft,humanReviewRequired:true,providers,updatedAt:stamp()};
+ return {status:complete?"completed":partial?"partial":"failed",draftStatus:"DRAFT_AI_PENDING_REVIEW",draftNotice:"DRAF SEMENTARA AI — wajib diverifikasi, dikoreksi, dan disahkan profesional. Bukan diagnosis atau kesimpulan final.",reportSections:14,primaryProvider:"gemini",draftProvider:g.status==="fulfilled"?"gemini":(providers.grok.role==="fallback_draft"?"grok":null),degraded:fallbackDraft||q.status!=="fulfilled",humanReviewRequired:true,providers,updatedAt:stamp()};
 }
