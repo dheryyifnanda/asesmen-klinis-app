@@ -27,11 +27,11 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("dashboard-ui.js?v=20261216-telehealth-legacy-route-v1"));
   assert.match(workflow, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1.*www_html/);
   assert.match(workflow, /dashboard-recovery\.js\?v=20261216-landscape-nav-fix-v8-journal-relocation/);
-  assert.match(workflow, /psych-tools-workflow\.js\?v=20261217-htp-grok-provider-review-v2/);
+  assert.match(workflow, /psych-tools-workflow\.js\?v=20261218-htp-provider-readiness-consent-v3/);
   assert.match(deployWorkflow, /drawingPermissionsPromiseToken/);
   assert.match(deployWorkflow, /latest\.counselorToken === token/);
-  assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback'));
-  assert.ok(workflow.includes('drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback'));
+  assert.ok(deployWorkflow.includes('drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7'));
+  assert.ok(workflow.includes('drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7'));
   assert.ok(deployWorkflow.includes("/api/drawing/session?token=invalid"));
   assert.ok(deployWorkflow.includes("/api/drawing/results?clientId=CLI-TEST"));
   assert.ok(deployWorkflow.includes("/api/drawing/permissions"));

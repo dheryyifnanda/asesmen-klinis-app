@@ -115,7 +115,8 @@ export function createDrawingSessionApi(deps) {
         ok:true,
         canIssueLink:actor.role === "counselor",
         canViewSummary:actor.role === "counselor",
-        canReview:isClinicalReviewer(actor)
+        canReview:isClinicalReviewer(actor),
+        aiProcessingAvailable:isDrawingAiProcessingAvailable(env)
       });
     }
 
@@ -192,7 +193,7 @@ export function createDrawingSessionApi(deps) {
         return jsonResponse({ok:false,message:"Persetujuan pemrosesan dan peninjauan psikolog wajib diberikan."},422);
       }
       const aiConsent = form.get("aiConsent") === "true";
-      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v6") {
+      if (aiConsent && form.get("aiConsentVersion") !== "drawing-ai-consent-2026-12-v7") {
         return jsonResponse({ok:false,message:"Versi persetujuan pemrosesan otomatis tidak valid."},422);
       }
       if (aiConsent && !isDrawingAiProcessingAvailable(env)) {
@@ -242,7 +243,7 @@ export function createDrawingSessionApi(deps) {
           issuedBy:link.issuedBy, issuedByName:link.issuedByName,
           createdAt:now, updatedAt:now, status:"pending_review",
           consent:{accepted:true,version:"drawing-consent-2026-12-v2",acceptedAt:now},
-          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v6":null,providers:aiConsent?["Google Gemini (primary multimodal HTP analysis)","Cloudflare Workers AI / Qwen (visual-only cross-check)","xAI Grok (text-only fallback/cross-check)"]:[],acceptedAt:aiConsent?now:null},
+          aiConsent:{accepted:aiConsent,version:aiConsent?"drawing-ai-consent-2026-12-v7":null,providers:aiConsent?["Google Gemini (primary multimodal HTP analysis)","Cloudflare Workers AI / Qwen (visual-only cross-check)","xAI Grok (text-only fallback/cross-check)"]:[],acceptedAt:aiConsent?now:null},
           analysis:aiConsent?{status:"queued",primaryProvider:"gemini",providers:{gemini:{status:"queued"},cloudflare:{status:"queued"},grok:{status:"queued"}}}:{status:"manual_only",providers:{}},
           answers:Object.fromEntries(ANSWER_FIELDS.map(key=>[key,cleanText(answers[key],key==="anythingElse"?4000:2500)])),
           photos:objectKeys, dangerFlag, dangerFlagReviewed:false,
@@ -257,7 +258,7 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-2026-12-v6":"manual-only"]); } catch (_) {}
+        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-2026-12-v7":"manual-only"]); } catch (_) {}
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {

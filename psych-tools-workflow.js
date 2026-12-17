@@ -127,8 +127,19 @@
         if (!response.ok || !data.ok) throw new Error(data.message || "Hak akses Sesi Menggambar belum dapat diverifikasi.");
         const latest = getState();
         if (!latest || latest.counselorToken !== token) return;
-        drawingPermissions = {canIssueLink:data.canIssueLink === true,canReview:data.canReview === true,canViewSummary:data.canViewSummary === true};
+        drawingPermissions = {
+          canIssueLink:data.canIssueLink === true,
+          canReview:data.canReview === true,
+          canViewSummary:data.canViewSummary === true,
+          aiProcessingAvailable:data.aiProcessingAvailable === true
+        };
         drawingPermissionsToken = token;
+        const safetyNotice = $("psych-tools-drawing-safety-notice", root);
+        if (safetyNotice) {
+          safetyNotice.textContent = drawingPermissions.aiProcessingAvailable
+            ? "Pemrosesan AI HTP tersedia secara opsional setelah persetujuan khusus klien. Gemini menganalisis foto dan PDI; Qwen membuat deskripsi visual; Grok melakukan pemeriksaan silang atau draf cadangan tanpa foto. Semua keluaran adalah draf dan wajib diperiksa Psikolog Klinis/Psikiater."
+            : "Integrasi Gemini, Qwen, dan Grok telah diuji dengan data sintetis, tetapi pemrosesan otomatis data klien masih dinonaktifkan sampai seluruh persetujuan DPA/lisensi dan validasi model disahkan. Klien tetap dapat memilih peninjauan manual; semua foto wajib diperiksa langsung oleh Psikolog Klinis/Psikiater.";
+        }
         applyDrawingPermissions(root);
         if (!drawingPermissions.canIssueLink && !drawingPermissions.canReview && !drawingPermissions.canViewSummary) {
           const status = $("psych-tools-drawing-status", root);
@@ -395,7 +406,8 @@
       "Pengumpulan gambar rumah, pohon, dan orang beserta refleksi klien. Foto dan jawaban lengkap hanya dapat diakses Psikolog Klinis/Psikiater; Peer Counselor hanya melihat ringkasan yang telah disahkan."
     );
     const drawingNotice = element("div", "ptw-lock-note", "Tautan khusus klien berlaku 7 hari. Pastikan nomor WhatsApp konselor sudah diisi pada Edit Profil agar klien memiliki kontak bantuan.");
-    const drawingSafetyNotice = element("div", "ptw-lock-note", "Peringatan kata kunci pada jawaban hanya pemicu tinjauan, bukan diagnosis atau penilaian risiko otomatis. Analisis visual AI belum aktif; semua foto tetap wajib diperiksa langsung oleh Psikolog Klinis.");
+    const drawingSafetyNotice = element("div", "ptw-lock-note", "Integrasi Gemini, Qwen, dan Grok telah diuji dengan data sintetis, tetapi pemrosesan otomatis data klien masih dinonaktifkan sampai seluruh persetujuan DPA/lisensi dan validasi model disahkan. Klien tetap dapat memilih peninjauan manual; semua foto wajib diperiksa langsung oleh Psikolog Klinis/Psikiater.");
+    drawingSafetyNotice.id = "psych-tools-drawing-safety-notice";
     drawingCard.append(drawingNotice,drawingSafetyNotice);
     const drawingActions = element("div", "ptw-row");
     const drawingIssue = createButton("psych-tools-drawing-issue", "Buat & Salin Tautan Sesi Menggambar", "primary");

@@ -115,7 +115,7 @@ jobs:
           test -f drawing-ai-parallel.js
           test -f drawing-session-client.js
           test -f sesi-menggambar.html
-          grep -q 'drawing-ai-consent-2026-12-v6' drawing-session-client.js
+          grep -q 'drawing-ai-consent-2026-12-v7' drawing-session-client.js
           grep -Fq 'const PHOTO_KINDS=["htp"]' drawing-session-client.js
           grep -Fq 'photo-htp' sesi-menggambar.html
           grep -Fq 'Unggah hasil gambar HTP (satu paket)' sesi-menggambar.html
@@ -1047,9 +1047,9 @@ jobs:
           api_version="$(wait_for_api_release "$base" "1.44" "apex domain")"
           drawing_html="$(wait_for_page_content "$base/sesi-menggambar.html" 'Unggah hasil gambar HTP (satu paket)' 'Sesi Menggambar client form')"
           grep -Fq 'photo-htp' <<< "$drawing_html"
-          grep -Fq 'drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback' <<< "$drawing_html"
-          drawing_client="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261217-htp-single-composition-v2-grok-fallback")"
-          grep -Fq 'drawing-ai-consent-2026-12-v6' <<< "$drawing_client"
+          grep -Fq 'drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7' <<< "$drawing_html"
+          drawing_client="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/drawing-session-client.js?v=20261218-htp-single-composition-v3-consent-v7")"
+          grep -Fq 'drawing-ai-consent-2026-12-v7' <<< "$drawing_client"
           grep -Fq 'xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto)' <<< "$drawing_client"
           grep -Fq 'const PHOTO_KINDS=["htp"]' <<< "$drawing_client"
           drawing_session_status="$(curl --silent --show-error --location --max-time 15 -o /tmp/drawing-session-response.json -w '%{http_code}' "$base/api/drawing/session?token=invalid")"
@@ -1090,9 +1090,9 @@ jobs:
           grep -Fq 'Ruang tenang untuk bercerita dan menjaga dirimu.' <<< "$html"
           grep -Fq 'placeholder="User"' <<< "$html"
           if grep -Fq '© 2026 Asesmen Klinis App' <<< "$html"; then echo "::error::Legacy login footer is still present"; exit 1; fi
-          grep -Fq 'psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2' <<< "$html"
+          grep -Fq 'psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3' <<< "$html"
           if grep -Fq 'mbti-instrument.js?v=menu6-mbti40-v4' <<< "$html"; then echo "::error::MBTI must load only on the standalone Menu 6 page, not the main counselor shell"; exit 1; fi
-          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261217-htp-grok-provider-review-v2")"
+          workflow_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/psych-tools-workflow.js?v=20261218-htp-provider-readiness-consent-v3")"
           grep -Fq 'module:"personality-mbti40"' <<< "$workflow_js"
           grep -Fq 'module:"personality-big5"' <<< "$workflow_js"
           grep -Fq 'module:"personality-hexaco"' <<< "$workflow_js"
