@@ -795,6 +795,25 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   return jsonResponse({ok:true,ai_summary_consent:store.ai_summary_consent});
 }
 
+async function handleGetAiJournalSummary(request, url, env) {
+  const actor = await authenticateCounselor(request,env);
+  if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
+  const clientId=String(url.searchParams.get("clientId")||"").trim();
+  if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
+  if (String(url.searchParams.get("area")||"") !== "ASSESSMENT_RESULTS") {
+    return jsonResponse({ok:false,code:"AI_AREA_CONTEXT_REQUIRED",message:"Ringkasan jurnal AI hanya tersedia pada menu Hasil Asesmen."},403);
+  }
+  try { assertAiAllowedForArea({area:"ASSESSMENT_RESULTS",activeMenu:"Hasil Asesmen"}); }
+  catch (_) { return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan pada area ini."},403); }
+  const raw=await env.ASESMEN_KV.get("ai-journal-summary:"+clientId);
+  if (!raw) return jsonResponse({ok:true,summary:null});
+  try {
+    const summary=JSON.parse(raw);
+    if (!summary || summary.clientId!==clientId || summary.status!=="draft") return jsonResponse({ok:true,summary:null});
+    return jsonResponse({ok:true,summary});
+  } catch (_) { return jsonResponse({ok:false,message:"Draf ringkasan jurnal tersimpan tidak dapat dibaca."},500); }
+}
+
 async function handleAiJournalSummary(request, env) {
   const actor = await authenticateCounselor(request,env);
   if (!actor) return jsonResponse({ok:false,message:"Autentikasi konselor diperlukan."},401);
@@ -805,6 +824,9 @@ async function handleAiJournalSummary(request, env) {
     assertAiAllowedForArea(requestAreaContext(request,body.sourceAreaContext||{}));
   } catch (_) {
     return jsonResponse({ok:false,code:"AI_AREA_BLOCKED",message:"AI tidak diizinkan bekerja pada Lembar Kerja Ringkasan atau Rekam Klien."},403);
+  }
+  if (String(body.sourceAreaContext && body.sourceAreaContext.area || "") !== "ASSESSMENT_RESULTS") {
+    return jsonResponse({ok:false,code:"AI_AREA_CONTEXT_REQUIRED",message:"Ringkasan AI jurnal hanya dapat dibuat dari menu Hasil Asesmen."},403);
   }
   const clientId = String(body.clientId||"").trim();
   const sessionKey = String(body.sessionKey||"");
@@ -1097,6 +1119,7 @@ export default {
     if (url.pathname === "/api/hiv-psychosocial/review" && request.method === "POST") return hivPsychosocialApi.review(request, env);
     if (["/api/journal/30days","/api/journal/30days/feedback","/api/journal/30days/signal"].includes(url.pathname) && ["GET","POST","PUT"].includes(request.method)) return handleClientJournal30(request, url, env, ctx);
     if (url.pathname === "/api/journal/ai-summary-consent" && request.method === "POST") return handleJournalAiSummaryConsent(request, url, env);
+    if (url.pathname === "/api/ai-journal-summary" && request.method === "GET") return handleGetAiJournalSummary(request, url, env);
     if (url.pathname === "/api/ai-journal-summary" && request.method === "POST") return handleAiJournalSummary(request, env);
     if (url.pathname === "/api/journal/push-public-key" && request.method === "GET") return handleJournalPushPublicKey(env);
     if (url.pathname === "/api/journal/push-subscription" && request.method === "POST") return handleSaveJournalPushSubscription(request, env);
