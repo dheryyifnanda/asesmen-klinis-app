@@ -459,7 +459,8 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
             { role: "user", content: userText }
           ],
           max_tokens: Number(payload.maxOutputTokens) || 8192,
-          temperature: 0.2
+          temperature: 0.2,
+          ...(payload.responseMimeType === "application/json" ? { response_format: { type: "json_object" } } : {})
         });
       } else {
         const endpointMap = {
@@ -493,7 +494,7 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
           body = {
             systemInstruction: systemPrompt ? { parts: [{ text: systemPrompt }] } : undefined,
             contents: [{ role: "user", parts: [{ text: userText }] }],
-            generationConfig: { maxOutputTokens: Number(payload.maxOutputTokens) || 8192, temperature: 0.2 }
+            generationConfig: { maxOutputTokens: Number(payload.maxOutputTokens) || 8192, temperature: 0.2, ...(payload.responseMimeType ? { responseMimeType: payload.responseMimeType } : {}), ...(payload.responseSchema ? { responseSchema: payload.responseSchema } : {}) }
           };
         } else {
           headers.Authorization = "Bearer " + cfg.apiKey;
@@ -513,7 +514,8 @@ export function resolveFiveProviderExecutor(env = {}, fetchImpl = fetch) {
               { role: "user", content: userText }
             ],
             temperature: 0.2,
-            max_tokens: Number(payload.maxOutputTokens) || 8192
+            max_tokens: Number(payload.maxOutputTokens) || 8192,
+            ...(payload.responseMimeType === "application/json" ? { response_format: { type: "json_object" } } : {})
           };
         }
         const url = key === "gemini" ? cfg.url : cfg.url;
