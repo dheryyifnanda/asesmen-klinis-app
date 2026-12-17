@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
 
 test("clinical AI routing never redirects an unapproved provider to Gemini", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
