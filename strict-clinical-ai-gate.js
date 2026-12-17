@@ -55,19 +55,24 @@ export function evaluateStrictClinicalGate(requestCtx = {}, env = {}) {
   const provider = String(requestCtx.requestedProvider ?? "").trim().toLowerCase();
   if (!provider) return deny(400, "PROVIDER_NOT_SPECIFIED", "Provider AI belum ditentukan.");
   const activeProviders = parseActiveProviderList(
-    env.ACTIVE_AI_PROVIDERS || "gemini,grok,qwen,openrouter,xai"
+    env.ACTIVE_AI_PROVIDERS === undefined || env.ACTIVE_AI_PROVIDERS === null
+      ? "gemini,grok,qwen,openrouter,xai" : env.ACTIVE_AI_PROVIDERS
   );
+  const dpaApprovedProviders = new Set(parseActiveProviderList(env.DPA_APPROVED_PROVIDERS));
+  const clinicalScopeProviders = new Set(parseActiveProviderList(env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS));
+  const mediaScopeProviders = new Set(parseActiveProviderList(env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS));
   const policyMap = requestCtx.providerApprovalMap && typeof requestCtx.providerApprovalMap === "object"
     ? requestCtx.providerApprovalMap : {};
   const policy = policyMap[provider] && typeof policyMap[provider] === "object" ? policyMap[provider] : {};
   const providerValidated = policy.providerValidated === true;
+  const dpaApproved = dpaApprovedProviders.has(provider) && policy.dpaApproved === true;
   const clinicalScopeAllowed = requestCtx.isClinicalData === true
-    ? policy.clinicalScopeAllowed === true : true;
+    ? policy.clinicalScopeAllowed === true && clinicalScopeProviders.has(provider) : true;
   const sensitiveMediaScopeAllowed = requestCtx.containsSensitiveMedia === true
-    ? policy.sensitiveMediaScopeAllowed === true &&
+    ? policy.sensitiveMediaScopeAllowed === true && mediaScopeProviders.has(provider) &&
       parseBoolEnv(env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA, false)
     : true;
-  if (!activeProviders.includes(provider) || !providerValidated ||
+  if (!activeProviders.includes(provider) || !dpaApproved || !providerValidated ||
       !clinicalScopeAllowed || !sensitiveMediaScopeAllowed) {
     return deny(428, "PROVIDER_INACTIVE_OR_VALIDATION_PENDING",
       `Provider '${provider}' belum aktif atau belum lolos validasi teknis/ruang lingkup untuk jalur data ini; tidak ada fallback otomatis.`, provider);
