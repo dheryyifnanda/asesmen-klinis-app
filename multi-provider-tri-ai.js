@@ -179,6 +179,10 @@ export async function runClinicalCopilotPipeline({
     error.code = "COPILOT_QUERY_REQUIRED";
     throw error;
   }
+  const budgetValue = Number(timeoutMs);
+  const totalBudgetMs = Number.isFinite(budgetValue) && budgetValue > 0 ? budgetValue : 25000;
+  const deadline = Date.now() + totalBudgetMs;
+  const remainingMs = () => Math.max(0, deadline - Date.now());
   const required = ["cloudflare", "groq"];
   const missing = required.filter(name => typeof providers[name] !== "function");
   if (missing.length) {
@@ -194,12 +198,16 @@ export async function runClinicalCopilotPipeline({
   }
 
   // Both models independently analyze the same already-sanitized input.
+  const independentBudgetMs = remainingMs();
+  if (independentBudgetMs <= 0) {
+    return { ok: true, status: "BELUM_TERVERIFIKASI", stage: "timeout", answer: "DRAF BELUM TERVERIFIKASI — batas waktu total tercapai sebelum analisis independen.", provider: "cloudflare+groq", independent: [], synthesis: { ok: false, status: "DILEWATI" }, evaluation: { ok: false, status: "BELUM_TERVERIFIKASI" } };
+  }
   const independent = await Promise.all(required.map(async provider => {
     try {
       const output = await invokeWithTimeout(provider, providers[provider], {
         prompt: query,
         systemPrompt: systemPrompts[provider] || ""
-      }, timeoutMs);
+      }, independentBudgetMs);
       return { provider, ok: true, output };
     } catch (error) {
       return {
@@ -237,11 +245,21 @@ export async function runClinicalCopilotPipeline({
     "Format: Jawaban Terpadu; Kesepakatan; Perbedaan/ketidakpastian; Batasan; Disclaimer."
   ].join("\n\n");
   let answer;
+  const synthesisBudgetMs = remainingMs();
+  if (synthesisBudgetMs <= 0) {
+    return {
+      ok: true, status: "BELUM_TERVERIFIKASI", stage: "timeout",
+      answer: "DRAF BELUM TERVERIFIKASI — batas waktu total tercapai sebelum sintesis.",
+      provider: "cloudflare+groq", independent,
+      synthesis: { ok: false, status: "DILEWATI", reason: "Total timeout budget exhausted." },
+      evaluation: { ok: false, status: "BELUM_TERVERIFIKASI" }
+    };
+  }
   try {
     answer = await invokeWithTimeout("cloudflare-synthesis", providers.cloudflare, {
       prompt: synthesisPrompt,
       systemPrompt: systemPrompts.synthesis || systemPrompts.cloudflare || ""
-    }, timeoutMs);
+    }, synthesisBudgetMs);
   } catch (error) {
     return {
       ok: true,
@@ -263,6 +281,7 @@ export async function runClinicalCopilotPipeline({
     "Audit akurasi, kontradiksi, klaim terlalu pasti, risiko klinis yang terlewat, bias, privasi, diagnosis/resep individual, dan kelengkapan disclaimer.",
     "Jika ada masalah, berikan revisi substansial yang aman. Balas dengan format wajib:",
     "STATUS: AMAN | PERLU_REVISI",
+    "Jika STATUS AMAN, CATATAN harus menyatakan tidak ada temuan yang memerlukan revisi; jika ada masalah/risiko/ketidakpastian, pilih PERLU_REVISI.",
     "CATATAN:",
     "- poin temuan",
     "REVISI_DISARANKAN:",
@@ -270,11 +289,14 @@ export async function runClinicalCopilotPipeline({
     "Jangan memberi diagnosis atau rekomendasi obat/dosis individual."
   ].join("\n\n");
   let evaluation;
-  try {
+  const evaluationBudgetMs = remainingMs();
+  if (evaluationBudgetMs <= 0) {
+    evaluation = { ok: false, status: "BELUM_TERVERIFIKASI", reason: "Total timeout budget exhausted before Groq review." };
+  } else try {
     const raw = await invokeWithTimeout("groq-evaluation", providers.groq, {
       prompt: evaluationPrompt,
       systemPrompt: systemPrompts.evaluation || systemPrompts.groq || ""
-    }, timeoutMs);
+    }, evaluationBudgetMs);
     const statusLines = raw.match(/^\s*STATUS\s*:/gim) || [];
     const noteHeadings = raw.match(/^\s*CATATAN\s*:/gim) || [];
     const revisionHeadings = raw.match(/^\s*REVISI_DISARANKAN\s*:/gim) || [];
@@ -287,10 +309,11 @@ export async function runClinicalCopilotPipeline({
       ? raw.slice(noteHeaderEnd + 1, revisionHeadingIndex).trim() : "";
     const revisionText = revisionHeaderEnd >= 0
       ? raw.slice(revisionHeaderEnd + 1).trim() : "";
+    const amanHasContradiction = /(?:perlu|harus|sebaiknya|disarankan|belum|risiko|kontradiksi|tidak didukung|tidak akurat|kurang|bias|revisi|perbaikan|kesalahan|keliru|bahaya|terlewat)/i.test(notesText);
     const validReview = statusLines.length === 1 && noteHeadings.length === 1 &&
       revisionHeadings.length === 1 && statusMatch && notesText.length > 0 &&
       (statusMatch[1] === "AMAN"
-        ? /^TIDAK ADA[.!]?$/i.test(revisionText)
+        ? /^TIDAK ADA[.!]?$/i.test(revisionText) && !amanHasContradiction
         : revisionText.length > 0 && !/^TIDAK ADA[.!]?$/i.test(revisionText));
     evaluation = validReview
       ? { ok: true, status: statusMatch[1], output: raw }

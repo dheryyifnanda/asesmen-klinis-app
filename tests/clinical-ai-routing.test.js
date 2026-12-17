@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const worker = fs.readFileSync("worker.js", "utf8");
+const app = fs.readFileSync("app.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
 
 test("clinical AI routing never redirects an unapproved provider to Gemini", () => {
   const start = worker.indexOf("async function callClinicalAiModel");
@@ -17,6 +19,22 @@ test("clinical AI routing never redirects an unapproved provider to Gemini", () 
   assert.match(router, /runClinicalCopilotPipeline/);
   assert.doesNotMatch(router, /callGeminiClinicalModel\(/);
   assert.doesNotMatch(router, /callAnthropicClinicalModel\(/);
+});
+
+test("clinical provider request HMAC is durably written before either provider can be invoked", () => {
+  const start = worker.indexOf("async function callClinicalAiModel");
+  const end = worker.indexOf("\nasync function claimAiGenerationSlot", start);
+  assert.ok(start >= 0 && end > start);
+  const router = worker.slice(start, end);
+  const requestAudit = router.indexOf('"clinical_ai_provider_request_started_hmac"');
+  const auditCall = router.lastIndexOf("await appendClinicalAudit(", requestAudit);
+  const hmacCall = router.indexOf("createClinicalAiAuditHmac(");
+  const providerCall = router.indexOf("runClinicalCopilotPipeline({");
+  assert.ok(requestAudit >= 0 && auditCall >= 0 && hmacCall >= 0 && providerCall > requestAudit);
+  assert.ok(hmacCall < auditCall && auditCall < requestAudit && requestAudit < providerCall);
+  assert.match(router.slice(auditCall, providerCall), /await appendClinicalAudit/);
+  assert.ok(router.includes('provider: "cloudflare+groq"'));
+  assert.match(router, /status: "provider_request_authorized"/);
 });
 
 test("Gemini remains explicitly blocked and external fallback remains disabled", () => {
@@ -140,21 +158,88 @@ test("clinical provider preflight requires explicit Cloudflare-specific consent"
   assert.doesNotMatch(router, /consent\.aiProcessingConsent === "setuju"/);
 });
 
-test("Cloudflare/Groq consent is never inferred from Gemini or Anthropic consent", async () => {
+test("Cloudflare/Groq consent requires a matching signed client record and counselor documentation", async () => {
+  const disclosureStart = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
   const start = worker.indexOf("async function readClientCloudflareConsent");
   const end = worker.indexOf("\nasync function generateAutomaticDeterministicClinicalDraft", start);
-  assert.ok(start >= 0 && end > start);
-  const sandbox = {
-    env: { ASESMEN_KV: { get: async () => JSON.stringify({
-      consentStatus: "setuju",
-      aiProcessingConsent: "setuju",
-      aiConsentNotes: "legacy Gemini consent",
-      aiAnthropicConsent: "setuju",
-      aiAnthropicConsentNotes: "legacy Anthropic consent"
-    }) } }
+  assert.ok(disclosureStart >= 0 && start > disclosureStart && end > start);
+  const helperSource = worker.slice(disclosureStart, end);
+  const now = new Date().toISOString();
+  const documentation = {
+    consentStatus: "setuju",
+    aiCloudflareConsent: "setuju",
+    aiCloudflareConsentNotes: "Cloudflare Workers AI dan Groq digunakan untuk tujuan menyusun draf dari data asesmen minimum; wilayah pemrosesan dan retensi dijelaskan; klien berhak menolak atau menarik persetujuan."
   };
-  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.readConsent = readClientCloudflareConsent;", sandbox);
-  const consent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC");
-  assert.notEqual(consent.aiCloudflareConsent, "setuju");
-  assert.equal(consent.aiCloudflareConsentNotes, "");
+  const legacyClient = {
+    clientName: "Synthetic Client",
+    aiConsentsBySession: { sesi1: {
+      accepted: true, version: "gemini-client-ai-consent-2026-12-v1",
+      provider: "google-gemini", acceptedAt: now,
+      signatureHash: "a".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  const store = new Map([
+    ["clinical-documentation:CLIENT-SYNTHETIC", JSON.stringify(documentation)],
+    ["client:CLIENT-SYNTHETIC", JSON.stringify(legacyClient)]
+  ]);
+  const sandbox = {
+    env: { ASESMEN_KV: { get: async key => store.get(key) || null } }
+  };
+  vm.runInNewContext(
+    'const CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION = "cloudflare-groq-client-ai-consent-2026-12-v1";\n' +
+    helperSource + '\nglobalThis.readConsent = readClientCloudflareConsent;',
+    sandbox
+  );
+  const legacyConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
+  assert.notEqual(legacyConsent.aiCloudflareConsent, "setuju");
+
+  const signedClient = {
+    clientName: "Synthetic Client",
+    aiConsentsBySession: { sesi1: {
+      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
+      provider: "cloudflare-groq", acceptedAt: now,
+      signatureHash: "b".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  store.set("client:CLIENT-SYNTHETIC", JSON.stringify(signedClient));
+  const validConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "sesi1");
+  assert.equal(validConsent.aiCloudflareConsent, "setuju");
+  assert.equal(validConsent.aiConsentSource, "client_digital_consent_and_counselor_documentation");
+
+  const affirmativeClient = {
+    clientName: "Synthetic Client",
+    allowedSession: "sesi1",
+    consentLog: { sessionKey: "affirmative" },
+    aiConsentsBySession: { affirmative: {
+      accepted: true, version: "cloudflare-groq-client-ai-consent-2026-12-v1",
+      provider: "cloudflare-groq", acceptedAt: now,
+      signatureHash: "c".repeat(64), clientNameAtConsent: "Synthetic Client"
+    } }
+  };
+  store.set("client:CLIENT-SYNTHETIC", JSON.stringify(affirmativeClient));
+  const affirmativeConsent = await sandbox.readConsent(sandbox.env, "CLIENT-SYNTHETIC", "affirmative");
+  assert.equal(affirmativeConsent.aiCloudflareConsent, "setuju");
+});
+
+test("client Cloudflare/Groq consent is explicit, optional, signed, versioned and provider-bound", () => {
+  assert.match(html, /id="consent-ai-cloudflare-groq-checkbox"/);
+  assert.match(html, /Cloudflare Workers AI dan Groq/);
+  assert.match(app, /aiCloudflareGroqConsent: cloudflareGroqConsentSelected/);
+  assert.match(app, /cloudflare-groq-client-ai-consent-2026-12-v1/);
+  const start = worker.indexOf("const cloudflareGroqConsentSelected = consent.aiCloudflareGroqConsent === true");
+  assert.ok(start >= 0);
+  const block = worker.slice(start, worker.indexOf("const consentAcceptedAt", start));
+  assert.match(block, /CLOUDFLARE_GROQ_CLIENT_AI_CONSENT_VERSION/);
+  assert.match(block, /cloudflare-groq/);
+  assert.match(block, /consentSignatureHash/);
+});
+
+test("provider consent disclosure requires both providers, purpose, data, region, retention and withdrawal rights", () => {
+  const start = worker.indexOf("function hasCompleteCloudflareGroqConsentDisclosure");
+  const end = worker.indexOf("\nasync function readClientCloudflareConsent", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(worker.slice(start, end) + "\nglobalThis.validateDisclosure = hasCompleteCloudflareGroqConsentDisclosure;", sandbox);
+  assert.equal(sandbox.validateDisclosure("Cloudflare Workers AI dan Groq untuk tujuan menyusun draf dari data asesmen; wilayah pemrosesan Indonesia; retensi 30 hari; hak menolak atau menarik persetujuan."), true);
+  assert.equal(sandbox.validateDisclosure("Cloudflare dan Groq digunakan untuk membuat analisis."), false);
 });
