@@ -5051,8 +5051,7 @@ async function callClinicalAiModel(env, systemInstruction, userContent, consent,
     error.code = "CLINICAL_GATE_DISABLED_IN_CONFIG";
     throw error;
   }
-  if ((String(env.IS_PREVIEW || "false").toLowerCase() === "true" ||
-      String(env.APP_ENV || "").toLowerCase() === "preview") &&
+  if (String(env.APP_ENV || "").toLowerCase() === "preview" &&
       String(env.PREVIEW_AI_ISOLATED_ENABLED || "false").toLowerCase() !== "true") {
     const error = new Error("Lingkungan preview terisolasi dan tidak dapat memproses data klinis produksi.");
     error.code = "PREVIEW_ISOLATED";
