@@ -188,3 +188,11 @@ test("Cloudflare clinical adapter accepts Workers AI chat-completion response sh
   });
   assert.equal(await legacy({ prompt: "synthetic test" }), "synthetic legacy response");
 });
+
+
+test("Qwen clinical model requires explicit model-specific license approval", () => {
+  assert.match(worker, /cloudflareModelLicenseApproved = !\/qwen\/i\.test\(cloudflareModel\) \|\|/);
+  assert.match(worker, /env\.AI_CLINICAL_QWEN_LICENSE_APPROVED === "true"/);
+  assert.match(worker, /cloudflareModelLicenseApproved,/);
+  assert.match(worker, /modelLicenseApproved: cloudflareModelLicenseApproved/);
+});
