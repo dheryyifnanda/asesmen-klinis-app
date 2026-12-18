@@ -25,9 +25,21 @@ function makeHarness(options = {}) {
     validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),
     sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
     notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
-    appendClinicalAudit:async (_env,clientId,actor,event,details)=>{audits.push({clientId,actor,event,details});},
+    appendClinicalAudit:async (_env,clientId,actor,event,details)=>{if(options.auditFailure)throw new Error("synthetic audit outage");audits.push({clientId,actor,event,details});},
     callClientAccessLock:async (key,_env,operation)=>{
       const current=drawingClaims.get(key);
+      if(operation.type==="drawing_review_claim"){
+        if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>Date.now())return {ok:false,reason:"review_in_progress"};
+        drawingClaims.set(key,{...(current||{}),reviewStatus:"processing",reviewSessionId:operation.sessionId,reviewer:operation.reviewer,reviewLeaseUntil:Date.now()+60000});
+        return {ok:true};
+      }
+      if(operation.type==="drawing_review_release"){
+        if(current&&current.reviewStatus==="processing"&&current.reviewSessionId===operation.sessionId&&current.reviewer===operation.reviewer){
+          const next={...current};delete next.reviewStatus;delete next.reviewSessionId;delete next.reviewer;delete next.reviewLeaseUntil;
+          if(next.status||next.sessionId)drawingClaims.set(key,next);else drawingClaims.delete(key);
+        }
+        return {ok:true};
+      }
       if(operation.type==="drawing_submit_claim"){
         if(current&&current.status==="completed")return {ok:false,reason:"completed"};
         if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"processing"};
@@ -262,6 +274,39 @@ test("only authenticated clinical reviewers can change safety flags or approve a
   const allowed=await h.call("/api/drawing/review",{method:"POST",headers:{"Authorization":"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
   assert.equal(allowed.status,200);
   assert.equal(allowed.body.record.dangerFlagReviewed,true);
+});
+
+
+test("concurrent HTP review writes are serialized and only one transition succeeds",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  const sessionId=saved.body.sessionId;
+  const review=(text)=>h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
+    clientId:"CLIENT-1",sessionId,action:"save",soapDraft:{subjective:text,objective:"Objektif",assessment:"Assessment",plan:"Plan"}
+  })});
+  const results=await Promise.all([review("Versi A"),review("Versi B")]);
+  assert.equal(results.filter(result=>result.status===200).length,1);
+  assert.equal(results.filter(result=>result.status===409).length,1);
+  const record=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
+  assert.equal(record.review.version,1);
+  assert.ok(["Versi A","Versi B"].includes(record.soapDraft.subjective));
+  assert.equal(h.audits.filter(item=>item.event==="review_drawing_session").length,1);
+});
+
+test("HTP review fails closed when audit append is unavailable",async()=>{
+  const h=makeHarness({auditFailure:true});
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  const sessionId=saved.body.sessionId;
+  const result=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
+    clientId:"CLIENT-1",sessionId,action:"approve",soapDraft:{subjective:"Subjektif",objective:"Objektif",assessment:"Assessment",plan:"Plan"}
+  })});
+  assert.equal(result.status,503);
+  const record=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
+  assert.equal(record.status,"pending_review");
+  assert.equal(record.approval,null);
+  assert.equal(h.audits.filter(item=>item.event==="review_drawing_session").length,0);
 });
 
 test("client upload requires consent and one integrated HTP composite photo, stores it privately, and rejects reuse",async()=>{
