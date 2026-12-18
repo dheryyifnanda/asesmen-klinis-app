@@ -2524,11 +2524,21 @@ function renderClinicianReport() {
       var scoreCell = document.createElement("td");
       scoreCell.setAttribute("data-label", "Skor");
       var display = String(sc.display || "Skor tersedia").trim();
-      var scoreLines = display
-        .split(/[;|]/)
-        .map(function(part) { return part.trim(); })
-        .filter(Boolean)
-        .map(function(part, index) { return {text:part, primary:index===0}; });
+      var scoreLines = [];
+      var groupedScore = display.match(/^([^()]*)\\(([^()]*)\\)(.*)$/);
+      if (groupedScore && /:\\s*/.test(groupedScore[2])) {
+        var totalText = groupedScore[1].trim();
+        if (totalText) scoreLines.push({text:totalText,primary:true});
+        groupedScore[2].split(/[;|]/).forEach(function(part) {
+          if (part.trim()) scoreLines.push({text:part.trim(),primary:false});
+        });
+        groupedScore[3].split(/[;|]/).forEach(function(part) {
+          if (part.trim()) scoreLines.push({text:part.trim(),primary:false});
+        });
+      } else {
+        display.split(/[;|]/).map(function(part) { return part.trim(); }).filter(Boolean)
+          .forEach(function(part,index) { scoreLines.push({text:part,primary:index===0}); });
+      }
       if (!scoreLines.length) scoreLines.push({text:display,primary:true});
       scoreLines.forEach(function(line) {
         var span = document.createElement(line.primary ? "strong" : "span");
