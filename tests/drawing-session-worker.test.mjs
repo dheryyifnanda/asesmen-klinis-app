@@ -13,6 +13,7 @@ function makeHarness(options = {}) {
   const drawingClaims = new Map();
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
+  let failAuditCommit = Boolean(options.auditCommitFailure);
   const actorFor = request => {
     const auth = request.headers.get("Authorization");
     if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
@@ -28,7 +29,7 @@ function makeHarness(options = {}) {
     sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
     notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
     appendClinicalAudit:async (_env,clientId,actor,event,details,operationId)=>{
-      if(options.auditFailure || (options.auditCommitFailure && event==="review_committed"))throw new Error("synthetic audit outage");
+      if(options.auditFailure || (failAuditCommit && event==="review_committed"))throw new Error("synthetic audit outage");
       if(operationId && auditOperations.has(operationId))return {ok:true,alreadyApplied:true,sequence:auditOperations.get(operationId)};
       const sequence=audits.length+1;
       audits.push({clientId,actor,event,details,operationId,sequence});
@@ -123,7 +124,7 @@ function makeHarness(options = {}) {
     form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
     return form;
   };
-  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,setFailDrawingReviewPut(value){failDrawingReviewPut=value;}};
+  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAuditCommit(value){failAuditCommit=value;}};
 }
 
 
@@ -353,11 +354,15 @@ test("HTP review reconciles a persisted record when the committed audit append t
   const persisted=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
   assert.equal(persisted.status,"reviewed");
   assert.equal(persisted.auditCommitPending.action,"save");
-  h.audits.length=0;
+  h.setFailAuditCommit(false);
   const retry=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
-  assert.equal(retry.status,503,"the simulated committed-audit outage remains active");
-  assert.equal(retry.body.code,"HTP_REVIEW_AUDIT_PENDING");
-  assert.equal(JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId)).auditCommitPending.operationId,persisted.auditCommitPending.operationId);
+  assert.equal(retry.status,200);
+  assert.equal(retry.body.reconciled,true);
+  assert.equal(h.audits.filter(item=>item.event==="review_committed").length,1);
+  const reconciled=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
+  assert.equal(reconciled.auditCommitPending,undefined);
+  assert.equal(reconciled.status,"reviewed");
+  assert.equal(reconciled.review.version,1,"reconciliation must not apply the review mutation twice");
 });
 
 test("client upload requires consent and one integrated HTP composite photo, stores it privately, and rejects reuse",async()=>{
