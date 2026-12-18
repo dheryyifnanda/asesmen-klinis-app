@@ -2525,7 +2525,6 @@ function renderClinicianReport() {
       scoreCell.setAttribute("data-label", "Skor");
       var display = String(sc.display || "Skor tersedia").trim();
       var scoreLines = display
-        .replace(/[()]/g, "")
         .split(/[;|]/)
         .map(function(part) { return part.trim(); })
         .filter(Boolean)
