@@ -448,7 +448,7 @@ export function createDrawingSessionApi(deps) {
       return jsonResponse({ok:true,clientId,submissions:records.map(record=>({
         sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
         createdAt:record.createdAt,status:record.status,dangerFlag:record.dangerFlag,
-        dangerFlagReviewed:record.dangerFlagReviewed,answers:record.answers,
+        dangerFlagReviewed:record.dangerFlagReviewed,dangerReview:record.dangerReview||null,answers:record.answers,
         aiConsent:record.aiConsent||{accepted:false},analysis:record.analysis||{status:"manual_only",providers:{}},
         photoKinds:Object.keys(record.photos||{}),
         soapDraft:record.soapDraft,review:record.review,approval:record.approval
@@ -520,16 +520,29 @@ export function createDrawingSessionApi(deps) {
         if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
         let operationVersion=0;
         if (action==="flag_reviewed") {
+          const safetyReview=body.safetyReview&&typeof body.safetyReview==="object"&&!Array.isArray(body.safetyReview)?body.safetyReview:{};
+          const disposition=String(safetyReview.disposition||"");
+          const note=cleanText(safetyReview.note,2000);
+          const allowedDispositions=["no_immediate_concern","follow_up_required","urgent_support","unable_to_assess"];
+          if(!record.dangerFlag) return jsonResponse({ok:false,message:"Sesi ini tidak memiliki sinyal keselamatan yang perlu ditandai."},422);
+          if(!allowedDispositions.includes(disposition)||note.length<20) return jsonResponse({ok:false,message:"Pilih hasil penilaian keselamatan dan tulis catatan profesional minimal 20 karakter sebelum menandai telah ditinjau."},422);
           operationVersion=Number(record.dangerReview?.version||0)+1;
           record.dangerFlagReviewed=true;
-          record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:operationVersion};
+          record.dangerReview={
+            reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),
+            reviewedAt:new Date().toISOString(),disposition,note,version:operationVersion
+          };
         } else {
           const soap=body.soapDraft||{};
           const normalized={
             subjective:cleanText(soap.subjective,5000),objective:cleanText(soap.objective,5000),
             assessment:cleanText(soap.assessment,5000),plan:cleanText(soap.plan,5000)
           };
-          if (action==="approve" && record.dangerFlag && record.dangerFlagReviewed !== true) return jsonResponse({ok:false,message:"Tinjau dan tandai sinyal keselamatan terlebih dahulu sebelum mengesahkan hasil."},422);
+          if (action==="approve" && record.dangerFlag && (
+            record.dangerFlagReviewed !== true ||
+            !["no_immediate_concern","follow_up_required","urgent_support","unable_to_assess"].includes(record.dangerReview?.disposition) ||
+            String(record.dangerReview?.note||"").trim().length<20
+          )) return jsonResponse({ok:false,message:"Selesaikan penilaian keselamatan dengan disposisi dan catatan profesional sebelum mengesahkan hasil."},422);
           if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
           operationVersion=Number(record.review?.version||0)+1;
           record.soapDraft=normalized;

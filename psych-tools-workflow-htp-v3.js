@@ -557,7 +557,29 @@
           const actions=element("div","ptw-row");
           const save=createButton("drawing-save-"+item.sessionId,"Simpan Draf SOAP");
           const approve=createButton("drawing-approve-"+item.sessionId,"Sahkan ke Hasil Asesmen Terintegrasi","primary");
-          const flag=createButton("drawing-flag-"+item.sessionId,"Tandai Risiko Sudah Ditinjau");
+          const flag=createButton("drawing-flag-"+item.sessionId,"Simpan Penilaian Keselamatan");
+          const safetyFields=element("div","mt-3");
+          let safetyDisposition=null,safetyNote=null;
+          if(item.dangerFlag){
+            const dispositionLabel=element("label","ptw-muted","Hasil penilaian keselamatan profesional");
+            safetyDisposition=document.createElement("select");
+            safetyDisposition.className="ptw-select";
+            safetyDisposition.id="drawing-"+item.sessionId+"-safety-disposition";
+            [["","Pilih hasil penilaian…"],["no_immediate_concern","Tidak ditemukan indikasi bahaya segera setelah penilaian"],["follow_up_required","Perlu tindak lanjut terjadwal"],["urgent_support","Perlu dukungan/rujukan segera"],["unable_to_assess","Belum dapat dinilai; perlu kontak dan klarifikasi langsung"]].forEach(([value,label])=>{
+              const option=element("option","",label);option.value=value;safetyDisposition.append(option);
+            });
+            if(item.dangerReview&&item.dangerReview.disposition)safetyDisposition.value=item.dangerReview.disposition;
+            dispositionLabel.htmlFor=safetyDisposition.id;
+            const noteLabel=element("label","ptw-muted","Catatan penilaian keselamatan (minimal 20 karakter)");
+            safetyNote=element("textarea","ptw-select",item.dangerReview&&item.dangerReview.note||"");
+            safetyNote.id="drawing-"+item.sessionId+"-safety-note";safetyNote.rows=3;safetyNote.maxLength=2000;
+            noteLabel.htmlFor=safetyNote.id;
+            safetyFields.append(dispositionLabel,safetyDisposition,noteLabel,safetyNote);
+            if(item.dangerReview&&item.dangerReview.reviewedAt){
+              safetyFields.append(element("small","ptw-muted","Terakhir ditinjau: "+new Date(item.dangerReview.reviewedAt).toLocaleString("id-ID")+" · "+(item.dangerReview.reviewerName||"Psikolog/Psikiater")));
+            }
+            content.append(safetyFields);
+          }
           save.disabled=item.status==="approved";approve.disabled=item.status==="approved";
           async function review(action,button){
             button.disabled=true;
@@ -576,9 +598,12 @@
           flag.addEventListener("click",async()=>{
             flag.disabled=true;
             try{
-              const res=await fetch("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+current.counselorToken},body:JSON.stringify({clientId,sessionId:item.sessionId,action:"flag_reviewed"})});
+              const safetyReview={disposition:safetyDisposition?safetyDisposition.value:"",note:safetyNote?safetyNote.value:""};
+              const res=await fetch("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+current.counselorToken},body:JSON.stringify({clientId,sessionId:item.sessionId,action:"flag_reviewed",safetyReview})});
               const result=await res.json().catch(()=>({}));if(!res.ok||!result.ok)throw new Error(result.message||"Status tinjauan gagal disimpan.");
-              flag.textContent="Risiko ditandai sudah ditinjau";
+              flag.textContent="Penilaian keselamatan tersimpan";
+              drawingStatus.textContent="Penilaian keselamatan dan catatan profesional berhasil disimpan.";
+              drawingStatus.dataset.tone="success";
             }catch(error){drawingStatus.textContent=error.message;drawingStatus.dataset.tone="error";flag.disabled=false;}
           });
           actions.append(save,approve);if(item.dangerFlag)actions.append(flag);

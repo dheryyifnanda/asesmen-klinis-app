@@ -303,9 +303,14 @@ test("only authenticated clinical reviewers can change safety flags or approve a
     const denied=await h.call("/api/drawing/review",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(body)});
     assert.equal(denied.status,403);
   }
-  const allowed=await h.call("/api/drawing/review",{method:"POST",headers:{"Authorization":"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
+  const incomplete=await h.call("/api/drawing/review",{method:"POST",headers:{"Authorization":"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
+  assert.equal(incomplete.status,422,"a safety flag cannot be cleared by a bare acknowledgement");
+  const allowed=await h.call("/api/drawing/review",{method:"POST",headers:{"Authorization":"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({...body,safetyReview:{disposition:"follow_up_required",note:"Klien perlu dihubungi langsung untuk klarifikasi risiko dan penetapan tindak lanjut keselamatan."}})});
   assert.equal(allowed.status,200);
   assert.equal(allowed.body.record.dangerFlagReviewed,true);
+  const stored=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+saved.body.sessionId));
+  assert.equal(stored.dangerReview.disposition,"follow_up_required");
+  assert.match(stored.dangerReview.note,/dihubungi langsung/);
 });
 
 
@@ -532,7 +537,10 @@ test("danger signals trigger urgent notification and require explicit safety rev
   const approveBody={clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"approve",soapDraft};
   const denied=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(approveBody)});
   assert.equal(denied.status,422);
-  const marked=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"flag_reviewed"})});
+  const marked=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
+    clientId:"CLIENT-1",sessionId:saved.body.sessionId,action:"flag_reviewed",
+    safetyReview:{disposition:"urgent_support",note:"Pernyataan memerlukan asesmen keselamatan langsung dan tindak lanjut segera bersama klien."}
+  })});
   assert.equal(marked.status,200);
   const approved=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(approveBody)});
   assert.equal(approved.status,200);
