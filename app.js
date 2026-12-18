@@ -2524,25 +2524,12 @@ function renderClinicianReport() {
       var scoreCell = document.createElement("td");
       scoreCell.setAttribute("data-label", "Skor");
       var display = String(sc.display || "Skor tersedia").trim();
-      var openParen = display.indexOf("(");
-      var closeParen = display.lastIndexOf(")");
-      var scoreLines = [];
-      if (openParen >= 0 && closeParen > openParen) {
-        var headline = display.slice(0, openParen).trim();
-        if (headline) scoreLines.push({text:headline, primary:true});
-        var inner = display.slice(openParen + 1, closeParen).trim();
-        if (inner) inner.split(/\s*[;|]\s*/).forEach(function(part) {
-          if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
-        });
-        var trailing = display.slice(closeParen + 1).replace(/^\s*[|;]\s*/, "").trim();
-        if (trailing) trailing.split(/\s*[;|]\s*/).forEach(function(part) {
-          if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
-        });
-      } else {
-        display.split(/\s*[;|]\s*/).forEach(function(part,index) {
-          if (part.trim()) scoreLines.push({text:part.trim(),primary:index===0});
-        });
-      }
+      var scoreLines = display
+        .replace(/[()]/g, "")
+        .split(/[;|]/)
+        .map(function(part) { return part.trim(); })
+        .filter(Boolean)
+        .map(function(part, index) { return {text:part, primary:index===0}; });
       if (!scoreLines.length) scoreLines.push({text:display,primary:true});
       scoreLines.forEach(function(line) {
         var span = document.createElement(line.primary ? "strong" : "span");
