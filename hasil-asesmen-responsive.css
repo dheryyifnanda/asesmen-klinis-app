@@ -29,7 +29,7 @@ body.counselor-dashboard-active #assessment-score-section.hasil-page {
   border-radius:0;
   box-shadow:none;
 }
-body.counselor-dashboard-active #assessment-score-section.hasil-section,
+body.counselor-dashboard-active .hasil-section,
 body.counselor-dashboard-active #assessment-score-section .card,
 body.counselor-dashboard-active #assessment-score-section .panel {
   margin:0 0 20px;
@@ -38,6 +38,17 @@ body.counselor-dashboard-active #assessment-score-section .panel {
   border:0;
   border-radius:0;
   box-shadow:none;
+}
+body.counselor-dashboard-active .hasil-section > h3 {
+  margin:0 0 8px;
+  color:#53275F;
+  font-size:1.05rem;
+  line-height:1.35;
+}
+body.counselor-dashboard-active .hasil-section > p {
+  margin:0 0 12px;
+  color:#445EB3;
+  line-height:1.55;
 }
 body.counselor-dashboard-active #assessment-score-title {
   margin:0 0 10px;
