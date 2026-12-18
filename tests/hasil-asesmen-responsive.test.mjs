@@ -9,7 +9,7 @@ const scoring = readFileSync("instruments.js", "utf8");
 
 test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet", () => {
   assert.match(html, /id="assessment-score-section" class="hasil-page hasil-section"/);
-  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261218-score-ui-v1/);
+  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261218-score-ui-v2/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
