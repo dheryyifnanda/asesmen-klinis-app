@@ -73,7 +73,7 @@ function makeHarness(options = {}) {
     sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
     notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
     appendClinicalAudit:async (_env,clientId,actor,event,details,operationId)=>{
-      if(options.auditFailure || (failAuditCommit && event==="review_committed"))throw new Error("synthetic audit outage");
+      if(options.auditFailure || (failAuditCommit && ["review_committed","submit_drawing_session_committed"].includes(event)))throw new Error("synthetic audit outage");
       if(operationId && auditOperations.has(operationId))return {ok:true,alreadyApplied:true,sequence:auditOperations.get(operationId)};
       const sequence=audits.length+1;
       audits.push({clientId,actor,event,details,operationId,sequence});
@@ -433,6 +433,27 @@ test("client upload requires consent and one integrated HTP composite photo, sto
   assert.equal(duplicate.status,409);
   const alreadySubmitted=await h.call("/api/drawing/session?token="+encodeURIComponent(link.body.token));
   assert.equal(alreadySubmitted.body.alreadySubmitted,true);
+});
+
+test("HTP submission preserves an audit-pending marker and reconciles the committed event on the next reviewer read",async()=>{
+  const h=makeHarness();
+  const link=await h.createLink();
+  h.setFailAuditCommit(true);
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(saved.status,201,"durable client submission must not be reported as failed after persistence");
+  assert.equal(saved.body.auditPending,true);
+  const key="drawing-result:CLIENT-1:"+saved.body.sessionId;
+  const pending=JSON.parse(h.kv.get(key));
+  assert.equal(pending.auditCommitPending.operationId,"htp-submit:"+saved.body.sessionId);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_attempted").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,0);
+  h.setFailAuditCommit(false);
+  const read=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(read.status,200);
+  const reconciled=JSON.parse(h.kv.get(key));
+  assert.equal(reconciled.auditCommitPending,undefined);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_attempted").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1);
 });
 
 test("concurrent submissions using one drawing link are atomically limited to one",async()=>{
