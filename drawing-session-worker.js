@@ -144,6 +144,22 @@ export function createDrawingSessionApi(deps) {
       try {
         const record = JSON.parse(await env.ASESMEN_KV.get(key) || "null");
         if (record && record.clientId === clientId) {
+          // Submission audit commits are idempotent and may be reconciled on the
+          // next authorized read if the original response was interrupted.
+          if (record.auditCommitPending?.operationId && appendClinicalAudit) {
+            const pending = record.auditCommitPending;
+            try {
+              await appendClinicalAudit(
+                env, clientId, { user: "client" }, "submit_drawing_session_committed",
+                [record.sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+                pending.operationId + ":committed"
+              );
+              delete record.auditCommitPending;
+              await env.ASESMEN_KV.put(key, JSON.stringify(record));
+            } catch (_) {
+              // Keep the pending marker; a later authorized read can retry safely.
+            }
+          }
           // AI analysis is stored separately from the clinical review record so
           // a late background analysis write can never overwrite SOAP/approval.
           try {
@@ -307,6 +323,14 @@ export function createDrawingSessionApi(deps) {
           soapDraft:null, review:null, approval:null
         };
         if (aiConsent) record.aiCheckpointHmac = await signDrawingCheckpoint(env,record);
+        const submissionAuditOperationId = "htp-submit:" + sessionId;
+        record.auditCommitPending = { operationId: submissionAuditOperationId, attemptedAt: now };
+        if (typeof appendClinicalAudit !== "function") throw new Error("DRAWING_SUBMISSION_AUDIT_UNAVAILABLE");
+        await appendClinicalAudit(
+          env, link.clientId, { user: "client" }, "submit_drawing_session_attempted",
+          [sessionId, dangerFlag ? "urgent" : "normal", aiConsent ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+          submissionAuditOperationId + ":attempted"
+        );
         await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
         link.status = "submitted";
         link.submittedAt = now;
@@ -316,7 +340,20 @@ export function createDrawingSessionApi(deps) {
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
         }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
-        try { if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"client"},"submit_drawing_session",[sessionId,dangerFlag?"urgent":"normal",aiConsent?"drawing-ai-consent-2026-12-v7":"manual-only"]); } catch (_) {}
+        let submissionAuditPending = false;
+        try {
+          await appendClinicalAudit(
+            env, link.clientId, { user: "client" }, "submit_drawing_session_committed",
+            [sessionId, dangerFlag ? "urgent" : "normal", aiConsent ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+            submissionAuditOperationId + ":committed"
+          );
+          delete record.auditCommitPending;
+          await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
+        } catch (_) {
+          // The submission and one-use link are already durable. Preserve the
+          // pending marker and return success with an explicit audit-pending flag.
+          submissionAuditPending = true;
+        }
         try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
@@ -408,7 +445,7 @@ export function createDrawingSessionApi(deps) {
             ctx.waitUntil(Promise.resolve(notification).catch(()=>{}));
           } catch (_) {}
         }
-        return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
+        return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,auditPending:submissionAuditPending,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
       } catch (error) {
         await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
         try { await env.ASESMEN_KV.delete(RESULT_PREFIX + link.clientId + ":" + sessionId); } catch (_) {}
