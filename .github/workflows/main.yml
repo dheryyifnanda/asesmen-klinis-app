@@ -90,6 +90,7 @@ jobs:
           test -f hasil-asesmen-responsive.css
           grep -q 'AsesmenKlinisApp v.1.44' app-v20261210.js
           grep -q 'asesmen-klinis-shell-v76-hasil-asesmen-score-ui-v1-' sw-v11.js
+          node --test tests/hasil-asesmen-responsive.test.mjs
           grep -q "versionName '1.44'" android/app/build.gradle
           grep -q "versionCode 25" android/app/build.gradle
           grep -q 'binding = "DRAWING_PHOTOS"' wrangler.toml
@@ -1375,6 +1376,7 @@ jobs:
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261218-score-ui-v1' <<< "$sw_js"
+           grep -Fq '/hasil-asesmen-responsive.css?v=20261218-score-ui-v1' <<< "$sw_js"
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v4' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v4' <<< "$sw_js"
