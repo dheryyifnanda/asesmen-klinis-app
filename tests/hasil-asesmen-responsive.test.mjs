@@ -40,6 +40,8 @@ test("score text wraps at word boundaries and subscales render on separate lines
   assert.match(css, /\.skor-table \.subskala/);
   assert.match(css, /display:block/);
   assert.match(app, /className = line\.primary \? "score-total" : "subskala"/);
+  assert.match(app, /groupedScore = display\.match/);
+  assert.match(app, /groupedScore\[2\]\.split\(\/\[;\|\]\/\)/);
 });
 
 test("the score renderer is presentation-only; instrument scoring definitions remain untouched", () => {
