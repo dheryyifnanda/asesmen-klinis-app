@@ -146,8 +146,18 @@ export function createDrawingSessionApi(deps) {
         if (record && record.clientId === clientId) {
           // Submission audit commits are idempotent and may be reconciled on the
           // next authorized read if the original response was interrupted.
-          if (record.auditCommitPending?.operationId && appendClinicalAudit) {
-            const pending = record.auditCommitPending;
+          const pending = record.auditCommitPending;
+          // Older records did not store a kind. Classify them by their stable,
+          // server-generated operation ID; never treat a review marker as a
+          // submission event when projecting records for a read.
+          const pendingKind = pending?.kind || (
+            typeof pending?.operationId === "string" && pending.operationId.startsWith("htp-submit:")
+              ? "submission"
+              : typeof pending?.operationId === "string" && (pending.operationId.startsWith("htp-review:") || typeof pending.action === "string")
+                ? "review"
+                : null
+          );
+          if (pendingKind === "submission" && pending?.operationId && appendClinicalAudit) {
             try {
               await appendClinicalAudit(
                 env, clientId, { user: "client" }, "submit_drawing_session_committed",
@@ -324,7 +334,7 @@ export function createDrawingSessionApi(deps) {
         };
         if (aiConsent) record.aiCheckpointHmac = await signDrawingCheckpoint(env,record);
         const submissionAuditOperationId = "htp-submit:" + sessionId;
-        record.auditCommitPending = { operationId: submissionAuditOperationId, attemptedAt: now };
+        record.auditCommitPending = { kind: "submission", operationId: submissionAuditOperationId, attemptedAt: now };
         if (typeof appendClinicalAudit !== "function") throw new Error("DRAWING_SUBMISSION_AUDIT_UNAVAILABLE");
         await appendClinicalAudit(
           env, link.clientId, { user: "client" }, "submit_drawing_session_attempted",
@@ -537,22 +547,57 @@ export function createDrawingSessionApi(deps) {
         try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
         if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
         if (typeof appendClinicalAudit !== "function") return jsonResponse({ok:false,message:"Pencatatan audit tidak tersedia. Tidak ada perubahan yang disimpan."},503);
-        // Recover a previously persisted review whose final audit acknowledgement or
-        // pending-marker cleanup failed. The operation ID makes the retry idempotent.
+        // Submission and review commits share the stored record but are distinct
+        // audit operations. Resolve the correct operation before changing state.
+        // New records persist a kind; the operation-ID check preserves legacy records.
         if (record.auditCommitPending && typeof record.auditCommitPending.operationId === "string") {
-          const pending=record.auditCommitPending;
-          try {
-            await appendClinicalAudit(env,clientId,actor,"review_committed",[sessionId,pending.action,pending.operationId],pending.operationId+":committed");
-            if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan kedaluwarsa atau telah digantikan. Status audit akan direkonsiliasi pada percobaan berikutnya."},503);
-            delete record.auditCommitPending;
-            await env.ASESMEN_KV.put(key,JSON.stringify(record));
-          } catch (_) {
-            return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
+          const pending = record.auditCommitPending;
+          const pendingKind = pending.kind || (
+            pending.operationId.startsWith("htp-submit:")
+              ? "submission"
+              : pending.operationId.startsWith("htp-review:") || typeof pending.action === "string"
+                ? "review"
+                : null
+          );
+          if (pendingKind === "submission") {
+            try {
+              await appendClinicalAudit(
+                env, clientId, { user: "client" }, "submit_drawing_session_committed",
+                [sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+                pending.operationId + ":committed"
+              );
+              if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan kedaluwarsa atau telah digantikan. Audit pengiriman akan direkonsiliasi pada percobaan berikutnya."},503);
+              delete record.auditCommitPending;
+              await env.ASESMEN_KV.put(key,JSON.stringify(record));
+              // Continue with the requested review; resolving submission audit is
+              // not itself a review and must not consume the review action.
+            } catch (_) {
+              return jsonResponse({ok:false,code:"HTP_SUBMISSION_AUDIT_PENDING",message:"Pengiriman sudah tersimpan, tetapi konfirmasi audit pengiriman masih tertunda. Muat ulang dan ulangi peninjauan."},503);
+            }
+          } else if (pendingKind === "review") {
+            const pendingReviewer = pending.reviewer && typeof pending.reviewer === "object"
+              ? {
+                  user:String(pending.reviewer.user || "").slice(0,120),
+                  role:String(pending.reviewer.role || "").slice(0,40),
+                  name:cleanText(pending.reviewer.name || "",120)
+                }
+              : null;
+            const auditActor = pendingReviewer?.user ? pendingReviewer : actor;
+            try {
+              await appendClinicalAudit(env,clientId,auditActor,"review_committed",[sessionId,pending.action,pending.operationId],pending.operationId+":committed");
+              if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan kedaluwarsa atau telah digantikan. Status audit akan direkonsiliasi pada percobaan berikutnya."},503);
+              delete record.auditCommitPending;
+              await env.ASESMEN_KV.put(key,JSON.stringify(record));
+            } catch (_) {
+              return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
+            }
+            return jsonResponse({ok:true,reconciled:true,status:record.status,record:{
+              sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
+              review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
+            }});
+          } else {
+            return jsonResponse({ok:false,code:"HTP_AUDIT_PENDING_UNKNOWN",message:"Jenis operasi audit tertunda tidak dikenali. Tidak ada perubahan review yang dilakukan; diperlukan rekonsiliasi audit."},503);
           }
-          return jsonResponse({ok:true,reconciled:true,status:record.status,record:{
-            sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
-            review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
-          }});
         }
         if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
         let operationVersion=0;
@@ -589,7 +634,11 @@ export function createDrawingSessionApi(deps) {
         }
         const operationId="htp-review:"+sessionId+":"+action+":"+operationVersion;
         record.updatedAt=new Date().toISOString();
-        record.auditCommitPending={operationId,action,version:operationVersion,attemptedAt:record.updatedAt};
+        record.auditCommitPending={
+          kind:"review",operationId,action,version:operationVersion,
+          reviewer:{user:reviewer,role:String(actor.role||"").slice(0,40),name:cleanText(actor.name||"",120)},
+          attemptedAt:record.updatedAt
+        };
         // A durable attempt is not a success event. Persist the state with a pending
         // marker, then append a distinct committed event and clear the marker.
         try { await appendClinicalAudit(env,clientId,actor,"review_attempted",[sessionId,action,operationId],operationId+":attempted"); }
