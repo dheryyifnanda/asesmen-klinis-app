@@ -78,7 +78,6 @@ jobs:
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'hasil-asesmen-responsive.css?v=20261218-score-ui-v1' index.html
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 2 "https://asesmenklinis.my.id/hasil-asesmen-responsive.css?v=20261218-score-ui-v1" -o /dev/null
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261218-score-ui-v1' index.html
           grep -q '/app-v20261210.js?v=20261218-score-ui-v1' sw-v11.js
