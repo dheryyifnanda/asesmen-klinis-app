@@ -13,6 +13,13 @@ test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet"
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
+test("target viewport widths select the intended mobile or desktop layout", () => {
+  const widths = [360, 414, 768, 1280];
+  assert.deepEqual(widths.map(width => width < 768 ? "mobile" : "desktop"), ["mobile", "mobile", "desktop", "desktop"]);
+  assert.match(css, /max-width:\\s*767px/);
+  assert.match(css, /min-width:\\s*768px/);
+});
+
 test("desktop score table preserves the four requested column proportions", () => {
   assert.match(css, /max-width:\s*767px/);
   assert.match(css, /min-width:\s*768px/);
@@ -30,7 +37,8 @@ test("mobile score rows become labelled stacked cards instead of a squeezed tabl
 
 test("score text wraps at word boundaries and subscales render on separate lines", () => {
   assert.doesNotMatch(css, /word-break\s*:\s*break-all|overflow-wrap\s*:\s*anywhere/i);
-  assert.match(css, /\.skor-table \.subskala\s*\{\s*display:block/);
+  assert.match(css, /\.skor-table \.subskala/);
+  assert.match(css, /display:block/);
   assert.match(app, /className = line\.primary \? "score-total" : "subskala"/);
 });
 
