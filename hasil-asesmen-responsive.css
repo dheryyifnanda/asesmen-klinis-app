@@ -1,0 +1,161 @@
+/* Hasil Asesmen — layout responsif khusus Ringkasan Skor & Hasil Instrumen.
+   Presentasi saja: tidak menyentuh data, rumus, kategori, atau penyimpanan. */
+body.counselor-dashboard-active #clinician-report-panel,
+body.counselor-dashboard-active #clinician-main-content {
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+body.counselor-dashboard-active #assessment-score-section.hasil-page {
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0 0 20px;
+  padding:12px 14px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+body.counselor-dashboard-active #assessment-score-section.hasil-section,
+body.counselor-dashboard-active #assessment-score-section .card,
+body.counselor-dashboard-active #assessment-score-section .panel {
+  margin:0 0 20px;
+  padding:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+body.counselor-dashboard-active #assessment-score-title {
+  margin:0 0 10px;
+  color:#53275F;
+  font-size:1.05rem;
+  line-height:1.35;
+}
+body.counselor-dashboard-active #score-cards-grid.score-results-host {
+  display:block;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0;
+}
+body.counselor-dashboard-active .skor-table {
+  width:100%;
+  max-width:100%;
+  table-layout:fixed;
+  border-collapse:collapse;
+  border-spacing:0;
+  font-size:.92rem;
+  color:#30213D;
+}
+body.counselor-dashboard-active .skor-table th,
+body.counselor-dashboard-active .skor-table td {
+  box-sizing:border-box;
+  padding:10px 12px;
+  text-align:left;
+  vertical-align:top;
+  border-bottom:1px solid rgba(100,149,237,.25);
+  word-break:normal!important;
+  overflow-wrap:break-word!important;
+  hyphens:none!important;
+  white-space:normal;
+  min-width:0;
+}
+body.counselor-dashboard-active .skor-table th {
+  background:rgba(100,149,237,.12);
+  color:#53275F;
+  font-weight:700;
+}
+body.counselor-dashboard-active .skor-table th:nth-child(1) {width:16%}
+body.counselor-dashboard-active .skor-table th:nth-child(2) {width:8%}
+body.counselor-dashboard-active .skor-table th:nth-child(3) {width:36%}
+body.counselor-dashboard-active .skor-table th:nth-child(4) {width:40%}
+body.counselor-dashboard-active .skor-table td:nth-child(1),
+body.counselor-dashboard-active .skor-table td:nth-child(2) {
+  white-space:nowrap;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+}
+body.counselor-dashboard-active .score-instrument-name,
+body.counselor-dashboard-active .score-total,
+body.counselor-dashboard-active .score-level,
+body.counselor-dashboard-active .score-instrument-title,
+body.counselor-dashboard-active .score-interpretation-note,
+body.counselor-dashboard-active .skor-table .subskala {
+  display:block;
+  max-width:100%;
+  min-width:0;
+  overflow-wrap:break-word;
+  word-break:normal;
+  line-height:1.5;
+}
+body.counselor-dashboard-active .score-instrument-title,
+body.counselor-dashboard-active .score-interpretation-note {
+  margin-top:3px;
+  color:#625C70;
+  font-size:.84em;
+  font-weight:400;
+}
+body.counselor-dashboard-active .score-total {font-weight:750;color:#30213D}
+body.counselor-dashboard-active .score-level {font-weight:700;color:#53275F}
+body.counselor-dashboard-active .score-empty-state {
+  margin:0;
+  padding:12px 0;
+  color:#625C70;
+  line-height:1.55;
+}
+@media(max-width:767px) {
+  body.counselor-dashboard-active #assessment-score-section.hasil-page {
+    padding:12px 14px;
+  }
+  body.counselor-dashboard-active .skor-table,
+  body.counselor-dashboard-active .skor-table thead,
+  body.counselor-dashboard-active .skor-table tbody,
+  body.counselor-dashboard-active .skor-table tr,
+  body.counselor-dashboard-active .skor-table td {
+    display:block;
+    width:100%;
+    max-width:100%;
+  }
+  body.counselor-dashboard-active .skor-table thead {display:none}
+  body.counselor-dashboard-active .skor-table tr {
+    box-sizing:border-box;
+    margin:0 0 12px;
+    padding:10px 12px;
+    border:1px solid rgba(124,77,255,.2);
+    border-radius:12px;
+    background:rgba(255,255,255,.82);
+    box-shadow:0 4px 14px rgba(83,39,95,.045);
+    -webkit-backdrop-filter:blur(8px);
+    backdrop-filter:blur(8px);
+  }
+  body.counselor-dashboard-active .skor-table td,
+  body.counselor-dashboard-active .skor-table td:nth-child(1),
+  body.counselor-dashboard-active .skor-table td:nth-child(2) {
+    display:grid;
+    grid-template-columns:96px minmax(0,1fr);
+    align-items:start;
+    gap:8px;
+    width:100%;
+    padding:6px 0;
+    border:0;
+    white-space:normal!important;
+    word-break:normal!important;
+    overflow-wrap:break-word!important;
+  }
+  body.counselor-dashboard-active .skor-table td::before {
+    content:attr(data-label);
+    min-width:0;
+    color:#5B3FA8;
+    font-weight:700;
+    line-height:1.5;
+  }
+  body.counselor-dashboard-active .skor-table td > * {
+    min-width:0;
+    max-width:100%;
+  }
+}
+@media(min-width:768px) {
+  body.counselor-dashboard-active .skor-table {table-layout:fixed}
+}
