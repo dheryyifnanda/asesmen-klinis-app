@@ -62,5 +62,6 @@ test("HTP readiness permits independently governed visual providers without requ
   assert.match(ai, /if\(!eligible\.gemini && !eligible\.cloudflare\)/);
   assert.match(ai, /if\(eligible\.grok && grokCanRun\)/);
   assert.match(ai, /Gerbang Grok tidak terpenuhi; provider tidak dipanggil/);
-  assert.match(ai, /Gerbang Qwen tidak terpenuhi; provider tidak dipanggil/);
+  assert.match(ai, /else if\(eligible\.cloudflare\)/);
+  assert.match(ai, /else\{providers\.cloudflare\.status="blocked_setup"\}/);
 });
