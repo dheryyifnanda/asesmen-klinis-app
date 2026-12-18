@@ -6888,14 +6888,40 @@ export class ClientAccessLock {
         const key="drawing:review:"+sessionId;
         const state=await txn.get(key);
         if (state && state.status==="processing" && Number(state.leaseUntil)>now) return {ok:false,reason:"review_in_progress"};
-        await txn.put(key,{status:"processing",sessionId,reviewer,startedAt:now,leaseUntil:now+60*1000});
-        return {ok:true,sessionId};
+        // A monotonic per-session fencing token prevents an expired owner from
+        // renewing or releasing a newer review claim.
+        const fenceKey="drawing:review:fence:"+sessionId;
+        const priorFence=Number(await txn.get(fenceKey))||0;
+        if (!Number.isSafeInteger(priorFence) || priorFence >= Number.MAX_SAFE_INTEGER) return {ok:false,reason:"fence_exhausted"};
+        const fencingToken=priorFence+1;
+        const leaseUntil=now+5*60*1000;
+        await txn.put(fenceKey,fencingToken);
+        await txn.put(key,{status:"processing",sessionId,reviewer,fencingToken,startedAt:now,leaseUntil});
+        return {ok:true,sessionId,fencingToken,leaseUntil};
+      }
+      if (body.type === "drawing_review_renew") {
+        const sessionId=String(body.sessionId||"");
+        const reviewer=String(body.reviewer||"");
+        const fencingToken=Number(body.fencingToken);
+        const now=Number(body.now)||Date.now();
+        const key="drawing:review:"+sessionId;
+        const state=await txn.get(key);
+        if (!state || state.status!=="processing" || state.sessionId!==sessionId ||
+            state.reviewer!==reviewer || state.fencingToken!==fencingToken ||
+            !Number.isFinite(Number(state.leaseUntil)) || Number(state.leaseUntil)<=now) {
+          return {ok:false,reason:"stale_review_lease"};
+        }
+        const leaseUntil=now+5*60*1000;
+        await txn.put(key,{...state,leaseUntil,renewedAt:now});
+        return {ok:true,sessionId,fencingToken,leaseUntil};
       }
       if (body.type === "drawing_review_release") {
         const sessionId=String(body.sessionId||"");
         const key="drawing:review:"+sessionId;
         const state=await txn.get(key);
-        if (state && state.status==="processing" && state.sessionId===sessionId && state.reviewer===String(body.reviewer||"")) await txn.delete(key);
+        if (state && state.status==="processing" && state.sessionId===sessionId &&
+            state.reviewer===String(body.reviewer||"") &&
+            state.fencingToken===Number(body.fencingToken)) await txn.delete(key);
         return {ok:true};
       }
       if (body.type === "drawing_submit_claim") {
