@@ -120,6 +120,8 @@ body.counselor-dashboard-active .score-interpretation-note {
   font-size:.84em;
   font-weight:400;
 }
+body.counselor-dashboard-active .score-instrument-name {white-space:nowrap}
+body.counselor-dashboard-active .score-instrument-title {white-space:normal}
 body.counselor-dashboard-active .score-total {font-weight:750;color:#53275F}
 body.counselor-dashboard-active .score-level {font-weight:700;color:#53275F}
 body.counselor-dashboard-active .score-empty-state {
