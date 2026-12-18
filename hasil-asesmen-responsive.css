@@ -1,10 +1,22 @@
 /* Hasil Asesmen — layout responsif khusus Ringkasan Skor & Hasil Instrumen.
    Presentasi saja: tidak menyentuh data, rumus, kategori, atau penyimpanan. */
 body.counselor-dashboard-active #clinician-report-panel,
-body.counselor-dashboard-active #clinician-main-content {
+body.counselor-dashboard-active #clinician-main-content,
+body.counselor-dashboard-active .dashboard-section-content:has(#assessment-score-section) {
   width:100%!important;
   max-width:none!important;
   min-width:0!important;
+}
+body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-section) {
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
 }
 body.counselor-dashboard-active #assessment-score-section.hasil-page {
   width:100%;
