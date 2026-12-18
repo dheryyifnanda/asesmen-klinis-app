@@ -32,7 +32,9 @@ test("desktop score table preserves the four requested column proportions", () =
 test("mobile score rows become labelled stacked cards instead of a squeezed table", () => {
   assert.match(css, /\.skor-table thead\s*\{display:none\}/);
   assert.match(css, /grid-template-columns:\s*96px minmax\(0,1fr\)/);
-  assert.match(css, /#assessment-score-section \\.skor-table tbody tr/);\n  assert.match(css, /#assessment-score-section \\.skor-table tbody td:nth-child\\(4\\)/);\n  assert.match(css, /grid-template-columns:minmax\\(88px,30%\\) minmax\\(0,1fr\\)!important/);
+  assert.match(css, /#assessment-score-section \\.skor-table tbody tr/);
+  assert.match(css, /#assessment-score-section \\.skor-table tbody td:nth-child\\(4\\)/);
+  assert.match(css, /grid-template-columns:minmax\\(88px,30%\\) minmax\\(0,1fr\\)!important/);
   for (const label of ["Instrumen","Sesi","Skor","Interpretasi"]) assert.ok(app.includes('setAttribute("data-label", "' + label + '")'));
 });
 
