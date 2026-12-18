@@ -482,10 +482,29 @@ export function createDrawingSessionApi(deps) {
         let record=null;
         try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
         if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
+        if (typeof appendClinicalAudit !== "function") return jsonResponse({ok:false,message:"Pencatatan audit tidak tersedia. Tidak ada perubahan yang disimpan."},503);
+        // Recover a previously persisted review whose final audit acknowledgement or
+        // pending-marker cleanup failed. The operation ID makes the retry idempotent.
+        if (record.auditCommitPending && typeof record.auditCommitPending.operationId === "string") {
+          const pending=record.auditCommitPending;
+          try {
+            await appendClinicalAudit(env,clientId,actor,"review_committed",[sessionId,pending.action,pending.operationId],pending.operationId+":committed");
+            delete record.auditCommitPending;
+            await env.ASESMEN_KV.put(key,JSON.stringify(record));
+          } catch (_) {
+            return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
+          }
+          return jsonResponse({ok:true,reconciled:true,status:record.status,record:{
+            sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
+            review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
+          }});
+        }
         if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
+        let operationVersion=0;
         if (action==="flag_reviewed") {
+          operationVersion=Number(record.dangerReview?.version||0)+1;
           record.dangerFlagReviewed=true;
-          record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString()};
+          record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:operationVersion};
         } else {
           const soap=body.soapDraft||{};
           const normalized={
@@ -494,19 +513,28 @@ export function createDrawingSessionApi(deps) {
           };
           if (action==="approve" && record.dangerFlag && record.dangerFlagReviewed !== true) return jsonResponse({ok:false,message:"Tinjau dan tandai sinyal keselamatan terlebih dahulu sebelum mengesahkan hasil."},422);
           if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
+          operationVersion=Number(record.review?.version||0)+1;
           record.soapDraft=normalized;
-          record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:Number(record.review?.version||0)+1};
+          record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:operationVersion};
           record.status=action==="approve"?"approved":"reviewed";
           if (action==="approve") record.approval={approved:true,approvedBy:String(actor.user||"").slice(0,120),approvedAt:new Date().toISOString()};
         }
+        const operationId="htp-review:"+sessionId+":"+action+":"+operationVersion;
         record.updatedAt=new Date().toISOString();
-        // Audit is a mandatory precondition: never persist a review transition if its
-        // audit event cannot be durably appended.
-        if (typeof appendClinicalAudit !== "function") return jsonResponse({ok:false,message:"Pencatatan audit tidak tersedia. Tidak ada perubahan yang disimpan."},503);
-        try { await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]); }
-        catch (_) { return jsonResponse({ok:false,message:"Riwayat audit tidak dapat disimpan. Tidak ada perubahan yang disimpan; silakan coba kembali."},503); }
+        record.auditCommitPending={operationId,action,version:operationVersion,attemptedAt:record.updatedAt};
+        // A durable attempt is not a success event. Persist the state with a pending
+        // marker, then append a distinct committed event and clear the marker.
+        try { await appendClinicalAudit(env,clientId,actor,"review_attempted",[sessionId,action,operationId],operationId+":attempted"); }
+        catch (_) { return jsonResponse({ok:false,message:"Riwayat audit tidak dapat menyimpan percobaan review. Tidak ada perubahan yang disimpan."},503); }
         try { await env.ASESMEN_KV.put(key,JSON.stringify(record)); }
-        catch (_) { return jsonResponse({ok:false,message:"Perubahan peninjauan belum berhasil disimpan. Periksa riwayat audit sebelum mencoba kembali."},503); }
+        catch (_) { return jsonResponse({ok:false,code:"HTP_REVIEW_PERSIST_FAILED",message:"Perubahan review belum tersimpan. Percobaan audit tercatat; ulangi tindakan yang sama untuk mencoba kembali dengan aman."},503); }
+        try {
+          await appendClinicalAudit(env,clientId,actor,"review_committed",[sessionId,action,operationId],operationId+":committed");
+          delete record.auditCommitPending;
+          await env.ASESMEN_KV.put(key,JSON.stringify(record));
+        } catch (_) {
+          return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
+        }
         return jsonResponse({ok:true,status:record.status,record:{
           sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
           review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
