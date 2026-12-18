@@ -184,3 +184,105 @@ body.counselor-dashboard-active .score-empty-state {
 @media(min-width:768px) {
   body.counselor-dashboard-active .skor-table {table-layout:fixed}
 }
+
+/* FINAL OVERRIDE — Ringkasan Skor: isolate from broad dashboard typography rules.
+   Keep this block last so global dashboard selectors cannot undo the mobile card layout. */
+#assessment-score-section,
+#assessment-score-section #score-cards-grid {
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+#assessment-score-section .skor-table {
+  width:100%!important;
+  max-width:100%!important;
+  table-layout:fixed!important;
+  border-collapse:collapse!important;
+}
+#assessment-score-section .skor-table th,
+#assessment-score-section .skor-table td {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  word-break:normal!important;
+  overflow-wrap:break-word!important;
+  hyphens:none!important;
+}
+#assessment-score-section .skor-table th:nth-child(1),
+#assessment-score-section .skor-table td:nth-child(1) {width:16%!important}
+#assessment-score-section .skor-table th:nth-child(2),
+#assessment-score-section .skor-table td:nth-child(2) {width:8%!important}
+#assessment-score-section .skor-table th:nth-child(3),
+#assessment-score-section .skor-table td:nth-child(3) {width:36%!important}
+#assessment-score-section .skor-table th:nth-child(4),
+#assessment-score-section .skor-table td:nth-child(4) {width:40%!important}
+#assessment-score-section .skor-table td:nth-child(1),
+#assessment-score-section .skor-table td:nth-child(2) {
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+}
+#assessment-score-section .skor-table .subskala {display:block!important}
+@media(max-width:767px) {
+  #assessment-score-section {padding:12px 0!important}
+  #assessment-score-section .skor-table,
+  #assessment-score-section .skor-table tbody {
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+  }
+  #assessment-score-section .skor-table thead {display:none!important}
+  #assessment-score-section .skor-table tbody tr {
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin:0 0 12px!important;
+    padding:10px 12px!important;
+    border:1px solid rgba(83,39,95,.22)!important;
+    border-radius:12px!important;
+    background:rgba(255,255,255,.94)!important;
+    box-shadow:0 4px 14px rgba(83,39,95,.06)!important;
+  }
+  #assessment-score-section .skor-table tbody td,
+  #assessment-score-section .skor-table tbody td:nth-child(1),
+  #assessment-score-section .skor-table tbody td:nth-child(2),
+  #assessment-score-section .skor-table tbody td:nth-child(3),
+  #assessment-score-section .skor-table tbody td:nth-child(4) {
+    display:grid!important;
+    grid-template-columns:minmax(88px,30%) minmax(0,1fr)!important;
+    align-items:start!important;
+    gap:8px!important;
+    width:100%!important;
+    padding:7px 0!important;
+    border:0!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+    font-size:.88rem!important;
+    line-height:1.5!important;
+  }
+  #assessment-score-section .skor-table tbody td::before {
+    content:attr(data-label)!important;
+    display:block!important;
+    min-width:0!important;
+    color:#53275F!important;
+    font-weight:700!important;
+    white-space:normal!important;
+    overflow-wrap:normal!important;
+  }
+  #assessment-score-section .skor-table tbody td>* {
+    display:block!important;
+    min-width:0!important;
+    max-width:100%!important;
+    white-space:normal!important;
+    overflow-wrap:break-word!important;
+  }
+  #assessment-score-section .skor-table .score-instrument-name {
+    white-space:normal!important;
+  }
+}
+@media(min-width:768px) {
+  #assessment-score-section .skor-table tbody td:nth-child(1),
+  #assessment-score-section .skor-table tbody td:nth-child(2) {
+    white-space:nowrap!important;
+    overflow-wrap:normal!important;
+  }
+}
