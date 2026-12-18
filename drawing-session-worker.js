@@ -158,16 +158,29 @@ export function createDrawingSessionApi(deps) {
                 : null
           );
           if (pendingKind === "submission" && pending?.operationId && appendClinicalAudit) {
+            // Do not rewrite the submission record from a read path: a concurrent
+            // clinical review may have changed the same KV value since it was read.
+            // Store the audit acknowledgement separately and keep the append
+            // idempotent so a failed acknowledgement write can be retried safely.
+            const ackKey = "drawing-audit-ack:" + clientId + ":" + record.sessionId + ":" + pending.operationId;
             try {
-              await appendClinicalAudit(
-                env, clientId, { user: "client" }, "submit_drawing_session_committed",
-                [record.sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
-                pending.operationId + ":committed"
-              );
+              const acknowledged = await env.ASESMEN_KV.get(ackKey);
+              if (!acknowledged) {
+                await appendClinicalAudit(
+                  env, clientId, { user: "client" }, "submit_drawing_session_committed",
+                  [record.sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+                  pending.operationId + ":committed"
+                );
+                await env.ASESMEN_KV.put(ackKey, JSON.stringify({
+                  operationId: pending.operationId,
+                  committedAt: new Date().toISOString()
+                }));
+              }
+              // This deletion affects only the response projection. The durable
+              // record is cleared later by the serialized review transaction.
               delete record.auditCommitPending;
-              await env.ASESMEN_KV.put(key, JSON.stringify(record));
             } catch (_) {
-              // Keep the pending marker; a later authorized read can retry safely.
+              // Keep the marker in this projection; a later authorized read can retry.
             }
           }
           // AI analysis is stored separately from the clinical review record so
