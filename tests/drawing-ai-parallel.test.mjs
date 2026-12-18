@@ -80,16 +80,64 @@ test("Gemini receives original HTP image and PDI; Qwen receives image only; Grok
  }finally{globalThis.fetch=original;}
 });
 
-test("missing DPA approval for one HTP provider blocks the entire multimodal request",async()=>{
- const original=globalThis.fetch;let fetchCalls=0,visionCalls=0;
- globalThis.fetch=async()=>{fetchCalls++;return new Response("{}",{status:200});};
+test("missing Gemini DPA blocks Gemini only; independently approved Qwen and Grok can produce a text-only fallback",async()=>{
+ const original=globalThis.fetch;let geminiCalls=0,grokCalls=0,visionCalls=0;
+ globalThis.fetch=async(url,options)=>{
+  const host=new URL(String(url)).host;
+  if(host==="generativelanguage.googleapis.com"){geminiCalls++;throw new Error("Gemini must not be called without its own DPA approval");}
+  assert.equal(host,"api.x.ai");
+  grokCalls++;
+  const payload=JSON.parse(options.body);
+  assert.equal(payload.store,false);
+  assert.match(payload.input[1].content,/MODE CADANGAN/);
+  assert.match(payload.input[1].content,/DESKRIPSI VISUAL QWEN/);
+  assert.doesNotMatch(JSON.stringify(payload),/inlineData|data:image|base64/);
+  return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Draf cadangan berbasis deskripsi visual Qwen dan PDI."}]}]}),{status:200});
+ };
  try{
-  const {env}=readyEnv(async()=>{visionCalls++;return {response:"visual"};});
+  const {env}=readyEnv(async()=>{visionCalls++;return {response:"Deskripsi visual HTP sintetis."};});
   env.DPA_APPROVED_PROVIDERS="qwen,grok";
-  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{},photos:{htp:"synthetic"}}});
-  assert.equal(result.status,"blocked_setup");
-  assert.equal(fetchCalls,0,"no provider may be called when any HTP provider lacks DPA approval");
-  assert.equal(visionCalls,0,"Qwen must not receive the image when Gemini DPA approval is missing");
+  env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS="qwen,grok";
+  env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS="qwen,grok";
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
+  assert.equal(result.status,"completed");
+  assert.equal(result.draftProvider,"grok");
+  assert.equal(result.providers.gemini.status,"blocked_setup");
+  assert.equal(result.providers.cloudflare.status,"completed");
+  assert.equal(result.providers.grok.status,"completed");
+  assert.equal(geminiCalls,0,"unapproved Gemini must never be invoked");
+  assert.equal(visionCalls,1,"approved Qwen may independently observe the synthetic image");
+  assert.equal(grokCalls,1,"approved Grok may receive only Qwen text and PDI");
+ }finally{globalThis.fetch=original;}
+});
+
+test("Gemini and Qwen can run when optional Grok is not approved or configured",async()=>{
+ const original=globalThis.fetch;let geminiCalls=0,grokCalls=0,visionCalls=0;
+ globalThis.fetch=async(url,options)=>{
+  const host=new URL(String(url)).host;
+  if(host==="generativelanguage.googleapis.com"){
+   geminiCalls++;
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Draf utama Gemini sintetis."}]}}]}),{status:200});
+  }
+  if(host==="api.x.ai"){grokCalls++;throw new Error("Grok must not be called without approval");}
+  throw new Error("Unexpected provider host "+host);
+ };
+ try{
+  const {env}=readyEnv(async()=>{visionCalls++;return {response:"Deskripsi visual Qwen sintetis."};});
+  env.ACTIVE_AI_PROVIDERS="gemini,qwen";
+  env.DPA_APPROVED_PROVIDERS="gemini,qwen";
+  env.CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS="gemini,qwen";
+  env.CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS="gemini,qwen";
+  env.XAI_API_KEY="";
+  const result=await runDrawingAiParallel({env,requestCtx:validRequestCtx(),record:{answers:{story:"PDI sintetis."},photos:{htp:"synthetic"}}});
+  assert.equal(result.status,"partial","Grok is optional; missing text cross-check must be disclosed as degraded");
+  assert.equal(result.draftProvider,"gemini");
+  assert.equal(result.providers.gemini.status,"completed");
+  assert.equal(result.providers.cloudflare.status,"completed");
+  assert.equal(result.providers.grok.status,"blocked_setup");
+  assert.equal(geminiCalls,1);
+  assert.equal(visionCalls,1);
+  assert.equal(grokCalls,0,"unapproved/unconfigured Grok must never be invoked");
  }finally{globalThis.fetch=original;}
 });
 
