@@ -1354,10 +1354,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261217-ai-journal-summary-v1' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js?v=20261217-ai-journal-consent-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
-          grep -Fq "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v76-hasil-asesmen-score-ui-v1-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v75-telehealth-static-redirect-v2-responsive-workspace-v1-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v76-hasil-asesmen-score-ui-v1-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js drawing-session-worker.js drawing-ai-parallel.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then
