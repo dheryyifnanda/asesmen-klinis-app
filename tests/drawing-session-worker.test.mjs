@@ -15,29 +15,7 @@ function makeHarness(options = {}) {
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
   let failAuditCommit = Boolean(options.auditCommitFailure);
-  const actorFor = request => {
-    const auth = request.headers.get("Authorization");
-    if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
-    if (auth === "Bearer psychiatrist") return { role:"psychiatrist", user:"psy-1", name:"Psikiater Uji" };
-    if (auth === "Bearer counselor") return { role:"counselor", user:"owner", name:"Konselor Uji" };
-    return null;
-  };
-  const api = createDrawingSessionApi({
-    jsonResponse:(body,status=200)=>({body,status}),
-    readJson:async request=>({body:await request.json()}),
-    authenticateCounselor:async request=>actorFor(request),
-    validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),
-    sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
-    notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
-    appendClinicalAudit:async (_env,clientId,actor,event,details,operationId)=>{
-      if(options.auditFailure || (failAuditCommit && event==="review_committed"))throw new Error("synthetic audit outage");
-      if(operationId && auditOperations.has(operationId))return {ok:true,alreadyApplied:true,sequence:auditOperations.get(operationId)};
-      const sequence=audits.length+1;
-      audits.push({clientId,actor,event,details,operationId,sequence});
-      if(operationId)auditOperations.set(operationId,sequence);
-      return {ok:true,sequence};
-    },
-    callClientAccessLock:async (key,_env,operation)=>{
+  const callClientAccessLock = async (key,_env,operation)=>{
       const current=drawingClaims.get(key);
       if(operation.type==="drawing_review_claim"){
         const now=Number(operation.now)||Date.now();
@@ -79,7 +57,30 @@ function makeHarness(options = {}) {
         return {ok:true};
       }
       return {ok:false};
-    }
+  };
+  const actorFor = request => {
+    const auth = request.headers.get("Authorization");
+    if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
+    if (auth === "Bearer psychiatrist") return { role:"psychiatrist", user:"psy-1", name:"Psikiater Uji" };
+    if (auth === "Bearer counselor") return { role:"counselor", user:"owner", name:"Konselor Uji" };
+    return null;
+  };
+  const api = createDrawingSessionApi({
+    jsonResponse:(body,status=200)=>({body,status}),
+    readJson:async request=>({body:await request.json()}),
+    authenticateCounselor:async request=>actorFor(request),
+    validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),
+    sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
+    notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
+    appendClinicalAudit:async (_env,clientId,actor,event,details,operationId)=>{
+      if(options.auditFailure || (failAuditCommit && event==="review_committed"))throw new Error("synthetic audit outage");
+      if(operationId && auditOperations.has(operationId))return {ok:true,alreadyApplied:true,sequence:auditOperations.get(operationId)};
+      const sequence=audits.length+1;
+      audits.push({clientId,actor,event,details,operationId,sequence});
+      if(operationId)auditOperations.set(operationId,sequence);
+      return {ok:true,sequence};
+    },
+    callClientAccessLock,
   });
   const env={
     ASESMEN_KV:{
