@@ -11,9 +11,53 @@ function makeHarness(options = {}) {
   const audits = [];
   const pending = [];
   const drawingClaims = new Map();
+  const drawingFences = new Map();
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
   let failAuditCommit = Boolean(options.auditCommitFailure);
+  const callClientAccessLock = async (key,_env,operation)=>{
+      const current=drawingClaims.get(key);
+      if(operation.type==="drawing_review_claim"){
+        const now=Number(operation.now)||Date.now();
+        if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>now)return {ok:false,reason:"review_in_progress"};
+        const fencingToken=(drawingFences.get(key)||0)+1;
+        drawingFences.set(key,fencingToken);
+        const leaseUntil=now+300000;
+        drawingClaims.set(key,{reviewStatus:"processing",reviewSessionId:operation.sessionId,reviewer:operation.reviewer,reviewFencingToken:fencingToken,reviewLeaseUntil:leaseUntil});
+        return {ok:true,fencingToken,leaseUntil};
+      }
+      if(operation.type==="drawing_review_renew"){
+        const now=Number(operation.now)||Date.now();
+        if(!current||current.reviewStatus!=="processing"||current.reviewSessionId!==operation.sessionId||
+          current.reviewer!==operation.reviewer||current.reviewFencingToken!==Number(operation.fencingToken)||current.reviewLeaseUntil<=now)
+          return {ok:false,reason:"stale_review_lease"};
+        const leaseUntil=now+300000;
+        drawingClaims.set(key,{...current,reviewLeaseUntil:leaseUntil});
+        return {ok:true,fencingToken:current.reviewFencingToken,leaseUntil};
+      }
+      if(operation.type==="drawing_review_release"){
+        if(current&&current.reviewStatus==="processing"&&current.reviewSessionId===operation.sessionId&&
+          current.reviewer===operation.reviewer&&current.reviewFencingToken===Number(operation.fencingToken)){
+          drawingClaims.delete(key);
+        }
+        return {ok:true};
+      }
+      if(operation.type==="drawing_submit_claim"){
+        if(current&&current.status==="completed")return {ok:false,reason:"completed"};
+        if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"processing"};
+        drawingClaims.set(key,{status:"processing",sessionId:operation.sessionId,leaseUntil:Date.now()+300000});
+        return {ok:true};
+      }
+      if(operation.type==="drawing_submit_complete"){
+        if(!current||current.status!=="processing"||current.sessionId!==operation.sessionId)return {ok:false};
+        drawingClaims.set(key,{status:"completed",sessionId:operation.sessionId});return {ok:true};
+      }
+      if(operation.type==="drawing_submit_release"){
+        if(current&&current.status==="processing"&&current.sessionId===operation.sessionId)drawingClaims.delete(key);
+        return {ok:true};
+      }
+      return {ok:false};
+  };
   const actorFor = request => {
     const auth = request.headers.get("Authorization");
     if (auth === "Bearer psychologist") return { role:"psychologist", user:"psych-1", name:"Psikolog Uji" };
@@ -36,36 +80,7 @@ function makeHarness(options = {}) {
       if(operationId)auditOperations.set(operationId,sequence);
       return {ok:true,sequence};
     },
-    callClientAccessLock:async (key,_env,operation)=>{
-      const current=drawingClaims.get(key);
-      if(operation.type==="drawing_review_claim"){
-        if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>Date.now())return {ok:false,reason:"review_in_progress"};
-        drawingClaims.set(key,{...(current||{}),reviewStatus:"processing",reviewSessionId:operation.sessionId,reviewer:operation.reviewer,reviewLeaseUntil:Date.now()+60000});
-        return {ok:true};
-      }
-      if(operation.type==="drawing_review_release"){
-        if(current&&current.reviewStatus==="processing"&&current.reviewSessionId===operation.sessionId&&current.reviewer===operation.reviewer){
-          const next={...current};delete next.reviewStatus;delete next.reviewSessionId;delete next.reviewer;delete next.reviewLeaseUntil;
-          if(next.status||next.sessionId)drawingClaims.set(key,next);else drawingClaims.delete(key);
-        }
-        return {ok:true};
-      }
-      if(operation.type==="drawing_submit_claim"){
-        if(current&&current.status==="completed")return {ok:false,reason:"completed"};
-        if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"processing"};
-        drawingClaims.set(key,{status:"processing",sessionId:operation.sessionId,leaseUntil:Date.now()+300000});
-        return {ok:true};
-      }
-      if(operation.type==="drawing_submit_complete"){
-        if(!current||current.status!=="processing"||current.sessionId!==operation.sessionId)return {ok:false};
-        drawingClaims.set(key,{status:"completed",sessionId:operation.sessionId});return {ok:true};
-      }
-      if(operation.type==="drawing_submit_release"){
-        if(current&&current.status==="processing"&&current.sessionId===operation.sessionId)drawingClaims.delete(key);
-        return {ok:true};
-      }
-      return {ok:false};
-    }
+    callClientAccessLock,
   });
   const env={
     ASESMEN_KV:{
@@ -124,7 +139,7 @@ function makeHarness(options = {}) {
     form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
     return form;
   };
-  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAuditCommit(value){failAuditCommit=value;}};
+  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,drawingClaims,callClientAccessLock,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAuditCommit(value){failAuditCommit=value;}};
 }
 
 
@@ -289,6 +304,31 @@ test("only authenticated clinical reviewers can change safety flags or approve a
   assert.equal(allowed.body.record.dangerFlagReviewed,true);
 });
 
+
+test("HTP review lease fencing rejects renewal and release from an expired owner",async()=>{
+  const h=makeHarness();
+  const lockName="drawing-review:CLIENT-1:session_fence_test_001";
+  const sessionId="session_fence_test_001";
+  const start=Date.now();
+  const first=await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_claim",sessionId,reviewer:"reviewer-old",now:start});
+  assert.equal(first.ok,true);
+  assert.equal(first.fencingToken,1);
+  const blocked=await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_claim",sessionId,reviewer:"reviewer-new",now:start+1000});
+  assert.equal(blocked.ok,false);
+  const state=h.drawingClaims.get(lockName);
+  h.drawingClaims.set(lockName,{...state,reviewLeaseUntil:start+299999});
+  const second=await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_claim",sessionId,reviewer:"reviewer-new",now:start+300000});
+  assert.equal(second.ok,true);
+  assert.equal(second.fencingToken,2);
+  const staleRenew=await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_renew",sessionId,reviewer:"reviewer-old",fencingToken:first.fencingToken,now:start+300001});
+  assert.equal(staleRenew.ok,false);
+  await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_release",sessionId,reviewer:"reviewer-old",fencingToken:first.fencingToken,now:start+300002});
+  const current=h.drawingClaims.get(lockName);
+  assert.equal(current.reviewer,"reviewer-new","stale release must not remove the replacement owner");
+  assert.equal(current.reviewFencingToken,2);
+  const renewed=await h.callClientAccessLock(lockName,h.env,{type:"drawing_review_renew",sessionId,reviewer:"reviewer-new",fencingToken:second.fencingToken,now:start+300003});
+  assert.equal(renewed.ok,true);
+});
 
 test("concurrent HTP review writes are serialized and only one transition succeeds",async()=>{
   const h=makeHarness();

@@ -473,10 +473,17 @@ export function createDrawingSessionApi(deps) {
       if (!["save","approve","flag_reviewed"].includes(action)) return jsonResponse({ok:false,message:"Tindakan peninjauan tidak valid."},400);
       if (typeof callClientAccessLock !== "function") return jsonResponse({ok:false,message:"Penguncian peninjauan belum tersedia. Tidak ada perubahan yang disimpan."},503);
       const lockName="drawing-review:"+clientId+":"+sessionId;
+      const reviewer=String(actor.user||"").slice(0,120);
       let claim;
-      try { claim=await callClientAccessLock(lockName,env,{type:"drawing_review_claim",sessionId,reviewer:String(actor.user||"").slice(0,120),now:Date.now()}); }
+      try { claim=await callClientAccessLock(lockName,env,{type:"drawing_review_claim",sessionId,reviewer,now:Date.now()}); }
       catch (_) { return jsonResponse({ok:false,message:"Penguncian peninjauan sedang tidak tersedia. Tidak ada perubahan yang disimpan."},503); }
-      if (!claim || !claim.ok) return jsonResponse({ok:false,message:"Sesi sedang ditinjau oleh permintaan lain. Muat ulang sebelum mencoba kembali."},409);
+      if (!claim || !claim.ok || !Number.isSafeInteger(Number(claim.fencingToken))) return jsonResponse({ok:false,message:"Sesi sedang ditinjau oleh permintaan lain atau token penguncian tidak valid. Muat ulang sebelum mencoba kembali."},409);
+      const renewReviewLease=async()=>{
+        try {
+          const renewed=await callClientAccessLock(lockName,env,{type:"drawing_review_renew",sessionId,reviewer,fencingToken:claim.fencingToken,now:Date.now()});
+          return Boolean(renewed&&renewed.ok&&Number(renewed.fencingToken)===Number(claim.fencingToken));
+        } catch (_) { return false; }
+      };
       try {
         const key=RESULT_PREFIX+clientId+":"+sessionId;
         let record=null;
@@ -489,6 +496,7 @@ export function createDrawingSessionApi(deps) {
           const pending=record.auditCommitPending;
           try {
             await appendClinicalAudit(env,clientId,actor,"review_committed",[sessionId,pending.action,pending.operationId],pending.operationId+":committed");
+            if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan kedaluwarsa atau telah digantikan. Status audit akan direkonsiliasi pada percobaan berikutnya."},503);
             delete record.auditCommitPending;
             await env.ASESMEN_KV.put(key,JSON.stringify(record));
           } catch (_) {
@@ -526,10 +534,12 @@ export function createDrawingSessionApi(deps) {
         // marker, then append a distinct committed event and clear the marker.
         try { await appendClinicalAudit(env,clientId,actor,"review_attempted",[sessionId,action,operationId],operationId+":attempted"); }
         catch (_) { return jsonResponse({ok:false,message:"Riwayat audit tidak dapat menyimpan percobaan review. Tidak ada perubahan yang disimpan."},503); }
+        if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan kedaluwarsa atau telah digantikan sebelum penyimpanan. Tidak ada perubahan review yang disimpan."},503);
         try { await env.ASESMEN_KV.put(key,JSON.stringify(record)); }
         catch (_) { return jsonResponse({ok:false,code:"HTP_REVIEW_PERSIST_FAILED",message:"Perubahan review belum tersimpan. Percobaan audit tercatat; ulangi tindakan yang sama untuk mencoba kembali dengan aman."},503); }
         try {
           await appendClinicalAudit(env,clientId,actor,"review_committed",[sessionId,action,operationId],operationId+":committed");
+          if (!await renewReviewLease()) return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Hasil review sudah tersimpan, tetapi lease berubah sebelum penutupan audit. Rekonsiliasi akan dilanjutkan pada percobaan berikutnya."},503);
           delete record.auditCommitPending;
           await env.ASESMEN_KV.put(key,JSON.stringify(record));
         } catch (_) {
@@ -540,7 +550,7 @@ export function createDrawingSessionApi(deps) {
           review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
         }});
       } finally {
-        try { await callClientAccessLock(lockName,env,{type:"drawing_review_release",sessionId,reviewer:String(actor.user||"").slice(0,120),now:Date.now()}); } catch (_) {}
+        try { await callClientAccessLock(lockName,env,{type:"drawing_review_release",sessionId,reviewer,fencingToken:claim.fencingToken,now:Date.now()}); } catch (_) {}
       }
     }
 
