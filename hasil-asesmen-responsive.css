@@ -59,7 +59,7 @@ body.counselor-dashboard-active .skor-table {
   border-collapse:collapse;
   border-spacing:0;
   font-size:.92rem;
-  color:#30213D;
+  color:#53275F;
 }
 body.counselor-dashboard-active .skor-table th,
 body.counselor-dashboard-active .skor-table td {
@@ -67,7 +67,7 @@ body.counselor-dashboard-active .skor-table td {
   padding:10px 12px;
   text-align:left;
   vertical-align:top;
-  border-bottom:1px solid rgba(100,149,237,.25);
+  border-bottom:1px solid rgba(68,94,179,.25);
   word-break:normal!important;
   overflow-wrap:break-word!important;
   hyphens:none!important;
@@ -75,7 +75,7 @@ body.counselor-dashboard-active .skor-table td {
   min-width:0;
 }
 body.counselor-dashboard-active .skor-table th {
-  background:rgba(100,149,237,.12);
+  background:rgba(68,94,179,.12);
   color:#53275F;
   font-weight:700;
 }
@@ -105,16 +105,16 @@ body.counselor-dashboard-active .skor-table .subskala {
 body.counselor-dashboard-active .score-instrument-title,
 body.counselor-dashboard-active .score-interpretation-note {
   margin-top:3px;
-  color:#625C70;
+  color:#445EB3;
   font-size:.84em;
   font-weight:400;
 }
-body.counselor-dashboard-active .score-total {font-weight:750;color:#30213D}
+body.counselor-dashboard-active .score-total {font-weight:750;color:#53275F}
 body.counselor-dashboard-active .score-level {font-weight:700;color:#53275F}
 body.counselor-dashboard-active .score-empty-state {
   margin:0;
   padding:12px 0;
-  color:#625C70;
+  color:#445EB3;
   line-height:1.55;
 }
 @media(max-width:767px) {
@@ -135,7 +135,7 @@ body.counselor-dashboard-active .score-empty-state {
     box-sizing:border-box;
     margin:0 0 12px;
     padding:10px 12px;
-    border:1px solid rgba(124,77,255,.2);
+    border:1px solid rgba(83,39,95,.2);
     border-radius:12px;
     background:rgba(255,255,255,.82);
     box-shadow:0 4px 14px rgba(83,39,95,.045);
@@ -159,7 +159,7 @@ body.counselor-dashboard-active .score-empty-state {
   body.counselor-dashboard-active .skor-table td::before {
     content:attr(data-label);
     min-width:0;
-    color:#5B3FA8;
+    color:#53275F;
     font-weight:700;
     line-height:1.5;
   }
