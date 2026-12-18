@@ -839,6 +839,7 @@
   <link rel="stylesheet" href="counselor-login-glass.css?v=20261216-ruangteduh-v1" />
   <link rel="stylesheet" href="clinical-workspace-clean.css?v=20261216-clean-shell-v1" />
   <link rel="stylesheet" href="ruangteduh-dashboard.css?v=20261216-responsive-layout-v4" />
+  <link rel="stylesheet" href="hasil-asesmen-responsive.css?v=20261218-score-ui-v1" />
   <link rel="stylesheet" href="billing.css?v=1.33" />
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
@@ -1444,24 +1445,22 @@
         <div id="response-validity-box" class="mb-4"></div>
         <section id="clinical-governance-panel" class="hidden" aria-hidden="true"><div id="longitudinal-trend-box"></div><div id="consent-log-summary"></div><textarea id="soap-subjective"></textarea><textarea id="soap-objective"></textarea><textarea id="soap-assessment"></textarea><textarea id="soap-plan"></textarea><input id="client-link-ttl-days" value="7"><button id="btn-save-link-ttl" type="button"></button><button id="btn-save-soap" type="button"></button><button id="btn-print-spkj-referral" type="button"></button><button id="btn-anonymize-client" type="button"></button><button id="btn-retention-delete" type="button"></button><p id="governance-action-status"></p></section>
 
-        <!-- Kartu Skor Tiap Instrumen -->
-        <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
-            Ringkasan Skor & Hasil Instrumen
+        <!-- Ringkasan Skor & Hasil Instrumen: satu section datar, tanpa kartu bertingkat -->
+        <section id="assessment-score-section" class="hasil-page hasil-section" aria-labelledby="assessment-score-title">
+          <h3 id="assessment-score-title" class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-3">
+            2. Ringkasan Skor & Hasil Instrumen
           </h3>
-          <div id="score-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </div>
+          <div id="score-cards-grid" class="score-results-host"></div>
+        </section>
 
-        <!-- Rekomendasi Intervensi Klinis -->
-        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="border-b border-white/70 pb-3">
-            <h3 class="text-base font-bold text-slate-900">Rekomendasi Arah Intervensi Klinis</h3>
-            <p class="text-xs text-slate-600">
-              Arah tindak lanjut awal berdasarkan hasil skoring instrumen. Ini bukan hasil observasi otomatis atau keputusan terapi; integrasikan dengan wawancara, observasi langsung konselor, konteks, dan preferensi klien.
-            </p>
-          </div>
+        <!-- Rekomendasi Intervensi Klinis: section datar -->
+        <section class="hasil-section" aria-labelledby="intervention-recommendations-title">
+          <h3 id="intervention-recommendations-title" class="text-base font-bold">Rekomendasi Arah Intervensi Klinis</h3>
+          <p class="text-xs">
+            Arah tindak lanjut awal berdasarkan hasil skoring instrumen. Ini bukan hasil observasi otomatis atau keputusan terapi; integrasikan dengan wawancara, observasi langsung konselor, konteks, dan preferensi klien.
+          </p>
           <div id="intervention-recommendations" class="space-y-3"></div>
-        </div>
+        </section>
         </section>
       </div>
 
@@ -1607,7 +1606,7 @@
   
   <script src="assessmentDraftBackup.js?v=1"></script>
   <script src="reportStatusManager.js?v=1"></script>
-  <script src="app-v20261210.js?v=20261216-sesi-menggambar-v1"></script>
+  <script src="app-v20261210.js?v=20261218-score-ui-v1"></script>
   <script src="rekam-klinis-dewasa.js?v=7"></script>
   <script src="client-journaling-v20261210.js?v=20261217-ai-journal-consent-v1"></script>
   <script src="billing-dashboard.js?v=1.33"></script>
