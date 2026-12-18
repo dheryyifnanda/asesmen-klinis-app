@@ -54,3 +54,14 @@ test("index and both PWA shells precache the exact current HTP reviewer workflow
   assert.ok(sw.includes(asset), "active service worker must precache " + asset);
   assert.ok(swV11.includes(asset), "legacy versioned service worker shell must precache " + asset);
 });
+
+test("HTP readiness permits independently governed visual providers without requiring optional Grok", () => {
+  assert.match(ai, /return \(r\.gemini \|\| r\.cloudflare\) && new TextEncoder\(\)\.encode\(secret\)\.byteLength >= 32/);
+  assert.match(ai, /const eligible=\{gemini:false,cloudflare:false,grok:false\}/);
+  assert.match(ai, /if\(!ready\[providerName\]\)/);
+  assert.match(ai, /if\(!eligible\.gemini && !eligible\.cloudflare\)/);
+  assert.match(ai, /if\(eligible\.grok && grokCanRun\)/);
+  assert.match(ai, /Gerbang Grok tidak terpenuhi; provider tidak dipanggil/);
+  assert.match(ai, /else if\(eligible\.cloudflare\)/);
+  assert.match(ai, /else\{providers\.cloudflare\.status="blocked_setup"\}/);
+});
