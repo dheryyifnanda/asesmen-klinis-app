@@ -249,7 +249,11 @@ test("synthetic HTP submission runs providers, persists all drafts, and exposes 
     const results=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
     assert.equal(results.status,200);
     const record=results.body.submissions.find(item=>item.sessionId===submitted.body.sessionId);
-    assert.equal(record.analysis.status,"completed");
+    const persistedReviewRecord=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+submitted.body.sessionId));
+    const separateAnalysis=JSON.parse(h.kv.get("drawing-analysis:CLIENT-1:"+submitted.body.sessionId));
+    assert.equal(persistedReviewRecord.analysis.status,"queued","background analysis must not rewrite the canonical submission/review record");
+    assert.equal(separateAnalysis.analysis.status,"completed","provider output is stored in an isolated projection");
+    assert.equal(record.analysis.status,"completed","results endpoint overlays the isolated analysis projection");
     assert.equal(record.analysis.providers.gemini.status,"completed");
     assert.equal(record.analysis.providers.cloudflare.status,"completed");
     assert.equal(record.analysis.providers.grok.status,"completed");
