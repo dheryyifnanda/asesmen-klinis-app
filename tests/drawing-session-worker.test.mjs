@@ -14,6 +14,7 @@ function makeHarness(options = {}) {
   const drawingFences = new Map();
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
+  let failAudit = Boolean(options.auditFailure);
   let failAuditCommit = Boolean(options.auditCommitFailure);
   const callClientAccessLock = async (key,_env,operation)=>{
       const current=drawingClaims.get(key);
@@ -73,7 +74,7 @@ function makeHarness(options = {}) {
     sha256Hex:async value=>createHash("sha256").update(value).digest("hex"),
     notifyCounselorOfEvent:async (_env,details)=>{notifications.push(details);},
     appendClinicalAudit:async (_env,clientId,actor,event,details,operationId)=>{
-      if(options.auditFailure || (failAuditCommit && ["review_committed","submit_drawing_session_committed"].includes(event)))throw new Error("synthetic audit outage");
+      if(failAudit || (failAuditCommit && ["review_committed","submit_drawing_session_committed"].includes(event)))throw new Error("synthetic audit outage");
       if(operationId && auditOperations.has(operationId))return {ok:true,alreadyApplied:true,sequence:auditOperations.get(operationId)};
       const sequence=audits.length+1;
       audits.push({clientId,actor,event,details,operationId,sequence});
@@ -139,7 +140,7 @@ function makeHarness(options = {}) {
     form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
     return form;
   };
-  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,drawingClaims,callClientAccessLock,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAuditCommit(value){failAuditCommit=value;}};
+  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,drawingClaims,callClientAccessLock,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAudit(value){failAudit=Boolean(value);},setFailAuditCommit(value){failAuditCommit=value;}};
 }
 
 
@@ -358,10 +359,12 @@ test("concurrent HTP review writes are serialized and only one transition succee
 });
 
 test("HTP review fails closed when audit append is unavailable",async()=>{
-  const h=makeHarness({auditFailure:true});
+  const h=makeHarness();
   const link=await h.createLink();
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(saved.status,201);
   const sessionId=saved.body.sessionId;
+  h.setFailAudit(true);
   const result=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
     clientId:"CLIENT-1",sessionId,action:"approve",soapDraft:{subjective:"Subjektif",objective:"Objektif",assessment:"Assessment",plan:"Plan"}
   })});
@@ -369,7 +372,8 @@ test("HTP review fails closed when audit append is unavailable",async()=>{
   const record=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
   assert.equal(record.status,"pending_review");
   assert.equal(record.approval,null);
-  assert.equal(h.audits.filter(item=>item.event==="review_drawing_session").length,0);
+  assert.equal(h.audits.filter(item=>item.event==="review_attempted").length,0);
+  assert.equal(h.audits.filter(item=>item.event==="review_committed").length,0);
 });
 
 test("HTP review KV failure records one attempted event and retry commits exactly once",async()=>{
@@ -393,10 +397,11 @@ test("HTP review KV failure records one attempted event and retry commits exactl
 });
 
 test("HTP review reconciles a persisted record when the committed audit append temporarily fails",async()=>{
-  const h=makeHarness({auditCommitFailure:true});
+  const h=makeHarness();
   const link=await h.createLink();
   const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
   const sessionId=saved.body.sessionId;
+  h.setFailAuditCommit(true);
   const body={clientId:"CLIENT-1",sessionId,action:"save",soapDraft:{subjective:"Subjektif sintetis",objective:"Objektif",assessment:"Assessment",plan:"Plan"}};
   const first=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
   assert.equal(first.status,503);
@@ -413,6 +418,28 @@ test("HTP review reconciles a persisted record when the committed audit append t
   assert.equal(reconciled.auditCommitPending,undefined);
   assert.equal(reconciled.status,"reviewed");
   assert.equal(reconciled.review.version,1,"reconciliation must not apply the review mutation twice");
+});
+
+
+test("HTP review reconciles a pending submission audit before applying the requested review",async()=>{
+  const h=makeHarness({auditCommitFailure:true});
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(saved.status,201);
+  assert.equal(saved.body.auditPending,true);
+  const sessionId=saved.body.sessionId;
+  h.setFailAuditCommit(false);
+  const result=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
+    clientId:"CLIENT-1",sessionId,action:"save",soapDraft:{subjective:"Subjektif sintetis",objective:"Objektif",assessment:"Assessment",plan:"Plan"}
+  })});
+  assert.equal(result.status,200);
+  assert.equal(result.body.status,"reviewed");
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="review_attempted").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="review_committed").length,1);
+  const record=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
+  assert.equal(record.status,"reviewed");
+  assert.equal(record.auditCommitPending,undefined);
 });
 
 test("client upload requires consent and one integrated HTP composite photo, stores it privately, and rejects reuse",async()=>{
