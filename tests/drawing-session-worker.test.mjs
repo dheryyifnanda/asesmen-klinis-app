@@ -415,7 +415,7 @@ test("HTP review reconciles a persisted record when the committed audit append t
   const readWhilePending=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(readWhilePending.status,200);
   assert.equal(readWhilePending.body.submissions[0].status,"reviewed");
-  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,0);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1,"the original submission audit remains committed exactly once");
   assert.equal(JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId)).auditCommitPending.kind,"review");
   h.setFailAuditCommit(false);
   const retry=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -517,7 +517,9 @@ test("HTP submission preserves an audit-pending marker and reconciles the commit
   const read=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
   assert.equal(read.status,200);
   const reconciled=JSON.parse(h.kv.get(key));
-  assert.equal(reconciled.auditCommitPending,undefined);
+  assert.equal(reconciled.auditCommitPending.kind,"submission","reviewer read must not rewrite the authoritative record");
+  assert.equal(read.body.submissions[0].auditCommitPending,undefined,"the reconciled marker is omitted from the response projection");
+  assert.ok(h.kv.has("drawing-audit-ack:CLIENT-1:"+saved.body.sessionId+":"+pending.auditCommitPending.operationId));
   assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_attempted").length,1);
   assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1);
 });
