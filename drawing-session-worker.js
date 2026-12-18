@@ -143,7 +143,17 @@ export function createDrawingSessionApi(deps) {
     for (const key of keys) {
       try {
         const record = JSON.parse(await env.ASESMEN_KV.get(key) || "null");
-        if (record && record.clientId === clientId) records.push(record);
+        if (record && record.clientId === clientId) {
+          // AI analysis is stored separately from the clinical review record so
+          // a late background analysis write can never overwrite SOAP/approval.
+          try {
+            const analysisEntry = JSON.parse(await env.ASESMEN_KV.get("drawing-analysis:" + clientId + ":" + record.sessionId) || "null");
+            if (analysisEntry && analysisEntry.clientId === clientId && analysisEntry.sessionId === record.sessionId && analysisEntry.analysis) {
+              record.analysis = analysisEntry.analysis;
+            }
+          } catch (_) {}
+          records.push(record);
+        }
       } catch (_) {}
     }
     return records;
@@ -368,18 +378,18 @@ export function createDrawingSessionApi(deps) {
                 grok:{status:"failed",error:"Pemrosesan belum berhasil."}
               },updatedAt:new Date().toISOString()};
             }
-            // Merge only the analysis field into the latest record so a psychologist's
-            // concurrent review or safety update cannot be overwritten by this job.
-            let latest = null;
-            try { latest = JSON.parse(await env.ASESMEN_KV.get(recordKey) || "null"); } catch (_) {}
-            if (latest && latest.sessionId === sessionId && latest.clientId === link.clientId) {
-              latest.analysis = analysis;
-              latest.updatedAt = new Date().toISOString();
-              await env.ASESMEN_KV.put(recordKey,JSON.stringify(latest));
-              try {
-                if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"system:drawing-ai"},"drawing_ai_parallel_analysis",[sessionId,analysis.status]);
-              } catch (_) {}
-            }
+            // Keep asynchronous provider output in its own projection key.
+            // A review can commit at any moment; writing the whole KV record here
+            // would otherwise race with SOAP, safety review, or approval updates.
+            const analysisKey = "drawing-analysis:" + link.clientId + ":" + sessionId;
+            const analysisEntry = {
+              schemaVersion:1, clientId:link.clientId, sessionId,
+              analysis, updatedAt:new Date().toISOString()
+            };
+            await env.ASESMEN_KV.put(analysisKey,JSON.stringify(analysisEntry));
+            try {
+              if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"system:drawing-ai"},"drawing_ai_parallel_analysis",[sessionId,analysis.status]);
+            } catch (_) {}
           })();
           ctx.waitUntil(analysisTask.catch(()=>{}));
         }
