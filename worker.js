@@ -4115,7 +4115,7 @@ async function migrateLegacyClinicalAuditSeed(env, clientId, entries) {
   await env.ASESMEN_KV.delete("clinical-audit:" + clientId).catch(() => {});
   return true;
 }
-async function appendClinicalAudit(env, clientId, actor, action, fields) {
+async function appendClinicalAudit(env, clientId, actor, action, fields, operationId) {
   // Complete the resumable legacy migration before accepting a new event.
   const seedEntries = await readLegacyClinicalAuditSeed(env, clientId);
   await migrateLegacyClinicalAuditSeed(env, clientId, seedEntries);
@@ -4125,6 +4125,11 @@ async function appendClinicalAudit(env, clientId, actor, action, fields) {
     action: String(action || "").slice(0, 160),
     fields: Array.isArray(fields) ? fields.slice(0, 30).map((value) => String(value).slice(0, 500)) : []
   };
+  if (operationId !== undefined && operationId !== null) {
+    const normalizedId=String(operationId);
+    if (!normalizedId || normalizedId.length>200) throw new Error("CLINICAL_AUDIT_OPERATION_ID_INVALID");
+    event.operationId=normalizedId;
+  }
   return callClinicalAuditLock(clientId, env, { type: "audit_append", seedEntries: [], event });
 }
 async function handleGetClinicalAudit(request, url, env) {
@@ -7087,13 +7092,22 @@ export class ClientAccessLock {
           const event = body.event;
           if (!event || typeof event !== "object" || typeof event.at !== "string" ||
               typeof event.actor !== "string" || typeof event.action !== "string" || !Array.isArray(event.fields) ||
-              event.fields.length > 30) return { ok: false, reason: "invalid_event" };
+              event.fields.length > 30 ||
+              (event.operationId !== undefined && (typeof event.operationId !== "string" || !event.operationId || event.operationId.length > 200))) {
+            return { ok: false, reason: "invalid_event" };
+          }
+          // Idempotency index and event append share this Durable Object transaction.
+          if (event.operationId) {
+            const prior=await txn.get("audit-operation:"+event.operationId);
+            if (prior && Number.isSafeInteger(prior.sequence)) return {ok:true,sequence:prior.sequence,alreadyApplied:true};
+          }
           const sequence = Number(meta.nextSequence);
           if (!Number.isSafeInteger(sequence) || sequence < 1) return { ok: false, reason: "invalid_sequence" };
           await txn.put("audit-event:" + String(sequence).padStart(16, "0"), event);
+          if (event.operationId) await txn.put("audit-operation:"+event.operationId,{sequence,createdAt:event.at});
           meta.nextSequence = sequence + 1;
           await txn.put("audit-meta", meta);
-          return { ok: true, sequence };
+          return { ok: true, sequence, alreadyApplied:false };
         }
         const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 100;
         const totalEntries = meta.nextSequence - 1;
