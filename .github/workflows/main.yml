@@ -77,14 +77,14 @@ jobs:
           grep -q 'version:"1.44"' worker.js
           ! grep -q 'id="app-version-label"' index.html
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
-          grep -q 'hasil-asesmen-responsive.css?v=20261218-score-ui-v1' index.html
+          grep -q 'hasil-asesmen-responsive.css?v=20261218-score-ui-v2' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
           grep -q 'app-v20261210.js?v=20261218-score-ui-v1' index.html
           grep -q '/app-v20261210.js?v=20261218-score-ui-v1' sw-v11.js
           grep -q 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' index.html
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
-          grep -q '/hasil-asesmen-responsive.css?v=20261218-score-ui-v1' sw-v11.js
+          grep -q '/hasil-asesmen-responsive.css?v=20261218-score-ui-v2' sw-v11.js
           grep -q '/ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' sw-v11.js
           grep -q 'AsesmenKlinisApp v.1.44' app.js
           test -f hasil-asesmen-responsive.css
@@ -1376,7 +1376,7 @@ jobs:
           grep -Fq '/assets/counseling-illustration.svg' <<< "$sw_js"
           grep -Fq '/counselor-login-glass.css?v=20261216-ruangteduh-v1' <<< "$sw_js"
            grep -Fq '/app-v20261210.js?v=20261218-score-ui-v1' <<< "$sw_js"
-           grep -Fq '/hasil-asesmen-responsive.css?v=20261218-score-ui-v1' <<< "$sw_js"
+           grep -Fq '/hasil-asesmen-responsive.css?v=20261218-score-ui-v2' <<< "$sw_js"
            grep -Fq '/mbti-instrument.js?v=menu6-mbti40-v4' <<< "$sw_js"
           grep -Fq '/personality.html' <<< "$sw_js"
           grep -Fq '/personality-client.js?v=menu6-mbti40-v4' <<< "$sw_js"

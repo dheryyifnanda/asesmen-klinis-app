@@ -9,7 +9,7 @@ const scoring = readFileSync("instruments.js", "utf8");
 
 test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet", () => {
   assert.match(html, /id="assessment-score-section" class="hasil-page hasil-section"/);
-  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261218-score-ui-v1/);
+  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261218-score-ui-v2/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
@@ -32,6 +32,9 @@ test("desktop score table preserves the four requested column proportions", () =
 test("mobile score rows become labelled stacked cards instead of a squeezed table", () => {
   assert.match(css, /\.skor-table thead\s*\{display:none\}/);
   assert.match(css, /grid-template-columns:\s*96px minmax\(0,1fr\)/);
+  assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
+  assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(4)"));
+  assert.ok(css.includes("grid-template-columns:minmax(88px,30%) minmax(0,1fr)!important"));
   for (const label of ["Instrumen","Sesi","Skor","Interpretasi"]) assert.ok(app.includes('setAttribute("data-label", "' + label + '")'));
 });
 
