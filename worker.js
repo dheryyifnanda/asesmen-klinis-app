@@ -6875,6 +6875,24 @@ export class ClientAccessLock {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (body.type === "drawing_review_claim") {
+        const sessionId=String(body.sessionId||"");
+        const reviewer=String(body.reviewer||"");
+        const now=Number(body.now)||Date.now();
+        if (!/^[A-Za-z0-9_-]{16,40}$/.test(sessionId) || !reviewer) return {ok:false,reason:"invalid_review"};
+        const key="drawing:review:"+sessionId;
+        const state=await txn.get(key);
+        if (state && state.status==="processing" && Number(state.leaseUntil)>now) return {ok:false,reason:"review_in_progress"};
+        await txn.put(key,{status:"processing",sessionId,reviewer,startedAt:now,leaseUntil:now+60*1000});
+        return {ok:true,sessionId};
+      }
+      if (body.type === "drawing_review_release") {
+        const sessionId=String(body.sessionId||"");
+        const key="drawing:review:"+sessionId;
+        const state=await txn.get(key);
+        if (state && state.status==="processing" && state.sessionId===sessionId && state.reviewer===String(body.reviewer||"")) await txn.delete(key);
+        return {ok:true};
+      }
       if (body.type === "drawing_submit_claim") {
         const sessionId = String(body.sessionId || "");
         const now = Number(body.now) || Date.now();
