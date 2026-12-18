@@ -131,7 +131,6 @@ export async function runDrawingAiParallel({env,record,requestCtx}) {
   const status=Number(error?.status||message.match(/(?:HTTP|status)\s*([0-9]{3})/i)?.[1]||0);
   providers.cloudflare.error=code===3036?"Qwen Workers AI 3036: alokasi harian gratis habis; tidak diulang otomatis.":code===3040?"Qwen Workers AI 3040: kapasitas sementara penuh setelah 3 percobaan.":(status?"Qwen Workers AI HTTP "+status+(code?" kode "+code:"")+".":code?"Qwen Workers AI error kode "+code+".":"Qwen gagal; kode penyebab tidak tersedia dari binding.");
  }
-  }
  }else{providers.cloudflare.status="blocked_setup";}
  providers.cloudflare.completedAt=stamp();
  // xAI Grok is text-only: it never receives the original HTP photo.
