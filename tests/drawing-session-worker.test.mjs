@@ -304,7 +304,8 @@ test("concurrent HTP review writes are serialized and only one transition succee
   const record=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
   assert.equal(record.review.version,1);
   assert.ok(["Versi A","Versi B"].includes(record.soapDraft.subjective));
-  assert.equal(h.audits.filter(item=>item.event==="review_drawing_session").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="review_attempted").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="review_committed").length,1);
 });
 
 test("HTP review fails closed when audit append is unavailable",async()=>{
