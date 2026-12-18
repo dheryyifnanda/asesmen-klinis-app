@@ -469,36 +469,51 @@ export function createDrawingSessionApi(deps) {
       const body = parsed.body || {};
       const clientId = String(body.clientId||"").trim(), sessionId=String(body.sessionId||"").trim();
       if (!validClientId(clientId) || !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId)) return jsonResponse({ok:false,message:"Identitas sesi tidak valid."},400);
-      const key=RESULT_PREFIX+clientId+":"+sessionId;
-      let record=null;
-      try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
-      if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
-      if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
       const action=String(body.action||"save");
       if (!["save","approve","flag_reviewed"].includes(action)) return jsonResponse({ok:false,message:"Tindakan peninjauan tidak valid."},400);
-      if (action==="flag_reviewed") {
-        record.dangerFlagReviewed=true;
-        record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString()};
-      } else {
-        const soap=body.soapDraft||{};
-        const normalized={
-          subjective:cleanText(soap.subjective,5000),objective:cleanText(soap.objective,5000),
-          assessment:cleanText(soap.assessment,5000),plan:cleanText(soap.plan,5000)
-        };
-        if (action==="approve" && record.dangerFlag && record.dangerFlagReviewed !== true) return jsonResponse({ok:false,message:"Tinjau dan tandai sinyal keselamatan terlebih dahulu sebelum mengesahkan hasil."},422);
-        if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
-        record.soapDraft=normalized;
-        record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:Number(record.review?.version||0)+1};
-        record.status=action==="approve"?"approved":"reviewed";
-        if (action==="approve") record.approval={approved:true,approvedBy:String(actor.user||"").slice(0,120),approvedAt:new Date().toISOString()};
+      if (typeof callClientAccessLock !== "function") return jsonResponse({ok:false,message:"Penguncian peninjauan belum tersedia. Tidak ada perubahan yang disimpan."},503);
+      const lockName="drawing-review:"+clientId+":"+sessionId;
+      let claim;
+      try { claim=await callClientAccessLock(lockName,env,{type:"drawing_review_claim",sessionId,reviewer:String(actor.user||"").slice(0,120),now:Date.now()}); }
+      catch (_) { return jsonResponse({ok:false,message:"Penguncian peninjauan sedang tidak tersedia. Tidak ada perubahan yang disimpan."},503); }
+      if (!claim || !claim.ok) return jsonResponse({ok:false,message:"Sesi sedang ditinjau oleh permintaan lain. Muat ulang sebelum mencoba kembali."},409);
+      try {
+        const key=RESULT_PREFIX+clientId+":"+sessionId;
+        let record=null;
+        try { record=JSON.parse(await env.ASESMEN_KV.get(key)||"null"); } catch (_) {}
+        if (!record || record.clientId!==clientId) return jsonResponse({ok:false,message:"Hasil asesmen tidak ditemukan."},404);
+        if (record.status === "approved" || record.approval?.approved === true) return jsonResponse({ok:false,message:"Hasil yang sudah disahkan tidak dapat diubah. Buat proses koreksi/revisi terpisah agar riwayat pengesahan tetap utuh."},409);
+        if (action==="flag_reviewed") {
+          record.dangerFlagReviewed=true;
+          record.dangerReview={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString()};
+        } else {
+          const soap=body.soapDraft||{};
+          const normalized={
+            subjective:cleanText(soap.subjective,5000),objective:cleanText(soap.objective,5000),
+            assessment:cleanText(soap.assessment,5000),plan:cleanText(soap.plan,5000)
+          };
+          if (action==="approve" && record.dangerFlag && record.dangerFlagReviewed !== true) return jsonResponse({ok:false,message:"Tinjau dan tandai sinyal keselamatan terlebih dahulu sebelum mengesahkan hasil."},422);
+          if (action==="approve" && Object.values(normalized).some(value=>!value)) return jsonResponse({ok:false,message:"Lengkapi seluruh bagian SOAP sebelum mengesahkan."},422);
+          record.soapDraft=normalized;
+          record.review={reviewedBy:String(actor.user||"").slice(0,120),reviewerName:cleanText(actor.name||"",120),reviewedAt:new Date().toISOString(),version:Number(record.review?.version||0)+1};
+          record.status=action==="approve"?"approved":"reviewed";
+          if (action==="approve") record.approval={approved:true,approvedBy:String(actor.user||"").slice(0,120),approvedAt:new Date().toISOString()};
+        }
+        record.updatedAt=new Date().toISOString();
+        // Audit is a mandatory precondition: never persist a review transition if its
+        // audit event cannot be durably appended.
+        if (typeof appendClinicalAudit !== "function") return jsonResponse({ok:false,message:"Pencatatan audit tidak tersedia. Tidak ada perubahan yang disimpan."},503);
+        try { await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]); }
+        catch (_) { return jsonResponse({ok:false,message:"Riwayat audit tidak dapat disimpan. Tidak ada perubahan yang disimpan; silakan coba kembali."},503); }
+        try { await env.ASESMEN_KV.put(key,JSON.stringify(record)); }
+        catch (_) { return jsonResponse({ok:false,message:"Perubahan peninjauan belum berhasil disimpan. Periksa riwayat audit sebelum mencoba kembali."},503); }
+        return jsonResponse({ok:true,status:record.status,record:{
+          sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
+          review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
+        }});
+      } finally {
+        try { await callClientAccessLock(lockName,env,{type:"drawing_review_release",sessionId,reviewer:String(actor.user||"").slice(0,120),now:Date.now()}); } catch (_) {}
       }
-      record.updatedAt=new Date().toISOString();
-      await env.ASESMEN_KV.put(key,JSON.stringify(record));
-      try { if (appendClinicalAudit) await appendClinicalAudit(env,clientId,actor,"review_drawing_session",[sessionId,action]); } catch (_) {} 
-      return jsonResponse({ok:true,status:record.status,record:{
-        sessionId:record.sessionId,status:record.status,soapDraft:record.soapDraft,
-        review:record.review,approval:record.approval,dangerFlagReviewed:record.dangerFlagReviewed
-      }});
     }
 
     if (url.pathname === "/api/drawing/integrated" && request.method === "GET") {
