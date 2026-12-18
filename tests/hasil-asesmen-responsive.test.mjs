@@ -16,8 +16,8 @@ test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet"
 test("target viewport widths select the intended mobile or desktop layout", () => {
   const widths = [360, 414, 768, 1280];
   assert.deepEqual(widths.map(width => width < 768 ? "mobile" : "desktop"), ["mobile", "mobile", "desktop", "desktop"]);
-  assert.match(css, /max-width:\\s*767px/);
-  assert.match(css, /min-width:\\s*768px/);
+  assert.match(css, /max-width:767px/);
+  assert.match(css, /min-width:768px/);
 });
 
 test("desktop score table preserves the four requested column proportions", () => {
