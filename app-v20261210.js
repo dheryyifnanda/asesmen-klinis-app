@@ -2471,31 +2471,108 @@ function renderClinicianReport() {
 
   var grid = el("score-cards-grid");
   grid.innerHTML = "";
+  grid.className = "score-results-host";
   var incompleteInstrumentIds = Object.keys(state.lastInstrumentValidation || {}).filter(function(id) {
     return !state.lastInstrumentValidation[id].ok;
   });
-  if (!Object.keys(scores).length && !incompleteInstrumentIds.length) {
+  var scoreIds = Object.keys(scores);
+  if (!scoreIds.length && !incompleteInstrumentIds.length) {
     var emptyScore = document.createElement("p");
-    emptyScore.className = "rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600";
+    emptyScore.className = "score-empty-state";
     emptyScore.textContent = "Belum ada hasil asesmen yang tersedia untuk sesi aktif.";
     grid.appendChild(emptyScore);
+  } else if (scoreIds.length) {
+    var table = document.createElement("table");
+    table.className = "skor-table";
+    table.setAttribute("aria-label", "Ringkasan skor dan hasil instrumen");
+    var thead = document.createElement("thead");
+    var headerRow = document.createElement("tr");
+    ["Instrumen", "Sesi", "Skor", "Interpretasi"].forEach(function(label) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    var activeSession = SESSION_CONFIG[state.meta.activeSessionKey] || {};
+    var sessionLabel = activeSession.label || String(state.meta.activeSessionKey || "Sesi");
+    scoreIds.forEach(function(id) {
+      var sc = scores[id] || {};
+      var inst = INSTRUMENTS[id] || {};
+      var row = document.createElement("tr");
+      var instrumentCell = document.createElement("td");
+      instrumentCell.setAttribute("data-label", "Instrumen");
+      var instrumentName = document.createElement("strong");
+      instrumentName.className = "score-instrument-name";
+      instrumentName.textContent = inst.shortName || id;
+      instrumentCell.appendChild(instrumentName);
+      if (inst.title && inst.title !== (inst.shortName || id)) {
+        var instrumentTitle = document.createElement("span");
+        instrumentTitle.className = "score-instrument-title";
+        instrumentTitle.textContent = inst.title;
+        instrumentCell.appendChild(instrumentTitle);
+      }
+      row.appendChild(instrumentCell);
+
+      var sessionCell = document.createElement("td");
+      sessionCell.setAttribute("data-label", "Sesi");
+      sessionCell.textContent = sessionLabel;
+      row.appendChild(sessionCell);
+
+      var scoreCell = document.createElement("td");
+      scoreCell.setAttribute("data-label", "Skor");
+      var display = String(sc.display || "Skor tersedia").trim();
+      var openParen = display.indexOf("(");
+      var closeParen = display.lastIndexOf(")");
+      var scoreLines = [];
+      if (openParen >= 0 && closeParen > openParen) {
+        var headline = display.slice(0, openParen).trim();
+        if (headline) scoreLines.push({text:headline, primary:true});
+        var inner = display.slice(openParen + 1, closeParen).trim();
+        if (inner) inner.split(/\s*[;|]\s*/).forEach(function(part) {
+          if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
+        });
+        var trailing = display.slice(closeParen + 1).replace(/^\s*[|;]\s*/, "").trim();
+        if (trailing) trailing.split(/\s*[;|]\s*/).forEach(function(part) {
+          if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
+        });
+      } else {
+        display.split(/\s*[;|]\s*/).forEach(function(part,index) {
+          if (part.trim()) scoreLines.push({text:part.trim(),primary:index===0});
+        });
+      }
+      if (!scoreLines.length) scoreLines.push({text:display,primary:true});
+      scoreLines.forEach(function(line) {
+        var span = document.createElement(line.primary ? "strong" : "span");
+        span.className = line.primary ? "score-total" : "subskala";
+        span.textContent = line.text;
+        scoreCell.appendChild(span);
+      });
+      row.appendChild(scoreCell);
+
+      var interpretationCell = document.createElement("td");
+      interpretationCell.setAttribute("data-label", "Interpretasi");
+      if (sc.level) {
+        var level = document.createElement("strong");
+        level.className = "score-level";
+        level.textContent = sc.level;
+        interpretationCell.appendChild(level);
+      }
+      if (sc.interpretationNote) {
+        var note = document.createElement("span");
+        note.className = "score-interpretation-note";
+        note.textContent = sc.interpretationNote;
+        interpretationCell.appendChild(note);
+      }
+      if (!sc.level && !sc.interpretationNote) interpretationCell.textContent = "Perlu ditinjau bersama data asesmen lainnya.";
+      row.appendChild(interpretationCell);
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    grid.appendChild(table);
   }
-  Object.keys(scores).forEach(function (id) {
-    var sc = scores[id];
-    var inst = INSTRUMENTS[id];
-    var card = document.createElement("div");
-    card.className = "glass-card rounded-2xl p-4 space-y-2";
-    card.innerHTML =
-      '<div class="flex items-start justify-between gap-2">' +
-        "<div>" +
-          '<span class="text-xs font-bold text-cornflower-deep">' + escapeHtml(inst.shortName || id) + "</span>" +
-          '<h4 class="text-sm font-bold text-slate-900">' + escapeHtml(inst.title) + "</h4>" +
-        "</div>" +
-        '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border ' + severityBadgeClass(sc.severity) + '">' + escapeHtml(sc.level) + "</span>" +
-      "</div>" +
-      '<p class="text-xs font-semibold text-slate-700 pt-1">Hasil: ' + escapeHtml(sc.display) + "</p>";
-    grid.appendChild(card);
-  });
 
   if (state.meta.activeSessionKey === "sesi16" && window.Session16CounselorGuide) {
     var guideHost = document.createElement("div");
@@ -2637,15 +2714,15 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       .replace(/\\n/g, "\n")
       .replace(/\/n/g, "\n");
     var aliases = [
-      "(?:RINGKASAN SKOR\\s*(?:&|DAN)\\s*HASIL INSTRUMEN|HASIL SKORING)",
+      "(?:RINGKASAN SKOR\s*(?:&|DAN)\s*HASIL INSTRUMEN|HASIL SKORING)",
       "REKOMENDASI ARAH INTERVENSI KLINIS",
-      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS)",
-      "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
-      "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
-      "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
-      "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
+      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\s*(?:&|DAN)\s*BATASAN KLINIS)",
+      "EVALUASI VALIDITAS PROTOKOL\s*(?:&|DAN)\s*KUALITAS RESPONS",
+      "VALIDITAS SILANG\s*\\(TRIANGULASI DATA\\)",
+      "FORMULASI KASUS\s*\\(CASE CONCEPTUALIZATION\\)",
+      "RUMUSAN MASALAH KLINIS\s*(?:&|DAN)\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-7][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\\n)\s*(?:#{1,4}\s*)?(?:\\*\\*)?(?:[1-7][.)\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\s*[:：-]?\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function() { return ""; });
