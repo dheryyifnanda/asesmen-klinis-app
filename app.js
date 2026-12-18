@@ -2531,15 +2531,15 @@ function renderClinicianReport() {
         var headline = display.slice(0, openParen).trim();
         if (headline) scoreLines.push({text:headline, primary:true});
         var inner = display.slice(openParen + 1, closeParen).trim();
-        if (inner) inner.split(/\\s*[;|]\\s*/).forEach(function(part) {
+        if (inner) inner.split(/\s*[;|]\s*/).forEach(function(part) {
           if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
         });
-        var trailing = display.slice(closeParen + 1).replace(/^\\s*[|;]\\s*/, "").trim();
-        if (trailing) trailing.split(/\\s*[;|]\\s*/).forEach(function(part) {
+        var trailing = display.slice(closeParen + 1).replace(/^\s*[|;]\s*/, "").trim();
+        if (trailing) trailing.split(/\s*[;|]\s*/).forEach(function(part) {
           if (part.trim()) scoreLines.push({text:part.trim(), primary:false});
         });
       } else {
-        display.split(/\\s*[;|]\\s*/).forEach(function(part,index) {
+        display.split(/\s*[;|]\s*/).forEach(function(part,index) {
           if (part.trim()) scoreLines.push({text:part.trim(),primary:index===0});
         });
       }
@@ -2714,15 +2714,15 @@ function renderAiClinicalDraft(draft, skipStatusRefresh) {
       .replace(/\\n/g, "\n")
       .replace(/\/n/g, "\n");
     var aliases = [
-      "(?:RINGKASAN SKOR\\s*(?:&|DAN)\\s*HASIL INSTRUMEN|HASIL SKORING)",
+      "(?:RINGKASAN SKOR\s*(?:&|DAN)\s*HASIL INSTRUMEN|HASIL SKORING)",
       "REKOMENDASI ARAH INTERVENSI KLINIS",
-      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\\s*(?:&|DAN)\\s*BATASAN KLINIS)",
-      "EVALUASI VALIDITAS PROTOKOL\\s*(?:&|DAN)\\s*KUALITAS RESPONS",
-      "VALIDITAS SILANG\\s*\\(TRIANGULASI DATA\\)",
-      "FORMULASI KASUS\\s*\\(CASE CONCEPTUALIZATION\\)",
-      "RUMUSAN MASALAH KLINIS\\s*(?:&|DAN)\\s*RENCANA TINDAK LANJUT"
+      "(?:HASIL ASESMEN PSIKOLOGIS|INTERPRETASI SKOR TERHADAP NORMA\s*(?:&|DAN)\s*BATASAN KLINIS)",
+      "EVALUASI VALIDITAS PROTOKOL\s*(?:&|DAN)\s*KUALITAS RESPONS",
+      "VALIDITAS SILANG\s*\\(TRIANGULASI DATA\\)",
+      "FORMULASI KASUS\s*\\(CASE CONCEPTUALIZATION\\)",
+      "RUMUSAN MASALAH KLINIS\s*(?:&|DAN)\s*RENCANA TINDAK LANJUT"
     ];
-    var combined = new RegExp("(?:^|\\n)\\s*(?:#{1,4}\\s*)?(?:\\*\\*)?(?:[1-7][.)\\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\\s*[:：-]?\\s*", "ig");
+    var combined = new RegExp("(?:^|\\n)\s*(?:#{1,4}\s*)?(?:\\*\\*)?(?:[1-7][.)\s:-]+)?(" + aliases.join("|") + ")(?:\\*\\*)?\s*[:：-]?\s*", "ig");
     var matches = [], match;
     while ((match = combined.exec(normalized)) !== null) matches.push({ index: match.index, end: combined.lastIndex, title: match[1] });
     var contents = sectionTitles.map(function() { return ""; });
