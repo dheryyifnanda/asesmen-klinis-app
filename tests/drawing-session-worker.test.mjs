@@ -409,6 +409,14 @@ test("HTP review reconciles a persisted record when the committed audit append t
   const persisted=JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId));
   assert.equal(persisted.status,"reviewed");
   assert.equal(persisted.auditCommitPending.action,"save");
+  assert.equal(persisted.auditCommitPending.kind,"review");
+  // A read projection must not confuse a review marker for a submission event,
+  // nor overwrite the durable record while a review audit is pending.
+  const readWhilePending=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(readWhilePending.status,200);
+  assert.equal(readWhilePending.body.submissions[0].status,"reviewed");
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,0);
+  assert.equal(JSON.parse(h.kv.get("drawing-result:CLIENT-1:"+sessionId)).auditCommitPending.kind,"review");
   h.setFailAuditCommit(false);
   const retry=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify(body)});
   assert.equal(retry.status,200);
@@ -420,6 +428,37 @@ test("HTP review reconciles a persisted record when the committed audit append t
   assert.equal(reconciled.review.version,1,"reconciliation must not apply the review mutation twice");
 });
 
+
+test("HTP submission audit reconciliation during reads never rewrites the clinical record",async()=>{
+  const h=makeHarness({auditCommitFailure:true});
+  const link=await h.createLink();
+  const saved=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()});
+  assert.equal(saved.status,201);
+  const sessionId=saved.body.sessionId;
+  const durableKey="drawing-result:CLIENT-1:"+sessionId;
+  const before=JSON.parse(h.kv.get(durableKey));
+  assert.equal(before.auditCommitPending.kind,"submission");
+  h.setFailAuditCommit(false);
+  const firstRead=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(firstRead.status,200);
+  assert.equal(firstRead.body.submissions[0].auditCommitPending,undefined);
+  const afterFirstRead=JSON.parse(h.kv.get(durableKey));
+  assert.equal(afterFirstRead.auditCommitPending.kind,"submission","read path must not mutate the authoritative review record");
+  assert.ok(h.kv.has("drawing-audit-ack:CLIENT-1:"+sessionId+":"+before.auditCommitPending.operationId));
+  const secondRead=await h.call("/api/drawing/results?clientId=CLIENT-1",{headers:{Authorization:"Bearer psychologist"}});
+  assert.equal(secondRead.status,200);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1,"idempotent reads must not duplicate the audit event");
+  const review=await h.call("/api/drawing/review",{method:"POST",headers:{Authorization:"Bearer psychologist","Content-Type":"application/json"},body:JSON.stringify({
+    clientId:"CLIENT-1",sessionId,action:"save",soapDraft:{subjective:"Subjektif",objective:"Objektif",assessment:"Assessment",plan:"Plan"}
+  })});
+  assert.equal(review.status,200);
+  assert.equal(review.body.status,"reviewed");
+  const finalRecord=JSON.parse(h.kv.get(durableKey));
+  assert.equal(finalRecord.status,"reviewed");
+  assert.equal(finalRecord.auditCommitPending,undefined);
+  assert.equal(h.audits.filter(item=>item.event==="submit_drawing_session_committed").length,1);
+  assert.equal(h.audits.filter(item=>item.event==="review_committed").length,1);
+});
 
 test("HTP review reconciles a pending submission audit before applying the requested review",async()=>{
   const h=makeHarness({auditCommitFailure:true});
