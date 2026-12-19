@@ -2386,12 +2386,12 @@ async function handlePublicClientRegistration(request, env) {
   let claim;
   try {
     claim = await callClientAccessLock(phoneHash,env,{
-      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,now:Date.now()
+      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,existingPhoneIndexId:existingId||"",now:Date.now()
     });
   } catch (_) {
     return jsonResponse({ok:false,message:"Penguncian pendaftaran belum tersedia. Silakan coba kembali."},503);
   }
-  if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);
+  if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);\n  if (claim && ["phone_index_conflict","phone_index_orphaned"].includes(claim.reason)) return jsonResponse({ok:false,message:"Indeks pendaftaran nomor WhatsApp tidak konsisten. Hubungi konselor sebelum mencoba kembali."},503);
   if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
     return jsonResponse({ok:false,message:"Pendaftaran belum dapat dikunci secara aman. Silakan coba kembali."},503);
   }
@@ -7991,7 +7991,7 @@ if (body.type === "journal_entry_mutation") {
         const candidateClientId=String(body.candidateClientId||"");
         const now=Number(body.now)||Date.now();
         if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
-            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId)) {
+            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId) || (existingPhoneIndexId && !/^CLI-[A-F0-9]{24}$/.test(existingPhoneIndexId))) {
           return {ok:false,reason:"invalid_payload"};
         }
         const key="public:registration";
@@ -8000,10 +8000,10 @@ if (body.type === "journal_entry_mutation") {
           if (existing.phoneHash!==phoneHash || !/^CLI-[A-F0-9]{24}$/.test(String(existing.clientId||""))) {
             return {ok:false,reason:"registration_state_invalid"};
           }
-          if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
+          if (existingPhoneIndexId && existingPhoneIndexId!==existing.clientId) return {ok:false,reason:"phone_index_conflict"};\n          if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
           return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
         }
-        await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
+        if (existingPhoneIndexId) return {ok:false,reason:"phone_index_orphaned"};\n        await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
         return {ok:true,clientId:candidateClientId,existing:false,completed:false};
       }
       if (body.type === "public_client_registration_complete") {
