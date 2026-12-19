@@ -44,21 +44,24 @@ test("client deletion clears report Durable Objects before clinical KV records a
 });
 
 test("anonymization replaces names in structured consent, questionnaire, affirmative, profile, and notification metadata", () => {
-  const handler = block('if (action==="anonymize") {', '} else if (action==="set_ttl")');
+  const handler = block("async function handleClientRetention", "\\nasync function ");
+  const operation = block('if (body.type === "client_record_anonymize")', 'if (body.type === "client_record_share_update")');
+  const combined = handler + operation;
   for (const marker of [
-    "record.consentLog.clientNameAtConsent=pseudonym",
-    "submission.meta.clientName=pseudonym",
-    "submission.meta.identity.fullName=pseudonym",
+    "record.consentLog.clientNameAtConsent = pseudonym",
+    "submission.meta.clientName = pseudonym",
+    "submission.meta.identity.fullName = pseudonym",
     "record.aiConsentsBySession",
-    "consent.clientNameAtConsent=pseudonym",
-    "record.lgbtqAffirmative.clientConsent.clientName=pseudonym",
+    "consent.clientNameAtConsent = pseudonym",
+    "record.lgbtqAffirmative.clientConsent.clientName = pseudonym",
     'profile.identity.fullName=pseudonym',
     'profile.identity.initials="KA"',
     "notifications:recent",
     "clientName:pseudonym",
     "body:pseudonym"
-  ]) assert.ok(handler.includes(marker), "Missing structured anonymization field: " + marker);
-  assert.match(handler, /const pseudonym="Klien Anonim"/);
+  ]) assert.ok(combined.includes(marker), "Missing structured anonymization field: " + marker);
+  assert.match(combined, /const pseudonym="Klien Anonim"/);
+  assert.match(handler, /type:"client_record_anonymize"/);
 });
 
 test("anonymization continues to warn counselors that free-text notes require manual review", () => {
