@@ -288,3 +288,15 @@ body.auth-login-active #clinician-auth-box #pin-error {
 @media (prefers-reduced-motion:reduce) {
   body.auth-login-active *,body.auth-login-active *::before,body.auth-login-active *::after {transition:none!important;animation:none!important}
 }
+
+
+/* The splash screen uses the exact supplied application logo. */
+#ruangteduh-splash {
+  background:#FFFFFF!important;background-image:none!important;
+}
+#ruangteduh-splash .splash-mark {
+  background:#FFFFFF!important;box-shadow:none!important;
+}
+#ruangteduh-splash .splash-mark img {
+  display:block;width:66px;height:66px;max-width:66px;object-fit:contain;
+}
