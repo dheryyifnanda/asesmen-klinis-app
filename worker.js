@@ -794,28 +794,27 @@ async function handleJournalAiSummaryConsent(request, url, env) {
   if (body.accepted && (!Number.isFinite(acknowledgedAt) || acknowledgedAt > Date.now() + 5 * 60 * 1000 || Date.now() - acknowledgedAt > 10 * 60 * 1000)) {
     return jsonResponse({ok:false,message:"Waktu persetujuan tidak valid. Centang kembali dan simpan pilihan persetujuan."},422);
   }
-  const key = "journal30:" + clientId;
-  let store = {};
-  try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {
-    return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500);
-  }
-  if (!store || typeof store !== "object" || Array.isArray(store)) store = {};
-  if (store.client_id && String(store.client_id) !== clientId) return jsonResponse({ok:false,message:"Data jurnal tidak cocok dengan identitas klien."},409);
-  const previous = store.ai_summary_consent && typeof store.ai_summary_consent === "object" ? store.ai_summary_consent : {};
-  if (body.accepted && (!store.privacy_consent || store.privacy_consent.accepted !== true || store.privacy_consent.version !== "journal30-privacy-2026-12-v1")) {
-    return jsonResponse({ok:false,code:"JOURNAL_PRIVACY_CONSENT_REQUIRED",message:"Setujui Panduan, Privasi & Batas Layanan Jurnaling terlebih dahulu. Persetujuan AI tetap opsional."},422);
-  }
   const clientNameHash = body.accepted ? await sha256Hex(normalizeClientIdentityName(identity.clientName)) : null;
-  store.ai_summary_consent = body.accepted
-    ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",acknowledgedAt:new Date(acknowledgedAt).toISOString(),recordedAt:previous.recordedAt||now,clientNameHash}
-    : {accepted:false,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
-  store.client_id = clientId;
-  store.schema_version = store.schema_version || "1.1.0";
-  store.updated_at = now;
-  await env.ASESMEN_KV.put(key,JSON.stringify(store));
+  let saved;
+  try {
+    saved = await callClientAccessLock(clientId,env,{
+      type:"journal_ai_summary_consent_update",clientId,clientName:submittedName,
+      accepted:body.accepted,version:body.version,
+      acknowledgedAt:body.accepted?new Date(acknowledgedAt).toISOString():null,
+      clientNameHash,now
+    });
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Persetujuan AI Jurnaling belum dapat disimpan. Silakan coba kembali."},503);
+  }
+  if (!saved || !saved.ok) {
+    if (saved && saved.reason==="privacy_consent_required") return jsonResponse({ok:false,code:"JOURNAL_PRIVACY_CONSENT_REQUIRED",message:"Setujui Panduan, Privasi & Batas Layanan Jurnaling terlebih dahulu. Persetujuan AI tetap opsional."},422);
+    if (saved && saved.reason==="identity_mismatch") return jsonResponse({ok:false,message:"Nama tidak cocok dengan identitas klien yang sudah terverifikasi. Hubungi konselor bila perlu koreksi."},403);
+    if (saved && saved.reason==="client_not_found") return jsonResponse({ok:false,message:"Identitas klien tidak ditemukan."},404);
+    return jsonResponse({ok:false,message:"Data jurnal atau persetujuan tidak dapat disimpan. Silakan coba kembali."},503);
+  }
   await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   await appendClinicalAudit(env,clientId,{user:"client"},"journal_ai_summary_consent_updated",[body.accepted?"accepted":"withdrawn",body.version]);
-  return jsonResponse({ok:true,ai_summary_consent:store.ai_summary_consent});
+  return jsonResponse({ok:true,ai_summary_consent:saved.consent});
 }
 
 async function handleGetAiJournalSummary(request, url, env) {
@@ -7408,6 +7407,52 @@ export class ClientAccessLock {
           store.updated_at=new Date(Number(body.now)||Date.now()).toISOString();
           await kv.put(key,JSON.stringify(store));
           return {ok:true,store};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "journal_ai_summary_consent_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId=String(body.clientId||"");
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || typeof body.clientName!=="string" ||
+              typeof body.accepted!=="boolean" || body.version!=="journal30-ai-summary-consent-2026-12-v1") {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          let identity;
+          try { identity=JSON.parse(await kv.get("client:"+clientId)||"null"); }
+          catch (_) { return {ok:false,reason:"identity_unreadable"}; }
+          if (!identity || !identity.clientName) return {ok:false,reason:"client_not_found"};
+          if (normalizeClientIdentityName(identity.clientName)!==normalizeClientIdentityName(body.clientName)) {
+            return {ok:false,reason:"identity_mismatch"};
+          }
+          const key="journal30:"+clientId;
+          let store={};
+          try { store=JSON.parse(await kv.get(key)||"{}"); }
+          catch (_) { return {ok:false,reason:"journal_unreadable"}; }
+          if (!store || typeof store!=="object" || Array.isArray(store)) return {ok:false,reason:"journal_invalid"};
+          if (store.client_id && String(store.client_id)!==clientId) return {ok:false,reason:"client_mismatch"};
+          if (body.accepted && (!store.privacy_consent || store.privacy_consent.accepted!==true ||
+              store.privacy_consent.version!=="journal30-privacy-2026-12-v1")) {
+            return {ok:false,reason:"privacy_consent_required"};
+          }
+          const previous=store.ai_summary_consent && typeof store.ai_summary_consent==="object" ? store.ai_summary_consent : {};
+          const now=String(body.now||new Date().toISOString());
+          store.ai_summary_consent=body.accepted
+            ? {accepted:true,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",
+               acknowledgedAt:String(body.acknowledgedAt||""),recordedAt:previous.recordedAt||now,clientNameHash:String(body.clientNameHash||"")}
+            : {accepted:false,version:body.version,provider:"cloudflare-workers-ai+groq",scope:"journal-summary-only",
+               withdrawnAt:now,previousAcceptedAt:previous.acceptedAt||previous.acknowledgedAt||null};
+          store.client_id=clientId;
+          store.schema_version=store.schema_version||"1.1.0";
+          store.updated_at=now;
+          await kv.put(key,JSON.stringify(store));
+          return {ok:true,consent:store.ai_summary_consent};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
