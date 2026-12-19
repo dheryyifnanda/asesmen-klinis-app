@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const worker = fs.readFileSync("worker.js", "utf8");
 const handlerStart = worker.indexOf("async function handleGetClientSession(");
-const handlerEnd = worker.indexOf("\\nfunction validateSessionSubmission(", handlerStart);
+const handlerEnd = worker.indexOf("\nfunction validateSessionSubmission(", handlerStart);
 assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "client session read handler must exist");
 const handler = worker.slice(handlerStart, handlerEnd);
 const doStart = worker.indexOf("export class ClientAccessLock");
@@ -46,7 +46,7 @@ function makeHarness() {
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
   const section=handler.slice(handler.indexOf("if (!record.clientIdentity"),handler.indexOf('if (accessRole !== "counselor")'));
   assert.match(section,/type:"client_record_identity_backfill"/);
-  assert.doesNotMatch(section,/ASESMEN_KV\\.put\\(["']client:/);
+  assert.doesNotMatch(section,/ASESMEN_KV\.put\\(["']client:/);
 });
 
 test("concurrent identity backfill and permission mutation preserve both fields",async()=>{
