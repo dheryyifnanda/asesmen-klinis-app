@@ -7274,6 +7274,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           const photo = body.photo;
           const now = Number(body.now) || Date.now();
