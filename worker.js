@@ -729,7 +729,7 @@ async function handleClientJournal30(request, url, env, ctx) {
   try {
     const saved = await callClientAccessLock(clientId,env,{
       type:"journal_entry_mutation",clientId,day,mode:isFeedbackWrite?"feedback":"entry",
-      entry:old,privacyConsent:store.privacy_consent||null,
+      entry:old,
       clientName:store.client_name||submittedName||"",
       schemaVersion:store.schema_version||"1.1.0",
       startDate:store.start_date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),
@@ -7404,7 +7404,6 @@ export class ClientAccessLock {
             if (!current.private_examiner_observation) current.private_examiner_observation={behavioral_note:"",clinical_tag:""};
           }
           store.entries[dayKey]=current;
-          if (body.privacyConsent && typeof body.privacyConsent==="object") store.privacy_consent=body.privacyConsent;
           if (typeof body.clientName==="string" && body.clientName) store.client_name=body.clientName.slice(0,160);
           store.updated_at=new Date(Number(body.now)||Date.now()).toISOString();
           await kv.put(key,JSON.stringify(store));
