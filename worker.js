@@ -1032,18 +1032,32 @@ async function handleListTelehealthSessions(request, env) {
   if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
   if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan sesi belum dikonfigurasi."},503);
   try {
-    const listed = await env.ASESMEN_KV.list({prefix:TELEHEALTH_PREFIX,limit:100});
     const sessions = [];
-    for (const key of listed.keys || []) {
-      const raw = await env.ASESMEN_KV.get(key.name);
-      if (!raw) continue;
-      const item = JSON.parse(raw);
-      if (item.createdBy !== String(actor.user || "konselor")) continue;
-      sessions.push({sessionId:item.sessionId,clientId:item.clientId,scheduledDate:item.scheduledDate,scheduledTime:item.scheduledTime,durationMinutes:item.durationMinutes,status:item.status,expiresAt:item.expiresAt});
-    }
+    const seenCursors = new Set();
+    let cursor;
+    do {
+      const listed = await env.ASESMEN_KV.list({prefix:TELEHEALTH_PREFIX,limit:1000,cursor});
+      if (!listed || !Array.isArray(listed.keys)) throw new Error("TELEHEALTH_LIST_RESPONSE_INVALID");
+      for (const key of listed.keys) {
+        const raw = await env.ASESMEN_KV.get(key.name);
+        if (raw === null || raw === undefined) throw new Error("TELEHEALTH_RECORD_MISSING");
+        let item;
+        try { item = JSON.parse(raw); } catch (_) { throw new Error("TELEHEALTH_RECORD_UNREADABLE"); }
+        if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("TELEHEALTH_RECORD_INVALID");
+        if (item.createdBy !== String(actor.user || "konselor")) continue;
+        sessions.push({sessionId:item.sessionId,clientId:item.clientId,scheduledDate:item.scheduledDate,scheduledTime:item.scheduledTime,durationMinutes:item.durationMinutes,status:item.status,expiresAt:item.expiresAt});
+      }
+      if (listed.list_complete === true) cursor = undefined;
+      else {
+        const nextCursor = listed.cursor;
+        if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) throw new Error("TELEHEALTH_LIST_CURSOR_INVALID");
+        seenCursors.add(nextCursor);
+        cursor = nextCursor;
+      }
+    } while (cursor);
     sessions.sort((a,b)=>Number(b.expiresAt)-Number(a.expiresAt));
     return jsonResponse({ok:true,sessions:sessions.slice(0,50)});
-  } catch (_) { return jsonResponse({ok:false,message:"Daftar sesi belum dapat dimuat."},503); }
+  } catch (_) { return jsonResponse({ok:false,message:"Daftar sesi belum dapat dimuat secara lengkap. Coba lagi beberapa saat."},503); }
 }
 async function readTelehealthAccess(request, env, requireClaim) {
   const parsed = await readJson(request,8192);
@@ -5180,17 +5194,35 @@ async function handleGetPersonalitySubmissions(request,url,env) {
   const accessRole = await authorizeClientRequest(request, clientId, env, false);
   if (accessRole !== "counselor") return jsonResponse({ok:false,message:"Akses hasil hanya tersedia bagi konselor yang terautentikasi."},403);
   const prefix = "personality-submission:" + clientId + ":" + (instrumentId === "all" ? "" : instrumentId + ":");
-  const page = await env.ASESMEN_KV.list({prefix,limit:1000});
-  const submissions = [];
-  for (const item of page.keys || []) {
-    try {
-      const value = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
-      if (value) submissions.push(value);
-    } catch (_) {}
+  try {
+    const submissions = [];
+    const seenCursors = new Set();
+    let cursor;
+    do {
+      const page = await env.ASESMEN_KV.list({prefix,limit:1000,cursor});
+      if (!page || !Array.isArray(page.keys)) throw new Error("PERSONALITY_SUBMISSION_LIST_INVALID");
+      for (const item of page.keys) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (raw === null || raw === undefined) throw new Error("PERSONALITY_SUBMISSION_MISSING");
+        let value;
+        try { value = JSON.parse(raw); } catch (_) { throw new Error("PERSONALITY_SUBMISSION_UNREADABLE"); }
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("PERSONALITY_SUBMISSION_INVALID");
+        submissions.push(value);
+      }
+      if (page.list_complete === true) cursor = undefined;
+      else {
+        const nextCursor = page.cursor;
+        if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) throw new Error("PERSONALITY_SUBMISSION_CURSOR_INVALID");
+        seenCursors.add(nextCursor);
+        cursor = nextCursor;
+      }
+    } while (cursor);
+    submissions.sort((a,b)=>Date.parse(b.completedAt||0)-Date.parse(a.completedAt||0));
+    await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6",instrumentId]);
+    return jsonResponse({ok:true,submissions:submissions.slice(0,50)});
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Hasil instrumen belum dapat dimuat secara lengkap. Coba lagi beberapa saat."},503);
   }
-  submissions.sort((a,b)=>Date.parse(b.completedAt||0)-Date.parse(a.completedAt||0));
-  await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6",instrumentId]);
-  return jsonResponse({ok:true,submissions:submissions.slice(0,50)});
 }
 
 async function handleAllowSession(request, env) {
