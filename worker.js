@@ -3236,9 +3236,13 @@ async function handleGetClientSession(request, url, env) {
     for (const candidate of candidates) {
       const checkedIdentity = sanitizeClientIdentitySnapshot(candidate.meta.identity, record.clientName || candidate.meta.clientName);
       if (checkedIdentity.ok) {
-        record.clientIdentity = checkedIdentity.identity;
-        record.updatedAt = new Date().toISOString();
-        await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+        const identityBackfill = await callClientAccessLock(clientId, env, {
+          type:"client_record_identity_backfill", clientId, identity:checkedIdentity.identity, now:Date.now()
+        });
+        if (!identityBackfill || identityBackfill.ok !== true) {
+          return jsonResponse({ok:false,message:"Identitas klien belum dapat diselaraskan dengan data terbaru. Silakan muat ulang."},503);
+        }
+        record = identityBackfill.record || record;
         break;
       }
     }
@@ -7260,6 +7264,45 @@ export class ClientAccessLock {
           profile.photoUpdatedAt = new Date(now).toISOString();
           await kv.put(profileKey, JSON.stringify(profile));
           return {ok:true,updatedAt:new Date(now).toISOString()};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_identity_backfill") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !body.identity || typeof body.identity !== "object" || Array.isArray(body.identity)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
+          let record;
+          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          // Backfill only when still absent; never replace a newer identity snapshot.
+          if (!record.clientIdentity) {
+            const checked = sanitizeClientIdentitySnapshot(body.identity, record.clientName || "");
+            if (!checked || checked.ok !== true) return {ok:false,reason:"invalid_identity"};
+            record.clientIdentity = checked.identity;
+            record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
+            await kv.put(key, JSON.stringify(record));
+          }
+          return {ok:true,record};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
