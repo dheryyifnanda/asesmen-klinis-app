@@ -321,6 +321,7 @@ test("parallel daily journal mutations on different days preserve both entries",
   const saved=h.read();
   assert.equal(saved.entries["1"].observation_metrics.main_event_or_trigger,"day-one");
   assert.equal(saved.entries["2"].observation_metrics.main_event_or_trigger,"day-two");
+  assert.equal(saved.privacy_consent.accepted,true);
 });
 
 test("daily entry update cannot erase a concurrently saved counselor reply or private note",async()=>{
