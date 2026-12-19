@@ -9,7 +9,7 @@ const scoring = readFileSync("instruments.js", "utf8");
 
 test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet", () => {
   assert.match(html, /id="assessment-score-section" class="hasil-page hasil-section"/);
-  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261219-fullwidth-flat-v3/);
+  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261219-fullwidth-flat-v4/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
@@ -24,13 +24,13 @@ test("desktop score table preserves the four requested column proportions", () =
   assert.match(css, /max-width:\s*767px/);
   assert.match(css, /min-width:\s*768px/);
   for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
-    assert.match(css, new RegExp("nth-child\\(" + column + "\\)\\s*\\{width:" + width.replace("%","\\%") + "\\}"));
+    assert.ok(css.includes("nth-child(" + column + ") {width:" + width + "!important}"));
   }
   assert.match(css, /white-space:\s*nowrap/);
 });
 
 test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
-  assert.match(css, /skor-table thead[\\s\\S]*?display:none!important/);
+  assert.ok(css.includes(".skor-table thead {\n    display:none!important;"));
   assert.match(css, /grid-template-columns:\\s*104px minmax\\(0,1fr\\)/);
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(n)"));
