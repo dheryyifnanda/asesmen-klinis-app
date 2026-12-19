@@ -345,3 +345,56 @@ test("journal mutation handler delegates day-entry writes to the per-client Dura
   assert.match(serializedWrite,/type:"journal_entry_mutation"/);
   assert.doesNotMatch(serializedWrite,/ASESMEN_KV[.]put[(]key,JSON[.]stringify[(]store[)]/);
 });
+
+
+const journalConsentStart=worker.indexOf('if (body.type === "journal_ai_summary_consent_update")',doStart);
+const journalConsentEnd=worker.indexOf("const result = await this.ctx.storage.transaction",journalConsentStart);
+assert.ok(journalConsentStart>doStart && journalConsentEnd>journalConsentStart,"journal AI consent mutation branch must exist");
+const journalConsentBranch=worker.slice(journalConsentStart,journalConsentEnd);
+const journalEntryStart=worker.indexOf('if (body.type === "journal_entry_mutation")',doStart);
+const journalEntryEnd=worker.indexOf('if (body.type === "journal_ai_summary_consent_update")',journalEntryStart);
+const journalEntryBranch=worker.slice(journalEntryStart,journalEntryEnd);
+
+function makeJournalConsentHarness(privacyAccepted=true) {
+  const values=new Map([
+    ["client:CLI-SYNTHETIC",JSON.stringify({clientId:"CLI-SYNTHETIC",clientName:"Klien Sintetis"})],
+    ["journal30:CLI-SYNTHETIC",JSON.stringify({client_id:"CLI-SYNTHETIC",privacy_consent:{accepted:privacyAccepted,version:"journal30-privacy-2026-12-v1"},entries:{
+      "1":{day_number:1,observation_metrics:{main_event_or_trigger:"existing"}}
+    }})]
+  ]);
+  let queue=Promise.resolve();
+  const kv={
+    async get(key){await new Promise(resolve=>setTimeout(resolve,2));return values.has(key)?values.get(key):null;},
+    async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));values.set(key,value);}
+  };
+  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const sandbox={Date,JSON,Number,Array,String,Math,Response,normalizeClientIdentityName:v=>String(v||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ")};
+  vm.runInNewContext("async function dispatch(body) { "+journalConsentBranch+journalEntryBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
+  const instance={ctx,env:{ASESMEN_KV:kv}};
+  return {
+    async mutate(body){const response=await sandbox.dispatch.call(instance,body);return response instanceof Response?await response.json():response;},
+    read(){return JSON.parse(values.get("journal30:CLI-SYNTHETIC"));}
+  };
+}
+
+test("journal AI consent update is serialized with journal entries and preserves privacy consent",async()=>{
+  const h=makeJournalConsentHarness();
+  const [consent,entry]=await Promise.all([
+    h.mutate({type:"journal_ai_summary_consent_update",clientId:"CLI-SYNTHETIC",clientName:"Klien Sintetis",accepted:true,version:"journal30-ai-summary-consent-2026-12-v1",acknowledgedAt:new Date().toISOString(),clientNameHash:"synthetic-hash",now:new Date().toISOString()}),
+    h.mutate({type:"journal_entry_mutation",clientId:"CLI-SYNTHETIC",day:2,mode:"entry",entry:{day_number:2,observation_metrics:{main_event_or_trigger:"new entry"}},now:Date.now()})
+  ]);
+  assert.equal(consent.ok,true,JSON.stringify(consent));assert.equal(entry.ok,true,JSON.stringify(entry));
+  const saved=h.read();
+  assert.equal(saved.ai_summary_consent.accepted,true);
+  assert.equal(saved.privacy_consent.accepted,true);
+  assert.equal(saved.entries["1"].observation_metrics.main_event_or_trigger,"existing");
+  assert.equal(saved.entries["2"].observation_metrics.main_event_or_trigger,"new entry");
+});
+
+test("journal AI consent cannot be accepted before the separate journal privacy consent",async()=>{
+  const h=makeJournalConsentHarness(false);
+  const result=await h.mutate({type:"journal_ai_summary_consent_update",clientId:"CLI-SYNTHETIC",clientName:"Klien Sintetis",accepted:true,version:"journal30-ai-summary-consent-2026-12-v1",acknowledgedAt:new Date().toISOString(),clientNameHash:"synthetic-hash",now:new Date().toISOString()});
+  assert.equal(result.ok,false);
+  assert.equal(result.reason,"privacy_consent_required");
+  assert.equal(h.read().ai_summary_consent,undefined);
+});
