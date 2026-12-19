@@ -182,10 +182,10 @@ test("permission mutation rejects unsupported fields and unknown clients", async
 });
 
 test("permission handlers delegate writes to the client Durable Object", () => {
-  const questionnaireHandler=worker.slice(worker.indexOf("async function handleAllowQuestionnaire("),worker.indexOf("\\nconst QUESTIONNAIRE_SESSION_KEYS"));
-  const sessionHandler=worker.slice(worker.indexOf("async function handleAllowSession("),worker.indexOf("\\n\\nconst GEMINI_CLIENT_AI_CONSENT_VERSION"));
-  assert.match(questionnaireHandler,/callClientAccessLock\\(clientId, env, \\{/);
-  assert.match(sessionHandler,/callClientAccessLock\\(clientId, env, \\{/);
-  assert.doesNotMatch(questionnaireHandler,/ASESMEN_KV\\.put\\(["']client:/);
-  assert.doesNotMatch(sessionHandler,/ASESMEN_KV\\.put\\(["']client:/);
+  const questionnaireHandler=worker.slice(worker.indexOf("async function handleAllowQuestionnaire("),worker.indexOf("\nconst QUESTIONNAIRE_SESSION_KEYS"));
+  const sessionHandler=worker.slice(worker.indexOf("async function handleAllowSession("),worker.indexOf("\n\nconst GEMINI_CLIENT_AI_CONSENT_VERSION"));
+  assert.match(questionnaireHandler,/callClientAccessLock\(clientId, env, \{/);
+  assert.match(sessionHandler,/callClientAccessLock\(clientId, env, \{/);
+  assert.doesNotMatch(questionnaireHandler,/ASESMEN_KV\.put\(["']client:/);
+  assert.doesNotMatch(sessionHandler,/ASESMEN_KV\.put\(["']client:/);
 });
