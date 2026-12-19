@@ -133,7 +133,7 @@ test("production HTML and PWA shell request the refreshed integrity-checked asse
   assert.match(html, /session25-clinical-instruments\.js\?v=20261215-sesi25-ssct60-v1/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
   assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
-  assert.match(sw, /asesmen-klinis-shell-v76-hasil-asesmen-score-ui-v1-/);
+  assert.match(sw, /asesmen-klinis-shell-v77-uiux-precache-repair-v1-/);
   assert.match(sw, /app-v20261210\.js\?v=20261218-score-ui-v1/);
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
