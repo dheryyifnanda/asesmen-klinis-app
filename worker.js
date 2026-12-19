@@ -3198,71 +3198,24 @@ async function handleClientRetention(request, env) {
   if (!raw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
   let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
   if (action==="anonymize") {
-    const pseudonym="Klien Anonim";
-    const profileKey="clinical-profile:"+clientId;
-    let profile={};
-    try { profile=JSON.parse(await env.ASESMEN_KV.get(profileKey)||"{}"); } catch (_) {}
-    if(profile.identity && typeof profile.identity==="object") {
-      profile.identity.fullName=pseudonym;
-      profile.identity.initials="KA";
-      profile.updatedAt=new Date().toISOString();
-      await env.ASESMEN_KV.put(profileKey,JSON.stringify(profile));
-    }
-
-    const notificationRaw=await env.ASESMEN_KV.get("notifications:recent");
-    let notifications=[];
-    try { notifications=notificationRaw?JSON.parse(notificationRaw):[]; } catch (_) {}
-    if(Array.isArray(notifications)) {
-      let changed=false;
-      const updated=notifications.map(item=>{
-        if(!item || item.clientId!==clientId) return item;
-        changed=true;
-        const session=String(item.sessionKey||"").toUpperCase();
-        return Object.assign({},item,{
-          clientName:pseudonym,
-          body:pseudonym+" telah menyelesaikan "+session+"."
-        });
-      });
-      if(changed) await env.ASESMEN_KV.put("notifications:recent",JSON.stringify(updated.slice(0,50)));
-    }
-
-    // Keep the client-facing summary aligned with the anonymized client identity.
-    try {
-      const summaryState = await callReportEditLock(clientId, "client-summary", env, { type: "client_summary_load" });
-      if (summaryState && summaryState.entry && summaryState.entry.summary) {
-        const summary = summaryState.entry.summary;
-        summary.header_meta = Object.assign({}, summary.header_meta || {}, { client_display_name: pseudonym });
-        const summarySaved = await callReportEditLock(clientId, "client-summary", env, {
-          type: "client_summary_save", expectedRevision: summaryState.revision || 0,
-          summary, updatedBy: String(actor.user || "konselor").slice(0,120)
-        });
-        if (!summarySaved || !summarySaved.ok) throw new Error("Client summary anonymization conflict.");
-        await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(summarySaved.entry));
-      }
-    } catch (_) {
-      return jsonResponse({ok:false,message:"Lembar Ringkasan Klien belum berhasil disamarkan; perubahan anonimisasi dihentikan."},503);
-    }
-
     let anonymized;
     try {
-      anonymized = await callClientAccessLock(clientId,env,{
-        type:"client_record_anonymize",clientId,now:Date.now()
+      anonymized=await callClientAccessLock(clientId,env,{
+        type:"client_record_anonymize",clientId,now:Date.now(),
+        updatedBy:String(actor.user||"konselor").slice(0,120)
       });
     } catch (_) {
       return jsonResponse({ok:false,message:"Anonimisasi belum berhasil karena pengunci rekaman klien tidak tersedia."},503);
     }
     if (!anonymized || anonymized.ok !== true) {
-      const status = anonymized && anonymized.reason === "client_not_found" ? 404 : 503;
-      return jsonResponse({ok:false,message:"Anonimisasi rekaman klien belum berhasil. Data lama dipertahankan; coba kembali."},status);
+      const status=anonymized && anonymized.reason==="client_not_found"?404:503;
+      return jsonResponse({ok:false,message:"Anonimisasi rekaman klien dan data pendukung belum berhasil. Data lama dipertahankan; coba kembali."},status);
     }
-    record = anonymized.record;
-
-    record.anonymizedAt=new Date().toISOString();
-    await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
+    record=anonymized.record;
     await appendClinicalAudit(env,clientId,actor,"anonymize_client_name",[
       "clientName","submission.meta.clientName","consentLog.clientNameAtConsent",
       "aiConsentsBySession.clientNameAtConsent","lgbtqAffirmative.clientConsent.clientName",
-      "clinical-profile.identity.fullName","notifications:recent"
+      "clinical-profile.identity.fullName","notifications:recent","client-summary"
     ]);
   } else if (action==="set_ttl") {
     const days=Math.max(1,Math.min(30,Number(body.daysValid)||7));
@@ -7834,6 +7787,54 @@ export class ClientAccessLock {
           const now = new Date(Number(body.now) || Date.now()).toISOString();
           record.anonymizedAt = now;
           record.updatedAt = now;
+
+          const profileKey="clinical-profile:"+clientId;
+          const profileRaw=await kv.get(profileKey);
+          if (profileRaw!==null && profileRaw!==undefined) {
+            let profile;
+            try { profile=JSON.parse(profileRaw); } catch (_) { return {ok:false,reason:"invalid_clinical_profile"}; }
+            if (!profile || typeof profile!=="object" || Array.isArray(profile)) return {ok:false,reason:"invalid_clinical_profile"};
+            if (profile.identity && typeof profile.identity==="object" && !Array.isArray(profile.identity)) {
+              profile.identity.fullName=pseudonym;
+              profile.identity.initials="KA";
+              profile.updatedAt=now;
+              await kv.put(profileKey,JSON.stringify(profile));
+            } else if (profile.identity!==undefined && profile.identity!==null) {
+              return {ok:false,reason:"invalid_clinical_profile"};
+            }
+          }
+
+          const notificationRaw=await kv.get("notifications:recent");
+          if (notificationRaw!==null && notificationRaw!==undefined) {
+            let notifications;
+            try { notifications=JSON.parse(notificationRaw); } catch (_) { return {ok:false,reason:"invalid_notification_history"}; }
+            if (!Array.isArray(notifications)) return {ok:false,reason:"invalid_notification_history"};
+            let changed=false;
+            const updated=notifications.map(item=>{
+              if (!item || item.clientId!==clientId) return item;
+              changed=true;
+              const session=String(item.sessionKey||"").toUpperCase();
+              return Object.assign({},item,{clientName:pseudonym,body:pseudonym+" telah menyelesaikan "+session+"."});
+            });
+            if (changed) await kv.put("notifications:recent",JSON.stringify(updated.slice(0,50)));
+          }
+
+          try {
+            const summaryState=await callReportEditLock(clientId,"client-summary",this.env,{type:"client_summary_load"});
+            if (summaryState && summaryState.entry && summaryState.entry.summary) {
+              const summary=summaryState.entry.summary;
+              summary.header_meta=Object.assign({},summary.header_meta||{},{client_display_name:pseudonym});
+              const summarySaved=await callReportEditLock(clientId,"client-summary",this.env,{
+                type:"client_summary_save",expectedRevision:summaryState.revision||0,
+                summary,updatedBy:String(body.updatedBy||"konselor").slice(0,120)
+              });
+              if (!summarySaved || !summarySaved.ok) return {ok:false,reason:"summary_sync_failed"};
+              await kv.put("client-psychological-summary:"+clientId,JSON.stringify(summarySaved.entry));
+            }
+          } catch (_) {
+            return {ok:false,reason:"summary_sync_failed"};
+          }
+          await kv.delete("ai-journal-summary:"+clientId);
           await kv.put(key, JSON.stringify(record));
           return {ok:true,record};
         });
