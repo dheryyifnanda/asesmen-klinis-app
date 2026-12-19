@@ -74,3 +74,37 @@ Secret `CLOUDFLARE_API_TOKEN` tidak diperlukan oleh runtime aplikasi. Secret ter
 4. **Cakupan pembacaan:** seluruh tree dipetakan dan rangkaian test/validation CI dijalankan; pemeriksaan manual difokuskan pada Worker, audit HTP, konfigurasi AI/privacy, dan workflow deploy. Audit ini bukan sertifikasi keamanan, validasi psikometrik, atau validasi klinis instrumen.
 
 Tidak ada nilai secret, API key, token, identitas, atau data asesmen klien yang dimasukkan ke laporan ini.
+
+## Addendum — audit lanjutan 19 Desember 2026
+
+### Perbaikan penghapusan data klien — PR #645
+
+Audit jalur penghapusan klien menemukan namespace yang belum tercakup pada daftar penghapusan sebelumnya. Perbaikan digabung melalui PR #645 (merge commit `5ddd21698090823cbea97788ed78c313adcd1ec2`):
+
+- Menghapus record asesmen dua sesi di namespace `clinical-assessment:<clientId>:`, termasuk draft dan hasil selesai.
+- Memindai key undangan asesmen yang di-hash dan hanya menghapus undangan yang record-nya menunjuk ke `clientId` yang sedang dihapus.
+- Menghapus arsip TAT dan SSCT Sesi 25.
+- Menolak melaporkan sukses jika record undangan tidak dapat dibaca, agar penghapusan tidak diam-diam meninggalkan akses yang tidak dapat diatribusikan.
+- Menambahkan dua regression tests sintetis: cakupan penghapusan semua jenis record di atas serta perlindungan agar undangan milik klien lain tidak ikut terhapus; record undangan rusak harus menggagalkan proses dengan status error dan mempertahankan registry klien untuk retry.
+
+Validasi pada commit merge berhasil. Workflow Repository validation menjalankan suite `node --test tests/*.test.js tests/*.test.mjs` dan job berakhir sukses. AI governance tests juga sukses. Job deployment Cloudflare Workers sukses, termasuk langkah verifikasi domain produksi. Cloudflare mencatat Worker version **1147** sebagai deployment terbaru dengan **100% traffic**. Perubahan ini tidak mengubah perhitungan skoring, norma, interpretasi, atau isi instrumen.
+
+### P1 tersisa — concurrent write pada riwayat sesi klinis konselor
+
+Pemeriksaan lanjutan terhadap `handleClinicalSessionSave` menemukan pola read-modify-write pada satu key KV `clinical-sessions:<clientId>`:
+
+1. Request membaca seluruh array sesi dari KV.
+2. Request membangun revisi dari snapshot tersebut melalui `buildClinicalSessionRevision`.
+3. Request menulis kembali seluruh array ke key yang sama.
+
+Jalur ini belum memakai transaksi Durable Object atau mekanisme compare-and-swap yang mengikat pembacaan dan penulisan. Dua request konselor yang berdekatan untuk klien yang sama dapat membaca snapshot identik; penulisan request terakhir berpotensi menimpa revisi yang dibuat request pertama. Ini adalah **risiko kehilangan update yang teridentifikasi dari struktur kode**, bukan insiden kehilangan data yang sudah dibuktikan pada produksi.
+
+**Keputusan audit:** belum mengubah jalur simpan ini dengan mutex ber-lease sederhana. Lease yang kedaluwarsa tidak cukup sebagai fencing terhadap worker lama yang terlambat melanjutkan penulisan KV, sehingga dapat memberi rasa aman palsu. Perbaikan harus dirancang dengan serialisasi otoritatif dan strategi pemulihan yang konsisten (misalnya transaksi Durable Object yang menyimpan state/revision otoritatif, atau model append-only dengan pointer/revision yang dapat diverifikasi), disertai migrasi kompatibel, pengujian dua penulis simultan, retry, crash di antara commit dan proyeksi KV, serta pembacaan riwayat.
+
+Sampai mekanisme tersebut selesai dan lolos uji, simpan sesi konselor tidak boleh dianggap terbukti aman terhadap dua penyimpanan simultan. Pengguna disarankan menghindari membuka dan menyimpan sesi klinis yang sama dari dua tab/perangkat pada waktu bersamaan. Ini bukan alasan untuk menghapus atau mengubah riwayat sesi yang sudah ada.
+
+### Batas validasi lanjutan
+
+- Deployment Worker version 1147 telah terkonfirmasi melalui daftar deployment Cloudflare, dengan 100% traffic pada versi tersebut.
+- Pemeriksaan HTTP eksternal langsung dari eksekutor Cloudflare tidak dapat dilakukan karena eksekutor tersebut hanya mengizinkan akses ke Cloudflare API. Status smoke test domain diambil dari job GitHub Actions deployment, yang berakhir sukses.
+- Pengujian perangkat Android fisik, kamera, push notification, dan pemulihan cache PWA tetap belum diverifikasi.
