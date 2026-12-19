@@ -46,6 +46,7 @@ function makeHarness(options = {}) {
         }
         return {ok:true};
       }
+      if(operation.type==="drawing_client_deleted_check")return {ok:true,deleted:drawingDeletedClients.has(key)};
       if(operation.type==="drawing_client_delete_claim"){
         if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"submission_in_progress"};
         if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>Date.now())return {ok:false,reason:"review_in_progress"};
