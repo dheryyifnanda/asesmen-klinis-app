@@ -1446,11 +1446,20 @@ function previousLocalDate(dateText) {
 async function dispatchJournalReminders(env) {
   if (!env.VAPID_PRIVATE_KEY || !env.ASESMEN_KV) return;
   let cursor;
+  const seenCursors = new Set();
   do {
     let page;
-    try { page = await env.ASESMEN_KV.list({prefix:"journal:reminder:",limit:1000,cursor}); }
-    catch (_) { return; }
-    for (const item of page.keys || []) {
+    try {
+      page = await env.ASESMEN_KV.list({prefix:"journal:reminder:",limit:1000,cursor});
+    } catch (error) {
+      console.error("Journal reminder scan stopped: KV listing failed", String(error && error.message || "KV_LIST_FAILED"));
+      return;
+    }
+    if (!page || !Array.isArray(page.keys)) {
+      console.error("Journal reminder scan stopped: KV listing response is invalid");
+      return;
+    }
+    for (const item of page.keys) {
       const clientId = item.name.slice("journal:reminder:".length);
       if (!validClientId(clientId)) continue;
       let settings = null;
@@ -1504,8 +1513,14 @@ async function dispatchJournalReminders(env) {
         await env.ASESMEN_KV.put(item.name,JSON.stringify(settings));
       }
     }
-    const nextCursor = page.list_complete ? undefined : page.cursor;
-    if (!page.list_complete && (!nextCursor || nextCursor === cursor)) return;
+    const nextCursor = page.list_complete === true ? undefined : page.cursor;
+    if (page.list_complete !== true && (
+      typeof nextCursor !== "string" || !nextCursor || nextCursor === cursor || seenCursors.has(nextCursor)
+    )) {
+      console.error("Journal reminder scan stopped: KV pagination cursor is invalid or repeated");
+      return;
+    }
+    if (nextCursor) seenCursors.add(nextCursor);
     cursor = nextCursor;
   } while (cursor);
 }
