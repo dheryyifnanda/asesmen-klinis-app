@@ -106,6 +106,7 @@ function buildWorkerHarness() {
     extract("const QUESTIONNAIRE_SESSION_KEYS", "\nasync function handleCreateQuestionnaireLink"),
     extract("async function handleCreateQuestionnaireLink(", "\nasync function handleResolveQuestionnaireLink"),
     extract("async function handleResolveQuestionnaireLink(", "\nasync function handleAllowSession"),
+    extract("async function buildClientRecordMutationPatch(", "\nasync function handlePublicClientRegistration"),
     extract("async function handleSaveClientProgress(", "\nconst CLINICAL_DOCUMENTATION_FIELDS"),
     extract("async function handleGetClientSession(", "\nfunction validateSessionSubmission"),
     extract("function validateSessionSubmission(", "\nfunction schemaHasDual"),
