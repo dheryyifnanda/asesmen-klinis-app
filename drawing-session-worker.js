@@ -489,6 +489,15 @@ export function createDrawingSessionApi(deps) {
       } catch (error) {
         await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
         try { await env.ASESMEN_KV.delete(RESULT_PREFIX + link.clientId + ":" + sessionId); } catch (_) {}
+        // If deletion fenced this submission after its invitation projection was
+        // written, remove only that exact session projection as well.
+        try {
+          const linkKey = LINK_PREFIX + link.tokenHash;
+          const currentLink = JSON.parse(await env.ASESMEN_KV.get(linkKey) || "null");
+          if (currentLink && currentLink.clientId === link.clientId && currentLink.sessionId === sessionId) {
+            await env.ASESMEN_KV.delete(linkKey);
+          }
+        } catch (_) {}
         try { await callClientAccessLock(link.clientId,env,{type:"drawing_submit_release",sessionId,now:Date.now()}); } catch (_) {}
         return jsonResponse({ok:false,message:"Foto atau jawaban belum berhasil disimpan. Silakan coba kembali."},503);
       }
