@@ -580,6 +580,12 @@ export function createDrawingSessionApi(deps) {
           return Boolean(renewed&&renewed.ok&&Number(renewed.fencingToken)===Number(claim.fencingToken));
         } catch (_) { return false; }
       };
+      const isClientDeleted=async()=>{
+        try {
+          const state=await callClientAccessLock(lockName,env,{type:"drawing_client_deleted_check"});
+          return Boolean(state&&state.ok&&state.deleted===true);
+        } catch (_) { return false; }
+      };
       try {
         const key=RESULT_PREFIX+clientId+":"+sessionId;
         let record=null;
@@ -609,8 +615,11 @@ export function createDrawingSessionApi(deps) {
               delete record.auditCommitPending;
               await env.ASESMEN_KV.put(key,JSON.stringify(record));
               if (!await renewReviewLease()) {
-                await env.ASESMEN_KV.delete(key);
-                return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+                if (await isClientDeleted()) {
+                  await env.ASESMEN_KV.delete(key);
+                  return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+                }
+                return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan berubah setelah penyimpanan. Muat ulang dan rekonsiliasi sebelum melanjutkan."},503);
               }
               // Continue with the requested review; resolving submission audit is
               // not itself a review and must not consume the review action.
@@ -632,8 +641,11 @@ export function createDrawingSessionApi(deps) {
               delete record.auditCommitPending;
               await env.ASESMEN_KV.put(key,JSON.stringify(record));
               if (!await renewReviewLease()) {
-                await env.ASESMEN_KV.delete(key);
-                return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+                if (await isClientDeleted()) {
+                  await env.ASESMEN_KV.delete(key);
+                  return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+                }
+                return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan berubah setelah penyimpanan. Muat ulang dan rekonsiliasi sebelum melanjutkan."},503);
               }
             } catch (_) {
               return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
@@ -694,8 +706,11 @@ export function createDrawingSessionApi(deps) {
         try {
           await env.ASESMEN_KV.put(key,JSON.stringify(record));
           if (!await renewReviewLease()) {
-            await env.ASESMEN_KV.delete(key);
-            return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+            if (await isClientDeleted()) {
+              await env.ASESMEN_KV.delete(key);
+              return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+            }
+            return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan berubah setelah penyimpanan. Muat ulang dan rekonsiliasi sebelum melanjutkan."},503);
           }
         } catch (_) { return jsonResponse({ok:false,code:"HTP_REVIEW_PERSIST_FAILED",message:"Perubahan review belum tersimpan. Percobaan audit tercatat; ulangi tindakan yang sama untuk mencoba kembali dengan aman."},503); }
         try {
@@ -704,8 +719,11 @@ export function createDrawingSessionApi(deps) {
           delete record.auditCommitPending;
           await env.ASESMEN_KV.put(key,JSON.stringify(record));
           if (!await renewReviewLease()) {
-            await env.ASESMEN_KV.delete(key);
-            return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+            if (await isClientDeleted()) {
+              await env.ASESMEN_KV.delete(key);
+              return jsonResponse({ok:false,code:"HTP_REVIEW_CLIENT_DELETED",message:"Klien sedang dihapus. Proyeksi review dibersihkan dan tidak dilanjutkan."},409);
+            }
+            return jsonResponse({ok:false,code:"HTP_REVIEW_LEASE_STALE",message:"Lease peninjauan berubah setelah penyimpanan. Muat ulang dan rekonsiliasi sebelum melanjutkan."},503);
           }
         } catch (_) {
           return jsonResponse({ok:false,code:"HTP_REVIEW_AUDIT_PENDING",message:"Perubahan review sudah tersimpan, tetapi konfirmasi audit masih tertunda. Muat ulang dan ulangi permintaan untuk menyelesaikan rekonsiliasi."},503);
