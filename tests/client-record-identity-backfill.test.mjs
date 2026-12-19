@@ -31,7 +31,8 @@ function makeHarness() {
   };
   const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
   const sandbox = {Date,JSON,Number,Array,String,Math,Response,sanitizeClientIdentitySnapshot:identity=>({ok:true,identity}),
-    validateSessionSubmission:(sessionKey,submission,requireComplete)=>({ok:requireComplete===true && ["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) && Boolean(submission.answers)})};
+    validateSessionSubmission:(sessionKey,submission,requireComplete)=>({ok:requireComplete===true && ["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) && Boolean(submission.answers) && submission.answers.incomplete!==true}),
+    defaultClientRecord:clientId=>({clientId,clientName:"",allowedSession:"sesi1",allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false},completedSessions:[],lockedByName:false,updatedAt:new Date().toISOString()})};
   vm.runInNewContext("async function dispatch(body) { "+operations+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance = {ctx,env:{ASESMEN_KV:kv}};
   return {
@@ -39,16 +40,18 @@ function makeHarness() {
       const response=await sandbox.dispatch.call(instance,{type:"client_record_identity_backfill",clientId,identity,now:Date.now()});
       return response instanceof Response?await response.json():response;
     },
-    async backfill(sessionKey, answers, savedAt) {
-      const response=await sandbox.dispatch.call(instance,{type:"client_record_submission_backfill",clientId:"CLI-SYNTHETIC",sessionKey,
-        submission:{meta:{clientName:"Synthetic Client"},answers},savedAt,now:Date.now()});
+    async backfill(sessionKey, answers, savedAt, options={}) {
+      const clientId=options.clientId||"CLI-SYNTHETIC";
+      const response=await sandbox.dispatch.call(instance,{type:"client_record_submission_backfill",clientId,sessionKey,
+        submission:{meta:{clientName:"Synthetic Client"},answers},savedAt,allowIncomplete:options.allowIncomplete===true,
+        createIfMissing:options.createIfMissing===true,now:Date.now()});
       return response instanceof Response?await response.json():response;
     },
     async permission() {
       const response=await sandbox.dispatch.call(instance,{type:"client_record_permission_update",clientId:"CLI-SYNTHETIC",permissionType:"questionnaire",questionnaireKey:"hivResearch",enabled:true,now:Date.now()});
       return response instanceof Response?await response.json():response;
     },
-    read(){return JSON.parse(values.get("client:CLI-SYNTHETIC"));}
+    read(clientId="CLI-SYNTHETIC"){return JSON.parse(values.get("client:"+clientId));}
   };
 }
 
@@ -59,6 +62,17 @@ test("legacy submission migration delegates writes to the per-client Durable Obj
   const section=worker.slice(start,end);
   assert.match(section,/client_record_submission_backfill/);
   assert.doesNotMatch(section,/ASESMEN_KV\.put\(["\x27]client:/);
+});
+
+test("dashboard legacy submission migration delegates aggregate writes to the per-client Durable Object",()=>{
+  const start=worker.indexOf("async function handleListSubmittedClients(");
+  const end=worker.indexOf("\nasync function ",start+20);
+  assert.ok(start>=0 && end>start,"submitted-client list handler must exist");
+  const section=worker.slice(start,end);
+  assert.match(section,/client_record_submission_backfill/);
+  assert.match(section,/allowIncomplete:true/);
+  assert.match(section,/createIfMissing:true/);
+  assert.doesNotMatch(section,/ASESMEN_KV\.put\(clientKey/);
 });
 
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
@@ -95,6 +109,27 @@ test("legacy submission backfill is serialized and merges separate sessions with
   assert.deepEqual(record.completedSessions.sort(),["sesi1","sesi2"]);
   assert.equal(record.clientIdentity.fullName,"Synthetic Client");
   assert.equal(record.allowedQuestionnaires.hivResearch,true);
+});
+
+test("dashboard migration preserves incomplete legacy responses as drafts without marking sessions complete",async()=>{
+  const h=makeHarness();
+  const saved=await h.backfill("sesi2",{draftAnswer:"partially answered",incomplete:true},"2026-12-03T00:00:00.000Z",{allowIncomplete:true,createIfMissing:true,clientId:"CLI-LEGACY-ONLY"});
+  assert.equal(saved.ok,true);
+  assert.equal(saved.migrated,true);
+  assert.equal(saved.completed,false);
+  const record=h.read("CLI-LEGACY-ONLY");
+  assert.equal(record.submissions.sesi2.completed,false);
+  assert.deepEqual(record.completedSessions,[]);
+  assert.equal(record.clientName,"Synthetic Client");
+});
+
+test("incomplete legacy response cannot overwrite an existing session submission",async()=>{
+  const h=makeHarness();
+  await h.backfill("sesi2",{instrumentB:[1]},"2026-12-10T00:00:00.000Z");
+  const stale=await h.backfill("sesi2",{draftAnswer:"old",incomplete:true},"2026-12-11T00:00:00.000Z",{allowIncomplete:true});
+  assert.equal(stale.ok,true);
+  assert.equal(stale.migrated,false);
+  assert.deepEqual(h.read().submissions.sesi2.answers.instrumentB,[1]);
 });
 
 test("legacy backfill does not replace a newer stored session submission",async()=>{
