@@ -2593,7 +2593,7 @@ async function handleListSubmittedClients(request, env) {
           // Never replace an existing record with malformed or incomplete legacy data.
           // If no current record exists, keep the legacy payload as an incomplete
           // draft so a counselor can review it without unlocking the next session.
-          if((validation.ok||!current)&&(!current||String(savedAt)>String(current.savedAt||""))){
+          if ((validation.ok || !current) && (!current || String(savedAt) > String(current.savedAt || ""))) {
             const isComplete = validation.ok;
             record.submissions[sessionKey] = {
               meta:submission.meta || {},
