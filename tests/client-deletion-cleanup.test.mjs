@@ -117,3 +117,34 @@ test("unreadable assessment invitation blocks deletion instead of reporting fals
   assert.equal(result.status,503);
   assert.equal(values.has("client:"+clientId),true,"client registry must remain available for retry");
 });
+
+
+test("unreadable questionnaire invitation blocks client deletion and preserves client registry", async () => {
+  const clientId = "CLI-DELETE-TEST";
+  const values = new Map([
+    ["client:" + clientId, JSON.stringify({clientId})],
+    ["questionnaire-link:hashed-legacy-invitation", "{invalid-json"]
+  ]);
+  const sandbox = {
+    Date, JSON, String, Array, Object, URL,
+    QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"],
+    authenticateCounselor:async()=>({user:"synthetic-reviewer",role:"counselor"}),
+    validClientId:value=>value===clientId,
+    callClientAccessLock:async()=>({ok:true}),
+    callReportEditLock:async()=>({ok:true,deleted:true}),
+    hivPsychosocialApi:{deleteClientRecords:async()=>{}},
+    jsonResponse:(body,status=200)=>({body,status}),
+    console:{error:()=>{}}
+  };
+  vm.runInNewContext(handlerSource + "\\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  const env = {ASESMEN_KV:{
+    get:async key=>values.has(key)?values.get(key):null,
+    put:async(key,value)=>{values.set(key,value);},
+    delete:async key=>{values.delete(key);},
+    list:async({prefix})=>({keys:[...values.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true})
+  }};
+  const result = await sandbox.invoke({},new URL("https://internal.test/api/client?clientId="+clientId),env);
+  assert.equal(result.status,503);
+  assert.equal(values.has("client:"+clientId),true,"client registry must remain for retry");
+  assert.equal(values.has("questionnaire-link:hashed-legacy-invitation"),true,"unreadable invitation must not be silently skipped");
+});
