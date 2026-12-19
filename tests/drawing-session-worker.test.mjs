@@ -20,6 +20,7 @@ function makeHarness(options = {}) {
   const callClientAccessLock = async (key,_env,operation)=>{
       const current=drawingClaims.get(key);
       if(operation.type==="drawing_review_claim"){
+        if(drawingDeletedClients.has(key))return {ok:false,reason:"client_deleted"};
         const now=Number(operation.now)||Date.now();
         if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>now)return {ok:false,reason:"review_in_progress"};
         const fencingToken=(drawingFences.get(key)||0)+1;
@@ -29,6 +30,7 @@ function makeHarness(options = {}) {
         return {ok:true,fencingToken,leaseUntil};
       }
       if(operation.type==="drawing_review_renew"){
+        if(drawingDeletedClients.has(key))return {ok:false,reason:"client_deleted"};
         const now=Number(operation.now)||Date.now();
         if(!current||current.reviewStatus!=="processing"||current.reviewSessionId!==operation.sessionId||
           current.reviewer!==operation.reviewer||current.reviewFencingToken!==Number(operation.fencingToken)||current.reviewLeaseUntil<=now)
@@ -44,8 +46,10 @@ function makeHarness(options = {}) {
         }
         return {ok:true};
       }
+      if(operation.type==="drawing_client_deleted_check")return {ok:true,deleted:drawingDeletedClients.has(key)};
       if(operation.type==="drawing_client_delete_claim"){
         if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"submission_in_progress"};
+        if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>Date.now())return {ok:false,reason:"review_in_progress"};
         drawingDeletedClients.add(key);drawingClaims.delete(key);return {ok:true,deleted:true};
       }
       if(operation.type==="drawing_submit_claim"){
@@ -769,4 +773,21 @@ test("client deletion fence blocks while HTP submission is active and permanentl
   const staleClaim=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_submit_claim",sessionId:"drawing-session-claim-002",now:now+4});
   assert.equal(staleClaim.ok,false);
   assert.equal(staleClaim.reason,"client_deleted");
+});
+
+
+test("client deletion fence blocks active HTP review and rejects stale review claims",async()=>{
+  const h=makeHarness();
+  const now=Date.now();
+  const review=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_review_claim",sessionId:"drawing-review-claim-001",reviewer:"psych-1",now});
+  assert.equal(review.ok,true);
+  const blocked=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_client_delete_claim",now:now+1});
+  assert.equal(blocked.ok,false);
+  assert.equal(blocked.reason,"review_in_progress");
+  await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_review_release",sessionId:"drawing-review-claim-001",reviewer:"psych-1",fencingToken:review.fencingToken,now:now+2});
+  const deletion=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_client_delete_claim",now:now+3});
+  assert.equal(deletion.ok,true);
+  const staleReview=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_review_claim",sessionId:"drawing-review-claim-002",reviewer:"psych-1",now:now+4});
+  assert.equal(staleReview.ok,false);
+  assert.equal(staleReview.reason,"client_deleted");
 });
