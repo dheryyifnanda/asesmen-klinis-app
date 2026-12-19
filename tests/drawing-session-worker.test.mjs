@@ -845,3 +845,22 @@ test("HTP submission cleans an R2 object when put commits but its acknowledgemen
   assert.equal(Array.from(h.kv.keys()).some(key=>key.startsWith("drawing-cleanup-pending:")),false);
   assert.equal(Array.from(h.kv.keys()).some(key=>key.startsWith("drawing-result:CLIENT-1:")),false);
 });
+
+
+test("drawing cleanup retry stops safely when KV pagination cursor repeats",async()=>{
+  const h=makeHarness();
+  const taskKey="drawing-cleanup-pending:CLIENT-1:session_1234567890123456";
+  const photoKey="drawing/CLIENT-1/session_1234567890123456/htp.webp";
+  h.objects.set(photoKey,{bytes:new ArrayBuffer(0),contentType:"image/webp"});
+  h.kv.set(taskKey,JSON.stringify({
+    schemaVersion:1,clientId:"CLIENT-1",sessionId:"session_1234567890123456",
+    keys:[photoKey],attempts:0
+  }));
+  h.env.ASESMEN_KV.list=async()=>({
+    keys:[{name:taskKey}],list_complete:false,cursor:"stuck-cursor"
+  });
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:1,failed:1});
+  assert.equal(h.objects.has(photoKey),false,"a discovered task can still be retried even if later pagination stalls");
+  assert.equal(h.kv.has(taskKey),false,"the completed task is removed after its R2 object is deleted");
+});
