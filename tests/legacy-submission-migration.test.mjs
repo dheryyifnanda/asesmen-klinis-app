@@ -26,6 +26,32 @@ function buildHarness({failClientWrite=false,failLegacyRead=false}={}) {
     validClientId:value=>typeof value==="string" && /^[A-Z0-9-]+$/.test(value),
     defaultClientRecord:id=>({clientId:id,submissions:{},completedSessions:[]}),
     validateSessionSubmission:()=>({ok:false}),
+    callClientAccessLock:async(clientId,env,operation)=>{
+      if(operation.type!=="client_record_submission_backfill" || operation.allowIncomplete!==true) return {ok:false,reason:"invalid_operation"};
+      const key="client:"+clientId;
+      const raw=await env.ASESMEN_KV.get(key);
+      const record=raw?JSON.parse(raw):sandbox.defaultClientRecord(clientId);
+      const current=record.submissions && record.submissions[operation.sessionKey];
+      if(current) return {ok:true,migrated:false,record};
+      record.submissions=record.submissions && typeof record.submissions==="object" ? record.submissions : {};
+      const validation=sandbox.validateSessionSubmission(operation.sessionKey,operation.submission,true);
+      const completed=Boolean(validation && validation.ok);
+      if(!completed && !operation.allowIncomplete) return {ok:false,reason:"invalid_submission"};
+      record.submissions[operation.sessionKey]={
+        meta:operation.submission.meta || {},
+        answers:operation.submission.answers,
+        bullyingContextAnswers:Array.isArray(operation.submission.bullyingContextAnswers)?operation.submission.bullyingContextAnswers:[],
+        savedAt:operation.savedAt,completed
+      };
+      if(!Array.isArray(record.completedSessions)) record.completedSessions=[];
+      if(completed && !record.completedSessions.includes(operation.sessionKey)) record.completedSessions.push(operation.sessionKey);
+      if(!completed) record.completedSessions=record.completedSessions.filter(key=>key!==operation.sessionKey);
+      const name=String(operation.submission.meta && operation.submission.meta.clientName || operation.submission.clientName || "").trim();
+      if(!record.clientName && name) record.clientName=name.slice(0,160);
+      record.updatedAt=new Date(operation.now || Date.now()).toISOString();
+      await env.ASESMEN_KV.put(key,JSON.stringify(record));
+      return {ok:true,migrated:true,completed,record};
+    },
     jsonResponse:(body,status=200)=>({body,status})
   };
   vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleListSubmittedClients;",sandbox);
