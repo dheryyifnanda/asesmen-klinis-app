@@ -623,7 +623,7 @@ jobs:
           const migrationEnd = worker.indexOf("const clients = []", migrationStart);
           const legacyMigration = worker.slice(migrationStart, migrationEnd);
           if (!legacyMigration.includes("Never replace an existing record with malformed or incomplete legacy data") ||
-              !legacyMigration.includes("validation.ok||!current")) {
+              !legacyMigration.includes("validation.ok || !current")) {
             throw new Error("Legacy migration must preserve an existing valid clinical session from malformed legacy overwrite.");
           }
           const wrangler = readFileSync("wrangler.toml", "utf8");
