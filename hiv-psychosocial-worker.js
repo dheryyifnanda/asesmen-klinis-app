@@ -372,17 +372,29 @@ export function createHivPsychosocialApi(deps) {
     if(!validClientId(clientId)||(instrument&&!["K1","K2"].includes(instrument)))return jsonResponse({ok:false,message:"ID klien atau filter instrumen tidak valid."},400);
     const prefix="hiv-psychosocial:"+clientId+":";
     let cursor,assessments=[];
+    const seenCursors=new Set();
     try{
       do{
         const page=await env.ASESMEN_KV.list({prefix,limit:1000,cursor});
-        for(const item of page.keys||[]){
-          const raw=await env.ASESMEN_KV.get(item.name);if(!raw)continue;
-          const record=JSON.parse(raw);
+        if(!page||!Array.isArray(page.keys))throw new Error("HIV_RESULTS_PAGE_INVALID");
+        for(const item of page.keys){
+          if(!item||typeof item.name!=="string"||!item.name.startsWith(prefix))throw new Error("HIV_RESULTS_KEY_INVALID");
+          const raw=await env.ASESMEN_KV.get(item.name);
+          if(raw===null||raw===undefined)throw new Error("HIV_RESULTS_RECORD_MISSING");
+          let record;
+          try{record=JSON.parse(raw);}catch(_){throw new Error("HIV_RESULTS_RECORD_UNREADABLE");}
+          if(!record||typeof record!=="object"||Array.isArray(record)||record.clientId!==clientId)throw new Error("HIV_RESULTS_RECORD_INVALID");
           if(!instrument||record.instrument===instrument)assessments.push(record);
         }
-        cursor=page.list_complete?undefined:page.cursor;
+        if(page.list_complete===true)cursor=undefined;
+        else{
+          const nextCursor=page.cursor;
+          if(typeof nextCursor!=="string"||!nextCursor||seenCursors.has(nextCursor))throw new Error("HIV_RESULTS_CURSOR_INVALID");
+          seenCursors.add(nextCursor);
+          cursor=nextCursor;
+        }
       }while(cursor);
-    }catch(_){return jsonResponse({ok:false,message:"Daftar hasil HIV/psikososial tidak dapat dibaca."},500);}
+    }catch(_){return jsonResponse({ok:false,message:"Daftar hasil HIV/psikososial belum dapat dimuat lengkap dari penyimpanan."},503);}
     assessments.sort((a,b)=>String(b.updatedAt||"").localeCompare(String(a.updatedAt||"")));
     let clientName="";try{clientName=String(JSON.parse(await env.ASESMEN_KV.get("client:"+clientId)||"{}").clientName||"");}catch(_){}
     return jsonResponse({ok:true,clientId,clientName,count:assessments.length,assessments});
@@ -452,20 +464,51 @@ export function createHivPsychosocialApi(deps) {
     return jsonResponse({ok:true,reportStatus:record.reportStatus,review:record.review,updatedAt:now,finalizedAt:record.finalizedAt||null,archivedAt:record.archivedAt||null});
   }
   async function deleteClientRecords(clientId,env) {
+    if(!validClientId(clientId))throw new Error("HIV_CLIENT_ID_INVALID");
     let cursor;
+    const seenLinkCursors=new Set();
     do{
       const page=await env.ASESMEN_KV.list({prefix:"hiv-psychosocial-link:",limit:1000,cursor});
-      for(const item of page.keys||[]){
-        const raw=await env.ASESMEN_KV.get(item.name);if(!raw)continue;
-        try{const inv=JSON.parse(raw);if(inv.clientId===clientId){try{await callClientAccessLock(lockName(inv),env,{type:"revoke"});}catch(_){}await env.ASESMEN_KV.delete(item.name);}}catch(_){}
+      if(!page||!Array.isArray(page.keys))throw new Error("HIV_LINK_LIST_INVALID");
+      for(const item of page.keys){
+        if(!item||typeof item.name!=="string"||!item.name.startsWith("hiv-psychosocial-link:"))throw new Error("HIV_LINK_KEY_INVALID");
+        const raw=await env.ASESMEN_KV.get(item.name);
+        if(raw===null||raw===undefined)continue;
+        let inv;
+        try{inv=JSON.parse(raw);}catch(_){throw new Error("HIV_LINK_RECORD_UNREADABLE");}
+        if(!inv||typeof inv!=="object"||Array.isArray(inv)||!validClientId(inv.clientId))throw new Error("HIV_LINK_RECORD_INVALID");
+        if(inv.clientId!==clientId)continue;
+        if(!["K1","K2"].includes(inv.instrument)||!/^[A-Za-z0-9_-]{8,80}$/.test(String(inv.assessmentId||"")))throw new Error("HIV_LINK_ACCESS_METADATA_INVALID");
+        const revoked=await callClientAccessLock(lockName(inv),env,{type:"revoke"});
+        if(!revoked||revoked.ok!==true||revoked.revoked!==true)throw new Error("HIV_LINK_ACCESS_REVOKE_FAILED");
+        await env.ASESMEN_KV.delete(item.name);
       }
-      cursor=page.list_complete?undefined:page.cursor;
+      if(page.list_complete===true)cursor=undefined;
+      else{
+        const nextCursor=page.cursor;
+        if(typeof nextCursor!=="string"||!nextCursor||seenLinkCursors.has(nextCursor))throw new Error("HIV_LINK_LIST_CURSOR_INVALID");
+        seenLinkCursors.add(nextCursor);
+        cursor=nextCursor;
+      }
     }while(cursor);
+
     cursor=undefined;
+    const seenRecordCursors=new Set();
+    const recordPrefix="hiv-psychosocial:"+clientId+":";
     do{
-      const page=await env.ASESMEN_KV.list({prefix:"hiv-psychosocial:"+clientId+":",limit:1000,cursor});
-      for(const item of page.keys||[])await env.ASESMEN_KV.delete(item.name);
-      cursor=page.list_complete?undefined:page.cursor;
+      const page=await env.ASESMEN_KV.list({prefix:recordPrefix,limit:1000,cursor});
+      if(!page||!Array.isArray(page.keys))throw new Error("HIV_RECORD_LIST_INVALID");
+      for(const item of page.keys){
+        if(!item||typeof item.name!=="string"||!item.name.startsWith(recordPrefix))throw new Error("HIV_RECORD_KEY_INVALID");
+        await env.ASESMEN_KV.delete(item.name);
+      }
+      if(page.list_complete===true)cursor=undefined;
+      else{
+        const nextCursor=page.cursor;
+        if(typeof nextCursor!=="string"||!nextCursor||seenRecordCursors.has(nextCursor))throw new Error("HIV_RECORD_LIST_CURSOR_INVALID");
+        seenRecordCursors.add(nextCursor);
+        cursor=nextCursor;
+      }
     }while(cursor);
     return true;
   }

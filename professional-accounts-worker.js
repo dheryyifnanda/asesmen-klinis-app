@@ -69,24 +69,44 @@ export function createProfessionalAccountsApi({ jsonResponse, readJson, authenti
 
     if (url.pathname === "/api/admin/professionals" && request.method === "GET") {
       try {
-        const listed = await env.ASESMEN_KV.list({ prefix: ACCOUNT_PREFIX, limit: 1000 });
         const accounts = [];
-        for (const item of listed.keys || []) {
-          const raw = await env.ASESMEN_KV.get(item.name);
-          if (!raw) continue;
-          try {
-            const account = JSON.parse(raw);
+        const seenCursors = new Set();
+        let cursor;
+        do {
+          const listed = await env.ASESMEN_KV.list({ prefix: ACCOUNT_PREFIX, limit: 1000, cursor });
+          if (!listed || !Array.isArray(listed.keys)) throw new Error("PROFESSIONAL_ACCOUNT_LIST_INVALID");
+          for (const item of listed.keys) {
+            if (!item || typeof item.name !== "string" || !item.name.startsWith(ACCOUNT_PREFIX)) {
+              throw new Error("PROFESSIONAL_ACCOUNT_KEY_INVALID");
+            }
+            const raw = await env.ASESMEN_KV.get(item.name);
+            if (raw === null || raw === undefined) continue;
+            let account;
+            try { account = JSON.parse(raw); }
+            catch (_) { throw new Error("PROFESSIONAL_ACCOUNT_UNREADABLE"); }
+            if (!account || typeof account !== "object" || Array.isArray(account)) {
+              throw new Error("PROFESSIONAL_ACCOUNT_INVALID");
+            }
             accounts.push({
               username: account.username, name: account.name, email: account.email || "",
               profession: account.profession, active: account.active === true,
               createdAt: account.createdAt, updatedAt: account.updatedAt
             });
-          } catch (_) {}
-        }
+          }
+          if (listed.list_complete === true) cursor = undefined;
+          else {
+            const nextCursor = listed.cursor;
+            if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
+              throw new Error("PROFESSIONAL_ACCOUNT_CURSOR_INVALID");
+            }
+            seenCursors.add(nextCursor);
+            cursor = nextCursor;
+          }
+        } while (cursor);
         accounts.sort((a, b) => String(a.name).localeCompare(String(b.name), "id"));
         return jsonResponse({ ok: true, accounts });
       } catch (_) {
-        return jsonResponse({ ok: false, message: "Daftar akun profesional gagal dibaca." }, 503);
+        return jsonResponse({ ok: false, message: "Daftar akun profesional belum dapat dimuat lengkap dari penyimpanan." }, 503);
       }
     }
 
