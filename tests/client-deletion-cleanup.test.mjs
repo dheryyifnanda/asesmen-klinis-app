@@ -61,7 +61,8 @@ test("client deletion removes two-session assessment records, hashed invitations
     "clinical-assessment:"+clientId+":assessment-002",
     "clinical-assessment-link:hashed-invitation-001",
     "session25-tat:"+clientId,
-    "session25-ssct-review:"+clientId
+    "session25-ssct-review:"+clientId,
+    "drawing-result:"+clientId+":drawing-session-001"
   ]) assert.equal(values.has(key),false,key+" should be deleted");
   assert.equal(values.has("clinical-assessment-link:hashed-invitation-other"),true,"another client's invitation must remain");
   assert.equal(values.has("drawing-link:hashed-drawing-other"),true,"another client's drawing invitation must remain");
