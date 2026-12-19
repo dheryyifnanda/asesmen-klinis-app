@@ -79,6 +79,14 @@ function makeDurableObjectHarness() {
         now: Date.now()
       });
     },
+    async updatePhoto(photo) {
+      const response = await sandbox.dispatch.call(instance, {
+        type:"clinical_client_photo_update", clientId:"CLI-SYNTHETIC", photo, now:Date.now()
+      });
+      return response instanceof Response ? await response.json() : response;
+    },
+    readProfile() { return JSON.parse(values.get("clinical-profile:CLI-SYNTHETIC")); },
+    readPhoto() { return values.get("clinical-photo:CLI-SYNTHETIC"); },
     readSessions() { return JSON.parse(values.get("clinical-sessions:CLI-SYNTHETIC")); }
   };
 }
@@ -247,4 +255,27 @@ test("permission handlers delegate writes to the client Durable Object", () => {
   assert.match(sessionHandler,/callClientAccessLock\(clientId, env, \{/);
   assert.doesNotMatch(questionnaireHandler,/ASESMEN_KV\.put\(["']client:/);
   assert.doesNotMatch(sessionHandler,/ASESMEN_KV\.put\(["']client:/);
+});
+
+
+test("parallel clinical photo update and session save preserve both profile fields", async () => {
+  const harness = makeDurableObjectHarness();
+  const photo = "data:image/png;base64," + "A".repeat(64);
+  const [saved, photoResult] = await Promise.all([
+    harness.save(18, "session-18-note"),
+    harness.updatePhoto(photo)
+  ]);
+  assert.equal(saved.ok, true);
+  assert.equal(photoResult.ok, true);
+  assert.equal(harness.readProfile().currentSession, 18);
+  assert.ok(harness.readProfile().photoUpdatedAt);
+  assert.equal(harness.readPhoto(), photo);
+});
+
+test("clinical photo mutation rejects invalid payload without changing stored photo", async () => {
+  const harness = makeDurableObjectHarness();
+  const result = await harness.updatePhoto("not-an-image");
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "invalid_payload");
+  assert.equal(harness.readPhoto(), undefined);
 });
