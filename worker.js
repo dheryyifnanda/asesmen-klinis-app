@@ -2541,33 +2541,33 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
   const parsed = await readJson(request, 65536);
   if (parsed.error) return jsonResponse({ ok: false, message: parsed.error }, 400);
   const payload = parsed.body || {};
-  const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
-  if (!clientRaw) return jsonResponse({ ok: false, message: "Data klien tidak ditemukan." }, 404);
-  const sessionsKey = "clinical-sessions:" + clientId;
-  const sessionsRaw = await env.ASESMEN_KV.get(sessionsKey);
-  let sessions = [];
-  if (sessionsRaw !== null && sessionsRaw !== undefined) {
-    try {
-      sessions = JSON.parse(sessionsRaw);
-    } catch (_) {
-      return jsonResponse({ ok: false, message: "Riwayat sesi tersimpan tidak dapat dibaca. Data lama dipertahankan; hubungi administrator sebelum mencoba kembali." }, 500);
-    }
-    if (!Array.isArray(sessions)) {
-      return jsonResponse({ ok: false, message: "Format riwayat sesi tersimpan tidak valid. Data lama dipertahankan; hubungi administrator sebelum mencoba kembali." }, 500);
-    }
+  let saved;
+  try {
+    // The Durable Object is named by clientId. Its blockConcurrencyWhile
+    // section serializes the complete KV read-modify-write across ALL sessions
+    // belonging to this client, not merely requests for the same session.
+    saved = await callClientAccessLock(clientId, env, {
+      type: "clinical_session_save",
+      clientId,
+      sessionNumber,
+      payload,
+      counselor: {
+        user: String(auth.counselor.user || "").slice(0,120),
+        role: String(auth.counselor.role || "professional").slice(0,80),
+        profession: String(auth.counselor.profession || "").slice(0,120)
+      },
+      now: Date.now()
+    });
+  } catch (_) {
+    return jsonResponse({ ok:false, code:"CLINICAL_SESSION_LOCK_UNAVAILABLE", message:"Penyimpanan sesi belum dapat mengunci perubahan secara aman. Data lama dipertahankan; silakan coba kembali." }, 503);
   }
-  const idx = sessions.findIndex(s => Number(s.sessionNumber) === sessionNumber);
-  const previous = idx >= 0 ? sessions[idx] : null;
-  const now = new Date().toISOString();
-  const updated = buildClinicalSessionRevision(previous, payload, auth.counselor, sessionNumber, now);
-  if (idx >= 0) sessions[idx] = updated; else sessions.push(updated);
-  sessions.sort((a,b) => a.sessionNumber-b.sessionNumber);
-  await env.ASESMEN_KV.put("clinical-sessions:" + clientId, JSON.stringify(sessions));
-  const profileKey = "clinical-profile:" + clientId;
-  let profile = {};
-  try { profile = JSON.parse(await env.ASESMEN_KV.get(profileKey) || "{}"); } catch (_) {}
-  profile.currentSession = Math.max(Number(profile.currentSession)||1, sessionNumber);
-  await env.ASESMEN_KV.put(profileKey, JSON.stringify(profile));
+  if (!saved || !saved.ok) {
+    if (saved && saved.reason === "client_not_found") return jsonResponse({ ok:false, message:"Data klien tidak ditemukan." },404);
+    if (saved && saved.reason === "invalid_sessions") return jsonResponse({ ok:false, message:"Riwayat sesi tersimpan tidak valid. Data lama dipertahankan; hubungi administrator." },500);
+    if (saved && saved.reason === "invalid_payload") return jsonResponse({ ok:false, message:"Data sesi tidak valid." },400);
+    return jsonResponse({ ok:false, code:"CLINICAL_SESSION_SAVE_FAILED", message:"Penyimpanan sesi gagal. Data lama dipertahankan; silakan coba kembali." },503);
+  }
+  const updated = saved.session;
   let auditRecorded = true;
   try {
     await appendClinicalAudit(env, clientId, auth.counselor, "clinical_session_saved", [
@@ -2578,7 +2578,6 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
   } catch (_) { auditRecorded = false; }
   return jsonResponse({ ok: true, clientId, session: updated, auditRecorded });
 }
-
 async function handleListSubmittedClients(request, env) {
   if (!await authenticateCounselor(request, env)) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   // One-time migration: avoid rescanning every historical submission on
@@ -7152,6 +7151,58 @@ export class ClientAccessLock {
     let body;
     try { body = await request.json(); } catch (_) {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
+    }
+    if (body.type === "clinical_session_save") {
+      let result;
+      try {
+        // All clinical session snapshots for one client are updated through
+        // this one Durable Object instance (idFromName(clientId)). Keep the
+        // complete KV read/modify/write inside the DO concurrency barrier so
+        // writes for different session numbers cannot overwrite each other.
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const sessionNumber = Number(body.sessionNumber);
+          if (!Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > 100 ||
+              !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload) ||
+              !body.counselor || typeof body.counselor !== "object" || Array.isArray(body.counselor)) {
+            return { ok:false, reason:"invalid_payload" };
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return { ok:false, reason:"storage_unavailable" };
+          const clientId = String(body.clientId || "");
+          if (!/^[A-Za-z0-9_-]{1,80}$/.test(clientId)) return { ok:false, reason:"invalid_payload" };
+          const clientRaw = await kv.get("client:" + clientId);
+          if (!clientRaw) return { ok:false, reason:"client_not_found" };
+          const sessionsKey = "clinical-sessions:" + clientId;
+          const sessionsRaw = await kv.get(sessionsKey);
+          let sessions = [];
+          if (sessionsRaw !== null && sessionsRaw !== undefined) {
+            try { sessions = JSON.parse(sessionsRaw); }
+            catch (_) { return { ok:false, reason:"invalid_sessions" }; }
+            if (!Array.isArray(sessions)) return { ok:false, reason:"invalid_sessions" };
+          }
+          const idx = sessions.findIndex(item => Number(item.sessionNumber) === sessionNumber);
+          const previous = idx >= 0 ? sessions[idx] : null;
+          const now = new Date(Number(body.now) || Date.now()).toISOString();
+          const updated = buildClinicalSessionRevision(previous, body.payload, body.counselor, sessionNumber, now);
+          if (idx >= 0) sessions[idx] = updated;
+          else sessions.push(updated);
+          sessions.sort((a,b) => Number(a.sessionNumber) - Number(b.sessionNumber));
+          await kv.put(sessionsKey, JSON.stringify(sessions));
+          const profileKey = "clinical-profile:" + clientId;
+          let profile = {};
+          try { profile = JSON.parse(await kv.get(profileKey) || "{}"); } catch (_) {}
+          profile.currentSession = Math.max(Number(profile.currentSession) || 1, sessionNumber);
+          await kv.put(profileKey, JSON.stringify(profile));
+          return { ok:true, session:updated };
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "drawing_review_claim") {
