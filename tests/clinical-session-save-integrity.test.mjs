@@ -194,7 +194,7 @@ test("share metadata mutation validates expiry and rejects unknown clients", asy
 test("client share handler delegates client record metadata writes to Durable Object", () => {
   const handler = worker.slice(worker.indexOf("async function handleCreateClientShare("),worker.indexOf("\nasync function handleClaimClientAccess("));
   assert.match(handler,/type:"client_record_share_update"/);
-  assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(["']client:/);
+  assert.equal(handler.includes('ASESMEN_KV.put("client:'),false);
 });
 
 function makePermissionHarness() {
