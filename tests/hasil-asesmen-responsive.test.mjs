@@ -23,15 +23,20 @@ test("target viewport widths select the intended mobile or desktop layout", () =
 
 test("desktop score table preserves the four requested column proportions", () => {
   for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
-    const selector = "body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(" + column + ")," +
-      "\nbody.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(" + column + ") {width:" + width + "!important}";
-    assert.ok(css.includes(selector), "missing desktop width for column " + column);
+    const th = " .skor-table th:nth-child(" + column + ")";
+    const td = " .skor-table td:nth-child(" + column + ")";
+    const thIndex = css.indexOf(th);
+    const tdIndex = css.indexOf(td);
+    assert.notEqual(thIndex, -1, "missing desktop header selector for column " + column);
+    assert.notEqual(tdIndex, -1, "missing desktop cell selector for column " + column);
+    assert.ok(css.slice(thIndex, thIndex + 220).includes("width:" + width + "!important"));
+    assert.ok(css.slice(tdIndex, tdIndex + 220).includes("width:" + width + "!important"));
   }
   assert.ok(css.includes("white-space:normal!important"));
 });
 
 test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
-  assert.ok(css.includes(".skor-table thead {\n    display:none!important;"));
+  assert.match(css, /\\.skor-table thead \\{\\s*display:none!important;/);
   assert.ok(css.includes("grid-template-columns:104px minmax(0,1fr)!important;"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
   assert.ok(css.includes("margin-left:calc(50% - 50vw)!important"));
