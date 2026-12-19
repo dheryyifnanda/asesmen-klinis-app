@@ -188,14 +188,14 @@ async function handleGetClinicalAssessment(request, url, env) {
 }
 
 async function persistClinicalAssessmentClientMetadata(env, input) {
-  const result = await callClientAccessLock(input.clientId,env,{
+  return await callClientAccessLock(input.clientId,env,{
     type:"client_record_clinical_assessment_update",clientId:input.clientId,
     participantName:input.participantName,corroboratedName:input.corroboratedName || "",
-    clientAge:input.clientAge,status:input.status,now:input.now
+    clientAge:input.clientAge,status:input.status,now:input.now,
+    assessmentKey:input.assessmentKey,assessmentRecord:input.assessmentRecord,
+    expectedAssessmentRevision:input.expectedAssessmentRevision,
+    assessmentReplay:input.assessmentReplay===true
   });
-  if (!result || result.ok !== true) return result || {ok:false,reason:"storage_unavailable"};
-  await registerClientIdentity(env,input.clientId,result.record.clientName,"clinical_assessment");
-  return result;
 }
 
 async function handleSaveClinicalAssessment(request, env, ctx) {
@@ -286,7 +286,8 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     try {
       repaired = await persistClinicalAssessmentClientMetadata(env,{
         clientId,participantName,corroboratedName:identityReconciled?clientRecord.clientName:"",
-        clientAge,status:"completed",now
+        clientAge,status:"completed",now,assessmentKey:key,assessmentRecord:existing,
+        expectedAssessmentRevision:Number(existing.revision||0),assessmentReplay:true
       });
     } catch (_) { return jsonResponse({ok:false,message:"Jawaban telah tercatat, tetapi sinkronisasi metadata klien belum terkonfirmasi. Kirim ulang jawaban yang sama untuk menyelesaikan sinkronisasi."},503); }
     if (!repaired || repaired.ok !== true) return jsonResponse({ok:false,message:"Jawaban telah tercatat, tetapi sinkronisasi metadata klien belum terkonfirmasi. Kirim ulang jawaban yang sama untuk menyelesaikan sinkronisasi."},503);
@@ -317,10 +318,10 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     record.safetyPriority = Boolean(record.safeModeActive);
   }
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record));
     const clientMutation = await persistClinicalAssessmentClientMetadata(env,{
       clientId,participantName,corroboratedName:identityReconciled?clientRecord.clientName:"",
-      clientAge,status:record.status,now
+      clientAge,status:record.status,now,assessmentKey:key,assessmentRecord:record,
+      expectedAssessmentRevision:Number(existing&&existing.revision||0),assessmentReplay:false
     });
     if (!clientMutation || clientMutation.ok !== true) {
       return jsonResponse({ok:false,code:"CLIENT_METADATA_SYNC_PENDING",
@@ -7462,12 +7463,52 @@ export class ClientAccessLock {
           const clientAge=Number(body.clientAge);
           const status=String(body.status||"");
           const now=Number(body.now)||Date.now();
+          const assessmentKey=String(body.assessmentKey||"");
+          const assessmentRecord=body.assessmentRecord;
+          const expectedAssessmentRevision=Number(body.expectedAssessmentRevision);
+          const assessmentReplay=body.assessmentReplay===true;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || participantName.length<3 || participantName.length>160 ||
-              !Number.isInteger(clientAge) || clientAge<18 || clientAge>50 || !["draft","completed"].includes(status)) {
+              !Number.isInteger(clientAge) || clientAge<18 || clientAge>50 || !["draft","completed"].includes(status) ||
+              !assessmentKey.startsWith("clinical-assessment:"+clientId+":") ||
+              !assessmentRecord || typeof assessmentRecord!=="object" || Array.isArray(assessmentRecord) ||
+              assessmentRecord.clientId!==clientId || typeof assessmentRecord.assessmentId!=="string" ||
+              !assessmentRecord.assessmentId || assessmentRecord.assessmentId.length>120 ||
+              !["sesi1","sesi2","both"].includes(String(assessmentRecord.sessionKey||"")) ||
+              !assessmentRecord.answers || typeof assessmentRecord.answers!=="object" || Array.isArray(assessmentRecord.answers) ||
+              assessmentKey!=="clinical-assessment:"+clientId+":"+assessmentRecord.assessmentId ||
+              !Number.isInteger(expectedAssessmentRevision) || expectedAssessmentRevision<0 ||
+              assessmentRecord.status!==status || !Number.isInteger(assessmentRecord.revision)) {
             return {ok:false,reason:"invalid_payload"};
+          }
+          if (assessmentReplay && (status!=="completed" || Number(assessmentRecord.revision)!==expectedAssessmentRevision)) {
+            return {ok:false,reason:"invalid_replay"};
+          }
+          if (!assessmentReplay && Number(assessmentRecord.revision)!==expectedAssessmentRevision+1) {
+            return {ok:false,reason:"invalid_revision"};
           }
           const kv=this.env.ASESMEN_KV;
           if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const assessmentRaw=await kv.get(assessmentKey);
+          let currentAssessment=null;
+          if (assessmentRaw!==null && assessmentRaw!==undefined) {
+            try { currentAssessment=JSON.parse(assessmentRaw); } catch (_) { return {ok:false,reason:"invalid_assessment_record"}; }
+            if (!currentAssessment || typeof currentAssessment!=="object" || Array.isArray(currentAssessment) ||
+                currentAssessment.clientId!==clientId || currentAssessment.assessmentId!==assessmentRecord.assessmentId) {
+              return {ok:false,reason:"invalid_assessment_record"};
+            }
+          }
+          const currentAssessmentRevision=Number(currentAssessment&&currentAssessment.revision||0);
+          if (currentAssessmentRevision!==expectedAssessmentRevision) {
+            return {ok:false,reason:"assessment_revision_conflict"};
+          }
+          if (assessmentReplay) {
+            if (!currentAssessment || currentAssessment.status!=="completed" ||
+                JSON.stringify(currentAssessment)!==JSON.stringify(assessmentRecord)) {
+              return {ok:false,reason:"assessment_replay_mismatch"};
+            }
+          } else {
+            if (currentAssessment && currentAssessment.status==="completed") return {ok:false,reason:"assessment_completed"};
+          }
           const key="client:"+clientId;
           const raw=await kv.get(key);
           let record;
@@ -7494,7 +7535,9 @@ export class ClientAccessLock {
           record.clinicalAssessmentUpdatedAt=new Date(now).toISOString();
           record.clinicalAssessmentStatus=status;
           record.updatedAt=new Date(now).toISOString();
+          if (!assessmentReplay) await kv.put(assessmentKey,JSON.stringify(assessmentRecord));
           await kv.put(key,JSON.stringify(record));
+          await registerClientIdentity(this.env,clientId,record.clientName,"clinical_assessment");
           return {ok:true,record,identityReconciled};
         });
       } catch (_) {
