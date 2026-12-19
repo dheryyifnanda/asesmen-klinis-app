@@ -11,7 +11,10 @@ function makeLock() {
     transaction: async callback => callback({
       get: async key => values.get(key),
       put: async (key, value) => values.set(key, value),
-      delete: async key => values.delete(key)
+      delete: async key => values.delete(key),
+      list: async ({ prefix = "" } = {}) => new Map(
+        [...values.entries()].filter(([key]) => key.startsWith(prefix))
+      )
     })
   };
   return new ClientAccessLock({ storage }, {});
@@ -95,4 +98,45 @@ test("expired HTP review lease cannot be resurrected by its previous owner", asy
   });
   assert.equal(expiredRenew.ok, false);
   assert.equal(expiredRenew.reason, "stale_review_lease");
+});
+
+
+test("client deletion blocks active HTP review leases and tombstones future review claims", async () => {
+  const lock = makeLock();
+  const active = await call(lock, {
+    type: "drawing_review_claim", sessionId, reviewer: "reviewer-active", now: 1000
+  });
+  assert.equal(active.ok, true);
+
+  const blockedDelete = await call(lock, {
+    type: "drawing_client_delete_claim", now: 2000
+  });
+  assert.equal(blockedDelete.ok, false);
+  assert.equal(blockedDelete.reason, "review_in_progress");
+
+  const released = await call(lock, {
+    type: "drawing_review_release", sessionId, reviewer: "reviewer-active",
+    fencingToken: active.fencingToken, now: 3000
+  });
+  assert.equal(released.ok, true);
+
+  const deletion = await call(lock, {
+    type: "drawing_client_delete_claim", now: 4000
+  });
+  assert.equal(deletion.ok, true);
+  assert.equal(deletion.deleted, true);
+
+  const staleClaim = await call(lock, {
+    type: "drawing_review_claim", sessionId: "session_fence_test_002",
+    reviewer: "reviewer-after-delete", now: 5000
+  });
+  assert.equal(staleClaim.ok, false);
+  assert.equal(staleClaim.reason, "client_deleted");
+
+  const staleRenew = await call(lock, {
+    type: "drawing_review_renew", sessionId, reviewer: "reviewer-active",
+    fencingToken: active.fencingToken, now: 6000
+  });
+  assert.equal(staleRenew.ok, false);
+  assert.equal(staleRenew.reason, "client_deleted");
 });
