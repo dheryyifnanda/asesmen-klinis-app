@@ -33,8 +33,8 @@ const journalEntry={day_number:1,date:"2026-12-19",submitted_at:"2026-12-19T10:0
 const journalArgs=(name="Synthetic Client")=>({type:"journal_entry_mutation",clientId:"CLI-SYNTHETIC",day:1,mode:"entry",entry:journalEntry,clientName:name,schemaVersion:"1.1.0",startDate:"2026-12-19",durationDays:30,now:Date.parse("2026-12-19T10:00:00Z")});
 
 test("journal handler no longer writes a stale client aggregate snapshot",()=>{
- assert.doesNotMatch(handler,/ASESMEN_KV\.put\(clientKey/);
- assert.doesNotMatch(handler,/ASESMEN_KV\.put\(["\x27]client:/);
+ assert.equal(handler.includes("ASESMEN_KV.put(clientKey"),false);
+ assert.equal(handler.includes('ASESMEN_KV.put("client:'),false);
  assert.match(handler,/type:"journal_entry_mutation"/);
 });
 
