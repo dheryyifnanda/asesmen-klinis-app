@@ -4254,7 +4254,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (usesClientSessionWriteLock) {
     if (completed) {
       const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, submissionHash:finalizationHash, now:Date.now() });
-      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Sesi sedang difinalisasi atau sudah selesai. Jawaban tetap aman; muat ulang status sesi."},409);
+      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Penyimpanan sesi sedang berlangsung, difinalisasi, atau sudah selesai. Jawaban lokal tetap aman; tunggu sebentar lalu kirim ulang."},409);
       sessionFinalizeStarted = true;
       const waitUntil = Date.now() + 1500;
       let activeWriters = Number(lock.activeWriters) || 0;
