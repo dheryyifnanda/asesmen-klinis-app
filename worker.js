@@ -3786,6 +3786,10 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (!accessRole) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
+  const accessTokenHash = accessRole === "client"
+    ? await sha256Hex(request.headers.get("X-Client-Share-Token") || "") : "";
+  const accessDeviceHash = accessRole === "client"
+    ? await sha256Hex(request.headers.get("X-Client-Device-ID") || "") : "";
 
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
@@ -4334,23 +4338,26 @@ async function handleSaveClientProgress(request, env, ctx) {
     const saved = await callClientAccessLock(clientId,env,{
       type:"client_record_session_progress_save",clientId,sessionKey,patches,
       completed,accessRole,usesClientSessionWriteLock,finalizationHash,
+      accessTokenHash,accessDeviceHash,
       createIfMissing:raw===null||raw===undefined,now:Date.now()
     });
     if (!saved || saved.ok !== true) {
       if (sessionWriteLocked) await callClientAccessLock(clientId,env,{type:"client_session_draft_end",sessionKey,now:Date.now()}).catch(()=>{});
       if (sessionFinalizeStarted) await callClientAccessLock(clientId,env,{type:"client_session_finalize_abort",sessionKey,submissionHash:finalizationHash,now:Date.now()}).catch(()=>{});
       const reason = saved && saved.reason;
-      const status = reason === "permission_revoked" ? 403 :
+      const status = reason === "permission_revoked" ? 403 : reason === "access_revoked" ? 401 :
         ["conflict","session_locked","session_finalization_lost","session_completed"].includes(reason) ? 409 :
         reason === "invalid_payload" ? 400 : 503;
       return jsonResponse({
         ok:false,
-        code:reason==="conflict"?"CLIENT_RECORD_CONFLICT":reason==="permission_revoked"?"QUESTIONNAIRE_PERMISSION_REVOKED":"SESSION_SAVE_FAILED",
+        code:reason==="conflict"?"CLIENT_RECORD_CONFLICT":reason==="permission_revoked"?"QUESTIONNAIRE_PERMISSION_REVOKED":reason==="access_revoked"?"CLIENT_ACCESS_REVOKED":"SESSION_SAVE_FAILED",
         message:reason==="conflict"
           ?"Data klien berubah pada perangkat atau proses lain. Muat ulang rekaman terbaru sebelum menyimpan kembali."
           :reason==="permission_revoked"
             ?"Izin kuesioner telah dicabut sebelum penyimpanan selesai. Tidak ada perubahan jawaban yang diterapkan."
-            :"Penyimpanan jawaban belum dapat dikonfirmasi. Draf lokal tetap dipertahankan; silakan coba kembali."
+            :reason==="access_revoked"
+              ?"Akses klien telah dicabut atau tautan sudah diterbitkan ulang sebelum penyimpanan selesai."
+              :"Penyimpanan jawaban belum dapat dikonfirmasi. Draf lokal tetap dipertahankan; silakan coba kembali."
       },status);
     }
     record = saved.record;
@@ -7349,7 +7356,7 @@ export class ClientAccessLock {
               (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey) && !["affirmative","research"].includes(sessionKey)) ||
               !["client","counselor"].includes(accessRole) ||
               !Array.isArray(patches) || patches.length > 1000 ||
-              JSON.stringify(patches).length > 250000) {
+              JSON.stringify(patches).length > 350000) {
             return {ok:false,reason:"invalid_payload"};
           }
           if (body.usesClientSessionWriteLock === true) {
@@ -7383,6 +7390,17 @@ export class ClientAccessLock {
             return {ok:false,reason:"invalid_client_record"};
           }
           if (accessRole === "client") {
+            if (!/^[a-f0-9]{64}$/.test(String(body.accessTokenHash || "")) ||
+                !/^[a-f0-9]{64}$/.test(String(body.accessDeviceHash || ""))) {
+              return {ok:false,reason:"access_revoked"};
+            }
+            const active = await this.ctx.storage.get("active");
+            const claim = await this.ctx.storage.get("claim");
+            if (!active || active.tokenHash !== body.accessTokenHash || !Number.isFinite(active.expiresAt) ||
+                now > active.expiresAt || !claim || claim.tokenHash !== body.accessTokenHash ||
+                claim.deviceHash !== body.accessDeviceHash) {
+              return {ok:false,reason:"access_revoked"};
+            }
             const permissions = Object.assign({lgbtqHivAwareness:false,hivResearch:false},
               record.allowedQuestionnaires && typeof record.allowedQuestionnaires === "object" &&
               !Array.isArray(record.allowedQuestionnaires) ? record.allowedQuestionnaires : {});
