@@ -2302,6 +2302,36 @@ function defaultClientRecord(clientId) {
   return { clientId, clientName: "", allowedSession: "sesi1", allowedQuestionnaires: { lgbtqHivAwareness: false, hivResearch: false }, completedSessions: [], lockedByName: false, updatedAt: new Date().toISOString() };
 }
 
+async function buildClientRecordMutationPatch(baseRecord, nextRecord, excludedTopLevelKeys = []) {
+  const patches = [];
+  const excluded = new Set(excludedTopLevelKeys);
+  const isPlainObject = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  async function visit(baseValue, nextValue, path, baseExists, nextExists) {
+    if (baseExists === nextExists && (!baseExists || JSON.stringify(baseValue) === JSON.stringify(nextValue))) return;
+    if (nextExists && isPlainObject(nextValue) && (!baseExists || isPlainObject(baseValue))) {
+      const previous = baseExists ? baseValue : {};
+      const keys = new Set([...Object.keys(previous), ...Object.keys(nextValue)]);
+      for (const key of keys) {
+        await visit(previous[key], nextValue[key], [...path,key],
+          Object.prototype.hasOwnProperty.call(previous,key),
+          Object.prototype.hasOwnProperty.call(nextValue,key));
+      }
+      return;
+    }
+    const expectedHash = baseExists ? await sha256Hex(JSON.stringify(baseValue)) : "";
+    patches.push({path,expectedExists:baseExists,expectedHash,remove:!nextExists,...(nextExists?{value:nextValue}:{})});
+    if (patches.length > 1000) throw new Error("CLIENT_RECORD_PATCH_TOO_LARGE");
+  }
+  const base = isPlainObject(baseRecord) ? baseRecord : {};
+  const next = isPlainObject(nextRecord) ? nextRecord : {};
+  const keys = new Set([...Object.keys(base),...Object.keys(next)]);
+  for (const key of keys) {
+    if (excluded.has(key)) continue;
+    await visit(base[key],next[key],[key],Object.prototype.hasOwnProperty.call(base,key),Object.prototype.hasOwnProperty.call(next,key));
+  }
+  return patches;
+}
+
 async function handlePublicClientRegistration(request, env) {
   const parsed = await readJson(request, 4096);
   if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
@@ -3729,11 +3759,20 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (!accessRole) {
     return jsonResponse({ ok: false, message: "Link akses klien tidak valid atau sudah diganti." }, 401);
   }
+  const accessTokenHash = accessRole === "client"
+    ? await sha256Hex(request.headers.get("X-Client-Share-Token") || "") : "";
+  const accessDeviceHash = accessRole === "client"
+    ? await sha256Hex(request.headers.get("X-Client-Device-ID") || "") : "";
 
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
   let record;
   try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
   catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
+  if (!record || typeof record !== "object" || Array.isArray(record) ||
+      (record.clientId && String(record.clientId) !== clientId)) {
+    return jsonResponse({ok:false,message:"Data klien tidak valid."},500);
+  }
+  const baseRecord = JSON.parse(JSON.stringify(record));
   if (accessRole !== "counselor" && record.linkExpiresAt) {
     const expiryMs = Date.parse(record.linkExpiresAt);
     if (Number.isFinite(expiryMs) && Date.now() > expiryMs) {
@@ -4190,7 +4229,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     }
     record.clinicalReview = cleanReview;
   }
-  const isNewCompletion = completed && !(Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey));
+  let isNewCompletion = completed && !(Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey));
   if (completed) {
     if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
     if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
@@ -4268,7 +4307,34 @@ async function handleSaveClientProgress(request, env, ctx) {
   }
   try {
     if (request.signal.aborted) throw new Error("CLIENT_ABORTED");
-    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+    const patches = await buildClientRecordMutationPatch(baseRecord,record,["completedSessions","updatedAt"]);
+    const saved = await callClientAccessLock(clientId,env,{
+      type:"client_record_session_progress_save",clientId,sessionKey,patches,
+      completed,accessRole,usesClientSessionWriteLock,finalizationHash,
+      accessTokenHash,accessDeviceHash,
+      createIfMissing:raw===null||raw===undefined,now:Date.now()
+    });
+    if (!saved || saved.ok !== true) {
+      if (sessionWriteLocked) await callClientAccessLock(clientId,env,{type:"client_session_draft_end",sessionKey,now:Date.now()}).catch(()=>{});
+      if (sessionFinalizeStarted) await callClientAccessLock(clientId,env,{type:"client_session_finalize_abort",sessionKey,submissionHash:finalizationHash,now:Date.now()}).catch(()=>{});
+      const reason = saved && saved.reason;
+      const status = reason === "permission_revoked" ? 403 : reason === "access_revoked" ? 401 :
+        ["conflict","session_locked","session_finalization_lost","session_completed"].includes(reason) ? 409 :
+        reason === "invalid_payload" ? 400 : 503;
+      return jsonResponse({
+        ok:false,
+        code:reason==="conflict"?"CLIENT_RECORD_CONFLICT":reason==="permission_revoked"?"QUESTIONNAIRE_PERMISSION_REVOKED":reason==="access_revoked"?"CLIENT_ACCESS_REVOKED":"SESSION_SAVE_FAILED",
+        message:reason==="conflict"
+          ?"Data klien berubah pada perangkat atau proses lain. Muat ulang rekaman terbaru sebelum menyimpan kembali."
+          :reason==="permission_revoked"
+            ?"Izin kuesioner telah dicabut sebelum penyimpanan selesai. Tidak ada perubahan jawaban yang diterapkan."
+            :reason==="access_revoked"
+              ?"Akses klien telah dicabut atau tautan sudah diterbitkan ulang sebelum penyimpanan selesai."
+              :"Penyimpanan jawaban belum dapat dikonfirmasi. Draf lokal tetap dipertahankan; silakan coba kembali."
+      },status);
+    }
+    record = saved.record;
+    isNewCompletion = saved.newCompletion === true;
     if (sessionWriteLocked) {
       await callClientAccessLock(clientId, env, { type:"client_session_draft_end", sessionKey, now:Date.now() });
       sessionWriteLocked = false;
@@ -7239,6 +7305,128 @@ export class ClientAccessLock {
           profile.photoUpdatedAt = new Date(now).toISOString();
           await kv.put(profileKey, JSON.stringify(profile));
           return {ok:true,updatedAt:new Date(now).toISOString()};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_session_progress_save") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          const sessionKey = String(body.sessionKey || "");
+          const patches = body.patches;
+          const accessRole = String(body.accessRole || "");
+          const completed = body.completed === true;
+          const now = Number(body.now) || Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey) && !["affirmative","research"].includes(sessionKey)) ||
+              !["client","counselor"].includes(accessRole) ||
+              !Array.isArray(patches) || patches.length > 1000 ||
+              JSON.stringify(patches).length > 350000) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          if (body.usesClientSessionWriteLock === true) {
+            if (accessRole !== "client" || !QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) {
+              return {ok:false,reason:"invalid_payload"};
+            }
+            const state = await this.ctx.storage.get("client-session-write:" + sessionKey) ||
+              {activeWriters:0,finalizing:false,completed:false,finalizingUntil:0,finalizationHash:""};
+            if (completed) {
+              if (!state.finalizing || state.finalizationHash !== body.finalizationHash ||
+                  (Number(state.activeWriters) || 0) > 0 || Number(state.finalizingUntil) < now) {
+                return {ok:false,reason:"session_finalization_lost"};
+              }
+            } else if (state.completed || state.finalizing || (Number(state.activeWriters) || 0) < 1) {
+              return {ok:false,reason:"session_locked"};
+            }
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          let record;
+          if (raw === null || raw === undefined) {
+            if (body.createIfMissing !== true) return {ok:false,reason:"client_not_found"};
+            record = defaultClientRecord(clientId);
+          } else {
+            try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (accessRole === "client") {
+            if (!/^[a-f0-9]{64}$/.test(String(body.accessTokenHash || "")) ||
+                !/^[a-f0-9]{64}$/.test(String(body.accessDeviceHash || ""))) {
+              return {ok:false,reason:"access_revoked"};
+            }
+            const active = await this.ctx.storage.get("active");
+            const claim = await this.ctx.storage.get("claim");
+            if (!active || active.tokenHash !== body.accessTokenHash || !Number.isFinite(active.expiresAt) ||
+                now > active.expiresAt || !claim || claim.tokenHash !== body.accessTokenHash ||
+                claim.deviceHash !== body.accessDeviceHash) {
+              return {ok:false,reason:"access_revoked"};
+            }
+            const permissions = Object.assign({lgbtqHivAwareness:false,hivResearch:false},
+              record.allowedQuestionnaires && typeof record.allowedQuestionnaires === "object" &&
+              !Array.isArray(record.allowedQuestionnaires) ? record.allowedQuestionnaires : {});
+            if ((sessionKey === "affirmative" && !permissions.lgbtqHivAwareness) ||
+                (sessionKey === "research" && !permissions.hivResearch)) {
+              return {ok:false,reason:"permission_revoked"};
+            }
+            if (record.linkExpiresAt) {
+              const expiry = Date.parse(record.linkExpiresAt);
+              if (Number.isFinite(expiry) && now > expiry) return {ok:false,reason:"permission_revoked"};
+            }
+          }
+          for (const patch of patches) {
+            if (!patch || !Array.isArray(patch.path) || patch.path.length < 1 || patch.path.length > 10 ||
+                patch.path.some(part => typeof part !== "string" || !part || part.length > 160 ||
+                  ["__proto__","prototype","constructor"].includes(part)) ||
+                ["clientId","completedSessions","updatedAt"].includes(patch.path[0]) ||
+                typeof patch.expectedExists !== "boolean" ||
+                (patch.expectedExists && !/^[a-f0-9]{64}$/.test(String(patch.expectedHash || ""))) ||
+                typeof patch.remove !== "boolean" ||
+                (!patch.remove && !Object.prototype.hasOwnProperty.call(patch,"value"))) {
+              return {ok:false,reason:"invalid_payload"};
+            }
+            let parent = record;
+            for (const part of patch.path.slice(0,-1)) {
+              if (!Object.prototype.hasOwnProperty.call(parent,part)) parent[part] = {};
+              if (!parent[part] || typeof parent[part] !== "object" || Array.isArray(parent[part])) {
+                return {ok:false,reason:"conflict"};
+              }
+              parent = parent[part];
+            }
+            const leaf = patch.path[patch.path.length-1];
+            const currentExists = Object.prototype.hasOwnProperty.call(parent,leaf);
+            const current = parent[leaf];
+            if (patch.remove && !currentExists) continue;
+            if (!patch.remove && currentExists && JSON.stringify(current) === JSON.stringify(patch.value)) continue;
+            if (currentExists !== patch.expectedExists) return {ok:false,reason:"conflict"};
+            if (patch.expectedExists) {
+              const currentHash = await sha256Hex(JSON.stringify(current));
+              if (currentHash !== patch.expectedHash) return {ok:false,reason:"conflict"};
+            }
+            if (patch.remove) delete parent[leaf];
+            else parent[leaf] = patch.value;
+          }
+          const wasCompleted = Array.isArray(record.completedSessions) && record.completedSessions.includes(sessionKey);
+          if (completed) {
+            if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
+            if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
+            record.allowedSession = "none";
+          }
+          record.updatedAt = new Date(now).toISOString();
+          await kv.put(key,JSON.stringify(record));
+          return {ok:true,record,newCompletion:completed && !wasCompleted};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
