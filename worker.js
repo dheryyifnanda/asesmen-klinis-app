@@ -2707,6 +2707,7 @@ async function handleDeleteClient(request, url, env) {
         if (invitation.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
       }
       assessmentLinkCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !assessmentLinkCursor) throw new Error("CLINICAL_ASSESSMENT_LINK_LIST_CURSOR_MISSING");
     } while (assessmentLinkCursor);
 
     // Completed/draft two-session assessments contain answers, consent and
@@ -2723,7 +2724,8 @@ async function handleDeleteClient(request, url, env) {
     // HTP drawing submissions store clinical metadata in KV and uploaded images
     // in the private R2 bucket. Remove R2 objects first; keep KV records intact
     // if R2 cleanup fails so the operation can be retried without orphaning files.
-    if (env.DRAWING_PHOTOS) {
+    if (!env.DRAWING_PHOTOS) throw new Error("DRAWING_PHOTO_STORAGE_CLEANUP_UNAVAILABLE");
+    {
       if (typeof env.DRAWING_PHOTOS.list !== "function" || typeof env.DRAWING_PHOTOS.delete !== "function") {
         throw new Error("DRAWING_PHOTO_STORAGE_CLEANUP_UNAVAILABLE");
       }
