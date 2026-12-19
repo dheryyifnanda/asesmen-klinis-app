@@ -84,7 +84,7 @@ test("Sesi 22 assets and PWA cache use the new version",()=>{
  assert.ok(html.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
  assert.ok(html.includes('app-v20261210.js?v=20261218-score-ui-v1'));
  assert.ok(sw.includes('session22-meaning-values-purpose-instruments.js?v=20261213-sesi22-v1'));
- assert.ok(sw.includes('asesmen-klinis-shell-v77-uiux-precache-repair-v1-'));
+ assert.ok(sw.includes('asesmen-klinis-shell-v78-uiux-precache-repair-v2-'));
 });
 
 test("Sesi 22 client queue includes exactly 24 PMNT-24 items",()=>{
