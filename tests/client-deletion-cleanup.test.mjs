@@ -21,7 +21,16 @@ test("client deletion removes two-session assessment records, hashed invitations
     ["session25-ssct-review:" + clientId, JSON.stringify({clientId,review:"synthetic"})],
     ["drawing-link:hashed-drawing-001", JSON.stringify({clientId,status:"submitted"})],
     ["drawing-link:hashed-drawing-other", JSON.stringify({clientId:"CLI-OTHER",status:"submitted"})],
-    ["drawing-result:" + clientId + ":drawing-session-001", JSON.stringify({clientId,sessionId:"drawing-session-001",photos:{htp:"drawing/"+clientId+"/drawing-session-001/htp.jpg"}})]
+    ["drawing-result:" + clientId + ":drawing-session-001", JSON.stringify({clientId,sessionId:"drawing-session-001",photos:{htp:"drawing/"+clientId+"/drawing-session-001/htp.jpg"}})],
+    ["drawing-analysis:" + clientId + ":drawing-session-001", JSON.stringify({clientId,sessionId:"drawing-session-001",analysis:{status:"done"}})],
+    ["assessment-results-source:record:" + clientId + ":sesi1", JSON.stringify({clientId,sessionKey:"sesi1"})],
+    ["assessment-results-source:summary:" + clientId, JSON.stringify({clientId,source:"summary"})],
+    ["journal:push:" + clientId, JSON.stringify({clientId,subscription:{endpoint:"https://push.example"}})],
+    ["journal:reminder:" + clientId, JSON.stringify({clientId,enabled:true})],
+    ["journal:notification-settings:" + clientId, JSON.stringify({clientId,pushEnabled:true})],
+    ["journal:messages:" + clientId, JSON.stringify([{id:"synthetic-message"}])],
+    ["telehealth-session:TELEHEALTHSESSION000000000000", JSON.stringify({clientId,sessionId:"TELEHEALTHSESSION000000000000",status:"active"})],
+    ["telehealth-session:TELEHEALTHOTHER000000000000", JSON.stringify({clientId:"CLI-OTHER",sessionId:"TELEHEALTHOTHER000000000000",status:"active"})]
   ]);
   const deleted = [];
   const r2Objects = new Set([
@@ -34,7 +43,7 @@ test("client deletion removes two-session assessment records, hashed invitations
     QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"],
     authenticateCounselor:async()=>({user:"synthetic-reviewer",role:"counselor"}),
     validClientId:value=>typeof value==="string" && /^[A-Z0-9-]+$/.test(value),
-    callClientAccessLock:async()=>({ok:true}),
+    callClientAccessLock:async(_name,_env,operation)=>operation?.type==="revoke"?({ok:true,revoked:true}):({ok:true}),
     callReportEditLock:async()=>({ok:true,deleted:true}),
     hivPsychosocialApi:{deleteClientRecords:async()=>{}},
     jsonResponse:(body,status=200)=>({body,status}),
@@ -62,10 +71,19 @@ test("client deletion removes two-session assessment records, hashed invitations
     "clinical-assessment-link:hashed-invitation-001",
     "session25-tat:"+clientId,
     "session25-ssct-review:"+clientId,
-    "drawing-result:"+clientId+":drawing-session-001"
+    "drawing-result:"+clientId+":drawing-session-001",
+    "drawing-analysis:"+clientId+":drawing-session-001",
+    "assessment-results-source:record:"+clientId+":sesi1",
+    "assessment-results-source:summary:"+clientId,
+    "journal:push:"+clientId,
+    "journal:reminder:"+clientId,
+    "journal:notification-settings:"+clientId,
+    "journal:messages:"+clientId,
+    "telehealth-session:TELEHEALTHSESSION000000000000"
   ]) assert.equal(values.has(key),false,key+" should be deleted");
   assert.equal(values.has("clinical-assessment-link:hashed-invitation-other"),true,"another client's invitation must remain");
   assert.equal(values.has("drawing-link:hashed-drawing-other"),true,"another client's drawing invitation must remain");
+  assert.equal(values.has("telehealth-session:TELEHEALTHOTHER000000000000"),true,"another client's telehealth session must remain");
   assert.equal(r2Objects.has("drawing/" + clientId + "/drawing-session-001/htp.jpg"),false,"client HTP photo must be deleted from R2");
   assert.equal(r2Objects.has("drawing/CLI-OTHER/drawing-session-002/htp.jpg"),true,"another client's HTP photo must remain");
   assert.deepEqual(deletedR2,["drawing/" + clientId + "/drawing-session-001/htp.jpg"]);
