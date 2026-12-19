@@ -126,6 +126,22 @@ function buildWorkerHarness() {
     '  return request.headers.get("X-Client-Share-Token") === "test-share-token" && request.headers.get("X-Client-Device-ID") === "test-device-token" ? "client" : null;',
     "}",
     "async function callClientAccessLock(clientId, env, operation) {",
+    '  if (operation.type === "client_record_session_progress_save") {',
+    '    const key = "client:" + clientId;',
+    '    const raw = await env.ASESMEN_KV.get(key);',
+    '    const record = raw ? JSON.parse(raw) : defaultClientRecord(clientId);',
+    '    const wasCompleted = Array.isArray(record.completedSessions) && record.completedSessions.includes(operation.sessionKey);',
+    '    for (const patch of operation.patches || []) {',
+    '      let parent = record;',
+    '      for (const part of patch.path.slice(0,-1)) { if (!parent[part] || typeof parent[part] !== "object") parent[part] = {}; parent = parent[part]; }',
+    '      const leaf = patch.path[patch.path.length-1];',
+    '      if (patch.remove) delete parent[leaf]; else parent[leaf] = patch.value;',
+    '    }',
+    '    if (operation.completed) { if (!Array.isArray(record.completedSessions)) record.completedSessions = []; if (!record.completedSessions.includes(operation.sessionKey)) record.completedSessions.push(operation.sessionKey); record.allowedSession = "none"; }',
+    '    record.updatedAt = new Date(operation.now || Date.now()).toISOString();',
+    '    await env.ASESMEN_KV.put(key, JSON.stringify(record));',
+    '    return { ok:true, record, newCompletion:operation.completed && !wasCompleted };',
+    '  }',
     '  if (operation.type === "client_session_finalize_begin") return { ok:true, activeWriters:0 };',
     '  if (operation.type === "client_session_finalize_commit") return { ok:true, completed:true };',
     '  if (operation.type === "client_session_draft_begin" || operation.type === "client_session_draft_end" || operation.type === "client_session_finalize_abort") return { ok:true, activeWriters:0 };',
@@ -156,6 +172,21 @@ function buildWorkerHarness() {
 
   const sandbox = {
     callClientAccessLock: async (clientId, env, operation) => {
+      if (operation.type === "client_record_session_progress_save") {
+        const key="client:"+clientId;
+        const raw=await env.ASESMEN_KV.get(key);
+        const record=raw?JSON.parse(raw):{clientId,clientName:"",completedSessions:[],submissions:{}};
+        const wasCompleted=Array.isArray(record.completedSessions)&&record.completedSessions.includes(operation.sessionKey);
+        for(const patch of operation.patches||[]){
+          let parent=record;
+          for(const part of patch.path.slice(0,-1)){if(!parent[part]||typeof parent[part]!=="object")parent[part]={};parent=parent[part];}
+          const leaf=patch.path[patch.path.length-1];if(patch.remove)delete parent[leaf];else parent[leaf]=patch.value;
+        }
+        if(operation.completed){if(!Array.isArray(record.completedSessions))record.completedSessions=[];if(!record.completedSessions.includes(operation.sessionKey))record.completedSessions.push(operation.sessionKey);record.allowedSession="none";}
+        record.updatedAt=new Date(operation.now||Date.now()).toISOString();
+        await env.ASESMEN_KV.put(key,JSON.stringify(record));
+        return {ok:true,record,newCompletion:operation.completed&&!wasCompleted};
+      }
       if (operation.type === "client_session_finalize_begin") return { ok:true, activeWriters:0 };
       if (operation.type === "client_session_finalize_commit") return { ok:true, completed:true };
       if (["client_session_draft_begin","client_session_draft_end","client_session_finalize_abort"].includes(operation.type)) return { ok:true, activeWriters:0 };
