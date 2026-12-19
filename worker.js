@@ -4254,7 +4254,7 @@ async function handleSaveClientProgress(request, env, ctx) {
   if (usesClientSessionWriteLock) {
     if (completed) {
       const lock = await callClientAccessLock(clientId, env, { type:"client_session_finalize_begin", sessionKey, submissionHash:finalizationHash, now:Date.now() });
-      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Sesi sedang difinalisasi atau sudah selesai. Jawaban tetap aman; muat ulang status sesi."},409);
+      if (!lock || !lock.ok) return jsonResponse({ok:false,code:"SESSION_WRITE_LOCKED",message:"Penyimpanan sesi sedang berlangsung, difinalisasi, atau sudah selesai. Jawaban lokal tetap aman; tunggu sebentar lalu kirim ulang."},409);
       sessionFinalizeStarted = true;
       const waitUntil = Date.now() + 1500;
       let activeWriters = Number(lock.activeWriters) || 0;
@@ -7678,7 +7678,13 @@ export class ClientAccessLock {
         if (body.type === "client_session_draft_begin") {
           if (state.completed) return { ok:false, reason:"completed" };
           if (state.finalizing) return { ok:false, reason:"finalizing" };
-          state.activeWriters = Math.min(100, Math.max(0, Number(state.activeWriters) || 0) + 1);
+          // The caller reads and writes the full client snapshot in KV. Allowing
+          // multiple writers here creates a lost-update race: both can read the
+          // same old snapshot and the last KV put silently erases the first.
+          // Admit exactly one draft writer per client session; competing saves
+          // receive a retryable conflict instead of overwriting one another.
+          if ((Number(state.activeWriters) || 0) > 0) return { ok:false, reason:"writer_in_progress", activeWriters:Number(state.activeWriters)||0 };
+          state.activeWriters = 1;
           await txn.put(key, state);
           return { ok:true, activeWriters:state.activeWriters };
         }
