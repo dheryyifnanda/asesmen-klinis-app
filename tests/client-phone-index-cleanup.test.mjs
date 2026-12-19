@@ -12,7 +12,7 @@ assert.ok(helperStart>=0&&helperEnd>helperStart);
 assert.ok(handlerStart>=0&&handlerEnd>handlerStart);
 const helper=worker.slice(helperStart,helperEnd);
 const handler=worker.slice(handlerStart,handlerEnd);
-const sandbox={String,Error,Set};
+const sandbox={String,Error,Set,validClientId:id=>/^CLI-[A-Za-z0-9_-]{1,100}$/.test(String(id||""))};
 vm.runInNewContext(helper+"\nglobalThis.deleteClientPhoneIndexes=deleteClientPhoneIndexes;",sandbox);
 
 function makeKv(entries,pages){
