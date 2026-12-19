@@ -2815,6 +2815,7 @@ async function handleDeleteClient(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+  const phoneHashesToRelease=new Set();
 
   // Fence public registration state before deleting its client record.
   // The per-phone Durable Object serializes deletion against in-flight registration.
@@ -2822,10 +2823,17 @@ async function handleDeleteClient(request, url, env) {
     const clientRaw=await env.ASESMEN_KV.get("client:"+clientId);
     if (clientRaw) {
       let clientRecord;
-      try { clientRecord=JSON.parse(clientRaw); } catch (_) {
+      try {
+        clientRecord=JSON.parse(clientRaw);
+        if (!clientRecord || typeof clientRecord!=="object" || Array.isArray(clientRecord) ||
+            (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) throw new Error("CLIENT_RECORD_INVALID");
+      } catch (_) {
         return jsonResponse({ok:false,message:"Data klien tidak dapat diverifikasi. Penghapusan dihentikan tanpa mengubah data."},503);
       }
-      const phoneHash=String(clientRecord && clientRecord.whatsappHash || "");
+      if (typeof clientRecord.whatsappHash==="string" && /^[a-f0-9]{64}$/.test(clientRecord.whatsappHash)) {
+        phoneHashesToRelease.add(clientRecord.whatsappHash);
+      }
+      const phoneHash=String(clientRecord.whatsappHash || "");
       if (/^[a-f0-9]{64}$/.test(phoneHash)) {
         const registrationDelete=await callClientAccessLock(phoneHash,env,{
           type:"public_client_registration_delete_claim",phoneHash,clientId,now:Date.now()
@@ -3142,6 +3150,33 @@ async function handleDeleteClient(request, url, env) {
       if (remaining.length !== notificationHistory.length) {
         await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
       }
+    }
+
+    // Remove legacy hashed phone indexes only when their stored value matches this client.
+    // This also recovers hashes that were not retained in the client aggregate.
+    let phoneIndexCursor;
+    do {
+      const page=await env.ASESMEN_KV.list({prefix:"client-phone:",limit:1000,cursor:phoneIndexCursor});
+      for (const item of page.keys||[]) {
+        const indexedClientId=await env.ASESMEN_KV.get(item.name);
+        if (indexedClientId!==clientId) continue;
+        const hash=item.name.slice("client-phone:".length);
+        if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error("CLIENT_PHONE_INDEX_KEY_INVALID");
+        phoneHashesToRelease.add(hash);
+        await env.ASESMEN_KV.delete(item.name);
+      }
+      const nextPhoneCursor=page.list_complete?undefined:page.cursor;
+      if (!page.list_complete && (!nextPhoneCursor || nextPhoneCursor===phoneIndexCursor)) throw new Error("CLIENT_PHONE_INDEX_CURSOR_INVALID");
+      phoneIndexCursor=nextPhoneCursor;
+    } while (phoneIndexCursor);
+
+    // Keep the deletion fence active during cleanup. Release it only after all
+    // client-specific records and phone indexes have been cleaned successfully.
+    for (const phoneHash of phoneHashesToRelease) {
+      const released=await callClientAccessLock(phoneHash,env,{
+        type:"public_client_registration_release",phoneHash,clientId,now:Date.now()
+      });
+      if (!released || released.ok!==true) throw new Error("CLIENT_PHONE_REGISTRATION_RELEASE_FAILED");
     }
 
     // Keep the journal intact until every other cleanup stage has succeeded.
@@ -8088,6 +8123,20 @@ if (body.type === "journal_entry_mutation") {
         const next=Object.assign({},state||{phoneHash,clientId,completed:true},{deleted:true,deletedAt:now});
         await txn.put(key,next);
         return {ok:true,clientId,deleted:true,alreadyDeleted:!!(state&&state.deleted===true)};
+      }
+      if (body.type === "public_client_registration_release") {
+        const phoneHash=String(body.phoneHash||"");
+        const clientId=String(body.clientId||"");
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^CLI-[A-F0-9]{24}$/.test(clientId)) {
+          return {ok:false,reason:"invalid_payload"};
+        }
+        const state=await txn.get("public:registration");
+        if (!state) return {ok:true,alreadyReleased:true};
+        if (state.phoneHash!==phoneHash || state.clientId!==clientId) {
+          return {ok:false,reason:"registration_claim_mismatch"};
+        }
+        await txn.delete("public:registration");
+        return {ok:true,alreadyReleased:false};
       }
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
