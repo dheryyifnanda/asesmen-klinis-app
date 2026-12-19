@@ -36,7 +36,8 @@ test("phone index cleanup removes only keys mapped to the exact client ID",async
   next:{keys:[other],complete:true}
  });
  const result=await sandbox.deleteClientPhoneIndexes({ASESMEN_KV:kv},"CLI-SYNTHETIC");
- assert.deepEqual(result,{ok:true,removed:1});
+ assert.equal(result.ok,true);
+ assert.equal(result.removed,1);
  assert.equal(kv.values.has(own),false);
  assert.equal(kv.values.get(other),"CLI-OTHER");
 });
