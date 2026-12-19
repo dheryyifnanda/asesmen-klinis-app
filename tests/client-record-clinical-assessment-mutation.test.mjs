@@ -22,7 +22,7 @@ assert.ok(permissionStart>operationEnd&&permissionEnd>permissionStart,"serialize
 const operation=worker.slice(operationStart,operationEnd)+worker.slice(permissionStart,permissionEnd);
 
 function normalizeClientIdentityName(value){
- return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").toLocaleLowerCase("id-ID");
+ return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ").toLocaleLowerCase("id-ID");
 }
 function harness(initial=null,failPut=false){
  const values=new Map();
