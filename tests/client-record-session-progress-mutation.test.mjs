@@ -141,6 +141,32 @@ test("client save commit revalidates current access token, device claim, and ses
   assert.deepEqual(h.read().submissions.sesi1.answers,{Q1:1});
 });
 
+test("completed client submission requires the matching active finalization hash",async()=>{
+  const tokenHash="a".repeat(64),deviceHash="b".repeat(64),finalizationHash="c".repeat(64);
+  const base=initialRecord(),next=clone(base);
+  next.submissions.sesi1={answers:{Q1:1},completed:true};
+  const patches=await makeHarness(base).patch(base,next);
+  const storageSeed={
+    active:{tokenHash,expiresAt:Date.now()+60000},
+    claim:{tokenHash,deviceHash},
+    "client-session-write:sesi1":{activeWriters:0,finalizing:true,completed:false,finalizingUntil:Date.now()+10000,finalizationHash}
+  };
+  const h=makeHarness(base,storageSeed);
+  const committed=await h.run(saveArgs(patches,"sesi1",{
+    completed:true,accessRole:"client",usesClientSessionWriteLock:true,finalizationHash,
+    accessTokenHash:tokenHash,accessDeviceHash:deviceHash
+  }));
+  assert.equal(committed.ok,true,JSON.stringify(committed));
+  assert.deepEqual(h.read().completedSessions,["sesi1"]);
+  const stale=makeHarness(base,{...storageSeed,"client-session-write:sesi1":{...storageSeed["client-session-write:sesi1"],finalizationHash:"d".repeat(64)}});
+  const rejected=await stale.run(saveArgs(patches,"sesi1",{
+    completed:true,accessRole:"client",usesClientSessionWriteLock:true,finalizationHash,
+    accessTokenHash:tokenHash,accessDeviceHash:deviceHash
+  }));
+  assert.equal(rejected.ok,false);
+  assert.equal(rejected.reason,"session_finalization_lost");
+});
+
 test("revoked access or missing session writer lock prevents a client progress commit",async()=>{
   const tokenHash="a".repeat(64),deviceHash="b".repeat(64);
   const base=initialRecord(),next=clone(base);next.submissions.sesi1={answers:{Q1:1}};
