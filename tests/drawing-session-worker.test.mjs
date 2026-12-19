@@ -266,6 +266,56 @@ test("synthetic HTP submission runs providers, persists all drafts, and exposes 
   }finally{globalThis.fetch=originalFetch;}
 });
 
+test("late HTP analysis cannot recreate its projection after the invitation is deleted",async()=>{
+  const h=makeHarness();
+  Object.assign(h.env,{
+    AI_ENABLED:"true",CLINICAL_GATE_ENABLED:"true",ACTIVE_AI_PROVIDERS:"gemini,grok,qwen,openrouter,xai",
+    DPA_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_CLINICAL_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_MEDIA_SCOPE_APPROVED_PROVIDERS:"gemini,qwen,grok",CLINICAL_AI_ALLOW_SENSITIVE_MEDIA:"true",
+    CLINICAL_AUDIT_HMAC_KEY_V1:"synthetic-drawing-hmac-key-32-bytes-minimum",
+    AI_CLINICAL_GEMINI_APPROVED:"true",AI_CLINICAL_GEMINI_MODEL_VALIDATED:"true",
+    AI_CLINICAL_CLOUDFLARE_APPROVED:"true",AI_CLINICAL_CLOUDFLARE_MODEL_VALIDATED:"true",
+    AI_CLINICAL_CLOUDFLARE_LICENSE_APPROVED:"true",AI_CLINICAL_QWEN_LICENSE_APPROVED:"true",
+    AI_CLINICAL_GROK_APPROVED:"true",AI_CLINICAL_GROK_MODEL_VALIDATED:"true",
+    GEMINI_API_KEY:"synthetic-gemini-key",XAI_API_KEY:"synthetic-xai-key",
+    AI:{run:async()=>({response:"Deskripsi visual sintetis: rumah, pohon, dan figur manusia."})}
+  });
+  const originalFetch=globalThis.fetch;
+  let releaseProvider;
+  let providerStarted=false;
+  const providerGate=new Promise(resolve=>{releaseProvider=resolve;});
+  globalThis.fetch=async(url,options)=>{
+    providerStarted=true;
+    await providerGate;
+    const host=new URL(String(url)).host,payload=JSON.parse(options.body);
+    if(host==="generativelanguage.googleapis.com") {
+      return new Response(JSON.stringify({candidates:[{content:{parts:[{text:"Draf Gemini sintetis."}]}}]}),{status:200});
+    }
+    if(host==="api.x.ai") {
+      return new Response(JSON.stringify({output:[{type:"message",content:[{type:"output_text",text:"Pemeriksaan silang sintetis."}]}]}),{status:200});
+    }
+    throw new Error("Unexpected provider host "+host);
+  };
+  try {
+    const link=await h.createLink();
+    const form=h.makeForm();
+    form.set("aiConsent","true");
+    form.set("aiConsentVersion","drawing-ai-consent-2026-12-v7");
+    const submitted=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
+    assert.equal(submitted.status,201);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(providerStarted,true,"synthetic provider work must be pending before deletion");
+    const tokenHash=createHash("sha256").update(link.body.token).digest("hex");
+    h.kv.delete("drawing-link:"+tokenHash);
+    releaseProvider();
+    await Promise.all(h.pending);
+    assert.equal(h.kv.has("drawing-analysis:CLIENT-1:"+submitted.body.sessionId),false,
+      "a late asynchronous AI result must not recreate data after its drawing invitation is deleted");
+  } finally {
+    releaseProvider();
+    globalThis.fetch=originalFetch;
+  }
+});
+
 test("only counselor accounts may issue drawing links",async()=>{
   const h=makeHarness();
   const psychologist=await h.call("/api/drawing/link",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer psychologist"},body:JSON.stringify({clientId:"CLIENT-1"})});

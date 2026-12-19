@@ -447,6 +447,22 @@ export function createDrawingSessionApi(deps) {
               analysis, updatedAt:new Date().toISOString()
             };
             await env.ASESMEN_KV.put(analysisKey,JSON.stringify(analysisEntry));
+            // Client deletion removes the drawing invitation before it removes
+            // the isolated analysis projection. Re-check the invitation after
+            // the asynchronous write: if deletion won the race, remove the
+            // just-written projection so a late AI task cannot resurrect data.
+            let currentLink = null;
+            try {
+              currentLink = JSON.parse(await env.ASESMEN_KV.get(LINK_PREFIX + link.tokenHash) || "null");
+            } catch (_) {}
+            const invitationStillActive = Boolean(
+              currentLink && currentLink.clientId === link.clientId &&
+              currentLink.sessionId === sessionId && currentLink.status === "submitted"
+            );
+            if (!invitationStillActive) {
+              await env.ASESMEN_KV.delete(analysisKey);
+              return;
+            }
             try {
               if (appendClinicalAudit) await appendClinicalAudit(env,link.clientId,{user:"system:drawing-ai"},"drawing_ai_parallel_analysis",[sessionId,analysis.status]);
             } catch (_) {}
