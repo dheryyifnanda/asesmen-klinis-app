@@ -338,7 +338,9 @@ async function handleListClinicalAssessments(request, url, env) {
           if (record && record.status === "completed") assessments.push(record);
         } catch (_) {}
       }
-      cursor = page.list_complete ? undefined : page.cursor;
+      const nextCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextCursor || nextCursor === cursor)) throw new Error("CLINICAL_ASSESSMENT_LIST_CURSOR_INVALID");
+      cursor = nextCursor;
     } while (cursor);
   } catch (_) {
     return jsonResponse({ok:false,message:"Hasil asesmen belum dapat dimuat dari penyimpanan."},503);
@@ -1487,7 +1489,9 @@ async function dispatchJournalReminders(env) {
         await env.ASESMEN_KV.put(item.name,JSON.stringify(settings));
       }
     }
-    cursor = page.list_complete ? undefined : page.cursor;
+    const nextCursor = page.list_complete ? undefined : page.cursor;
+    if (!page.list_complete && (!nextCursor || nextCursor === cursor)) return;
+    cursor = nextCursor;
   } while (cursor);
 }
 
@@ -2581,7 +2585,9 @@ async function handleListSubmittedClients(request, env) {
           }
         }catch(_){}
       }
-      legacyCursor=legacyPage.list_complete?undefined:legacyPage.cursor;
+      const nextLegacyCursor=legacyPage.list_complete?undefined:legacyPage.cursor;
+      if(!legacyPage.list_complete&&(!nextLegacyCursor||nextLegacyCursor===legacyCursor))return jsonResponse({ok:false,message:"Migrasi data lama belum dapat diselesaikan karena pagination penyimpanan tidak valid."},503);
+      legacyCursor=nextLegacyCursor;
     }while(legacyCursor);
     await env.ASESMEN_KV.put(legacyMigrationKey,new Date().toISOString());
   }
@@ -2630,7 +2636,9 @@ async function handleListSubmittedClients(request, env) {
         });
       } catch (_) {}
     }
-    cursor = page.list_complete ? undefined : page.cursor;
+    const nextCursor = page.list_complete ? undefined : page.cursor;
+    if (!page.list_complete && (!nextCursor || nextCursor === cursor)) return jsonResponse({ok:false,message:"Daftar klien belum dapat dimuat lengkap karena pagination penyimpanan tidak valid."},503);
+    cursor = nextCursor;
   } while (cursor);
   clients.sort((a,b) => String(b.latestSubmissionAt).localeCompare(String(a.latestSubmissionAt)));
   return jsonResponse({ ok: true, clients });
@@ -3204,7 +3212,9 @@ async function handleGetClientSession(request, url, env) {
         }
       } catch (_) {}
     }
-    cursor = page.list_complete ? undefined : page.cursor;
+    const nextCursor = page.list_complete ? undefined : page.cursor;
+    if (!page.list_complete && (!nextCursor || nextCursor === cursor)) return jsonResponse({ok:false,message:"Riwayat jawaban lama belum dapat dimuat lengkap karena pagination penyimpanan tidak valid."},503);
+    cursor = nextCursor;
   } while (cursor);
 
   if (migrated) {
