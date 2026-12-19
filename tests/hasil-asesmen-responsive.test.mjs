@@ -9,7 +9,7 @@ const scoring = readFileSync("instruments.js", "utf8");
 
 test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet", () => {
   assert.match(html, /id="assessment-score-section" class="hasil-page hasil-section"/);
-  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261218-score-ui-v2/);
+  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261219-fullwidth-flat-v3/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
@@ -23,7 +23,7 @@ test("target viewport widths select the intended mobile or desktop layout", () =
 test("desktop score table preserves the four requested column proportions", () => {
   assert.match(css, /max-width:\s*767px/);
   assert.match(css, /min-width:\s*768px/);
-  for (const [column, width] of [[1,"16%"],[2,"8%"],[3,"36%"],[4,"40%"]]) {
+  for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
     assert.match(css, new RegExp("nth-child\\(" + column + "\\)\\s*\\{width:" + width.replace("%","\\%") + "\\}"));
   }
   assert.match(css, /white-space:\s*nowrap/);
