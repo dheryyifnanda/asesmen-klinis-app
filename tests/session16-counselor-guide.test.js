@@ -78,7 +78,7 @@ test("Sesi 16 guide is mounted only in the counselor's active Sesi 16 results an
   const appIndex = html.indexOf("app-v20261210.js?v=20261218-score-ui-v1");
   assert.ok(guideIndex >= 0 && appIndex > guideIndex);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /asesmen-klinis-shell-v77-uiux-precache-repair-v1-/);
+  assert.match(sw, /asesmen-klinis-shell-v78-uiux-precache-repair-v2-/);
 });
 
 test("Session 16 docs describe 19 instruments, 442 items, and responsible interpretation", () => {
