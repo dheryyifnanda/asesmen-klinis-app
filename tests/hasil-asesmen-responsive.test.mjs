@@ -9,7 +9,7 @@ const scoring = readFileSync("instruments.js", "utf8");
 
 test("Hasil Asesmen score section uses the dedicated flat responsive stylesheet", () => {
   assert.match(html, /id="assessment-score-section" class="hasil-page hasil-section"/);
-  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261219-fullwidth-flat-v4/);
+  assert.match(html, /hasil-asesmen-responsive\.css\?v=20261219-fullwidth-flat-v5/);
   assert.match(html, /app-v20261210\.js\?v=20261218-score-ui-v1/);
 });
 
@@ -18,6 +18,7 @@ test("target viewport widths select the intended mobile or desktop layout", () =
   assert.deepEqual(widths.map(width => width < 768 ? "mobile" : "desktop"), ["mobile", "mobile", "desktop", "desktop"]);
   assert.match(css, /max-width:767px/);
   assert.match(css, /min-width:768px/);
+  assert.doesNotMatch(css, /#view-clinician:has\\(#assessment-score-section\\)\\s*\\{\\s*display:\\s*block/i);
 });
 
 test("desktop score table preserves the four requested column proportions", () => {
@@ -33,6 +34,8 @@ test("mobile score rows become flat labelled rows instead of a squeezed table", 
   assert.ok(css.includes(".skor-table thead {\n    display:none!important;"));
   assert.match(css, /grid-template-columns:\\s*104px minmax\\(0,1fr\\)/);
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
+  assert.ok(css.includes("margin-left:calc(50% - 50vw)!important"));
+  assert.ok(css.includes("#clinician-report-panel:has(#assessment-score-section)"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(n)"));
   for (const label of ["Instrumen","Sesi","Skor","Interpretasi"]) assert.ok(app.includes('setAttribute("data-label", "' + label + '")'));
 });
