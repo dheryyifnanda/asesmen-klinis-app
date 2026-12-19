@@ -330,13 +330,14 @@ async function handleListClinicalAssessments(request, url, env) {
   try {
     do {
       const page = await env.ASESMEN_KV.list({prefix,limit:100,cursor});
-      for (const item of page.keys || []) {
+      if (!page || !Array.isArray(page.keys)) throw new Error("CLINICAL_ASSESSMENT_LIST_INVALID");
+      for (const item of page.keys) {
         const raw = await env.ASESMEN_KV.get(item.name);
-        if (!raw) continue;
-        try {
-          const record = JSON.parse(raw);
-          if (record && record.status === "completed") assessments.push(record);
-        } catch (_) {}
+        if (raw === null || raw === undefined) throw new Error("CLINICAL_ASSESSMENT_RECORD_MISSING");
+        let record;
+        try { record = JSON.parse(raw); } catch (_) { throw new Error("CLINICAL_ASSESSMENT_RECORD_UNREADABLE"); }
+        if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("CLINICAL_ASSESSMENT_RECORD_INVALID");
+        if (record.status === "completed") assessments.push(record);
       }
       const nextCursor = page.list_complete ? undefined : page.cursor;
       if (!page.list_complete && (!nextCursor || nextCursor === cursor)) throw new Error("CLINICAL_ASSESSMENT_LIST_CURSOR_INVALID");
@@ -2644,19 +2645,27 @@ async function handleListSubmittedClients(request, env) {
   }
   const clients = [];
   let cursor;
-  do {
-    const page = await env.ASESMEN_KV.list({ prefix: "client:", limit: 1000, cursor });
-    for (const item of page.keys || []) {
-      const raw = await env.ASESMEN_KV.get(item.name);
-      if (!raw) continue;
-      try {
-        const record = JSON.parse(raw);
-        const submissions = record.submissions && typeof record.submissions === "object" ? record.submissions : {};
+  try {
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "client:", limit: 1000, cursor });
+      if (!page || !Array.isArray(page.keys)) throw new Error("CLIENT_LIST_RESPONSE_INVALID");
+      for (const item of page.keys) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (raw === null || raw === undefined) throw new Error("CLIENT_RECORD_MISSING");
+        let record;
+        try { record = JSON.parse(raw); } catch (_) { throw new Error("CLIENT_RECORD_UNREADABLE"); }
+        if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("CLIENT_RECORD_INVALID");
+        const submissions = record.submissions && typeof record.submissions === "object" && !Array.isArray(record.submissions) ? record.submissions : {};
         const completedSessions = Array.isArray(record.completedSessions) ? record.completedSessions : [];
         const clientId = String(record.clientId || item.name.slice(7));
         if (!validClientId(clientId)) continue;
         const sessions = QUESTIONNAIRE_SESSION_KEYS.filter(key => submissions[key] && submissions[key].answers);
-        let journalStore = {}; try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
+        const journalRaw = await env.ASESMEN_KV.get("journal30:" + clientId);
+        let journalStore = {};
+        if (journalRaw !== null && journalRaw !== undefined && journalRaw !== "") {
+          try { journalStore = JSON.parse(journalRaw); } catch (_) { throw new Error("CLIENT_JOURNAL_UNREADABLE"); }
+          if (!journalStore || typeof journalStore !== "object" || Array.isArray(journalStore)) throw new Error("CLIENT_JOURNAL_INVALID");
+        }
         const journalEntries = Object.keys(journalStore.entries || {}).length;
         const overwhelmSignalCount = Array.isArray(journalStore.overwhelm_signals) ? journalStore.overwhelm_signals.length : 0;
         const hasHivPsychosocial=Array.isArray(record.hivPsychosocialAssessmentIds)&&record.hivPsychosocialAssessmentIds.length>0;
@@ -2685,12 +2694,14 @@ async function handleListSubmittedClients(request, env) {
           )),
           updatedAt: record.updatedAt || journalStore.updated_at || ""
         });
-      } catch (_) {}
-    }
-    const nextCursor = page.list_complete ? undefined : page.cursor;
-    if (!page.list_complete && (!nextCursor || nextCursor === cursor)) return jsonResponse({ok:false,message:"Daftar klien belum dapat dimuat lengkap karena pagination penyimpanan tidak valid."},503);
-    cursor = nextCursor;
-  } while (cursor);
+      }
+      const nextCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextCursor || nextCursor === cursor)) throw new Error("CLIENT_LIST_CURSOR_INVALID");
+      cursor = nextCursor;
+    } while (cursor);
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Daftar klien belum dapat dimuat lengkap karena ada data atau pagination penyimpanan yang tidak dapat dibaca. Coba lagi."},503);
+  }
   clients.sort((a,b) => String(b.latestSubmissionAt).localeCompare(String(a.latestSubmissionAt)));
   return jsonResponse({ ok: true, clients });
 }
