@@ -95,10 +95,20 @@ self.addEventListener("push",event=>{
     await self.registration.showNotification(urgent?"Pemberitahuan Penting — Asesmen Klinis":"Asesmen Klinis",options);
   })());
 });
+function safeNotificationTarget(rawUrl) {
+  try {
+    const candidate = new URL(typeof rawUrl === "string" ? rawUrl : "/", self.location.origin);
+    // Push payloads are data, not trusted navigation instructions. Never leave this origin.
+    if (candidate.origin !== self.location.origin) return new URL("/?notification=1", self.location.origin);
+    return candidate;
+  } catch (_) {
+    return new URL("/?notification=1", self.location.origin);
+  }
+}
 self.addEventListener("notificationclick",event=>{
   event.notification.close();
   const data=event.notification.data||{};
-  const targetUrl=new URL(data.url||"/",self.location.origin);
+  const targetUrl=safeNotificationTarget(data.url);
   if(data.notificationId)targetUrl.searchParams.set("notificationId",data.notificationId);
   const target=targetUrl.href;
   event.waitUntil((async()=>{
