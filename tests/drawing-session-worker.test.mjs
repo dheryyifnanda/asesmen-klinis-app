@@ -897,3 +897,37 @@ test("drawing cleanup rejects malformed or out-of-prefix KV task keys before del
   assert.equal(h.objects.has(photoKey),true);
   assert.equal(h.kv.has(taskKey),true);
 });
+
+
+test("drawing cleanup leaves all tasks untouched when KV returns a malformed page",async()=>{
+  const h=makeHarness();
+  const taskKey="drawing-cleanup-pending:CLIENT-1:session_1234567890123456";
+  const photoKey="drawing/CLIENT-1/session_1234567890123456/htp.webp";
+  h.objects.set(photoKey,{bytes:new ArrayBuffer(0),contentType:"image/webp"});
+  h.kv.set(taskKey,JSON.stringify({schemaVersion:1,clientId:"CLIENT-1",sessionId:"session_1234567890123456",keys:[photoKey],attempts:0}));
+  h.env.ASESMEN_KV.list=async()=>({keys:null,list_complete:true});
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:0,failed:1});
+  assert.equal(h.objects.has(photoKey),true);
+  assert.equal(h.kv.has(taskKey),true);
+});
+
+test("drawing cleanup rejects malformed or out-of-prefix KV task keys before deleting photos",async()=>{
+  const h=makeHarness();
+  const taskKey="drawing-cleanup-pending:CLIENT-1:session_1234567890123456";
+  const photoKey="drawing/CLIENT-1/session_1234567890123456/htp.webp";
+  h.objects.set(photoKey,{bytes:new ArrayBuffer(0),contentType:"image/webp"});
+  h.kv.set(taskKey,JSON.stringify({schemaVersion:1,clientId:"CLIENT-1",sessionId:"session_1234567890123456",keys:[photoKey],attempts:0}));
+  h.env.ASESMEN_KV.list=async()=>({keys:[{name:"client:CLIENT-1"}],list_complete:true});
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:0,failed:1});
+  assert.equal(h.objects.has(photoKey),true);
+  assert.equal(h.kv.has(taskKey),true);
+});
+
+test("drawing cleanup aborts safely when KV list throws",async()=>{
+  const h=makeHarness();
+  h.env.ASESMEN_KV.list=async()=>{throw new Error("synthetic KV outage");};
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:0,failed:1});
+});
