@@ -182,3 +182,24 @@ test("the versioned client bundle and service worker cache key include the unifi
   assert.ok(html.includes("/psych-tools-workflow-htp-v3.js"));
   assert.ok(sw.includes("/psych-tools-workflow-htp-v3.js"));
 });
+
+
+test("client identity registration fails closed on unreadable or malformed indexes without overwriting them", async () => {
+  const start = worker.indexOf("async function registerClientIdentity(env, clientId, fullName, source) {");
+  const end = worker.indexOf("\nfunction validClientId(value)", start);
+  assert.ok(start >= 0 && end > start, "identity registration helper is present");
+  const source = worker.slice(start, end);
+  const sandbox = {
+    normalizeClientIdentityName: value => String(value || "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLowerCase(),
+    validClientId: value => /^[A-Za-z0-9_-]{1,100}$/.test(String(value || "")),
+    sha256Hex: async value => createHash("sha256").update(value).digest("hex"),
+    String, JSON, Array, Object, Date
+  };
+  vm.runInNewContext(source + "\nglobalThis.register = registerClientIdentity;", sandbox);
+  for (const raw of ["{broken-json", JSON.stringify({clientIds:"not-an-array"})]) {
+    let writes = 0;
+    const env = {ASESMEN_KV:{get:async()=>raw,put:async()=>{writes++;}}};
+    await assert.rejects(() => sandbox.register(env, "CLI-IDENTITY-001", "Nama Sintetis", "test"));
+    assert.equal(writes, 0, "malformed identity index must never be overwritten");
+  }
+});
