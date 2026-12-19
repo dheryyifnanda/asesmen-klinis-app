@@ -17,21 +17,32 @@ assert.ok(anonymizeStart>doStart && shareStart>anonymizeStart,"anonymization DO 
 assert.ok(permissionStart>shareStart && journalStart>permissionStart,"permission DO operation must exist");
 const operations=worker.slice(anonymizeStart,shareStart)+worker.slice(permissionStart,journalStart);
 
-function harness(initial) {
-  const values=new Map([["client:CLI-SYNTHETIC",JSON.stringify(initial)]]);
+function harness(initial,options={}) {
+  const values=new Map([["client:CLI-SYNTHETIC",JSON.stringify(initial)],...Object.entries(options.sideEffects||{})]);
   let queue=Promise.resolve();
   const kv={
     async get(key){return values.has(key)?values.get(key):null;},
-    async put(key,value){values.set(key,value);}
+    async put(key,value){values.set(key,value);},
+    async delete(key){values.delete(key);}
   };
-  const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
-  const sandbox={Date,JSON,String,Array,Object,Number,Math,Response};
+  const summary={entry:{summary:{header_meta:{client_display_name:"Synthetic Name"}}},revision:1};
+  const ctx={storage:{async get(){return options.deleted?{clientId:"CLI-SYNTHETIC",deletedAt:1}:undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const sandbox={Date,JSON,String,Array,Object,Number,Math,Response,
+    callReportEditLock:async(_clientId,_section,_env,operation)=>{
+      if(operation.type==="client_summary_load") return options.summaryMissing?null:summary;
+      if(operation.type==="client_summary_save") {
+        if(options.summaryFail) return {ok:false};
+        summary.entry={summary:operation.summary};summary.revision+=1;
+        return {ok:true,entry:summary.entry,revision:summary.revision};
+      }
+      return {ok:false};
+    }};
   vm.runInNewContext("async function dispatch(body) { "+operations+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv}};
   return {
     async run(body){const result=await sandbox.dispatch.call(instance,body);return result instanceof Response?await result.json():result;},
     read(){return JSON.parse(values.get("client:CLI-SYNTHETIC"));},
-    values
+    values,summary
   };
 }
 
@@ -57,8 +68,14 @@ test("retention handler delegates client aggregate writes and does not write sta
   assert.doesNotMatch(handler,/ASESMEN_KV\.put\(["']client:/);
 });
 
-test("anonymization serializes against concurrent permission changes and preserves unrelated client fields",async()=>{
-  const h=harness(initialRecord());
+test("anonymization serializes profile, notifications, summary and aggregate against concurrent permission changes",async()=>{
+  const profileKey="clinical-profile:CLI-SYNTHETIC";
+  const notificationKey="notifications:recent";
+  const h=harness(initialRecord(),{sideEffects:{
+    [profileKey]:JSON.stringify({identity:{fullName:"Synthetic Name",initials:"SN"}}),
+    [notificationKey]:JSON.stringify([{clientId:"CLI-SYNTHETIC",sessionKey:"sesi1",body:"Synthetic Name selesai."},{clientId:"CLI-OTHER",body:"Other client"}]),
+    "ai-journal-summary:CLI-SYNTHETIC":JSON.stringify({summary:"synthetic"})
+  }});
   const [anonymized,permission]=await Promise.all([
     h.run({type:"client_record_anonymize",clientId:"CLI-SYNTHETIC",now:Date.parse("2026-12-19T12:00:00.000Z")}),
     h.run({type:"client_record_permission_update",clientId:"CLI-SYNTHETIC",permissionType:"questionnaire",questionnaireKey:"hivResearch",enabled:true,now:Date.parse("2026-12-19T12:00:01.000Z")})
@@ -78,6 +95,36 @@ test("anonymization serializes against concurrent permission changes and preserv
   assert.deepEqual(record.completedSessions,["sesi1"]);
   assert.deepEqual(record.otherConcurrentField,{revision:7});
   assert.equal(record.anonymizedAt,"2026-12-19T12:00:00.000Z");
+  assert.equal(JSON.parse(h.values.get(profileKey)).identity.fullName,"Klien Anonim");
+  const notifications=JSON.parse(h.values.get(notificationKey));
+  assert.equal(notifications[0].clientName,"Klien Anonim");
+  assert.equal(notifications[1].clientId,"CLI-OTHER");
+  assert.equal(JSON.parse(h.values.get("client-psychological-summary:CLI-SYNTHETIC")).summary.header_meta.client_display_name,"Klien Anonim");
+  assert.equal(h.values.has("ai-journal-summary:CLI-SYNTHETIC"),false);
+});
+
+
+test("deletion tombstone blocks anonymization before any related-key side effect",async()=>{
+  const profileKey="clinical-profile:CLI-SYNTHETIC";
+  const notificationKey="notifications:recent";
+  const h=harness(initialRecord(),{deleted:true,sideEffects:{
+    [profileKey]:JSON.stringify({identity:{fullName:"Synthetic Name"}}),
+    [notificationKey]:JSON.stringify([{clientId:"CLI-SYNTHETIC",body:"Synthetic Name"}])
+  }});
+  const result=await h.run({type:"client_record_anonymize",clientId:"CLI-SYNTHETIC",now:Date.now()});
+  assert.equal(result.ok,false);
+  assert.equal(result.reason,"client_deleted");
+  assert.equal(JSON.parse(h.values.get(profileKey)).identity.fullName,"Synthetic Name");
+  assert.equal(JSON.parse(h.values.get(notificationKey))[0].body,"Synthetic Name");
+  assert.equal(h.read().clientName,"Synthetic Name");
+});
+
+test("summary synchronization failure stops anonymization and preserves client registry",async()=>{
+  const h=harness(initialRecord(),{summaryFail:true});
+  const result=await h.run({type:"client_record_anonymize",clientId:"CLI-SYNTHETIC",now:Date.now()});
+  assert.equal(result.ok,false);
+  assert.equal(result.reason,"summary_sync_failed");
+  assert.equal(h.read().clientName,"Synthetic Name");
 });
 
 test("anonymization fails closed on malformed aggregate data and missing clients",async()=>{
