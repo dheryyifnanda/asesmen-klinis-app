@@ -18,9 +18,17 @@ test("client deletion removes two-session assessment records, hashed invitations
     ["clinical-assessment-link:hashed-invitation-001", JSON.stringify({clientId,assessmentId:"assessment-001"})],
     ["clinical-assessment-link:hashed-invitation-other", JSON.stringify({clientId:"CLI-OTHER",assessmentId:"assessment-003"})],
     ["session25-tat:" + clientId, JSON.stringify({clientId,slots:[]})],
-    ["session25-ssct-review:" + clientId, JSON.stringify({clientId,review:"synthetic"})]
+    ["session25-ssct-review:" + clientId, JSON.stringify({clientId,review:"synthetic"})],
+    ["drawing-link:hashed-drawing-001", JSON.stringify({clientId,status:"submitted"})],
+    ["drawing-link:hashed-drawing-other", JSON.stringify({clientId:"CLI-OTHER",status:"submitted"})],
+    ["drawing-result:" + clientId + ":drawing-session-001", JSON.stringify({clientId,sessionId:"drawing-session-001",photos:{htp:"drawing/"+clientId+"/drawing-session-001/htp.jpg"}})]
   ]);
   const deleted = [];
+  const r2Objects = new Set([
+    "drawing/" + clientId + "/drawing-session-001/htp.jpg",
+    "drawing/CLI-OTHER/drawing-session-002/htp.jpg"
+  ]);
+  const deletedR2 = [];
   const sandbox = {
     Date, JSON, String, Array, Object, URL,
     QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"],
@@ -38,6 +46,9 @@ test("client deletion removes two-session assessment records, hashed invitations
     put:async(key,value)=>{values.set(key,value);},
     delete:async key=>{deleted.push(key);values.delete(key);},
     list:async({prefix})=>({keys:[...values.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true})
+  },DRAWING_PHOTOS:{
+    list:async({prefix})=>({objects:[...r2Objects].filter(key=>key.startsWith(prefix)).map(key=>({key})),truncated:false}),
+    delete:async key=>{deletedR2.push(key);r2Objects.delete(key);}
   }};
   const request = {};
   const url = new URL("https://internal.test/api/client?clientId="+encodeURIComponent(clientId));
@@ -53,6 +64,10 @@ test("client deletion removes two-session assessment records, hashed invitations
     "session25-ssct-review:"+clientId
   ]) assert.equal(values.has(key),false,key+" should be deleted");
   assert.equal(values.has("clinical-assessment-link:hashed-invitation-other"),true,"another client's invitation must remain");
+  assert.equal(values.has("drawing-link:hashed-drawing-other"),true,"another client's drawing invitation must remain");
+  assert.equal(r2Objects.has("drawing/" + clientId + "/drawing-session-001/htp.jpg"),false,"client HTP photo must be deleted from R2");
+  assert.equal(r2Objects.has("drawing/CLI-OTHER/drawing-session-002/htp.jpg"),true,"another client's HTP photo must remain");
+  assert.deepEqual(deletedR2,["drawing/" + clientId + "/drawing-session-001/htp.jpg"]);
 });
 
 test("unreadable assessment invitation blocks deletion instead of reporting false success", async () => {
