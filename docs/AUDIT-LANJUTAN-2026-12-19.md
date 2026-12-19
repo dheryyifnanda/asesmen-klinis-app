@@ -29,9 +29,9 @@ Handler membaca seluruh `clinical-sessions:<clientId>` dari KV, membentuk revisi
 ### Android WebView dan build
 - Manifest dan kode WebView menerapkan pembatasan origin navigasi, Safe Browsing, larangan mixed content, dan izin kamera/mikrofon yang dibatasi ke origin Jitsi setelah persetujuan runtime.
 - Workflow `.github/workflows/android-apk.yml` menyediakan build debug dan unsigned release serta unggah artifact.
-- Workflow Android belum memiliki run baru yang terverifikasi dalam tahap audit ini. Uji perangkat fisik Android 16 juga belum dilakukan.
+- Workflow Android telah dijalankan pada PR #643. Clean build Gradle, assembleDebug, dan assembleRelease berhasil; kedua APK tidak kosong dan checksum SHA-256 dicetak. Run push #50484730422 dan PR #50484738443 berhasil. Artifact debug dan unsigned release tersedia selama 14 hari. Uji perangkat fisik Android 16 tetap belum dilakukan.
 
-**Status:** inspeksi kode dan tes statis; APK terbaru belum diverifikasi.
+**Status:** build APK terverifikasi di CI; instalasi, runtime WebView, dan kamera/mikrofon pada perangkat nyata belum diverifikasi.
 
 ### Autentikasi dan operasi penghapusan
 - Endpoint ruang kerja klinis mengharuskan sesi konselor yang ditandatangani.
