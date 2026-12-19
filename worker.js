@@ -2702,8 +2702,9 @@ async function handleDeleteClient(request, url, env) {
         if (!link || typeof link !== "object") throw new Error("QUESTIONNAIRE_INVITATION_INVALID");
         if (link.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
       }
-      linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
-      if (!linkPage.list_complete && !linkCursor) throw new Error("QUESTIONNAIRE_LINK_LIST_CURSOR_MISSING");
+      const nextLinkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
+      if (!linkPage.list_complete && (!nextLinkCursor || nextLinkCursor === linkCursor)) throw new Error("QUESTIONNAIRE_LINK_LIST_CURSOR_INVALID");
+      linkCursor = nextLinkCursor;
     } while (linkCursor);
 
     // Clinical-assessment invitation codes are hashed in KV, so enumerate
@@ -2722,8 +2723,9 @@ async function handleDeleteClient(request, url, env) {
         if (!invitation || typeof invitation !== "object") throw new Error("CLINICAL_ASSESSMENT_INVITATION_INVALID");
         if (invitation.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
       }
-      assessmentLinkCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !assessmentLinkCursor) throw new Error("CLINICAL_ASSESSMENT_LINK_LIST_CURSOR_MISSING");
+      const nextAssessmentLinkCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextAssessmentLinkCursor || nextAssessmentLinkCursor === assessmentLinkCursor)) throw new Error("CLINICAL_ASSESSMENT_LINK_LIST_CURSOR_INVALID");
+      assessmentLinkCursor = nextAssessmentLinkCursor;
     } while (assessmentLinkCursor);
 
     // Completed/draft two-session assessments contain answers, consent and
@@ -2732,7 +2734,9 @@ async function handleDeleteClient(request, url, env) {
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "clinical-assessment:" + clientId + ":", limit: 1000, cursor: assessmentCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      assessmentCursor = page.list_complete ? undefined : page.cursor;
+      const nextAssessmentCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextAssessmentCursor || nextAssessmentCursor === assessmentCursor)) throw new Error("CLINICAL_ASSESSMENT_LIST_CURSOR_INVALID");
+      assessmentCursor = nextAssessmentCursor;
     } while (assessmentCursor);
 
     await hivPsychosocialApi.deleteClientRecords(clientId,env);
@@ -2758,8 +2762,9 @@ async function handleDeleteClient(request, url, env) {
           }
           await env.DRAWING_PHOTOS.delete(object.key);
         }
-        photoCursor = photoPage.truncated ? photoPage.cursor : undefined;
-        if (photoPage.truncated && !photoCursor) throw new Error("DRAWING_PHOTO_LIST_CURSOR_MISSING");
+        const nextPhotoCursor = photoPage.truncated ? photoPage.cursor : undefined;
+        if (photoPage.truncated && (!nextPhotoCursor || nextPhotoCursor === photoCursor)) throw new Error("DRAWING_PHOTO_LIST_CURSOR_INVALID");
+        photoCursor = nextPhotoCursor;
       } while (photoCursor);
     }
 
@@ -2777,16 +2782,18 @@ async function handleDeleteClient(request, url, env) {
         if (!drawingLink || typeof drawingLink !== "object") throw new Error("DRAWING_LINK_RECORD_INVALID");
         if (drawingLink.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
       }
-      drawingLinkCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !drawingLinkCursor) throw new Error("DRAWING_LINK_LIST_CURSOR_MISSING");
+      const nextDrawingLinkCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextDrawingLinkCursor || nextDrawingLinkCursor === drawingLinkCursor)) throw new Error("DRAWING_LINK_LIST_CURSOR_INVALID");
+      drawingLinkCursor = nextDrawingLinkCursor;
     } while (drawingLinkCursor);
 
     let drawingResultCursor;
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "drawing-result:" + clientId + ":", limit: 1000, cursor: drawingResultCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      drawingResultCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !drawingResultCursor) throw new Error("DRAWING_RESULT_LIST_CURSOR_MISSING");
+      const nextDrawingResultCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextDrawingResultCursor || nextDrawingResultCursor === drawingResultCursor)) throw new Error("DRAWING_RESULT_LIST_CURSOR_INVALID");
+      drawingResultCursor = nextDrawingResultCursor;
     } while (drawingResultCursor);
 
     // Remove client-specific journal notification state and assessment-source
@@ -2803,16 +2810,18 @@ async function handleDeleteClient(request, url, env) {
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "assessment-results-source:record:" + clientId + ":", limit: 1000, cursor: assessmentSourceCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      assessmentSourceCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !assessmentSourceCursor) throw new Error("ASSESSMENT_SOURCE_LIST_CURSOR_MISSING");
+      const nextAssessmentSourceCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextAssessmentSourceCursor || nextAssessmentSourceCursor === assessmentSourceCursor)) throw new Error("ASSESSMENT_SOURCE_LIST_CURSOR_INVALID");
+      assessmentSourceCursor = nextAssessmentSourceCursor;
     } while (assessmentSourceCursor);
 
     let drawingAnalysisCursor;
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "drawing-analysis:" + clientId + ":", limit: 1000, cursor: drawingAnalysisCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      drawingAnalysisCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !drawingAnalysisCursor) throw new Error("DRAWING_ANALYSIS_LIST_CURSOR_MISSING");
+      const nextDrawingAnalysisCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextDrawingAnalysisCursor || nextDrawingAnalysisCursor === drawingAnalysisCursor)) throw new Error("DRAWING_ANALYSIS_LIST_CURSOR_INVALID");
+      drawingAnalysisCursor = nextDrawingAnalysisCursor;
     } while (drawingAnalysisCursor);
 
     // Telehealth records use opaque session IDs rather than client IDs in the key.
@@ -2836,8 +2845,9 @@ async function handleDeleteClient(request, url, env) {
         }
         await env.ASESMEN_KV.delete(item.name);
       }
-      telehealthCursor = page.list_complete ? undefined : page.cursor;
-      if (!page.list_complete && !telehealthCursor) throw new Error("TELEHEALTH_LIST_CURSOR_MISSING");
+      const nextTelehealthCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextTelehealthCursor || nextTelehealthCursor === telehealthCursor)) throw new Error("TELEHEALTH_LIST_CURSOR_INVALID");
+      telehealthCursor = nextTelehealthCursor;
     } while (telehealthCursor);
 
     let identityCursor;
@@ -2855,7 +2865,9 @@ async function handleDeleteClient(request, url, env) {
           throw new Error("CLIENT_IDENTITY_INDEX_UNREADABLE");
         }
       }
-      identityCursor = identityPage.list_complete ? undefined : identityPage.cursor;
+      const nextIdentityCursor = identityPage.list_complete ? undefined : identityPage.cursor;
+      if (!identityPage.list_complete && (!nextIdentityCursor || nextIdentityCursor === identityCursor)) throw new Error("CLIENT_IDENTITY_LIST_CURSOR_INVALID");
+      identityCursor = nextIdentityCursor;
     } while (identityCursor);
 
     const fixedKeys = [

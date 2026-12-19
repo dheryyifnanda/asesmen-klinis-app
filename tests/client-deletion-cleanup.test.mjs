@@ -148,3 +148,38 @@ test("unreadable questionnaire invitation blocks client deletion and preserves c
   assert.equal(values.has("client:"+clientId),true,"client registry must remain for retry");
   assert.equal(values.has("questionnaire-link:hashed-legacy-invitation"),true,"unreadable invitation must not be silently skipped");
 });
+
+
+test("client deletion stops safely when questionnaire-link KV pagination cursor stalls", async () => {
+  const clientId = "CLI-DELETE-CURSOR";
+  const values = new Map([["client:" + clientId, JSON.stringify({clientId})]]);
+  let listCalls = 0;
+  const sandbox = {
+    Date, JSON, String, Array, Object, URL,
+    QUESTIONNAIRE_SESSION_KEYS:["sesi1"],
+    authenticateCounselor:async()=>({user:"synthetic-reviewer",role:"counselor"}),
+    validClientId:value=>value===clientId,
+    callClientAccessLock:async(_name,_env,operation)=>operation?.type==="revoke"?({ok:true,revoked:true}):({ok:true}),
+    callReportEditLock:async()=>({ok:true,deleted:true}),
+    hivPsychosocialApi:{deleteClientRecords:async()=>{}},
+    jsonResponse:(body,status=200)=>({body,status}),
+    console:{error:()=>{}}
+  };
+  vm.runInNewContext(handlerSource + "\\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  const env = {ASESMEN_KV:{
+    get:async key=>values.has(key)?values.get(key):null,
+    put:async(key,value)=>{values.set(key,value);},
+    delete:async key=>{values.delete(key);},
+    list:async({prefix})=>{
+      if(prefix==="questionnaire-link:"){
+        listCalls+=1;
+        return {keys:[],list_complete:false,cursor:"stalled-cursor"};
+      }
+      return {keys:[],list_complete:true};
+    }
+  },DRAWING_PHOTOS:{list:async()=>({objects:[],truncated:false}),delete:async()=>{}}};
+  const result=await sandbox.invoke({},new URL("https://internal.test/api/client?clientId="+clientId),env);
+  assert.equal(listCalls,2,"the repeated cursor is detected on the next page");
+  assert.equal(result.status,503);
+  assert.equal(values.has("client:"+clientId),true,"client registry remains available for a safe retry");
+});
