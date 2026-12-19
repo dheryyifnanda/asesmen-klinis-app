@@ -69,25 +69,42 @@ export async function dispatchDrawingPhotoCleanup(env) {
   // Worker in an unbounded pagination loop. Deduplicate task keys because a
   // faulty page may be repeated; leave unscanned tasks in KV for the next Cron.
   const taskKeys = new Set();
+  const seenCursors = new Set();
   let cursor;
   let failed = 0;
   let pageCount = 0;
   while (true) {
-    const page = await env.ASESMEN_KV.list({
-      prefix:DRAWING_CLEANUP_PREFIX, limit:1000, ...(cursor ? {cursor} : {})
-    });
-    for (const item of page.keys || []) {
-      if (item && typeof item.name === "string" && item.name.startsWith(DRAWING_CLEANUP_PREFIX)) {
-        taskKeys.add(item.name);
+    let page;
+    try {
+      page = await env.ASESMEN_KV.list({
+        prefix:DRAWING_CLEANUP_PREFIX, limit:1000, ...(cursor ? {cursor} : {})
+      });
+    } catch (_) {
+      failed += 1;
+      console.error("drawing_photo_cleanup_scan_failed", {pageCount});
+      return {processed:0, failed};
+    }
+    if (!page || !Array.isArray(page.keys)) {
+      failed += 1;
+      console.error("drawing_photo_cleanup_page_invalid", {pageCount});
+      return {processed:0, failed};
+    }
+    for (const item of page.keys) {
+      if (!item || typeof item.name !== "string" || !item.name.startsWith(DRAWING_CLEANUP_PREFIX)) {
+        failed += 1;
+        console.error("drawing_photo_cleanup_key_invalid", {pageCount});
+        return {processed:0, failed};
       }
+      taskKeys.add(item.name);
     }
     if (page.list_complete === true) break;
     const nextCursor = page.cursor;
-    if (typeof nextCursor !== "string" || !nextCursor || nextCursor === cursor || pageCount >= 9999) {
+    if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor) || pageCount >= 9999) {
       failed += 1;
       console.error("drawing_photo_cleanup_pagination_incomplete", {pageCount});
       break;
     }
+    seenCursors.add(nextCursor);
     cursor = nextCursor;
     pageCount += 1;
   }
