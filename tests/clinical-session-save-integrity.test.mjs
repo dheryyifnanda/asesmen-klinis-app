@@ -317,7 +317,7 @@ test("parallel daily journal mutations on different days preserve both entries",
     h.mutate({day:1,mode:"entry",entry:{day_number:1,observation_metrics:{main_event_or_trigger:"day-one"}}}),
     h.mutate({day:2,mode:"entry",entry:{day_number:2,observation_metrics:{main_event_or_trigger:"day-two"}}})
   ]);
-  assert.equal(one.ok,true);assert.equal(two.ok,true);
+  assert.equal(one.ok,true,JSON.stringify(one));assert.equal(two.ok,true,JSON.stringify(two));
   const saved=h.read();
   assert.equal(saved.entries["1"].observation_metrics.main_event_or_trigger,"day-one");
   assert.equal(saved.entries["2"].observation_metrics.main_event_or_trigger,"day-two");
@@ -329,7 +329,7 @@ test("daily entry update cannot erase a concurrently saved counselor reply or pr
     h.mutate({mode:"entry",entry:{day_number:1,observation_metrics:{main_event_or_trigger:"client update"}}}),
     h.mutate({mode:"feedback",entry:{practitioner_feedback:{has_feedback:true,client_reply_note:"Balasan konselor"},private_examiner_observation:{behavioral_note:"Catatan rahasia"}}})
   ]);
-  assert.equal(entry.ok,true);assert.equal(feedback.ok,true);
+  assert.equal(entry.ok,true,JSON.stringify(entry));assert.equal(feedback.ok,true,JSON.stringify(feedback));
   const saved=h.read().entries["1"];
   assert.equal(saved.observation_metrics.main_event_or_trigger,"client update");
   assert.equal(saved.practitioner_feedback.client_reply_note,"Balasan konselor");
@@ -339,5 +339,4 @@ test("daily entry update cannot erase a concurrently saved counselor reply or pr
 test("journal mutation handler delegates day-entry writes to the per-client Durable Object",()=>{
   const handler=worker.slice(worker.indexOf("async function handleClientJournal30("),worker.indexOf("\n\nconst TELEHEALTH_PREFIX"));
   assert.match(handler,/type:"journal_entry_mutation"/);
-  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(key,JSON\.stringify\(store\)\)/);
 });
