@@ -65,18 +65,34 @@ export async function dispatchDrawingPhotoCleanup(env) {
   if (!env?.ASESMEN_KV || !env?.DRAWING_PHOTOS ||
       typeof env.ASESMEN_KV.list !== "function" ||
       typeof env.DRAWING_PHOTOS.delete !== "function") return {processed:0, failed:0};
-  const taskKeys = [];
+  // A malformed or non-advancing KV cursor must not trap the scheduled
+  // Worker in an unbounded pagination loop. Deduplicate task keys because a
+  // faulty page may be repeated; leave unscanned tasks in KV for the next Cron.
+  const taskKeys = new Set();
   let cursor;
-  do {
+  let failed = 0;
+  let pageCount = 0;
+  while (true) {
     const page = await env.ASESMEN_KV.list({
       prefix:DRAWING_CLEANUP_PREFIX, limit:1000, ...(cursor ? {cursor} : {})
     });
-    taskKeys.push(...(page.keys || []).map(item => item.name));
-    if (page.list_complete === true || !page.cursor) break;
-    cursor = page.cursor;
-  } while (true);
+    for (const item of page.keys || []) {
+      if (item && typeof item.name === "string" && item.name.startsWith(DRAWING_CLEANUP_PREFIX)) {
+        taskKeys.add(item.name);
+      }
+    }
+    if (page.list_complete === true) break;
+    const nextCursor = page.cursor;
+    if (typeof nextCursor !== "string" || !nextCursor || nextCursor === cursor || pageCount >= 9999) {
+      failed += 1;
+      console.error("drawing_photo_cleanup_pagination_incomplete", {pageCount});
+      break;
+    }
+    cursor = nextCursor;
+    pageCount += 1;
+  }
 
-  let processed = 0, failed = 0;
+  let processed = 0;
   for (const taskKey of taskKeys) {
     let task = null;
     try { task = JSON.parse(await env.ASESMEN_KV.get(taskKey) || "null"); } catch (_) {}
