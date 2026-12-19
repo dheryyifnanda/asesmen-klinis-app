@@ -2639,6 +2639,19 @@ async function handleDeleteClient(request, url, env) {
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
 
+  // Fence HTP submission before any destructive cleanup. If an upload is still
+  // being committed, stop here and let the counselor retry deletion after it ends.
+  // The tombstone also prevents a stale invitation from starting a new submission.
+  try {
+    const drawingDeleteClaim = await callClientAccessLock(clientId, env, { type: "drawing_client_delete_claim", now: Date.now() });
+    if (!drawingDeleteClaim || drawingDeleteClaim.ok !== true) {
+      return jsonResponse({ ok: false, message: "Sesi Menggambar klien masih dalam proses pengiriman. Tidak ada data yang dihapus; tunggu sebentar lalu ulangi penghapusan." }, 409);
+    }
+  } catch (error) {
+    console.error("Client deletion stopped at drawing submission fence", String(error && error.message || "ERROR"));
+    return jsonResponse({ ok: false, message: "Penguncian Sesi Menggambar belum tersedia. Data belum dihapus; coba lagi." }, 503);
+  }
+
   // Every stage is idempotent. Keep client:<id> as the final delete so a failed
   // cleanup remains visible in the counselor registry and can safely be retried.
   try {
@@ -7058,7 +7071,18 @@ export class ClientAccessLock {
             state.fencingToken===Number(body.fencingToken)) await txn.delete(key);
         return {ok:true};
       }
+      if (body.type === "drawing_client_delete_claim") {
+        const now = Number(body.now) || Date.now();
+        const state = await txn.get("drawing:submission");
+        if (state && state.status === "processing" && Number(state.leaseUntil) > now) {
+          return { ok:false, reason:"submission_in_progress" };
+        }
+        await txn.put("drawing:client_deleted", { deletedAt:now });
+        await txn.delete("drawing:submission");
+        return { ok:true, deleted:true };
+      }
       if (body.type === "drawing_submit_claim") {
+        if (await txn.get("drawing:client_deleted")) return { ok:false, reason:"client_deleted" };
         const sessionId = String(body.sessionId || "");
         const now = Number(body.now) || Date.now();
         if (!/^[A-Za-z0-9_-]{16,40}$/.test(sessionId)) return { ok:false, reason:"invalid_session" };

@@ -43,7 +43,7 @@ test("client deletion removes two-session assessment records, hashed invitations
     QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"],
     authenticateCounselor:async()=>({user:"synthetic-reviewer",role:"counselor"}),
     validClientId:value=>typeof value==="string" && /^[A-Z0-9-]+$/.test(value),
-    callClientAccessLock:async(_name,_env,operation)=>operation?.type==="revoke"?({ok:true,revoked:true}):({ok:true}),
+    callClientAccessLock:async(_name,_env,operation)=>operation?.type==="revoke"?({ok:true,revoked:true}):({ok:true,deleted:true}),
     callReportEditLock:async()=>({ok:true,deleted:true}),
     hivPsychosocialApi:{deleteClientRecords:async()=>{}},
     jsonResponse:(body,status=200)=>({body,status}),
