@@ -24,7 +24,7 @@ test("desktop score table preserves the four requested column proportions", () =
   assert.match(css, /max-width:\s*767px/);
   assert.match(css, /min-width:\s*768px/);
   for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
-    assert.match(css, new RegExp("nth-child\\(" + column + "\\)\\s*\\{width:" + width.replace("%","\\%") + "\\}"));
+    assert.match(css, new RegExp("\\.skor-table th:nth-child\\(" + column + "\\),[\\s\\S]*?\\.skor-table td:nth-child\\(" + column + "\\)\\s*\\{width:" + width.replace("%","\\%") + "!important\\}"));
   }
   assert.match(css, /white-space:\s*nowrap/);
 });
