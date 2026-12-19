@@ -2773,6 +2773,57 @@ async function handleDeleteClient(request, url, env) {
       if (!page.list_complete && !drawingResultCursor) throw new Error("DRAWING_RESULT_LIST_CURSOR_MISSING");
     } while (drawingResultCursor);
 
+    // Remove client-specific journal notification state and assessment-source
+    // projections. These records are not all stored under the primary client key.
+    for (const key of [
+      "journal:push:" + clientId,
+      "journal:reminder:" + clientId,
+      "journal:notification-settings:" + clientId,
+      "journal:messages:" + clientId,
+      "assessment-results-source:summary:" + clientId
+    ]) await env.ASESMEN_KV.delete(key);
+
+    let assessmentSourceCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "assessment-results-source:record:" + clientId + ":", limit: 1000, cursor: assessmentSourceCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      assessmentSourceCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !assessmentSourceCursor) throw new Error("ASSESSMENT_SOURCE_LIST_CURSOR_MISSING");
+    } while (assessmentSourceCursor);
+
+    let drawingAnalysisCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "drawing-analysis:" + clientId + ":", limit: 1000, cursor: drawingAnalysisCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      drawingAnalysisCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !drawingAnalysisCursor) throw new Error("DRAWING_ANALYSIS_LIST_CURSOR_MISSING");
+    } while (drawingAnalysisCursor);
+
+    // Telehealth records use opaque session IDs rather than client IDs in the key.
+    // Revoke each matching Durable Object claim before deleting its KV record.
+    let telehealthCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "telehealth-session:", limit: 1000, cursor: telehealthCursor });
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        let session;
+        try { session = JSON.parse(raw); }
+        catch (_) { throw new Error("TELEHEALTH_RECORD_UNREADABLE"); }
+        if (!session || typeof session !== "object") throw new Error("TELEHEALTH_RECORD_INVALID");
+        if (session.clientId !== clientId) continue;
+        const sessionId = item.name.slice("telehealth-session:".length);
+        if (!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId)) throw new Error("TELEHEALTH_SESSION_KEY_INVALID");
+        const revokedSession = await callClientAccessLock("telehealth:" + sessionId, env, { type: "revoke" });
+        if (!revokedSession || revokedSession.ok !== true || revokedSession.revoked !== true) {
+          throw new Error("TELEHEALTH_ACCESS_REVOKE_FAILED");
+        }
+        await env.ASESMEN_KV.delete(item.name);
+      }
+      telehealthCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !telehealthCursor) throw new Error("TELEHEALTH_LIST_CURSOR_MISSING");
+    } while (telehealthCursor);
+
     let identityCursor;
     do {
       const identityPage = await env.ASESMEN_KV.list({ prefix: "client-identity-name:", limit: 1000, cursor: identityCursor });
