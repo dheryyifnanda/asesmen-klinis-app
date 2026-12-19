@@ -15,8 +15,11 @@ const helper=worker.slice(helperStart,helperEnd);
 const doStart=worker.indexOf("export class ClientAccessLock");
 const operationStart=worker.indexOf('if (body.type === "client_record_clinical_assessment_update")',doStart);
 const operationEnd=worker.indexOf('if (body.type === "client_record_session_progress_save")',operationStart);
+const permissionStart=worker.indexOf('if (body.type === "client_record_permission_update")',operationEnd);
+const permissionEnd=worker.indexOf('if (body.type === "journal_entry_mutation")',permissionStart);
 assert.ok(operationStart>doStart&&operationEnd>operationStart,"serialized clinical assessment metadata operation must exist");
-const operation=worker.slice(operationStart,operationEnd);
+assert.ok(permissionStart>operationEnd&&permissionEnd>permissionStart,"serialized permission operation must exist");
+const operation=worker.slice(operationStart,operationEnd)+worker.slice(permissionStart,permissionEnd);
 
 function normalizeClientIdentityName(value){
  return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").toLocaleLowerCase("id-ID");
@@ -31,6 +34,7 @@ function harness(initial=null,failPut=false){
  };
  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
  const sandbox={Date,JSON,String,Array,Object,Number,Math,Response,normalizeClientIdentityName,
+  QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3","sesi4"],
   defaultClientRecord:id=>({clientId:id,clientName:"",allowedSession:"sesi1",allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false},completedSessions:[],lockedByName:false,updatedAt:new Date().toISOString()})};
  vm.runInNewContext("async function dispatch(body) { "+operation+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
  const instance={ctx,env:{ASESMEN_KV:kv}};
@@ -93,9 +97,10 @@ test("identity reconciliation requires corroborated matching identity and does n
 test("malformed payloads, malformed records, and KV failures fail closed",async()=>{
  const invalid=harness(base());
  assert.equal((await invalid.run(args({clientAge:12}))).reason,"invalid_payload");
- const malformed=harness({clientId:"CLI-SYNTHETIC",clientName:"Bad",submissions:[]});
+ const malformed=harness([]);
  const bad=await malformed.run(args());
- assert.equal(bad.ok,true); // unrelated legacy fields are preserved, not interpreted here
+ assert.equal(bad.ok,false);
+ assert.equal(bad.reason,"invalid_client_record");
  const failing=harness(base(),true);
  const failed=await failing.run(args());
  assert.equal(failed.ok,false);
