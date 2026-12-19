@@ -9,50 +9,56 @@ const end = worker.indexOf("\nasync function handleListSubmittedClients(", start
 assert.ok(start >= 0 && end > start, "clinical session save handler must exist");
 const handlerSource = worker.slice(start, end);
 
-async function invokeWithStoredSessions(sessionsRaw) {
-  const writes = [];
-  const values = new Map([
-    ["client:CLI-TEST", JSON.stringify({ clientId: "CLI-TEST", clientName: "Klien Uji" })],
-    ["clinical-sessions:CLI-TEST", sessionsRaw],
-    ["clinical-profile:CLI-TEST", "{}"]
-  ]);
+async function invoke(lockResult) {
+  let operation;
   const sandbox = {
     Date, JSON, Number, Array, String, Math,
-    verifyClinicalUnlock: async () => ({ ok: true, counselor: { user: "synthetic-reviewer", role: "counselor" } }),
-    validClientId: value => value === "CLI-TEST",
-    readJson: async () => ({ body: { label: "Sesi 2", clinicalDraft: { soap: {} } } }),
+    verifyClinicalUnlock: async () => ({
+      ok: true,
+      counselor: { user: "synthetic-reviewer", role: "counselor", profession: "psychologist" }
+    }),
+    validClientId: value => value === "CLI-SYNTHETIC",
+    readJson: async () => ({ body: { label: "Synthetic session", clinicalDraft: { soap: {} } } }),
     jsonResponse: (body, status = 200) => ({ body, status }),
-    buildClinicalSessionRevision: (_previous, _payload, _actor, sessionNumber) => ({ sessionNumber, revision: 1 }),
-    appendClinicalAudit: async () => {}
-  };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleClinicalSessionSave;", sandbox);
-  const env = {
-    ASESMEN_KV: {
-      get: async key => values.has(key) ? values.get(key) : null,
-      put: async (key, value) => { writes.push({ key, value }); values.set(key, value); }
+    appendClinicalAudit: async () => {},
+    callClientAccessLock: async (clientId, _env, op) => {
+      operation = { clientId, ...op };
+      return lockResult;
     }
   };
-  const result = await sandbox.invoke({}, env, "CLI-TEST", 2);
-  return { result, writes };
+  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleClinicalSessionSave;", sandbox);
+  const result = await sandbox.invoke({}, {}, "CLI-SYNTHETIC", 14);
+  return { result, operation };
 }
 
-test("corrupt stored clinical session JSON fails closed without overwriting history", async () => {
-  const { result, writes } = await invokeWithStoredSessions("{invalid-json");
-  assert.equal(result.status, 500);
-  assert.match(result.body.message, /Riwayat sesi tersimpan tidak dapat dibaca/);
-  assert.deepEqual(writes, []);
-});
-
-test("non-array stored clinical session data fails closed without overwriting history", async () => {
-  const { result, writes } = await invokeWithStoredSessions(JSON.stringify({ sessionNumber: 1 }));
-  assert.equal(result.status, 500);
-  assert.match(result.body.message, /Format riwayat sesi tersimpan tidak valid/);
-  assert.deepEqual(writes, []);
-});
-
-test("valid stored clinical session arrays remain writable", async () => {
-  const { result, writes } = await invokeWithStoredSessions("[]");
+test("clinical session save routes all sessions through the client-scoped Durable Object", async () => {
+  const session = { sessionNumber: 14, revision: 3 };
+  const { result, operation } = await invoke({ ok: true, session });
   assert.equal(result.status, 200);
   assert.equal(result.body.ok, true);
-  assert.ok(writes.some(write => write.key === "clinical-sessions:CLI-TEST"));
+  assert.equal(operation.clientId, "CLI-SYNTHETIC");
+  assert.equal(operation.type, "clinical_session_save");
+  assert.equal(operation.sessionNumber, 14);
+  assert.equal(operation.clientId, operation.clientId);
+  assert.equal(operation.counselor.user, "synthetic-reviewer");
+});
+
+test("lock/storage failure returns retryable error and does not report a successful save", async () => {
+  const { result } = await invoke({ ok: false, reason: "storage_unavailable" });
+  assert.equal(result.status, 503);
+  assert.equal(result.body.ok, false);
+  assert.equal(result.body.code, "CLINICAL_SESSION_SAVE_FAILED");
+});
+
+test("Durable Object serializes read-modify-write for all sessions of one client", () => {
+  const doStart = worker.indexOf("export class ClientAccessLock");
+  const saveStart = worker.indexOf('if (body.type === "clinical_session_save")', doStart);
+  const saveEnd = worker.indexOf('const result = await this.ctx.storage.transaction', saveStart);
+  assert.ok(doStart >= 0 && saveStart > doStart && saveEnd > saveStart);
+  const operation = worker.slice(saveStart, saveEnd);
+  assert.match(operation, /this\.ctx\.blockConcurrencyWhile\(async \(\) =>/);
+  assert.match(operation, /kv\.get\(sessionsKey\)/);
+  assert.match(operation, /kv\.put\(sessionsKey, JSON\.stringify\(sessions\)\)/);
+  assert.match(operation, /reason:"invalid_sessions"/);
+  assert.match(operation, /clientRaw = await kv\.get\("client:" \+ clientId\)/);
 });
