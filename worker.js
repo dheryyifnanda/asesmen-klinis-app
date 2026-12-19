@@ -717,14 +717,24 @@ async function handleClientJournal30(request, url, env, ctx) {
     if (clientRecord.lockedByName && clientRecord.clientName && normalizeClientIdentityName(clientRecord.clientName) !== normalizeClientIdentityName(submittedName)) {
       return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."},403);
     }
-    clientRecord.clientName = submittedName;
-    clientRecord.lockedByName = true;
-    clientRecord.identityRegisteredAt = clientRecord.identityRegisteredAt || new Date().toISOString();
-    clientRecord.identitySource = clientRecord.identitySource || "client_journal";
-    clientRecord.updatedAt = new Date().toISOString();
-    await registerClientIdentity(env, clientId, submittedName, "client_journal");
-    await env.ASESMEN_KV.put(clientKey, JSON.stringify(clientRecord));
-    store.client_name = submittedName;
+    let identityUpdate;
+    try {
+      identityUpdate = await callClientAccessLock(clientId,env,{
+        type:"client_record_journal_identity_update",clientId,clientName:submittedName,now:Date.now()
+      });
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Identitas jurnal belum dapat disimpan. Silakan coba kembali."},503);
+    }
+    if (!identityUpdate || identityUpdate.ok !== true) {
+      const status = identityUpdate && identityUpdate.reason === "identity_conflict" ? 403 :
+        identityUpdate && identityUpdate.reason === "client_not_found" ? 404 : 503;
+      return jsonResponse({ok:false,message:identityUpdate && identityUpdate.reason === "identity_conflict"
+        ? "Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."
+        : "Identitas jurnal belum dapat disimpan. Silakan coba kembali."},status);
+    }
+    clientRecord = identityUpdate.record;
+    await registerClientIdentity(env, clientId, clientRecord.clientName, "client_journal");
+    store.client_name = clientRecord.clientName;
   }
   try {
     const saved = await callClientAccessLock(clientId,env,{
@@ -7635,6 +7645,53 @@ export class ClientAccessLock {
           }
           record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
           await kv.put("client:" + clientId, JSON.stringify(record));
+          return {ok:true,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_journal_identity_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          const clientName = String(body.clientName || "").normalize("NFKC")
+            .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"")
+            .replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ");
+          const now = Number(body.now) || Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || clientName.length < 3 || clientName.length > 160) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          let record;
+          if (raw === null || raw === undefined) record = defaultClientRecord(clientId);
+          else {
+            try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (record.lockedByName && record.clientName &&
+              normalizeClientIdentityName(record.clientName) !== normalizeClientIdentityName(clientName)) {
+            return {ok:false,reason:"identity_conflict"};
+          }
+          record.clientId = clientId;
+          record.clientName = record.clientName || clientName;
+          record.lockedByName = true;
+          record.identityRegisteredAt = record.identityRegisteredAt || new Date(now).toISOString();
+          record.identitySource = record.identitySource || "client_journal";
+          record.updatedAt = new Date(now).toISOString();
+          await kv.put(key,JSON.stringify(record));
           return {ok:true,record};
         });
       } catch (_) {
