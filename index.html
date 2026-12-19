@@ -62,6 +62,37 @@
       #ruangteduh-splash { display: none !important; }
     </style>
   </noscript>
+  <script id="ruangteduh-splash-controller">
+    (function () {
+      "use strict";
+      var completed = false;
+      var fallbackTimer = window.setTimeout(revealPage, 3000);
+
+      function revealPage() {
+        if (completed) return;
+        completed = true;
+        window.clearTimeout(fallbackTimer);
+        document.documentElement.classList.remove("loading");
+        var splash = document.getElementById("ruangteduh-splash");
+        if (splash) {
+          splash.classList.add("is-hidden");
+          window.setTimeout(function () {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 450);
+        }
+      }
+
+      var fontsReady = (document.fonts && document.fonts.ready)
+        ? document.fonts.ready.catch(function () {})
+        : Promise.resolve();
+
+      window.addEventListener("load", function () {
+        fontsReady.then(function () {
+          window.setTimeout(revealPage, 100);
+        });
+      }, { once: true });
+    })();
+  </script>
   <meta name="theme-color" content="#5B3FA0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1718,36 +1749,5 @@
     </div>
   </div>
   </div>
-  <script id="ruangteduh-splash-controller">
-    (function () {
-      "use strict";
-      var completed = false;
-      var fallbackTimer = window.setTimeout(revealPage, 3000);
-
-      function revealPage() {
-        if (completed) return;
-        completed = true;
-        window.clearTimeout(fallbackTimer);
-        document.documentElement.classList.remove("loading");
-        var splash = document.getElementById("ruangteduh-splash");
-        if (splash) {
-          splash.classList.add("is-hidden");
-          window.setTimeout(function () {
-            if (splash.parentNode) splash.parentNode.removeChild(splash);
-          }, 450);
-        }
-      }
-
-      var fontsReady = (document.fonts && document.fonts.ready)
-        ? document.fonts.ready.catch(function () {})
-        : Promise.resolve();
-
-      window.addEventListener("load", function () {
-        fontsReady.then(function () {
-          window.setTimeout(revealPage, 100);
-        });
-      }, { once: true });
-    })();
-  </script>
 </body>
 </html>
