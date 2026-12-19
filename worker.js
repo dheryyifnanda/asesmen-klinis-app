@@ -2378,8 +2378,8 @@ async function handlePublicClientRegistration(request, env) {
       }
       return jsonResponse({ ok:false, duplicate:true, message:"Nomor WhatsApp ini sudah terdaftar. Silakan hubungi konselor RuangTeduh untuk melanjutkan pembayaran." }, 409);
     }
-    // A dangling phone index is ambiguous. Never replace it with a new client ID.
-    // The per-phone Durable Object below can recover only registrations it owns.
+    // A dangling phone index may be a completed deletion. Never recreate that client.
+    return jsonResponse({ok:false,message:"Nomor WhatsApp ini memiliki indeks pendaftaran tanpa data klien aktif. Hubungi konselor untuk verifikasi manual."},503);
   }
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   const candidateId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -2392,6 +2392,8 @@ async function handlePublicClientRegistration(request, env) {
     return jsonResponse({ok:false,message:"Penguncian pendaftaran belum tersedia. Silakan coba kembali."},503);
   }
   if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);
+  if (claim && claim.reason === "registration_completed") return jsonResponse({ok:false,duplicate:true,message:"Nomor WhatsApp ini sudah terdaftar. Silakan hubungi konselor RuangTeduh."},409);
+  if (claim && claim.reason === "client_deleted") return jsonResponse({ok:false,message:"Pendaftaran untuk nomor WhatsApp ini telah ditutup. Hubungi konselor untuk verifikasi."},409);
   if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
     return jsonResponse({ok:false,message:"Pendaftaran belum dapat dikunci secara aman. Silakan coba kembali."},503);
   }
@@ -2399,7 +2401,14 @@ async function handlePublicClientRegistration(request, env) {
   const key="client:"+clientId;
   const now=new Date().toISOString();
   try {
+    const currentPhoneId=await env.ASESMEN_KV.get(phoneKey);
+    if (currentPhoneId && currentPhoneId !== clientId) {
+      return jsonResponse({ok:false,message:"Nomor WhatsApp sedang diproses pada pendaftaran lain. Hubungi konselor sebelum mengirim ulang."},409);
+    }
     const existingRaw=await env.ASESMEN_KV.get(key);
+    if (currentPhoneId === clientId && !existingRaw) {
+      return jsonResponse({ok:false,message:"Indeks nomor WhatsApp mengarah ke data klien yang tidak tersedia. Hubungi konselor untuk verifikasi manual."},503);
+    }
     if (existingRaw) {
       let existingRecord;
       try { existingRecord=JSON.parse(existingRaw); } catch (_) {
@@ -2417,11 +2426,11 @@ async function handlePublicClientRegistration(request, env) {
       });
       await env.ASESMEN_KV.put(key, JSON.stringify(record));
     }
-    const currentPhoneId=await env.ASESMEN_KV.get(phoneKey);
-    if (currentPhoneId && currentPhoneId !== clientId) {
+    const confirmedPhoneId=await env.ASESMEN_KV.get(phoneKey);
+    if (confirmedPhoneId && confirmedPhoneId !== clientId) {
       return jsonResponse({ok:false,message:"Nomor WhatsApp sedang diproses pada pendaftaran lain. Hubungi konselor sebelum mengirim ulang."},409);
     }
-    if (!currentPhoneId) await env.ASESMEN_KV.put(phoneKey,clientId);
+    if (!confirmedPhoneId) await env.ASESMEN_KV.put(phoneKey,clientId);
     const completed=await callClientAccessLock(phoneHash,env,{
       type:"public_client_registration_complete",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),clientId,now:Date.now()
     });
@@ -2802,6 +2811,34 @@ async function handleDeleteClient(request, url, env) {
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
   const clientId = String(url.searchParams.get("clientId") || "").trim();
   if (!validClientId(clientId)) return jsonResponse({ ok: false, message: "ID klien tidak valid." }, 400);
+
+  // Fence the per-phone registration state before deleting a public-registration client.
+  // An unfinished registration must complete first; a deleted registration can never be resumed.
+  try {
+    const clientRaw=await env.ASESMEN_KV.get("client:"+clientId);
+    if (clientRaw) {
+      let clientRecord;
+      try { clientRecord=JSON.parse(clientRaw); } catch (_) {
+        return jsonResponse({ok:false,message:"Data klien tidak dapat diverifikasi. Penghapusan dihentikan tanpa mengubah data."},503);
+      }
+      const phoneHash=String(clientRecord && clientRecord.whatsappHash || "");
+      if (/^[a-f0-9]{64}$/.test(phoneHash)) {
+        const registrationDelete=await callClientAccessLock(phoneHash,env,{
+          type:"public_client_registration_delete_claim",phoneHash,clientId,now:Date.now()
+        });
+        if (!registrationDelete || registrationDelete.ok !== true) {
+          const inProgress=registrationDelete && registrationDelete.reason==="registration_in_progress";
+          return jsonResponse({ok:false,message:inProgress
+            ?"Pendaftaran klien masih dalam proses sinkronisasi. Tidak ada data yang dihapus; tunggu sebentar lalu ulangi."
+            :"Penguncian pendaftaran klien belum berhasil. Data belum dihapus; coba kembali."},inProgress?409:503);
+        }
+      } else if (clientRecord && clientRecord.createdByPublicRegistration === true) {
+        return jsonResponse({ok:false,message:"Hash nomor WhatsApp klien tidak valid. Penghapusan dihentikan agar pendaftaran tidak dapat dipulihkan secara tidak sengaja."},503);
+      }
+    }
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Penguncian pendaftaran klien belum tersedia. Data belum dihapus; coba lagi."},503);
+  }
 
   // Fence HTP submission before any destructive cleanup. If an upload is still
   // being committed, stop here and let the counselor retry deletion after it ends.
@@ -8000,8 +8037,10 @@ if (body.type === "journal_entry_mutation") {
           if (existing.phoneHash!==phoneHash || !/^CLI-[A-F0-9]{24}$/.test(String(existing.clientId||""))) {
             return {ok:false,reason:"registration_state_invalid"};
           }
+          if (existing.deleted===true) return {ok:false,reason:"client_deleted"};
           if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
-          return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
+          if (existing.completed===true) return {ok:false,reason:"registration_completed",clientId:existing.clientId};
+          return {ok:true,clientId:existing.clientId,existing:true,completed:false};
         }
         await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
         return {ok:true,clientId:candidateClientId,existing:false,completed:false};
@@ -8013,13 +8052,32 @@ if (body.type === "journal_entry_mutation") {
         const state=await txn.get("public:registration");
         if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
             !/^CLI-[A-F0-9]{24}$/.test(clientId) || !state || state.phoneHash!==phoneHash ||
-            state.nameHash!==nameHash || state.clientId!==clientId) {
-          return {ok:false,reason:"registration_claim_mismatch"};
+            state.nameHash!==nameHash || state.clientId!==clientId || state.deleted===true) {
+          return {ok:false,reason:state && state.deleted===true?"client_deleted":"registration_claim_mismatch"};
         }
         state.completed=true;
         state.completedAt=Number(body.now)||Date.now();
         await txn.put("public:registration",state);
         return {ok:true,clientId,completed:true};
+      }
+      if (body.type === "public_client_registration_delete_claim") {
+        const phoneHash=String(body.phoneHash||"");
+        const clientId=String(body.clientId||"");
+        const now=Number(body.now)||Date.now();
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^CLI-[A-F0-9]{24}$/.test(clientId)) {
+          return {ok:false,reason:"invalid_payload"};
+        }
+        const key="public:registration";
+        const state=await txn.get(key);
+        if (state && (state.phoneHash!==phoneHash || state.clientId!==clientId)) {
+          return {ok:false,reason:"registration_claim_mismatch"};
+        }
+        if (state && state.completed!==true && state.deleted!==true) {
+          return {ok:false,reason:"registration_in_progress"};
+        }
+        const next=Object.assign({},state||{phoneHash,clientId,completed:true},{deleted:true,deletedAt:now});
+        await txn.put(key,next);
+        return {ok:true,clientId,deleted:true,alreadyDeleted:!!(state&&state.deleted===true)};
       }
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
