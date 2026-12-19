@@ -3273,7 +3273,6 @@ async function handleGetClientSession(request, url, env) {
     record.submissions = {};
   }
   let cursor;
-  let migrated = false;
   do {
     const page = await env.ASESMEN_KV.list({
       prefix: "submission:" + clientId + ":",
@@ -3302,7 +3301,6 @@ async function handleGetClientSession(request, url, env) {
           savedAt, now:Date.now()
         });
         if (!saved || saved.ok !== true) throw new Error("LEGACY_SUBMISSION_BACKFILL_FAILED");
-        if (saved.migrated) migrated = true;
       } catch (_) {}
     }
     const nextCursor = page.list_complete ? undefined : page.cursor;
