@@ -131,7 +131,7 @@ jobs:
           grep -Fq 'image/jpeg' /tmp/drawing-session-client.js
           grep -Fq 'xAI Grok menerima deskripsi Qwen dan jawaban PDI (tanpa foto)' /tmp/drawing-session-client.js
           grep -Fq 'drawing-ai-consent-2026-12-v7' /tmp/drawing-session-client.js
-          grep -Fq 'Menunggu pemrosesan tiga provider: Gemini, Qwen, dan xAI Grok.' /tmp/psych-tools-workflow.js
+          grep -Fq 'Menunggu pemrosesan provider yang lolos gerbang: Gemini (utama), Qwen (observasi visual), dan Grok (opsional, teks saja).' /tmp/psych-tools-workflow.js
           grep -Fq 'Draf sementara tersedia. Periksa status setiap provider dan verifikasi seluruh isi sebelum digunakan.' /tmp/psych-tools-workflow.js
           grep -Fq 'const providerLabels={gemini:"Google Gemini",cloudflare:"Cloudflare Workers AI / Qwen",grok:"xAI Grok"};' /tmp/psych-tools-workflow.js
           grep -Fq 'Grok tidak menerima foto asli.' /tmp/psych-tools-workflow.js
