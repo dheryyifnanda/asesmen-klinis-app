@@ -26,11 +26,11 @@ test("desktop score table preserves the four requested column proportions", () =
   for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
     assert.match(css, new RegExp("\\.skor-table th:nth-child\\(" + column + "\\),[\\s\\S]*?\\.skor-table td:nth-child\\(" + column + "\\)\\s*\\{width:" + width.replace("%","\\%") + "!important\\}"));
   }
-  assert.match(css, /white-space:\s*nowrap/);
+  assert.match(css, /\\.skor-table th,[\\s\\S]*?\\.skor-table td\\s*\\{[\\s\\S]*?white-space:\\s*normal!important/);
 });
 
 test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
-  assert.match(css, /skor-table thead[\\s\\S]*?display:none!important/);
+  assert.match(css, /\\.skor-table thead\\s*\\{[^}]*display:\\s*none!important/);
   assert.match(css, /grid-template-columns:\\s*104px minmax\\(0,1fr\\)/);
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(n)"));
