@@ -30,7 +30,7 @@ test("desktop score table preserves the four requested column proportions", () =
 });
 
 test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
-  assert.match(css, /\\.skor-table thead\\s*\\{[^}]*display:\\s*none!important/);
+  assert.match(css, /\.skor-table thead\s*\{[^}]*display:\s*none!important/);
   assert.match(css, /grid-template-columns:\\s*104px minmax\\(0,1fr\\)/);
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(n)"));
