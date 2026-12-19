@@ -473,3 +473,24 @@ body.counselor-dashboard-active .rt-brand-panel { display:none !important; }
   body.auth-login-active *::before,
   body.auth-login-active *::after { scroll-behavior:auto !important; transition:none !important; }
 }
+
+
+/* Approved counselor login palette and supplied logo; authentication markup/handlers remain intact. */
+body.auth-login-active {background:#FFFFFF!important;background-image:none!important;color:#53275F!important}
+body.auth-login-active #clinician-auth-box.ruangteduh-auth-box {
+  background:#FFFFFF!important;border:1px solid rgba(83,39,95,.16)!important;
+  box-shadow:0 14px 40px rgba(83,39,95,.10)!important;
+}
+body.auth-login-active #clinician-auth-box :is(h1,h2,h3,label,p,small) {color:#53275F!important}
+body.auth-login-active #clinician-auth-box input {
+  background:#FFFFFF!important;color:#53275F!important;border:1px solid rgba(83,39,95,.22)!important;
+}
+body.auth-login-active #clinician-auth-box input:focus {
+  outline:0!important;border-color:#445EB3!important;box-shadow:0 0 0 3px rgba(68,94,179,.14)!important;
+}
+body.auth-login-active #clinician-auth-box #btn-verify-pin {
+  background:#53275F!important;border-color:#53275F!important;color:#FFFFFF!important;
+}
+body.auth-login-active #clinician-auth-box #pin-error {
+  color:#53275F!important;background:rgba(68,94,179,.08)!important;
+}
