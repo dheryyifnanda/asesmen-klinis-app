@@ -24,8 +24,16 @@ test("client photo API requires counselor authentication and stores by Client ID
   const handler = worker.slice(start, end);
   assert.match(handler, /verifyClinicalUnlock\(request, env\)/);
   assert.match(handler, /validClientId\(clientId\)/);
-  assert.match(handler, /clinical-photo:" \+ clientId/);
-  assert.match(handler, /env\.ASESMEN_KV\.put/);
+  assert.match(handler, /callClientAccessLock/);
+  assert.match(handler, /clinical_client_photo_update/);
+  const doStart = worker.indexOf('if (body.type === "clinical_client_photo_update")');
+  const doEnd = worker.indexOf('if (body.type === "client_record_share_update")', doStart);
+  assert.ok(doStart >= 0 && doEnd > doStart, "photo mutation must be handled by ClientAccessLock");
+  const operation = worker.slice(doStart, doEnd);
+  assert.match(operation, /blockConcurrencyWhile/);
+  assert.match(operation, /clinical-photo:/);
+  assert.match(operation, /clinical-profile:/);
+  assert.match(operation, /kv\\.put/);
   assert.match(handler, /350000/);
   assert.doesNotMatch(handler, /https?:\/\//);
 });
