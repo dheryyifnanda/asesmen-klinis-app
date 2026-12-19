@@ -2899,14 +2899,18 @@ async function handleDeleteClient(request, url, env) {
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "submission:" + clientId + ":", limit: 1000, cursor: submissionCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      submissionCursor = page.list_complete ? undefined : page.cursor;
+      const nextSubmissionCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextSubmissionCursor || nextSubmissionCursor === submissionCursor)) throw new Error("SUBMISSION_LIST_CURSOR_INVALID");
+      submissionCursor = nextSubmissionCursor;
     } while (submissionCursor);
 
     let personalityCursor;
     do {
       const page = await env.ASESMEN_KV.list({ prefix: "personality-submission:" + clientId + ":", limit: 1000, cursor: personalityCursor });
       for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
-      personalityCursor = page.list_complete ? undefined : page.cursor;
+      const nextPersonalityCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextPersonalityCursor || nextPersonalityCursor === personalityCursor)) throw new Error("PERSONALITY_SUBMISSION_LIST_CURSOR_INVALID");
+      personalityCursor = nextPersonalityCursor;
     } while (personalityCursor);
 
     const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
