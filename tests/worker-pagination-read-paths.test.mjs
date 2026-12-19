@@ -78,7 +78,7 @@ test("telehealth listing paginates beyond the first 100 keys before selecting th
   assert.equal(result.status, 200);
   assert.equal(result.body.sessions.length, 50);
   assert.equal(result.body.sessions[0].sessionId, "session-100");
-  assert.ok(result.body.sessions.some(item => item.sessionId === "session-050"));
+  assert.ok(result.body.sessions.some(item => item.sessionId === "session-051"));
 });
 
 test("telehealth listing returns 503 when pagination cursor stalls", async () => {
