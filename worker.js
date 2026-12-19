@@ -1032,18 +1032,25 @@ async function handleListTelehealthSessions(request, env) {
   if (!actor) return jsonResponse({ok:false,message:"Sesi konselor tidak valid atau kedaluwarsa."},401);
   if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan sesi belum dikonfigurasi."},503);
   try {
-    const listed = await env.ASESMEN_KV.list({prefix:TELEHEALTH_PREFIX,limit:100});
     const sessions = [];
-    for (const key of listed.keys || []) {
-      const raw = await env.ASESMEN_KV.get(key.name);
-      if (!raw) continue;
-      const item = JSON.parse(raw);
-      if (item.createdBy !== String(actor.user || "konselor")) continue;
-      sessions.push({sessionId:item.sessionId,clientId:item.clientId,scheduledDate:item.scheduledDate,scheduledTime:item.scheduledTime,durationMinutes:item.durationMinutes,status:item.status,expiresAt:item.expiresAt});
-    }
+    let cursor;
+    do {
+      const listed = await env.ASESMEN_KV.list({prefix:TELEHEALTH_PREFIX,limit:100,cursor});
+      for (const key of listed.keys || []) {
+        const raw = await env.ASESMEN_KV.get(key.name);
+        if (!raw) continue;
+        const item = JSON.parse(raw);
+        if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("TELEHEALTH_RECORD_INVALID");
+        if (item.createdBy !== String(actor.user || "konselor")) continue;
+        sessions.push({sessionId:item.sessionId,clientId:item.clientId,scheduledDate:item.scheduledDate,scheduledTime:item.scheduledTime,durationMinutes:item.durationMinutes,status:item.status,expiresAt:item.expiresAt});
+      }
+      const nextCursor = listed.list_complete ? undefined : listed.cursor;
+      if (!listed.list_complete && (!nextCursor || nextCursor === cursor)) throw new Error("TELEHEALTH_LIST_CURSOR_INVALID");
+      cursor = nextCursor;
+    } while (cursor);
     sessions.sort((a,b)=>Number(b.expiresAt)-Number(a.expiresAt));
     return jsonResponse({ok:true,sessions:sessions.slice(0,50)});
-  } catch (_) { return jsonResponse({ok:false,message:"Daftar sesi belum dapat dimuat."},503); }
+  } catch (_) { return jsonResponse({ok:false,message:"Daftar sesi belum dapat dimuat lengkap dari penyimpanan."},503); }
 }
 async function readTelehealthAccess(request, env, requireClaim) {
   const parsed = await readJson(request,8192);
@@ -5180,13 +5187,26 @@ async function handleGetPersonalitySubmissions(request,url,env) {
   const accessRole = await authorizeClientRequest(request, clientId, env, false);
   if (accessRole !== "counselor") return jsonResponse({ok:false,message:"Akses hasil hanya tersedia bagi konselor yang terautentikasi."},403);
   const prefix = "personality-submission:" + clientId + ":" + (instrumentId === "all" ? "" : instrumentId + ":");
-  const page = await env.ASESMEN_KV.list({prefix,limit:1000});
   const submissions = [];
-  for (const item of page.keys || []) {
-    try {
-      const value = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null");
-      if (value) submissions.push(value);
-    } catch (_) {}
+  try {
+    let cursor;
+    do {
+      const page = await env.ASESMEN_KV.list({prefix,limit:1000,cursor});
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        let value;
+        try { value = JSON.parse(raw); }
+        catch (_) { throw new Error("PERSONALITY_SUBMISSION_UNREADABLE"); }
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("PERSONALITY_SUBMISSION_INVALID");
+        submissions.push(value);
+      }
+      const nextCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && (!nextCursor || nextCursor === cursor)) throw new Error("PERSONALITY_SUBMISSION_LIST_CURSOR_INVALID");
+      cursor = nextCursor;
+    } while (cursor);
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Hasil instrumen kepribadian belum dapat dimuat lengkap dari penyimpanan."},503);
   }
   submissions.sort((a,b)=>Date.parse(b.completedAt||0)-Date.parse(a.completedAt||0));
   await appendClinicalAudit(env,clientId,actor,"view_personality_reflection_results",["menu6",instrumentId]);
