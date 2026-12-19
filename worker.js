@@ -2521,15 +2521,19 @@ async function handleClinicalClientPhoto(request, env, clientId) {
     return jsonResponse({ ok: false, message: "Foto harus berupa JPEG, PNG, atau WebP." }, 400);
   }
   if (photo.length > 350000) return jsonResponse({ ok: false, message: "Foto terkompresi melebihi batas 350 KB." }, 413);
-  const key = "clinical-profile:" + clientId;
-  let profile = {};
-  try { profile = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
-  const now = new Date().toISOString();
-  await Promise.all([
-    env.ASESMEN_KV.put("clinical-photo:" + clientId, photo),
-    env.ASESMEN_KV.put(key, JSON.stringify(Object.assign({}, profile, { photoUpdatedAt: now })))
-  ]);
-  return jsonResponse({ ok: true, clientId, updatedAt: now });
+  const now = Date.now();
+  let saved;
+  try {
+    saved = await callClientAccessLock(clientId, env, {
+      type: "clinical_client_photo_update", clientId, photo, now
+    });
+  } catch (_) {
+    return jsonResponse({ ok:false, code:"CLINICAL_PHOTO_SAVE_FAILED", message:"Foto belum dapat disimpan secara aman. Silakan coba kembali." }, 503);
+  }
+  if (!saved || !saved.ok) {
+    return jsonResponse({ ok:false, code:"CLINICAL_PHOTO_SAVE_FAILED", message:"Foto gagal disimpan. Data profil lama dipertahankan; silakan coba kembali." }, 503);
+  }
+  return jsonResponse({ ok:true, clientId, updatedAt:new Date(now).toISOString() });
 }
 
 async function handleClinicalSessionSave(request, env, clientId, sessionNumber) {
@@ -7214,6 +7218,46 @@ export class ClientAccessLock {
       }
       return new Response(JSON.stringify(result), {
         status:200, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "clinical_client_photo_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          const photo = body.photo;
+          const now = Number(body.now) || Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              typeof photo !== "string" ||
+              !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo) ||
+              photo.length > 350000) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const profileKey = "clinical-profile:" + clientId;
+          const raw = await kv.get(profileKey);
+          let profile = {};
+          if (raw !== null && raw !== undefined) {
+            try { profile = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_profile"}; }
+            if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+              return {ok:false,reason:"invalid_profile"};
+            }
+          }
+          // Both the profile read-modify-write and photo write are serialized
+          // with clinical_session_save for this client. KV itself is not multi-key atomic.
+          await kv.put("clinical-photo:" + clientId, photo);
+          profile.photoUpdatedAt = new Date(now).toISOString();
+          await kv.put(profileKey, JSON.stringify(profile));
+          return {ok:true,updatedAt:new Date(now).toISOString()};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
     if (body.type === "client_record_share_update") {
