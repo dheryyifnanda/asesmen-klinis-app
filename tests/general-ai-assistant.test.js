@@ -61,14 +61,14 @@ test("general assistant rate limit fails closed when Durable Objects are unavail
   assert.match(worker, /maxAttempts: compareMode \? 3 : 15/);
 });
 
-test("production Copilot uses Cloudflare Workers AI with OpenRouter as an optional web-search provider", () => {
+test("production Copilot uses Cloudflare Workers AI only under the no-paid-provider policy", () => {
   assert.match(wrangler, /AI_ASSISTANT_OPENAI_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_GEMINI_ENABLED = "false"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_ENABLED = "true"/);
   assert.match(wrangler, /AI_ASSISTANT_ANTHROPIC_ENABLED = "false"/);
-  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare,openrouter"/);
+  assert.match(wrangler, /AI_ASSISTANT_AUTO_ORDER = "cloudflare"/);
   assert.match(wrangler, /AI_ASSISTANT_CLOUDFLARE_MODEL = "@cf\/openai\/gpt-oss-20b"/);
-  assert.match(wrangler, /AI_ASSISTANT_OPENROUTER_ENABLED = "true"/);
+  assert.match(wrangler, /AI_ASSISTANT_OPENROUTER_ENABLED = "false"/);
   assert.match(adapter, /openrouter: \{/);
   assert.match(wrangler, /DPA_APPROVED_PROVIDERS = ""/);
 });
