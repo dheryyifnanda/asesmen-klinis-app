@@ -171,7 +171,10 @@ test("client deletion fails closed if review lock pagination cannot advance", as
   const original = storage.transaction;
   storage.transaction = async callback => original(async txn => callback({
     ...txn,
-    list: async () => new Map([["drawing:review:session_0001",{status:"complete",leaseUntil:0}]])
+    list: async () => new Map(Array.from({length:1000},(_,i)=>[
+      "drawing:review:session_"+String(i).padStart(4,"0"),
+      {status:"complete",leaseUntil:0}
+    ]))
   }));
   // Force a full page without a usable cursor; deletion must not proceed.
   const blocked = await call(lock, {
