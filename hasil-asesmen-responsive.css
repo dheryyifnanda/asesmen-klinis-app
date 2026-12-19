@@ -144,7 +144,11 @@ body.counselor-dashboard-active #assessment-score-section .score-empty-state {
   line-height:1.55!important;
 }
 
-@media(min-width:768px) {\n  body.counselor-dashboard-active #assessment-score-section .skor-table {table-layout:fixed!important}\n}\n\n/* Narrow screens: convert each record to a single flat, readable row group.
+@media(min-width:768px) {
+  body.counselor-dashboard-active #assessment-score-section .skor-table {table-layout:fixed!important}
+}
+
+/* Narrow screens: convert each record to a single flat, readable row group.
    No 8%-wide session column and no nested cards. */
 @media(max-width:767px) {
   body.counselor-dashboard-active #view-clinician:has(#assessment-score-section),
