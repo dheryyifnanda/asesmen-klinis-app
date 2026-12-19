@@ -2810,6 +2810,27 @@ async function handleListSubmittedClients(request, env) {
   return jsonResponse({ ok: true, clients });
 }
 
+async function deleteClientPhoneIndexes(env,clientId) {
+  if (!validClientId(clientId)) throw new Error("CLIENT_PHONE_INDEX_CLIENT_ID_INVALID");
+  let cursor;
+  let removed=0;
+  do {
+    const page=await env.ASESMEN_KV.list({prefix:"client-phone:",limit:1000,cursor});
+    for (const item of page.keys||[]) {
+      const indexedClientId=await env.ASESMEN_KV.get(item.name);
+      if (indexedClientId!==clientId) continue;
+      const hash=item.name.slice("client-phone:".length);
+      if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error("CLIENT_PHONE_INDEX_KEY_INVALID");
+      await env.ASESMEN_KV.delete(item.name);
+      removed+=1;
+    }
+    const nextCursor=page.list_complete?undefined:page.cursor;
+    if (!page.list_complete && (!nextCursor || nextCursor===cursor)) throw new Error("CLIENT_PHONE_INDEX_CURSOR_INVALID");
+    cursor=nextCursor;
+  } while(cursor);
+  return {ok:true,removed};
+}
+
 async function handleDeleteClient(request, url, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
@@ -3143,6 +3164,11 @@ async function handleDeleteClient(request, url, env) {
         await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
       }
     }
+
+    // Remove the redundant KV lookup index, but retain the per-phone Durable
+    // Object deletion tombstone. That tombstone prevents a deleted registration
+    // from being recreated by a stale or retried public registration request.
+    await deleteClientPhoneIndexes(env,clientId);
 
     // Keep the journal intact until every other cleanup stage has succeeded.
     // This minimizes the chance of losing journal history if a later delete fails.
