@@ -165,7 +165,7 @@ test("client deletion stops safely when questionnaire-link KV pagination cursor 
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
