@@ -65,6 +65,8 @@ test("retention handler delegates client aggregate writes and does not write sta
   assert.match(handler,/type:"client_record_anonymize"/);
   assert.match(handler,/type:"client_record_share_update"/);
   assert.doesNotMatch(handler,/ASESMEN_KV\.put\(key,JSON\.stringify\(record\)\)/);
+  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(profileKey/);
+  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(["\x27]notifications:recent/);
   assert.doesNotMatch(handler,/ASESMEN_KV\.put\(["']client:/);
 });
 
