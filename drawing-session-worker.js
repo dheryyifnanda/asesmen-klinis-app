@@ -315,7 +315,7 @@ export function createDrawingSessionApi(deps) {
       if (typeof callClientAccessLock !== "function") return jsonResponse({ok:false,message:"Pengamanan pengiriman belum tersedia. Silakan coba kembali."},503);
       const sessionId = opaqueToken().slice(0,24);
       let claim;
-      try { claim = await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_claim",sessionId,now:Date.now()}); }
+      try { claim = await callClientAccessLock(link.clientId,env,{type:"drawing_submit_claim",sessionId,now:Date.now()}); }
       catch (_) { return jsonResponse({ok:false,message:"Pengamanan pengiriman sedang tidak tersedia. Silakan coba kembali."},503); }
       if (!claim || !claim.ok) return jsonResponse({ok:false,message:claim && claim.reason === "completed" ? "Sesi Menggambar dengan tautan ini sudah dikirim." : "Pengiriman dengan tautan ini sedang diproses. Tunggu sebentar dan periksa kembali statusnya."},409);
       const objectKeys = {};
@@ -377,7 +377,8 @@ export function createDrawingSessionApi(deps) {
           // pending marker and return success with an explicit audit-pending flag.
           submissionAuditPending = true;
         }
-        try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_complete",sessionId,now:Date.now()}); } catch (_) {}
+        const submissionComplete = await callClientAccessLock(link.clientId,env,{type:"drawing_submit_complete",sessionId,now:Date.now()});
+        if (!submissionComplete || submissionComplete.ok !== true) throw new Error("DRAWING_SUBMISSION_FENCE_REJECTED");
         if (aiConsent && ctx && typeof ctx.waitUntil === "function") {
           const analysisTask = (async () => {
             const recordKey = RESULT_PREFIX + link.clientId + ":" + sessionId;
@@ -488,7 +489,7 @@ export function createDrawingSessionApi(deps) {
       } catch (error) {
         await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
         try { await env.ASESMEN_KV.delete(RESULT_PREFIX + link.clientId + ":" + sessionId); } catch (_) {}
-        try { await callClientAccessLock("drawing-link:" + link.tokenHash,env,{type:"drawing_submit_release",sessionId,now:Date.now()}); } catch (_) {}
+        try { await callClientAccessLock(link.clientId,env,{type:"drawing_submit_release",sessionId,now:Date.now()}); } catch (_) {}
         return jsonResponse({ok:false,message:"Foto atau jawaban belum berhasil disimpan. Silakan coba kembali."},503);
       }
     }
