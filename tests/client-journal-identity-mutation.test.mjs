@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const worker=fs.readFileSync("worker.js","utf8");
 const handlerStart=worker.indexOf("async function handleClientJournal30(");
-const handlerEnd=worker.indexOf("\\nasync function handleJournalAiSummaryConsent(",handlerStart);
+const handlerEnd=worker.indexOf("\nasync function handleJournalAiSummaryConsent(",handlerStart);
 const handler=worker.slice(handlerStart,handlerEnd);
 const classStart=worker.indexOf("export class ClientAccessLock");
 const permissionStart=worker.indexOf('if (body.type === "client_record_permission_update")',classStart);
@@ -15,7 +15,7 @@ assert.ok(handlerStart>=0&&handlerEnd>handlerStart);
 assert.ok(permissionStart>classStart&&journalStart>permissionStart&&journalEnd>journalStart);
 const operations=worker.slice(permissionStart,journalEnd);
 function normalizeClientIdentityName(value){
- return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ").toLocaleLowerCase("id-ID");
+ return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ").toLocaleLowerCase("id-ID");
 }
 function harness(initial){
  const values=new Map(Object.entries(initial||{}).map(([k,v])=>[k,JSON.stringify(v)]));
@@ -33,8 +33,8 @@ const journalEntry={day_number:1,date:"2026-12-19",submitted_at:"2026-12-19T10:0
 const journalArgs=(name="Synthetic Client")=>({type:"journal_entry_mutation",clientId:"CLI-SYNTHETIC",day:1,mode:"entry",entry:journalEntry,clientName:name,schemaVersion:"1.1.0",startDate:"2026-12-19",durationDays:30,now:Date.parse("2026-12-19T10:00:00Z")});
 
 test("journal handler no longer writes a stale client aggregate snapshot",()=>{
- assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(clientKey/);
- assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(["']client:/);
+ assert.doesNotMatch(handler,/ASESMEN_KV\.put\\(clientKey/);
+ assert.doesNotMatch(handler,/ASESMEN_KV\.put\\(["']client:/);
  assert.match(handler,/type:"journal_entry_mutation"/);
 });
 
