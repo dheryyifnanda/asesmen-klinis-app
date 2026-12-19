@@ -75,11 +75,14 @@ test("deletion claim is idempotent after a partial cleanup retry",async()=>{
  assert.equal(result.deletedAt,900);
 });
 
-test("delete handler claims tombstone before revocation and keeps client registry deletion last",()=>{
+test("delete handler claims tombstone before revocation and releases phone indexes before final client deletion",()=>{
  const claim=deleteHandler.indexOf('type:"client_record_delete_claim"');
  const revoke=deleteHandler.indexOf('type: "revoke"');
+ const phoneScan=deleteHandler.indexOf('prefix:"client-phone:"');
+ const release=deleteHandler.indexOf('public_client_registration_release');
  const finalDelete=deleteHandler.lastIndexOf('delete("client:" + clientId)');
- assert.ok(claim>=0&&revoke>claim&&finalDelete>revoke);
+ assert.ok(claim>=0&&revoke>claim&&phoneScan>revoke&&release>phoneScan&&finalDelete>release);
+ assert.match(deleteHandler,/phoneHashesToRelease.add/);
 });
 
 test("all client aggregate and journal mutation handlers check the tombstone",()=>{
