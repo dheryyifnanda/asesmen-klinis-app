@@ -52,6 +52,15 @@ function makeHarness() {
   };
 }
 
+test("legacy submission migration delegates writes to the per-client Durable Object",()=>{
+  const start=worker.indexOf("// Backfill submissions written by earlier app versions under timestamped keys.");
+  const end=worker.indexOf("\\nfunction validateSessionSubmission(",start);
+  assert.ok(start>=0 && end>start,"legacy submission migration section must exist");
+  const section=worker.slice(start,end);
+  assert.match(section,/client_record_submission_backfill/);
+  assert.doesNotMatch(section,/ASESMEN_KV\\.put\\(["\\x27]client:/);
+});
+
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
   const section=handler.slice(handler.indexOf("if (!record.clientIdentity"),handler.indexOf('if (accessRole !== "counselor")'));
   assert.match(section,/type:"client_record_identity_backfill"/);
