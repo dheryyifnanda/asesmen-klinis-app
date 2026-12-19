@@ -131,3 +131,61 @@ test("parallel edits to one session produce monotonic revisions without losing e
   assert.ok(["edit-A", "edit-B"].includes(saved.revisionHistory[0].snapshot.clinicalDraft.soap.S));
   assert.notEqual(saved.clinicalDraft.soap.S, saved.revisionHistory[0].snapshot.clinicalDraft.soap.S);
 });
+
+
+const permissionStart = worker.indexOf('if (body.type === "client_record_permission_update")', doStart);
+const permissionEnd = worker.indexOf("const result = await this.ctx.storage.transaction", permissionStart);
+assert.ok(permissionStart > doStart && permissionEnd > permissionStart, "client permission mutation branch must exist");
+const permissionBranch = worker.slice(permissionStart, permissionEnd);
+
+function makePermissionHarness() {
+  const values = new Map([["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC", allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false}})]]);
+  let queue = Promise.resolve();
+  const kv = {
+    async get(key) { await new Promise(resolve => setTimeout(resolve, 2)); return values.has(key) ? values.get(key) : null; },
+    async put(key,value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key,value); }
+  };
+  const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
+  const sandbox = {Date,JSON,Number,Array,String,Math,Response};
+  vm.runInNewContext("async function dispatch(body) { "+permissionBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
+  const instance={ctx,env:{ASESMEN_KV:kv}};
+  return {
+    async mutate(body) {
+      const response=await sandbox.dispatch.call(instance,{type:"client_record_permission_update",clientId:"CLI-SYNTHETIC",now:Date.now(),...body});
+      return response instanceof Response ? await response.json() : response;
+    },
+    read() { return JSON.parse(values.get("client:CLI-SYNTHETIC")); }
+  };
+}
+
+test("parallel questionnaire and session permission updates preserve both fields", async () => {
+  const harness=makePermissionHarness();
+  const [questionnaire,session]=await Promise.all([
+    harness.mutate({permissionType:"questionnaire",questionnaireKey:"hivResearch",enabled:true}),
+    harness.mutate({permissionType:"session",targetSession:"sesi14"})
+  ]);
+  assert.equal(questionnaire.ok,true);
+  assert.equal(session.ok,true);
+  const record=harness.read();
+  assert.equal(record.allowedQuestionnaires.hivResearch,true);
+  assert.equal(record.allowedSession,"sesi14");
+});
+
+test("permission mutation rejects unsupported fields and unknown clients", async () => {
+  const harness=makePermissionHarness();
+  const invalid=await harness.mutate({permissionType:"questionnaire",questionnaireKey:"unexpected",enabled:true});
+  assert.equal(invalid.ok,false);
+  assert.equal(invalid.reason,"invalid_payload");
+  const missing=await harness.mutate({clientId:"UNKNOWN",permissionType:"session",targetSession:"sesi1"});
+  assert.equal(missing.ok,false);
+  assert.equal(missing.reason,"client_not_found");
+});
+
+test("permission handlers delegate writes to the client Durable Object", () => {
+  const questionnaireHandler=worker.slice(worker.indexOf("async function handleAllowQuestionnaire("),worker.indexOf("\nconst QUESTIONNAIRE_SESSION_KEYS"));
+  const sessionHandler=worker.slice(worker.indexOf("async function handleAllowSession("),worker.indexOf("\n\nconst GEMINI_CLIENT_AI_CONSENT_VERSION"));
+  assert.match(questionnaireHandler,/callClientAccessLock\(clientId, env, \{/);
+  assert.match(sessionHandler,/callClientAccessLock\(clientId, env, \{/);
+  assert.doesNotMatch(questionnaireHandler,/ASESMEN_KV\.put\(["']client:/);
+  assert.doesNotMatch(sessionHandler,/ASESMEN_KV\.put\(["']client:/);
+});
