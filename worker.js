@@ -2680,14 +2680,14 @@ async function handleDeleteClient(request, url, env) {
       for (const item of linkPage.keys || []) {
         const linkRaw = await env.ASESMEN_KV.get(item.name);
         if (!linkRaw) continue;
-        try {
-          const link = JSON.parse(linkRaw);
-          if (link.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
-        } catch (_) {
-          // An unreadable opaque link cannot be attributed to a client safely.
-        }
+        let link;
+        try { link = JSON.parse(linkRaw); }
+        catch (_) { throw new Error("QUESTIONNAIRE_INVITATION_UNREADABLE"); }
+        if (!link || typeof link !== "object") throw new Error("QUESTIONNAIRE_INVITATION_INVALID");
+        if (link.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
       }
       linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
+      if (!linkPage.list_complete && !linkCursor) throw new Error("QUESTIONNAIRE_LINK_LIST_CURSOR_MISSING");
     } while (linkCursor);
 
     // Clinical-assessment invitation codes are hashed in KV, so enumerate
