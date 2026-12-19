@@ -2548,6 +2548,7 @@ async function handleClinicalSessionSave(request, env, clientId, sessionNumber) 
     // belonging to this client, not merely requests for the same session.
     saved = await callClientAccessLock(clientId, env, {
       type: "clinical_session_save",
+      clientId,
       sessionNumber,
       payload,
       counselor: {
