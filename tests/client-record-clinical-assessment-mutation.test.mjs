@@ -32,7 +32,7 @@ function harness(initial=null,failPut=false){
   async get(key){return values.has(key)?values.get(key):null;},
   async put(key,value){if(failPut)throw new Error("synthetic KV failure");values.set(key,value);}
  };
- const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+ const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
  const sandbox={Date,JSON,String,Array,Object,Number,Math,Response,normalizeClientIdentityName,
   QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3","sesi4"],
   defaultClientRecord:id=>({clientId:id,clientName:"",allowedSession:"sesi1",allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false},completedSessions:[],lockedByName:false,updatedAt:new Date().toISOString()})};
