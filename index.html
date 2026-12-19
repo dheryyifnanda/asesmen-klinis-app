@@ -1,8 +1,98 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="loading">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style id="ruangteduh-splash-critical">
+    html.loading .app-content {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .app-content {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 420ms ease;
+    }
+    #ruangteduh-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(100,149,237,.20), transparent 42%),
+        radial-gradient(circle at 82% 78%, rgba(91,63,160,.12), transparent 45%),
+        linear-gradient(135deg, #EEF4FF 0%, #F5EFFB 52%, #FFFFFF 100%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 420ms ease, visibility 420ms ease;
+    }
+    #ruangteduh-splash.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #ruangteduh-splash .splash-mark {
+      width: 104px;
+      height: 104px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #E3DDF5;
+      box-shadow: 0 14px 36px rgba(91,63,160,.12), inset 0 1px 0 rgba(255,255,255,.9);
+      animation: ruangteduh-leaf-pulse 1.8s ease-in-out infinite;
+    }
+    #ruangteduh-splash svg { width: 66px; height: 66px; display: block; }
+    @keyframes ruangteduh-leaf-pulse {
+      0%, 100% { transform: scale(1); opacity: .88; }
+      50% { transform: scale(1.055); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #ruangteduh-splash .splash-mark { animation: none !important; }
+      #ruangteduh-splash, .app-content { transition: none !important; }
+    }
+  </style>
+  <noscript>
+    <style>
+      html.loading .app-content { opacity: 1 !important; visibility: visible !important; }
+      #ruangteduh-splash { display: none !important; }
+    </style>
+  </noscript>
+  <script id="ruangteduh-splash-controller">
+    (function () {
+      "use strict";
+      var completed = false;
+      var fallbackTimer = window.setTimeout(revealPage, 3000);
+
+      function revealPage() {
+        if (completed) return;
+        completed = true;
+        window.clearTimeout(fallbackTimer);
+        document.documentElement.classList.remove("loading");
+        var splash = document.getElementById("ruangteduh-splash");
+        if (splash) {
+          splash.classList.add("is-hidden");
+          window.setTimeout(function () {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+          }, 450);
+        }
+      }
+
+      var fontsReady = (document.fonts && document.fonts.ready)
+        ? document.fonts.ready.catch(function () {})
+        : Promise.resolve();
+
+      window.addEventListener("load", function () {
+        fontsReady.then(function () {
+          window.setTimeout(revealPage, 100);
+        });
+      }, { once: true });
+    })();
+  </script>
   <meta name="theme-color" content="#5B3FA0" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -843,6 +933,16 @@
   <link rel="stylesheet" href="billing.css?v=1.33" />
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
+  <div id="ruangteduh-splash" aria-hidden="true">
+    <div class="splash-mark">
+      <svg viewBox="0 0 88 88" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <circle cx="44" cy="44" r="44" fill="#E3DDF5"/>
+        <path d="M44 19c-11 6-18 15-18 25 0 10 8 18 18 18s18-8 18-18c0-10-7-19-18-25z" fill="#5B3FA0"/>
+        <path d="M44 33v35" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="app-content">
 
   <!-- Header Dashboard Konselor -->
   <header class="no-print sticky top-0 z-30 glass-panel border-b border-white/70 hidden" id="app-topbar">
@@ -1647,6 +1747,7 @@
         <button type="button" data-confirm-submit class="report-btn report-btn-primary">Konfirmasi &amp; Kunci Laporan Final</button>
       </footer>
     </div>
+  </div>
   </div>
 </body>
 </html>
