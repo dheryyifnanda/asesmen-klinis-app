@@ -157,11 +157,12 @@ test("revoked access or missing session writer lock prevents a client progress c
 test("client progress mutation rechecks special-module permission after initial request authorization",async()=>{
   const base=initialRecord();
   const next=clone(base);next.lgbtqAffirmative={clientConsent:{accepted:true},responses:{Q1:1}};
-  const h=makeHarness(base);
+  const tokenHash="a".repeat(64),deviceHash="b".repeat(64);
+  const h=makeHarness(base,{active:{tokenHash,expiresAt:Date.now()+60000},claim:{tokenHash,deviceHash}});
   const patches=await h.patch(base,next);
   const denied=await h.run(saveArgs(patches,"affirmative",{
     accessRole:"client",usesClientSessionWriteLock:false,
-    accessTokenHash:"a".repeat(64),accessDeviceHash:"b".repeat(64)
+    accessTokenHash:tokenHash,accessDeviceHash:deviceHash
   }));
   assert.equal(denied.ok,false);
   assert.equal(denied.reason,"access_revoked");
@@ -173,6 +174,11 @@ test("malformed patches and KV failures fail closed without claiming a successfu
   const malformed=await h.run(saveArgs([{path:["__proto__","polluted"],expectedExists:false,expectedHash:"",remove:false,value:true}],"sesi1"));
   assert.equal(malformed.ok,false);
   assert.equal(malformed.reason,"invalid_payload");
-  const failing=makeHarness();
-  failing.env=undefined;
+  const base=initialRecord(),next=clone(base);next.submissions.sesi1={answers:{Q1:1}};
+  const failing=makeHarness(base,{},true);
+  const patches=await failing.patch(base,next);
+  const failed=await failing.run(saveArgs(patches,"sesi1"));
+  assert.equal(failed.ok,false);
+  assert.equal(failed.reason,"storage_unavailable");
+  assert.equal(failing.read().submissions.sesi1,undefined);
 });
