@@ -58,7 +58,7 @@ test("legacy submission migration delegates writes to the per-client Durable Obj
   assert.ok(start>=0 && end>start,"legacy submission migration section must exist");
   const section=worker.slice(start,end);
   assert.match(section,/client_record_submission_backfill/);
-  assert.doesNotMatch(section,/ASESMEN_KV\.put\\(["\\x27]client:/);
+  assert.doesNotMatch(section,/ASESMEN_KV\.put\(["\x27]client:/);
 });
 
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
