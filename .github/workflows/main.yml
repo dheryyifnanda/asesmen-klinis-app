@@ -39,7 +39,8 @@ jobs:
           node-version: "22"
       - name: Assert general-provider order and clinical AI fail-closed policy
         run: |
-          grep -q 'AI_ASSISTANT_AUTO_ORDER = "cloudflare,openrouter"' wrangler.toml
+          grep -q 'AI_ASSISTANT_AUTO_ORDER = "cloudflare"' wrangler.toml
+          grep -q 'AI_ASSISTANT_OPENROUTER_ENABLED = "false"' wrangler.toml
           grep -q 'AI_ASSISTANT_GROQ_ENABLED = "false"' wrangler.toml
           grep -q 'invocation_logs = false' wrangler.toml
           grep -A4 '\[observability.logs\]' wrangler.toml | grep -q 'persist = false'
