@@ -8,6 +8,11 @@ const start = worker.indexOf("async function handleDeleteClient(");
 const end = worker.indexOf("\nasync function handleClientRetention(", start);
 assert.ok(start >= 0 && end > start, "client deletion handler must exist");
 const handlerSource = worker.slice(start, end);
+const helperStart = worker.indexOf("async function deleteClientPhoneIndexes(");
+const helperEnd = worker.indexOf("\nasync function handleDeleteClient(",helperStart);
+assert.ok(helperStart >= 0 && helperEnd > helperStart, "phone index cleanup helper must exist");
+const helperSource = worker.slice(helperStart,helperEnd);
+
 
 test("client deletion removes two-session assessment records, hashed invitations and session 25 archives", async () => {
   const clientId = "CLI-DELETE-TEST";
@@ -49,7 +54,7 @@ test("client deletion removes two-session assessment records, hashed invitations
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(helperSource + "\n" + handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
@@ -106,7 +111,7 @@ test("unreadable assessment invitation blocks deletion instead of reporting fals
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(helperSource + "\n" + handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
@@ -136,7 +141,7 @@ test("unreadable questionnaire invitation blocks client deletion and preserves c
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(helperSource + "\n" + handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
@@ -165,7 +170,7 @@ test("client deletion stops safely when questionnaire-link KV pagination cursor 
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(helperSource + "\n" + handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
@@ -203,7 +208,7 @@ test("client deletion preserves malformed identity index instead of deleting unk
     jsonResponse:(body,status=200)=>({body,status}),
     console:{error:()=>{}}
   };
-  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  vm.runInNewContext(helperSource + "\n" + handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
   const env = {ASESMEN_KV:{
     get:async key=>values.has(key)?values.get(key):null,
     put:async(key,value)=>{values.set(key,value);},
