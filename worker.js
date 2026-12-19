@@ -3054,20 +3054,6 @@ async function handleClientRetention(request, env) {
   let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
   if (action==="anonymize") {
     const pseudonym="Klien Anonim";
-    let anonymized;
-    try {
-      anonymized = await callClientAccessLock(clientId,env,{
-        type:"client_record_anonymize",clientId,now:Date.now()
-      });
-    } catch (_) {
-      return jsonResponse({ok:false,message:"Anonimisasi belum berhasil karena pengunci rekaman klien tidak tersedia."},503);
-    }
-    if (!anonymized || anonymized.ok !== true) {
-      const status = anonymized && anonymized.reason === "client_not_found" ? 404 : 503;
-      return jsonResponse({ok:false,message:"Anonimisasi rekaman klien belum berhasil. Data lama dipertahankan; coba kembali."},status);
-    }
-    record = anonymized.record;
-
     const profileKey="clinical-profile:"+clientId;
     let profile={};
     try { profile=JSON.parse(await env.ASESMEN_KV.get(profileKey)||"{}"); } catch (_) {}
@@ -3111,6 +3097,20 @@ async function handleClientRetention(request, env) {
     } catch (_) {
       return jsonResponse({ok:false,message:"Lembar Ringkasan Klien belum berhasil disamarkan; perubahan anonimisasi dihentikan."},503);
     }
+
+    let anonymized;
+    try {
+      anonymized = await callClientAccessLock(clientId,env,{
+        type:"client_record_anonymize",clientId,now:Date.now()
+      });
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Anonimisasi belum berhasil karena pengunci rekaman klien tidak tersedia."},503);
+    }
+    if (!anonymized || anonymized.ok !== true) {
+      const status = anonymized && anonymized.reason === "client_not_found" ? 404 : 503;
+      return jsonResponse({ok:false,message:"Anonimisasi rekaman klien belum berhasil. Data lama dipertahankan; coba kembali."},status);
+    }
+    record = anonymized.record;
 
     record.anonymizedAt=new Date().toISOString();
     await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
