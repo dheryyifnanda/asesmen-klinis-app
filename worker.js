@@ -2393,12 +2393,12 @@ async function handleCreateClientShare(request, env) {
     await env.ASESMEN_KV.put("client-share:" + clientId, JSON.stringify({
       tokenHash, createdAt: new Date(now).toISOString(), expiresAt, claimPolicy: "first-device"
     }), { expirationTtl: daysValid * 24 * 60 * 60 });
-    const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
-    const clientRecord = clientRaw ? JSON.parse(clientRaw) : defaultClientRecord(clientId);
-    clientRecord.linkDaysValid = daysValid;
-    clientRecord.linkExpiresAt = new Date(expiresAt).toISOString();
-    clientRecord.updatedAt = new Date().toISOString();
-    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(clientRecord));
+    const metadataResult = await callClientAccessLock(clientId, env, {
+      type:"client_record_share_update", clientId, daysValid, expiresAt, now
+    });
+    if (!metadataResult || metadataResult.ok !== true) {
+      throw new Error("Metadata tautan klien belum berhasil diperbarui.");
+    }
   } catch (_) {
     return jsonResponse({ ok: false, message: "Tautan belum dapat diterbitkan. Periksa konfigurasi pengunci akses Cloudflare." }, 503);
   }
@@ -7214,6 +7214,44 @@ export class ClientAccessLock {
       }
       return new Response(JSON.stringify(result), {
         status:200, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_share_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          const daysValid = Number(body.daysValid);
+          const expiresAt = Number(body.expiresAt);
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !Number.isInteger(daysValid) || daysValid < 1 || daysValid > 30 ||
+              !Number.isFinite(expiresAt) || expiresAt <= (Number(body.now) || Date.now())) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
+          let record;
+          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          record.linkDaysValid = daysValid;
+          record.linkExpiresAt = new Date(expiresAt).toISOString();
+          record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
+          await kv.put(key, JSON.stringify(record));
+          return {ok:true,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
     if (body.type === "client_record_permission_update") {
