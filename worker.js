@@ -7085,12 +7085,30 @@ export class ClientAccessLock {
         if (state && state.status === "processing" && Number(state.leaseUntil) > now) {
           return { ok:false, reason:"submission_in_progress" };
         }
-        const reviews = await txn.list({ prefix:"drawing:review:" });
-        for (const [key, review] of reviews.entries()) {
-          if (key.startsWith("drawing:review:fence:")) continue;
-          if (review && review.status === "processing" && Number(review.leaseUntil) > now) {
-            return { ok:false, reason:"review_in_progress" };
+        // Durable Object Storage list pages are bounded. Scan every page so
+        // a live review lease cannot be hidden beyond the first 1,000 keys.
+        let startAfter;
+        while (true) {
+          const reviews = await txn.list({
+            prefix:"drawing:review:", limit:1000,
+            ...(startAfter ? {startAfter} : {})
+          });
+          let lastKey = startAfter;
+          for (const [key, review] of reviews.entries()) {
+            if (lastKey !== undefined && key <= lastKey) {
+              return {ok:false,reason:"review_scan_incomplete"};
+            }
+            lastKey = key;
+            if (key.startsWith("drawing:review:fence:")) continue;
+            if (review && review.status === "processing" && Number(review.leaseUntil) > now) {
+              return {ok:false, reason:"review_in_progress"};
+            }
           }
+          if (reviews.size < 1000) break;
+          if (!lastKey || lastKey === startAfter) {
+            return {ok:false,reason:"review_scan_incomplete"};
+          }
+          startAfter = lastKey;
         }
         await txn.put("drawing:client_deleted", { deletedAt:now });
         await txn.delete("drawing:submission");

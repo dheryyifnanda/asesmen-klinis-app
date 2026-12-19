@@ -12,8 +12,10 @@ function makeLock() {
       get: async key => values.get(key),
       put: async (key, value) => values.set(key, value),
       delete: async key => values.delete(key),
-      list: async ({ prefix = "" } = {}) => new Map(
-        [...values.entries()].filter(([key]) => key.startsWith(prefix))
+      list: async ({ prefix = "", limit = 1000, startAfter } = {}) => new Map(
+        [...values.entries()].filter(([key]) =>
+          key.startsWith(prefix) && (startAfter === undefined || key > startAfter)
+        ).sort(([a],[b]) => a.localeCompare(b)).slice(0,limit)
       )
     })
   };
@@ -139,4 +141,46 @@ test("client deletion blocks active HTP review leases and tombstones future revi
   });
   assert.equal(staleRenew.ok, false);
   assert.equal(staleRenew.reason, "client_deleted");
+});
+
+test("client deletion scans beyond the first 1,000 review lock keys", async () => {
+  const lock = makeLock();
+  const values = lock.ctx.storage;
+  for (let i=0;i<1000;i++) {
+    await values.put("drawing:review:session_"+String(i).padStart(4,"0"), {
+      status:"complete", leaseUntil:0
+    });
+  }
+  await values.put("drawing:review:session_zzzz_active", {
+    status:"processing", leaseUntil:999999
+  });
+  const blocked = await call(lock, {
+    type:"drawing_client_delete_claim", now:1000
+  });
+  assert.equal(blocked.ok,false);
+  assert.equal(blocked.reason,"review_in_progress");
+  assert.equal(await values.get("drawing:client_deleted"),undefined);
+});
+
+test("client deletion fails closed if review lock pagination cannot advance", async () => {
+  const lock = makeLock();
+  const storage = lock.ctx.storage;
+  await storage.put("drawing:review:session_0001", {
+    status:"complete", leaseUntil:0
+  });
+  const original = storage.transaction;
+  storage.transaction = async callback => original(async txn => callback({
+    ...txn,
+    list: async () => new Map(Array.from({length:1000},(_,i)=>[
+      "drawing:review:session_"+String(i).padStart(4,"0"),
+      {status:"complete",leaseUntil:0}
+    ]))
+  }));
+  // Force a full page without a usable cursor; deletion must not proceed.
+  const blocked = await call(lock, {
+    type:"drawing_client_delete_claim", now:1000
+  });
+  assert.equal(blocked.ok,false);
+  assert.equal(blocked.reason,"review_scan_incomplete");
+  assert.equal(await storage.get("drawing:client_deleted"),undefined);
 });
