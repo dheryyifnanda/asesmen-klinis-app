@@ -623,9 +623,19 @@ jobs:
           const migrationStart = worker.indexOf("const legacyMigrationKey");
           const migrationEnd = worker.indexOf("const clients = []", migrationStart);
           const legacyMigration = worker.slice(migrationStart, migrationEnd);
-          if (!legacyMigration.includes("Never replace an existing record with malformed or incomplete legacy data") ||
-              !legacyMigration.includes("validation.ok || !current")) {
-            throw new Error("Legacy migration must preserve an existing valid clinical session from malformed legacy overwrite.");
+          if (!legacyMigration.includes("client_record_submission_backfill") ||
+              !legacyMigration.includes("allowIncomplete:true") ||
+              !legacyMigration.includes("createIfMissing:true")) {
+            throw new Error("Dashboard legacy migration must delegate its aggregate write to the per-client Durable Object.");
+          }
+          const submissionBackfillStart = worker.indexOf('if (body.type === "client_record_submission_backfill")', worker.indexOf("export class ClientAccessLock"));
+          const submissionBackfillEnd = worker.indexOf('if (body.type === "client_record_share_update")', submissionBackfillStart);
+          const submissionBackfill = worker.slice(submissionBackfillStart, submissionBackfillEnd);
+          if (submissionBackfillStart < 0 || submissionBackfillEnd <= submissionBackfillStart ||
+              !submissionBackfill.includes("(isComplete || (body.allowIncomplete === true && !current))") ||
+              !submissionBackfill.includes('savedAt > String(current.savedAt || "")') ||
+              !submissionBackfill.includes("completed:isComplete")) {
+            throw new Error("Serialized legacy backfill must preserve existing sessions and keep incomplete drafts uncompleted.");
           }
           const wrangler = readFileSync("wrangler.toml", "utf8");
           if (!app.includes("/api/client-access/claim") ||

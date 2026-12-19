@@ -2650,45 +2650,18 @@ async function handleListSubmittedClients(request, env) {
               !submission || typeof submission !== "object" || Array.isArray(submission) ||
               !submission.answers || typeof submission.answers !== "object" || Array.isArray(submission.answers)) continue;
 
-          const clientKey = "client:" + clientId;
-          const clientRaw = await env.ASESMEN_KV.get(clientKey);
-          let record = defaultClientRecord(clientId);
-          if (clientRaw) {
-            try {
-              record = JSON.parse(clientRaw);
-            } catch (_) {
-              throw new Error("LEGACY_MIGRATION_CLIENT_RECORD_INVALID");
-            }
-            if (!record || typeof record !== "object" || Array.isArray(record)) {
-              throw new Error("LEGACY_MIGRATION_CLIENT_RECORD_INVALID");
-            }
-          }
-          if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) {
-            record.submissions = {};
-          }
           const savedAt = legacy.savedAt || item.metadata?.savedAt || new Date().toISOString();
-          const current = record.submissions[sessionKey];
-          const validation = validateSessionSubmission(sessionKey,submission,true);
-          // Never replace an existing record with malformed or incomplete legacy data.
-          // If no current record exists, keep the legacy payload as an incomplete
-          // draft so a counselor can review it without unlocking the next session.
-          if ((validation.ok || !current) && (!current || String(savedAt) > String(current.savedAt || ""))) {
-            const isComplete = validation.ok;
-            record.submissions[sessionKey] = {
+          const migrated = await callClientAccessLock(clientId, env, {
+            type:"client_record_submission_backfill", clientId, sessionKey,
+            submission:{
               meta:submission.meta || {},
+              clientName:submission.clientName || "",
               answers:submission.answers,
-              bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : [],
-              savedAt,
-              completed:isComplete
-            };
-            if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
-            if (isComplete && !record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
-            if (!isComplete) record.completedSessions = record.completedSessions.filter(key => key !== sessionKey);
-            const submittedName = String(submission.meta?.clientName || submission.clientName || "").trim();
-            if (!record.clientName && submittedName) record.clientName = submittedName.slice(0,160);
-            record.updatedAt = new Date().toISOString();
-            await env.ASESMEN_KV.put(clientKey,JSON.stringify(record));
-          }
+              bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : []
+            },
+            savedAt, allowIncomplete:true, createIfMissing:true, now:Date.now()
+          });
+          if (!migrated || migrated.ok !== true) throw new Error("LEGACY_SUBMISSION_BACKFILL_FAILED");
         }
         const nextLegacyCursor = legacyPage.list_complete ? undefined : legacyPage.cursor;
         if (!legacyPage.list_complete && (!nextLegacyCursor || nextLegacyCursor === legacyCursor)) {
@@ -7519,37 +7492,48 @@ export class ClientAccessLock {
             return {ok:false,reason:"invalid_payload"};
           }
           const validation = validateSessionSubmission(sessionKey, submission, true);
-          if (!validation || validation.ok !== true) return {ok:false,reason:"invalid_submission"};
+          const isComplete = Boolean(validation && validation.ok === true);
+          if (!isComplete && body.allowIncomplete !== true) return {ok:false,reason:"invalid_submission"};
           const kv = this.env.ASESMEN_KV;
           if (!kv) return {ok:false,reason:"storage_unavailable"};
           const key = "client:" + clientId;
           const raw = await kv.get(key);
-          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
           let record;
-          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (raw === null || raw === undefined) {
+            if (body.createIfMissing !== true) return {ok:false,reason:"client_not_found"};
+            record = defaultClientRecord(clientId);
+          } else {
+            try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          }
           if (!record || typeof record !== "object" || Array.isArray(record) ||
               (record.clientId && String(record.clientId) !== clientId)) {
             return {ok:false,reason:"invalid_client_record"};
           }
           if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) record.submissions = {};
           const current = record.submissions[sessionKey];
-          const migrated = !current || savedAt > String(current.savedAt || "");
+          // Incomplete legacy payloads are retained only when there is no newer
+          // session snapshot. They never replace an existing submission.
+          const migrated = (isComplete || (body.allowIncomplete === true && !current)) &&
+            (!current || savedAt > String(current.savedAt || ""));
           if (migrated) {
+            const meta = submission.meta && typeof submission.meta === "object" && !Array.isArray(submission.meta) ? submission.meta : {};
             record.submissions[sessionKey] = {
-              meta:submission.meta && typeof submission.meta === "object" && !Array.isArray(submission.meta) ? submission.meta : {},
-              answers:submission.answers,
+              meta, answers:submission.answers,
               bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : [],
-              savedAt, completed:true
+              savedAt, completed:isComplete
             };
             if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
-            if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
-            if (!record.clientName && submission.meta && typeof submission.meta.clientName === "string") {
-              record.clientName = submission.meta.clientName.slice(0,160);
+            if (isComplete) {
+              if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
+            } else {
+              record.completedSessions = record.completedSessions.filter(key => key !== sessionKey);
             }
+            const submittedName = String(meta.clientName || submission.clientName || "").trim();
+            if (!record.clientName && submittedName) record.clientName = submittedName.slice(0,160);
             record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
             await kv.put(key, JSON.stringify(record));
           }
-          return {ok:true,migrated,record};
+          return {ok:true,migrated,completed:isComplete,record};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
