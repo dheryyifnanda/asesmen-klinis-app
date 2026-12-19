@@ -2690,6 +2690,34 @@ async function handleDeleteClient(request, url, env) {
       linkCursor = linkPage.list_complete ? undefined : linkPage.cursor;
     } while (linkCursor);
 
+    // Clinical-assessment invitation codes are hashed in KV, so enumerate
+    // the namespace and remove only invitations whose persisted clientId matches.
+    // An unreadable invitation is a hard stop: deleting the client registry while
+    // leaving an un-attributable access link would falsely report complete cleanup.
+    let assessmentLinkCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "clinical-assessment-link:", limit: 1000, cursor: assessmentLinkCursor });
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        let invitation;
+        try { invitation = JSON.parse(raw); }
+        catch (_) { throw new Error("CLINICAL_ASSESSMENT_INVITATION_UNREADABLE"); }
+        if (!invitation || typeof invitation !== "object") throw new Error("CLINICAL_ASSESSMENT_INVITATION_INVALID");
+        if (invitation.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
+      }
+      assessmentLinkCursor = page.list_complete ? undefined : page.cursor;
+    } while (assessmentLinkCursor);
+
+    // Completed/draft two-session assessments contain answers, consent and
+    // signatures. Remove every record under this client's assessment namespace.
+    let assessmentCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "clinical-assessment:" + clientId + ":", limit: 1000, cursor: assessmentCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      assessmentCursor = page.list_complete ? undefined : page.cursor;
+    } while (assessmentCursor);
+
     await hivPsychosocialApi.deleteClientRecords(clientId,env);
 
     let identityCursor;
@@ -2722,7 +2750,9 @@ async function handleDeleteClient(request, url, env) {
       "clinical-photo:" + clientId,
       "adult-clinical-record:" + clientId,
       "ai-clinical-draft:" + clientId,
-      "ai-journal-summary:" + clientId
+      "ai-journal-summary:" + clientId,
+      "session25-tat:" + clientId,
+      "session25-ssct-review:" + clientId
     ];
     for (const key of fixedKeys) await env.ASESMEN_KV.delete(key);
 
