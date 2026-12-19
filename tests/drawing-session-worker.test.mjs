@@ -302,7 +302,9 @@ test("late HTP analysis cannot recreate its projection after the invitation is d
     form.set("aiConsentVersion","drawing-ai-consent-2026-12-v7");
     const submitted=await h.call("/api/drawing/session",{method:"POST",headers:{"X-Drawing-Token":link.body.token},body:form});
     assert.equal(submitted.status,201);
-    await new Promise(resolve=>setImmediate(resolve));
+    for (let attempt=0; attempt<50 && !providerStarted; attempt++) {
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
     assert.equal(providerStarted,true,"synthetic provider work must be pending before deletion");
     const tokenHash=createHash("sha256").update(link.body.token).digest("hex");
     h.kv.delete("drawing-link:"+tokenHash);
