@@ -245,72 +245,89 @@ export function createDrawingSessionApi(deps) {
   async function listClientDrawingRecords(env, clientId) {
     const prefix = RESULT_PREFIX + clientId + ":";
     const keys = [];
+    const seenCursors = new Set();
     let cursor;
     do {
       const page = await env.ASESMEN_KV.list({prefix, limit:100, ...(cursor ? {cursor} : {})});
-      keys.push(...(page.keys || []).map(item => item.name));
-      if (page.list_complete === true || !page.cursor) break;
-      cursor = page.cursor;
-    } while (true);
+      if (!page || !Array.isArray(page.keys)) throw new Error("DRAWING_RECORD_LIST_INVALID");
+      for (const item of page.keys) {
+        if (!item || typeof item.name !== "string" || !item.name.startsWith(prefix)) {
+          throw new Error("DRAWING_RECORD_KEY_INVALID");
+        }
+        keys.push(item.name);
+      }
+      if (page.list_complete === true) cursor = undefined;
+      else {
+        const nextCursor = page.cursor;
+        if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
+          throw new Error("DRAWING_RECORD_LIST_CURSOR_INVALID");
+        }
+        seenCursors.add(nextCursor);
+        cursor = nextCursor;
+      }
+    } while (cursor);
+
     const records = [];
     for (const key of keys) {
-      try {
-        const record = JSON.parse(await env.ASESMEN_KV.get(key) || "null");
-        if (record && record.clientId === clientId) {
-          // Submission audit commits are idempotent and may be reconciled on the
-          // next authorized read if the original response was interrupted.
-          const pending = record.auditCommitPending;
-          // Older records did not store a kind. Classify them by their stable,
-          // server-generated operation ID; never treat a review marker as a
-          // submission event when projecting records for a read.
-          const pendingKind = pending?.kind || (
-            typeof pending?.operationId === "string" && pending.operationId.startsWith("htp-submit:")
-              ? "submission"
-              : typeof pending?.operationId === "string" && (pending.operationId.startsWith("htp-review:") || typeof pending.action === "string")
-                ? "review"
-                : null
-          );
-          if (pendingKind === "submission" && pending?.operationId && appendClinicalAudit) {
-            // Do not rewrite the submission record from a read path: a concurrent
-            // clinical review may have changed the same KV value since it was read.
-            // Store the audit acknowledgement separately and keep the append
-            // idempotent so a failed acknowledgement write can be retried safely.
-            const ackKey = "drawing-audit-ack:" + clientId + ":" + record.sessionId + ":" + pending.operationId;
-            try {
-              const acknowledged = await env.ASESMEN_KV.get(ackKey);
-              if (!acknowledged) {
-                await appendClinicalAudit(
-                  env, clientId, { user: "client" }, "submit_drawing_session_committed",
-                  [record.sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
-                  pending.operationId + ":committed"
-                );
-                await env.ASESMEN_KV.put(ackKey, JSON.stringify({
-                  operationId: pending.operationId,
-                  committedAt: new Date().toISOString()
-                }));
-              }
-              // This deletion affects only the response projection. The durable
-              // record is cleared later by the serialized review transaction.
-              delete record.auditCommitPending;
-            } catch (_) {
-              // Keep the marker in this projection; a later authorized read can retry.
-            }
+      const raw = await env.ASESMEN_KV.get(key);
+      if (raw === null || raw === undefined) throw new Error("DRAWING_RECORD_MISSING");
+      let record;
+      try { record = JSON.parse(raw); }
+      catch (_) { throw new Error("DRAWING_RECORD_UNREADABLE"); }
+      if (!record || typeof record !== "object" || Array.isArray(record) || record.clientId !== clientId) {
+        throw new Error("DRAWING_RECORD_INVALID");
+      }
+      // Submission audit commits are idempotent and may be reconciled on the
+      // next authorized read if the original response was interrupted.
+      const pending = record.auditCommitPending;
+      // Older records did not store a kind. Classify them by their stable,
+      // server-generated operation ID; never treat a review marker as a
+      // submission event when projecting records for a read.
+      const pendingKind = pending?.kind || (
+        typeof pending?.operationId === "string" && pending.operationId.startsWith("htp-submit:")
+          ? "submission"
+          : typeof pending?.operationId === "string" && (pending.operationId.startsWith("htp-review:") || typeof pending.action === "string")
+            ? "review"
+            : null
+      );
+      if (pendingKind === "submission" && pending?.operationId && appendClinicalAudit) {
+        // Do not rewrite the submission record from a read path: a concurrent
+        // clinical review may have changed the same KV value since it was read.
+        // Store the audit acknowledgement separately and keep the append
+        // idempotent so a failed acknowledgement write can be retried safely.
+        const ackKey = "drawing-audit-ack:" + clientId + ":" + record.sessionId + ":" + pending.operationId;
+        try {
+          const acknowledged = await env.ASESMEN_KV.get(ackKey);
+          if (!acknowledged) {
+            await appendClinicalAudit(
+              env, clientId, { user: "client" }, "submit_drawing_session_committed",
+              [record.sessionId, record.dangerFlag ? "urgent" : "normal", record.aiConsent?.accepted ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
+              pending.operationId + ":committed"
+            );
+            await env.ASESMEN_KV.put(ackKey, JSON.stringify({
+              operationId: pending.operationId,
+              committedAt: new Date().toISOString()
+            }));
           }
-          // AI analysis is stored separately from the clinical review record so
-          // a late background analysis write can never overwrite SOAP/approval.
-          try {
-            const analysisEntry = JSON.parse(await env.ASESMEN_KV.get("drawing-analysis:" + clientId + ":" + record.sessionId) || "null");
-            if (analysisEntry && analysisEntry.clientId === clientId && analysisEntry.sessionId === record.sessionId && analysisEntry.analysis) {
-              record.analysis = analysisEntry.analysis;
-            }
-          } catch (_) {}
-          records.push(record);
+          // This deletion affects only the response projection. The durable
+          // record is cleared later by the serialized review transaction.
+          delete record.auditCommitPending;
+        } catch (_) {
+          // Keep the marker in this projection; a later authorized read can retry.
+        }
+      }
+      // AI analysis is stored separately from the clinical review record so
+      // a late background analysis write can never overwrite SOAP/approval.
+      try {
+        const analysisEntry = JSON.parse(await env.ASESMEN_KV.get("drawing-analysis:" + clientId + ":" + record.sessionId) || "null");
+        if (analysisEntry && analysisEntry.clientId === clientId && analysisEntry.sessionId === record.sessionId && analysisEntry.analysis) {
+          record.analysis = analysisEntry.analysis;
         }
       } catch (_) {}
+      records.push(record);
     }
     return records;
   }
-
   async function handle(request, url, env, ctx) {
     if (!url.pathname.startsWith("/api/drawing/")) return null;
     if (!env.ASESMEN_KV) return jsonResponse({ok:false,message:"Penyimpanan asesmen belum tersedia."},503);
@@ -624,7 +641,9 @@ export function createDrawingSessionApi(deps) {
       if (!actor || actor.role !== "counselor") return jsonResponse({ok:false,message:"Ringkasan pendampingan hanya tersedia untuk akun Peer Counselor."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const records = await listClientDrawingRecords(env,clientId);
+      let records;
+      try { records = await listClientDrawingRecords(env,clientId); }
+      catch (_) { return jsonResponse({ok:false,message:"Daftar rekam sesi menggambar belum dapat dimuat lengkap dari penyimpanan."},503); }
       const summaries = [];
       for (const record of records) {
         if (record.status !== "approved" || record.approval?.approved !== true) continue;
@@ -645,7 +664,9 @@ export function createDrawingSessionApi(deps) {
       if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil lengkap Sesi Menggambar hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId = String(url.searchParams.get("clientId") || "").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const records = await listClientDrawingRecords(env,clientId);
+      let records;
+      try { records = await listClientDrawingRecords(env,clientId); }
+      catch (_) { return jsonResponse({ok:false,message:"Hasil sesi menggambar belum dapat dimuat lengkap dari penyimpanan."},503); }
       records.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
       return jsonResponse({ok:true,clientId,submissions:records.map(record=>({
         sessionId:record.sessionId,clientId:record.clientId,clientName:record.clientName,
@@ -858,7 +879,9 @@ export function createDrawingSessionApi(deps) {
       if (!isClinicalReviewer(actor)) return jsonResponse({ok:false,message:"Hasil terintegrasi hanya dapat diakses Psikolog Klinis atau Psikiater."},403);
       const clientId=String(url.searchParams.get("clientId")||"").trim();
       if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID Klien tidak valid."},400);
-      const records=await listClientDrawingRecords(env,clientId);
+      let records;
+      try { records=await listClientDrawingRecords(env,clientId); }
+      catch (_) { return jsonResponse({ok:false,message:"Hasil terintegrasi sesi menggambar belum dapat dimuat lengkap dari penyimpanan."},503); }
       const approved=[];
       for (const record of records) {
         if (record.status==="approved"&&record.approval?.approved===true) {
