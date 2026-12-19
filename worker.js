@@ -3291,22 +3291,18 @@ async function handleGetClientSession(request, url, env) {
             !submission || !submission.answers) continue;
         const validation = validateSessionSubmission(sessionKey, submission, true);
         if (!validation.ok) continue;
-        const savedAt = legacy.savedAt || item.metadata?.savedAt || "";
-        const current = record.submissions[sessionKey];
-        if (!current || String(savedAt) > String(current.savedAt || "")) {
-          record.submissions[sessionKey] = {
-            meta: submission.meta || {},
-            answers: submission.answers,
-            bullyingContextAnswers: Array.isArray(submission.bullyingContextAnswers)
-              ? submission.bullyingContextAnswers : [],
-            savedAt: savedAt || new Date().toISOString(),
-            completed: true
-          };
-          if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
-          if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
-          if (!record.clientName && submission.meta && submission.meta.clientName) record.clientName = String(submission.meta.clientName).slice(0,160);
-          migrated = true;
-        }
+        const savedAt = legacy.savedAt || item.metadata?.savedAt || new Date().toISOString();
+        const saved = await callClientAccessLock(clientId, env, {
+          type:"client_record_submission_backfill", clientId, sessionKey,
+          submission:{
+            meta:submission.meta || {},
+            answers:submission.answers,
+            bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : []
+          },
+          savedAt, now:Date.now()
+        });
+        if (!saved || saved.ok !== true) throw new Error("LEGACY_SUBMISSION_BACKFILL_FAILED");
+        if (saved.migrated) migrated = true;
       } catch (_) {}
     }
     const nextCursor = page.list_complete ? undefined : page.cursor;
@@ -3314,9 +3310,17 @@ async function handleGetClientSession(request, url, env) {
     cursor = nextCursor;
   } while (cursor);
 
-  if (migrated) {
-    record.updatedAt = new Date().toISOString();
-    await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  // Re-read after the serialized migration so the response includes concurrent
+  // identity, permission, and session updates committed while legacy keys were scanned.
+  const latestRaw = await env.ASESMEN_KV.get("client:" + clientId);
+  if (latestRaw === null || latestRaw === undefined) {
+    return jsonResponse({ok:false,message:"Data klien tidak ditemukan setelah migrasi riwayat lama."},503);
+  }
+  try {
+    record = JSON.parse(latestRaw);
+    if (!record || typeof record !== "object" || Array.isArray(record)) throw new Error("CLIENT_RECORD_INVALID");
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca setelah migrasi riwayat lama."},503);
   }
   return jsonResponse({ ok: true, record });
 }
@@ -7303,6 +7307,63 @@ export class ClientAccessLock {
             await kv.put(key, JSON.stringify(record));
           }
           return {ok:true,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_submission_backfill") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          const sessionKey = String(body.sessionKey || "");
+          const savedAt = String(body.savedAt || "");
+          const submission = body.submission;
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
+              !savedAt || savedAt.length > 80 ||
+              !submission || typeof submission !== "object" || Array.isArray(submission) ||
+              !submission.answers || typeof submission.answers !== "object" || Array.isArray(submission.answers)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const validation = validateSessionSubmission(sessionKey, submission, true);
+          if (!validation || validation.ok !== true) return {ok:false,reason:"invalid_submission"};
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
+          let record;
+          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) record.submissions = {};
+          const current = record.submissions[sessionKey];
+          const migrated = !current || savedAt > String(current.savedAt || "");
+          if (migrated) {
+            record.submissions[sessionKey] = {
+              meta:submission.meta && typeof submission.meta === "object" && !Array.isArray(submission.meta) ? submission.meta : {},
+              answers:submission.answers,
+              bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : [],
+              savedAt, completed:true
+            };
+            if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
+            if (!record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
+            if (!record.clientName && submission.meta && typeof submission.meta.clientName === "string") {
+              record.clientName = submission.meta.clientName.slice(0,160);
+            }
+            record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
+            await kv.put(key, JSON.stringify(record));
+          }
+          return {ok:true,migrated,record};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
