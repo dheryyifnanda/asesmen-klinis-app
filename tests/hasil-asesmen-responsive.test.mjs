@@ -29,18 +29,17 @@ test("desktop score table preserves the four requested column proportions", () =
   assert.match(css, /white-space:\s*nowrap/);
 });
 
-test("mobile score rows become labelled stacked cards instead of a squeezed table", () => {
-  assert.match(css, /\.skor-table thead\s*\{display:none\}/);
-  assert.match(css, /grid-template-columns:\s*96px minmax\(0,1fr\)/);
+test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
+  assert.match(css, /skor-table thead[\\s\\S]*?display:none!important/);
+  assert.match(css, /grid-template-columns:\\s*104px minmax\\(0,1fr\\)/);
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
-  assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(4)"));
-  assert.ok(css.includes("grid-template-columns:minmax(88px,30%) minmax(0,1fr)!important"));
+  assert.ok(css.includes("#assessment-score-section .skor-table tbody td:nth-child(n)"));
   for (const label of ["Instrumen","Sesi","Skor","Interpretasi"]) assert.ok(app.includes('setAttribute("data-label", "' + label + '")'));
 });
 
 test("score text wraps at word boundaries and subscales render on separate lines", () => {
   assert.doesNotMatch(css, /word-break\s*:\s*break-all|overflow-wrap\s*:\s*anywhere/i);
-  assert.match(css, /\.skor-table \.subskala/);
+  assert.match(css, /\.subskala/);
   assert.match(css, /display:block/);
   assert.match(app, /className = line\.primary \? "score-total" : "subskala"/);
   assert.match(app, /groupedScore = display\.match/);
