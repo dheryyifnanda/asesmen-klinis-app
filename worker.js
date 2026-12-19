@@ -7344,8 +7344,8 @@ export class ClientAccessLock {
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
           const clientId=String(body.clientId||"");
-          const participantName=String(body.participantName||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ");
-          const corroboratedName=String(body.corroboratedName||"").normalize("NFKC").trim().replace(/\\s+/gu," ");
+          const participantName=String(body.participantName||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ");
+          const corroboratedName=String(body.corroboratedName||"").normalize("NFKC").trim().replace(/\s+/gu," ");
           const clientAge=Number(body.clientAge);
           const status=String(body.status||"");
           const now=Number(body.now)||Date.now();
