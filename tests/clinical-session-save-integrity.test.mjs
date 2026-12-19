@@ -337,7 +337,7 @@ test("daily entry update cannot erase a concurrently saved counselor reply or pr
 });
 
 test("journal mutation handler delegates day-entry writes to the per-client Durable Object",()=>{
-  const handler=worker.slice(worker.indexOf("async function handleClientJournal30("),worker.indexOf("\\n\\nconst TELEHEALTH_PREFIX"));
+  const handler=worker.slice(worker.indexOf("async function handleClientJournal30("),worker.indexOf("\n\nconst TELEHEALTH_PREFIX"));
   assert.match(handler,/type:"journal_entry_mutation"/);
-  assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(key,JSON\\.stringify\\(store\\)\\)/);
+  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(key,JSON\.stringify\(store\)\)/);
 });
