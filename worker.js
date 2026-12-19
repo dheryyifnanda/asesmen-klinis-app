@@ -7151,6 +7151,58 @@ export class ClientAccessLock {
     try { body = await request.json(); } catch (_) {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
+    if (body.type === "clinical_session_save") {
+      let result;
+      try {
+        // All clinical session snapshots for one client are updated through
+        // this one Durable Object instance (idFromName(clientId)). Keep the
+        // complete KV read/modify/write inside the DO concurrency barrier so
+        // writes for different session numbers cannot overwrite each other.
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const sessionNumber = Number(body.sessionNumber);
+          if (!Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > 100 ||
+              !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload) ||
+              !body.counselor || typeof body.counselor !== "object" || Array.isArray(body.counselor)) {
+            return { ok:false, reason:"invalid_payload" };
+          }
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return { ok:false, reason:"storage_unavailable" };
+          const clientId = String(body.clientId || "");
+          if (!/^[A-Za-z0-9_-]{1,80}$/.test(clientId)) return { ok:false, reason:"invalid_payload" };
+          const clientRaw = await kv.get("client:" + clientId);
+          if (!clientRaw) return { ok:false, reason:"client_not_found" };
+          const sessionsKey = "clinical-sessions:" + clientId;
+          const sessionsRaw = await kv.get(sessionsKey);
+          let sessions = [];
+          if (sessionsRaw !== null && sessionsRaw !== undefined) {
+            try { sessions = JSON.parse(sessionsRaw); }
+            catch (_) { return { ok:false, reason:"invalid_sessions" }; }
+            if (!Array.isArray(sessions)) return { ok:false, reason:"invalid_sessions" };
+          }
+          const idx = sessions.findIndex(item => Number(item.sessionNumber) === sessionNumber);
+          const previous = idx >= 0 ? sessions[idx] : null;
+          const now = new Date(Number(body.now) || Date.now()).toISOString();
+          const updated = buildClinicalSessionRevision(previous, body.payload, body.counselor, sessionNumber, now);
+          if (idx >= 0) sessions[idx] = updated;
+          else sessions.push(updated);
+          sessions.sort((a,b) => Number(a.sessionNumber) - Number(b.sessionNumber));
+          await kv.put(sessionsKey, JSON.stringify(sessions));
+          const profileKey = "clinical-profile:" + clientId;
+          let profile = {};
+          try { profile = JSON.parse(await kv.get(profileKey) || "{}"); } catch (_) {}
+          profile.currentSession = Math.max(Number(profile.currentSession) || 1, sessionNumber);
+          await kv.put(profileKey, JSON.stringify(profile));
+          return { ok:true, session:updated };
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
