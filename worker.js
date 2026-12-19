@@ -3155,6 +3155,7 @@ async function handleDeleteClient(request, url, env) {
     // Remove legacy hashed phone indexes only when their stored value matches this client.
     // This also recovers hashes that were not retained in the client aggregate.
     let phoneIndexCursor;
+    const phoneIndexKeysToDelete=[];
     do {
       const page=await env.ASESMEN_KV.list({prefix:"client-phone:",limit:1000,cursor:phoneIndexCursor});
       for (const item of page.keys||[]) {
@@ -3163,21 +3164,22 @@ async function handleDeleteClient(request, url, env) {
         const hash=item.name.slice("client-phone:".length);
         if (!/^[a-f0-9]{64}$/.test(hash)) throw new Error("CLIENT_PHONE_INDEX_KEY_INVALID");
         phoneHashesToRelease.add(hash);
-        await env.ASESMEN_KV.delete(item.name);
+        phoneIndexKeysToDelete.push(item.name);
       }
       const nextPhoneCursor=page.list_complete?undefined:page.cursor;
       if (!page.list_complete && (!nextPhoneCursor || nextPhoneCursor===phoneIndexCursor)) throw new Error("CLIENT_PHONE_INDEX_CURSOR_INVALID");
       phoneIndexCursor=nextPhoneCursor;
     } while (phoneIndexCursor);
 
-    // Keep the deletion fence active during cleanup. Release it only after all
-    // client-specific records and phone indexes have been cleaned successfully.
+    // Release the matching registration claims while the phone indexes still
+    // identify this client. If release fails, the indexes remain for a safe retry.
     for (const phoneHash of phoneHashesToRelease) {
       const released=await callClientAccessLock(phoneHash,env,{
         type:"public_client_registration_release",phoneHash,clientId,now:Date.now()
       });
       if (!released || released.ok!==true) throw new Error("CLIENT_PHONE_REGISTRATION_RELEASE_FAILED");
     }
+    for (const phoneIndexKey of phoneIndexKeysToDelete) await env.ASESMEN_KV.delete(phoneIndexKey);
 
     // Keep the journal intact until every other cleanup stage has succeeded.
     // This minimizes the chance of losing journal history if a later delete fails.
@@ -8134,6 +8136,9 @@ if (body.type === "journal_entry_mutation") {
         if (!state) return {ok:true,alreadyReleased:true};
         if (state.phoneHash!==phoneHash || state.clientId!==clientId) {
           return {ok:false,reason:"registration_claim_mismatch"};
+        }
+        if (state.completed!==true && state.deleted!==true) {
+          return {ok:false,reason:"registration_in_progress"};
         }
         await txn.delete("public:registration");
         return {ok:true,alreadyReleased:false};
