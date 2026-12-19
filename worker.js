@@ -3054,28 +3054,19 @@ async function handleClientRetention(request, env) {
   let record; try {record=JSON.parse(raw);} catch (_) {return jsonResponse({ok:false,message:"Data klien tidak dapat dibaca."},500);}
   if (action==="anonymize") {
     const pseudonym="Klien Anonim";
-    record.clientName=pseudonym;
-    if(record.consentLog) record.consentLog.clientNameAtConsent=pseudonym;
-
-    // Replace names in structured consent/session metadata. Free-text notes and
-    // narrative clinical fields remain unchanged and require the counsellor's
-    // manual review, as the UI explicitly warns.
-    for(const submission of Object.values(record.submissions||{})) {
-      if(!submission||!submission.meta) continue;
-      submission.meta.clientName=pseudonym;
-      if(submission.meta.identity && typeof submission.meta.identity==="object") {
-        submission.meta.identity.fullName=pseudonym;
-      }
+    let anonymized;
+    try {
+      anonymized = await callClientAccessLock(clientId,env,{
+        type:"client_record_anonymize",clientId,now:Date.now()
+      });
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Anonimisasi belum berhasil karena pengunci rekaman klien tidak tersedia."},503);
     }
-    if(record.aiConsentsBySession && typeof record.aiConsentsBySession==="object") {
-      for(const consent of Object.values(record.aiConsentsBySession)) {
-        if(consent && typeof consent==="object" && consent.clientNameAtConsent) consent.clientNameAtConsent=pseudonym;
-      }
+    if (!anonymized || anonymized.ok !== true) {
+      const status = anonymized && anonymized.reason === "client_not_found" ? 404 : 503;
+      return jsonResponse({ok:false,message:"Anonimisasi rekaman klien belum berhasil. Data lama dipertahankan; coba kembali."},status);
     }
-    if(record.lgbtqAffirmative && record.lgbtqAffirmative.clientConsent &&
-       typeof record.lgbtqAffirmative.clientConsent==="object") {
-      record.lgbtqAffirmative.clientConsent.clientName=pseudonym;
-    }
+    record = anonymized.record;
 
     const profileKey="clinical-profile:"+clientId;
     let profile={};
@@ -3136,7 +3127,11 @@ async function handleClientRetention(request, env) {
     const expiresAt=Date.now()+days*86400000;
     const lock=await callClientAccessLock(clientId,env,{type:"extend_expiry",tokenHash:share.tokenHash,expiresAt});
     if(!lock||!lock.ok) return jsonResponse({ok:false,message:"Masa berlaku tautan belum dapat diperbarui."},503);
-    record.linkDaysValid=days;record.linkExpiresAt=new Date(expiresAt).toISOString();
+    const metadataResult=await callClientAccessLock(clientId,env,{
+      type:"client_record_share_update",clientId,daysValid:days,expiresAt,now:Date.now()
+    });
+    if(!metadataResult||metadataResult.ok!==true) return jsonResponse({ok:false,message:"Metadata masa berlaku tautan belum dapat disimpan."},503);
+    record=metadataResult.record;
     share.expiresAt=expiresAt;
     await env.ASESMEN_KV.put(shareKey,JSON.stringify(share),{expirationTtl:days*86400});
     await appendClinicalAudit(env,clientId,actor,"set_client_link_ttl",["linkExpiresAt"]);
@@ -3185,8 +3180,6 @@ async function handleClientRetention(request, env) {
     await appendClinicalAudit(env,clientId,actor,"save_soap_note",["soapNote"]);
     return jsonResponse({ok:true,updatedAt:updatedAt,record:{clientId:record.clientId,soapNote:packet.soapNote}});
   } else return jsonResponse({ok:false,message:"Aksi retensi tidak dikenal."},400);
-  record.updatedAt=new Date().toISOString();
-  await env.ASESMEN_KV.put(key,JSON.stringify(record));
   return jsonResponse({ok:true,record:{clientId:record.clientId,clientName:record.clientName,linkDaysValid:record.linkDaysValid,linkExpiresAt:record.linkExpiresAt,anonymizedAt:record.anonymizedAt,soapNote:record.soapNote}});
 }
 
@@ -7362,6 +7355,70 @@ export class ClientAccessLock {
             await kv.put(key, JSON.stringify(record));
           }
           return {ok:true,migrated,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_anonymize") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key = "client:" + clientId;
+          const raw = await kv.get(key);
+          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
+          let record;
+          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          const pseudonym = "Klien Anonim";
+          record.clientName = pseudonym;
+          if (record.consentLog && typeof record.consentLog === "object" && !Array.isArray(record.consentLog)) {
+            record.consentLog.clientNameAtConsent = pseudonym;
+          }
+          if (record.submissions && typeof record.submissions === "object" && !Array.isArray(record.submissions)) {
+            for (const submission of Object.values(record.submissions)) {
+              if (!submission || typeof submission !== "object" || !submission.meta ||
+                  typeof submission.meta !== "object" || Array.isArray(submission.meta)) continue;
+              submission.meta.clientName = pseudonym;
+              if (submission.meta.identity && typeof submission.meta.identity === "object" && !Array.isArray(submission.meta.identity)) {
+                submission.meta.identity.fullName = pseudonym;
+              }
+            }
+          } else if (record.submissions !== undefined && record.submissions !== null) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (record.aiConsentsBySession && typeof record.aiConsentsBySession === "object" && !Array.isArray(record.aiConsentsBySession)) {
+            for (const consent of Object.values(record.aiConsentsBySession)) {
+              if (consent && typeof consent === "object" && !Array.isArray(consent) && consent.clientNameAtConsent) {
+                consent.clientNameAtConsent = pseudonym;
+              }
+            }
+          } else if (record.aiConsentsBySession !== undefined && record.aiConsentsBySession !== null) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (record.lgbtqAffirmative && typeof record.lgbtqAffirmative === "object" &&
+              !Array.isArray(record.lgbtqAffirmative) && record.lgbtqAffirmative.clientConsent &&
+              typeof record.lgbtqAffirmative.clientConsent === "object" &&
+              !Array.isArray(record.lgbtqAffirmative.clientConsent)) {
+            record.lgbtqAffirmative.clientConsent.clientName = pseudonym;
+          }
+          const now = new Date(Number(body.now) || Date.now()).toISOString();
+          record.anonymizedAt = now;
+          record.updatedAt = now;
+          await kv.put(key, JSON.stringify(record));
+          return {ok:true,record};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
