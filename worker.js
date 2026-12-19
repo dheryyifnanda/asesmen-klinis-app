@@ -7229,7 +7229,7 @@ export class ClientAccessLock {
           const now = Number(body.now) || Date.now();
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
               typeof photo !== "string" ||
-              !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo) ||
+              !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo) ||
               photo.length > 350000) {
             return {ok:false,reason:"invalid_payload"};
           }
