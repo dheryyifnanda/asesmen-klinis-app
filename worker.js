@@ -7028,6 +7028,7 @@ export class ClientAccessLock {
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "drawing_review_claim") {
+        if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
         const sessionId=String(body.sessionId||"");
         const reviewer=String(body.reviewer||"");
         const now=Number(body.now)||Date.now();
@@ -7047,6 +7048,7 @@ export class ClientAccessLock {
         return {ok:true,sessionId,fencingToken,leaseUntil};
       }
       if (body.type === "drawing_review_renew") {
+        if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
         const sessionId=String(body.sessionId||"");
         const reviewer=String(body.reviewer||"");
         const fencingToken=Number(body.fencingToken);
@@ -7076,6 +7078,13 @@ export class ClientAccessLock {
         const state = await txn.get("drawing:submission");
         if (state && state.status === "processing" && Number(state.leaseUntil) > now) {
           return { ok:false, reason:"submission_in_progress" };
+        }
+        const reviews = await txn.list({ prefix:"drawing:review:" });
+        for (const [key, review] of reviews.entries()) {
+          if (key.startsWith("drawing:review:fence:")) continue;
+          if (review && review.status === "processing" && Number(review.leaseUntil) > now) {
+            return { ok:false, reason:"review_in_progress" };
+          }
         }
         await txn.put("drawing:client_deleted", { deletedAt:now });
         await txn.delete("drawing:submission");
