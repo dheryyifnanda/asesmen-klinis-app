@@ -183,3 +183,35 @@ test("client deletion stops safely when questionnaire-link KV pagination cursor 
   assert.equal(result.status,503);
   assert.equal(values.has("client:"+clientId),true,"client registry remains available for a safe retry");
 });
+
+
+test("client deletion preserves malformed identity index instead of deleting unknown client mappings", async () => {
+  const clientId = "CLI-DELETE-IDENTITY";
+  const indexKey = "client-identity-name:synthetic-hash";
+  const values = new Map([
+    ["client:" + clientId, JSON.stringify({clientId})],
+    [indexKey, JSON.stringify({clientIds:"not-an-array",updatedAt:"synthetic"})]
+  ]);
+  const sandbox = {
+    Date, JSON, String, Array, Object, URL,
+    QUESTIONNAIRE_SESSION_KEYS:["sesi1"],
+    authenticateCounselor:async()=>({user:"synthetic-reviewer",role:"counselor"}),
+    validClientId:value=>value===clientId,
+    callClientAccessLock:async()=>({ok:true}),
+    callReportEditLock:async()=>({ok:true,deleted:true}),
+    hivPsychosocialApi:{deleteClientRecords:async()=>{}},
+    jsonResponse:(body,status=200)=>({body,status}),
+    console:{error:()=>{}}
+  };
+  vm.runInNewContext(handlerSource + "\nglobalThis.invoke = handleDeleteClient;", sandbox);
+  const env = {ASESMEN_KV:{
+    get:async key=>values.has(key)?values.get(key):null,
+    put:async(key,value)=>{values.set(key,value);},
+    delete:async key=>{values.delete(key);},
+    list:async({prefix})=>({keys:[...values.keys()].filter(key=>key.startsWith(prefix)).map(name=>({name})),list_complete:true})
+  },DRAWING_PHOTOS:{list:async()=>({objects:[],truncated:false}),delete:async()=>{}}};
+  const result = await sandbox.invoke({},new URL("https://internal.test/api/client?clientId="+clientId),env);
+  assert.equal(result.status,503,"invalid identity index must stop destructive cleanup");
+  assert.equal(values.has(indexKey),true,"unknown identity mappings must not be deleted");
+  assert.equal(values.has("client:"+clientId),true,"client registry must remain available for retry");
+});
