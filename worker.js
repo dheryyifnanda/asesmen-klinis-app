@@ -4935,14 +4935,20 @@ async function handleAllowQuestionnaire(request, env) {
   if (!validClientId(clientId) || !["lgbtqHivAwareness","hivResearch"].includes(questionnaireKey) || typeof body.enabled !== "boolean") {
     return jsonResponse({ ok: false, message: "Parameter izin kuesioner tidak valid." }, 400);
   }
-  const raw = await env.ASESMEN_KV.get("client:" + clientId);
-  let record;
-  try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
-  catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
-  record.allowedQuestionnaires = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
-  record.allowedQuestionnaires[questionnaireKey] = enabled;
-  record.updatedAt = new Date().toISOString();
-  await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
+  let mutation;
+  try {
+    mutation = await callClientAccessLock(clientId, env, {
+      type:"client_record_permission_update", clientId,
+      permissionType:"questionnaire", questionnaireKey, enabled, now:Date.now()
+    });
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Perubahan izin belum tersimpan karena pengunci data klien tidak tersedia. Coba kembali."},503);
+  }
+  if (!mutation || mutation.ok !== true) {
+    const status = mutation && mutation.reason === "client_not_found" ? 404 : mutation && mutation.reason === "invalid_payload" ? 400 : 503;
+    return jsonResponse({ok:false,message:"Perubahan izin kuesioner belum berhasil disimpan. Coba kembali."},status);
+  }
+  const record = mutation.record;
   await appendClinicalAudit(env, clientId, actor, "update_questionnaire_access", [questionnaireKey, enabled ? "enabled" : "disabled"]);
   return jsonResponse({ ok:true, record });
 }
@@ -5262,14 +5268,20 @@ async function handleAllowSession(request, env) {
   if (!validClientId(clientId) || !QUESTIONNAIRE_SESSION_KEYS.includes(targetSession)) {
     return jsonResponse({ ok: false, message: "Parameter tidak valid." }, 400);
   }
-  const raw = await env.ASESMEN_KV.get("client:" + clientId);
-  let record;
-  try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
-  catch (_) { return jsonResponse({ ok: false, message: "Data klien tidak dapat dibaca." }, 500); }
-  record.allowedSession = targetSession;
-  record.updatedAt = new Date().toISOString();
-  await env.ASESMEN_KV.put("client:" + clientId, JSON.stringify(record));
-  return jsonResponse({ ok: true, record });
+  let mutation;
+  try {
+    mutation = await callClientAccessLock(clientId, env, {
+      type:"client_record_permission_update", clientId,
+      permissionType:"session", targetSession, now:Date.now()
+    });
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Perubahan sesi belum tersimpan karena pengunci data klien tidak tersedia. Coba kembali."},503);
+  }
+  if (!mutation || mutation.ok !== true) {
+    const status = mutation && mutation.reason === "client_not_found" ? 404 : mutation && mutation.reason === "invalid_payload" ? 400 : 503;
+    return jsonResponse({ok:false,message:"Perubahan izin sesi belum berhasil disimpan. Coba kembali."},status);
+  }
+  return jsonResponse({ ok:true, record:mutation.record });
 }
 
 
@@ -7202,6 +7214,54 @@ export class ClientAccessLock {
       }
       return new Response(JSON.stringify(result), {
         status:200, headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_permission_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId = String(body.clientId || "");
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
+          const kv = this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          if (body.permissionType !== "questionnaire" && body.permissionType !== "session") return {ok:false,reason:"invalid_payload"};
+          if (body.permissionType === "questionnaire" &&
+              (!["lgbtqHivAwareness","hivResearch"].includes(body.questionnaireKey) || typeof body.enabled !== "boolean")) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          if (body.permissionType === "session" &&
+              !/^sesi(?:[1-9]|1[0-9]|2[0-5])$/.test(String(body.targetSession || ""))) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const raw = await kv.get("client:" + clientId);
+          if (raw === null || raw === undefined) return {ok:false,reason:"client_not_found"};
+          let record;
+          try { record = JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          if (!record || typeof record !== "object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId) !== clientId)) {
+            return {ok:false,reason:"invalid_client_record"};
+          }
+          if (body.permissionType === "questionnaire") {
+            record.allowedQuestionnaires = Object.assign(
+              {lgbtqHivAwareness:false,hivResearch:false},
+              record.allowedQuestionnaires && typeof record.allowedQuestionnaires === "object" && !Array.isArray(record.allowedQuestionnaires)
+                ? record.allowedQuestionnaires : {}
+            );
+            record.allowedQuestionnaires[body.questionnaireKey] = body.enabled;
+          } else {
+            record.allowedSession = body.targetSession;
+          }
+          record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
+          await kv.put("client:" + clientId, JSON.stringify(record));
+          return {ok:true,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}), {
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
