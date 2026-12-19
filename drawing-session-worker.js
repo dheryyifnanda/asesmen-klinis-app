@@ -105,7 +105,6 @@ export async function dispatchDrawingPhotoCleanup(env) {
       break;
     }
     seenCursors.add(nextCursor);
-    seenCursors.add(nextCursor);
     cursor = nextCursor;
     pageCount += 1;
   }
