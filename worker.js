@@ -2355,8 +2355,8 @@ async function handlePublicClientRegistration(request, env) {
   if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
   const body = parsed.body || {};
   const fullName = String(body.fullName || "").normalize("NFKC")
-    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"")
-    .trim().replace(/\s+/gu," ").slice(0,160);
+    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"")
+    .trim().replace(/\\s+/gu," ").slice(0,160);
   const rawPhone = String(body.whatsappNumber || "").trim();
   let phone = rawPhone.replace(/[^0-9]/g,"");
   if (phone.startsWith("0")) phone = "62" + phone.slice(1);
@@ -2366,30 +2366,72 @@ async function handlePublicClientRegistration(request, env) {
   const phoneHash = await sha256Hex(phone);
   const phoneKey = "client-phone:" + phoneHash;
   const existingId = await env.ASESMEN_KV.get(phoneKey);
-  if (existingId && await env.ASESMEN_KV.get("client:" + existingId)) {
-    return jsonResponse({ ok:false, duplicate:true, message:"Nomor WhatsApp ini sudah terdaftar. Silakan hubungi konselor RuangTeduh untuk melanjutkan pembayaran." }, 409);
-  }
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const bytes = crypto.getRandomValues(new Uint8Array(12));
-    const clientId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
-    const key = "client:" + clientId;
-    if (await env.ASESMEN_KV.get(key)) continue;
-    const now = new Date().toISOString();
-    const record = Object.assign(defaultClientRecord(clientId), {
-      clientName: fullName, whatsappNumber: phone, whatsappHash: phoneHash,
-      registrationSource: "public", registrationStatus: "registered",
-      billingStatus: "awaiting_counselor_invoice",
-      createdAt: now, createdByPublicRegistration: true, updatedAt: now
-    });
-    try {
-      await env.ASESMEN_KV.put(key, JSON.stringify(record));
-      await env.ASESMEN_KV.put(phoneKey, clientId);
-      return jsonResponse({ ok:true, client:{ clientId, clientName:fullName, whatsappNumber:phone, createdAt:now }, message:"Pendaftaran berhasil. Konselor akan menetapkan nominal terapi dan menerbitkan invoice pembayaran." }, 201);
-    } catch (_) {
-      return jsonResponse({ ok:false, message:"Pendaftaran belum berhasil disimpan. Silakan coba kembali." }, 503);
+  if (existingId) {
+    const existingRaw = await env.ASESMEN_KV.get("client:" + existingId);
+    if (existingRaw) {
+      let existingRecord;
+      try { existingRecord=JSON.parse(existingRaw); } catch (_) {
+        return jsonResponse({ok:false,message:"Data pendaftaran tidak dapat diverifikasi. Hubungi konselor."},503);
+      }
+      if (!existingRecord || existingRecord.whatsappHash !== phoneHash) {
+        return jsonResponse({ok:false,message:"Data nomor WhatsApp tidak konsisten. Hubungi konselor."},503);
+      }
+      return jsonResponse({ ok:false, duplicate:true, message:"Nomor WhatsApp ini sudah terdaftar. Silakan hubungi konselor RuangTeduh untuk melanjutkan pembayaran." }, 409);
     }
+    // A dangling phone index is ambiguous. Never replace it with a new client ID.
+    // The per-phone Durable Object below can recover only registrations it owns.
   }
-  return jsonResponse({ ok:false, message:"Sistem belum dapat menghasilkan ID Klien unik. Silakan coba kembali." }, 503);
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const candidateId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  let claim;
+  try {
+    claim = await callClientAccessLock(phoneHash,env,{
+      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,now:Date.now()
+    });
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Penguncian pendaftaran belum tersedia. Silakan coba kembali."},503);
+  }
+  if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);
+  if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
+    return jsonResponse({ok:false,message:"Pendaftaran belum dapat dikunci secara aman. Silakan coba kembali."},503);
+  }
+  const clientId=claim.clientId;
+  const key="client:"+clientId;
+  const now=new Date().toISOString();
+  try {
+    const existingRaw=await env.ASESMEN_KV.get(key);
+    if (existingRaw) {
+      let existingRecord;
+      try { existingRecord=JSON.parse(existingRaw); } catch (_) {
+        return jsonResponse({ok:false,message:"Data pendaftaran tidak dapat diverifikasi. Hubungi konselor."},503);
+      }
+      if (!existingRecord || existingRecord.whatsappHash !== phoneHash || existingRecord.clientId !== clientId) {
+        return jsonResponse({ok:false,message:"ID pendaftaran telah digunakan oleh data lain. Hubungi konselor."},503);
+      }
+    } else {
+      const record = Object.assign(defaultClientRecord(clientId), {
+        clientName: fullName, whatsappNumber: phone, whatsappHash: phoneHash,
+        registrationSource: "public", registrationStatus: "registered",
+        billingStatus: "awaiting_counselor_invoice",
+        createdAt: now, createdByPublicRegistration: true, updatedAt: now
+      });
+      await env.ASESMEN_KV.put(key, JSON.stringify(record));
+    }
+    const currentPhoneId=await env.ASESMEN_KV.get(phoneKey);
+    if (currentPhoneId && currentPhoneId !== clientId) {
+      return jsonResponse({ok:false,message:"Nomor WhatsApp sedang diproses pada pendaftaran lain. Hubungi konselor sebelum mengirim ulang."},409);
+    }
+    if (!currentPhoneId) await env.ASESMEN_KV.put(phoneKey,clientId);
+    const completed=await callClientAccessLock(phoneHash,env,{
+      type:"public_client_registration_complete",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),clientId,now:Date.now()
+    });
+    if (!completed || completed.ok !== true) {
+      return jsonResponse({ok:false,message:"Data pendaftaran tersimpan, tetapi konfirmasi indeks belum selesai. Kirim ulang formulir yang sama untuk menyelesaikan sinkronisasi."},503);
+    }
+    return jsonResponse({ ok:true, client:{ clientId, clientName:fullName, whatsappNumber:phone, createdAt:now }, message:"Pendaftaran berhasil. Konselor akan menetapkan nominal terapi dan menerbitkan invoice pembayaran." }, 201);
+  } catch (_) {
+    return jsonResponse({ ok:false, message:"Pendaftaran belum berhasil disimpan. Silakan kirim ulang formulir yang sama untuk melanjutkan sinkronisasi." }, 503);
+  }
 }
 
 async function handleRegisterClient(request, env) {
@@ -7943,9 +7985,41 @@ if (body.type === "journal_entry_mutation") {
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
-      if (await txn.get("client:deleted") &&
-          !["client_record_delete_claim","revoke","drawing_client_delete_claim","drawing_client_deleted_check"].includes(body.type)) {
-        return {ok:false,reason:"client_deleted"};
+      if (body.type === "public_client_registration_claim") {
+        const phoneHash=String(body.phoneHash||"");
+        const nameHash=String(body.nameHash||"");
+        const candidateClientId=String(body.candidateClientId||"");
+        const now=Number(body.now)||Date.now();
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
+            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId)) {
+          return {ok:false,reason:"invalid_payload"};
+        }
+        const key="public:registration";
+        const existing=await txn.get(key);
+        if (existing) {
+          if (existing.phoneHash!==phoneHash || !/^CLI-[A-F0-9]{24}$/.test(String(existing.clientId||""))) {
+            return {ok:false,reason:"registration_state_invalid"};
+          }
+          if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
+          return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
+        }
+        await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
+        return {ok:true,clientId:candidateClientId,existing:false,completed:false};
+      }
+      if (body.type === "public_client_registration_complete") {
+        const phoneHash=String(body.phoneHash||"");
+        const nameHash=String(body.nameHash||"");
+        const clientId=String(body.clientId||"");
+        const state=await txn.get("public:registration");
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
+            !/^CLI-[A-F0-9]{24}$/.test(clientId) || !state || state.phoneHash!==phoneHash ||
+            state.nameHash!==nameHash || state.clientId!==clientId) {
+          return {ok:false,reason:"registration_claim_mismatch"};
+        }
+        state.completed=true;
+        state.completedAt=Number(body.now)||Date.now();
+        await txn.put("public:registration",state);
+        return {ok:true,clientId,completed:true};
       }
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
