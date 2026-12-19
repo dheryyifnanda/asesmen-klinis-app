@@ -727,8 +727,19 @@ async function handleClientJournal30(request, url, env, ctx) {
     store.client_name = submittedName;
   }
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(store));
-      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
+    const saved = await callClientAccessLock(clientId,env,{
+      type:"journal_entry_mutation",clientId,day,mode:isFeedbackWrite?"feedback":"entry",
+      entry:old,privacyConsent:store.privacy_consent||null,
+      clientName:store.client_name||submittedName||"",
+      schemaVersion:store.schema_version||"1.1.0",
+      startDate:store.start_date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}),
+      durationDays:Number(store.duration_days)||30,now:Date.now()
+    });
+    if (!saved || !saved.ok) {
+      return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
+    }
+    store=saved.store||store;
+    await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
   }
@@ -7345,6 +7356,64 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result), {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
+    }
+    if (body.type === "journal_entry_mutation") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId=String(body.clientId||"");
+          const day=Number(body.day);
+          const mode=body.mode;
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || !Number.isInteger(day) || day<1 || day>30 ||
+              !["entry","feedback"].includes(mode) || !body.entry || typeof body.entry!=="object" || Array.isArray(body.entry)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          if (!await kv.get("client:"+clientId)) return {ok:false,reason:"client_not_found"};
+          const key="journal30:"+clientId;
+          const raw=await kv.get(key);
+          let store={};
+          if (raw!==null && raw!==undefined) {
+            try { store=JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_journal"}; }
+            if (!store || typeof store!=="object" || Array.isArray(store)) return {ok:false,reason:"invalid_journal"};
+          }
+          if (store.client_id && String(store.client_id)!==clientId) return {ok:false,reason:"client_mismatch"};
+          if (!store.client_id) store.client_id=clientId;
+          if (!store.schema_version) store.schema_version=String(body.schemaVersion||"1.1.0");
+          if (!store.program_name) store.program_name="Jurnaling Klien 30 Hari";
+          if (!store.start_date) store.start_date=String(body.startDate||"");
+          if (!store.duration_days) store.duration_days=Number(body.durationDays)||30;
+          if (!store.entries || typeof store.entries!=="object" || Array.isArray(store.entries)) store.entries={};
+          const dayKey=String(day);
+          const current=store.entries[dayKey] && typeof store.entries[dayKey]==="object" && !Array.isArray(store.entries[dayKey]) ? store.entries[dayKey] : {};
+          const incoming=body.entry;
+          if (mode==="feedback") {
+            if (!store.entries[dayKey] || typeof store.entries[dayKey]!=="object" || Array.isArray(store.entries[dayKey])) {
+              return {ok:false,reason:"entry_not_found"};
+            }
+            current.practitioner_feedback=incoming.practitioner_feedback||current.practitioner_feedback||{};
+            current.private_examiner_observation=incoming.private_examiner_observation||current.private_examiner_observation||{};
+            if (!current.day_number) current.day_number=day;
+          } else {
+            // Merge only client-authored daily fields; retain the latest examiner reply and private notes.
+            for (const field of ["day_number","date","submitted_at","observation_metrics","counseling_reflection"]) {
+              if (Object.prototype.hasOwnProperty.call(incoming,field)) current[field]=incoming[field];
+            }
+            if (!current.practitioner_feedback) current.practitioner_feedback={has_feedback:false,responded_at:null,client_reply_note:""};
+            if (!current.private_examiner_observation) current.private_examiner_observation={behavioral_note:"",clinical_tag:""};
+          }
+          store.entries[dayKey]=current;
+          if (body.privacyConsent && typeof body.privacyConsent==="object") store.privacy_consent=body.privacyConsent;
+          if (typeof body.clientName==="string" && body.clientName) store.client_name=body.clientName.slice(0,160);
+          store.updated_at=new Date(Number(body.now)||Date.now()).toISOString();
+          await kv.put(key,JSON.stringify(store));
+          return {ok:true,store};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "drawing_review_claim") {
