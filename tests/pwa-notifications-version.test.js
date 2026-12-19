@@ -117,3 +117,11 @@ test("PWA uses a path-versioned service worker and rotates its offline cache",()
  assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
 });
+
+
+test("counselor push notification clicks cannot navigate outside the application origin",()=>{
+ assert.match(sw,/function safeNotificationTarget\(rawUrl\)/);
+ assert.match(sw,/candidate\.origin !== self\.location\.origin/);
+ assert.match(sw,/targetUrl=safeNotificationTarget\(data\.url\)/);
+ assert.match(sw,/new URL\("\/\?notification=1", self\.location\.origin\)/);
+});
