@@ -46,7 +46,7 @@ function makeHarness() {
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
   const section=handler.slice(handler.indexOf("if (!record.clientIdentity"),handler.indexOf('if (accessRole !== "counselor")'));
   assert.match(section,/type:"client_record_identity_backfill"/);
-  assert.doesNotMatch(section,/ASESMEN_KV\.put\\(["']client:/);
+  assert.doesNotMatch(section,/ASESMEN_KV\.put\(["\x27]client:/);
 });
 
 test("concurrent identity backfill and permission mutation preserve both fields",async()=>{
