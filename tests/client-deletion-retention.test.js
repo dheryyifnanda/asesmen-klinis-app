@@ -60,7 +60,7 @@ test("anonymization replaces names in structured consent, questionnaire, affirma
     "clientName:pseudonym",
     "body:pseudonym"
   ]) assert.ok(combined.includes(marker), "Missing structured anonymization field: " + marker);
-  assert.match(combined, /const pseudonym="Klien Anonim"/);
+  assert.match(combined, /const pseudonym\s*=\s*"Klien Anonim"/);
   assert.match(handler, /type:"client_record_anonymize"/);
 });
 
