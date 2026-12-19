@@ -1992,9 +1992,15 @@ async function registerClientIdentity(env, clientId, fullName, source) {
   if (!validClientId(clientId) || normalizedName.length < 3) return { ok:false, matches:[] };
   const nameHash = await sha256Hex(normalizedName);
   const key = "client-identity-name:" + nameHash;
+  const rawIndex = await env.ASESMEN_KV.get(key);
   let index = { clientIds:[] };
-  try { index = JSON.parse(await env.ASESMEN_KV.get(key) || '{"clientIds":[]}'); } catch (_) {}
-  if (!Array.isArray(index.clientIds)) index.clientIds = [];
+  if (rawIndex !== null && rawIndex !== undefined && rawIndex !== "") {
+    try { index = JSON.parse(rawIndex); }
+    catch (_) { throw new Error("CLIENT_IDENTITY_INDEX_UNREADABLE"); }
+    if (!index || typeof index !== "object" || Array.isArray(index) || !Array.isArray(index.clientIds)) {
+      throw new Error("CLIENT_IDENTITY_INDEX_INVALID");
+    }
+  }
   if (!index.clientIds.includes(clientId)) index.clientIds.push(clientId);
   index.clientIds = index.clientIds.slice(-50);
   index.updatedAt = new Date().toISOString();
