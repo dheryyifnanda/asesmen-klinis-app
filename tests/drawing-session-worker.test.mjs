@@ -897,3 +897,11 @@ test("drawing cleanup rejects malformed or out-of-prefix KV task keys before del
   assert.equal(h.objects.has(photoKey),true);
   assert.equal(h.kv.has(taskKey),true);
 });
+
+
+test("drawing cleanup aborts safely when KV list throws",async()=>{
+  const h=makeHarness();
+  h.env.ASESMEN_KV.list=async()=>{throw new Error("synthetic KV outage");};
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:0,failed:1});
+});
