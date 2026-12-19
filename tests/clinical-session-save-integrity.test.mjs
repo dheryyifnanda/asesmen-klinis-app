@@ -134,7 +134,7 @@ test("parallel edits to one session produce monotonic revisions without losing e
 
 
 const permissionStart = worker.indexOf('if (body.type === "client_record_permission_update")', doStart);
-const permissionEnd = worker.indexOf('if (body.type === "clinical_session_save")', permissionStart);
+const permissionEnd = worker.indexOf("const result = await this.ctx.storage.transaction", permissionStart);
 assert.ok(permissionStart > doStart && permissionEnd > permissionStart, "client permission mutation branch must exist");
 const permissionBranch = worker.slice(permissionStart, permissionEnd);
 
