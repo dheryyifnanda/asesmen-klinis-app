@@ -2386,12 +2386,12 @@ async function handlePublicClientRegistration(request, env) {
   let claim;
   try {
     claim = await callClientAccessLock(phoneHash,env,{
-      type:"public_client_registration_claim",phoneHash,candidateClientId:candidateId,now:Date.now()
+      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,now:Date.now()
     });
   } catch (_) {
     return jsonResponse({ok:false,message:"Penguncian pendaftaran belum tersedia. Silakan coba kembali."},503);
   }
-  if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
+  if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);\n  if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
     return jsonResponse({ok:false,message:"Pendaftaran belum dapat dikunci secara aman. Silakan coba kembali."},503);
   }
   const clientId=claim.clientId;
@@ -2422,7 +2422,7 @@ async function handlePublicClientRegistration(request, env) {
     }
     if (!currentPhoneId) await env.ASESMEN_KV.put(phoneKey,clientId);
     const completed=await callClientAccessLock(phoneHash,env,{
-      type:"public_client_registration_complete",phoneHash,clientId,now:Date.now()
+      type:"public_client_registration_complete",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),clientId,now:Date.now()
     });
     if (!completed || completed.ok !== true) {
       return jsonResponse({ok:false,message:"Data pendaftaran tersimpan, tetapi konfirmasi indeks belum selesai. Kirim ulang formulir yang sama untuk menyelesaikan sinkronisasi."},503);
@@ -7999,7 +7999,7 @@ if (body.type === "journal_entry_mutation") {
           }
           return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
         }
-        await txn.put(key,{phoneHash,clientId:candidateClientId,createdAt:now,completed:false});
+        await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
         return {ok:true,clientId:candidateClientId,existing:false,completed:false};
       }
       if (body.type === "public_client_registration_complete") {
