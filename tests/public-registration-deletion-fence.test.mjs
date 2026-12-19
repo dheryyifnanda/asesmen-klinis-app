@@ -92,7 +92,8 @@ test("dangling phone indexes stop public registration before acquiring a new cla
   const start=worker.indexOf("async function handlePublicClientRegistration(");
   const end=worker.indexOf("\nasync function handleRegisterClient(",start);
   const handler=worker.slice(start,end);
-  const danglingGuard=handler.indexOf("phone_index_orphaned");
+  const danglingIndexComment=handler.indexOf("A dangling phone index is ambiguous");
   const claim=handler.indexOf('type:"public_client_registration_claim"');
-  assert.ok(danglingGuard>=0&&claim>danglingGuard);
+  const orphanedIndexRejection=handler.indexOf('["phone_index_conflict","phone_index_orphaned"]');
+  assert.ok(danglingIndexComment>=0&&claim>danglingIndexComment&&orphanedIndexRejection>claim);
 });
