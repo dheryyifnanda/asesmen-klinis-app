@@ -2355,8 +2355,8 @@ async function handlePublicClientRegistration(request, env) {
   if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
   const body = parsed.body || {};
   const fullName = String(body.fullName || "").normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"")
-    .trim().replace(/\\s+/gu," ").slice(0,160);
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"")
+    .trim().replace(/\s+/gu," ").slice(0,160);
   const rawPhone = String(body.whatsappNumber || "").trim();
   let phone = rawPhone.replace(/[^0-9]/g,"");
   if (phone.startsWith("0")) phone = "62" + phone.slice(1);
