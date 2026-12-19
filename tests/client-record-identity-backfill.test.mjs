@@ -10,7 +10,7 @@ assert.ok(handlerStart >= 0 && handlerEnd > handlerStart, "client session read h
 const handler = worker.slice(handlerStart, handlerEnd);
 const doStart = worker.indexOf("export class ClientAccessLock");
 const operationStart = worker.indexOf('if (body.type === "client_record_identity_backfill")', doStart);
-const operationEnd = worker.indexOf('if (body.type === "client_record_share_update")', operationStart);
+const operationEnd = worker.indexOf('if (body.type === "client_record_submission_backfill")', operationStart);
 const submissionStart = worker.indexOf('if (body.type === "client_record_submission_backfill")', doStart);
 const submissionEnd = worker.indexOf('if (body.type === "client_record_share_update")', submissionStart);
 const permissionStart = worker.indexOf('if (body.type === "client_record_permission_update")', doStart);
@@ -54,11 +54,11 @@ function makeHarness() {
 
 test("legacy submission migration delegates writes to the per-client Durable Object",()=>{
   const start=worker.indexOf("// Backfill submissions written by earlier app versions under timestamped keys.");
-  const end=worker.indexOf("\\nfunction validateSessionSubmission(",start);
+  const end=worker.indexOf("\nfunction validateSessionSubmission(",start);
   assert.ok(start>=0 && end>start,"legacy submission migration section must exist");
   const section=worker.slice(start,end);
   assert.match(section,/client_record_submission_backfill/);
-  assert.doesNotMatch(section,/ASESMEN_KV\\.put\\(["\\x27]client:/);
+  assert.doesNotMatch(section,/ASESMEN_KV\.put\\(["\\x27]client:/);
 });
 
 test("identity backfill is delegated to the per-client Durable Object, not written from a stale handler snapshot",()=>{
