@@ -88,7 +88,7 @@ test("all client aggregate and journal mutation handlers check the tombstone",()
   "client_record_submission_backfill","client_record_anonymize",
   "client_record_share_update","client_record_permission_update",
   "journal_entry_mutation","journal_ai_summary_consent_update",
-  "clinical_session_save"
+  "clinical_session_save","clinical_client_photo_update"
  ];
  for(const type of required){
   const start=worker.indexOf('if (body.type === "'+type+'")',classStart);
