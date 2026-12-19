@@ -279,3 +279,65 @@ test("clinical photo mutation rejects invalid payload without changing stored ph
   assert.equal(result.reason, "invalid_payload");
   assert.equal(harness.readPhoto(), undefined);
 });
+
+
+const journalStart = worker.indexOf('if (body.type === "journal_entry_mutation")', doStart);
+const journalEnd = worker.indexOf("const result = await this.ctx.storage.transaction", journalStart);
+assert.ok(journalStart > doStart && journalEnd > journalStart, "journal mutation branch must exist");
+const journalBranch = worker.slice(journalStart, journalEnd);
+
+function makeJournalHarness() {
+  const values = new Map([
+    ["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC"})],
+    ["journal30:CLI-SYNTHETIC", JSON.stringify({client_id:"CLI-SYNTHETIC",entries:{
+      "1":{day_number:1,observation_metrics:{main_event_or_trigger:"old"},practitioner_feedback:{has_feedback:false,client_reply_note:""},private_examiner_observation:{behavioral_note:""}}
+    }})]
+  ]);
+  let queue=Promise.resolve();
+  const kv={
+    async get(key){await new Promise(resolve=>setTimeout(resolve,2));return values.has(key)?values.get(key):null;},
+    async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));values.set(key,value);}
+  };
+  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const sandbox={Date,JSON,Number,Array,String,Math,Response};
+  vm.runInNewContext("async function dispatch(body) { "+journalBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
+  const instance={ctx,env:{ASESMEN_KV:kv}};
+  return {
+    async mutate(body){
+      const response=await sandbox.dispatch.call(instance,{clientId:"CLI-SYNTHETIC",day:1,now:Date.now(),...body});
+      return response instanceof Response?await response.json():response;
+    },
+    read(){return JSON.parse(values.get("journal30:CLI-SYNTHETIC"));}
+  };
+}
+
+test("parallel daily journal mutations on different days preserve both entries",async()=>{
+  const h=makeJournalHarness();
+  const [one,two]=await Promise.all([
+    h.mutate({day:1,mode:"entry",entry:{day_number:1,observation_metrics:{main_event_or_trigger:"day-one"}}}),
+    h.mutate({day:2,mode:"entry",entry:{day_number:2,observation_metrics:{main_event_or_trigger:"day-two"}}})
+  ]);
+  assert.equal(one.ok,true);assert.equal(two.ok,true);
+  const saved=h.read();
+  assert.equal(saved.entries["1"].observation_metrics.main_event_or_trigger,"day-one");
+  assert.equal(saved.entries["2"].observation_metrics.main_event_or_trigger,"day-two");
+});
+
+test("daily entry update cannot erase a concurrently saved counselor reply or private note",async()=>{
+  const h=makeJournalHarness();
+  const [entry,feedback]=await Promise.all([
+    h.mutate({mode:"entry",entry:{day_number:1,observation_metrics:{main_event_or_trigger:"client update"}}}),
+    h.mutate({mode:"feedback",entry:{practitioner_feedback:{has_feedback:true,client_reply_note:"Balasan konselor"},private_examiner_observation:{behavioral_note:"Catatan rahasia"}}})
+  ]);
+  assert.equal(entry.ok,true);assert.equal(feedback.ok,true);
+  const saved=h.read().entries["1"];
+  assert.equal(saved.observation_metrics.main_event_or_trigger,"client update");
+  assert.equal(saved.practitioner_feedback.client_reply_note,"Balasan konselor");
+  assert.equal(saved.private_examiner_observation.behavioral_note,"Catatan rahasia");
+});
+
+test("journal mutation handler delegates day-entry writes to the per-client Durable Object",()=>{
+  const handler=worker.slice(worker.indexOf("async function handleClientJournal30("),worker.indexOf("\\n\\nconst TELEHEALTH_PREFIX"));
+  assert.match(handler,/type:"journal_entry_mutation"/);
+  assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(key,JSON\\.stringify\\(store\\)\\)/);
+});
