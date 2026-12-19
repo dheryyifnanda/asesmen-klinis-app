@@ -2381,8 +2381,13 @@ async function handlePublicClientRegistration(request, env) {
     // A dangling phone index is ambiguous. Never replace it with a new client ID.
     // The per-phone Durable Object below can recover only registrations it owns.
   }
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  const candidateId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  let candidateId="";
+  for (let attempt=0;attempt<5;attempt+=1) {
+    const bytes=crypto.getRandomValues(new Uint8Array(12));
+    const candidate="CLI-"+Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("").toUpperCase();
+    if (!await env.ASESMEN_KV.get("client:"+candidate)) { candidateId=candidate; break; }
+  }
+  if (!candidateId) return jsonResponse({ok:false,message:"Sistem belum dapat menghasilkan ID Klien unik. Silakan coba kembali."},503);
   let claim;
   try {
     claim = await callClientAccessLock(phoneHash,env,{
