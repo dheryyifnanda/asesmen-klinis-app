@@ -26,13 +26,13 @@ async function sha256Hex(value){return createHash("sha256").update(String(value)
 function clone(value){return JSON.parse(JSON.stringify(value));}
 const sessionKeys=["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24","sesi25"];
 
-function makeHarness(initial=initialRecord(),storageSeed={}) {
+function makeHarness(initial=initialRecord(),storageSeed={},failPut=false) {
   const values=new Map([["client:CLI-SYNTHETIC",JSON.stringify(initial)]]);
   const storage=new Map(Object.entries(storageSeed));
   let queue=Promise.resolve();
   const kv={
     async get(key){await new Promise(resolve=>setTimeout(resolve,2));return values.has(key)?values.get(key):null;},
-    async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));values.set(key,value);}
+    async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));if(failPut)throw new Error("synthetic KV write failure");values.set(key,value);}
   };
   const ctx={
     blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;},
