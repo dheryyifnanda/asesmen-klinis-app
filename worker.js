@@ -7987,9 +7987,11 @@ if (body.type === "journal_entry_mutation") {
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "public_client_registration_claim") {
         const phoneHash=String(body.phoneHash||"");
+        const nameHash=String(body.nameHash||"");
         const candidateClientId=String(body.candidateClientId||"");
         const now=Number(body.now)||Date.now();
-        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^CLI-[A-F0-9]{24}$/.test(candidateClientId)) {
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
+            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId)) {
           return {ok:false,reason:"invalid_payload"};
         }
         const key="public:registration";
@@ -7998,6 +8000,7 @@ if (body.type === "journal_entry_mutation") {
           if (existing.phoneHash!==phoneHash || !/^CLI-[A-F0-9]{24}$/.test(String(existing.clientId||""))) {
             return {ok:false,reason:"registration_state_invalid"};
           }
+          if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
           return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
         }
         await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
@@ -8005,21 +8008,18 @@ if (body.type === "journal_entry_mutation") {
       }
       if (body.type === "public_client_registration_complete") {
         const phoneHash=String(body.phoneHash||"");
+        const nameHash=String(body.nameHash||"");
         const clientId=String(body.clientId||"");
         const state=await txn.get("public:registration");
-        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^CLI-[A-F0-9]{24}$/.test(clientId) ||
-            !state || state.phoneHash!==phoneHash || state.clientId!==clientId) {
+        if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
+            !/^CLI-[A-F0-9]{24}$/.test(clientId) || !state || state.phoneHash!==phoneHash ||
+            state.nameHash!==nameHash || state.clientId!==clientId) {
           return {ok:false,reason:"registration_claim_mismatch"};
         }
         state.completed=true;
         state.completedAt=Number(body.now)||Date.now();
         await txn.put("public:registration",state);
         return {ok:true,clientId,completed:true};
-      }
-
-      if (await txn.get("client:deleted") &&
-          !["client_record_delete_claim","revoke","drawing_client_delete_claim","drawing_client_deleted_check"].includes(body.type)) {
-        return {ok:false,reason:"client_deleted"};
       }
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
