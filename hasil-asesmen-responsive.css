@@ -1,16 +1,47 @@
-/* Hasil Asesmen — layout responsif khusus Ringkasan Skor & Hasil Instrumen.
-   Presentasi saja: tidak menyentuh data, rumus, kategori, atau penyimpanan. */
+/* Hasil Asesmen — full-width, flat and readable layout.
+   Presentation only: scoring, interpretation, persistence and clinical logic are untouched. */
+
+/* Remove nested dashboard shells around the results area. */
+body.counselor-dashboard-active #view-clinician,
 body.counselor-dashboard-active #clinician-report-panel,
 body.counselor-dashboard-active #clinician-main-content,
-body.counselor-dashboard-active .dashboard-section-content:has(#assessment-score-section) {
+body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-section),
+body.counselor-dashboard-active #clinician-main-content:has(#assessment-score-section) {
   width:100%!important;
   max-width:none!important;
   min-width:0!important;
 }
-body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-section) {
+body.counselor-dashboard-active #view-clinician:has(#assessment-score-section) {
+  display:block;
+  margin:0!important;
+  padding:0!important;
+}
+body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-section),
+body.counselor-dashboard-active #clinician-main-content:has(#assessment-score-section) {
+  margin:0!important;
+  padding:0!important;
+  gap:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.counselor-dashboard-active #assessment-score-section.hasil-page {
+  display:block!important;
   width:100%!important;
   max-width:none!important;
   min-width:0!important;
+  margin:0!important;
+  padding:8px 0 18px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.counselor-dashboard-active #assessment-score-section .card,
+body.counselor-dashboard-active #assessment-score-section .panel,
+body.counselor-dashboard-active #assessment-score-section .glass-card,
+body.counselor-dashboard-active #assessment-score-section .glass-panel {
   margin:0!important;
   padding:0!important;
   border:0!important;
@@ -18,248 +49,158 @@ body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-se
   background:transparent!important;
   box-shadow:none!important;
 }
-body.counselor-dashboard-active #assessment-score-section.hasil-page {
-  width:100%;
-  max-width:none;
-  min-width:0;
-  margin:0 0 20px;
-  padding:12px 14px;
-  background:transparent;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-}
-body.counselor-dashboard-active .hasil-section,
-body.counselor-dashboard-active #assessment-score-section .card,
-body.counselor-dashboard-active #assessment-score-section .panel {
-  margin:0 0 20px;
-  padding:0;
-  background:transparent;
-  border:0;
-  border-radius:0;
-  box-shadow:none;
-}
-body.counselor-dashboard-active .hasil-section > h3 {
-  margin:0 0 8px;
-  color:#53275F;
-  font-size:1.05rem;
-  line-height:1.35;
-}
-body.counselor-dashboard-active .hasil-section > p {
-  margin:0 0 12px;
-  color:#445EB3;
-  line-height:1.55;
-}
 body.counselor-dashboard-active #assessment-score-title {
-  margin:0 0 10px;
-  color:#53275F;
-  font-size:1.05rem;
-  line-height:1.35;
+  margin:0 0 8px!important;
+  color:#53275F!important;
+  font-size:1.05rem!important;
+  line-height:1.4!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
 }
 body.counselor-dashboard-active #score-cards-grid.score-results-host {
-  display:block;
-  width:100%;
-  max-width:none;
-  min-width:0;
-  margin:0;
-}
-body.counselor-dashboard-active .skor-table {
-  width:100%;
-  max-width:100%;
-  table-layout:fixed;
-  border-collapse:collapse;
-  border-spacing:0;
-  font-size:.92rem;
-  color:#53275F;
-}
-body.counselor-dashboard-active .skor-table th,
-body.counselor-dashboard-active .skor-table td {
-  box-sizing:border-box;
-  padding:10px 12px;
-  text-align:left;
-  vertical-align:top;
-  border-bottom:1px solid rgba(68,94,179,.25);
-  word-break:normal!important;
-  overflow-wrap:break-word!important;
-  hyphens:none!important;
-  white-space:normal;
-  min-width:0;
-}
-body.counselor-dashboard-active .skor-table th {
-  background:rgba(68,94,179,.12);
-  color:#53275F;
-  font-weight:700;
-}
-body.counselor-dashboard-active .skor-table th:nth-child(1) {width:16%}
-body.counselor-dashboard-active .skor-table th:nth-child(2) {width:8%}
-body.counselor-dashboard-active .skor-table th:nth-child(3) {width:36%}
-body.counselor-dashboard-active .skor-table th:nth-child(4) {width:40%}
-body.counselor-dashboard-active .skor-table td:nth-child(1),
-body.counselor-dashboard-active .skor-table td:nth-child(2) {
-  white-space:nowrap;
-  word-break:normal!important;
-  overflow-wrap:normal!important;
-}
-body.counselor-dashboard-active .score-instrument-name,
-body.counselor-dashboard-active .score-total,
-body.counselor-dashboard-active .score-level,
-body.counselor-dashboard-active .score-instrument-title,
-body.counselor-dashboard-active .score-interpretation-note,
-body.counselor-dashboard-active .skor-table .subskala {
-  display:block;
-  max-width:100%;
-  min-width:0;
-  overflow-wrap:break-word;
-  word-break:normal;
-  line-height:1.5;
-}
-body.counselor-dashboard-active .score-instrument-title,
-body.counselor-dashboard-active .score-interpretation-note {
-  margin-top:3px;
-  color:#445EB3;
-  font-size:.84em;
-  font-weight:400;
-}
-body.counselor-dashboard-active .score-instrument-name {white-space:nowrap}
-body.counselor-dashboard-active .score-instrument-title {white-space:normal}
-body.counselor-dashboard-active .score-total {font-weight:750;color:#53275F}
-body.counselor-dashboard-active .score-level {font-weight:700;color:#53275F}
-body.counselor-dashboard-active .score-empty-state {
-  margin:0;
-  padding:12px 0;
-  color:#445EB3;
-  line-height:1.55;
-}
-@media(max-width:767px) {
-  body.counselor-dashboard-active #assessment-score-section.hasil-page {
-    padding:12px 14px;
-  }
-  body.counselor-dashboard-active .skor-table,
-  body.counselor-dashboard-active .skor-table thead,
-  body.counselor-dashboard-active .skor-table tbody,
-  body.counselor-dashboard-active .skor-table tr,
-  body.counselor-dashboard-active .skor-table td {
-    display:block;
-    width:100%;
-    max-width:100%;
-  }
-  body.counselor-dashboard-active .skor-table thead {display:none}
-  body.counselor-dashboard-active .skor-table tr {
-    box-sizing:border-box;
-    margin:0 0 12px;
-    padding:10px 12px;
-    border:1px solid rgba(83,39,95,.2);
-    border-radius:12px;
-    background:rgba(255,255,255,.82);
-    box-shadow:0 4px 14px rgba(83,39,95,.045);
-    -webkit-backdrop-filter:blur(8px);
-    backdrop-filter:blur(8px);
-  }
-  body.counselor-dashboard-active .skor-table td,
-  body.counselor-dashboard-active .skor-table td:nth-child(1),
-  body.counselor-dashboard-active .skor-table td:nth-child(2) {
-    display:grid;
-    grid-template-columns:96px minmax(0,1fr);
-    align-items:start;
-    gap:8px;
-    width:100%;
-    padding:6px 0;
-    border:0;
-    white-space:normal!important;
-    word-break:normal!important;
-    overflow-wrap:break-word!important;
-  }
-  body.counselor-dashboard-active .skor-table td::before {
-    content:attr(data-label);
-    min-width:0;
-    color:#53275F;
-    font-weight:700;
-    line-height:1.5;
-  }
-  body.counselor-dashboard-active .skor-table td > * {
-    min-width:0;
-    max-width:100%;
-  }
-}
-@media(min-width:768px) {
-  body.counselor-dashboard-active .skor-table {table-layout:fixed}
-}
-
-/* FINAL OVERRIDE — Ringkasan Skor: isolate from broad dashboard typography rules.
-   Keep this block last so global dashboard selectors cannot undo the mobile card layout. */
-#assessment-score-section,
-#assessment-score-section #score-cards-grid {
+  display:block!important;
   width:100%!important;
   max-width:none!important;
   min-width:0!important;
+  margin:0!important;
+  padding:0!important;
 }
-#assessment-score-section .skor-table {
+body.counselor-dashboard-active .hasil-section > p {
+  margin:0 0 12px!important;
+  line-height:1.55!important;
+}
+
+/* Desktop/tablet: real table with useful minimum column widths. */
+body.counselor-dashboard-active #assessment-score-section .skor-table {
+  display:table!important;
   width:100%!important;
-  max-width:100%!important;
+  max-width:none!important;
+  min-width:620px;
   table-layout:fixed!important;
   border-collapse:collapse!important;
+  border-spacing:0!important;
+  color:#53275F!important;
+  font-size:.94rem!important;
 }
-#assessment-score-section .skor-table th,
-#assessment-score-section .skor-table td {
+body.counselor-dashboard-active #assessment-score-section .skor-table th,
+body.counselor-dashboard-active #assessment-score-section .skor-table td {
+  display:table-cell!important;
   box-sizing:border-box!important;
   min-width:0!important;
+  padding:10px 12px!important;
+  border:1px solid rgba(68,94,179,.20)!important;
+  text-align:left!important;
+  vertical-align:top!important;
+  white-space:normal!important;
   word-break:normal!important;
-  overflow-wrap:break-word!important;
+  overflow-wrap:anywhere!important;
   hyphens:none!important;
+  line-height:1.5!important;
 }
-#assessment-score-section .skor-table th:nth-child(1),
-#assessment-score-section .skor-table td:nth-child(1) {width:16%!important}
-#assessment-score-section .skor-table th:nth-child(2),
-#assessment-score-section .skor-table td:nth-child(2) {width:8%!important}
-#assessment-score-section .skor-table th:nth-child(3),
-#assessment-score-section .skor-table td:nth-child(3) {width:36%!important}
-#assessment-score-section .skor-table th:nth-child(4),
-#assessment-score-section .skor-table td:nth-child(4) {width:40%!important}
-#assessment-score-section .skor-table td:nth-child(1),
-#assessment-score-section .skor-table td:nth-child(2) {
-  white-space:nowrap!important;
-  overflow-wrap:normal!important;
+body.counselor-dashboard-active #assessment-score-section .skor-table th {
+  background:#EEF3FC!important;
+  color:#53275F!important;
+  font-weight:700!important;
 }
-#assessment-score-section .skor-table .subskala {display:block!important}
+body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(1),
+body.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(1) {width:16%!important}
+body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(2),
+body.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(2) {width:11%!important}
+body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(3),
+body.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(3) {width:33%!important}
+body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(4),
+body.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(4) {width:40%!important}
+body.counselor-dashboard-active #assessment-score-section .score-instrument-name,
+body.counselor-dashboard-active #assessment-score-section .score-total,
+body.counselor-dashboard-active #assessment-score-section .score-level,
+body.counselor-dashboard-active #assessment-score-section .score-instrument-title,
+body.counselor-dashboard-active #assessment-score-section .score-interpretation-note,
+body.counselor-dashboard-active #assessment-score-section .subskala {
+  display:block!important;
+  max-width:100%!important;
+  min-width:0!important;
+  white-space:normal!important;
+  word-break:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.5!important;
+}
+body.counselor-dashboard-active #assessment-score-section .score-instrument-name,
+body.counselor-dashboard-active #assessment-score-section .score-total,
+body.counselor-dashboard-active #assessment-score-section .score-level {
+  color:#53275F!important;
+  font-weight:700!important;
+}
+body.counselor-dashboard-active #assessment-score-section .score-instrument-title,
+body.counselor-dashboard-active #assessment-score-section .score-interpretation-note {
+  margin-top:3px!important;
+  color:#445EB3!important;
+  font-size:.88em!important;
+  font-weight:400!important;
+}
+body.counselor-dashboard-active #assessment-score-section .score-empty-state {
+  margin:0!important;
+  padding:12px 0!important;
+  color:#445EB3!important;
+  line-height:1.55!important;
+}
+
+/* Narrow screens: convert each record to a single flat, readable row group.
+   No 8%-wide session column and no nested cards. */
 @media(max-width:767px) {
-  #assessment-score-section {padding:12px 0!important}
-  #assessment-score-section .skor-table,
-  #assessment-score-section .skor-table tbody {
+  body.counselor-dashboard-active #view-clinician:has(#assessment-score-section),
+  body.counselor-dashboard-active #clinician-report-panel:has(#assessment-score-section),
+  body.counselor-dashboard-active #clinician-main-content:has(#assessment-score-section) {
+    width:100vw!important;
+    max-width:100vw!important;
+    min-width:0!important;
+    margin-left:calc(50% - 50vw)!important;
+    margin-right:calc(50% - 50vw)!important;
+    padding-left:12px!important;
+    padding-right:12px!important;
+  }
+  body.counselor-dashboard-active #assessment-score-section.hasil-page {
+    width:100%!important;
+    padding:8px 0 16px!important;
+  }
+  body.counselor-dashboard-active #assessment-score-section .skor-table,
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody {
     display:block!important;
     width:100%!important;
-    max-width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
   }
-  #assessment-score-section .skor-table thead {display:none!important}
-  #assessment-score-section .skor-table tbody tr {
+  body.counselor-dashboard-active #assessment-score-section .skor-table thead {
+    display:none!important;
+  }
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody tr {
     display:block!important;
     width:100%!important;
-    max-width:100%!important;
-    margin:0 0 12px!important;
-    padding:10px 12px!important;
-    border:1px solid rgba(83,39,95,.22)!important;
-    border-radius:12px!important;
-    background:rgba(255,255,255,.94)!important;
-    box-shadow:0 4px 14px rgba(83,39,95,.06)!important;
+    margin:0 0 14px!important;
+    padding:0!important;
+    border:0!important;
+    border-bottom:1px solid rgba(68,94,179,.25)!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
   }
-  #assessment-score-section .skor-table tbody td,
-  #assessment-score-section .skor-table tbody td:nth-child(1),
-  #assessment-score-section .skor-table tbody td:nth-child(2),
-  #assessment-score-section .skor-table tbody td:nth-child(3),
-  #assessment-score-section .skor-table tbody td:nth-child(4) {
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody td,
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody td:nth-child(n) {
     display:grid!important;
-    grid-template-columns:minmax(88px,30%) minmax(0,1fr)!important;
+    grid-template-columns:104px minmax(0,1fr)!important;
     align-items:start!important;
-    gap:8px!important;
+    gap:10px!important;
     width:100%!important;
+    min-width:0!important;
     padding:7px 0!important;
     border:0!important;
+    border-bottom:1px solid rgba(68,94,179,.10)!important;
     white-space:normal!important;
-    overflow-wrap:break-word!important;
+    overflow-wrap:anywhere!important;
     word-break:normal!important;
-    font-size:.88rem!important;
+    font-size:.9rem!important;
     line-height:1.5!important;
   }
-  #assessment-score-section .skor-table tbody td::before {
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody td::before {
     content:attr(data-label)!important;
     display:block!important;
     min-width:0!important;
@@ -268,21 +209,11 @@ body.counselor-dashboard-active .score-empty-state {
     white-space:normal!important;
     overflow-wrap:normal!important;
   }
-  #assessment-score-section .skor-table tbody td>* {
+  body.counselor-dashboard-active #assessment-score-section .skor-table tbody td > * {
     display:block!important;
     min-width:0!important;
     max-width:100%!important;
     white-space:normal!important;
-    overflow-wrap:break-word!important;
-  }
-  #assessment-score-section .skor-table .score-instrument-name {
-    white-space:normal!important;
-  }
-}
-@media(min-width:768px) {
-  #assessment-score-section .skor-table tbody td:nth-child(1),
-  #assessment-score-section .skor-table tbody td:nth-child(2) {
-    white-space:nowrap!important;
-    overflow-wrap:normal!important;
+    overflow-wrap:anywhere!important;
   }
 }
