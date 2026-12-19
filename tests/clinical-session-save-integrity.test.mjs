@@ -304,7 +304,7 @@ function makeJournalHarness() {
   const instance={ctx,env:{ASESMEN_KV:kv}};
   return {
     async mutate(body){
-      const response=await sandbox.dispatch.call(instance,{clientId:"CLI-SYNTHETIC",day:1,now:Date.now(),...body});
+      const response=await sandbox.dispatch.call(instance,{type:"journal_entry_mutation",clientId:"CLI-SYNTHETIC",day:1,now:Date.now(),...body});
       return response instanceof Response?await response.json():response;
     },
     read(){return JSON.parse(values.get("journal30:CLI-SYNTHETIC"));}
