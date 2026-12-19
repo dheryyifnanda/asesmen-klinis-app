@@ -138,6 +138,65 @@ const permissionEnd = worker.indexOf("const result = await this.ctx.storage.tran
 assert.ok(permissionStart > doStart && permissionEnd > permissionStart, "client permission mutation branch must exist");
 const permissionBranch = worker.slice(permissionStart, permissionEnd);
 
+
+const shareStart = worker.indexOf('if (body.type === "client_record_share_update")', doStart);
+const shareEnd = worker.indexOf('if (body.type === "client_record_permission_update")', shareStart);
+assert.ok(shareStart > doStart && shareEnd > shareStart, "client share metadata mutation branch must exist");
+const shareBranch = worker.slice(shareStart, shareEnd);
+
+function makeClientMetadataHarness() {
+  const values = new Map([["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC",allowedQuestionnaires:{hivResearch:false}})]]);
+  let queue = Promise.resolve();
+  const kv = {
+    async get(key) { await new Promise(resolve => setTimeout(resolve, 2)); return values.has(key) ? values.get(key) : null; },
+    async put(key,value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key,value); }
+  };
+  const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
+  const sandbox = {Date,JSON,Number,Array,String,Math,Response};
+  vm.runInNewContext(
+    "async function dispatch(body) { "+shareBranch+permissionBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",
+    sandbox
+  );
+  const instance = {ctx,env:{ASESMEN_KV:kv}};
+  return {
+    async mutate(body) {
+      const result = await sandbox.dispatch.call(instance,{clientId:"CLI-SYNTHETIC",now:Date.now(),...body});
+      return result instanceof Response ? await result.json() : result;
+    },
+    read() { return JSON.parse(values.get("client:CLI-SYNTHETIC")); }
+  };
+}
+
+test("parallel share metadata and permission updates preserve both client record changes", async () => {
+  const harness = makeClientMetadataHarness();
+  const [share,permission] = await Promise.all([
+    harness.mutate({type:"client_record_share_update",daysValid:14,expiresAt:Date.now()+14*86400000}),
+    harness.mutate({type:"client_record_permission_update",permissionType:"questionnaire",questionnaireKey:"hivResearch",enabled:true})
+  ]);
+  assert.equal(share.ok,true);
+  assert.equal(permission.ok,true);
+  const record = harness.read();
+  assert.equal(record.linkDaysValid,14);
+  assert.ok(Number.isFinite(Date.parse(record.linkExpiresAt)));
+  assert.equal(record.allowedQuestionnaires.hivResearch,true);
+});
+
+test("share metadata mutation validates expiry and rejects unknown clients", async () => {
+  const harness = makeClientMetadataHarness();
+  const invalid = await harness.mutate({type:"client_record_share_update",daysValid:31,expiresAt:Date.now()+86400000});
+  assert.equal(invalid.ok,false);
+  assert.equal(invalid.reason,"invalid_payload");
+  const missing = await harness.mutate({type:"client_record_share_update",clientId:"UNKNOWN",daysValid:7,expiresAt:Date.now()+7*86400000});
+  assert.equal(missing.ok,false);
+  assert.equal(missing.reason,"client_not_found");
+});
+
+test("client share handler delegates client record metadata writes to Durable Object", () => {
+  const handler = worker.slice(worker.indexOf("async function handleCreateClientShare("),worker.indexOf("\\nasync function handleClaimClientAccess("));
+  assert.match(handler,/type:"client_record_share_update"/);
+  assert.doesNotMatch(handler,/ASESMEN_KV\\.put\\(["']client:/);
+});
+
 function makePermissionHarness() {
   const values = new Map([["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC", allowedQuestionnaires:{lgbtqHivAwareness:false,hivResearch:false}})]]);
   let queue = Promise.resolve();
