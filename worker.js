@@ -187,6 +187,17 @@ async function handleGetClinicalAssessment(request, url, env) {
   return jsonResponse({ok:true,status:record ? record.status : "not_started",assessmentId:invitation.assessmentId,sessionKey:invitation.sessionKey || "both",record});
 }
 
+async function persistClinicalAssessmentClientMetadata(env, input) {
+  const result = await callClientAccessLock(input.clientId,env,{
+    type:"client_record_clinical_assessment_update",clientId:input.clientId,
+    participantName:input.participantName,corroboratedName:input.corroboratedName || "",
+    clientAge:input.clientAge,status:input.status,now:input.now
+  });
+  if (!result || result.ok !== true) return result || {ok:false,reason:"storage_unavailable"};
+  await registerClientIdentity(env,input.clientId,result.record.clientName,"clinical_assessment");
+  return result;
+}
+
 async function handleSaveClinicalAssessment(request, env, ctx) {
   const parsed = await readJson(request,524288);
   if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
@@ -240,7 +251,7 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   let existing = null;
   try { existing = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
   catch (_) { return jsonResponse({ok:false,message:"Draf asesmen sebelumnya tidak dapat dibaca."},500); }
-  if (existing && existing.status === "completed") return jsonResponse({ok:false,locked:true,message:"Asesmen ini sudah dikirim dan dikunci. Hubungi konselor bila perlu koreksi."},409);
+  const completedReplay = Boolean(existing && existing.status === "completed");
   const now = new Date().toISOString();
   const clientKey = "client:" + clientId;
   let clientRecord;
@@ -263,6 +274,25 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
     clientRecord.identitySource = "journal30_and_clinical_assessment_sesi1";
     clientRecord.identityReconciledAt = now;
     identityReconciled = true;
+  }
+  if (completedReplay) {
+    const sameCompletedPayload = existing.participantName === participantName &&
+      Number(existing.clientAge) === clientAge && existing.sessionKey === sessionKey &&
+      JSON.stringify(existing.answers) === JSON.stringify(answers) &&
+      existing.safeModeActive === (body.safeModeActive === true) &&
+      existing.consent && existing.consent.signatureDataUrl === signatureDataUrl;
+    if (!sameCompletedPayload) return jsonResponse({ok:false,locked:true,message:"Asesmen ini sudah dikirim dan dikunci. Hubungi konselor bila perlu koreksi."},409);
+    let repaired;
+    try {
+      repaired = await persistClinicalAssessmentClientMetadata(env,{
+        clientId,participantName,corroboratedName:identityReconciled?clientRecord.clientName:"",
+        clientAge,status:"completed",now
+      });
+    } catch (_) { return jsonResponse({ok:false,message:"Jawaban telah tercatat, tetapi sinkronisasi metadata klien belum terkonfirmasi. Kirim ulang jawaban yang sama untuk menyelesaikan sinkronisasi."},503); }
+    if (!repaired || repaired.ok !== true) return jsonResponse({ok:false,message:"Jawaban telah tercatat, tetapi sinkronisasi metadata klien belum terkonfirmasi. Kirim ulang jawaban yang sama untuk menyelesaikan sinkronisasi."},503);
+    return jsonResponse({ok:true,status:"completed",revision:existing.revision,updatedAt:existing.updatedAt,
+      assessmentId:existing.assessmentId,submittedAt:existing.submittedAt || null,
+      safetyFollowUpRequired:Boolean(existing.safetyPriority)});
   }
   const normalizedConsent = {
     accepted:true,version:"clinical-assessment-two-session-v2",acceptedAt:now,
@@ -288,15 +318,16 @@ async function handleSaveClinicalAssessment(request, env, ctx) {
   }
   try {
     await env.ASESMEN_KV.put(key,JSON.stringify(record));
-    clientRecord.clientId = clientId;
-    clientRecord.clientName = clientRecord.clientName || participantName;
-    clientRecord.lockedByName = true;
-    clientRecord.clinicalAssessmentAge = clientAge;
-    clientRecord.clinicalAssessmentUpdatedAt = now;
-    clientRecord.clinicalAssessmentStatus = record.status;
-    clientRecord.updatedAt = now;
-    await env.ASESMEN_KV.put(clientKey,JSON.stringify(clientRecord));
-    await registerClientIdentity(env,clientId,clientRecord.clientName,"clinical_assessment");
+    const clientMutation = await persistClinicalAssessmentClientMetadata(env,{
+      clientId,participantName,corroboratedName:identityReconciled?clientRecord.clientName:"",
+      clientAge,status:record.status,now
+    });
+    if (!clientMutation || clientMutation.ok !== true) {
+      return jsonResponse({ok:false,code:"CLIENT_METADATA_SYNC_PENDING",
+        message:"Jawaban asesmen telah tersimpan, tetapi sinkronisasi metadata klien belum terkonfirmasi. Kirim ulang jawaban yang sama untuk menyelesaikan sinkronisasi."},503);
+    }
+    clientRecord = clientMutation.record;
+    identityReconciled = clientMutation.identityReconciled === true;
     if (identityReconciled) {
       await appendClinicalAudit(env,clientId,{user:"klien"},"reconcile_client_identity_from_journal_and_sesi1",["source:journal30","source:clinical_assessment_sesi1","session:sesi2"]);
     }
@@ -7305,6 +7336,60 @@ export class ClientAccessLock {
         });
       }
       return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_clinical_assessment_update") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId=String(body.clientId||"");
+          const participantName=String(body.participantName||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ");
+          const corroboratedName=String(body.corroboratedName||"").normalize("NFKC").trim().replace(/\\s+/gu," ");
+          const clientAge=Number(body.clientAge);
+          const status=String(body.status||"");
+          const now=Number(body.now)||Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || participantName.length<3 || participantName.length>160 ||
+              !Number.isInteger(clientAge) || clientAge<18 || clientAge>50 || !["draft","completed"].includes(status)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key="client:"+clientId;
+          const raw=await kv.get(key);
+          let record;
+          if (raw===null || raw===undefined) record=defaultClientRecord(clientId);
+          else { try { record=JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; } }
+          if (!record || typeof record!=="object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId)!==clientId)) return {ok:false,reason:"invalid_client_record"};
+          let identityReconciled=false;
+          const currentName=String(record.clientName||"");
+          if (currentName && normalizeClientIdentityName(currentName)!==normalizeClientIdentityName(participantName)) {
+            if (!corroboratedName || normalizeClientIdentityName(corroboratedName)!==normalizeClientIdentityName(participantName)) {
+              return {ok:false,reason:"identity_conflict"};
+            }
+            record.clientName=corroboratedName;
+            record.identitySource="journal30_and_clinical_assessment_sesi1";
+            record.identityReconciledAt=new Date(now).toISOString();
+            identityReconciled=true;
+          } else if (!currentName) {
+            record.clientName=participantName;
+          }
+          record.clientId=clientId;
+          record.lockedByName=true;
+          record.clinicalAssessmentAge=clientAge;
+          record.clinicalAssessmentUpdatedAt=new Date(now).toISOString();
+          record.clinicalAssessmentStatus=status;
+          record.updatedAt=new Date(now).toISOString();
+          await kv.put(key,JSON.stringify(record));
+          return {ok:true,record,identityReconciled};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
