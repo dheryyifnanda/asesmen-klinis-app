@@ -2897,7 +2897,10 @@ async function handleDeleteClient(request, url, env) {
         if (!rawIndex) continue;
         try {
           const index = JSON.parse(rawIndex);
-          const ids = Array.isArray(index.clientIds) ? index.clientIds.filter(id => id !== clientId) : [];
+          if (!index || typeof index !== "object" || Array.isArray(index) || !Array.isArray(index.clientIds)) {
+            throw new Error("CLIENT_IDENTITY_INDEX_INVALID");
+          }
+          const ids = index.clientIds.filter(id => id !== clientId);
           if (ids.length) await env.ASESMEN_KV.put(item.name, JSON.stringify(Object.assign({}, index, { clientIds: ids })));
           else await env.ASESMEN_KV.delete(item.name);
         } catch (_) {
