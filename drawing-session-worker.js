@@ -10,6 +10,103 @@ const ANSWER_FIELDS = [
   "firstDrawn", "feeling", "anythingElse"
 ];
 
+const DRAWING_CLEANUP_PREFIX = "drawing-cleanup-pending:";
+
+function isSafeDrawingCleanupTask(task) {
+  if (!task || task.schemaVersion !== 1 ||
+      typeof task.clientId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(task.clientId) ||
+      typeof task.sessionId !== "string" || !/^[A-Za-z0-9_-]{16,40}$/.test(task.sessionId) ||
+      !Array.isArray(task.keys) || task.keys.length < 1 || task.keys.length > 4) return false;
+  const expectedPrefix = "drawing/" + task.clientId + "/" + task.sessionId + "/";
+  return task.keys.every(key => typeof key === "string" &&
+    key.startsWith(expectedPrefix) &&
+    /^[A-Za-z0-9_-]+\.(?:webp|jpg)$/.test(key.slice(expectedPrefix.length)));
+}
+
+async function queueAndCleanupDrawingPhotos(env, clientId, sessionId, keys) {
+  const taskKey = DRAWING_CLEANUP_PREFIX + clientId + ":" + sessionId;
+  const task = {
+    schemaVersion:1, clientId, sessionId, keys:[...new Set(keys)],
+    attempts:0, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
+  };
+  if (!isSafeDrawingCleanupTask(task)) {
+    console.error("drawing_photo_cleanup_rejected", {clientId, sessionId});
+    return {pending:true, reason:"invalid_task"};
+  }
+  let queued = false;
+  try {
+    await env.ASESMEN_KV.put(taskKey, JSON.stringify(task));
+    queued = true;
+  } catch (_) {
+    console.error("drawing_photo_cleanup_queue_unavailable", {clientId, sessionId});
+  }
+  let failed = false;
+  for (const key of task.keys) {
+    try { await env.DRAWING_PHOTOS.delete(key); }
+    catch (_) { failed = true; }
+  }
+  if (!failed) {
+    if (queued) {
+      try { await env.ASESMEN_KV.delete(taskKey); }
+      catch (_) { failed = true; }
+    }
+    return {pending:failed};
+  }
+  if (queued) {
+    task.attempts = 1;
+    task.lastAttemptAt = new Date().toISOString();
+    try { await env.ASESMEN_KV.put(taskKey, JSON.stringify(task)); } catch (_) {}
+  }
+  console.error("drawing_photo_cleanup_deferred", {clientId, sessionId, queued});
+  return {pending:true};
+}
+
+export async function dispatchDrawingPhotoCleanup(env) {
+  if (!env?.ASESMEN_KV || !env?.DRAWING_PHOTOS ||
+      typeof env.ASESMEN_KV.list !== "function" ||
+      typeof env.DRAWING_PHOTOS.delete !== "function") return {processed:0, failed:0};
+  const taskKeys = [];
+  let cursor;
+  do {
+    const page = await env.ASESMEN_KV.list({
+      prefix:DRAWING_CLEANUP_PREFIX, limit:1000, ...(cursor ? {cursor} : {})
+    });
+    taskKeys.push(...(page.keys || []).map(item => item.name));
+    if (page.list_complete === true || !page.cursor) break;
+    cursor = page.cursor;
+  } while (true);
+
+  let processed = 0, failed = 0;
+  for (const taskKey of taskKeys) {
+    let task = null;
+    try { task = JSON.parse(await env.ASESMEN_KV.get(taskKey) || "null"); } catch (_) {}
+    if (!isSafeDrawingCleanupTask(task) ||
+        taskKey !== DRAWING_CLEANUP_PREFIX + task.clientId + ":" + task.sessionId) {
+      failed += 1;
+      console.error("drawing_photo_cleanup_task_invalid", {taskKey});
+      continue;
+    }
+    let taskFailed = false;
+    for (const key of task.keys) {
+      try { await env.DRAWING_PHOTOS.delete(key); }
+      catch (_) { taskFailed = true; }
+    }
+    if (taskFailed) {
+      task.attempts = Math.min(1000000, Number(task.attempts || 0) + 1);
+      task.lastAttemptAt = new Date().toISOString();
+      task.updatedAt = task.lastAttemptAt;
+      try { await env.ASESMEN_KV.put(taskKey, JSON.stringify(task)); } catch (_) {}
+      failed += 1;
+      continue;
+    }
+    try {
+      await env.ASESMEN_KV.delete(taskKey);
+      processed += 1;
+    } catch (_) { failed += 1; }
+  }
+  return {processed, failed};
+}
+
 function opaqueToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -487,7 +584,8 @@ export function createDrawingSessionApi(deps) {
         }
         return jsonResponse({ok:true,sessionId,status:"pending_review",dangerFlag,auditPending:submissionAuditPending,notice:"Jawaban tidak dipantau secara real-time. Jika Anda dalam bahaya atau membutuhkan bantuan segera, hubungi konselor atau layanan darurat setempat."},201);
       } catch (error) {
-        await Promise.all(uploaded.map(key=>env.DRAWING_PHOTOS.delete(key).catch(()=>{})));
+        // Persist cleanup intent before deletion; Cron retries any R2 failures.
+        await queueAndCleanupDrawingPhotos(env, link.clientId, sessionId, uploaded);
         try { await env.ASESMEN_KV.delete(RESULT_PREFIX + link.clientId + ":" + sessionId); } catch (_) {}
         // If deletion fenced this submission after its invitation projection was
         // written, remove only that exact session projection as well.

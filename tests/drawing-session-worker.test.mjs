@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createDrawingSessionApi } from "../drawing-session-worker.js";
+import { createDrawingSessionApi, dispatchDrawingPhotoCleanup } from "../drawing-session-worker.js";
 
 
 function makeHarness(options = {}) {
@@ -15,6 +15,7 @@ function makeHarness(options = {}) {
   const drawingDeletedClients = new Set();
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
+  let failPhotoDelete = Boolean(options.photoDeleteFailure);
   let failAudit = Boolean(options.auditFailure);
   let failAuditCommit = Boolean(options.auditCommitFailure);
   const callClientAccessLock = async (key,_env,operation)=>{
@@ -118,7 +119,7 @@ function makeHarness(options = {}) {
         const stored=objects.get(key);if(!stored)return null;
         return {body:new Response(stored.bytes).body,size:stored.bytes.byteLength,httpMetadata:{contentType:stored.contentType}};
       },
-      delete:async key=>objects.delete(key)
+      delete:async key=>{if(failPhotoDelete)throw new Error("synthetic R2 delete outage");objects.delete(key)}
     }
   };
   kv.set("client:CLIENT-1",JSON.stringify({clientId:"CLIENT-1",clientName:"Klien Uji"}));
@@ -150,7 +151,7 @@ function makeHarness(options = {}) {
     form.append("photo_htp",new File([validWebp],"htp-composite.webp",{type:"image/webp"}));
     return form;
   };
-  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,drawingClaims,callClientAccessLock,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailAudit(value){failAudit=Boolean(value);},setFailAuditCommit(value){failAuditCommit=value;}};
+  return {api,env,kv,objects,notifications,audits,pending,call,createLink,makeForm,drawingClaims,callClientAccessLock,setFailDrawingReviewPut(value){failDrawingReviewPut=value;},setFailPhotoDelete(value){failPhotoDelete=Boolean(value);},setFailAudit(value){failAudit=Boolean(value);},setFailAuditCommit(value){failAuditCommit=value;}};
 }
 
 
@@ -790,4 +791,42 @@ test("client deletion fence blocks active HTP review and rejects stale review cl
   const staleReview=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_review_claim",sessionId:"drawing-review-claim-002",reviewer:"psych-1",now:now+4});
   assert.equal(staleReview.ok,false);
   assert.equal(staleReview.reason,"client_deleted");
+});
+
+
+test("failed HTP submission queues R2 photo cleanup and scheduled retry removes orphaned objects",async()=>{
+  const h=makeHarness({auditFailure:true,photoDeleteFailure:true});
+  const link=await h.createLink();
+  const failed=await h.call("/api/drawing/session",{
+    method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()
+  });
+  assert.equal(failed.status,503);
+  assert.equal(h.objects.size,1,"R2 delete outage leaves the uploaded photo for retry");
+  const tasks=Array.from(h.kv.entries()).filter(([key])=>key.startsWith("drawing-cleanup-pending:"));
+  assert.equal(tasks.length,1,"cleanup intent must be persisted before the first delete attempt");
+  const task=JSON.parse(tasks[0][1]);
+  assert.equal(task.clientId,"CLIENT-1");
+  assert.match(task.keys[0],/^drawing\/CLIENT-1\/[A-Za-z0-9_-]+\/htp\.(?:webp|jpg)$/);
+  assert.equal(h.kv.has("drawing-result:CLIENT-1:"+task.sessionId),false);
+
+  h.setFailPhotoDelete(false);
+  const retried=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(retried,{processed:1,failed:0});
+  assert.equal(h.objects.size,0);
+  assert.equal(h.kv.has(tasks[0][0]),false);
+});
+
+test("drawing cleanup retry rejects malformed and cross-client object keys without deleting them",async()=>{
+  const h=makeHarness();
+  const foreignKey="drawing/CLIENT-OTHER/session_1234567890123456/htp.webp";
+  h.objects.set(foreignKey,{bytes:new ArrayBuffer(0),contentType:"image/webp"});
+  const taskKey="drawing-cleanup-pending:CLIENT-1:session_1234567890123456";
+  h.kv.set(taskKey,JSON.stringify({
+    schemaVersion:1,clientId:"CLIENT-1",sessionId:"session_1234567890123456",
+    keys:[foreignKey],attempts:0
+  }));
+  const result=await dispatchDrawingPhotoCleanup(h.env);
+  assert.deepEqual(result,{processed:0,failed:1});
+  assert.equal(h.objects.has(foreignKey),true);
+  assert.equal(h.kv.has(taskKey),true);
 });

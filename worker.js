@@ -5,7 +5,7 @@ import { scoreClinicalAssessment } from "./clinical-assessment-scoring.js";
 import { createHivPsychosocialApi } from "./hiv-psychosocial-worker.js";
 import { createBillingApi } from "./billing-worker.js";
 import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "./professional-accounts-worker.js";
-import { createDrawingSessionApi } from "./drawing-session-worker.js";
+import { createDrawingSessionApi, dispatchDrawingPhotoCleanup } from "./drawing-session-worker.js";
 import { buildClinicalSessionRevision } from "./clinical-session-history.js";
 import { assertAiAllowedForArea, requestAreaContext } from "./ai-area-lock.js";
 import { CLINICAL_AI_DRAFT_STATUS, CLINICAL_AI_DRAFT_NOTICE, CLINICAL_AI_SYSTEM_GUARDRAIL, sanitizeClinicalPayloadForAI, sanitizeClinicalTextForAI } from "./ai-privacy-guard.js";
@@ -1261,7 +1261,10 @@ export default {
     return new Response("Not Found", { status: 404, headers: securityHeaders() });
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(dispatchJournalReminders(env));
+    ctx.waitUntil(Promise.allSettled([
+      dispatchJournalReminders(env),
+      dispatchDrawingPhotoCleanup(env)
+    ]));
   }
 };
 
