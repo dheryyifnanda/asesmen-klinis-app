@@ -7073,6 +7073,9 @@ export class ClientAccessLock {
             state.fencingToken===Number(body.fencingToken)) await txn.delete(key);
         return {ok:true};
       }
+      if (body.type === "drawing_client_deleted_check") {
+        return {ok:true,deleted:Boolean(await txn.get("drawing:client_deleted"))};
+      }
       if (body.type === "drawing_client_delete_claim") {
         const now = Number(body.now) || Date.now();
         const state = await txn.get("drawing:submission");
