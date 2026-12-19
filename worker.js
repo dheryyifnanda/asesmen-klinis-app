@@ -7662,8 +7662,8 @@ export class ClientAccessLock {
         result = await this.ctx.blockConcurrencyWhile(async () => {
           const clientId = String(body.clientId || "");
           const clientName = String(body.clientName || "").normalize("NFKC")
-            .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"")
-            .replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," ");
+            .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"")
+            .replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ");
           const now = Number(body.now) || Date.now();
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || clientName.length < 3 || clientName.length > 160) {
             return {ok:false,reason:"invalid_payload"};
