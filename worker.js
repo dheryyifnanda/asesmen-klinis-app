@@ -2743,6 +2743,20 @@ async function handleDeleteClient(request, url, env) {
     return jsonResponse({ ok: false, message: "Penguncian Sesi Menggambar belum tersedia. Data belum dihapus; coba lagi." }, 503);
   }
 
+  // Establish a permanent per-client tombstone before any cleanup. The shared
+  // Durable Object serializes this claim with all client mutation operations.
+  // A retry after partial cleanup is idempotent; new writes remain fenced.
+  try {
+    const deletionClaim = await callClientAccessLock(clientId,env,{
+      type:"client_record_delete_claim",clientId,now:Date.now()
+    });
+    if (!deletionClaim || deletionClaim.ok !== true) {
+      return jsonResponse({ok:false,message:"Masih ada proses penyimpanan klien yang aktif atau pengunci penghapusan belum tersedia. Tidak ada data yang dihapus; coba kembali."},409);
+    }
+  } catch (_) {
+    return jsonResponse({ok:false,message:"Penguncian penghapusan klien belum tersedia. Data belum dihapus; coba lagi."},503);
+  }
+
   // Every stage is idempotent. Keep client:<id> as the final delete so a failed
   // cleanup remains visible in the counselor registry and can safely be retried.
   try {
@@ -7211,6 +7225,7 @@ export class ClientAccessLock {
         // complete KV read/modify/write inside the DO concurrency barrier so
         // writes for different session numbers cannot overwrite each other.
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const sessionNumber = Number(body.sessionNumber);
           if (!Number.isInteger(sessionNumber) || sessionNumber < 1 || sessionNumber > 100 ||
               !body.payload || typeof body.payload !== "object" || Array.isArray(body.payload) ||
@@ -7299,6 +7314,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           const sessionKey = String(body.sessionKey || "");
           const patches = body.patches;
@@ -7421,6 +7437,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
               !body.identity || typeof body.identity !== "object" || Array.isArray(body.identity)) {
@@ -7460,6 +7477,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           const sessionKey = String(body.sessionKey || "");
           const savedAt = String(body.savedAt || "");
@@ -7528,6 +7546,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
           const kv = this.env.ASESMEN_KV;
@@ -7592,6 +7611,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           const daysValid = Number(body.daysValid);
           const expiresAt = Number(body.expiresAt);
@@ -7630,6 +7650,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId = String(body.clientId || "");
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
           const kv = this.env.ASESMEN_KV;
@@ -7674,10 +7695,45 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
-    if (body.type === "journal_entry_mutation") {
+        if (body.type === "client_record_delete_claim") {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          const clientId=String(body.clientId||"");
+          const now=Number(body.now)||Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
+          return await this.ctx.storage.transaction(async txn => {
+            const existing=await txn.get("client:deleted");
+            if (existing) return {ok:true,alreadyClaimed:true,deletedAt:existing.deletedAt||now};
+            for (const sessionKey of QUESTIONNAIRE_SESSION_KEYS) {
+              const state=await txn.get("client-session-write:"+sessionKey);
+              if (!state) continue;
+              const finalizing=Boolean(state.finalizing && Number(state.finalizingUntil)>now);
+              const writers=Number(state.activeWriters)||0;
+              if (finalizing || writers>0) return {ok:false,reason:"client_write_in_progress"};
+            }
+            const tombstone={clientId,deletedAt:now,version:1};
+            await txn.put("client:deleted",tombstone);
+            await txn.delete("active");
+            await txn.delete("claim");
+            for (const sessionKey of QUESTIONNAIRE_SESSION_KEYS) await txn.delete("client-session-write:"+sessionKey);
+            return {ok:true,alreadyClaimed:false,deletedAt:now};
+          });
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+if (body.type === "journal_entry_mutation") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId=String(body.clientId||"");
           const day=Number(body.day);
           const mode=body.mode;
@@ -7756,6 +7812,7 @@ export class ClientAccessLock {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
           const clientId=String(body.clientId||"");
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || typeof body.clientName!=="string" ||
               typeof body.accepted!=="boolean" || body.version!=="journal30-ai-summary-consent-2026-12-v1") {
@@ -7799,6 +7856,10 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     const result = await this.ctx.storage.transaction(async (txn) => {
+      if (await txn.get("client:deleted") &&
+          !["client_record_delete_claim","revoke","drawing_client_delete_claim","drawing_client_deleted_check"].includes(body.type)) {
+        return {ok:false,reason:"client_deleted"};
+      }
       if (body.type === "drawing_review_claim") {
         if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
         const sessionId=String(body.sessionId||"");
