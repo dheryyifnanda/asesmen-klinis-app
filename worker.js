@@ -2355,8 +2355,8 @@ async function handlePublicClientRegistration(request, env) {
   if (parsed.error) return jsonResponse({ ok:false, message:parsed.error }, 400);
   const body = parsed.body || {};
   const fullName = String(body.fullName || "").normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"")
-    .trim().replace(/\\s+/gu," ").slice(0,160);
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"")
+    .trim().replace(/\s+/gu," ").slice(0,160);
   const rawPhone = String(body.whatsappNumber || "").trim();
   let phone = rawPhone.replace(/[^0-9]/g,"");
   if (phone.startsWith("0")) phone = "62" + phone.slice(1);
@@ -2381,17 +2381,23 @@ async function handlePublicClientRegistration(request, env) {
     // A dangling phone index is ambiguous. Never replace it with a new client ID.
     // The per-phone Durable Object below can recover only registrations it owns.
   }
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  const candidateId = "CLI-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  let candidateId="";
+  for (let attempt=0;attempt<5;attempt+=1) {
+    const bytes=crypto.getRandomValues(new Uint8Array(12));
+    const candidate="CLI-"+Array.from(bytes,byte=>byte.toString(16).padStart(2,"0")).join("").toUpperCase();
+    if (!await env.ASESMEN_KV.get("client:"+candidate)) { candidateId=candidate; break; }
+  }
+  if (!candidateId) return jsonResponse({ok:false,message:"Sistem belum dapat menghasilkan ID Klien unik. Silakan coba kembali."},503);
   let claim;
   try {
     claim = await callClientAccessLock(phoneHash,env,{
-      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,now:Date.now()
+      type:"public_client_registration_claim",phoneHash,nameHash:await sha256Hex(normalizeClientIdentityName(fullName)),candidateClientId:candidateId,existingPhoneIndexId:existingId||"",now:Date.now()
     });
   } catch (_) {
     return jsonResponse({ok:false,message:"Penguncian pendaftaran belum tersedia. Silakan coba kembali."},503);
   }
   if (claim && claim.reason === "registration_conflict") return jsonResponse({ok:false,message:"Nama pendaftar tidak konsisten dengan pendaftaran yang sedang diproses untuk nomor ini."},409);
+  if (claim && ["phone_index_conflict","phone_index_orphaned"].includes(claim.reason)) return jsonResponse({ok:false,message:"Indeks pendaftaran nomor WhatsApp tidak konsisten. Hubungi konselor sebelum mencoba kembali."},503);
   if (!claim || claim.ok !== true || !/^CLI-[A-F0-9]{24}$/.test(String(claim.clientId||""))) {
     return jsonResponse({ok:false,message:"Pendaftaran belum dapat dikunci secara aman. Silakan coba kembali."},503);
   }
@@ -7989,9 +7995,11 @@ if (body.type === "journal_entry_mutation") {
         const phoneHash=String(body.phoneHash||"");
         const nameHash=String(body.nameHash||"");
         const candidateClientId=String(body.candidateClientId||"");
+        const existingPhoneIndexId=String(body.existingPhoneIndexId||"");
         const now=Number(body.now)||Date.now();
         if (!/^[a-f0-9]{64}$/.test(phoneHash) || !/^[a-f0-9]{64}$/.test(nameHash) ||
-            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId)) {
+            !/^CLI-[A-F0-9]{24}$/.test(candidateClientId) ||
+            (existingPhoneIndexId && !/^CLI-[A-F0-9]{24}$/.test(existingPhoneIndexId))) {
           return {ok:false,reason:"invalid_payload"};
         }
         const key="public:registration";
@@ -8000,9 +8008,13 @@ if (body.type === "journal_entry_mutation") {
           if (existing.phoneHash!==phoneHash || !/^CLI-[A-F0-9]{24}$/.test(String(existing.clientId||""))) {
             return {ok:false,reason:"registration_state_invalid"};
           }
+          if (existingPhoneIndexId && existingPhoneIndexId!==existing.clientId) {
+            return {ok:false,reason:"phone_index_conflict"};
+          }
           if (existing.nameHash!==nameHash) return {ok:false,reason:"registration_conflict"};
           return {ok:true,clientId:existing.clientId,existing:true,completed:existing.completed===true};
         }
+        if (existingPhoneIndexId) return {ok:false,reason:"phone_index_orphaned"};
         await txn.put(key,{phoneHash,nameHash,clientId:candidateClientId,createdAt:now,completed:false});
         return {ok:true,clientId:candidateClientId,existing:false,completed:false};
       }
