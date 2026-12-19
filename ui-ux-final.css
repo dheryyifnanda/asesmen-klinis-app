@@ -71,7 +71,7 @@ body.counselor-dashboard-active .dashboard-section-panel[hidden] {display:none!i
 body.counselor-dashboard-active .dashboard-section-panel.is-active:not([hidden]) {display:block!important}
 
 /* Remove accidental nested shells. Only intentional cards keep a card surface. */
-body.counselor-dashboard-active .dashboard-section-panel > :is(div,section):not(.glass-panel):not(.glass-card):not(.overview-panel):not(.overview-stat):not(#dashboard-overview-dashboard) {
+body.counselor-dashboard-active .dashboard-section-panel > :is(div,section):not(.glass-panel):not(.glass-card):not(.overview-panel):not(.overview-stat):not(#dashboard-overview-dashboard):not(#client-journaling-panel) {
   width:auto!important;max-width:none!important;min-width:0!important;height:auto!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
   background:transparent!important;box-shadow:none!important;
