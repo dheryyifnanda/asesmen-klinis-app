@@ -41,7 +41,9 @@ test("Sesi 4 respondent writes require a signed link while clinical two-session 
  assert.ok(fn.includes("questionnaireLink.sessionKey !== sessionKey"));
  assert.ok(fn.includes("QUESTIONNAIRE_SESSION_KEYS.includes(questionnaireLink.sessionKey)"));
  assert.ok(fn.includes("validateSessionSubmission(sessionKey, body.submission, true)"));
- assert.ok(fn.includes("ASESMEN_KV.put(\"client:\" + clientId"));
+ assert.ok(fn.includes("client_record_session_progress_save"));
+ assert.ok(fn.includes("buildClientRecordMutationPatch(baseRecord,record"));
+ assert.doesNotMatch(fn,/ASESMEN_KV\\.put\\(\"client:\" \\+ clientId/);
  assert.ok(worker.includes("Alur asesmen klinis dua sesi masih menunggu verifikasi kesiapan operasional dan keselamatan"));
 });
 
