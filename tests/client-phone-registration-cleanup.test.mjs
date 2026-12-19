@@ -42,6 +42,15 @@ test("phone registration release is idempotent after a partial deletion retry",a
  assert.equal(result.alreadyReleased,true);
 });
 
+test("phone registration release refuses an incomplete claim",async()=>{
+ const state={phoneHash:"a".repeat(64),nameHash:"b".repeat(64),clientId:"CLI-AAAAAAAAAAAAAAAAAAAAAAAA",completed:false};
+ const h=harness({"public:registration":state});
+ const result=await h.release({type:"public_client_registration_release",phoneHash:state.phoneHash,clientId:state.clientId});
+ assert.equal(result.ok,false);
+ assert.equal(result.reason,"registration_in_progress");
+ assert.equal(h.read().clientId,state.clientId);
+});
+
 test("phone registration release rejects mismatched client or phone hash",async()=>{
  const state={phoneHash:"a".repeat(64),nameHash:"b".repeat(64),clientId:"CLI-AAAAAAAAAAAAAAAAAAAAAAAA",completed:true};
  const h=harness({"public:registration":state});
