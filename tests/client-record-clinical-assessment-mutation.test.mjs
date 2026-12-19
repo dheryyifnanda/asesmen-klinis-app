@@ -60,6 +60,7 @@ test("clinical assessment handler delegates client aggregate mutation to Durable
  assert.match(handler,/completedReplay/);
  assert.match(handler,/sameCompletedPayload/);
  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(clientKey/);
+ assert.doesNotMatch(handler,/ASESMEN_KV\.put\(key/);
  assert.doesNotMatch(handler,/ASESMEN_KV\.put\(["']client:/);
  assert.match(helper,/type:"client_record_clinical_assessment_update"/);
 });
