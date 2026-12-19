@@ -142,17 +142,18 @@ test("client save commit revalidates current access token, device claim, and ses
 });
 
 test("revoked access or missing session writer lock prevents a client progress commit",async()=>{
-  const h=makeHarness();
-  const base=h.read(),next=clone(base);next.submissions.sesi1={answers:{Q1:1}};
-  const patches=await h.patch(base,next);
-  const revoked=await h.run(saveArgs(patches,"sesi1",{
-    accessRole:"client",usesClientSessionWriteLock:true,accessTokenHash:"a".repeat(64),accessDeviceHash:"b".repeat(64)
-  }));
-  assert.equal(revoked.ok,false);
-  assert.equal(revoked.reason,"session_locked");
-  assert.equal(h.read().submissions.sesi1,undefined);
+  const tokenHash="a".repeat(64),deviceHash="b".repeat(64);
+  const base=initialRecord(),next=clone(base);next.submissions.sesi1={answers:{Q1:1}};
+  const patches=await makeHarness(base).patch(base,next);
+  const revoked=makeHarness(base,{"client-session-write:sesi1":{activeWriters:1,finalizing:false,completed:false,finalizingUntil:0,finalizationHash:""}});
+  const revokedResult=await revoked.run(saveArgs(patches,"sesi1",{accessRole:"client",usesClientSessionWriteLock:true,accessTokenHash:tokenHash,accessDeviceHash:deviceHash}));
+  assert.equal(revokedResult.ok,false);assert.equal(revokedResult.reason,"access_revoked");
+  assert.equal(revoked.read().submissions.sesi1,undefined);
+  const noLock=makeHarness(base,{active:{tokenHash,expiresAt:Date.now()+60000},claim:{tokenHash,deviceHash}});
+  const noLockResult=await noLock.run(saveArgs(patches,"sesi1",{accessRole:"client",usesClientSessionWriteLock:true,accessTokenHash:tokenHash,accessDeviceHash:deviceHash}));
+  assert.equal(noLockResult.ok,false);assert.equal(noLockResult.reason,"session_locked");
+  assert.equal(noLock.read().submissions.sesi1,undefined);
 });
-
 test("client progress mutation rechecks special-module permission after initial request authorization",async()=>{
   const base=initialRecord();
   const next=clone(base);next.lgbtqAffirmative={clientConsent:{accepted:true},responses:{Q1:1}};
