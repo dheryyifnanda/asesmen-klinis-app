@@ -7505,7 +7505,6 @@ export class ClientAccessLock {
             }
           } else {
             if (currentAssessment && currentAssessment.status==="completed") return {ok:false,reason:"assessment_completed"};
-            await kv.put(assessmentKey,JSON.stringify(assessmentRecord));
           }
           const key="client:"+clientId;
           const raw=await kv.get(key);
@@ -7533,6 +7532,7 @@ export class ClientAccessLock {
           record.clinicalAssessmentUpdatedAt=new Date(now).toISOString();
           record.clinicalAssessmentStatus=status;
           record.updatedAt=new Date(now).toISOString();
+          if (!assessmentReplay) await kv.put(assessmentKey,JSON.stringify(assessmentRecord));
           await kv.put(key,JSON.stringify(record));
           await registerClientIdentity(this.env,clientId,record.clientName,"clinical_assessment");
           return {ok:true,record,identityReconciled};
