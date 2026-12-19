@@ -191,7 +191,7 @@ test("client progress mutation rechecks special-module permission after initial 
     accessTokenHash:tokenHash,accessDeviceHash:deviceHash
   }));
   assert.equal(denied.ok,false);
-  assert.equal(denied.reason,"access_revoked");
+  assert.equal(denied.reason,"permission_revoked");
   assert.equal(h.read().lgbtqAffirmative,undefined);
 });
 
