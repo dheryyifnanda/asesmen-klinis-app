@@ -55,6 +55,7 @@ function makeDurableObjectHarness() {
     }
   };
   const ctx = {
+    storage: { async get() { return undefined; } },
     blockConcurrencyWhile(fn) {
       const next = queue.then(fn);
       queue = next.catch(() => {});
@@ -159,7 +160,7 @@ function makeClientMetadataHarness() {
     async get(key) { await new Promise(resolve => setTimeout(resolve, 2)); return values.has(key) ? values.get(key) : null; },
     async put(key,value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key,value); }
   };
-  const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
+  const ctx = { storage:{async get(){return undefined;}}, blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
   const sandbox = {Date,JSON,Number,Array,String,Math,Response};
   vm.runInNewContext(
     "async function dispatch(body) { "+shareBranch+permissionBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",
@@ -212,7 +213,7 @@ function makePermissionHarness() {
     async get(key) { await new Promise(resolve => setTimeout(resolve, 2)); return values.has(key) ? values.get(key) : null; },
     async put(key,value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key,value); }
   };
-  const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
+  const ctx = { storage:{async get(){return undefined;}}, blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
   const sandbox = {Date,JSON,Number,Array,String,Math,Response};
   vm.runInNewContext("async function dispatch(body) { "+permissionBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv}};
@@ -298,7 +299,7 @@ function makeJournalHarness() {
     async get(key){await new Promise(resolve=>setTimeout(resolve,2));return values.has(key)?values.get(key):null;},
     async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));values.set(key,value);}
   };
-  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
   const sandbox={Date,JSON,Number,Array,String,Math,Response};
   vm.runInNewContext("async function dispatch(body) { "+journalBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv}};
@@ -367,7 +368,7 @@ function makeJournalConsentHarness(privacyAccepted=true) {
     async get(key){await new Promise(resolve=>setTimeout(resolve,2));return values.has(key)?values.get(key):null;},
     async put(key,value){await new Promise(resolve=>setTimeout(resolve,2));values.set(key,value);}
   };
-  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
   const sandbox={Date,JSON,Number,Array,String,Math,Response,normalizeClientIdentityName:v=>String(v||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ")};
   vm.runInNewContext("async function dispatch(body) { "+journalConsentBranch+journalEntryBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv}};
