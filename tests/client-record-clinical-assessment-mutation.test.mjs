@@ -138,6 +138,16 @@ test("assessment revision conflicts fail closed instead of overwriting a newer a
  assert.equal(h.readAssessment().revision,3);
 });
 
+
+test("exact completed assessment replay repairs metadata without rewriting the assessment",async()=>{
+ const existing={clientId:"CLI-SYNTHETIC",assessmentId:"assessment-001",sessionKey:"sesi1",status:"completed",revision:2,answers:{Q1:1},participantName:"Synthetic Client"};
+ const h=harness(base(),false,existing);
+ const result=await h.run(args({expectedAssessmentRevision:2,assessmentRecord:existing,assessmentReplay:true}));
+ assert.equal(result.ok,true,JSON.stringify(result));
+ assert.equal(h.readAssessment().revision,2);
+ assert.equal(h.read().clinicalAssessmentStatus,"completed");
+});
+
 test("malformed payloads, malformed records, and KV failures fail closed",async()=>{
  const invalid=harness(base());
  assert.equal((await invalid.run(args({clientAge:12}))).reason,"invalid_payload");
