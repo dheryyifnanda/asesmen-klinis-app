@@ -2720,6 +2720,57 @@ async function handleDeleteClient(request, url, env) {
 
     await hivPsychosocialApi.deleteClientRecords(clientId,env);
 
+    // HTP drawing submissions store clinical metadata in KV and uploaded images
+    // in the private R2 bucket. Remove R2 objects first; keep KV records intact
+    // if R2 cleanup fails so the operation can be retried without orphaning files.
+    if (env.DRAWING_PHOTOS) {
+      if (typeof env.DRAWING_PHOTOS.list !== "function" || typeof env.DRAWING_PHOTOS.delete !== "function") {
+        throw new Error("DRAWING_PHOTO_STORAGE_CLEANUP_UNAVAILABLE");
+      }
+      let photoCursor;
+      do {
+        const photoPage = await env.DRAWING_PHOTOS.list({
+          prefix: "drawing/" + clientId + "/",
+          limit: 1000,
+          cursor: photoCursor
+        });
+        for (const object of photoPage.objects || []) {
+          if (!object || typeof object.key !== "string" || !object.key.startsWith("drawing/" + clientId + "/")) {
+            throw new Error("DRAWING_PHOTO_OBJECT_KEY_INVALID");
+          }
+          await env.DRAWING_PHOTOS.delete(object.key);
+        }
+        photoCursor = photoPage.truncated ? photoPage.cursor : undefined;
+        if (photoPage.truncated && !photoCursor) throw new Error("DRAWING_PHOTO_LIST_CURSOR_MISSING");
+      } while (photoCursor);
+    }
+
+    // Revoke all HTP invitations for this client. Tokens are hashed in the key,
+    // therefore match the persisted link record by clientId rather than guessing keys.
+    let drawingLinkCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "drawing-link:", limit: 1000, cursor: drawingLinkCursor });
+      for (const item of page.keys || []) {
+        const raw = await env.ASESMEN_KV.get(item.name);
+        if (!raw) continue;
+        let drawingLink;
+        try { drawingLink = JSON.parse(raw); }
+        catch (_) { throw new Error("DRAWING_LINK_RECORD_UNREADABLE"); }
+        if (!drawingLink || typeof drawingLink !== "object") throw new Error("DRAWING_LINK_RECORD_INVALID");
+        if (drawingLink.clientId === clientId) await env.ASESMEN_KV.delete(item.name);
+      }
+      drawingLinkCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !drawingLinkCursor) throw new Error("DRAWING_LINK_LIST_CURSOR_MISSING");
+    } while (drawingLinkCursor);
+
+    let drawingResultCursor;
+    do {
+      const page = await env.ASESMEN_KV.list({ prefix: "drawing-result:" + clientId + ":", limit: 1000, cursor: drawingResultCursor });
+      for (const item of page.keys || []) await env.ASESMEN_KV.delete(item.name);
+      drawingResultCursor = page.list_complete ? undefined : page.cursor;
+      if (!page.list_complete && !drawingResultCursor) throw new Error("DRAWING_RESULT_LIST_CURSOR_MISSING");
+    } while (drawingResultCursor);
+
     let identityCursor;
     do {
       const identityPage = await env.ASESMEN_KV.list({ prefix: "client-identity-name:", limit: 1000, cursor: identityCursor });
