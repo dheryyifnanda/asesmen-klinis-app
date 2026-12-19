@@ -11,11 +11,14 @@ const handler = worker.slice(handlerStart, handlerEnd);
 const doStart = worker.indexOf("export class ClientAccessLock");
 const operationStart = worker.indexOf('if (body.type === "client_record_identity_backfill")', doStart);
 const operationEnd = worker.indexOf('if (body.type === "client_record_share_update")', operationStart);
+const submissionStart = worker.indexOf('if (body.type === "client_record_submission_backfill")', doStart);
+const submissionEnd = worker.indexOf('if (body.type === "client_record_share_update")', submissionStart);
 const permissionStart = worker.indexOf('if (body.type === "client_record_permission_update")', doStart);
 const permissionEnd = worker.indexOf('if (body.type === "journal_entry_mutation")', permissionStart);
 assert.ok(operationStart > doStart && operationEnd > operationStart, "identity backfill DO operation must exist");
+assert.ok(submissionStart > doStart && submissionEnd > submissionStart, "submission backfill DO operation must exist");
 assert.ok(permissionStart > doStart && permissionEnd > permissionStart, "permission update DO operation must exist");
-const operations = worker.slice(operationStart, operationEnd) + worker.slice(permissionStart, permissionEnd);
+const operations = worker.slice(operationStart, operationEnd) + worker.slice(submissionStart, submissionEnd) + worker.slice(permissionStart, permissionEnd);
 
 function makeHarness() {
   const values = new Map([["client:CLI-SYNTHETIC", JSON.stringify({
@@ -27,12 +30,18 @@ function makeHarness() {
     async put(key, value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key, value); }
   };
   const ctx = { blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
-  const sandbox = {Date,JSON,Number,Array,String,Math,Response,sanitizeClientIdentitySnapshot:identity=>({ok:true,identity})};
+  const sandbox = {Date,JSON,Number,Array,String,Math,Response,sanitizeClientIdentitySnapshot:identity=>({ok:true,identity}),
+    validateSessionSubmission:(sessionKey,submission,requireComplete)=>({ok:requireComplete===true && ["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) && Boolean(submission.answers)})};
   vm.runInNewContext("async function dispatch(body) { "+operations+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance = {ctx,env:{ASESMEN_KV:kv}};
   return {
     async identity(identity, clientId="CLI-SYNTHETIC") {
       const response=await sandbox.dispatch.call(instance,{type:"client_record_identity_backfill",clientId,identity,now:Date.now()});
+      return response instanceof Response?await response.json():response;
+    },
+    async backfill(sessionKey, answers, savedAt) {
+      const response=await sandbox.dispatch.call(instance,{type:"client_record_submission_backfill",clientId:"CLI-SYNTHETIC",sessionKey,
+        submission:{meta:{clientName:"Synthetic Client"},answers},savedAt,now:Date.now()});
       return response instanceof Response?await response.json():response;
     },
     async permission() {
@@ -60,6 +69,32 @@ test("concurrent identity backfill and permission mutation preserve both fields"
   const record=h.read();
   assert.equal(record.clientIdentity.fullName,"Synthetic Client");
   assert.equal(record.allowedQuestionnaires.hivResearch,true);
+});
+
+test("legacy submission backfill is serialized and merges separate sessions without dropping permission or identity",async()=>{
+  const h=makeHarness();
+  const [one,two,identity,permission]=await Promise.all([
+    h.backfill("sesi1",{instrumentA:[1,2,3]},"2026-12-01T00:00:00.000Z"),
+    h.backfill("sesi2",{instrumentB:[2,3,4]},"2026-12-02T00:00:00.000Z"),
+    h.identity({fullName:"Synthetic Client",initials:"SC"}),
+    h.permission()
+  ]);
+  assert.equal(one.ok,true); assert.equal(two.ok,true);
+  assert.equal(identity.ok,true); assert.equal(permission.ok,true);
+  const record=h.read();
+  assert.deepEqual(Object.keys(record.submissions).sort(),["sesi1","sesi2"]);
+  assert.deepEqual(record.completedSessions.sort(),["sesi1","sesi2"]);
+  assert.equal(record.clientIdentity.fullName,"Synthetic Client");
+  assert.equal(record.allowedQuestionnaires.hivResearch,true);
+});
+
+test("legacy backfill does not replace a newer stored session submission",async()=>{
+  const h=makeHarness();
+  await h.backfill("sesi1",{instrumentA:[1]},"2026-12-10T00:00:00.000Z");
+  const older=await h.backfill("sesi1",{instrumentA:[0]},"2026-12-01T00:00:00.000Z");
+  assert.equal(older.ok,true);
+  assert.equal(older.migrated,false);
+  assert.deepEqual(h.read().submissions.sesi1.answers.instrumentA,[1]);
 });
 
 test("identity backfill never overwrites an identity already stored by a concurrent writer",async()=>{
