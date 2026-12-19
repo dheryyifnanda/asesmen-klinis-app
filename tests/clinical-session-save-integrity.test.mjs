@@ -289,7 +289,7 @@ const journalBranch = worker.slice(journalStart, journalEnd);
 function makeJournalHarness() {
   const values = new Map([
     ["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC"})],
-    ["journal30:CLI-SYNTHETIC", JSON.stringify({client_id:"CLI-SYNTHETIC",entries:{
+    ["journal30:CLI-SYNTHETIC", JSON.stringify({client_id:"CLI-SYNTHETIC",privacy_consent:{accepted:true,version:"journal30-privacy-2026-12-v1"},entries:{
       "1":{day_number:1,observation_metrics:{main_event_or_trigger:"old"},practitioner_feedback:{has_feedback:false,client_reply_note:""},private_examiner_observation:{behavioral_note:""}}
     }})]
   ]);
