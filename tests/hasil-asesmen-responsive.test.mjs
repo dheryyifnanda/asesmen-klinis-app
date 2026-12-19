@@ -22,19 +22,18 @@ test("target viewport widths select the intended mobile or desktop layout", () =
 });
 
 test("desktop score table preserves the four requested column proportions", () => {
-  assert.match(css, /max-width:\s*767px/);
-  assert.match(css, /min-width:\s*768px/);
+  assert.match(css, /max-width:\\s*767px/);
+  assert.match(css, /min-width:\\s*768px/);
   for (const [column, width] of [[1,"16%"],[2,"11%"],[3,"33%"],[4,"40%"]]) {
-    const position = css.indexOf("nth-child(" + column + ")");
-    assert.notEqual(position, -1);
-    assert.ok(css.slice(position, position + 500).includes("width:" + width + "!important"));
+    const selector = "body.counselor-dashboard-active #assessment-score-section .skor-table th:nth-child(" + column + "),\\nbody.counselor-dashboard-active #assessment-score-section .skor-table td:nth-child(" + column + ") {width:" + width + "!important}";
+    assert.ok(css.includes(selector), "missing desktop width for column " + column);
   }
-  assert.match(css, /white-space:\s*nowrap/);
+  assert.match(css, /white-space:\\s*normal!important/);
 });
 
 test("mobile score rows become flat labelled rows instead of a squeezed table", () => {
-  assert.ok(css.includes(".skor-table thead {\n    display:none!important;"));
-  assert.match(css, /grid-template-columns:\s*104px minmax\(0,1fr\)/);
+  assert.ok(css.includes(".skor-table thead {\\n    display:none!important;"));
+  assert.ok(css.includes("grid-template-columns:104px minmax(0,1fr)!important;"));
   assert.ok(css.includes("#assessment-score-section .skor-table tbody tr"));
   assert.ok(css.includes("margin-left:calc(50% - 50vw)!important"));
   assert.ok(css.includes("#clinician-report-panel:has(#assessment-score-section)"));
