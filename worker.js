@@ -709,23 +709,7 @@ async function handleClientJournal30(request, url, env, ctx) {
     old.private_examiner_observation=old.private_examiner_observation||{behavioral_note:"",clinical_tag:""};
   }
   store.entries=store.entries||{};store.entries[String(day)]=old;store.updated_at=new Date().toISOString();
-  if (role !== "counselor") {
-    const clientKey = "client:" + clientId;
-    let clientRecord = {};
-    try { clientRecord = JSON.parse(await env.ASESMEN_KV.get(clientKey) || "null") || defaultClientRecord(clientId); }
-    catch (_) { return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500); }
-    if (clientRecord.lockedByName && clientRecord.clientName && normalizeClientIdentityName(clientRecord.clientName) !== normalizeClientIdentityName(submittedName)) {
-      return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."},403);
-    }
-    clientRecord.clientName = submittedName;
-    clientRecord.lockedByName = true;
-    clientRecord.identityRegisteredAt = clientRecord.identityRegisteredAt || new Date().toISOString();
-    clientRecord.identitySource = clientRecord.identitySource || "client_journal";
-    clientRecord.updatedAt = new Date().toISOString();
-    await registerClientIdentity(env, clientId, submittedName, "client_journal");
-    await env.ASESMEN_KV.put(clientKey, JSON.stringify(clientRecord));
-    store.client_name = submittedName;
-  }
+  if (role !== "counselor") store.client_name = submittedName;
   try {
     const saved = await callClientAccessLock(clientId,env,{
       type:"journal_entry_mutation",clientId,day,mode:isFeedbackWrite?"feedback":"entry",
@@ -736,9 +720,12 @@ async function handleClientJournal30(request, url, env, ctx) {
       durationDays:Number(store.duration_days)||30,now:Date.now()
     });
     if (!saved || !saved.ok) {
-      return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
+      const identityMismatch = saved && saved.reason === "identity_mismatch";
+      return jsonResponse({ok:false,code:identityMismatch?"CLIENT_IDENTITY_MISMATCH":"JOURNAL_FEEDBACK_SAVE_FAILED",
+        message:identityMismatch?"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi.":"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},identityMismatch?403:503);
     }
     store=saved.store||store;
+    if (role !== "counselor") await registerClientIdentity(env,clientId,submittedName,"client_journal");
     await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
@@ -7700,7 +7687,25 @@ export class ClientAccessLock {
           }
           const kv=this.env.ASESMEN_KV;
           if (!kv) return {ok:false,reason:"storage_unavailable"};
-          if (!await kv.get("client:"+clientId)) return {ok:false,reason:"client_not_found"};
+          const clientKey="client:"+clientId;
+          let clientRecord;
+          try { clientRecord=JSON.parse(await kv.get(clientKey)||"null"); }
+          catch (_) { return {ok:false,reason:"client_unreadable"}; }
+          if (!clientRecord || typeof clientRecord!=="object" || Array.isArray(clientRecord) ||
+              (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) return {ok:false,reason:"client_not_found"};
+          if (mode==="entry" && typeof body.clientName==="string" && body.clientName) {
+            const incomingName=String(body.clientName).normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").replace(/\p{Cf}/gu,"").trim().replace(/\s+/gu," ");
+            if (incomingName.length<3 || incomingName.length>160) return {ok:false,reason:"invalid_identity"};
+            if (clientRecord.lockedByName && clientRecord.clientName &&
+                normalizeClientIdentityName(clientRecord.clientName)!==normalizeClientIdentityName(incomingName)) {
+              return {ok:false,reason:"identity_mismatch"};
+            }
+            clientRecord.clientName=incomingName;
+            clientRecord.lockedByName=true;
+            clientRecord.identityRegisteredAt=clientRecord.identityRegisteredAt||new Date().toISOString();
+            clientRecord.identitySource=clientRecord.identitySource||"client_journal";
+            clientRecord.updatedAt=new Date(Number(body.now)||Date.now()).toISOString();
+          }
           const key="journal30:"+clientId;
           const raw=await kv.get(key);
           let store={};
@@ -7737,7 +7742,10 @@ export class ClientAccessLock {
           if (typeof body.clientName==="string" && body.clientName) store.client_name=body.clientName.slice(0,160);
           store.updated_at=new Date(Number(body.now)||Date.now()).toISOString();
           await kv.put(key,JSON.stringify(store));
-          return {ok:true,store};
+          if (mode==="entry" && typeof body.clientName==="string" && body.clientName) {
+            await kv.put(clientKey,JSON.stringify(clientRecord));
+          }
+          return {ok:true,store,clientRecord};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
