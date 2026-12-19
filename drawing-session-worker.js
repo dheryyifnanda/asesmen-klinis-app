@@ -421,12 +421,14 @@ export function createDrawingSessionApi(deps) {
         for (const kind of PHOTO_KINDS) {
           const {file,bytes} = photoFiles[kind];
           const key = "drawing/" + link.clientId + "/" + sessionId + "/" + kind + (file.type === "image/webp" ? ".webp" : ".jpg");
+          // Track the deterministic key before the remote write: a storage
+          // request may commit remotely even if its acknowledgement is lost.
+          uploaded.push(key);
           await env.DRAWING_PHOTOS.put(key,bytes,{
             httpMetadata:{contentType:file.type,cacheControl:"private, no-store"},
             customMetadata:{clientId:link.clientId,sessionId,kind}
           });
           objectKeys[kind] = key;
-          uploaded.push(key);
         }
         const dangerFlag = hasDangerSignal(answers);
         const now = new Date().toISOString();

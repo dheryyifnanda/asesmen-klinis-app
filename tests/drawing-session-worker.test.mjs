@@ -16,6 +16,7 @@ function makeHarness(options = {}) {
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
   let failPhotoDelete = Boolean(options.photoDeleteFailure);
+  let failPhotoPutAfterStore = Boolean(options.photoPutAfterStoreFailure);
   let failAudit = Boolean(options.auditFailure);
   let failAuditCommit = Boolean(options.auditCommitFailure);
   const callClientAccessLock = async (key,_env,operation)=>{
@@ -114,6 +115,7 @@ function makeHarness(options = {}) {
       put:async(key,stream,options)=>{
         const bytes=await new Response(stream).arrayBuffer();
         objects.set(key,{bytes,contentType:options?.httpMetadata?.contentType||"application/octet-stream"});
+        if(failPhotoPutAfterStore){failPhotoPutAfterStore=false;throw new Error("synthetic R2 acknowledgement loss");}
       },
       get:async key=>{
         const stored=objects.get(key);if(!stored)return null;
@@ -829,4 +831,17 @@ test("drawing cleanup retry rejects malformed and cross-client object keys witho
   assert.deepEqual(result,{processed:0,failed:1});
   assert.equal(h.objects.has(foreignKey),true);
   assert.equal(h.kv.has(taskKey),true);
+});
+
+
+test("HTP submission cleans an R2 object when put commits but its acknowledgement fails",async()=>{
+  const h=makeHarness({photoPutAfterStoreFailure:true});
+  const link=await h.createLink();
+  const failed=await h.call("/api/drawing/session",{
+    method:"POST",headers:{"X-Drawing-Token":link.body.token},body:h.makeForm()
+  });
+  assert.equal(failed.status,503);
+  assert.equal(h.objects.size,0,"the object committed before the simulated acknowledgement loss must still be cleaned");
+  assert.equal(Array.from(h.kv.keys()).some(key=>key.startsWith("drawing-cleanup-pending:")),false);
+  assert.equal(Array.from(h.kv.keys()).some(key=>key.startsWith("drawing-result:CLIENT-1:")),false);
 });
