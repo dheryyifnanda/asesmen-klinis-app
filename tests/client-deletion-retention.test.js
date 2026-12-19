@@ -44,7 +44,7 @@ test("client deletion clears report Durable Objects before clinical KV records a
 });
 
 test("anonymization replaces names in structured consent, questionnaire, affirmative, profile, and notification metadata", () => {
-  const handler = block("async function handleClientRetention", "\\nasync function ");
+  const handler = block("async function handleClientRetention", "\nasync function ");
   const operation = block('if (body.type === "client_record_anonymize")', 'if (body.type === "client_record_share_update")');
   const combined = handler + operation;
   for (const marker of [
