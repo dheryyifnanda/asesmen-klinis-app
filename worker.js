@@ -2551,45 +2551,76 @@ async function handleListSubmittedClients(request, env) {
   const legacyMigrationKey = "system:migration:legacy-submissions-v1";
   if (!await env.ASESMEN_KV.get(legacyMigrationKey)) {
     let legacyCursor;
-    do {
-      const legacyPage=await env.ASESMEN_KV.list({prefix:"submission:",limit:1000,cursor:legacyCursor});
-      for(const item of legacyPage.keys||[]){
-        const clientId=item.name.slice("submission:".length).split(":")[0];
-        if(!validClientId(clientId))continue;
-        const legacyRaw=await env.ASESMEN_KV.get(item.name);
-        if(!legacyRaw)continue;
-        try{
-          const legacy=JSON.parse(legacyRaw);
-          const sessionKey=legacy.sessionKey, submission=legacy.submission;
-          if(!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey)||!submission||!submission.answers)continue;
-          const clientKey="client:"+clientId;
-          let record;
-          try{record=JSON.parse(await env.ASESMEN_KV.get(clientKey)||"null")||defaultClientRecord(clientId);}catch(_){record=defaultClientRecord(clientId);}
-          if(!record.submissions||typeof record.submissions!=="object"||Array.isArray(record.submissions))record.submissions={};
-          const savedAt=legacy.savedAt||item.metadata?.savedAt||new Date().toISOString();
-          const current=record.submissions[sessionKey];
-          const validation=validateSessionSubmission(sessionKey,submission,true);
+    try {
+      do {
+        const legacyPage = await env.ASESMEN_KV.list({prefix:"submission:",limit:1000,cursor:legacyCursor});
+        for (const item of legacyPage.keys || []) {
+          const clientId = item.name.slice("submission:".length).split(":")[0];
+          if (!validClientId(clientId)) continue;
+          const legacyRaw = await env.ASESMEN_KV.get(item.name);
+          if (!legacyRaw) continue;
+
+          // Corrupt legacy payloads are skipped, but storage failures must abort
+          // the migration so its completion marker cannot hide missing records.
+          let legacy;
+          try { legacy = JSON.parse(legacyRaw); } catch (_) { continue; }
+          if (!legacy || typeof legacy !== "object" || Array.isArray(legacy)) continue;
+          const sessionKey = legacy.sessionKey;
+          const submission = legacy.submission;
+          if (!["sesi1","sesi2","sesi3","sesi4"].includes(sessionKey) ||
+              !submission || typeof submission !== "object" || Array.isArray(submission) ||
+              !submission.answers || typeof submission.answers !== "object" || Array.isArray(submission.answers)) continue;
+
+          const clientKey = "client:" + clientId;
+          const clientRaw = await env.ASESMEN_KV.get(clientKey);
+          let record = defaultClientRecord(clientId);
+          if (clientRaw) {
+            try {
+              record = JSON.parse(clientRaw);
+            } catch (_) {
+              throw new Error("LEGACY_MIGRATION_CLIENT_RECORD_INVALID");
+            }
+            if (!record || typeof record !== "object" || Array.isArray(record)) {
+              throw new Error("LEGACY_MIGRATION_CLIENT_RECORD_INVALID");
+            }
+          }
+          if (!record.submissions || typeof record.submissions !== "object" || Array.isArray(record.submissions)) {
+            record.submissions = {};
+          }
+          const savedAt = legacy.savedAt || item.metadata?.savedAt || new Date().toISOString();
+          const current = record.submissions[sessionKey];
+          const validation = validateSessionSubmission(sessionKey,submission,true);
           // Never replace an existing record with malformed or incomplete legacy data.
           // If no current record exists, keep the legacy payload as an incomplete
           // draft so a counselor can review it without unlocking the next session.
-          if((validation.ok||!current)&&(!current||String(savedAt)>String(current.savedAt||""))){
-            const isComplete=validation.ok;
-            record.submissions[sessionKey]={meta:submission.meta||{},answers:submission.answers,bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers)?submission.bullyingContextAnswers:[],savedAt,completed:isComplete};
-            if(!Array.isArray(record.completedSessions))record.completedSessions=[];
-            if(isComplete&&!record.completedSessions.includes(sessionKey))record.completedSessions.push(sessionKey);
-            if(!isComplete)record.completedSessions=record.completedSessions.filter(key=>key!==sessionKey);
-            const submittedName=String(submission.meta?.clientName||submission.clientName||"").trim();
-            if(!record.clientName&&submittedName)record.clientName=submittedName.slice(0,160);
-            record.updatedAt=new Date().toISOString();
+          if ((validation.ok || !current) && (!current || String(savedAt) > String(current.savedAt || ""))) {
+            const isComplete = validation.ok;
+            record.submissions[sessionKey] = {
+              meta:submission.meta || {},
+              answers:submission.answers,
+              bullyingContextAnswers:Array.isArray(submission.bullyingContextAnswers) ? submission.bullyingContextAnswers : [],
+              savedAt,
+              completed:isComplete
+            };
+            if (!Array.isArray(record.completedSessions)) record.completedSessions = [];
+            if (isComplete && !record.completedSessions.includes(sessionKey)) record.completedSessions.push(sessionKey);
+            if (!isComplete) record.completedSessions = record.completedSessions.filter(key => key !== sessionKey);
+            const submittedName = String(submission.meta?.clientName || submission.clientName || "").trim();
+            if (!record.clientName && submittedName) record.clientName = submittedName.slice(0,160);
+            record.updatedAt = new Date().toISOString();
             await env.ASESMEN_KV.put(clientKey,JSON.stringify(record));
           }
-        }catch(_){}
-      }
-      const nextLegacyCursor=legacyPage.list_complete?undefined:legacyPage.cursor;
-      if(!legacyPage.list_complete&&(!nextLegacyCursor||nextLegacyCursor===legacyCursor))return jsonResponse({ok:false,message:"Migrasi data lama belum dapat diselesaikan karena pagination penyimpanan tidak valid."},503);
-      legacyCursor=nextLegacyCursor;
-    }while(legacyCursor);
-    await env.ASESMEN_KV.put(legacyMigrationKey,new Date().toISOString());
+        }
+        const nextLegacyCursor = legacyPage.list_complete ? undefined : legacyPage.cursor;
+        if (!legacyPage.list_complete && (!nextLegacyCursor || nextLegacyCursor === legacyCursor)) {
+          return jsonResponse({ok:false,message:"Migrasi data lama belum dapat diselesaikan karena pagination penyimpanan tidak valid."},503);
+        }
+        legacyCursor = nextLegacyCursor;
+      } while (legacyCursor);
+      await env.ASESMEN_KV.put(legacyMigrationKey,new Date().toISOString());
+    } catch (_) {
+      return jsonResponse({ok:false,message:"Migrasi data lama belum berhasil diselesaikan karena penyimpanan tidak tersedia atau data identitas tidak valid. Coba kembali."},503);
+    }
   }
   const clients = [];
   let cursor;
