@@ -21,7 +21,7 @@ function harness(initial){
  const values=new Map(Object.entries(initial||{}).map(([k,v])=>[k,JSON.stringify(v)]));
  let queue=Promise.resolve();
  const kv={async get(k){return values.has(k)?values.get(k):null;},async put(k,v){values.set(k,v);}};
- const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+ const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
  const sandbox={Date,JSON,String,Array,Object,Number,Math,Response,normalizeClientIdentityName,QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3","sesi4"]};
  vm.runInNewContext("async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
  const instance={ctx,env:{ASESMEN_KV:kv}};
