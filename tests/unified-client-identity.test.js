@@ -190,7 +190,7 @@ test("client identity registration fails closed on unreadable or malformed index
   assert.ok(start >= 0 && end > start, "identity registration helper is present");
   const source = worker.slice(start, end);
   const sandbox = {
-    normalizeClientIdentityName: value => String(value || "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLowerCase(),
+    normalizeClientIdentityName: value => String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase(),
     validClientId: value => /^[A-Za-z0-9_-]{1,100}$/.test(String(value || "")),
     sha256Hex: async value => createHash("sha256").update(value).digest("hex"),
     String, JSON, Array, Object, Date
