@@ -7471,10 +7471,13 @@ export class ClientAccessLock {
               !Number.isInteger(clientAge) || clientAge<18 || clientAge>50 || !["draft","completed"].includes(status) ||
               !assessmentKey.startsWith("clinical-assessment:"+clientId+":") ||
               !assessmentRecord || typeof assessmentRecord!=="object" || Array.isArray(assessmentRecord) ||
-              assessmentRecord.clientId!==clientId || !assessmentRecord.assessmentId ||
-              assessmentKey!=="clinical-assessment:"+clientId+":"+String(assessmentRecord.assessmentId) ||
+              assessmentRecord.clientId!==clientId || typeof assessmentRecord.assessmentId!=="string" ||
+              !assessmentRecord.assessmentId || assessmentRecord.assessmentId.length>120 ||
+              !["sesi1","sesi2","both"].includes(String(assessmentRecord.sessionKey||"")) ||
+              !assessmentRecord.answers || typeof assessmentRecord.answers!=="object" || Array.isArray(assessmentRecord.answers) ||
+              assessmentKey!=="clinical-assessment:"+clientId+":"+assessmentRecord.assessmentId ||
               !Number.isInteger(expectedAssessmentRevision) || expectedAssessmentRevision<0 ||
-              assessmentRecord.status!==status || !Number.isInteger(Number(assessmentRecord.revision))) {
+              assessmentRecord.status!==status || !Number.isInteger(assessmentRecord.revision)) {
             return {ok:false,reason:"invalid_payload"};
           }
           if (assessmentReplay && (status!=="completed" || Number(assessmentRecord.revision)!==expectedAssessmentRevision)) {
