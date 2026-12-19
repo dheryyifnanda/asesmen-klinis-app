@@ -12,6 +12,7 @@ function makeHarness(options = {}) {
   const pending = [];
   const drawingClaims = new Map();
   const drawingFences = new Map();
+  const drawingDeletedClients = new Set();
   const auditOperations = new Map();
   let failDrawingReviewPut = false;
   let failAudit = Boolean(options.auditFailure);
@@ -43,7 +44,12 @@ function makeHarness(options = {}) {
         }
         return {ok:true};
       }
+      if(operation.type==="drawing_client_delete_claim"){
+        if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"submission_in_progress"};
+        drawingDeletedClients.add(key);drawingClaims.delete(key);return {ok:true,deleted:true};
+      }
       if(operation.type==="drawing_submit_claim"){
+        if(drawingDeletedClients.has(key))return {ok:false,reason:"client_deleted"};
         if(current&&current.status==="completed")return {ok:false,reason:"completed"};
         if(current&&current.status==="processing"&&current.leaseUntil>Date.now())return {ok:false,reason:"processing"};
         drawingClaims.set(key,{status:"processing",sessionId:operation.sessionId,leaseUntil:Date.now()+300000});
@@ -745,4 +751,22 @@ test("client AI readiness requires active provider, DPA, clinical scope and medi
   h.env.CLINICAL_AI_ALLOW_SENSITIVE_MEDIA="true";
   h.env.CLINICAL_AUDIT_HMAC_KEY_V1="short";
   assert.equal((await h.call(path)).body.aiProcessingAvailable,false,"audit HMAC remains mandatory");
+});
+
+
+test("client deletion fence blocks while HTP submission is active and permanently blocks stale-link claims",async()=>{
+  const h=makeHarness();
+  const now=Date.now();
+  const claim=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_submit_claim",sessionId:"drawing-session-claim-001",now});
+  assert.equal(claim.ok,true);
+  const blocked=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_client_delete_claim",now:now+1});
+  assert.equal(blocked.ok,false);
+  assert.equal(blocked.reason,"submission_in_progress");
+  const completed=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_submit_complete",sessionId:"drawing-session-claim-001",now:now+2});
+  assert.equal(completed.ok,true);
+  const deletion=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_client_delete_claim",now:now+3});
+  assert.equal(deletion.ok,true);
+  const staleClaim=await h.callClientAccessLock("CLIENT-1",h.env,{type:"drawing_submit_claim",sessionId:"drawing-session-claim-002",now:now+4});
+  assert.equal(staleClaim.ok,false);
+  assert.equal(staleClaim.reason,"client_deleted");
 });
