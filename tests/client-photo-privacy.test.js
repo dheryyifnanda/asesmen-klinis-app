@@ -33,7 +33,7 @@ test("client photo API requires counselor authentication and stores by Client ID
   assert.match(operation, /blockConcurrencyWhile/);
   assert.match(operation, /clinical-photo:/);
   assert.match(operation, /clinical-profile:/);
-  assert.match(operation, /kv\\.put/);
+  assert.match(operation, /kv\.put/);
   assert.match(handler, /350000/);
   assert.doesNotMatch(handler, /https?:\/\//);
 });
