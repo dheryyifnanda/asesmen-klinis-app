@@ -24,7 +24,7 @@ function harness(initial) {
     async get(key){return values.has(key)?values.get(key):null;},
     async put(key,value){values.set(key,value);}
   };
-  const ctx={blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
+  const ctx={storage:{async get(){return undefined;}},blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
   const sandbox={Date,JSON,String,Array,Object,Number,Math,Response};
   vm.runInNewContext("async function dispatch(body) { "+operations+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv}};
