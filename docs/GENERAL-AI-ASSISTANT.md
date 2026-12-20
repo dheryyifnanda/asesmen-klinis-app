@@ -7,7 +7,7 @@ The floating Copilot is a general-purpose knowledge, productivity, and applicati
 Capabilities:
 - General knowledge and educational explanations, including non-individualized psychology/psychiatry education.
 - Writing, planning, and other general productivity tasks.
-- External web search through OpenAI Responses API hosted `web_search`, with source URLs returned to the UI and `store: false`.
+- External web search through OpenRouter's `openrouter:web_search` tool when the dedicated OpenRouter flag and secret are enabled. This capability is disabled in the current production configuration.
 - Local, deterministic navigation to Ringkasan, Alat Test Psikologi, LGBTQ+ dan HIV Awareness, Hasil Asesmen, and Rekam Klinis. Navigation is executed in the browser and makes no provider request.
 
 It is not an assistant for client-specific clinical analysis and must not be used with names, identifiers, assessment responses, clinical notes, records, or reports.
@@ -16,14 +16,20 @@ It is not an assistant for client-specific clinical analysis and must not be use
 
 | Provider | General assistant state | Current model |
 |---|---|---|
-| OpenAI | Enabled | `gpt-4.1-mini` |
-| Google Gemini | Enabled | `gemini-3.5-flash-lite` |
-| Cloudflare Workers AI | Enabled | `@cf/openai/gpt-oss-20b` |
+| OpenAI | Disabled | Not used |
+| Google Gemini | Disabled | Not used |
+| Groq | Disabled | Not used |
+| OpenRouter | Disabled | Not used |
 | Anthropic | Disabled | Not used |
+| Cloudflare Workers AI | Enabled | `@cf/openai/gpt-oss-20b` |
 
-Automatic provider order is `gemini,openai,cloudflare` (Gemini first, OpenAI second, Cloudflare Workers AI last). Auto mode tries only enabled/configured providers in this order and falls back after a failure. Compare mode calls all enabled/configured providers in parallel; each successful request may incur its own usage charges. The dedicated web-search mode uses `AI_ASSISTANT_WEB_SEARCH_MODEL=gpt-6.2-astra` and requires OpenAI's `OPENAI_API_KEY`.
+The production Worker settings were checked directly in Cloudflare on 20 December 2026. The active automatic provider order is `cloudflare` only. Therefore normal Copilot requests do not fall back to OpenAI, Gemini, Groq, OpenRouter, or Anthropic. Comparison mode can call only providers that are both enabled and configured; with the current settings, Cloudflare Workers AI is the only available provider.
 
-Provider enablement flags in `wrangler.toml` are separate from credential configuration. OpenAI and Gemini keys are Cloudflare Worker Secrets; Cloudflare Workers AI uses the `AI` binding. Never move provider credentials into browser files, static assets, or `wrangler.toml`.
+OpenRouter web search is separately gated by `AI_ASSISTANT_OPENROUTER_ENABLED=true` and `OPENROUTER_API_KEY`; it is not available under the current production settings. No OpenAI Responses API web-search integration is present in the Worker implementation.
+
+Cloudflare documents a free allocation of 10,000 Neurons per day. On Workers Free, requests above the free allocation fail until the daily reset; on Workers Paid, usage above the free allocation is billed at $0.011 per 1,000 Neurons. Keep the account on Workers Free to avoid AI overage charges, and monitor daily Neuron usage in the Cloudflare dashboard. The app does not currently enforce its own daily Neuron budget. See [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+
+Provider enablement flags in `wrangler.toml` are separate from credential configuration. The Cloudflare Workers AI integration uses the `AI` binding. Other provider keys, when explicitly enabled, must remain Cloudflare Worker Secrets; never move provider credentials into browser files, static assets, or `wrangler.toml`.
 
 ## Privacy and operational limits
 
@@ -34,7 +40,7 @@ Provider enablement flags in `wrangler.toml` are separate from credential config
 - Conversation history and an optional single text-file attachment are held in browser memory only and are cleared when the UI session is cleared or the counselor session expires.
 - The composer accepts TXT, MD, CSV, JSON, and LOG files up to 12 KB and 3,500 extracted characters. Text is read locally in the browser, then included in the acknowledged Copilot request; it is not stored in KV or another application database. PDF, DOCX, spreadsheets, images, and other binary formats are not supported by this text-only attachment flow.
 - Attachments are for non-clinical/general material only. The existing privacy acknowledgement and server-side high-confidence client-data filter still apply; the filter is not a complete DLP system. Never attach client identifiers, assessment answers, reports, SOAP notes, or other health/clinical information.
-- The Worker applies separate Durable Object rate limits: 15 auto/web-search requests and 3 comparison requests per counselor per 10 minutes.
+- The Worker applies separate Durable Object rate limits: 15 automatic/web-search requests and 3 comparison requests per counselor per 10 minutes. Provider availability is still controlled by the production enablement flags.
 - The UI appears only after counselor authentication in the counselor dashboard and is hidden from client questionnaire routes.
 - Source URLs returned by web search are restricted to HTTPS links in the UI.
 - Provider failures expose safe status/code diagnostics; do not log prompt content, responses, identifiers, or secret values.
