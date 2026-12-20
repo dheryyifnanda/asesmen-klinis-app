@@ -42,7 +42,7 @@ function harness({pauseKvGet=false,deleted=false}={}) {
    return next;
   }
  };
- const sandbox={Date,Number,String,Boolean,Object,JSON,Array,Math,Response};
+ const sandbox={Date,Number,String,Boolean,Object,JSON,Array,Math,Response,QUESTIONNAIRE_SESSION_KEYS:[]};
  vm.runInNewContext(
   "async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",
   sandbox
