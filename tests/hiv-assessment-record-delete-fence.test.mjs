@@ -37,7 +37,7 @@ function makeHarness({deleted=false,seedRecord=true}={}) {
  const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Math,Response,QUESTIONNAIRE_SESSION_KEYS:[]};
  vm.runInNewContext("async function dispatch(body){"+saveOperation+deleteOperation+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
  const instance={ctx,env};
- return {data,values,instance,dispatch:body=>sandbox.dispatch.call(instance,body),record};
+ return {data,values,instance,async dispatch(body){const result=await sandbox.dispatch.call(instance,body);return result instanceof Response?await result.json():result;},record};
 }
 const base={clientId:"CLI-SYNTHETIC",assessmentId:"ASSESSMENT-12345678",instrument:"K2",key:"hiv-psychosocial:CLI-SYNTHETIC:K2:ASSESSMENT-12345678",record:{schemaVersion:"1.0.0",clientId:"CLI-SYNTHETIC",instrument:"K2",assessmentId:"ASSESSMENT-12345678",status:"draft",updatedAt:"2026-12-20T00:00:01.000Z"},expectedUpdatedAt:"2026-12-20T00:00:00.000Z"};
 
