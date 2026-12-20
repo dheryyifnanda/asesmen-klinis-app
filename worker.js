@@ -7992,6 +7992,53 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
+    if (body.type === "client_record_hiv_assessment_record_save") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const assessmentId=String(body.assessmentId||"");
+          const instrument=String(body.instrument||"");
+          const key=String(body.key||"");
+          const record=body.record;
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId) ||
+              !["K1","K2"].includes(instrument) ||
+              key!=="hiv-psychosocial:"+clientId+":"+instrument+":"+assessmentId ||
+              !record || typeof record!=="object" || Array.isArray(record) ||
+              record.clientId!==clientId || record.assessmentId!==assessmentId ||
+              record.instrument!==instrument || !["draft","completed"].includes(record.status)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const clientRaw=await kv.get("client:"+clientId);
+          if (clientRaw===null || clientRaw===undefined) return {ok:false,reason:"client_not_found"};
+          let current=null;
+          const raw=await kv.get(key);
+          if (raw!==null && raw!==undefined) {
+            try { current=JSON.parse(raw); } catch (_) { return {ok:false,reason:"record_unreadable"}; }
+            if (!current || typeof current!=="object" || Array.isArray(current) ||
+                current.clientId!==clientId || current.assessmentId!==assessmentId ||
+                current.instrument!==instrument) return {ok:false,reason:"record_invalid"};
+          }
+          const expected=body.expectedUpdatedAt===null?null:String(body.expectedUpdatedAt);
+          const actual=current&&current.updatedAt?String(current.updatedAt):null;
+          if (actual!==expected) return {ok:false,reason:"record_conflict"};
+          if (current && current.status==="completed" && record.status!=="completed") return {ok:false,reason:"already_completed"};
+          await kv.put(key,JSON.stringify(record));
+          return {ok:true,record};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
     if (body.type === "client_record_hiv_assessment_link_add") {
       let result;
       try {
