@@ -7988,7 +7988,9 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
-        // Serialize counselor registration with deletion on this per-client Durable Object;\n    // the KV existence check and create write must remain inside the same lock.\n    if (body.type === "client_record_registration_create") {
+        // Serialize counselor registration with deletion on this per-client Durable Object;
+    // the KV existence check and create write must remain inside the same lock.
+    if (body.type === "client_record_registration_create") {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
