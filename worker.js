@@ -8329,8 +8329,17 @@ export class ClientAccessLock {
                !Number.isFinite(Number(share.expiresAt))||Number(share.expiresAt)<=now||
                !Number.isFinite(Number(active.expiresAt))||Number(active.expiresAt)<=now||
                preferences.pushEnabled===false) return {ok:true,messageSaved:true,pushSkipped:true};
-            if(message.pushSentAt) return {ok:true,messageSaved:true,alreadySent:true};
+            // Web Push has no idempotency key. Persist an attempt marker before the
+            // external send so a retry after an ambiguous send/KV failure cannot
+            // deliver the same counselor reply twice. This is deliberately
+            // at-most-once: a crash after the marker but before send may defer a push,
+            // while the in-app message remains available.
+            if(message.pushSentAt || message.pushAttemptedAt) {
+              return {ok:true,messageSaved:true,alreadySent:Boolean(message.pushSentAt),pushAttempted:!message.pushSentAt};
+            }
             const previewEnabled=preferences.previewEnabled===true;
+            message.pushAttemptedAt=new Date(now).toISOString();
+            await kv.put(messagesKey,JSON.stringify(messages));
             const sendResult=await sendWebPush(push.subscription,{
               id,title:previewEnabled?"Balasan dari Konselor":"Pesan baru dari Konselor",
               body:previewEnabled?reply.slice(0,120):"Ada pesan baru untukmu. Buka Jurnal Harianku untuk membacanya. 💙",
@@ -8339,6 +8348,8 @@ export class ClientAccessLock {
             },this.env);
             if(sendResult==="expired") {
               await kv.delete(pushKey);
+              message.pushExpiredAt=new Date(now).toISOString();
+              await kv.put(messagesKey,JSON.stringify(messages));
               return {ok:true,messageSaved:true,pushExpired:true};
             }
             if(sendResult==="sent") {
@@ -8346,6 +8357,9 @@ export class ClientAccessLock {
               await kv.put(messagesKey,JSON.stringify(messages));
               return {ok:true,messageSaved:true,pushSent:true};
             }
+            // Only a definite non-send result is eligible for retry.
+            delete message.pushAttemptedAt;
+            await kv.put(messagesKey,JSON.stringify(messages));
             return {ok:true,messageSaved:true,pushDeferred:true};
           }
           const tokenHash=String(body.tokenHash||"");
