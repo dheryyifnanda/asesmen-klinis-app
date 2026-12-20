@@ -119,7 +119,7 @@ test("scheduled reminder send and state update run behind the deletion fence",as
 
 test("scheduled reminder scanner delegates sends and mutations to ClientAccessLock",()=>{
   const start=worker.indexOf("async function dispatchJournalReminders");
-  const end=worker.indexOf("\\nasync function notifyClientOfJournalReply",start);
+  const end=worker.indexOf("\nasync function notifyClientOfJournalReply",start);
   const scheduler=worker.slice(start,end);
   assert.match(scheduler,/type:"journal_reminder_dispatch"/);
   assert.doesNotMatch(scheduler,/sendWebPush\\(/);
