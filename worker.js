@@ -8569,6 +8569,40 @@ if (body.type === "journal_entry_mutation") {
       }
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
+    if (body.type === "drawing_submission_record_persist") {
+      let result;
+      try {
+        result=await this.ctx.blockConcurrencyWhile(async()=>{
+          if(await this.ctx.storage.get("drawing:client_deleted"))return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||""),sessionId=String(body.sessionId||""),now=Number(body.now)||Date.now();
+          const state=await this.ctx.storage.get("drawing:submission");
+          if(!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)||!/^[A-Za-z0-9_-]{16,40}$/.test(sessionId)||
+             !state||state.status!=="processing"||state.sessionId!==sessionId||
+             !Number.isFinite(Number(state.leaseUntil))||Number(state.leaseUntil)<=now)return {ok:false,reason:"submission_lease_stale"};
+          const record=body.record,recordKey=String(body.recordKey||""),mode=String(body.mode||"");
+          if(recordKey!=="drawing-result:"+clientId+":"+sessionId||
+             !record||typeof record!=="object"||Array.isArray(record)||
+             record.clientId!==clientId||record.sessionId!==sessionId||record.status!=="pending_review"||
+             !["initial","audit_commit"].includes(mode))return {ok:false,reason:"invalid_record"};
+          let linkRecord=null,linkKey="",ttlSeconds=0;
+          if(mode==="initial"){
+            linkRecord=body.linkRecord;linkKey=String(body.linkKey||"");ttlSeconds=Number(body.linkTtlSeconds);
+            if(linkKey!==String(body.expectedLinkKey||"")||!linkKey.startsWith("drawing-link:")||
+               !linkRecord||typeof linkRecord!=="object"||Array.isArray(linkRecord)||
+               linkRecord.clientId!==clientId||linkRecord.sessionId!==sessionId||linkRecord.status!=="submitted"||
+               !Number.isInteger(ttlSeconds)||ttlSeconds<60)return {ok:false,reason:"invalid_link_record"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if(!kv)return {ok:false,reason:"storage_unavailable"};
+          try{
+            await kv.put(recordKey,JSON.stringify(record));
+            if(mode==="initial")await kv.put(linkKey,JSON.stringify(linkRecord),{expirationTtl:ttlSeconds});
+          }catch(_){return {ok:false,reason:"storage_unavailable"};}
+          return {ok:true};
+        });
+      }catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
     const result = await this.ctx.storage.transaction(async (txn) => {
       if (body.type === "public_client_registration_claim") {
         const phoneHash=String(body.phoneHash||"");
@@ -8716,47 +8750,6 @@ if (body.type === "journal_entry_mutation") {
         await txn.put("drawing:client_deleted", { deletedAt:now });
         await txn.delete("drawing:submission");
         return { ok:true, deleted:true };
-      }
-      if (body.type === "drawing_submission_record_persist") {
-        if (await txn.get("drawing:client_deleted")) return {ok:false,reason:"client_deleted"};
-        const clientId=String(body.clientId||"");
-        const sessionId=String(body.sessionId||"");
-        const now=Number(body.now)||Date.now();
-        const state=await txn.get("drawing:submission");
-        if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
-            !/^[A-Za-z0-9_-]{16,40}$/.test(sessionId) ||
-            !state || state.status!=="processing" || state.sessionId!==sessionId ||
-            !Number.isFinite(Number(state.leaseUntil)) || Number(state.leaseUntil)<=now) {
-          return {ok:false,reason:"submission_lease_stale"};
-        }
-        const record=body.record;
-        const recordKey=String(body.recordKey||"");
-        if (recordKey!=="drawing-result:"+clientId+":"+sessionId ||
-            !record || typeof record!=="object" || Array.isArray(record) ||
-            record.clientId!==clientId || record.sessionId!==sessionId ||
-            record.status!=="pending_review") return {ok:false,reason:"invalid_record"};
-        const kv=this.env.ASESMEN_KV;
-        if (!kv) return {ok:false,reason:"storage_unavailable"};
-        try {
-          await kv.put(recordKey,JSON.stringify(record));
-          if (body.mode==="initial") {
-            const linkRecord=body.linkRecord;
-            const linkKey=String(body.linkKey||"");
-            const ttlSeconds=Number(body.linkTtlSeconds);
-            if (linkKey!==String(body.expectedLinkKey||"") ||
-                !linkRecord || typeof linkRecord!=="object" || Array.isArray(linkRecord) ||
-                linkRecord.clientId!==clientId || linkRecord.sessionId!==sessionId ||
-                linkRecord.status!=="submitted" || !Number.isInteger(ttlSeconds) || ttlSeconds<60) {
-              return {ok:false,reason:"invalid_link_record"};
-            }
-            await kv.put(linkKey,JSON.stringify(linkRecord),{expirationTtl:ttlSeconds});
-          } else if (body.mode!=="audit_commit") {
-            return {ok:false,reason:"invalid_mode"};
-          }
-        } catch (_) {
-          return {ok:false,reason:"storage_unavailable"};
-        }
-        return {ok:true};
       }
       if (body.type === "drawing_submit_claim") {
         if (await txn.get("drawing:client_deleted")) return { ok:false, reason:"client_deleted" };
