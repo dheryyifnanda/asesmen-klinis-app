@@ -2167,7 +2167,7 @@ async function handleLogout() {
 async function handleSessionUpgrade(request, env) {
   const actor = await authenticateCounselor(request, env);
   if (!actor) return jsonResponse({ ok: false, message: "Sesi login tidak valid atau kedaluwarsa." }, 401);
-  const identity = { role: actor.role, user: actor.user, name: actor.name, profession: actor.profession };
+  const identity = { role: actor.role, user: actor.user, name: actor.name, profession: actor.profession, authVersion: actor.authVersion };
   const ownerSession = identity.role === "counselor";
   const sessionSeconds = ownerSession ? 365 * 24 * 60 * 60 : 8 * 60 * 60;
   const expiresAt = ownerSession ? Date.now() + 365 * 24 * 60 * 60 * 1000 : Date.now() + 8 * 60 * 60 * 1000;
