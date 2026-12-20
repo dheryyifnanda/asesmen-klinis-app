@@ -1534,56 +1534,24 @@ async function dispatchJournalReminders(env) {
 async function notifyClientOfJournalReply(env, clientId) {
   if (!validClientId(String(clientId || ""))) return;
   let journalStore = {};
-  try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) {}
+  try { journalStore = JSON.parse(await env.ASESMEN_KV.get("journal30:" + clientId) || "{}"); } catch (_) { return; }
   const latestReply = Object.entries(journalStore.entries || {})
-    .map(([day,entry]) => ({day:Number(day)||Number(entry && entry.day_number)||null,entry,feedback:entry && entry.practitioner_feedback || {}}))
+    .map(([day,entry]) => ({day:Number(day)||Number(entry && entry.day_number)||null,feedback:entry && entry.practitioner_feedback || {}}))
     .filter(item => String(item.feedback.client_reply_note || "").trim() && item.feedback.responded_at)
     .sort((a,b)=>Date.parse(b.feedback.responded_at)-Date.parse(a.feedback.responded_at))[0];
   if (!latestReply) return;
-  const dayNumber = latestReply.day;
   const reply = String(latestReply.feedback.client_reply_note || "").trim().slice(0,1500);
-  if (!reply) return;
-  const id = crypto.randomUUID();
-  const createdAt = new Date().toISOString();
-  const message = {id,dayNumber:Number(dayNumber)||null,message:reply,createdAt,readAt:null};
-  const messagesKey = "journal:messages:" + clientId;
-  let messages = [];
-  try { messages = JSON.parse(await env.ASESMEN_KV.get(messagesKey) || "[]"); } catch (_) {}
-  if (!Array.isArray(messages)) messages = [];
-  messages.unshift(message);
-  messages = messages.slice(0,100);
-  await env.ASESMEN_KV.put(messagesKey,JSON.stringify(messages));
-
-  const key = "journal:push:" + clientId;
-  let saved = null, activeShare = null, preferences = null;
+  const respondedAt = String(latestReply.feedback.responded_at || "");
+  if (!reply || !Number.isFinite(Date.parse(respondedAt))) return;
+  const id = "jr-" + (await sha256Hex(clientId + "|" + String(latestReply.day) + "|" + respondedAt)).slice(0,32);
   try {
-    const values = await Promise.all([
-      env.ASESMEN_KV.get(key),
-      env.ASESMEN_KV.get("client-share:" + clientId),
-      env.ASESMEN_KV.get("journal:notification-settings:" + clientId)
-    ]);
-    saved = values[0] ? JSON.parse(values[0]) : null;
-    activeShare = values[1] ? JSON.parse(values[1]) : null;
-    preferences = values[2] ? JSON.parse(values[2]) : null;
-  } catch (_) { return; }
-  if (!saved || !saved.subscription || !activeShare ||
-      saved.tokenHash !== activeShare.tokenHash ||
-      !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
-    if (saved) await env.ASESMEN_KV.delete(key).catch(() => {});
-    return;
+    await callClientAccessLock(clientId,env,{
+      type:"journal_messages_mutation",action:"reply_dispatch",clientId,id,
+      dayNumber:Number(latestReply.day)||null,reply,respondedAt,now:Date.now()
+    });
+  } catch (error) {
+    console.error("Journal reply dispatch deferred",String(error && error.message || "LOCK_UNAVAILABLE"));
   }
-  if (preferences && preferences.pushEnabled === false) return;
-  const previewEnabled = preferences && preferences.previewEnabled === true;
-  const result = await sendWebPush(saved.subscription, {
-    id,
-    title: previewEnabled ? "Balasan dari Konselor" : "Pesan baru dari Konselor",
-    body: previewEnabled ? reply.slice(0,120) : "Ada pesan baru untukmu. Buka Jurnal Harianku untuk membacanya. 💙",
-    severity:"normal",
-    urgency:false,
-    url:"/jurnal/?message=" + encodeURIComponent(id),
-    eventType:"counselor_journal_reply"
-  }, env);
-  if (result === "expired") await env.ASESMEN_KV.delete(key).catch(() => {});
 }
 
 async function handleJournalClientMessages(request, url, env) {
@@ -1592,26 +1560,31 @@ async function handleJournalClientMessages(request, url, env) {
     return jsonResponse({ok:false,message:"Akses jurnal klien diperlukan."},401);
   }
   const key = "journal:messages:" + clientId;
-  let messages = [];
-  try { messages = JSON.parse(await env.ASESMEN_KV.get(key) || "[]"); } catch (_) {}
-  if (!Array.isArray(messages)) messages = [];
   if (request.method === "GET") {
+    let messages = [];
+    try { messages = JSON.parse(await env.ASESMEN_KV.get(key) || "[]"); }
+    catch (_) { return jsonResponse({ok:false,message:"Pesan jurnal belum dapat dibaca."},503); }
+    if (!Array.isArray(messages)) messages = [];
     const safe = messages.filter(item => item && typeof item.id === "string").slice(0,100);
     return jsonResponse({ok:true,messages:safe,unreadCount:safe.filter(item=>!item.readAt).length});
   }
   if (request.method === "POST") {
     const parsed = await readJson(request,4096);
     if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
+    const token = request.headers.get("X-Client-Share-Token") || "";
+    const tokenHash = await sha256Hex(token);
     const ids = Array.isArray(parsed.body && parsed.body.ids)
       ? [...new Set(parsed.body.ids.filter(id=>typeof id==="string" && /^[A-Fa-f0-9-]{8,100}$/.test(id)))].slice(0,100) : [];
-    const now = new Date().toISOString();
-    let markedCount = 0;
-    messages = messages.map(item => {
-      if (item && ids.includes(item.id) && !item.readAt) { markedCount++; return Object.assign({},item,{readAt:now}); }
-      return item;
-    });
-    await env.ASESMEN_KV.put(key,JSON.stringify(messages));
-    return jsonResponse({ok:true,markedCount});
+    try {
+      const result = await callClientAccessLock(clientId,env,{
+        type:"journal_messages_mutation",action:"mark_read",clientId,tokenHash,ids,now:Date.now()
+      });
+      if (!result || result.ok !== true) {
+        const status=result && result.reason==="client_deleted"?410:result && result.reason==="share_expired"?401:503;
+        return jsonResponse({ok:false,message:"Status akses berubah atau pesan belum dapat diperbarui."},status);
+      }
+      return jsonResponse({ok:true,markedCount:result.markedCount||0});
+    } catch (_) { return jsonResponse({ok:false,message:"Status baca pesan belum berhasil disimpan."},503); }
   }
   return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
 }
@@ -1623,24 +1596,32 @@ async function handleJournalNotificationSettings(request, url, env) {
   }
   const key = "journal:notification-settings:" + clientId;
   if (request.method === "GET") {
-    let settings = {};
-    let pushSaved = null;
+    let settings = {}, pushSaved = null;
     try {
       const values = await Promise.all([env.ASESMEN_KV.get(key),env.ASESMEN_KV.get("journal:push:"+clientId)]);
       settings = values[0] ? JSON.parse(values[0]) : {};
       pushSaved = values[1] ? JSON.parse(values[1]) : null;
-    } catch (_) {}
+    } catch (_) { return jsonResponse({ok:false,message:"Preferensi notifikasi belum dapat dibaca."},503); }
     return jsonResponse({ok:true,previewEnabled:settings.previewEnabled===true,pushEnabled:settings.pushEnabled!==false&&!!(pushSaved&&pushSaved.subscription)});
   }
   if (request.method === "POST") {
     const parsed = await readJson(request,4096);
     if (parsed.error) return jsonResponse({ok:false,message:parsed.error},400);
-    let previous = {};
-    try { previous = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); } catch (_) {}
+    const token = request.headers.get("X-Client-Share-Token") || "";
+    const tokenHash = await sha256Hex(token);
     const previewEnabled = parsed.body && parsed.body.previewEnabled === true;
-    const pushEnabled = parsed.body && typeof parsed.body.pushEnabled === "boolean" ? parsed.body.pushEnabled : previous.pushEnabled !== false;
-    await env.ASESMEN_KV.put(key,JSON.stringify({previewEnabled,pushEnabled,updatedAt:new Date().toISOString()}));
-    return jsonResponse({ok:true,previewEnabled,pushEnabled});
+    const pushEnabled = parsed.body && typeof parsed.body.pushEnabled === "boolean" ? parsed.body.pushEnabled : undefined;
+    try {
+      const result = await callClientAccessLock(clientId,env,{
+        type:"journal_messages_mutation",action:"preferences_save",clientId,tokenHash,
+        previewEnabled,pushEnabled,now:Date.now()
+      });
+      if (!result || result.ok !== true) {
+        const status=result && result.reason==="client_deleted"?410:result && result.reason==="share_expired"?401:503;
+        return jsonResponse({ok:false,message:"Preferensi notifikasi tidak dapat disimpan karena akses berubah atau penyimpanan belum tersedia."},status);
+      }
+      return jsonResponse({ok:true,previewEnabled:result.previewEnabled,pushEnabled:result.pushEnabled});
+    } catch (_) { return jsonResponse({ok:false,message:"Preferensi notifikasi belum berhasil disimpan."},503); }
   }
   return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
 }
@@ -8155,7 +8136,115 @@ export class ClientAccessLock {
     }
         // Serialize counselor registration with deletion on this per-client Durable Object;
         // the KV existence check and create write must remain inside the same lock.
-        if (body.type === "client_record_registration_create") {
+        if (body.type === "journal_messages_mutation") {
+      let result;
+      try {
+        result=await this.ctx.blockConcurrencyWhile(async()=>{
+          if(await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const kv=this.env.ASESMEN_KV;
+          if(!kv) return {ok:false,reason:"storage_unavailable"};
+          const clientRaw=await kv.get("client:"+clientId);
+          if(!clientRaw) return {ok:false,reason:"client_not_found"};
+          let clientRecord;
+          try { clientRecord=JSON.parse(clientRaw); } catch (_) { return {ok:false,reason:"client_unreadable"}; }
+          if(!clientRecord || typeof clientRecord!=="object" || Array.isArray(clientRecord) ||
+             (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) return {ok:false,reason:"client_not_found"};
+          const messagesKey="journal:messages:"+clientId;
+          if(body.action==="reply_dispatch") {
+            const id=String(body.id||"");
+            const reply=String(body.reply||"").trim().slice(0,1500);
+            const dayNumber=Number(body.dayNumber)||null;
+            const respondedAt=String(body.respondedAt||"");
+            if(!/^jr-[a-f0-9]{32}$/.test(id)||!reply||!Number.isFinite(Date.parse(respondedAt))) return {ok:false,reason:"invalid_payload"};
+            let messages=[];
+            try { messages=JSON.parse(await kv.get(messagesKey)||"[]"); } catch (_) { return {ok:false,reason:"messages_unreadable"}; }
+            if(!Array.isArray(messages)) return {ok:false,reason:"messages_invalid"};
+            let message=messages.find(item=>item&&item.id===id);
+            const isNew=!message;
+            if(!message) {
+              message={id,dayNumber,message:reply,createdAt:respondedAt,readAt:null};
+              messages.unshift(message);
+              messages=messages.slice(0,100);
+              await kv.put(messagesKey,JSON.stringify(messages));
+            }
+            const pushKey="journal:push:"+clientId;
+            let push=null,share=null,preferences={};
+            try {
+              const values=await Promise.all([kv.get(pushKey),kv.get("client-share:"+clientId),kv.get("journal:notification-settings:"+clientId)]);
+              push=values[0]?JSON.parse(values[0]):null;
+              share=values[1]?JSON.parse(values[1]):null;
+              preferences=values[2]?JSON.parse(values[2]):{};
+            } catch (_) { return {ok:true,messageSaved:true,pushDeferred:true}; }
+            const active=await this.ctx.storage.get("active");
+            const claim=await this.ctx.storage.get("claim");
+            const now=Number(body.now)||Date.now();
+            if(!push||!push.subscription||!share||!active||!claim||
+               push.tokenHash!==share.tokenHash||share.tokenHash!==active.tokenHash||claim.tokenHash!==active.tokenHash||
+               !Number.isFinite(Number(share.expiresAt))||Number(share.expiresAt)<=now||
+               !Number.isFinite(Number(active.expiresAt))||Number(active.expiresAt)<=now||
+               preferences.pushEnabled===false) return {ok:true,messageSaved:true,pushSkipped:true};
+            if(message.pushSentAt) return {ok:true,messageSaved:true,alreadySent:true};
+            const previewEnabled=preferences.previewEnabled===true;
+            const sendResult=await sendWebPush(push.subscription,{
+              id,title:previewEnabled?"Balasan dari Konselor":"Pesan baru dari Konselor",
+              body:previewEnabled?reply.slice(0,120):"Ada pesan baru untukmu. Buka Jurnal Harianku untuk membacanya. 💙",
+              severity:"normal",urgency:false,url:"/jurnal/?message="+encodeURIComponent(id),
+              eventType:"counselor_journal_reply"
+            },this.env);
+            if(sendResult==="expired") {
+              await kv.delete(pushKey);
+              return {ok:true,messageSaved:true,pushExpired:true};
+            }
+            if(sendResult==="sent") {
+              message.pushSentAt=new Date(now).toISOString();
+              await kv.put(messagesKey,JSON.stringify(messages));
+              return {ok:true,messageSaved:true,pushSent:true};
+            }
+            return {ok:true,messageSaved:true,pushDeferred:true};
+          }
+          const tokenHash=String(body.tokenHash||"");
+          if(!/^[a-f0-9]{64}$/i.test(tokenHash)) return {ok:false,reason:"invalid_payload"};
+          const active=await this.ctx.storage.get("active");
+          const claim=await this.ctx.storage.get("claim");
+          const now=Number(body.now)||Date.now();
+          if(!active||!claim||active.tokenHash!==tokenHash||claim.tokenHash!==tokenHash) return {ok:false,reason:"share_token_mismatch"};
+          if(!Number.isFinite(Number(active.expiresAt))||Number(active.expiresAt)<=now) return {ok:false,reason:"share_expired"};
+          if(body.action==="preferences_save") {
+            let previous={};
+            try { previous=JSON.parse(await kv.get("journal:notification-settings:"+clientId)||"{}"); }
+            catch (_) { return {ok:false,reason:"preferences_unreadable"}; }
+            const next={
+              previewEnabled:body.previewEnabled===true,
+              pushEnabled:typeof body.pushEnabled==="boolean"?body.pushEnabled:previous.pushEnabled!==false,
+              updatedAt:new Date(now).toISOString()
+            };
+            await kv.put("journal:notification-settings:"+clientId,JSON.stringify(next));
+            return {ok:true,...next};
+          }
+          if(body.action==="mark_read") {
+            const ids=Array.isArray(body.ids)?[...new Set(body.ids.filter(id=>typeof id==="string"&&/^[A-Fa-f0-9-]{8,100}$/.test(id)))].slice(0,100):[];
+            let messages=[];
+            try { messages=JSON.parse(await kv.get(messagesKey)||"[]"); }
+            catch (_) { return {ok:false,reason:"messages_unreadable"}; }
+            if(!Array.isArray(messages)) return {ok:false,reason:"messages_invalid"};
+            const readAt=new Date(now).toISOString();
+            let markedCount=0;
+            const updated=messages.map(item=>{
+              if(item&&ids.includes(item.id)&&!item.readAt){markedCount++;return Object.assign({},item,{readAt});}
+              return item;
+            });
+            if(markedCount) await kv.put(messagesKey,JSON.stringify(updated));
+            return {ok:true,markedCount};
+          }
+          return {ok:false,reason:"invalid_action"};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "client_record_registration_create") {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
