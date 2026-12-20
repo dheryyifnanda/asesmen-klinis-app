@@ -62,7 +62,7 @@ test("psychological results and recommendations render one entry per session 1â€
   assert.ok(source.includes("aiDrafts[sessionKey]"));
   assert.ok(source.includes("clinicalBySession.get(sessionKey)"));
 
-  const recStart = resultsUi.indexOf('const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis"');
+  const recStart = resultsUi.indexOf('const rec=makeCard("7. Rekomendasi Arah Intervensi Klinis"');
   const recEnd = resultsUi.indexOf("shell.append(rec);", recStart);
   assert.ok(recStart >= 0 && recEnd > recStart, "recommendations renderer must exist");
   assert.ok(resultsUi.slice(recStart, recEnd).includes("sessionKeys.forEach(sessionKey=>"));
