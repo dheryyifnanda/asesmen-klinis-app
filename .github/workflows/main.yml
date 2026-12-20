@@ -90,7 +90,7 @@ jobs:
           grep -q 'AsesmenKlinisApp v.1.44' app.js
           test -f hasil-asesmen-responsive.css
           grep -q 'AsesmenKlinisApp v.1.44' app-v20261210.js
-          grep -q 'asesmen-klinis-shell-v77-uiux-precache-repair-v1-' sw-v11.js
+          grep -q 'asesmen-klinis-shell-v78-uiux-precache-repair-v2-' sw-v11.js
           node --test tests/hasil-asesmen-responsive.test.mjs
           grep -q "versionName '1.44'" android/app/build.gradle
           grep -q "versionCode 25" android/app/build.gradle
@@ -1365,10 +1365,10 @@ jobs:
           grep -Fq 'client-records-v20261210.js?v=20261217-ai-journal-summary-v1' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js?v=20261217-ai-journal-consent-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
-          grep -Fq "asesmen-klinis-shell-v77-uiux-precache-repair-v1-" <<< "$sw_js"
+          grep -Fq "asesmen-klinis-shell-v78-uiux-precache-repair-v2-" <<< "$sw_js"
           grep -Fq 'client-journaling-v20261210.js' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js' <<< "$sw_js"
-          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v77-uiux-precache-repair-v1-"' <<< "$sw_js"
+          grep -Fq 'CACHE_PREFIX = "asesmen-klinis-shell-v78-uiux-precache-repair-v2-"' <<< "$sw_js"
           for private_asset in clinical-assessment-schema.js clinical-assessment-scoring.js hiv-psychosocial-worker.js drawing-session-worker.js drawing-ai-parallel.js; do
             private_asset_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' "$base/$private_asset")"
             if [ "$private_asset_status" != "404" ]; then

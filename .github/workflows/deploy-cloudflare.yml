@@ -119,7 +119,7 @@ jobs:
           echo "Checking Telehealth panel and PWA cache"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.js?v=7" -o /tmp/telehealth-dashboard.js
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/sw-v11.js" -o /tmp/sw-v11.js
-          grep -Fq 'asesmen-klinis-shell-v76-hasil-asesmen-score-ui-v1-' /tmp/sw-v11.js || { echo "::error::Service Worker cache version is stale"; exit 1; }
+          grep -Fq 'asesmen-klinis-shell-v78-uiux-precache-repair-v2-' /tmp/sw-v11.js || { echo "::error::Service Worker cache version is stale"; exit 1; }
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$base/telehealth-dashboard.css?v=3" -o /dev/null
           grep -Fq 'data-client-select' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry picker is missing"; exit 1; }
           grep -Fq '/api/clients' /tmp/telehealth-dashboard.js || { echo "::error::Telehealth client registry endpoint is missing"; exit 1; }
