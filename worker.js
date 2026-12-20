@@ -430,6 +430,7 @@ async function handleSaveClinicalAssessmentReview(request, env) {
     return jsonResponse({ok:false,message:"Hasil asesmen lengkap tidak ditemukan untuk ditinjau."},404);
   }
   const now = new Date().toISOString();
+  const expectedUpdatedAt = String(record.updatedAt || "");
   const previousReview = record.review && typeof record.review === "object" ? record.review : {};
   const clinicalSummary = incomingSummary ? Object.assign({},incomingSummary,{
     updatedAt:now,updatedBy:String(actor.user || "konselor").slice(0,120)
@@ -442,7 +443,19 @@ async function handleSaveClinicalAssessmentReview(request, env) {
   });
   record.updatedAt = now;
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    const saved = await callClientAccessLock(clientId,env,{
+      type:"client_record_clinical_assessment_review_save",
+      clientId,assessmentId,assessmentKey:key,expectedUpdatedAt,record
+    });
+    if (!saved || saved.ok !== true) {
+      const conflict = saved && saved.reason === "assessment_review_conflict";
+      const deleted = saved && saved.reason === "client_deleted";
+      return jsonResponse({ok:false,message:deleted
+        ? "Klien sedang atau sudah dihapus. Tinjauan tidak disimpan."
+        : conflict
+          ? "Hasil asesmen berubah sejak dibuka. Muat ulang sebelum menyimpan tinjauan."
+          : "Tinjauan pemeriksa belum berhasil disimpan."},deleted||conflict?409:503);
+    }
     await appendClinicalAudit(env,clientId,actor,"save_two_session_clinical_assessment_review",[
       assessmentId,record.review.status,"checklist_"+checkedSafetyIds.length,
       incomingSummary ? "clinical_summary_and_soap_saved" : "review_notes_saved"
