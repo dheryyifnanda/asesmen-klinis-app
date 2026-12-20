@@ -36,7 +36,7 @@ function harness(options={}) {
   };
   const ctx={storage,blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
   const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Math,Response,
-    sendWebPush:async()=>{sent++;return "sent";}};
+    sendWebPush:async()=>{sent++;return "sent";},QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"]};
   vm.runInNewContext("async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv,VAPID_PRIVATE_KEY:"synthetic"}};
   const run=async body=>{const result=await sandbox.dispatch.call(instance,body);return result instanceof Response?result.json():result;};
@@ -60,13 +60,13 @@ test("journal message and preference handlers no longer write KV directly",()=>{
 });
 
 test("mark-read mutation is serialized and rejected after deletion",async()=>{
-  const h=harness({seed:{"journal:messages:CLI-SYNTHETIC":JSON.stringify([{id:"message-12345678",message:"synthetic",readAt:null}])}});
-  const before=await h.run({...h.base,type:"journal_messages_mutation",action:"mark_read",ids:["message-12345678"]});
+  const h=harness({seed:{"journal:messages:CLI-SYNTHETIC":JSON.stringify([{id:"abcdef12-3456-7890-abcd-ef1234567890",message:"synthetic",readAt:null}])}});
+  const before=await h.run({...h.base,type:"journal_messages_mutation",action:"mark_read",ids:["abcdef12-3456-7890-abcd-ef1234567890"]});
   assert.equal(before.ok,true);
   assert.equal(before.markedCount,1);
   const deletion=await h.run({type:"client_record_delete_claim",clientId:"CLI-SYNTHETIC",now:2000});
   assert.equal(deletion.ok,true);
-  const delayed=await h.run({...h.base,type:"journal_messages_mutation",action:"mark_read",ids:["message-12345678"]});
+  const delayed=await h.run({...h.base,type:"journal_messages_mutation",action:"mark_read",ids:["abcdef12-3456-7890-abcd-ef1234567890"]});
   assert.equal(delayed.ok,false);
   assert.equal(delayed.reason,"client_deleted");
 });
