@@ -37,6 +37,7 @@ function harness(){
  const notification=(id,clientId)=>({id,title:"Pembaruan asesmen",body:"Pembaruan sintetis",clientId,clientName:"Klien sintetis",sessionKey:"SESI1",eventType:"client_update",severity:"normal",urgency:false,createdAt:new Date().toISOString()});
  return {
   values,deleted,
+  notification,
   async append(item){const result=await sandbox.dispatch.call(instance,{type:"counselor_notification_append",notification:item});return result instanceof Response?result.json():result;},
   async remove(clientId){const result=await sandbox.dispatch.call(instance,{type:"counselor_notification_remove_client",clientId});return result instanceof Response?result.json():result;},
   history(){return JSON.parse(values.get("notifications:recent")||"[]");},
