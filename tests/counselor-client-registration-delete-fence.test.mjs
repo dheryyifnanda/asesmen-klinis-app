@@ -42,7 +42,7 @@ function harness({pauseKvGet=false,deleted=false}={}) {
    return next;
   }
  };
- const sandbox={Date,Number,String,Boolean,Object,JSON,Array,Math,Response};
+ const sandbox={Date,Number,String,Boolean,Object,JSON,Array,Math,Response,QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24","sesi25"]};
  vm.runInNewContext(
   "async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",
   sandbox
