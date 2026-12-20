@@ -66,7 +66,7 @@ test("notification append refuses after the client deletion tombstone is active"
 test("deletion cleanup and notification append share the same serialized history writer",async()=>{
  const h=harness();h.addClient("CLI-SYN-A");h.addClient("CLI-SYN-B");
  await h.append(h.notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A"));
- await h.append(notification("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","CLI-SYN-B"));
+ await h.append(h.notification("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","CLI-SYN-B"));
  const removed=await h.remove("CLI-SYN-A");
  assert.equal(removed.ok,true);assert.equal(removed.removed,1);
  assert.deepEqual(h.history().map(x=>x.clientId),["CLI-SYN-B"]);
