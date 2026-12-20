@@ -529,7 +529,8 @@ async function handleSession25TatRecord(request,url,env) {
     interpretationPolicy:"Verbatim and observational record only; no automated projective interpretation or diagnosis."
   };
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    const mutation=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(record)}]);
+    if (!mutation || mutation.ok!==true) return jsonResponse({ok:false,code:mutation&&mutation.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_WRITE_BLOCKED",message:"Data klien tidak tersedia atau sedang dihapus. Catatan tidak disimpan."},mutation&&mutation.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env,clientId,actor,"save_session25_tat_examiner_record",[
       "revision_"+record.revision,"completed_"+slots.filter(s=>s.status==="completed").length,
       "skipped_"+slots.filter(s=>s.status==="skipped").length
@@ -571,7 +572,8 @@ async function handleSession25SsctReview(request,url,env) {
   if(expectedRevision!==currentRevision)return jsonResponse({ok:false,conflict:true,message:"Arsip SSCT berubah sejak terakhir dimuat. Muat ulang sebelum menyimpan."},409);
   const now=new Date().toISOString();
   const record={schemaVersion:"1.0.0",clientId,sessionKey:"sesi25",instrumentId:"SSCT-SACKS-60-ID",examinerName,ratings,areaNotes,examinerNotes,revision:currentRevision+1,updatedAt:now,updatedBy:String(actor.user||"pemeriksa").slice(0,120),scoring:{automatic:false,aggregateScore:null},interpretationPolicy:"Examiner-entered item ratings and notes only; no automated interpretation or diagnosis."};
-  try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"save_session25_ssct_examiner_ratings",["revision_"+record.revision,"ratings_"+ratings.filter(x=>x.rating!=="").length]);}
+  try{const mutation=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(record)}]);
+    if (!mutation || mutation.ok!==true) return jsonResponse({ok:false,code:mutation&&mutation.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_WRITE_BLOCKED",message:"Data klien tidak tersedia atau sedang dihapus. Catatan tidak disimpan."},mutation&&mutation.reason==="client_deleted"?409:503);await appendClinicalAudit(env,clientId,actor,"save_session25_ssct_examiner_ratings",["revision_"+record.revision,"ratings_"+ratings.filter(x=>x.rating!=="").length]);}
   catch(_){return jsonResponse({ok:false,message:"Penilaian SSCT belum berhasil disimpan."},503);}
   return jsonResponse({ok:true,record});
 }
@@ -1005,7 +1007,10 @@ async function handleAiJournalSummary(request, env) {
       sections:Object.fromEntries(required.map(key=>[key,String(parsedOutput[key]).slice(0,12000)])),
       disclaimer:"DRAF SEMENTARA dari laporan diri; bukan diagnosis. Wajib ditinjau dan disempurnakan psikolog/psikiater.",humanReviewRequired:true,diagnosisFinalized:false
     };
-    await env.ASESMEN_KV.put("ai-journal-summary:"+clientId,JSON.stringify(summary),{expirationTtl:60*60*24*90});
+    const mutation=await persistClientRecordsGuarded(clientId,env,[{
+      key:"ai-journal-summary:"+clientId,value:JSON.stringify(summary),expirationTtl:60*60*24*90
+    }]);
+    if (!mutation || mutation.ok!==true) return jsonResponse({ok:false,code:mutation&&mutation.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_WRITE_BLOCKED",message:"Data klien tidak tersedia atau sedang dihapus. Ringkasan tidak disimpan."},mutation&&mutation.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env,clientId,actor,"ai_journal_summary_generated",[sessionKey,"entries_"+entries.length,summary.provider]);
     return jsonResponse({ok:true,summary});
   } catch(error) {
@@ -2077,6 +2082,12 @@ function getClientAccessLock(clientId, env) {
   if (!env.CLIENT_ACCESS_LOCKS) throw new Error("CLIENT_ACCESS_LOCKS binding is not configured");
   const id = env.CLIENT_ACCESS_LOCKS.idFromName(clientId);
   return env.CLIENT_ACCESS_LOCKS.get(id);
+}
+
+async function persistClientRecordsGuarded(clientId, env, writes) {
+  return await callClientAccessLock(clientId,env,{
+    type:"client_record_guarded_put",clientId,writes
+  });
 }
 
 async function callClientAccessLock(clientId, env, operation) {
@@ -4991,7 +5002,10 @@ async function handleSaveClinicalDocumentation(request, env) {
     }
     documentation[field] = value;
   }
-  await env.ASESMEN_KV.put("clinical-documentation:" + clientId, JSON.stringify(documentation));
+  const mutation = await persistClientRecordsGuarded(clientId,env,[{
+    key:"clinical-documentation:"+clientId,value:JSON.stringify(documentation)
+  }]);
+  if (!mutation || mutation.ok!==true) return jsonResponse({ok:false,code:mutation&&mutation.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_WRITE_BLOCKED",message:"Data klien tidak tersedia atau sedang dihapus. Dokumentasi tidak disimpan."},mutation&&mutation.reason==="client_deleted"?409:503);
   await appendClinicalAudit(env, clientId, await authenticateCounselor(request, env), "update_documentation", Object.keys(documentation).filter(key => key !== "clientId" && key !== "updatedAt"));
   return jsonResponse({ ok: true, documentation });
 }
@@ -7213,11 +7227,14 @@ async function handleSaveAdultClinicalRecord(request, env) {
   const sessionKey = String(body.sessionKey || "sesi1");
   if (!QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey)) return jsonResponse({ ok:false, message:"Sesi rekam klinis tidak valid." },400);
   const record = { clientId, sessionKey, data, updatedAt: new Date().toISOString(), updatedBy: String(actor.user || "konselor").slice(0,120), reviewStatus: "reviewed", reviewedAt: new Date().toISOString(), reviewedBy: String(actor.user || "konselor").slice(0,120) };
-  await env.ASESMEN_KV.put("adult-clinical-record:" + clientId + ":" + sessionKey, JSON.stringify(record));
-  await env.ASESMEN_KV.put("assessment-results-source:record:" + clientId + ":" + sessionKey, JSON.stringify({
-    source: "REKAM_KLIEN", clientId, sessionKey, updatedAt: record.updatedAt,
-    storageKey: "adult-clinical-record:" + clientId + ":" + sessionKey
-  }));
+  const mutation = await persistClientRecordsGuarded(clientId,env,[
+    {key:"adult-clinical-record:"+clientId+":"+sessionKey,value:JSON.stringify(record)},
+    {key:"assessment-results-source:record:"+clientId+":"+sessionKey,value:JSON.stringify({
+      source:"REKAM_KLIEN",clientId,sessionKey,updatedAt:record.updatedAt,
+      storageKey:"adult-clinical-record:"+clientId+":"+sessionKey
+    })}
+  ]);
+  if (!mutation || mutation.ok!==true) return jsonResponse({ok:false,code:mutation&&mutation.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_WRITE_BLOCKED",message:"Data klien tidak tersedia atau sedang dihapus. Rekam klinis tidak disimpan."},mutation&&mutation.reason==="client_deleted"?409:503);
   await appendClinicalAudit(env, clientId, actor, "update_adult_clinical_record", ["adult_clinical_record", sessionKey, ...Object.keys(data).slice(0, 25)]);
   return jsonResponse({ ok: true, record });
 }
@@ -8408,6 +8425,50 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result),{
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
+    }
+    if (body.type === "client_record_guarded_put") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const clientRaw=await kv.get("client:"+clientId);
+          if (!clientRaw) return {ok:false,reason:"client_not_found"};
+          let clientRecord;
+          try { clientRecord=JSON.parse(clientRaw); } catch (_) { return {ok:false,reason:"client_unreadable"}; }
+          if (!clientRecord || typeof clientRecord!=="object" || Array.isArray(clientRecord) ||
+              (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) return {ok:false,reason:"client_unreadable"};
+          const allowedPrefixes=[
+            "clinical-documentation:",
+            "adult-clinical-record:",
+            "assessment-results-source:record:",
+            "session25-tat:",
+            "session25-ssct-review:",
+            "ai-journal-summary:"
+          ];
+          const writes=body.writes;
+          if (!Array.isArray(writes) || writes.length<1 || writes.length>4) return {ok:false,reason:"invalid_payload"};
+          let totalBytes=0;
+          for (const item of writes) {
+            if (!item || typeof item!=="object" || typeof item.key!=="string" || typeof item.value!=="string") return {ok:false,reason:"invalid_payload"};
+            const allowed=allowedPrefixes.some(prefix=>item.key===prefix+clientId || item.key.startsWith(prefix+clientId+":"));
+            if (!allowed || item.key==="client:deleted") return {ok:false,reason:"invalid_key"};
+            totalBytes+=item.value.length;
+            if (totalBytes>450000) return {ok:false,reason:"payload_too_large"};
+          }
+          for (const item of writes) {
+            const options=item.expirationTtl ? {expirationTtl:item.expirationTtl} : undefined;
+            await kv.put(item.key,item.value,options);
+          }
+          return {ok:true,written:writes.length};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     if (body.type === "client_record_delete_claim") {
       let result;
