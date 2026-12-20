@@ -16,15 +16,18 @@ test("README documents the complete current assessment sessions and guarded clin
   assert.doesNotMatch(readme, /Google Gemini API is the only generative AI provider for clinical workflows/);
 });
 
-test("general AI documentation matches production provider order and current models", () => {
-  assert.match(assistantDocs, /gemini,openai,cloudflare/);
-  assert.match(assistantDocs, /gpt-4\.1-mini/);
-  assert.match(assistantDocs, /gemini-3\.5-flash-lite/);
-  assert.match(assistantDocs, /gpt-6\.2-astra/);
+test("general AI documentation matches the verified Cloudflare-only production provider configuration", () => {
+  assert.ok(assistantDocs.includes("| Cloudflare Workers AI | Enabled | \`@cf/openai/gpt-oss-20b\` |"));
+  assert.ok(assistantDocs.includes("active automatic provider order is \`cloudflare\` only"));
+  for (const provider of ["OpenAI", "Google Gemini", "Groq", "OpenRouter", "Anthropic"]) {
+    assert.ok(assistantDocs.includes("| " + provider + " | Disabled | Not used |"), provider + " documentation must reflect its disabled production state");
+  }
   assert.match(assistantDocs, /AI_CLINICAL_EXTERNAL_PROVIDERS_ENABLED=false/);
   assert.match(assistantDocs, /browser memory only/i);
   assert.match(assistantDocs, /Cari Web|web search/i);
-  assert.doesNotMatch(assistantDocs, /openai,anthropic,gemini,cloudflare/);
+  assert.match(assistantDocs, /AI_ASSISTANT_OPENROUTER_ENABLED=true/);
+  assert.doesNotMatch(assistantDocs, /gemini,openai,cloudflare/);
+  assert.doesNotMatch(assistantDocs, /gpt-4\.1-mini|gemini-3\.5-flash-lite|gpt-6\.2-astra/);
 });
 
 test("provider validation instructions separate offline synthetic checks from clinical approval", () => {
