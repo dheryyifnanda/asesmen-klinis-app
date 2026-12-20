@@ -2021,6 +2021,9 @@ async function verifyToken(token, secret) {
   } catch (_) { return null; }
 }
 
+// Fail closed until every client-data route enforces owner-approved, client-scoped professional RBAC.
+const PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED = false;
+
 async function authenticateCounselor(request, env) {
   const allowedRoles = new Set(["counselor", "psychologist", "psychiatrist"]);
   const bearer = await verifyToken(getBearerToken(request), env.TOKEN_SECRET);
@@ -2031,6 +2034,7 @@ async function authenticateCounselor(request, env) {
   const actor = bearer && allowedRoles.has(bearer.role) ? bearer :
     cookieVerified && allowedRoles.has(cookieVerified.role) ? cookieVerified : null;
   if (!actor) return null;
+  if (actor.role !== "counselor" && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED) return null;
   if (actor.role === "counselor") return actor;
   // Check account state and authVersion on every protected request so deactivation
   // and password reset revoke existing professional sessions immediately.
@@ -2139,6 +2143,9 @@ async function handleLogin(request, env) {
   }
   if (!isOwnerLogin && !professional) {
     return jsonResponse({ ok: false, message: "Username atau kata sandi tidak valid, atau akun belum aktif." }, 401);
+  }
+  if (!isOwnerLogin && professional && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED) {
+    return jsonResponse({ ok: false, code: "PROFESSIONAL_ACCESS_NOT_READY", message: "Login akun profesional sementara dinonaktifkan sampai pembatasan akses data klien per akun tersedia dan teruji. Hubungi Owner." }, 403);
   }
   try {
     await loginRateOperation(request, env, "login_rate_reset");
