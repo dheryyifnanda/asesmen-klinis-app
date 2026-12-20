@@ -3882,7 +3882,7 @@ async function handleSaveClientProgress(request, env, ctx) {
     record.clientName = record.clientName || clientName;
     record.lockedByName = true;
     if (!identityWasLocked) {
-      const identityTask = registerClientIdentity(env, clientId, record.clientName, "questionnaire");
+      const identityTask = registerClientIdentityGuarded(env, clientId, record.clientName, "questionnaire");
       if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(identityTask.catch(() => {}));
       else await identityTask;
     }
