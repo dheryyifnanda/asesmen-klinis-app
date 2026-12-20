@@ -6,7 +6,7 @@ function makeHarness({authorized=true,initial=null}={}){
  const store=new Map();if(initial)store.set("session25-tat:CLI-TEST01",JSON.stringify(initial));const audits=[];
  const box={authenticateCounselor:async()=>authorized?{user:"examiner-test"}:null,validClientId:id=>/^CLI-[A-Z0-9]{4,}$/.test(id),
  jsonResponse:(body,status=200)=>({body,status}),readJson:async(req)=>({body:req.body||{}}),
- appendClinicalAudit:async(...args)=>audits.push(args),env:null};
+ appendClinicalAudit:async(...args)=>audits.push(args),persistClientRecordsGuarded:async(clientId,env,writes)=>{if(clientId!=="CLI-TEST01")return {ok:false,reason:"client_not_found"};for(const item of writes)await env.ASESMEN_KV.put(item.key,item.value,item.expirationTtl?{expirationTtl:item.expirationTtl}:undefined);return {ok:true,written:writes.length};},env:null};
  box.env={ASESMEN_KV:{get:async k=>store.get(k)||null,put:async(k,v)=>store.set(k,v)}};
  vm.runInNewContext(worker.slice(start,end)+"\nglobalThis.handler=handleSession25TatRecord;",box);
  return {box,store,audits,call:(method,body)=>box.handler({method,body},new URL("https://app.test/api/session25/tat?clientId=CLI-TEST01"),box.env)};
@@ -24,7 +24,7 @@ const ssctStart=worker.indexOf("async function handleSession25SsctReview("),ssct
 assert.ok(ssctStart>=0&&ssctEnd>ssctStart,"SSCT examiner API handler must exist");
 function ssctHarness({authorized=true}={}){
  const store=new Map(),audits=[];
- const box={authenticateCounselor:async()=>authorized?{user:"examiner-test"}:null,validClientId:id=>/^CLI-[A-Z0-9]{4,}$/.test(id),jsonResponse:(body,status=200)=>({body,status}),readJson:async(req)=>({body:req.body||{}}),appendClinicalAudit:async(...args)=>audits.push(args)};
+ const box={authenticateCounselor:async()=>authorized?{user:"examiner-test"}:null,validClientId:id=>/^CLI-[A-Z0-9]{4,}$/.test(id),jsonResponse:(body,status=200)=>({body,status}),readJson:async(req)=>({body:req.body||{}}),appendClinicalAudit:async(...args)=>audits.push(args),persistClientRecordsGuarded:async(clientId,env,writes)=>{if(clientId!=="CLI-TEST01")return {ok:false,reason:"client_not_found"};for(const item of writes)await env.ASESMEN_KV.put(item.key,item.value,item.expirationTtl?{expirationTtl:item.expirationTtl}:undefined);return {ok:true,written:writes.length};}};
  const env={ASESMEN_KV:{get:async k=>store.get(k)||null,put:async(k,v)=>store.set(k,v)}};
  vm.runInNewContext(worker.slice(ssctStart,ssctEnd)+"\nglobalThis.handler=handleSession25SsctReview;",box);
  return {box,store,audits,call:(method,body)=>box.handler({method,body},new URL("https://app.test/api/session25/ssct-review?clientId=CLI-TEST01"),env)};
