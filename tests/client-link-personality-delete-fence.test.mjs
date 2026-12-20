@@ -43,7 +43,7 @@ test("questionnaire and personality handlers no longer write client data directl
  const link=extract("async function handleCreateQuestionnaireLink","async function handleResolveQuestionnaireLink");
  const exploratory=extract("async function handleSaveExploratoryPersonalitySubmission","async function handleCreateQuestionnaireLink");
  const mbti=extract("async function handleSavePersonalitySubmission","async function handleGetPersonalitySubmissions");
- const summary=extract("async function handleSaveClientPsychologicalSummary","async function ");
+ const summary=worker.slice(worker.indexOf("async function handleSaveClientPsychologicalSummary"));
  assert.ok(link.includes("client_questionnaire_link_create"));assert.doesNotMatch(link,/ASESMEN_KV\.put\(/);
  assert.ok(exploratory.includes("persistClientRecordsGuarded"));assert.doesNotMatch(exploratory,/ASESMEN_KV\.put\(key/);
  assert.ok(mbti.includes("persistClientRecordsGuarded"));assert.doesNotMatch(mbti,/ASESMEN_KV\.put\(key/);
