@@ -11,8 +11,8 @@ test("all clinical draft persistence branches use the deletion fence",()=>{
 });
 const reportStart=worker.indexOf("async function handleUpdateClinicalReportStatus"),reportEnd=worker.indexOf("\nasync function ",reportStart+30),report=worker.slice(reportStart,reportEnd);
 test("clinical report status and content mirrors use the client deletion fence",()=>{
- assert.equal((report.match(/persistClientRecordsGuarded\\(clientId,env/g)||[]).length,4);
- assert.doesNotMatch(report,/ASESMEN_KV\\.put\\(/);
+ assert.equal((report.match(/persistClientRecordsGuarded\(clientId,env/g)||[]).length,4);
+ assert.doesNotMatch(report,/ASESMEN_KV\.put\(/);
 });
 const bgStart=worker.indexOf("async function generateAutomaticDeterministicClinicalDraft"),bgEnd=worker.indexOf("\nasync function ",bgStart+30),bg=worker.slice(bgStart,bgEnd);
 test("background deterministic draft generation also uses the deletion fence",()=>{assert.ok(bg.includes("persistClientRecordsGuarded(clientId,env"));assert.doesNotMatch(bg,/ASESMEN_KV\.put\(draftKey/);});
