@@ -6872,7 +6872,8 @@ async function handleAiClinicalAssistant(request, env) {
       existingDraft,
       actor.user
     );
-    await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
+    const draftSave=await persistClientRecordsGuarded(clientId,env,[{key:storageKey,value:JSON.stringify(draft)}]);
+    if(!draftSave||draftSave.ok!==true)return jsonResponse({ok:false,code:draftSave&&draftSave.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_DRAFT_SAVE_BLOCKED",message:"Draf klinis tidak disimpan karena data klien tidak tersedia atau sedang dihapus."},draftSave&&draftSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env,clientId,actor,"deterministic_clinical_draft_created",[
       "server_recomputed_from_stored_answers",
       ...Object.keys(draft.sections)
@@ -6906,7 +6907,8 @@ async function handleAiClinicalAssistant(request, env) {
     draft={...draft,clientId,sessionKey:requestedSessionKey,sections:updatedSections,counselorEditedSections,
       content:Object.entries(sectionTitles).map(([key,title],index)=>(index+1)+". "+title+"\n"+String(updatedSections[key]||"")).join("\n\n"),
       updatedAt:new Date().toISOString(),updatedBy:String(actor.user||"konselor").slice(0,120),status:"draft",reviewRequired:true};
-    await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft));
+    const draftSave=await persistClientRecordsGuarded(clientId,env,[{key:storageKey,value:JSON.stringify(draft)}]);
+    if(!draftSave||draftSave.ok!==true)return jsonResponse({ok:false,code:draftSave&&draftSave.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_DRAFT_SAVE_BLOCKED",message:"Draf klinis tidak disimpan karena data klien tidak tersedia atau sedang dihapus."},draftSave&&draftSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env,clientId,actor,"ai_assessment_section_revised",[sectionKey]);
     return jsonResponse({ok:true,draft,sectionKey,savedAt:draft.updatedAt});
   }
@@ -6982,7 +6984,8 @@ async function handleAiClinicalAssistant(request, env) {
     try {
       const aiResult=await callClinicalAiModel(env,"Anda adalah asisten dokumentasi psikososial afirmatif. Kembalikan draf teks terstruktur; jangan mengarang data.",JSON.stringify(prompt),consentDocumentation,{maxOutputTokens:5000,thinkingLevel:"LOW",clientId,sessionKey:requestedSessionKey,clientName:String(clientRecord.clientName||""),actor});
       const draft={clientId,sessionKey:"affirmative",provider:aiResult.provider||aiResult.providerName||"AI",createdAt:new Date().toISOString(),status:"draft",content:aiResult.output||aiResult.text||"",aiGovernance:aiResult.governance||{status:CLINICAL_AI_DRAFT_STATUS,disclaimer:CLINICAL_AI_DRAFT_NOTICE,humanReviewRequired:true}};
-      await env.ASESMEN_KV.put(storageKey,JSON.stringify(draft),{expirationTtl:60*60*24*90});
+      const draftSave=await persistClientRecordsGuarded(clientId,env,[{key:storageKey,value:JSON.stringify(draft),expirationTtl:60*60*24*90}]);
+      if(!draftSave||draftSave.ok!==true)return jsonResponse({ok:false,code:draftSave&&draftSave.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_DRAFT_SAVE_BLOCKED",message:"Draf psikososial tidak disimpan karena data klien tidak tersedia atau sedang dihapus."},draftSave&&draftSave.reason==="client_deleted"?409:503);
       await appendClinicalAudit(env,clientId,actor,"affirmative_ai_draft_generated",["lgbtqAffirmative"]);
       return jsonResponse({ok:true,draft});
     } catch(error) {
@@ -7132,7 +7135,8 @@ async function handleAiClinicalAssistant(request, env) {
     reviewRequired: true,
     disclaimer: "Analisis belum diverifikasi atau disetujui. Bukan diagnosis atau keputusan klinis."
   };
-  await env.ASESMEN_KV.put(storageKey, JSON.stringify(draft));
+  const draftSave=await persistClientRecordsGuarded(clientId,env,[{key:storageKey,value:JSON.stringify(draft)}]);
+  if(!draftSave||draftSave.ok!==true)return jsonResponse({ok:false,code:draftSave&&draftSave.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_DRAFT_SAVE_BLOCKED",message:"Draf klinis tidak disimpan karena data klien tidak tersedia atau sedang dihapus."},draftSave&&draftSave.reason==="client_deleted"?409:503);
   await appendClinicalAudit(env, clientId, actor, "generate_ai_clinical_draft", ["scores", "clinical_documentation"]);
   return jsonResponse({ ok: true, draft });
 }
@@ -8401,7 +8405,8 @@ export class ClientAccessLock {
             "assessment-results-source:record:",
             "session25-tat:",
             "session25-ssct-review:",
-            "ai-journal-summary:"
+            "ai-journal-summary:",
+            "ai-clinical-draft:"
           ];
           const writes=body.writes;
           if (!Array.isArray(writes) || writes.length<1 || writes.length>4) return {ok:false,reason:"invalid_payload"};
