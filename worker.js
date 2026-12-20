@@ -5068,11 +5068,10 @@ async function handleSaveExploratoryPersonalitySubmission(body, env) {
   const submission={clientId,instrumentId,participantName,answers,result,
     consent:{accepted:true,version:consent.version,participantName,signatureMethod:consent.signatureMethod,signatureDataUrl:consent.signatureDataUrl,acceptedAt:new Date().toISOString()},
     completedAt:new Date().toISOString(),source:"menu6-original-exploratory-v1"};
-  try{
-    await env.ASESMEN_KV.put(key,JSON.stringify(submission),{expirationTtl:60*60*24*365*5});
-    await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6",instrumentId,String(config.itemCount)+"_items"]);
-  }catch(_){await env.ASESMEN_KV.delete(key).catch(()=>{});return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Silakan kirim ulang."},503);}
-  return jsonResponse({ok:true,result,completedAt:submission.completedAt});
+  let saved;try{saved=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(submission),expirationTtl:60*60*24*365*5,ifAbsent:true}]);}catch(_){return jsonResponse({ok:false,message:"Pengaman penyimpanan jawaban tidak tersedia. Silakan coba kembali."},503);}
+  if(!saved||saved.ok!==true){const reason=saved&&saved.reason,status=reason==="client_deleted"?409:reason==="client_not_found"?404:reason==="already_exists"?409:503;return jsonResponse({ok:false,code:reason==="client_deleted"?"CLIENT_DELETED":"PERSONALITY_SUBMISSION_SAVE_FAILED",message:reason==="client_deleted"?"Tautan klien sudah tidak aktif. Jawaban tidak disimpan.":reason==="already_exists"?"Jawaban dengan tautan ini sudah pernah dikirim. Minta tautan baru kepada konselor untuk pengisian ulang.":"Jawaban belum berhasil disimpan. Silakan coba kembali."},status);}
+  let auditRecorded=true;try{await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6",instrumentId,String(config.itemCount)+"_items"]);}catch(_){auditRecorded=false;}
+  return jsonResponse({ok:true,auditRecorded,result,completedAt:submission.completedAt});
 }
 
 async function handleCreateQuestionnaireLink(request, env) {
@@ -5091,9 +5090,11 @@ async function handleCreateQuestionnaireLink(request, env) {
     return jsonResponse({ ok:false, disabled:true, message:"Sesi atau modul kuesioner tidak dikenal atau belum tersedia." }, 403);
   }
   const raw = await env.ASESMEN_KV.get("client:" + clientId);
+  if (!raw) return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
   let record;
-  try { record = raw ? JSON.parse(raw) : defaultClientRecord(clientId); }
+  try { record = JSON.parse(raw); }
   catch (_) { return jsonResponse({ ok:false, message:"Data klien tidak dapat dibaca." }, 500); }
+  if (!record || typeof record!=="object" || Array.isArray(record) || (record.clientId && String(record.clientId)!==clientId)) return jsonResponse({ok:false,message:"Data klien tidak valid."},409);
   if (isSpecialModule) {
     const permissions = Object.assign({ lgbtqHivAwareness:false, hivResearch:false }, record.allowedQuestionnaires || {});
     const permitted = type === "affirmative" ? permissions.lgbtqHivAwareness === true : permissions.hivResearch === true;
@@ -5120,13 +5121,11 @@ async function handleCreateQuestionnaireLink(request, env) {
   // record.allowedSession here: that field controls the separate generic client
   // menu link, and changing it on every issuance makes that link drift to the
   // last issued session (often Sesi 13).
-  try {
-    await env.ASESMEN_KV.put("questionnaire-link:" + codeHash, JSON.stringify(linkRecord), { expirationTtl: 7 * 24 * 60 * 60 });
-    await appendClinicalAudit(env, clientId, actor, "issue_questionnaire_link", [type]);
-  } catch (_) {
-    await env.ASESMEN_KV.delete("questionnaire-link:" + codeHash).catch(() => {});
-    return jsonResponse({ ok:false, message:"Tautan khusus belum berhasil disimpan. Silakan coba kembali." }, 503);
-  }
+  let issued;
+  try { issued=await callClientAccessLock(clientId,env,{type:"client_questionnaire_link_create",clientId,codeHash,linkRecord,now}); }
+  catch (_) { return jsonResponse({ok:false,message:"Penguncian penerbitan tautan klien tidak tersedia. Coba kembali."},503); }
+  if(!issued||issued.ok!==true){const reason=issued&&issued.reason,status=reason==="client_deleted"?409:reason==="client_not_found"?404:reason==="link_collision"?409:503;return jsonResponse({ok:false,code:reason==="client_deleted"?"CLIENT_DELETED":"QUESTIONNAIRE_LINK_ISSUE_FAILED",message:reason==="client_deleted"?"Klien sedang atau sudah dihapus. Tautan tidak diterbitkan.":reason==="client_not_found"?"Data klien tidak ditemukan.":"Tautan khusus belum berhasil diterbitkan. Silakan coba kembali."},status);}
+  await appendClinicalAudit(env,clientId,actor,"issue_questionnaire_link",[type]);
   return jsonResponse({ ok:true, code, type, module:linkRecord.module, sessionKey:linkRecord.sessionKey || "", expiresAt:new Date(expiresAt).toISOString() });
 }
 
@@ -5233,14 +5232,10 @@ async function handleSavePersonalitySubmission(request, env) {
     consent:{accepted:true,version:consent.version,participantName,signatureMethod:consent.signatureMethod,signatureDataUrl:consent.signatureDataUrl,acceptedAt:new Date().toISOString()},
     completedAt:new Date().toISOString(),source:"menu6-mbti40-pdf-v1"
   };
-  try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(submission),{expirationTtl:60*60*24*365*5});
-    await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6","mbti40","40_items"]);
-  } catch (_) {
-    await env.ASESMEN_KV.delete(key).catch(()=>{});
-    return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Silakan kirim ulang."},503);
-  }
-  return jsonResponse({ok:true,result,completedAt:submission.completedAt});
+  let saved;try{saved=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(submission),expirationTtl:60*60*24*365*5,ifAbsent:true}]);}catch(_){return jsonResponse({ok:false,message:"Pengaman penyimpanan jawaban tidak tersedia. Silakan coba kembali."},503);}
+  if(!saved||saved.ok!==true){const reason=saved&&saved.reason,status=reason==="client_deleted"?409:reason==="client_not_found"?404:reason==="already_exists"?409:503;return jsonResponse({ok:false,code:reason==="client_deleted"?"CLIENT_DELETED":"PERSONALITY_SUBMISSION_SAVE_FAILED",message:reason==="client_deleted"?"Tautan klien sudah tidak aktif. Jawaban tidak disimpan.":reason==="already_exists"?"Jawaban dengan tautan ini sudah pernah dikirim. Minta tautan baru kepada konselor untuk pengisian ulang.":"Jawaban belum berhasil disimpan. Silakan coba kembali."},status);}
+  let auditRecorded=true;try{await appendClinicalAudit(env,clientId,{user:"client-invitation"},"submit_personality_reflection",["menu6","mbti40","40_items"]);}catch(_){auditRecorded=false;}
+  return jsonResponse({ok:true,auditRecorded,result,completedAt:submission.completedAt});
 }
 
 async function handleGetPersonalitySubmissions(request,url,env) {
@@ -8371,7 +8366,23 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
-    if (body.type === "client_record_guarded_put") {
+        if (body.type === "client_questionnaire_link_create") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),hash=String(body.codeHash||""),link=body.linkRecord,now=Number(body.now)||Date.now();
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!/^[a-f0-9]{64}$/.test(hash)||!link||typeof link!=="object"||Array.isArray(link)||String(link.clientId||"")!==id||typeof link.type!=="string"||link.type.length>64||typeof link.module!=="string"||link.module.length>64||!Number.isFinite(link.expiresAt)||link.expiresAt<=now||link.expiresAt>now+7*86400000+60000)return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let raw;try{raw=await kv.get("client:"+id);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(!raw)return {ok:false,reason:"client_not_found"};
+        let client;try{client=JSON.parse(raw);}catch(_){return {ok:false,reason:"client_unreadable"};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable"};
+        const key="questionnaire-link:"+hash,existing=await kv.get(key);if(existing!==null&&existing!==undefined)return {ok:false,reason:"link_collision"};
+        await kv.put(key,JSON.stringify(link),{expirationTtl:Math.max(1,Math.ceil((link.expiresAt-now)/1000))});return {ok:true,key};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+if (body.type === "client_record_guarded_put") {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
@@ -8394,6 +8405,9 @@ export class ClientAccessLock {
             "session25-ssct-review:",
             "ai-journal-summary:",
             "ai-clinical-draft:",
+            "personality-submission:",
+            "client-psychological-summary:",
+            "assessment-results-source:summary:",
             "clinical-report-status:",
             "clinical-report-content:"
           ];
@@ -8401,12 +8415,13 @@ export class ClientAccessLock {
           if (!Array.isArray(writes) || writes.length<1 || writes.length>4) return {ok:false,reason:"invalid_payload"};
           let totalBytes=0;
           for (const item of writes) {
-            if (!item || typeof item!=="object" || typeof item.key!=="string" || typeof item.value!=="string") return {ok:false,reason:"invalid_payload"};
+            if (!item || typeof item!=="object" || typeof item.key!=="string" || typeof item.value!=="string" || (item.ifAbsent!==undefined && typeof item.ifAbsent!=="boolean")) return {ok:false,reason:"invalid_payload"};
             const allowed=allowedPrefixes.some(prefix=>item.key===prefix+clientId || item.key.startsWith(prefix+clientId+":"));
             if (!allowed || item.key==="client:deleted") return {ok:false,reason:"invalid_key"};
             totalBytes+=item.value.length;
             if (totalBytes>450000) return {ok:false,reason:"payload_too_large"};
           }
+          for (const item of writes) { if(item.ifAbsent===true){const existing=await kv.get(item.key);if(existing!==null&&existing!==undefined)return {ok:false,reason:"already_exists"};} }
           for (const item of writes) {
             const options=item.expirationTtl ? {expirationTtl:item.expirationTtl} : undefined;
             await kv.put(item.key,item.value,options);
@@ -9492,13 +9507,11 @@ async function handleSaveClientPsychologicalSummary(request, env) {
     if (saved && saved.reason === "conflict") return jsonResponse({ ok: false, code: "CLIENT_SUMMARY_CONFLICT", message: "Ringkasan telah diubah di perangkat lain. Muat ulang sebelum menyimpan.", revision: saved.revision || 0 }, 409);
     return jsonResponse({ ok: false, message: "Penyimpanan ringkasan menolak perubahan." }, 409);
   }
-  try {
-    await env.ASESMEN_KV.put("client-psychological-summary:" + clientId, JSON.stringify(saved.entry));
-    await env.ASESMEN_KV.put("assessment-results-source:summary:" + clientId, JSON.stringify({
-      source: "LEMBAR_KERJA_RINGKASAN", clientId, updatedAt: saved.entry.updatedAt || new Date().toISOString(),
-      revision: saved.revision, storageKey: "client-psychological-summary:" + clientId
-    }));
-  } catch (_) { /* Durable Object remains authoritative; KV mirrors are best-effort. */ }
+  const mirror=await persistClientRecordsGuarded(clientId,env,[
+    {key:"client-psychological-summary:"+clientId,value:JSON.stringify(saved.entry)},
+    {key:"assessment-results-source:summary:"+clientId,value:JSON.stringify({source:"LEMBAR_KERJA_RINGKASAN",clientId,updatedAt:saved.entry.updatedAt||new Date().toISOString(),revision:saved.revision,storageKey:"client-psychological-summary:"+clientId})}
+  ]);
+  if(!mirror||mirror.ok!==true)return jsonResponse({ok:false,code:mirror&&mirror.reason==="client_deleted"?"CLIENT_DELETED":"CLIENT_SUMMARY_MIRROR_SAVE_FAILED",message:"Mirror ringkasan tidak disimpan karena data klien tidak tersedia atau sedang dihapus."},mirror&&mirror.reason==="client_deleted"?409:503);
   await appendClinicalAudit(env, clientId, actor, action === "discussed" ? "client_summary_discussed" : action === "ready" ? "client_summary_marked_ready" : "client_summary_saved", ["revision:" + saved.revision]);
   return jsonResponse({ ok: true, revision: saved.revision, client_summary: normalized, updatedAt: saved.entry.updatedAt });
 }
