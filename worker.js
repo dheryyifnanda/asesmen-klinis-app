@@ -1962,7 +1962,7 @@ async function readClinicalAssessmentIdentityEvidence(env, clientId) {
   if (!complete) session1Name = "";
   return {journalName,session1Name};
 }
-async function registerClientIdentity(env, clientId, fullName, source) {
+async function registerClientIdentityIndex(env, clientId, fullName, source) {
   const normalizedName = normalizeClientIdentityName(fullName);
   if (!validClientId(clientId) || normalizedName.length < 3) return { ok:false, matches:[] };
   const nameHash = await sha256Hex(normalizedName);
@@ -1983,6 +1983,13 @@ async function registerClientIdentity(env, clientId, fullName, source) {
   return { ok:true, nameHash, matches:index.clientIds.filter(id => id !== clientId), source:String(source || "unknown").slice(0,40) };
 }
 
+
+async function registerClientIdentity(env, clientId, fullName, source) {
+  if (!validClientId(clientId)) return {ok:false,matches:[]};
+  return await callClientAccessLock(clientId,env,{
+    type:"client_identity_register",clientId,fullName:String(fullName||""),source:String(source||"unknown").slice(0,40)
+  });
+}
 function validClientId(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 }
@@ -7215,6 +7222,27 @@ export class ClientAccessLock {
     try { body = await request.json(); } catch (_) {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
     }
+    if (body.type === "client_identity_register") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted",matches:[]};
+        const id=String(body.clientId||""),fullName=String(body.fullName||"");
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||fullName.length>160)return {ok:false,reason:"invalid_payload",matches:[]};
+        const normalized=normalizeClientIdentityName(fullName);
+        if(normalized.length<3)return {ok:false,reason:"invalid_identity",matches:[]};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable",matches:[]};
+        let raw;try{raw=await kv.get("client:"+id);}catch(_){return {ok:false,reason:"storage_unavailable",matches:[]};}
+        if(!raw)return {ok:false,reason:"client_not_found",matches:[]};
+        let client;try{client=JSON.parse(raw);}catch(_){return {ok:false,reason:"client_unreadable",matches:[]};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable",matches:[]};
+        return await registerClientIdentityIndex(this.env,id,fullName,body.source);
+      });}catch(error){
+        const message=String(error&&error.message||"");
+        if(message==="CLIENT_IDENTITY_INDEX_UNREADABLE"||message==="CLIENT_IDENTITY_INDEX_INVALID")return {ok:false,reason:message.toLowerCase(),matches:[]};
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable",matches:[]}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
     if (body.type === "client_notification_eligibility") {
       let result;
       try {
@@ -7519,7 +7547,7 @@ export class ClientAccessLock {
           record.updatedAt=new Date(now).toISOString();
           if (!assessmentReplay) await kv.put(assessmentKey,JSON.stringify(assessmentRecord));
           await kv.put(key,JSON.stringify(record));
-          await registerClientIdentity(this.env,clientId,record.clientName,"clinical_assessment");
+          await registerClientIdentityIndex(this.env,clientId,record.clientName,"clinical_assessment");
           return {ok:true,record,identityReconciled};
         });
       } catch (_) {
