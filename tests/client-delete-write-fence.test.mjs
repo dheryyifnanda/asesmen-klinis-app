@@ -21,7 +21,7 @@ function harness({deleted=false,clientExists=true}={}) {
   const ctx={storage,async blockConcurrencyWhile(fn){return fn();}};
   const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Response,validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(value)};
   vm.runInNewContext("async function dispatch(body){"+operation+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
-  return {dispatch:body=>sandbox.dispatch.call({ctx,env:{ASESMEN_KV:kv}},body),writes,values};
+  return {dispatch:async body=>{const response=await sandbox.dispatch.call({ctx,env:{ASESMEN_KV:kv}},body);return response instanceof Response?await response.json():response;},writes,values};
 }
 
 test("guarded multi-record write persists only for an existing non-deleted client",async()=>{
