@@ -27,7 +27,8 @@ function harness(options={}) {
     async transaction(fn){const tx={async get(key){return storageValues.get(key);},async put(key,value){storageValues.set(key,value);},async delete(key){storageValues.delete(key);}};return fn(tx);}
   };
   const ctx={storage,blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
-  let sent=0;\n  const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Math,Response,isAllowedJournalPushEndpoint:value=>typeof value==="string"&&value.startsWith("https://"),localJournalClock:()=>({date:"2026-12-20",hour:21,minute:0}),previousLocalDate:()=> "2026-12-19",sendWebPush:async()=>{sent++;return "sent";},QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"]};
+  let sent=0;
+  const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Math,Response,isAllowedJournalPushEndpoint:value=>typeof value==="string"&&value.startsWith("https://"),localJournalClock:()=>({date:"2026-12-20",hour:21,minute:0}),previousLocalDate:()=> "2026-12-19",sendWebPush:async()=>{sent++;return "sent";},QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"]};
   vm.runInNewContext("async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
   const instance={ctx,env:{ASESMEN_KV:kv,VAPID_PRIVATE_KEY:"synthetic"}};
   const run=async body=>{const result=await sandbox.dispatch.call(instance,body);return result instanceof Response?result.json():result;};
