@@ -1428,7 +1428,7 @@ jobs:
           grep -Fq 'window.location.search + window.location.hash' <<< "$legacy_journal_html"
           grep -Fq 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' <<< "$sw_js"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation' <<< "$sw_js"
-          grep -Fq '/client-records-v20261210.js?v=20261214-sessions25-report-v1' <<< "$sw_js"
+          grep -Fq '/client-records-v20261210.js?v=20261220-report-status-v1' <<< "$sw_js"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$html"
           grep -Fq 'integrated-assessment-report-v20261210.js' <<< "$sw_js"
           integrated_report_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/integrated-assessment-report-v20261210.js")"
