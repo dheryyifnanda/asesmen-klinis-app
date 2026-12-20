@@ -140,3 +140,25 @@ test("anonymization fails closed on malformed aggregate data and missing clients
   assert.equal(absent.ok,false);
   assert.equal(absent.reason,"client_not_found");
 });
+
+
+test("share TTL mutation serializes share metadata and client expiry behind the deletion fence",()=>{
+  const doStart=worker.indexOf("export class ClientAccessLock");
+  const shareStart=worker.indexOf('if (body.type === "client_record_share_update")',doStart);
+  const permissionStart=worker.indexOf('if (body.type === "client_record_permission_update")',shareStart);
+  assert.ok(shareStart>doStart && permissionStart>shareStart,"share update DO operation must exist");
+  const shareOperation=worker.slice(shareStart,permissionStart);
+  assert.match(shareOperation,/this\.ctx\.storage\.get\("client:deleted"\)/);
+  assert.match(shareOperation,/this\.ctx\.storage\.get\("active"\)/);
+  assert.match(shareOperation,/kv\.put\(shareKey, JSON\.stringify\(share\)/);
+  assert.match(shareOperation,/kv\.put\(key, JSON\.stringify\(record\)\)/);
+  assert.match(shareOperation,/share_token_mismatch/);
+  const ttlBranch=handler.slice(handler.indexOf('action==="set_ttl"'),handler.indexOf('action==="save_clinical_packet"'));
+  assert.match(ttlBranch,/type:"client_record_share_update"/);
+  assert.doesNotMatch(ttlBranch,/ASESMEN_KV\.put\(shareKey/);
+  const createStart=worker.indexOf("async function handleCreateClientShare(");
+  const createEnd=worker.indexOf("\nasync function ",createStart+30);
+  const createHandler=worker.slice(createStart,createEnd);
+  assert.match(createHandler,/type:"client_record_share_update"[\s\S]*tokenHash/);
+  assert.doesNotMatch(createHandler,/ASESMEN_KV\.put\("client-share:"/);
+});

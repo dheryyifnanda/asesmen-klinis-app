@@ -154,13 +154,24 @@ assert.ok(shareStart > doStart && shareEnd > shareStart, "client share metadata 
 const shareBranch = worker.slice(shareStart, shareEnd);
 
 function makeClientMetadataHarness() {
-  const values = new Map([["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC",allowedQuestionnaires:{hivResearch:false}})]]);
+  const tokenHash = "a".repeat(64);
+  const values = new Map([
+    ["client:CLI-SYNTHETIC", JSON.stringify({clientId:"CLI-SYNTHETIC",allowedQuestionnaires:{hivResearch:false}})],
+    ["client-share:CLI-SYNTHETIC", JSON.stringify({tokenHash,createdAt:new Date().toISOString(),expiresAt:Date.now()+86400000,claimPolicy:"first-device"})]
+  ]);
   let queue = Promise.resolve();
+  let active = {tokenHash,expiresAt:Date.now()+86400000};
   const kv = {
     async get(key) { await new Promise(resolve => setTimeout(resolve, 2)); return values.has(key) ? values.get(key) : null; },
     async put(key,value) { await new Promise(resolve => setTimeout(resolve, 2)); values.set(key,value); }
   };
-  const ctx = { storage:{async get(){return undefined;}}, blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(()=>{}); return next; } };
+  const ctx = {
+    storage:{
+      async get(key) { return key === "active" ? active : undefined; },
+      async put(key,value) { if (key === "active") active = value; }
+    },
+    blockConcurrencyWhile(fn) { const next=queue.then(fn); queue=next.catch(() => {}); return next; }
+  };
   const sandbox = {Date,JSON,Number,Array,String,Math,Response};
   vm.runInNewContext(
     "async function dispatch(body) { "+shareBranch+permissionBranch+" return {ok:false,reason:'unhandled'}; } globalThis.dispatch=dispatch;",
