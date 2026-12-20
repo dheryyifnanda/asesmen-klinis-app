@@ -78,3 +78,18 @@ test("HIV assessment write requires a surviving client record and matching scope
  const wrongKey=await h.dispatch({type:"client_record_hiv_assessment_record_save",...base,key:"hiv-psychosocial:CLI-OTHER:K2:ASSESSMENT-12345678"});
  assert.equal(wrongKey.reason,"invalid_payload");
 });
+
+const moduleSource=fs.readFileSync("hiv-psychosocial-worker.js","utf8");
+test("HIV client draft, submission, safety-alert state and examiner review delegate record writes to the per-client lock",()=>{
+ const saveStart=moduleSource.indexOf("async function save(");
+ const resultsStart=moduleSource.indexOf("async function results(",saveStart);
+ const reviewStart=moduleSource.indexOf("async function review(",resultsStart);
+ const deleteStart=moduleSource.indexOf("async function deleteClientRecords(",reviewStart);
+ assert.ok(saveStart>=0&&resultsStart>saveStart&&reviewStart>resultsStart&&deleteStart>reviewStart);
+ const saveHandler=moduleSource.slice(saveStart,resultsStart);
+ const reviewHandler=moduleSource.slice(reviewStart,deleteStart);
+ assert.match(saveHandler,/type:"client_record_hiv_assessment_record_save"/);
+ assert.match(reviewHandler,/type:"client_record_hiv_assessment_record_save"/);
+ assert.doesNotMatch(saveHandler,/ASESMEN_KV\.put\(key/);
+ assert.doesNotMatch(reviewHandler,/ASESMEN_KV\.put\(key/);
+});
