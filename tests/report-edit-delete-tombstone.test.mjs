@@ -79,7 +79,7 @@ test("all report mutation transitions are rejected after the deletion tombstone"
     const result = await h.dispatch(operation,h.txn);
     assert.deepEqual(JSON.parse(JSON.stringify(result)),{ok:false,reason:"client_deleted"},operation.type);
   }
-  assert.equal(h.values.get("report-meta").status,"in_review");
+  assert.equal(h.values.has("report-meta"),false);
   assert.equal(h.values.has("report-edit"),false);
 });
 
