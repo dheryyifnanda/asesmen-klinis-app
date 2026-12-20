@@ -246,18 +246,14 @@ export function createHivPsychosocialApi(deps) {
         safetyCoverageConfirmedBy:issuedBy
       }:{})
     };
-    let client;
-    try{client=JSON.parse(await env.ASESMEN_KV.get("client:"+clientId)||"null")||defaultClientRecord(clientId);}
-    catch(_){return jsonResponse({ok:false,message:"Data ID klien tidak dapat dibaca."},500);}
     try{
       const lock=await callClientAccessLock(lockName(invitation),env,{type:"issue",tokenHash:accessTokenHash,expiresAt});
       if(!lock||!lock.ok)throw new Error("LOCK");
       await env.ASESMEN_KV.put(linkKey(codeHash),JSON.stringify(invitation),{expirationTtl:ttlSeconds});
-      const ids=Array.isArray(client.hivPsychosocialAssessmentIds)?client.hivPsychosocialAssessmentIds:[];
-      ids.push({assessmentId,instrument,createdAt:new Date(now).toISOString()});
-      client.hivPsychosocialAssessmentIds=ids.slice(-40);
-      client.updatedAt=new Date().toISOString();
-      await env.ASESMEN_KV.put("client:"+clientId,JSON.stringify(client));
+      const clientMutation=await callClientAccessLock(clientId,env,{
+        type:"client_record_hiv_assessment_link_add",clientId,assessmentId,instrument,now
+      });
+      if(!clientMutation||clientMutation.ok!==true)throw new Error("CLIENT_METADATA_LOCK");
       await appendClinicalAudit(env,clientId,actor,"issue_hiv_psychosocial_questionnaire_link",[
         instrument,instrument==="K1"?"24_hours":"7_days",
         ...(instrument==="K1"?[K1_SAFETY_PROTOCOL_VERSION,"human_coverage_confirmed"]:[])

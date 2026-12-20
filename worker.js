@@ -7945,6 +7945,51 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
+    if (body.type === "client_record_hiv_assessment_link_add") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const assessmentId=String(body.assessmentId||"");
+          const instrument=String(body.instrument||"");
+          const now=Number(body.now)||Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId) ||
+              !["K1","K2"].includes(instrument)) return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key="client:"+clientId;
+          const raw=await kv.get(key);
+          let record;
+          if (raw===null || raw===undefined) record=defaultClientRecord(clientId);
+          else {
+            try { record=JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_client_record"}; }
+          }
+          if (!record || typeof record!=="object" || Array.isArray(record) ||
+              (record.clientId && String(record.clientId)!==clientId)) return {ok:false,reason:"invalid_client_record"};
+          let ids=record.hivPsychosocialAssessmentIds;
+          if (ids===undefined || ids===null) ids=[];
+          if (!Array.isArray(ids)) return {ok:false,reason:"invalid_assessment_index"};
+          const existing=ids.find(item=>item && typeof item==="object" && item.assessmentId===assessmentId);
+          if (existing && existing.instrument!==instrument) return {ok:false,reason:"assessment_id_conflict"};
+          if (!existing) {
+            ids.push({assessmentId,instrument,createdAt:new Date(now).toISOString()});
+            record.hivPsychosocialAssessmentIds=ids.slice(-40);
+            record.updatedAt=new Date(now).toISOString();
+            await kv.put(key,JSON.stringify(record));
+          }
+          return {ok:true,record,idempotent:Boolean(existing)};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
     if (body.type === "client_record_permission_update") {
       let result;
       try {
