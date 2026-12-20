@@ -33,7 +33,13 @@ test("client push permission is user-initiated and protected by the active share
  assert.match(worker,/\/api\/journal\/push-public-key/);
  assert.match(worker,/\/api\/journal\/push-subscription/);
  assert.match(worker,/authorizeClientRequest\(request, clientId, env\)/);
- assert.match(worker,/saved\.tokenHash !== activeShare\.tokenHash/);
+ const lockStart=worker.indexOf('if (body.type === "journal_notification_state_mutation")');
+ const lockEnd=worker.indexOf('if (body.type === "journal_messages_mutation")',lockStart);
+ assert.ok(lockStart>=0&&lockEnd>lockStart,"journal notification mutations are handled by ClientAccessLock");
+ const lockOperation=worker.slice(lockStart,lockEnd);
+ assert.match(lockOperation,/active\.tokenHash!==tokenHash/);
+ assert.match(lockOperation,/claim\.tokenHash!==tokenHash/);
+ assert.match(worker,/type:"journal_notification_state_mutation"/);
  assert.match(worker,/notifyClientOfJournalReply\(env, clientId\)/);
  assert.match(journalSw,/Konselormu telah mengirim pembaruan/);
 });
