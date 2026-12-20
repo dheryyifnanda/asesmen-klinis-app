@@ -20,9 +20,13 @@ const operations=worker.slice(anonymizeStart,shareStart)+worker.slice(permission
 function harness(initial,options={}) {
   const values=new Map([["client:CLI-SYNTHETIC",JSON.stringify(initial)],...Object.entries(options.sideEffects||{})]);
   let queue=Promise.resolve();
+  let failedPut=false;
   const kv={
     async get(key){return values.has(key)?values.get(key):null;},
-    async put(key,value){values.set(key,value);},
+    async put(key,value){
+      if(options.failPutOnceKey===key&&!failedPut){failedPut=true;throw new Error("SYNTHETIC_KV_PUT_FAILURE");}
+      values.set(key,value);
+    },
     async delete(key){values.delete(key);}
   };
   const summary={entry:{summary:{header_meta:{client_display_name:"Synthetic Name"}}},revision:1};
@@ -161,4 +165,27 @@ test("share TTL mutation serializes share metadata and client expiry behind the 
   const createHandler=worker.slice(createStart,createEnd);
   assert.match(createHandler,/type:"client_record_share_update"[\s\S]*tokenHash/);
   assert.doesNotMatch(createHandler,/ASESMEN_KV\.put\("client-share:"/);
+});
+
+
+test("anonymization partial KV failure is retryable and converges without restoring identifiers",async()=>{
+  const profileKey="clinical-profile:CLI-SYNTHETIC";
+  const notificationKey="notifications:recent";
+  const h=harness(initialRecord(),{failPutOnceKey:notificationKey,sideEffects:{
+    [profileKey]:JSON.stringify({identity:{fullName:"Synthetic Name",initials:"SN"}}),
+    [notificationKey]:JSON.stringify([{clientId:"CLI-SYNTHETIC",sessionKey:"sesi1",body:"Synthetic Name selesai."}]),
+    "ai-journal-summary:CLI-SYNTHETIC":JSON.stringify({summary:"synthetic"})
+  }});
+  const first=await h.run({type:"client_record_anonymize",clientId:"CLI-SYNTHETIC",now:Date.parse("2026-12-19T12:00:00.000Z")});
+  assert.equal(first.ok,false);
+  assert.equal(first.reason,"storage_unavailable");
+  assert.equal(JSON.parse(h.values.get(profileKey)).identity.fullName,"Klien Anonim");
+  assert.equal(h.read().clientName,"Synthetic Name");
+  const retry=await h.run({type:"client_record_anonymize",clientId:"CLI-SYNTHETIC",now:Date.parse("2026-12-19T12:00:01.000Z")});
+  assert.equal(retry.ok,true);
+  assert.equal(h.read().clientName,"Klien Anonim");
+  assert.equal(JSON.parse(h.values.get(profileKey)).identity.fullName,"Klien Anonim");
+  assert.equal(JSON.parse(h.values.get(notificationKey))[0].clientName,"Klien Anonim");
+  assert.equal(JSON.parse(h.values.get("client-psychological-summary:CLI-SYNTHETIC")).summary.header_meta.client_display_name,"Klien Anonim");
+  assert.equal(h.values.has("ai-journal-summary:CLI-SYNTHETIC"),false);
 });
