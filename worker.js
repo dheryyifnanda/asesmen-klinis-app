@@ -1184,6 +1184,17 @@ export default {
       if (url.pathname === "/api/hiv-psychosocial" && request.method === "GET") return hivPsychosocialApi.get(request,url,env);
       if (url.pathname === "/api/hiv-psychosocial" && request.method === "POST") return hivPsychosocialApi.save(request,env);
     }
+    // Fail closed consistently: a link must never be issued or accepted while
+    // the questionnaire entry endpoints are paused. K1/K2 remain on their
+    // separate HIV/psychosocial intake routes above.
+    if (url.pathname === "/api/questionnaire-link" && ["GET","POST"].includes(request.method)) {
+      return jsonResponse({ok:false,disabled:true,code:"QUESTIONNAIRE_ENTRY_PAUSED",
+        message:"Penerbitan dan pembukaan tautan kuesioner sedang dinonaktifkan sampai verifikasi kesiapan, persetujuan instrumen, dan keselamatan operasional selesai. Intake K1/K2 tetap melalui jalur khusus."},410);
+    }
+    if (url.pathname === "/api/personality-submission" && request.method === "POST") {
+      return jsonResponse({ok:false,disabled:true,code:"QUESTIONNAIRE_ENTRY_PAUSED",
+        message:"Pengiriman kuesioner kepribadian sedang dinonaktifkan sampai verifikasi kesiapan, persetujuan instrumen, dan keselamatan operasional selesai."},410);
+    }
     const pausedQuestionnaireApi =
       url.pathname === "/api/clinical-assessment" || url.pathname.startsWith("/api/clinical-assessment/");
     if (pausedQuestionnaireApi && !archivedQuestionnaireRead) {
