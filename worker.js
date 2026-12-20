@@ -1496,55 +1496,14 @@ async function dispatchJournalReminders(env) {
     for (const item of page.keys) {
       const clientId = item.name.slice("journal:reminder:".length);
       if (!validClientId(clientId)) continue;
-      let settings = null;
-      try { settings = JSON.parse(await env.ASESMEN_KV.get(item.name) || "null"); } catch (_) {}
-      if (!settings || settings.enabled !== true || !settings.timeZone) continue;
-      let clock;
-      try { clock = localJournalClock(new Date(),settings.timeZone); } catch (_) { continue; }
-      if (![0,21,22,23].includes(clock.hour) || clock.minute >= 10) continue;
-      const targetDate = clock.hour === 0 ? previousLocalDate(clock.date) : clock.date;
-      const slot = targetDate + "T" + String(clock.hour).padStart(2,"0") + ":00";
-      if (settings.lastSentSlot === slot) continue;
-      let activeShare = null, savedPush = null, journal = null;
       try {
-        const values = await Promise.all([
-          env.ASESMEN_KV.get("client-share:"+clientId),
-          env.ASESMEN_KV.get("journal:push:"+clientId),
-          env.ASESMEN_KV.get("journal30:"+clientId)
-        ]);
-        activeShare = values[0] ? JSON.parse(values[0]) : null;
-        savedPush = values[1] ? JSON.parse(values[1]) : null;
-        journal = values[2] ? JSON.parse(values[2]) : {};
-      } catch (_) { continue; }
-      if (!activeShare || activeShare.tokenHash !== settings.tokenHash ||
-          !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now() ||
-          !savedPush || savedPush.tokenHash !== settings.tokenHash || !savedPush.subscription) {
-        await env.ASESMEN_KV.delete(item.name).catch(()=>{});
-        continue;
-      }
-      const completedToday = Object.values(journal && journal.entries || {}).some(entry => {
-        const submitted = entry && entry.submitted_at;
-        if (!submitted) return false;
-        const submittedDate = localJournalClock(new Date(submitted),settings.timeZone).date;
-        return submittedDate === targetDate;
-      });
-      if (completedToday) continue;
-      const result = await sendWebPush(savedPush.subscription,{
-        id:"journal-reminder-"+slot,
-        title:"Jurnal Harianku",
-        body:"Waktunya mengisi jurnal harianmu. Luangkan waktu untuk memahami perasaanmu hari ini. 💙",
-        url:"/jurnal/?reminder=1",
-        eventType:"daily_journal_reminder",
-        targetDate,
-        reminderSlot:slot
-      },env);
-      if (result === "expired") {
-        await env.ASESMEN_KV.delete("journal:push:"+clientId).catch(()=>{});
-        await env.ASESMEN_KV.delete(item.name).catch(()=>{});
-      } else if (result === "sent") {
-        settings.lastSentSlot = slot;
-        settings.lastSentAt = new Date().toISOString();
-        await env.ASESMEN_KV.put(item.name,JSON.stringify(settings));
+        // The DO re-reads every source and performs the send/state update while
+        // holding the same per-client deletion fence used by client deletion.
+        await callClientAccessLock(clientId,env,{
+          type:"journal_reminder_dispatch",clientId,now:Date.now()
+        });
+      } catch (error) {
+        console.error("Journal reminder dispatch skipped", String(error && error.message || "LOCK_UNAVAILABLE"));
       }
     }
     const nextCursor = page.list_complete === true ? undefined : page.cursor;
@@ -8053,6 +8012,80 @@ export class ClientAccessLock {
             return {ok:true,enabled:true};
           }
           return {ok:false,reason:"invalid_action"};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "journal_reminder_dispatch") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const now=Number(body.now)||Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId)) return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if (!kv || !this.env.VAPID_PRIVATE_KEY) return {ok:false,reason:"storage_unavailable"};
+          const reminderKey="journal:reminder:"+clientId;
+          let settings=null;
+          try { settings=JSON.parse(await kv.get(reminderKey)||"null"); }
+          catch (_) { return {ok:false,reason:"reminder_unreadable"}; }
+          if (!settings || settings.enabled!==true || !settings.timeZone) return {ok:true,skipped:true};
+          let clock;
+          try { clock=localJournalClock(new Date(now),settings.timeZone); }
+          catch (_) { return {ok:false,reason:"invalid_timezone"}; }
+          if (![0,21,22,23].includes(clock.hour) || clock.minute>=10) return {ok:true,skipped:true};
+          const targetDate=clock.hour===0?previousLocalDate(clock.date):clock.date;
+          const slot=targetDate+"T"+String(clock.hour).padStart(2,"0")+":00";
+          if (settings.lastSentSlot===slot) return {ok:true,skipped:true,alreadySent:true};
+          const active=await this.ctx.storage.get("active");
+          const claim=await this.ctx.storage.get("claim");
+          const values=await Promise.all([
+            kv.get("client:"+clientId),kv.get("client-share:"+clientId),
+            kv.get("journal:push:"+clientId),kv.get("journal30:"+clientId)
+          ]);
+          let clientRecord=null,share=null,push=null,journal={};
+          try {
+            clientRecord=values[0]?JSON.parse(values[0]):null;
+            share=values[1]?JSON.parse(values[1]):null;
+            push=values[2]?JSON.parse(values[2]):null;
+            journal=values[3]?JSON.parse(values[3]):{};
+          } catch (_) { return {ok:false,reason:"source_unreadable"}; }
+          if (!clientRecord || (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) return {ok:false,reason:"client_not_found"};
+          if (!active || !claim || active.tokenHash!==settings.tokenHash || claim.tokenHash!==settings.tokenHash ||
+              !share || share.tokenHash!==settings.tokenHash ||
+              !Number.isFinite(Number(active.expiresAt)) || Number(active.expiresAt)<=now ||
+              !Number.isFinite(Number(share.expiresAt)) || Number(share.expiresAt)<=now ||
+              !push || push.tokenHash!==settings.tokenHash || !push.subscription) {
+            if (settings.tokenHash) await kv.delete(reminderKey);
+            return {ok:true,skipped:true,reason:"share_or_push_inactive"};
+          }
+          const completedToday=Object.values(journal && journal.entries || {}).some(entry=>{
+            const submitted=entry && entry.submitted_at;
+            if (!submitted) return false;
+            try { return localJournalClock(new Date(submitted),settings.timeZone).date===targetDate; }
+            catch (_) { return false; }
+          });
+          if (completedToday) return {ok:true,skipped:true,completedToday:true};
+          const sendResult=await sendWebPush(push.subscription,{
+            id:"journal-reminder-"+slot,title:"Jurnal Harianku",
+            body:"Waktunya mengisi jurnal harianmu. Luangkan waktu untuk memahami perasaanmu hari ini. 💙",
+            url:"/jurnal/?reminder=1",eventType:"daily_journal_reminder",targetDate,reminderSlot:slot
+          },this.env);
+          if (sendResult==="expired") {
+            await kv.delete("journal:push:"+clientId);
+            await kv.delete(reminderKey);
+            return {ok:true,expired:true};
+          }
+          if (sendResult==="sent") {
+            settings.lastSentSlot=slot;
+            settings.lastSentAt=new Date(now).toISOString();
+            await kv.put(reminderKey,JSON.stringify(settings));
+            return {ok:true,sent:true};
+          }
+          return {ok:true,skipped:true,sendResult};
         });
       } catch (_) {
         return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
