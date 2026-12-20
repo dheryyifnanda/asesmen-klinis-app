@@ -48,8 +48,8 @@ function harness(){
 test("concurrent notification appends from separate clients do not overwrite each other",async()=>{
  const h=harness();h.addClient("CLI-SYN-A");h.addClient("CLI-SYN-B");
  const [a,b]=await Promise.all([
-  h.append({id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",...notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A")}),
-  h.append({id:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",...notification("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","CLI-SYN-B")})
+  h.append({id:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",...h.notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A")}),
+  h.append({id:"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",...h.notification("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","CLI-SYN-B")})
  ]);
  assert.equal(a.ok,true);assert.equal(b.ok,true);
  assert.equal(h.history().length,2);
@@ -57,7 +57,7 @@ test("concurrent notification appends from separate clients do not overwrite eac
 
 test("notification append refuses after the client deletion tombstone is active",async()=>{
  const h=harness();h.addClient("CLI-SYN-A");h.deleted.add("CLI-SYN-A");
- const item=notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A");
+ const item=h.notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A");
  const result=await h.append(item);
  assert.equal(result.ok,false);assert.equal(result.reason,"client_deleted");
  assert.equal(h.history().length,0);
@@ -65,7 +65,7 @@ test("notification append refuses after the client deletion tombstone is active"
 
 test("deletion cleanup and notification append share the same serialized history writer",async()=>{
  const h=harness();h.addClient("CLI-SYN-A");h.addClient("CLI-SYN-B");
- await h.append(notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A"));
+ await h.append(h.notification("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","CLI-SYN-A"));
  await h.append(notification("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","CLI-SYN-B"));
  const removed=await h.remove("CLI-SYN-A");
  assert.equal(removed.ok,true);assert.equal(removed.removed,1);
