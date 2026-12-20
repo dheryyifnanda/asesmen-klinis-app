@@ -24,10 +24,10 @@ function harness(options={}) {
     ["client-share:CLI-SYNTHETIC",JSON.stringify({tokenHash:token,expiresAt:999999})],
     ...Object.entries(options.seed||{})
   ]);
-  let queue=Promise.resolve(),failOnce=false,sent=0;
+  let queue=Promise.resolve(),failOnce=false,putCount=0,sent=0;
   const kv={
     async get(key){return kvValues.has(key)?kvValues.get(key):null;},
-    async put(key,value){if(options.failPutOnce&&!failOnce){failOnce=true;throw new Error("synthetic KV failure");}kvValues.set(key,value);},
+    async put(key,value){putCount++;if(options.failPutAt===putCount||options.failPutOnce&&!failOnce){failOnce=true;throw new Error("synthetic KV failure");}kvValues.set(key,value);},
     async delete(key){kvValues.delete(key);}
   };
   const storage={
@@ -123,4 +123,24 @@ test("message write KV failure is retryable without duplicating the message",asy
   const retry=await h.run(payload);
   assert.equal(retry.ok,true);
   assert.equal(JSON.parse(h.kvValues.get("journal:messages:CLI-SYNTHETIC")).length,1);
+});
+
+
+test("ambiguous Web Push send followed by message-state KV failure does not duplicate on retry",async()=>{
+  const h=harness({failPutAt:3,seed:{
+    "journal:push:CLI-SYNTHETIC":JSON.stringify({tokenHash:"a".repeat(64),subscription:{endpoint:"https://push.example.test"}}),
+    "journal:notification-settings:CLI-SYNTHETIC":JSON.stringify({previewEnabled:false,pushEnabled:true})
+  }});
+  const payload={type:"journal_messages_mutation",action:"reply_dispatch",clientId:"CLI-SYNTHETIC",
+    id:"jr-0123456789abcdef0123456789abcdef",dayNumber:2,reply:"Balasan sintetis",respondedAt:"2026-12-20T08:00:00.000Z",now:1000};
+  const first=await h.run(payload);
+  assert.equal(first.reason,"storage_unavailable");
+  assert.equal(h.sent,1);
+  const stored=JSON.parse(h.kvValues.get("journal:messages:CLI-SYNTHETIC"));
+  assert.ok(stored[0].pushAttemptedAt);
+  assert.equal(stored[0].pushSentAt,undefined);
+  const retry=await h.run(payload);
+  assert.equal(retry.ok,true);
+  assert.equal(retry.pushAttempted,true);
+  assert.equal(h.sent,1);
 });
