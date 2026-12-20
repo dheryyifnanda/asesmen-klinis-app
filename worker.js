@@ -631,71 +631,25 @@ async function handleClientJournal30(request, url, env, ctx) {
     try { store = JSON.parse(await env.ASESMEN_KV.get(key) || "{}"); }
     catch (_) { return jsonResponse({ok:false,message:"Data jurnal tidak dapat dibaca."},500); }
     store.overwhelm_signals = Array.isArray(store.overwhelm_signals) ? store.overwhelm_signals : [];
-    if (request.method === "POST") {
-      const consentError = applyJournalPrivacyConsent(store);
-      if (consentError) return consentError;
-      if (role === "counselor") return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
-      const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g," ");
-      if (submittedName.length < 3 || submittedName.length > 160) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
-      const identityKey = "client:" + clientId;
-      let identityRecord = {};
-      try { identityRecord = JSON.parse(await env.ASESMEN_KV.get(identityKey) || "null") || defaultClientRecord(clientId); }
-      catch (_) { return jsonResponse({ok:false,message:"Data identitas klien tidak dapat dibaca."},500); }
-      if (identityRecord.lockedByName && identityRecord.clientName && normalizeClientIdentityName(identityRecord.clientName) !== normalizeClientIdentityName(submittedName)) return jsonResponse({ok:false,message:"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi."},403);
-      identityRecord.clientName = submittedName; identityRecord.lockedByName = true; identityRecord.identityRegisteredAt = identityRecord.identityRegisteredAt || new Date().toISOString(); identityRecord.identitySource = identityRecord.identitySource || "client_journal_safe_mode"; identityRecord.updatedAt = new Date().toISOString();
-      await registerClientIdentity(env,clientId,submittedName,"client_journal_safe_mode");
-      await env.ASESMEN_KV.put(identityKey,JSON.stringify(identityRecord));
-      store.client_name = submittedName;
-      const action = String(body.selectedQuickAction || "").trim();
-      if (!["jeda_90_detik","minta_dukungan","keluar_simpan_aman"].includes(action)) return jsonResponse({ok:false,message:"Pilihan langkah aman tidak valid."},422);
-      const now = new Date().toISOString();
-      const signalId = "sig_overwhelm_" + now.replace(/[-:T.Z]/g,"").slice(0,14) + "_" + crypto.randomUUID().replace(/-/g,"").slice(0,8);
-      const draft = body.partialDraft && typeof body.partialDraft === "object" ? body.partialDraft : {};
-      const clip = (v,n) => String(v ?? "").trim().slice(0,n);
-      const signal = {
-        signalId, signalType:"severe_overwhelm_safe_step", recordedAt:now, clientId,
-        sessionContext:{stage:"daily_journal",sessionId:"day_"+Math.max(1,Math.min(30,Number(body.dayNumber)||1)),formCompletionStatus:"saved_partial_no_force"},
-        clientSignal:{severityLabel:"kewalahan_berat",requestedSupport:"perhatian_dan_langkah_aman",triggerSource:"safe_mode_action_button",selectedQuickAction:action,optionalBriefNote:clip(body.optionalBriefNote,1000)},
-        partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:Number.isInteger(Number(draft.moodScore))&&Number(draft.moodScore)>=1&&Number(draft.moodScore)<=10?Number(draft.moodScore):null,sleepScore:Number.isInteger(Number(draft.sleepScore))&&Number(draft.sleepScore)>=1&&Number(draft.sleepScore)<=10?Number(draft.sleepScore):null,emotionIntensityScores:Object.fromEntries(["happiness","sadness","anger","fear","disgust","anxiety"].map(key=>[key,Number.isInteger(Number(draft.emotionIntensityScores&&draft.emotionIntensityScores[key]))&&Number(draft.emotionIntensityScores[key])>=1&&Number(draft.emotionIntensityScores[key])<=10?Number(draft.emotionIntensityScores[key]):null])),mainEventOrTrigger:clip(draft.mainEventOrTrigger,4000),reflectionText:clip(draft.reflectionText,4000),helpfulStrategyOrExercise:clip(draft.helpfulStrategyOrExercise,4000)},
-        examinerReview:{reviewStatus:"pending_review",reviewedAt:null,reviewedByExaminerId:null,guidanceNote:"Prioritaskan pengecekan kondisi terkini dan pengurangan beban isian; jangan jadikan sinyal tunggal sebagai dasar kesimpulan klinis final.",examinerFollowUpNote:""},
-        auditMeta:{sourceApp:"asesmen-klinis-app",capturedVia:"manual_client_action",aiAutoDiagnosis:false}
-      };
-      store.overwhelm_signals.unshift(signal);
-      store.overwhelm_signals = store.overwhelm_signals.slice(0,100);
-      store.updated_at = now;
-      await env.ASESMEN_KV.put(key,JSON.stringify(store));
-      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
-      await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
-      if (ctx && typeof ctx.waitUntil === "function") {
-        const clientRaw = await env.ASESMEN_KV.get("client:" + clientId);
-        let clientName = submittedName;
-        try { clientName = String(JSON.parse(clientRaw || "{}").clientName || submittedName); } catch (_) {}
-        ctx.waitUntil(notifyCounselorOfEvent(env, {
-          clientId, clientName, eventType:"journal_urgent_signal", severity:"urgent",
-          title:"Sinyal urgensi dari Jurnaling Klien",
-          body:clientName + " meminta perhatian pendamping melalui Ruang Jeda & Aman.",
-          sessionKey:"Jurnaling Klien"
-        }));
-      }
-      return jsonResponse({ok:true,signalId,reviewStatus:"pending_review",formCompletionStatus:"saved_partial_no_force"},201);
-    }
-    if (request.method === "PUT") {
-      if (role !== "counselor") return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
-      const signalId = String(body.signalId || "").trim();
-      const index = store.overwhelm_signals.findIndex(x => x.signalId === signalId);
-      if (index < 0) return jsonResponse({ok:false,message:"Sinyal tidak ditemukan."},404);
-      const oldSignal = store.overwhelm_signals[index];
-      const now = new Date().toISOString();
-      oldSignal.examinerReview = {...oldSignal.examinerReview,reviewStatus:"reviewed",reviewedAt:now,reviewedByExaminerId:String(body.reviewedByExaminerId||"").trim().slice(0,100)||null,examinerFollowUpNote:String(body.examinerFollowUpNote||"").trim().slice(0,2000)};
-      oldSignal.auditMeta = {...oldSignal.auditMeta,aiAutoDiagnosis:false,updatedAt:now};
-      store.overwhelm_signals[index] = oldSignal;
-      store.updated_at = now;
-      await env.ASESMEN_KV.put(key,JSON.stringify(store));
-      await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
-      await appendClinicalAudit(env,clientId,{user:"counselor"},"review_client_safe_mode_signal",[]);
-      return jsonResponse({ok:true,signal:oldSignal});
-    }
-    return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
+    if(request.method==="POST"){
+ if(role==="counselor")return jsonResponse({ok:false,message:"Aksi mode aman hanya dapat dikirim dari tautan klien."},403);
+ const name=String(body.clientName||"").normalize("NFKC").trim().replace(/\\s+/g," ");if(name.length<3||name.length>160)return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
+ const action=String(body.selectedQuickAction||"").trim();if(!["jeda_90_detik","minta_dukungan","keluar_simpan_aman"].includes(action))return jsonResponse({ok:false,message:"Pilihan langkah aman tidak valid."},422);
+ const now=new Date().toISOString(),signalId="sig_overwhelm_"+now.replace(/[-:T.Z]/g,"").slice(0,14)+"_"+crypto.randomUUID().replace(/-/g,"").slice(0,8),d=body.partialDraft&&typeof body.partialDraft==="object"&&!Array.isArray(body.partialDraft)?body.partialDraft:{},clip=(v,n)=>String(v??"").trim().slice(0,n),scale=v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=10?Number(v):null;
+ const signal={signalId,signalType:"severe_overwhelm_safe_step",recordedAt:now,clientId,sessionContext:{stage:"daily_journal",sessionId:"day_"+Math.max(1,Math.min(30,Number(body.dayNumber)||1)),formCompletionStatus:"saved_partial_no_force"},clientSignal:{severityLabel:"kewalahan_berat",requestedSupport:"perhatian_dan_langkah_aman",triggerSource:"safe_mode_action_button",selectedQuickAction:action,optionalBriefNote:clip(body.optionalBriefNote,1000)},partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:scale(d.moodScore),sleepScore:scale(d.sleepScore),emotionIntensityScores:Object.fromEntries(["happiness","sadness","anger","fear","disgust","anxiety"].map(k=>[k,scale(d.emotionIntensityScores&&d.emotionIntensityScores[k])])),mainEventOrTrigger:clip(d.mainEventOrTrigger,4000),reflectionText:clip(d.reflectionText,4000),helpfulStrategyOrExercise:clip(d.helpfulStrategyOrExercise,4000)},examinerReview:{reviewStatus:"pending_review",reviewedAt:null,reviewedByExaminerId:null,guidanceNote:"Prioritaskan pengecekan kondisi terkini dan pengurangan beban isian; jangan jadikan sinyal tunggal sebagai dasar kesimpulan klinis final.",examinerFollowUpNote:""},auditMeta:{sourceApp:"asesmen-klinis-app",capturedVia:"manual_client_action",aiAutoDiagnosis:false}};
+ let saved;try{saved=await callClientAccessLock(clientId,env,{type:"journal_safe_signal_mutation",mode:"create",clientId,clientName:name,privacyConsent:body.privacyConsent,signal,now:Date.now()});}catch(_){return jsonResponse({ok:false,code:"JOURNAL_SIGNAL_SAVE_FAILED",message:"Sinyal aman belum tersimpan karena pengaman penyimpanan tidak tersedia."},503);}
+ if(!saved||saved.ok!==true){const r=saved&&saved.reason,st=r==="client_deleted"?409:r==="identity_mismatch"?403:r==="privacy_consent_required"?422:r==="client_not_found"?404:503;return jsonResponse({ok:false,code:r==="client_deleted"?"CLIENT_DELETED":"JOURNAL_SIGNAL_SAVE_FAILED",message:r==="client_deleted"?"Tautan klien sudah tidak aktif. Sinyal tidak disimpan.":r==="identity_mismatch"?"Nama tidak sesuai dengan identitas yang sudah dikunci.":r==="privacy_consent_required"?"Persetujuan privasi Jurnaling belum tercatat.":"Sinyal aman belum tersimpan. Periksa data klien dan coba kembali."},st);}
+ try{await registerClientIdentity(env,clientId,name,"client_journal_safe_mode");}catch(_){}await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
+ if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(notifyCounselorOfEvent(env,{clientId,clientName:name,eventType:"journal_urgent_signal",severity:"urgent",title:"Sinyal urgensi dari Jurnaling Klien",body:name+" meminta perhatian pendamping melalui Ruang Jeda & Aman.",sessionKey:"Jurnaling Klien"}));
+ return jsonResponse({ok:true,signalId,reviewStatus:"pending_review",formCompletionStatus:"saved_partial_no_force"},201);
+}
+if(request.method==="PUT"){
+ if(role!=="counselor")return jsonResponse({ok:false,message:"Autentikasi pemeriksa diperlukan."},401);
+ let saved;try{saved=await callClientAccessLock(clientId,env,{type:"journal_safe_signal_mutation",mode:"review",clientId,signalId:String(body.signalId||"").trim(),reviewedByExaminerId:String(body.reviewedByExaminerId||"").trim(),examinerFollowUpNote:String(body.examinerFollowUpNote||"").trim(),now:Date.now()});}catch(_){return jsonResponse({ok:false,code:"JOURNAL_SIGNAL_REVIEW_FAILED",message:"Tinjauan sinyal belum tersimpan karena pengaman penyimpanan tidak tersedia."},503);}
+ if(!saved||saved.ok!==true){const r=saved&&saved.reason,st=r==="client_deleted"?409:r==="signal_not_found"||r==="client_not_found"?404:503;return jsonResponse({ok:false,code:r==="client_deleted"?"CLIENT_DELETED":"JOURNAL_SIGNAL_REVIEW_FAILED",message:r==="client_deleted"?"Data klien sudah dihapus. Tinjauan tidak disimpan.":"Sinyal tidak ditemukan atau tinjauan belum berhasil disimpan."},st);}
+ await appendClinicalAudit(env,clientId,{user:"counselor"},"review_client_safe_mode_signal",[]);return jsonResponse({ok:true,signal:saved.signal});
+}
+return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
   }
   const submittedName = String(body.clientName || "").normalize("NFKC").trim().replace(/\s+/g, " ");
   if (role !== "counselor" && (!submittedName || submittedName.length > 160 || submittedName.length < 3)) return jsonResponse({ok:false,message:"Nama lengkap wajib diisi (3–160 karakter)."},422);
@@ -8503,6 +8457,36 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result),{
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
+    }
+    if (body.type === "journal_safe_signal_mutation") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),mode=body.mode;if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!["create","review"].includes(mode))return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let client,journal;try{client=JSON.parse(await kv.get("client:"+id)||"null");journal=JSON.parse(await kv.get("journal30:"+id)||"{}");}catch(_){return {ok:false,reason:"storage_unreadable"};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_not_found"};
+        if(!journal||typeof journal!=="object"||Array.isArray(journal)||(journal.client_id&&String(journal.client_id)!==id))return {ok:false,reason:"journal_invalid"};
+        journal.client_id=id;journal.overwhelm_signals=Array.isArray(journal.overwhelm_signals)?journal.overwhelm_signals:[];const now=Number(body.now)||Date.now();
+        if(mode==="create"){
+          const name=String(body.clientName||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\u2060\\uFEFF]/g,"").replace(/\\p{Cf}/gu,"").trim().replace(/\\s+/gu," "),consent=body.privacyConsent,ack=Date.parse(consent&&consent.acknowledgedAt||"");
+          if(name.length<3||name.length>160)return {ok:false,reason:"invalid_identity"};
+          if(client.lockedByName&&client.clientName&&normalizeClientIdentityName(client.clientName)!==normalizeClientIdentityName(name))return {ok:false,reason:"identity_mismatch"};
+          if(!consent||consent.accepted!==true||consent.version!=="journal30-privacy-2026-12-v1"||!Number.isFinite(ack)||ack>now+300000)return {ok:false,reason:"privacy_consent_required"};
+          const signal=body.signal;if(!signal||typeof signal!=="object"||Array.isArray(signal)||typeof signal.signalId!=="string"||!/^sig_overwhelm_[A-Za-z0-9_]{8,80}$/.test(signal.signalId)||String(signal.clientId||"")!==id)return {ok:false,reason:"invalid_signal"};
+          if(journal.overwhelm_signals.some(x=>x&&x.signalId===signal.signalId))return {ok:true,duplicate:true,signal:journal.overwhelm_signals.find(x=>x&&x.signalId===signal.signalId)};
+          const prev=journal.privacy_consent&&journal.privacy_consent.version===consent.version?journal.privacy_consent:null;
+          journal.privacy_consent={accepted:true,version:consent.version,acknowledgedAt:new Date(ack).toISOString(),recordedAt:prev&&prev.recordedAt||new Date(now).toISOString(),lastAcknowledgedAt:new Date(now).toISOString()};
+          client.clientName=name;client.lockedByName=true;client.identityRegisteredAt=client.identityRegisteredAt||new Date(now).toISOString();client.identitySource=client.identitySource||"client_journal_safe_mode";client.updatedAt=new Date(now).toISOString();journal.client_name=name;
+          journal.overwhelm_signals.unshift(signal);journal.overwhelm_signals=journal.overwhelm_signals.slice(0,100);
+        }else{
+          const sid=String(body.signalId||"").trim(),idx=journal.overwhelm_signals.findIndex(x=>x&&x.signalId===sid);if(!sid||idx<0)return {ok:false,reason:"signal_not_found"};
+          const old=journal.overwhelm_signals[idx];old.examinerReview={...(old.examinerReview||{}),reviewStatus:"reviewed",reviewedAt:new Date(now).toISOString(),reviewedByExaminerId:String(body.reviewedByExaminerId||"").trim().slice(0,100)||null,examinerFollowUpNote:String(body.examinerFollowUpNote||"").trim().slice(0,2000)};old.auditMeta={...(old.auditMeta||{}),aiAutoDiagnosis:false,updatedAt:new Date(now).toISOString()};journal.overwhelm_signals[idx]=old;
+        }
+        journal.updated_at=new Date(now).toISOString();await kv.put("client:"+id,JSON.stringify(client));await kv.put("journal30:"+id,JSON.stringify(journal));await kv.delete("ai-journal-summary:"+id).catch(()=>{});
+        return {ok:true,signal:mode==="review"?journal.overwhelm_signals.find(x=>x&&x.signalId===String(body.signalId||"")):journal.overwhelm_signals[0]};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
 if (body.type === "journal_entry_mutation") {
       let result;
