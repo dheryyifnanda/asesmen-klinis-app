@@ -2468,15 +2468,20 @@ async function handleRegisterClient(request, env) {
       updatedAt: now
     });
     try {
-      await env.ASESMEN_KV.put(key, JSON.stringify(record));
+      const created = await callClientAccessLock(clientId,env,{
+        type:"client_record_registration_create",clientId,record
+      });
+      if (!created || created.ok !== true) {
+        if (created && ["client_exists","client_deleted"].includes(created.reason)) continue;
+        return jsonResponse({ok:false,message:"Penguncian pembuatan ID Klien belum tersedia. Data belum diubah; silakan coba kembali."},503);
+      }
       let auditRecorded = false;
       try {
         await appendClinicalAudit(env, clientId, actor, "register_client_id", []);
         auditRecorded = true;
       } catch (_) {
-        // The identity is already durable. Do not tell the counselor creation
-        // failed or invite a duplicate retry solely because the audit service
-        // is temporarily unavailable; expose the audit status in the response.
+        // The identity is already durable. Do not invite a duplicate retry solely
+        // because the audit service is temporarily unavailable.
       }
       return jsonResponse({ ok:true, auditRecorded, client:{ clientId, clientName:"", createdAt:now, updatedAt:now } }, 201);
     } catch (_) {
@@ -7983,7 +7988,33 @@ export class ClientAccessLock {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
-        if (body.type === "client_record_delete_claim") {
+        if (body.type === "client_record_registration_create") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const record=body.record;
+          if (!/^CLI-[A-F0-9]{24}$/.test(clientId) || !record || typeof record!=="object" ||
+              Array.isArray(record) || String(record.clientId||"")!==clientId ||
+              record.createdByCounselor!==true) return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key="client:"+clientId;
+          if (await kv.get(key)) return {ok:false,reason:"client_exists"};
+          await kv.put(key,JSON.stringify(record));
+          return {ok:true,created:true};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_delete_claim") {
       let result;
       try {
         result = await this.ctx.blockConcurrencyWhile(async () => {
