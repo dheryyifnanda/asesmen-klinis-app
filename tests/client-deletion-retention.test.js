@@ -20,27 +20,25 @@ test("deleted client notifications are not returned to the counselor dashboard",
   assert.match(handler, /visibleNotifications\.push\(item\)/);
 });
 
-test("event notifications check client existence before and after the global history write", () => {
+test("event notifications delegate an atomic history append with a client tombstone recheck", () => {
   const handler = block("async function notifyCounselorOfEvent", "\nasync function notifyCounselorOfCompletion");
-  const beforeWrite = handler.indexOf('await env.ASESMEN_KV.get("client:" + details.clientId)');
-  const historyWrite = handler.indexOf('await env.ASESMEN_KV.put("notifications:recent"');
-  const afterWrite = handler.indexOf('if (!await env.ASESMEN_KV.get("client:" + details.clientId))');
-  assert.ok(beforeWrite >= 0 && beforeWrite < historyWrite);
-  assert.ok(afterWrite > historyWrite);
-  assert.match(handler, /currentHistory\.filter\(item => !item \|\| item\.id !== id\)/);
+  const beforeWrite = handler.indexOf('!await env.ASESMEN_KV.get("client:" + details.clientId)');
+  const historyMutation = handler.indexOf('type:"counselor_notification_append"');
+  assert.ok(beforeWrite >= 0 && historyMutation > beforeWrite);
+  assert.doesNotMatch(handler, /ASESMEN_KV\.put\("notifications:recent"/);
 });
 
 test("client deletion clears report Durable Objects before clinical KV records and removes only that client's notifications", () => {
   const handler = block("async function handleDeleteClient", "\nasync function handleClientRetention");
   const reportLock = handler.indexOf('type: "report_edit_delete"');
   const firstClinicalKvDelete = handler.indexOf('for (const key of fixedKeys) await env.ASESMEN_KV.delete(key)');
-  const notificationClear = handler.indexOf('item.clientId !== clientId');
+  const notificationClear = handler.indexOf('type:"counselor_notification_remove_client"');
   assert.ok(reportLock >= 0 && reportLock < firstClinicalKvDelete);
   assert.ok(notificationClear > firstClinicalKvDelete);
   assert.match(handler, /const revoked = await callClientAccessLock\(clientId, env, \{ type: "revoke" \}\)/);
   assert.match(handler, /if \(!revoked \|\| revoked\.ok !== true\)/);
-  assert.match(handler, /notifications:recent/);
-  assert.match(handler, /remaining\.slice\(0, 50\)/);
+  assert.match(handler, /counselor_notification_remove_client/);
+  assert.match(handler, /NOTIFICATION_HISTORY_CLEANUP_FAILED/);
 });
 
 test("anonymization replaces names in structured consent, questionnaire, affirmative, profile, and notification metadata", () => {
@@ -162,7 +160,7 @@ test("client deletion requires explicit acknowledgements from every report Durab
   assert.match(handler, /reportDeleted\.ok !== true \|\| reportDeleted\.deleted !== true/);
   assert.match(handler, /summaryDeleted\.ok !== true \|\| summaryDeleted\.deleted !== true/);
   const registryDelete = handler.lastIndexOf('await env.ASESMEN_KV.delete("client:" + clientId)');
-  const earlierCleanup = handler.indexOf('await env.ASESMEN_KV.put("notifications:recent"');
+  const earlierCleanup = handler.indexOf('type:"counselor_notification_remove_client"');
   assert.ok(registryDelete > earlierCleanup, "Client registry must remain available until cleanup succeeds.");
   assert.match(handler, /Klien tetap tercatat agar proses Hapus dapat dicoba kembali/);
 });
