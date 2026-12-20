@@ -503,15 +503,22 @@ export function createDrawingSessionApi(deps) {
           [sessionId, dangerFlag ? "urgent" : "normal", aiConsent ? "drawing-ai-consent-2026-12-v7" : "manual-only"],
           submissionAuditOperationId + ":attempted"
         );
-        await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
         link.status = "submitted";
         link.submittedAt = now;
         link.sessionId = sessionId;
-        await env.ASESMEN_KV.put(LINK_PREFIX + link.tokenHash,JSON.stringify({
+        const submittedLinkRecord={
           schemaVersion:1,clientId:link.clientId,clientName:link.clientName,issuedBy:link.issuedBy,
           issuedByName:link.issuedByName,counselorWhatsApp:link.counselorWhatsApp,
           createdAt:link.createdAt,expiresAt:link.expiresAt,status:"submitted",submittedAt:now,sessionId
-        }),{expirationTtl:Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000))});
+        };
+        const linkTtlSeconds=Math.max(60,Math.ceil((link.expiresAt-Date.now())/1000));
+        const submissionPersisted=await callClientAccessLock(link.clientId,env,{
+          type:"drawing_submission_record_persist",mode:"initial",clientId:link.clientId,sessionId,now:Date.now(),
+          recordKey:RESULT_PREFIX+link.clientId+":"+sessionId,record,
+          linkKey:LINK_PREFIX+link.tokenHash,expectedLinkKey:LINK_PREFIX+link.tokenHash,
+          linkRecord:submittedLinkRecord,linkTtlSeconds
+        });
+        if(!submissionPersisted||submissionPersisted.ok!==true)throw new Error("DRAWING_SUBMISSION_RECORD_FENCED");
         let submissionAuditPending = false;
         try {
           await appendClinicalAudit(
@@ -520,7 +527,11 @@ export function createDrawingSessionApi(deps) {
             submissionAuditOperationId + ":committed"
           );
           delete record.auditCommitPending;
-          await env.ASESMEN_KV.put(RESULT_PREFIX + link.clientId + ":" + sessionId,JSON.stringify(record));
+          const auditCommitPersisted=await callClientAccessLock(link.clientId,env,{
+            type:"drawing_submission_record_persist",mode:"audit_commit",clientId:link.clientId,sessionId,now:Date.now(),
+            recordKey:RESULT_PREFIX+link.clientId+":"+sessionId,record
+          });
+          if(!auditCommitPersisted||auditCommitPersisted.ok!==true)throw new Error("DRAWING_SUBMISSION_AUDIT_COMMIT_FENCED");
         } catch (_) {
           // The submission and one-use link are already durable. Preserve the
           // pending marker and return success with an explicit audit-pending flag.

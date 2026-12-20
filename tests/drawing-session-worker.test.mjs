@@ -54,6 +54,15 @@ function makeHarness(options = {}) {
         if(current&&current.reviewStatus==="processing"&&current.reviewLeaseUntil>Date.now())return {ok:false,reason:"review_in_progress"};
         drawingDeletedClients.add(key);drawingClaims.delete(key);return {ok:true,deleted:true};
       }
+      if(operation.type==="drawing_submission_record_persist"){
+        if(drawingDeletedClients.has(key))return {ok:false,reason:"client_deleted"};
+        const state=drawingClaims.get(key),now=Number(operation.now)||Date.now();
+        if(!state||state.status!=="processing"||state.sessionId!==operation.sessionId||state.leaseUntil<=now)return {ok:false,reason:"submission_lease_stale"};
+        if(operation.recordKey!=="drawing-result:"+key+":"+operation.sessionId)return {ok:false,reason:"invalid_record"};
+        kv.set(operation.recordKey,JSON.stringify(operation.record));
+        if(operation.mode==="initial")kv.set(operation.linkKey,JSON.stringify(operation.linkRecord));
+        return {ok:true};
+      }
       if(operation.type==="drawing_submit_claim"){
         if(drawingDeletedClients.has(key))return {ok:false,reason:"client_deleted"};
         if(current&&current.status==="completed")return {ok:false,reason:"completed"};
