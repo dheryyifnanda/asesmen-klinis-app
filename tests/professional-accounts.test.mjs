@@ -124,13 +124,13 @@ test("professional collaborator login stays fail-closed until client-scoped RBAC
   const login = workerSource.slice(loginStart, loginEnd);
   assert.match(login, /professional && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED/);
   assert.match(login, /PROFESSIONAL_ACCESS_NOT_READY/);
-  assert.match(login, /}, 403\\)/);
+  assert.ok(login.includes("}, 403)"));
 });
 
 test("existing professional bearer and cookie sessions are rejected while scoped RBAC is disabled", () => {
   const authStart = workerSource.indexOf("async function authenticateCounselor(request, env)");
   const authEnd = workerSource.indexOf("async function getReportEditLock", authStart);
   const auth = workerSource.slice(authStart, authEnd);
-  assert.match(auth, /actor\\.role !== "counselor" && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED/);
-  assert.match(auth, /if \\(actor\\.role === "counselor"\\) return actor/);
+  assert.ok(auth.includes('actor.role !== "counselor" && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED'));
+  assert.ok(auth.includes('if (actor.role === "counselor") return actor'));
 });
