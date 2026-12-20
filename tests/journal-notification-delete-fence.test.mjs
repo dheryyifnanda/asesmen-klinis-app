@@ -122,6 +122,7 @@ test("scheduled reminder scanner delegates sends and mutations to ClientAccessLo
   const end=worker.indexOf("\nasync function notifyClientOfJournalReply",start);
   const scheduler=worker.slice(start,end);
   assert.match(scheduler,/type:"journal_reminder_dispatch"/);
-  assert.doesNotMatch(scheduler,/sendWebPush\\(/);
-  assert.doesNotMatch(scheduler,/ASESMEN_KV\\.(?:put|delete)\\(/);
+  assert.equal(scheduler.includes("sendWebPush("),false);
+  assert.equal(scheduler.includes("ASESMEN_KV.put("),false);
+  assert.equal(scheduler.includes("ASESMEN_KV.delete("),false);
 });
