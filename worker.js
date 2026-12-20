@@ -4769,12 +4769,14 @@ async function handleUpdateClinicalReportStatus(request, env) {
       if (editResult && editResult.reason === "final_locked") return jsonResponse({ ok: false, code: "REPORT_FINAL_LOCKED", message: "Laporan Final terkunci. Buka kembali untuk revisi terlebih dahulu." }, 409);
       return jsonResponse({ ok: false, code: "REPORT_EDIT_CONFLICT", message: "Laporan telah diubah pada sesi/perangkat lain. Muat ulang sebelum menyimpan agar perubahan tidak tertimpa.", currentRevision: editResult && editResult.entry && editResult.entry.revision || 0 }, 409);
     }
-    try { await env.ASESMEN_KV.put("clinical-report-content:" + clientId + ":" + sessionKey, JSON.stringify(editResult.entry)); }
-    catch (_) { /* Durable Object remains authoritative; KV is a read/reporting mirror. */ }
     current.updatedAt = now;
     current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
     current.revisionHistory.push({ action: "REPORT_CONTENT_EDITED", at: now, examiner: String(actor.user || "konselor").slice(0,120), contentRevision: editResult.entry.revision });
-    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    const mirrorSave = await persistClientRecordsGuarded(clientId,env,[
+      {key:"clinical-report-content:"+clientId+":"+sessionKey,value:JSON.stringify(editResult.entry)},
+      {key,value:JSON.stringify(current)}
+    ]);
+    if(!mirrorSave||mirrorSave.ok!==true)return jsonResponse({ok:false,code:mirrorSave&&mirrorSave.reason==="client_deleted"?"CLIENT_DELETED":"REPORT_STATUS_MIRROR_SAVE_FAILED",message:"Penyimpanan status laporan dihentikan karena data klien tidak tersedia atau sedang dihapus."},mirrorSave&&mirrorSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env, clientId, actor, "edit_clinical_report_content", [sessionKey, "revision:" + editResult.entry.revision]);
     return jsonResponse({ ok: true, state: current, sections: editResult.entry.sections, editRevision: editResult.entry.revision, editedAt: editResult.entry.updatedAt });
   }
@@ -4783,7 +4785,8 @@ async function handleUpdateClinicalReportStatus(request, env) {
     current.updatedAt = now;
     current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
     current.revisionHistory.push({ action: "DRAFT_SAVED", at: now, examiner: String(actor.user || "konselor").slice(0,120), workflowStatus: current.status });
-    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    const mirrorSave=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(current)}]);
+    if(!mirrorSave||mirrorSave.ok!==true)return jsonResponse({ok:false,code:mirrorSave&&mirrorSave.reason==="client_deleted"?"CLIENT_DELETED":"REPORT_STATUS_MIRROR_SAVE_FAILED",message:"Status draf laporan tidak tersimpan karena data klien tidak tersedia atau sedang dihapus."},mirrorSave&&mirrorSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env, clientId, actor, "save_report_draft", [sessionKey, current.status]);
     return jsonResponse({ ok: true, state: current });
   }
@@ -4835,7 +4838,8 @@ async function handleUpdateClinicalReportStatus(request, env) {
       current.criticalFlagsAcknowledged = false;
       current.archivedAt = null;
     }
-    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    const mirrorSave=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(current)}]);
+    if(!mirrorSave||mirrorSave.ok!==true)return jsonResponse({ok:false,code:mirrorSave&&mirrorSave.reason==="client_deleted"?"CLIENT_DELETED":"REPORT_STATUS_MIRROR_SAVE_FAILED",message:"Status laporan tidak tersimpan karena data klien tidak tersedia atau sedang dihapus."},mirrorSave&&mirrorSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env, clientId, actor, "transition_clinical_report", [sessionKey, action, nextStatus]);
     return jsonResponse({ ok: true, state: current });
   }
@@ -4877,31 +4881,13 @@ async function handleUpdateClinicalReportStatus(request, env) {
     current.updatedAt = now;
     current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
     current.revisionHistory.push({ action: "APPROVED", at: now, examiner: examinerName, criticalFlagsReviewed: current.criticalFlagsAcknowledged, fromStatus: "in_review", toStatus: "approved" });
-    await env.ASESMEN_KV.put(key, JSON.stringify(current));
+    const mirrorSave=await persistClientRecordsGuarded(clientId,env,[{key,value:JSON.stringify(current)}]);
+    if(!mirrorSave||mirrorSave.ok!==true)return jsonResponse({ok:false,code:mirrorSave&&mirrorSave.reason==="client_deleted"?"CLIENT_DELETED":"REPORT_STATUS_MIRROR_SAVE_FAILED",message:"Status persetujuan laporan tidak tersimpan karena data klien tidak tersedia atau sedang dihapus."},mirrorSave&&mirrorSave.reason==="client_deleted"?409:503);
     await appendClinicalAudit(env, clientId, actor, "approve_clinical_report", [sessionKey, "seven_sections", "critical_flags_reviewed"]);
     return jsonResponse({ ok: true, state: current });
   }
   return jsonResponse({ ok: false, code: "REPORT_TRANSITION_INVALID", message: "Status laporan tidak dapat diubah melalui tindakan ini." }, 409);
-  const reason = String(body.reason || "").trim().slice(0,1000);
-  if (!reason) return jsonResponse({ ok: false, code: "REOPEN_REASON_REQUIRED", message: "Alasan pembukaan kembali wajib dicatat." }, 400);
-  try {
-    const transition = await callReportEditLock(clientId, sessionKey, env, {
-      type: "report_edit_transition", expectedStatus: current.status, nextStatus: "in_review",
-      action: "reopen", reason, updatedBy: String(actor.user || "konselor").slice(0,120), transitionedAt: now
-    });
-    if (!transition || !transition.ok) return jsonResponse({ ok: false, code: "REPORT_TRANSITION_CONFLICT", message: "Status laporan berubah. Muat ulang sebelum membuka revisi." }, 409);
-  } catch (_) {
-    return jsonResponse({ ok: false, code: "REPORT_EDIT_STORE_UNAVAILABLE", message: "Laporan belum dapat dibuka kembali untuk revisi." }, 503);
-  }  current.status = "in_review";
-  current.updatedAt = now;
-  current.criticalFlagsAcknowledged = false;
-  current.revisionHistory = Array.isArray(current.revisionHistory) ? current.revisionHistory : [];
-  current.revisionHistory.push({ action: "REOPENED_FOR_REVISION", at: now, examiner: String(actor.user || "konselor").slice(0,120), reason, fromStatus: "approved", toStatus: "in_review" });
-  await env.ASESMEN_KV.put(key, JSON.stringify(current));
-  await appendClinicalAudit(env, clientId, actor, "reopen_clinical_report", [sessionKey]);
-  return jsonResponse({ ok: true, state: current });
 }
-
 async function handleGetClinicalDocumentation(request, url, env) {
   if (!await authenticateCounselor(request, env)) {
     return jsonResponse({ ok: false, message: "Autentikasi konselor diperlukan." }, 401);
@@ -8407,7 +8393,9 @@ export class ClientAccessLock {
             "session25-tat:",
             "session25-ssct-review:",
             "ai-journal-summary:",
-            "ai-clinical-draft:"
+            "ai-clinical-draft:",
+            "clinical-report-status:",
+            "clinical-report-content:"
           ];
           const writes=body.writes;
           if (!Array.isArray(writes) || writes.length<1 || writes.length>4) return {ok:false,reason:"invalid_payload"};
