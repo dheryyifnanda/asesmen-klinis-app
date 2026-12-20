@@ -1378,39 +1378,34 @@ async function handleSaveJournalPushSubscription(request, env) {
   if (!validClientId(clientId)) return jsonResponse({ok:false,message:"ID klien tidak valid."},400);
   const role = await authorizeClientRequest(request, clientId, env);
   if (role !== "client") return jsonResponse({ok:false,message:"Akses klien terverifikasi diperlukan untuk mengaktifkan notifikasi."},401);
-
   const token = request.headers.get("X-Client-Share-Token") || "";
   const tokenHash = await sha256Hex(token);
-  let activeShare = null;
-  try { activeShare = JSON.parse(await env.ASESMEN_KV.get("client-share:" + clientId) || "null"); } catch (_) {}
-  if (!activeShare || activeShare.tokenHash !== tokenHash ||
-      !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
-    return jsonResponse({ok:false,message:"Tautan jurnal telah kedaluwarsa atau diterbitkan ulang. Minta tautan terbaru dari konselor."},401);
+  let subscription = null;
+  if (body.action !== "unsubscribe") {
+    const sub = body.subscription;
+    if (!sub || typeof sub.endpoint !== "string" || !isAllowedJournalPushEndpoint(sub.endpoint) ||
+        !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" ||
+        sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 256) {
+      return jsonResponse({ok:false,message:"Data izin notifikasi tidak valid."},400);
+    }
+    subscription = {endpoint:sub.endpoint,keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}};
+  } else if (body.action !== "unsubscribe") {
+    return jsonResponse({ok:false,message:"Aksi notifikasi tidak valid."},400);
   }
-
-  const key = "journal:push:" + clientId;
-  if (body.action === "unsubscribe") {
-    let existing = null;
-    try { existing = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
-    if (existing && existing.tokenHash === tokenHash) await env.ASESMEN_KV.delete(key);
-    return jsonResponse({ok:true,subscribed:false});
-  }
-  const sub = body.subscription;
-  if (!sub || typeof sub.endpoint !== "string" || !isAllowedJournalPushEndpoint(sub.endpoint) ||
-      !sub.keys || typeof sub.keys.p256dh !== "string" || typeof sub.keys.auth !== "string" ||
-      sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 256) {
-    return jsonResponse({ok:false,message:"Data izin notifikasi tidak valid."},400);
-  }
-  const ttl = Math.max(60, Math.ceil((Number(activeShare.expiresAt) - Date.now()) / 1000));
   try {
-    await env.ASESMEN_KV.put(key, JSON.stringify({
-      subscription:{endpoint:sub.endpoint,keys:{p256dh:sub.keys.p256dh,auth:sub.keys.auth}},
-      tokenHash,updatedAt:new Date().toISOString()
-    }), {expirationTtl:ttl});
+    const result = await callClientAccessLock(clientId,env,{
+      type:"journal_notification_state_mutation",clientId,tokenHash,action:body.action === "unsubscribe" ? "push_delete" : "push_save",
+      subscription,now:Date.now()
+    });
+    if (!result || result.ok !== true) {
+      const status = result && result.reason === "client_deleted" ? 410 :
+        result && result.reason === "share_expired" ? 401 : result && result.reason === "storage_unavailable" ? 503 : 409;
+      return jsonResponse({ok:false,message:"Status akses berubah atau penyimpanan notifikasi belum tersedia. Muat ulang tautan jurnal dan coba kembali."},status);
+    }
+    return jsonResponse({ok:true,subscribed:body.action !== "unsubscribe"});
   } catch (_) {
-    return jsonResponse({ok:false,message:"Izin notifikasi sudah diberikan, tetapi pendaftaran perangkat belum tersimpan. Coba aktifkan kembali."},503);
+    return jsonResponse({ok:false,message:"Izin notifikasi belum berhasil disimpan. Coba kembali."},503);
   }
-  return jsonResponse({ok:true,subscribed:true});
 }
 
 async function handleSaveJournalReminderSettings(request, url, env) {
@@ -1426,20 +1421,31 @@ async function handleSaveJournalReminderSettings(request, url, env) {
   if (role !== "client") return jsonResponse({ok:false,message:"Akses klien terverifikasi diperlukan."},401);
   const token = request.headers.get("X-Client-Share-Token") || "";
   const tokenHash = await sha256Hex(token);
-  let activeShare = null;
-  try { activeShare = JSON.parse(await env.ASESMEN_KV.get("client-share:" + clientId) || "null"); } catch (_) {}
-  if (!activeShare || activeShare.tokenHash !== tokenHash ||
-      !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
-    return jsonResponse({ok:false,message:"Tautan jurnal telah kedaluwarsa. Minta tautan terbaru dari konselor."},401);
-  }
   const key = "journal:reminder:" + clientId;
   if (request.method === "GET") {
-    let current = null; try { current = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); } catch (_) {}
+    let activeShare = null, current = null;
+    try {
+      const values = await Promise.all([
+        env.ASESMEN_KV.get("client-share:" + clientId),
+        env.ASESMEN_KV.get(key)
+      ]);
+      activeShare = values[0] ? JSON.parse(values[0]) : null;
+      current = values[1] ? JSON.parse(values[1]) : null;
+    } catch (_) { return jsonResponse({ok:false,message:"Pengaturan pengingat belum dapat dibaca."},503); }
+    if (!activeShare || activeShare.tokenHash !== tokenHash ||
+        !Number.isFinite(Number(activeShare.expiresAt)) || Number(activeShare.expiresAt) <= Date.now()) {
+      return jsonResponse({ok:false,message:"Tautan jurnal telah kedaluwarsa. Minta tautan terbaru dari konselor."},401);
+    }
     return jsonResponse({ok:true,enabled:!!(current && current.enabled === true && current.tokenHash === tokenHash),timeZone:current && current.tokenHash === tokenHash ? current.timeZone : null});
   }
   if (body.enabled === false) {
-    await env.ASESMEN_KV.delete(key);
-    return jsonResponse({ok:true,enabled:false});
+    try {
+      const result = await callClientAccessLock(clientId,env,{
+        type:"journal_notification_state_mutation",clientId,tokenHash,action:"reminder_delete",now:Date.now()
+      });
+      if (!result || result.ok !== true) return jsonResponse({ok:false,message:"Pengaturan pengingat tidak dapat diubah karena akses telah berubah."},result && result.reason === "client_deleted" ? 410 : 401);
+      return jsonResponse({ok:true,enabled:false});
+    } catch (_) { return jsonResponse({ok:false,message:"Pengaturan pengingat belum berhasil dihapus."},503); }
   }
   if (body.enabled !== true || typeof body.timeZone !== "string" || body.timeZone.length > 80) {
     return jsonResponse({ok:false,message:"Pengaturan pengingat tidak valid."},400);
@@ -1447,18 +1453,17 @@ async function handleSaveJournalReminderSettings(request, url, env) {
   let timeZone = "";
   try { timeZone = new Intl.DateTimeFormat("en-US",{timeZone:body.timeZone}).resolvedOptions().timeZone; }
   catch (_) { return jsonResponse({ok:false,message:"Zona waktu perangkat tidak valid."},422); }
-  const pushRaw = await env.ASESMEN_KV.get("journal:push:" + clientId);
-  let push = null; try { push = pushRaw ? JSON.parse(pushRaw) : null; } catch (_) {}
-  if (!push || !push.subscription || push.tokenHash !== tokenHash) {
-    return jsonResponse({ok:false,message:"Aktifkan izin notifikasi pada perangkat terlebih dahulu."},409);
-  }
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify({
-      enabled:true,timeZone,tokenHash,updatedAt:new Date().toISOString(),
-      lastSentSlot:null
-    }),{expirationTtl:Math.max(60,Math.ceil((Number(activeShare.expiresAt)-Date.now())/1000))});
+    const result = await callClientAccessLock(clientId,env,{
+      type:"journal_notification_state_mutation",clientId,tokenHash,action:"reminder_save",timeZone,now:Date.now()
+    });
+    if (!result || result.ok !== true) {
+      const status = result && result.reason === "client_deleted" ? 410 :
+        result && result.reason === "share_expired" ? 401 : result && result.reason === "push_missing" ? 409 : 503;
+      return jsonResponse({ok:false,message:result && result.reason === "push_missing" ? "Aktifkan izin notifikasi pada perangkat terlebih dahulu." : "Pengaturan pengingat belum dapat disimpan. Muat ulang tautan jurnal dan coba kembali."},status);
+    }
+    return jsonResponse({ok:true,enabled:true,timeZone,schedule:["21:00","22:00","23:00","00:00"]});
   } catch (_) { return jsonResponse({ok:false,message:"Pengaturan pengingat belum berhasil disimpan."},503); }
-  return jsonResponse({ok:true,enabled:true,timeZone,schedule:["21:00","22:00","23:00","00:00"]});
 }
 
 function localJournalClock(date, timeZone) {
@@ -7987,6 +7992,72 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result), {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
+    }
+    if (body.type === "journal_notification_state_mutation") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const tokenHash=String(body.tokenHash||"");
+          const now=Number(body.now)||Date.now();
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || !/^[a-f0-9]{64}$/i.test(tokenHash)) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const active=await this.ctx.storage.get("active");
+          const claim=await this.ctx.storage.get("claim");
+          if (!active || active.tokenHash!==tokenHash || !claim || claim.tokenHash!==tokenHash) {
+            return {ok:false,reason:"share_token_mismatch"};
+          }
+          if (!Number.isFinite(Number(active.expiresAt)) || Number(active.expiresAt)<=now) {
+            return {ok:false,reason:"share_expired"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const clientRaw=await kv.get("client:"+clientId);
+          if (!clientRaw) return {ok:false,reason:"client_not_found"};
+          let clientRecord;
+          try { clientRecord=JSON.parse(clientRaw); } catch (_) { return {ok:false,reason:"client_unreadable"}; }
+          if (!clientRecord || typeof clientRecord!=="object" || Array.isArray(clientRecord) ||
+              (clientRecord.clientId && String(clientRecord.clientId)!==clientId)) return {ok:false,reason:"client_not_found"};
+          const pushKey="journal:push:"+clientId;
+          const reminderKey="journal:reminder:"+clientId;
+          if (body.action==="push_delete") {
+            let existing=null;
+            try { existing=JSON.parse(await kv.get(pushKey)||"null"); } catch (_) { return {ok:false,reason:"state_unreadable"}; }
+            if (existing && existing.tokenHash===tokenHash) await kv.delete(pushKey);
+            return {ok:true,subscribed:false};
+          }
+          if (body.action==="push_save") {
+            const sub=body.subscription;
+            if (!sub || typeof sub.endpoint!=="string" || !isAllowedJournalPushEndpoint(sub.endpoint) ||
+                !sub.keys || typeof sub.keys.p256dh!=="string" || typeof sub.keys.auth!=="string") {
+              return {ok:false,reason:"invalid_payload"};
+            }
+            const ttl=Math.max(60,Math.ceil((Number(active.expiresAt)-now)/1000));
+            await kv.put(pushKey,JSON.stringify({subscription:sub,tokenHash,updatedAt:new Date(now).toISOString()}),{expirationTtl:ttl});
+            return {ok:true,subscribed:true};
+          }
+          if (body.action==="reminder_delete") {
+            await kv.delete(reminderKey);
+            return {ok:true,enabled:false};
+          }
+          if (body.action==="reminder_save") {
+            if (typeof body.timeZone!=="string" || body.timeZone.length>80) return {ok:false,reason:"invalid_payload"};
+            const pushRaw=await kv.get(pushKey);
+            let push=null;
+            try { push=pushRaw?JSON.parse(pushRaw):null; } catch (_) { return {ok:false,reason:"push_unreadable"}; }
+            if (!push || !push.subscription || push.tokenHash!==tokenHash) return {ok:false,reason:"push_missing"};
+            const ttl=Math.max(60,Math.ceil((Number(active.expiresAt)-now)/1000));
+            await kv.put(reminderKey,JSON.stringify({enabled:true,timeZone:body.timeZone,tokenHash,updatedAt:new Date(now).toISOString(),lastSentSlot:null}),{expirationTtl:ttl});
+            return {ok:true,enabled:true};
+          }
+          return {ok:false,reason:"invalid_action"};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
         // Serialize counselor registration with deletion on this per-client Durable Object;
         // the KV existence check and create write must remain inside the same lock.
