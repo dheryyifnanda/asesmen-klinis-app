@@ -3686,7 +3686,8 @@ async function generateAutomaticDeterministicClinicalDraft(env, clientId, sessio
       counselorEditedSections: editedKeys,
       updatedBy: "system-rules"
     });
-    await env.ASESMEN_KV.put(draftKey,JSON.stringify(draft));
+    const saved=await persistClientRecordsGuarded(clientId,env,[{key:draftKey,value:JSON.stringify(draft)}]);
+    if(!saved||saved.ok!==true){if(saved&&saved.reason==="client_deleted")return;throw new Error("CLIENT_DRAFT_WRITE_BLOCKED");}
     await appendClinicalAudit(env,clientId,{user:"system-rules"},"deterministic_clinical_draft_created",[
       sessionKey,"server_recomputed_from_stored_answers",...Object.keys(draft.sections)
     ]);
