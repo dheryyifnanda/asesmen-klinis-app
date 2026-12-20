@@ -301,6 +301,7 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
   const codeK1="A".repeat(48), tokenK1="T".repeat(48), deviceId="c".repeat(64);
   const digestK1="a".repeat(64), deviceHash="c".repeat(64);
   const storage=new Map();
+  storage.set("client:CLI-TEST-001",JSON.stringify({clientId:"CLI-TEST-001"}));
   storage.set("hiv-psychosocial-link:"+digestK1,JSON.stringify({
     clientId:"CLI-TEST-001",instrument:"K1",assessmentId:"ASSESS-K1-001",
     expiresAt:Date.now()+60000,accessTokenHash:digestK1,
@@ -318,7 +319,16 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
     sha256Hex:async value=>value===codeK1||value===tokenK1?digestK1:deviceHash,
     authenticateCounselor:async()=>null,
     clinicalAssessmentOpaqueToken:async()=>"opaque",
-    callClientAccessLock:async()=>({ok:true}),
+    callClientAccessLock:async(name,env,action)=>{
+      if(action&&action.type==="client_record_hiv_assessment_record_save"){
+        const current=JSON.parse(storage.get(action.key)||"null");
+        const actual=current&&current.updatedAt?String(current.updatedAt):null;
+        const expected=action.expectedUpdatedAt===null?null:String(action.expectedUpdatedAt);
+        if(actual!==expected)return {ok:false,reason:"record_conflict"};
+        storage.set(action.key,JSON.stringify(action.record));
+      }
+      return {ok:true};
+    },
     appendClinicalAudit:async()=>true,
     defaultClientRecord:()=>({})
   });
@@ -375,6 +385,7 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
   const code="B".repeat(48), token="U".repeat(48), deviceId="d".repeat(64);
   const digest="b".repeat(64), deviceHash="d".repeat(64);
   const storage=new Map();
+  storage.set("client:CLI-TEST-002",JSON.stringify({clientId:"CLI-TEST-002"}));
   storage.set("hiv-psychosocial-link:"+digest,JSON.stringify({
     clientId:"CLI-TEST-002",instrument:"K2",assessmentId:"ASSESS-K2-001",
     expiresAt:Date.now()+60000,accessTokenHash:digest
@@ -389,7 +400,16 @@ test("K2 server endpoint refuses a partial set of answers marked as completed", 
     sha256Hex:async value=>value===code||value===token?digest:deviceHash,
     authenticateCounselor:async()=>null,
     clinicalAssessmentOpaqueToken:async()=>"opaque",
-    callClientAccessLock:async()=>({ok:true}),
+    callClientAccessLock:async(name,env,action)=>{
+      if(action&&action.type==="client_record_hiv_assessment_record_save"){
+        const current=JSON.parse(storage.get(action.key)||"null");
+        const actual=current&&current.updatedAt?String(current.updatedAt):null;
+        const expected=action.expectedUpdatedAt===null?null:String(action.expectedUpdatedAt);
+        if(actual!==expected)return {ok:false,reason:"record_conflict"};
+        storage.set(action.key,JSON.stringify(action.record));
+      }
+      return {ok:true};
+    },
     appendClinicalAudit:async()=>true,
     defaultClientRecord:()=>({})
   });
