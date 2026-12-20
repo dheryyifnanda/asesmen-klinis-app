@@ -193,8 +193,8 @@ test("the versioned client bundle and service worker cache key include the unifi
 
 
 test("client identity registration fails closed on unreadable or malformed indexes without overwriting them", async () => {
-  const start = worker.indexOf("async function registerClientIdentity(env, clientId, fullName, source) {");
-  const end = worker.indexOf("\nfunction validClientId(value)", start);
+  const start = worker.indexOf("async function registerClientIdentityIndex(env, clientId, fullName, source) {");
+  const end = worker.indexOf("\nasync function registerClientIdentity(env, clientId, fullName, source)", start);
   assert.ok(start >= 0 && end > start, "identity registration helper is present");
   const source = worker.slice(start, end);
   const sandbox = {
@@ -203,7 +203,7 @@ test("client identity registration fails closed on unreadable or malformed index
     sha256Hex: async value => createHash("sha256").update(value).digest("hex"),
     String, JSON, Array, Object, Date
   };
-  vm.runInNewContext(source + "\nglobalThis.register = registerClientIdentity;", sandbox);
+  vm.runInNewContext(source + "\nglobalThis.register = registerClientIdentityIndex;", sandbox);
   for (const raw of ["{broken-json", JSON.stringify({clientIds:"not-an-array"})]) {
     let writes = 0;
     const env = {ASESMEN_KV:{get:async()=>raw,put:async()=>{writes++;}}};
