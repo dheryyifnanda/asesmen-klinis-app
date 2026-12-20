@@ -1362,7 +1362,7 @@ jobs:
           grep -Fq 'orientation:landscape' <<< "$clean_workspace_css"
           grep -Fq 'grid-template-columns:repeat(4,minmax(0,1fr))!important' <<< "$clean_workspace_css"
           grep -Fq 'dashboard-recovery.js?v=20261216-landscape-nav-fix-v8-journal-relocation' <<< "$html"
-          grep -Fq 'client-records-v20261210.js?v=20261217-ai-journal-summary-v1' <<< "$html"
+          grep -Fq 'client-records-v20261210.js?v=20261220-report-status-v1' <<< "$html"
           grep -Fq 'client-journaling-v20261210.js?v=20261217-ai-journal-consent-v1' <<< "$html"
           sw_js="$(wait_for_page_content "$base/sw-v11.js" '/clinical-workspace-clean.css?v=20261216-clean-shell-v1' 'Service Worker shell')"
           grep -Fq "asesmen-klinis-shell-v78-uiux-precache-repair-v2-" <<< "$sw_js"
