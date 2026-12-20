@@ -3947,18 +3947,17 @@ async function handleSaveClientProgress(request, env, ctx) {
       signatureHash: qwenConsentSelected ? cloudflareGroqConsentSignatureHash : null,
       clientNameAtConsent
     };
-    const consentKey = "consent-audit:" + clientId;
-    let consentHistory = [];
-    try { consentHistory = JSON.parse(await env.ASESMEN_KV.get(consentKey) || "[]"); } catch (_) {}
-    if (!Array.isArray(consentHistory)) consentHistory = [];
-    consentHistory.unshift({
-      acceptedAt: consentAcceptedAt, version: record.consentLog.version, sessionKey,
-      aiQwenConsent: qwenConsentSelected,
-      aiQwenConsentVersion: record.consentLog.aiQwenConsentVersion,
-      aiQwenConsentProvider: record.consentLog.aiQwenConsentProvider,
-      signatureCaptured: Boolean(consentSignatureHash)
+    const consentAuditSave=await callClientAccessLock(clientId,env,{
+      type:"client_consent_audit_append",clientId,
+      entry:{acceptedAt:consentAcceptedAt,version:record.consentLog.version,sessionKey,
+        aiQwenConsent:qwenConsentSelected,aiQwenConsentVersion:record.consentLog.aiQwenConsentVersion,
+        aiQwenConsentProvider:record.consentLog.aiQwenConsentProvider,signatureCaptured:Boolean(consentSignatureHash)}
     });
-    await env.ASESMEN_KV.put(consentKey, JSON.stringify(consentHistory.slice(0,40)));
+    if(!consentAuditSave||consentAuditSave.ok!==true){
+      const deleted=consentAuditSave&&consentAuditSave.reason==="client_deleted";
+      return jsonResponse({ok:false,code:deleted?"CLIENT_DELETED":"CONSENT_AUDIT_SAVE_FAILED",
+        message:deleted?"Klien sedang atau sudah dihapus. Persetujuan tidak dapat dicatat.":"Riwayat persetujuan belum berhasil disimpan. Silakan coba kembali."},deleted?409:503);
+    }
     const consentAuditTask = appendClinicalAudit(env, clientId, { user: "klien" },
       qwenConsentSelected ? "client_qwen_ai_consent_accepted" : "client_qwen_ai_consent_not_granted",
       ["accepted","aiQwenConsent","signatureCaptured"]);
@@ -8379,6 +8378,35 @@ export class ClientAccessLock {
         if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable"};
         const key="questionnaire-link:"+hash,existing=await kv.get(key);if(existing!==null&&existing!==undefined)return {ok:false,reason:"link_collision"};
         await kv.put(key,JSON.stringify(link),{expirationTtl:Math.max(1,Math.ceil((link.expiresAt-now)/1000))});return {ok:true,key};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "client_consent_audit_append") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),entry=body.entry;
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!entry||typeof entry!=="object"||Array.isArray(entry)||
+           typeof entry.version!=="string"||entry.version.length<1||entry.version.length>100||
+           !QUESTIONNAIRE_SESSION_KEYS.includes(String(entry.sessionKey||""))||
+           !Number.isFinite(Date.parse(String(entry.acceptedAt||"")))||
+           typeof entry.aiQwenConsent!=="boolean"||typeof entry.signatureCaptured!=="boolean"||
+           (entry.aiQwenConsentVersion!==null&&entry.aiQwenConsentVersion!==undefined&&typeof entry.aiQwenConsentVersion!=="string")||
+           (entry.aiQwenConsentProvider!==null&&entry.aiQwenConsentProvider!==undefined&&typeof entry.aiQwenConsentProvider!=="string"))
+          return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let clientRaw;try{clientRaw=await kv.get("client:"+id);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(!clientRaw)return {ok:false,reason:"client_not_found"};
+        let client;try{client=JSON.parse(clientRaw);}catch(_){return {ok:false,reason:"client_unreadable"};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable"};
+        const key="consent-audit:"+id;let history=[];
+        try{const raw=await kv.get(key);if(raw!==null&&raw!==undefined){history=JSON.parse(raw);if(!Array.isArray(history))return {ok:false,reason:"consent_history_invalid"};}}
+        catch(_){return {ok:false,reason:"consent_history_invalid"};}
+        history.unshift({acceptedAt:String(entry.acceptedAt),version:entry.version,sessionKey:entry.sessionKey,
+          aiQwenConsent:entry.aiQwenConsent,aiQwenConsentVersion:entry.aiQwenConsentVersion||null,
+          aiQwenConsentProvider:entry.aiQwenConsentProvider||null,signatureCaptured:entry.signatureCaptured});
+        await kv.put(key,JSON.stringify(history.slice(0,40)));
+        return {ok:true,count:Math.min(history.length,40)};
       });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
