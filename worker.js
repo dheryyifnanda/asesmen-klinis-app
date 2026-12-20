@@ -641,7 +641,7 @@ async function handleClientJournal30(request, url, env, ctx) {
  const signal={signalId,signalType:"severe_overwhelm_safe_step",recordedAt:now,clientId,sessionContext:{stage:"daily_journal",sessionId:"day_"+Math.max(1,Math.min(30,Number(body.dayNumber)||1)),formCompletionStatus:"saved_partial_no_force"},clientSignal:{severityLabel:"kewalahan_berat",requestedSupport:"perhatian_dan_langkah_aman",triggerSource:"safe_mode_action_button",selectedQuickAction:action,optionalBriefNote:clip(body.optionalBriefNote,1000)},partialJournalDraft:{dayNumber:Math.max(1,Math.min(30,Number(body.dayNumber)||1)),moodScore:scale(d.moodScore),sleepScore:scale(d.sleepScore),emotionIntensityScores:Object.fromEntries(["happiness","sadness","anger","fear","disgust","anxiety"].map(k=>[k,scale(d.emotionIntensityScores&&d.emotionIntensityScores[k])])),mainEventOrTrigger:clip(d.mainEventOrTrigger,4000),reflectionText:clip(d.reflectionText,4000),helpfulStrategyOrExercise:clip(d.helpfulStrategyOrExercise,4000)},examinerReview:{reviewStatus:"pending_review",reviewedAt:null,reviewedByExaminerId:null,guidanceNote:"Prioritaskan pengecekan kondisi terkini dan pengurangan beban isian; jangan jadikan sinyal tunggal sebagai dasar kesimpulan klinis final.",examinerFollowUpNote:""},auditMeta:{sourceApp:"asesmen-klinis-app",capturedVia:"manual_client_action",aiAutoDiagnosis:false}};
  let saved;try{saved=await callClientAccessLock(clientId,env,{type:"journal_safe_signal_mutation",mode:"create",clientId,clientName:name,privacyConsent:body.privacyConsent,signal,now:Date.now()});}catch(_){return jsonResponse({ok:false,code:"JOURNAL_SIGNAL_SAVE_FAILED",message:"Sinyal aman belum tersimpan karena pengaman penyimpanan tidak tersedia."},503);}
  if(!saved||saved.ok!==true){const r=saved&&saved.reason,st=r==="client_deleted"?409:r==="identity_mismatch"?403:r==="privacy_consent_required"?422:r==="client_not_found"?404:503;return jsonResponse({ok:false,code:r==="client_deleted"?"CLIENT_DELETED":"JOURNAL_SIGNAL_SAVE_FAILED",message:r==="client_deleted"?"Tautan klien sudah tidak aktif. Sinyal tidak disimpan.":r==="identity_mismatch"?"Nama tidak sesuai dengan identitas yang sudah dikunci.":r==="privacy_consent_required"?"Persetujuan privasi Jurnaling belum tercatat.":"Sinyal aman belum tersimpan. Periksa data klien dan coba kembali."},st);}
- try{await registerClientIdentity(env,clientId,name,"client_journal_safe_mode");}catch(_){}await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
+ try{await registerClientIdentityGuarded(env,clientId,name,"client_journal_safe_mode");}catch(_){}await appendClinicalAudit(env,clientId,{user:"client"},"client_safe_mode_signal",[]);
  if(ctx&&typeof ctx.waitUntil==="function")ctx.waitUntil(notifyCounselorOfEvent(env,{clientId,clientName:name,eventType:"journal_urgent_signal",severity:"urgent",title:"Sinyal urgensi dari Jurnaling Klien",body:name+" meminta perhatian pendamping melalui Ruang Jeda & Aman.",sessionKey:"Jurnaling Klien"}));
  return jsonResponse({ok:true,signalId,reviewStatus:"pending_review",formCompletionStatus:"saved_partial_no_force"},201);
 }
@@ -728,7 +728,7 @@ return jsonResponse({ok:false,message:"Metode tidak didukung."},405);
         message:identityMismatch?"Nama tidak sesuai dengan identitas yang sudah dikunci. Hubungi konselor jika perlu koreksi.":"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},identityMismatch?403:503);
     }
     store=saved.store||store;
-    if (role !== "counselor") await registerClientIdentity(env,clientId,submittedName,"client_journal");
+    if (role !== "counselor") await registerClientIdentityGuarded(env,clientId,submittedName,"client_journal");
     await env.ASESMEN_KV.delete("ai-journal-summary:"+clientId).catch(()=>{});
   } catch (_) {
     return jsonResponse({ok:false,code:"JOURNAL_FEEDBACK_SAVE_FAILED",message:"Server gagal menyimpan perubahan jurnal. Balasan belum tersimpan; coba kembali setelah koneksi layanan pulih."},503);
@@ -1962,7 +1962,7 @@ async function readClinicalAssessmentIdentityEvidence(env, clientId) {
   if (!complete) session1Name = "";
   return {journalName,session1Name};
 }
-async function registerClientIdentityIndex(env, clientId, fullName, source) {
+async function registerClientIdentity(env, clientId, fullName, source) {
   const normalizedName = normalizeClientIdentityName(fullName);
   if (!validClientId(clientId) || normalizedName.length < 3) return { ok:false, matches:[] };
   const nameHash = await sha256Hex(normalizedName);
@@ -1984,7 +1984,7 @@ async function registerClientIdentityIndex(env, clientId, fullName, source) {
 }
 
 
-async function registerClientIdentity(env, clientId, fullName, source) {
+async function registerClientIdentityGuarded(env, clientId, fullName, source) {
   if (!validClientId(clientId)) return {ok:false,matches:[]};
   return await callClientAccessLock(clientId,env,{
     type:"client_identity_register",clientId,fullName:String(fullName||""),source:String(source||"unknown").slice(0,40)
@@ -7235,7 +7235,7 @@ export class ClientAccessLock {
         if(!raw)return {ok:false,reason:"client_not_found",matches:[]};
         let client;try{client=JSON.parse(raw);}catch(_){return {ok:false,reason:"client_unreadable",matches:[]};}
         if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable",matches:[]};
-        return await registerClientIdentityIndex(this.env,id,fullName,body.source);
+        return await registerClientIdentity(this.env,id,fullName,body.source);
       });}catch(error){
         const message=String(error&&error.message||"");
         if(message==="CLIENT_IDENTITY_INDEX_UNREADABLE"||message==="CLIENT_IDENTITY_INDEX_INVALID")return {ok:false,reason:message.toLowerCase(),matches:[]};
@@ -7547,7 +7547,7 @@ export class ClientAccessLock {
           record.updatedAt=new Date(now).toISOString();
           if (!assessmentReplay) await kv.put(assessmentKey,JSON.stringify(assessmentRecord));
           await kv.put(key,JSON.stringify(record));
-          await registerClientIdentityIndex(this.env,clientId,record.clientName,"clinical_assessment");
+          await registerClientIdentity(this.env,clientId,record.clientName,"clinical_assessment");
           return {ok:true,record,identityReconciled};
         });
       } catch (_) {
