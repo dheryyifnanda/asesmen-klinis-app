@@ -8531,6 +8531,7 @@ if (body.type === "journal_entry_mutation") {
         return { ok: true, entry: entry || null, revision: entry && Number.isInteger(entry.revision) ? entry.revision : 0 };
       }
       if (body.type === "client_summary_save") {
+        if (await txn.get("client:deleted")) return { ok: false, reason: "client_deleted" };
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
             !body.summary || typeof body.summary !== "object" || Array.isArray(body.summary)) return { ok: false, reason: "invalid" };
         const current = await txn.get("client-summary");
@@ -8543,6 +8544,7 @@ if (body.type === "journal_entry_mutation") {
         return { ok: true, entry, revision: entry.revision };
       }
       if (body.type === "client_summary_delete") {
+        await txn.put("client:deleted", { deletedAt: Date.now(), version: 1 });
         await txn.delete("client-summary");
         return { ok: true, deleted: true };
       }
@@ -8555,6 +8557,7 @@ if (body.type === "journal_entry_mutation") {
         };
       }
       if (body.type === "report_edit_save") {
+        if (await txn.get("client:deleted")) return { ok: false, reason: "client_deleted" };
         if (!Number.isInteger(body.expectedRevision) || body.expectedRevision < 0 ||
             !body.sections || typeof body.sections !== "object" || Array.isArray(body.sections) ||
             !Array.isArray(body.allowedKeys) || body.allowedKeys.length !== 7) return { ok: false, reason: "invalid" };
@@ -8571,6 +8574,7 @@ if (body.type === "journal_entry_mutation") {
         return { ok: true, entry };
       }
       if (body.type === "report_edit_transition") {
+        if (await txn.get("client:deleted")) return { ok: false, reason: "client_deleted" };
         const allowed = {
           queue_review: ["submitted","pending_review"],
           start_review: ["pending_review","in_review"],
@@ -8613,6 +8617,7 @@ if (body.type === "journal_entry_mutation") {
         return { ok: true, meta: nextMeta };
       }
       if (body.type === "report_edit_finalize") {
+        if (await txn.get("client:deleted")) return { ok: false, reason: "client_deleted" };
         const meta = await txn.get("report-meta");
         if (!meta || meta.status !== "in_review") return { ok: false, reason: "invalid_transition" };
         const current = await txn.get("report-edit");
@@ -8624,12 +8629,14 @@ if (body.type === "journal_entry_mutation") {
         return { ok: true, revision };
       }
       if (body.type === "report_edit_reopen") {
+        if (await txn.get("client:deleted")) return { ok: false, reason: "client_deleted" };
         const meta = await txn.get("report-meta");
         if (!meta || !["approved","final"].includes(meta.status)) return { ok: false, reason: "invalid_transition" };
         await txn.put("report-meta", { status: "in_review", reopenedAt: new Date().toISOString() });
         return { ok: true };
       }
       if (body.type === "report_edit_delete") {
+        await txn.put("client:deleted", { deletedAt: Date.now(), version: 1 });
         await txn.delete("report-edit");
         await txn.delete("report-meta");
         return { ok: true, deleted: true };
