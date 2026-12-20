@@ -57,6 +57,26 @@ function createHarness() {
         }
         return {ok:true,record:currentRecord,idempotent:Boolean(existing)};
       }
+      if (action.type === "client_record_hiv_assessment_link_add") {
+        const key="client:"+name;
+        const record=JSON.parse(storage.get(key)||"null")||{clientId:name,hivPsychosocialAssessmentIds:[]};
+        const ids=Array.isArray(record.hivPsychosocialAssessmentIds)?record.hivPsychosocialAssessmentIds:[];
+        const existing=ids.find(item=>item&&item.assessmentId===action.assessmentId);
+        if(existing&&existing.instrument!==action.instrument)return {ok:false,reason:"assessment_id_conflict"};
+        if(!existing){ids.push({assessmentId:action.assessmentId,instrument:action.instrument,createdAt:new Date(action.now).toISOString()});record.hivPsychosocialAssessmentIds=ids.slice(-40);storage.set(key,JSON.stringify(record));}
+        return {ok:true,record,idempotent:Boolean(existing)};
+      }
+      if (action.type === "client_record_hiv_assessment_record_save") {
+        const client=JSON.parse(storage.get("client:"+name)||"null");
+        if(!client)return {ok:false,reason:"client_not_found"};
+        const current=JSON.parse(storage.get(action.key)||"null");
+        const actual=current&&current.updatedAt?String(current.updatedAt):null;
+        const expected=action.expectedUpdatedAt===null?null:String(action.expectedUpdatedAt);
+        if(actual!==expected)return {ok:false,reason:"record_conflict"};
+        if(current&&current.status==="completed"&&action.record.status!=="completed")return {ok:false,reason:"already_completed"};
+        storage.set(action.key,JSON.stringify(action.record));
+        return {ok:true,record:action.record};
+      }
       if (action.type === "issue") {
         locks.set(name, { tokenHash: action.tokenHash, deviceHash: null });
         return { ok: true };
