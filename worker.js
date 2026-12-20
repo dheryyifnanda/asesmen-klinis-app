@@ -1016,13 +1016,20 @@ async function handleCreateTelehealthSession(request, env) {
     createdAt:new Date().toISOString(), createdBy:String(actor.user || "konselor").slice(0,120),
     expiresAt
   };
+  let lockIssued=false,stored;
   try {
-    const lock = await callClientAccessLock("telehealth:" + sessionId,env,{type:"issue",tokenHash,expiresAt});
-    if (!lock || !lock.ok) throw new Error("lock issue failed");
-    await env.ASESMEN_KV.put(TELEHEALTH_PREFIX + sessionId,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((expiresAt-Date.now())/1000))});
+    const lock=await callClientAccessLock("telehealth:"+sessionId,env,{type:"issue",tokenHash,expiresAt});
+    if(!lock||!lock.ok)return jsonResponse({ok:false,message:"Pengunci sesi telekonseling tidak berhasil dibuat."},503);
+    lockIssued=true;
+    stored=await callClientAccessLock(clientId,env,{type:"client_telehealth_session_create",clientId,sessionId,record,now:Date.now()});
   } catch (_) {
-    try { await callClientAccessLock("telehealth:" + sessionId,env,{type:"revoke"}); } catch (ignored) {}
+    if(lockIssued)try{await callClientAccessLock("telehealth:"+sessionId,env,{type:"revoke"});}catch(ignored){}
     return jsonResponse({ok:false,message:"Sesi belum berhasil dibuat. Silakan coba kembali."},503);
+  }
+  if(!stored||stored.ok!==true){
+    if(lockIssued)try{await callClientAccessLock("telehealth:"+sessionId,env,{type:"revoke"});}catch(ignored){}
+    const reason=stored&&stored.reason,status=reason==="client_deleted"?409:reason==="client_not_found"?404:503;
+    return jsonResponse({ok:false,code:reason==="client_deleted"?"CLIENT_DELETED":"TELEHEALTH_SESSION_CREATE_FAILED",message:reason==="client_deleted"?"Klien sedang atau sudah dihapus. Sesi telekonseling tidak diterbitkan.":reason==="client_not_found"?"ID Klien tidak ditemukan.":"Sesi belum berhasil dibuat. Silakan coba kembali."},status);
   }
   const invite = new URL("/telehealth-client.html",request.url);
   invite.searchParams.set("session",sessionId);
@@ -1125,11 +1132,13 @@ async function handleRevokeTelehealthSession(request, env) {
   try { record = JSON.parse(await env.ASESMEN_KV.get(key) || "null"); }
   catch (_) { return jsonResponse({ok:false,message:"Data sesi tidak dapat dibaca."},500); }
   if (!record || record.createdBy !== String(actor.user || "konselor")) return jsonResponse({ok:false,message:"Sesi tidak ditemukan."},404);
-  record.status = "revoked";
-  record.revokedAt = new Date().toISOString();
+  const clientId=String(record.clientId||"");
+  if(!validClientId(clientId))return jsonResponse({ok:false,message:"Data sesi tidak valid."},409);
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((Number(record.expiresAt)-Date.now())/1000))});
-    await callClientAccessLock("telehealth:" + sessionId,env,{type:"revoke"});
+    const tokenRevoked=await callClientAccessLock("telehealth:"+sessionId,env,{type:"revoke"});
+    if(!tokenRevoked||tokenRevoked.ok!==true)return jsonResponse({ok:false,message:"Akses sesi belum berhasil dicabut."},503);
+    const saved=await callClientAccessLock(clientId,env,{type:"client_telehealth_session_revoke",clientId,sessionId,now:Date.now()});
+    if(!saved||saved.ok!==true){const reason=saved&&saved.reason,status=reason==="client_deleted"?409:reason==="client_not_found"||reason==="session_not_found"?404:503;return jsonResponse({ok:false,code:reason==="client_deleted"?"CLIENT_DELETED":"TELEHEALTH_SESSION_REVOKE_FAILED",message:reason==="client_deleted"?"Klien sedang atau sudah dihapus.":"Sesi belum berhasil dicabut."},status);}
   } catch (_) { return jsonResponse({ok:false,message:"Sesi belum berhasil dicabut."},503); }
   return jsonResponse({ok:true,revoked:true});
 }
@@ -8381,7 +8390,43 @@ export class ClientAccessLock {
       });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
-    if (body.type === "client_consent_audit_append") {
+        if (body.type === "client_telehealth_session_create") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),sessionId=String(body.sessionId||""),record=body.record,now=Number(body.now)||Date.now();
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId)||!record||typeof record!=="object"||Array.isArray(record)||String(record.clientId||"")!==id||String(record.sessionId||"")!==sessionId||record.status!=="active"||!Number.isFinite(record.expiresAt)||record.expiresAt<=now)
+          return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let raw;try{raw=await kv.get("client:"+id);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(!raw)return {ok:false,reason:"client_not_found"};
+        let client;try{client=JSON.parse(raw);}catch(_){return {ok:false,reason:"client_unreadable"};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable"};
+        const key=TELEHEALTH_PREFIX+sessionId,existing=await kv.get(key);
+        if(existing!==null&&existing!==undefined)return {ok:false,reason:"session_collision"};
+        await kv.put(key,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((record.expiresAt-now)/1000))});
+        return {ok:true,record};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "client_telehealth_session_revoke") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),sessionId=String(body.sessionId||""),now=Number(body.now)||Date.now();
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!/^[A-Za-z0-9_-]{24,40}$/.test(sessionId))return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let clientRaw,raw;try{clientRaw=await kv.get("client:"+id);raw=await kv.get(TELEHEALTH_PREFIX+sessionId);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(!clientRaw)return {ok:false,reason:"client_not_found"};
+        let record;try{record=JSON.parse(raw||"null");}catch(_){return {ok:false,reason:"session_unreadable"};}
+        if(!record||typeof record!=="object"||Array.isArray(record)||String(record.clientId||"")!==id||String(record.sessionId||"")!==sessionId)return {ok:false,reason:"session_not_found"};
+        record.status="revoked";record.revokedAt=new Date(now).toISOString();
+        await kv.put(TELEHEALTH_PREFIX+sessionId,JSON.stringify(record),{expirationTtl:Math.max(3600,Math.ceil((Number(record.expiresAt)-now)/1000))});
+        return {ok:true,record};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+if (body.type === "client_consent_audit_append") {
       let result;
       try { result=await this.ctx.blockConcurrencyWhile(async()=>{
         if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
