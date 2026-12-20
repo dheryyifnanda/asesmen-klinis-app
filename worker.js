@@ -3253,9 +3253,13 @@ async function handleClientRetention(request, env) {
     }
     const updatedAt=new Date().toISOString();
     const packet={clinicalReview:cleanReview,soapNote:Object.assign(cleanSoap,{updatedAt:updatedAt,updatedBy:String(actor.user||"konselor").slice(0,120)}),updatedAt:updatedAt,updatedBy:String(actor.user||"konselor").slice(0,120)};
-    await env.ASESMEN_KV.put("clinical-packet:"+clientId,JSON.stringify(packet));
+    const saved=await callClientAccessLock(clientId,env,{
+      type:"client_record_clinical_packet_save",clientId,mode:"replace",packet,
+      now:Date.now(),updatedBy:String(actor.user||"konselor").slice(0,120)
+    });
+    if(!saved||saved.ok!==true)return jsonResponse({ok:false,message:"Paket klinis tidak tersimpan karena rekaman klien sedang dihapus atau pengunci penyimpanan tidak tersedia."},503);
     await appendClinicalAudit(env,clientId,actor,"autosave_clinical_packet",["clinicalReview","soapNote"]);
-    return jsonResponse({ok:true,updatedAt:updatedAt});
+    return jsonResponse({ok:true,updatedAt:saved.updatedAt});
   } else if (action==="save_soap") {
     const soap=body.soapNote;
     if(!soap||typeof soap!=="object"||Array.isArray(soap)) return jsonResponse({ok:false,message:"SOAP tidak valid."},400);
@@ -3265,18 +3269,13 @@ async function handleClientRetention(request, env) {
       clean[field]=soap[field];
     }
     const packetKey="clinical-packet:"+clientId;
-    let existingPacket={};
-    try { existingPacket=JSON.parse(await env.ASESMEN_KV.get(packetKey)||"{}"); } catch (_) {}
-    const updatedAt=new Date().toISOString();
-    const updatedBy=String(actor.user||"konselor").slice(0,120);
-    const packet={
-      clinicalReview: existingPacket.clinicalReview || record.clinicalReview || {},
-      soapNote: Object.assign(clean,{updatedAt:updatedAt,updatedBy:updatedBy}),
-      updatedAt:updatedAt,updatedBy:updatedBy
-    };
-    await env.ASESMEN_KV.put(packetKey,JSON.stringify(packet));
+    const saved=await callClientAccessLock(clientId,env,{
+      type:"client_record_clinical_packet_save",clientId,mode:"soap",
+      packet:{soapNote:clean},now:Date.now(),updatedBy:String(actor.user||"konselor").slice(0,120)
+    });
+    if(!saved||saved.ok!==true)return jsonResponse({ok:false,message:"SOAP tidak tersimpan karena rekaman klien sedang dihapus atau pengunci penyimpanan tidak tersedia."},503);
     await appendClinicalAudit(env,clientId,actor,"save_soap_note",["soapNote"]);
-    return jsonResponse({ok:true,updatedAt:updatedAt,record:{clientId:record.clientId,soapNote:packet.soapNote}});
+    return jsonResponse({ok:true,updatedAt:saved.updatedAt,record:{clientId:record.clientId,soapNote:saved.packet.soapNote}});
   } else return jsonResponse({ok:false,message:"Aksi retensi tidak dikenal."},400);
   return jsonResponse({ok:true,record:{clientId:record.clientId,clientName:record.clientName,linkDaysValid:record.linkDaysValid,linkExpiresAt:record.linkExpiresAt,anonymizedAt:record.anonymizedAt,soapNote:record.soapNote}});
 }
@@ -7846,6 +7845,35 @@ export class ClientAccessLock {
       return new Response(JSON.stringify(result), {
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
+    }
+    if (body.type === "client_record_clinical_packet_save") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const mode=String(body.mode||"");
+          const incoming=body.packet;
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) || !["replace","soap"].includes(mode) || !incoming || typeof incoming!=="object" || Array.isArray(incoming)) return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const key="clinical-packet:"+clientId;
+          let current={};
+          const raw=await kv.get(key);
+          if (raw!==null && raw!==undefined) {
+            try { current=JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_clinical_packet"}; }
+            if (!current || typeof current!=="object" || Array.isArray(current)) return {ok:false,reason:"invalid_clinical_packet"};
+          }
+          const updatedAt=new Date(Number(body.now)||Date.now()).toISOString();
+          const updatedBy=String(body.updatedBy||"konselor").slice(0,120);
+          const packet=mode==="replace" ? {clinicalReview:incoming.clinicalReview,soapNote:Object.assign({},incoming.soapNote,{updatedAt,updatedBy}),updatedAt,updatedBy} : {clinicalReview:current.clinicalReview||{},soapNote:Object.assign({},incoming.soapNote,{updatedAt,updatedBy}),updatedAt,updatedBy};
+          await kv.put(key,JSON.stringify(packet));
+          return {ok:true,packet,updatedAt};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     if (body.type === "client_record_share_update") {
       let result;
