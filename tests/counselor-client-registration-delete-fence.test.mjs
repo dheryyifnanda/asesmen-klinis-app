@@ -48,7 +48,7 @@ function harness({pauseKvGet=false,deleted=false}={}) {
   sandbox
  );
  return {
-  run(body){return sandbox.dispatch.call({ctx,env:{ASESMEN_KV:kv}},body);},
+  async run(body){const result=await sandbox.dispatch.call({ctx,env:{ASESMEN_KV:kv}},body);return result instanceof Response?await result.json():result;},
   state,kvValues,getEntered,releaseGet
  };
 }
