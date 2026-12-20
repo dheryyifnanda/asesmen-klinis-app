@@ -430,6 +430,7 @@ async function handleSaveClinicalAssessmentReview(request, env) {
     return jsonResponse({ok:false,message:"Hasil asesmen lengkap tidak ditemukan untuk ditinjau."},404);
   }
   const now = new Date().toISOString();
+  const expectedUpdatedAt = String(record.updatedAt || "");
   const previousReview = record.review && typeof record.review === "object" ? record.review : {};
   const clinicalSummary = incomingSummary ? Object.assign({},incomingSummary,{
     updatedAt:now,updatedBy:String(actor.user || "konselor").slice(0,120)
@@ -442,7 +443,19 @@ async function handleSaveClinicalAssessmentReview(request, env) {
   });
   record.updatedAt = now;
   try {
-    await env.ASESMEN_KV.put(key,JSON.stringify(record));
+    const saved = await callClientAccessLock(clientId,env,{
+      type:"client_record_clinical_assessment_review_save",
+      clientId,assessmentId,assessmentKey:key,expectedUpdatedAt,record
+    });
+    if (!saved || saved.ok !== true) {
+      const conflict = saved && saved.reason === "assessment_review_conflict";
+      const deleted = saved && saved.reason === "client_deleted";
+      return jsonResponse({ok:false,message:deleted
+        ? "Klien sedang atau sudah dihapus. Tinjauan tidak disimpan."
+        : conflict
+          ? "Hasil asesmen berubah sejak dibuka. Muat ulang sebelum menyimpan tinjauan."
+          : "Tinjauan pemeriksa belum berhasil disimpan."},deleted||conflict?409:503);
+    }
     await appendClinicalAudit(env,clientId,actor,"save_two_session_clinical_assessment_review",[
       assessmentId,record.review.status,"checklist_"+checkedSafetyIds.length,
       incomingSummary ? "clinical_summary_and_soap_saved" : "review_notes_saved"
@@ -7364,6 +7377,54 @@ export class ClientAccessLock {
         });
       }
       return new Response(JSON.stringify(result), {
+        status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+      });
+    }
+    if (body.type === "client_record_clinical_assessment_review_save") {
+      let result;
+      try {
+        result = await this.ctx.blockConcurrencyWhile(async () => {
+          if (await this.ctx.storage.get("client:deleted")) return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          const assessmentId=String(body.assessmentId||"");
+          const assessmentKey=String(body.assessmentKey||"");
+          const expectedUpdatedAt=String(body.expectedUpdatedAt||"");
+          const record=body.record;
+          if (!/^[A-Za-z0-9_-]{1,100}$/.test(clientId) ||
+              !/^[A-Za-z0-9_-]{8,80}$/.test(assessmentId) ||
+              assessmentKey!=="clinical-assessment:"+clientId+":"+assessmentId ||
+              !expectedUpdatedAt || expectedUpdatedAt.length>80 ||
+              !record || typeof record!=="object" || Array.isArray(record) ||
+              record.clientId!==clientId || record.assessmentId!==assessmentId ||
+              record.status!=="completed" || !record.scoringResult ||
+              !record.review || typeof record.review!=="object" || Array.isArray(record.review) ||
+              !["draft_for_examiner_review","reviewed_by_examiner"].includes(record.review.status) ||
+              typeof record.updatedAt!=="string" || !record.updatedAt) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const kv=this.env.ASESMEN_KV;
+          if (!kv) return {ok:false,reason:"storage_unavailable"};
+          const raw=await kv.get(assessmentKey);
+          if (raw===null || raw===undefined) return {ok:false,reason:"assessment_not_found"};
+          let current;
+          try { current=JSON.parse(raw); } catch (_) { return {ok:false,reason:"invalid_assessment_record"}; }
+          if (!current || typeof current!=="object" || Array.isArray(current) ||
+              current.clientId!==clientId || current.assessmentId!==assessmentId ||
+              current.status!=="completed" || !current.scoringResult) {
+            return {ok:false,reason:"invalid_assessment_record"};
+          }
+          if (String(current.updatedAt||"")!==expectedUpdatedAt) {
+            return {ok:false,reason:"assessment_review_conflict"};
+          }
+          await kv.put(assessmentKey,JSON.stringify(record));
+          return {ok:true,updatedAt:record.updatedAt};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{
+          status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
+        });
+      }
+      return new Response(JSON.stringify(result),{
         status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}
       });
     }
