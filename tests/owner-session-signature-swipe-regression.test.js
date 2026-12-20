@@ -44,6 +44,13 @@ test("owner session survives refresh and browser restarts until manual logout or
   assert.match(app, /if \(state\.counselorToken\) await loadCounselorProfile\(\)/);
 });
 
+test("professional session upgrade preserves authVersion so reset-password sessions remain verifiable", () => {
+  const start = worker.indexOf("async function handleSessionUpgrade(request, env)");
+  const end = worker.indexOf("function defaultCounselorProfile()", start);
+  const upgrade = worker.slice(start, end);
+  assert.match(upgrade, /authVersion:\s*actor\.authVersion/);
+});
+
 test("profile profession is validated and saved using the three requested options", () => {
   for (const profession of ["Peer Counselor", "Psikolog Klinis", "Psikiatri"]) {
     assert.ok(html.includes('value="' + profession + '"'));
