@@ -12,8 +12,8 @@ function harness({deleted=false,client=true,index=null}={}) {
   const start=worker.indexOf('if (body.type === "client_identity_register")'),end=worker.indexOf('if (body.type === "client_notification_eligibility")',start);
   assert.ok(start>=0&&end>start,"client identity DO operation exists");
   const operation=worker.slice(start,end);
-  const helperStart=worker.indexOf("async function registerClientIdentity(env, clientId, fullName, source) {");
-  const helperEnd=worker.indexOf("\\nasync function registerClientIdentityGuarded(env, clientId, fullName, source)",helperStart);
+  const helperStart=worker.indexOf("async function registerClientIdentityGuarded(env, clientId, fullName, source) {");
+  const helperEnd=worker.indexOf("\n\nasync function registerClientIdentityGuarded(env, clientId, fullName, source)",helperStart);
   assert.ok(helperStart>=0&&helperEnd>helperStart,"identity index helper exists");
   const helper=worker.slice(helperStart,helperEnd);
   const box={Date,JSON,String,Number,Boolean,Array,Object,RegExp,Response,normalizeClientIdentityName:value=>String(value||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLowerCase(),validClientId:value=>/^[A-Za-z0-9_-]{1,100}$/.test(String(value||"")),sha256Hex:async value=>createHash("sha256").update(value).digest("hex")};
