@@ -62,7 +62,7 @@ test("psychological results and recommendations render one entry per session 1�
   assert.ok(source.includes("aiDrafts[sessionKey]"));
   assert.ok(source.includes("clinicalBySession.get(sessionKey)"));
 
-  const recStart = resultsUi.indexOf('const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis"');
+  const recStart = resultsUi.indexOf('const rec=makeCard("7. Rekomendasi Arah Intervensi Klinis"');
   const recEnd = resultsUi.indexOf("shell.append(rec);", recStart);
   assert.ok(recStart >= 0 && recEnd > recStart, "recommendations renderer must exist");
   assert.ok(resultsUi.slice(recStart, recEnd).includes("sessionKeys.forEach(sessionKey=>"));
@@ -77,4 +77,20 @@ test("integrated PDF summary maps saved questionnaire scores through the 25-sess
   assert.ok(source.includes("SESSION_CONFIG[sessionKey]"));
   assert.ok(source.includes("inst.score"));
   assert.ok(source.includes("submission.completed!==true"));
+});
+
+test("integrated results workspace reads server-authoritative per-session report status and sections", () => {
+  assert.ok(resultsUi.includes('/api/report?clientId='));
+  assert.ok(resultsUi.includes('const reportSnapshots=reportResults.map'));
+  assert.ok(resultsUi.includes('const reportWorkflow=makeCard("4. Status Laporan Klinis per Sesi"'));
+  assert.ok(resultsUi.includes('reportStatusLabels[status]'));
+  assert.ok(resultsUi.includes('Status Dokumen Terintegrasi: DRAF — Belum Disahkan'));
+  assert.doesNotMatch(resultsUi, /Status Laporan: DRAF — Belum Disahkan/);
+});
+
+test("integrated PDF includes server-approved seven-section report snapshots per session", () => {
+  assert.ok(reportPdf.includes('function buildSessionReportWorkflow(snapshots)'));
+  assert.ok(reportPdf.includes('/api/report?clientId='));
+  assert.ok(reportPdf.includes('buildSessionReportWorkflow(reportSnapshots)'));
+  assert.ok(reportPdf.includes('reportSnapshots=await Promise.all(reportKeys.map'));
 });

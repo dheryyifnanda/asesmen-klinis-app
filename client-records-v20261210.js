@@ -327,6 +327,17 @@
             clinical={assessments:[]};clinicalError="Respons hasil asesmen tidak sesuai dengan Client ID atau formatnya tidak valid.";
           }
         }else clinicalError=cr.reason?.message||"Arsip asesmen tidak dapat dimuat.";
+        const reportKeys=[...new Set([
+          ...Object.entries(r.questionnaires||{}).filter(([,submission])=>submission&&submission.completed===true).map(([key])=>canonicalSessionKey(key)),
+          ...(Array.isArray(r.sessions)?r.sessions.map(sessionKeyFromRecordSession):[]),
+          ...(Array.isArray(clinical.assessments)?clinical.assessments.map(sessionKeyFromAssessment):[])
+        ].filter(key=>/^sesi(?:[1-9]|1[0-9]|2[0-5])$/.test(String(key||""))))];
+        const reportResults=await Promise.allSettled(reportKeys.map(sessionKey=>
+          request("/api/report?clientId="+encodeURIComponent(r.clientId)+"&sessionKey="+encodeURIComponent(sessionKey))
+        ));
+        const reportSnapshots=reportResults.map((result,index)=>result.status==="fulfilled"
+          ?{sessionKey:reportKeys[index],data:result.value}
+          :{sessionKey:reportKeys[index],error:result.reason?.message||"Status laporan tidak dapat dimuat."});
         if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
         loading.remove();
         const journalEntries=journal&&journal.entries&&typeof journal.entries==="object"?journal.entries:{};
@@ -444,7 +455,31 @@
           psych.append(article);
         });
         shell.append(psych);
-        const hiv=makeCard("4. Asesmen HIV & Psikososial (Opsional)","Tidak wajib bagi semua klien. Arsip hanya dimuat setelah pemeriksa memilihnya; pengisian baru tetap dijeda.");
+        const reportWorkflow=makeCard("4. Status Laporan Klinis per Sesi","Status dan isi laporan diambil dari penyimpanan laporan server. Status dokumen terintegrasi tetap terpisah dan memerlukan pengesahan tersendiri.");
+        const reportStatusLabels={draft:"Draf",submitted:"Dikirim untuk ditinjau",pending_review:"Menunggu tinjauan",in_review:"Sedang ditinjau",approved:"Disetujui / final",archived:"Diarsipkan",legacy_unverified:"Final lama — perlu verifikasi"};
+        if(!reportSnapshots.length)reportWorkflow.append(el("p",{class:"cw-muted",text:"Belum ada sesi dengan laporan yang dapat ditampilkan."}));
+        reportSnapshots.forEach(snapshot=>{
+          const article=el("article",{class:"cw-report-note"});
+          if(snapshot.error){
+            article.append(el("strong",{text:sessionLabel(snapshot.sessionKey)+" · Status tidak tersedia"}),el("p",{class:"cw-report-muted-box",role:"status",text:snapshot.error}));
+            reportWorkflow.append(article);return;
+          }
+          const data=snapshot.data&&snapshot.data.record||snapshot.data||{};
+          const state=data.state||snapshot.data&&snapshot.data.state||{};
+          const status=String(state.status||data.status||"draft");
+          article.append(el("strong",{text:sessionLabel(snapshot.sessionKey)+" · "+(reportStatusLabels[status]||"Status: "+status)}));
+          if(state.finalizedBy)article.append(el("p",{class:"cw-muted",text:"Pemeriksa: "+String(state.finalizedBy)+(state.finalizedAt?" · Disahkan: "+new Date(state.finalizedAt).toLocaleString("id-ID"):"")}));
+          const sections=data.sections||data.draft&&data.draft.sections||{};
+          const sectionLabels={scoringResult:"Ringkasan skor & hasil instrumen",recommendationDirection:"Rekomendasi arah intervensi klinis",normAndCutoffInterpretation:"Interpretasi skor terhadap norma & batasan klinis",protocolValidityEvaluation:"Evaluasi validitas protokol & kualitas respons",crossValidationTriangulation:"Validitas silang (triangulasi data)",caseConceptualization:"Formulasi kasus",clinicalIssuesAndFollowUp:"Rumusan masalah klinis & rencana tindak lanjut"};
+          Object.entries(sectionLabels).forEach(([key,label])=>{
+            if(!String(sections[key]||"").trim())return;
+            article.append(el("p",{class:"cw-muted",text:label}),el("p",{text:String(sections[key])}));
+          });
+          if(!Object.keys(sections).some(key=>String(sections[key]||"").trim()))article.append(el("p",{class:"cw-muted",text:"Isi laporan belum tersedia."}));
+          reportWorkflow.append(article);
+        });
+        shell.append(reportWorkflow);
+        const hiv=makeCard("5. Asesmen HIV & Psikososial (Opsional)","Tidak wajib bagi semua klien. Arsip hanya dimuat setelah pemeriksa memilihnya; pengisian baru tetap dijeda.");
         const hivLoad=el("button",{type:"button",class:"cw-soft",text:"Muat arsip HIV/psikososial (opsional)"});
         const hivStatus=el("p",{class:"cw-muted",role:"status","aria-live":"polite",text:"Belum dimuat. Data tidak akan diminta sebelum tombol ini dipilih."});
         const hivList=el("div",{class:"cw-report-grid"});
@@ -484,7 +519,7 @@
             hivLoad.disabled=false;
           }
         });
-        const journalCard=makeCard("5. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
+        const journalCard=makeCard("6. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
         if(!journalError){
           const metrics=el("div",{class:"cw-report-grid cw-report-grid-2"});
           const emotionBox=el("div",{class:"cw-report-note"});emotionBox.append(el("strong",{text:"Mood & Intensitas Emosi (rata-rata)"}));
@@ -543,7 +578,7 @@
             aiJournalStatus.textContent="Draf ringkasan AI tersimpan. Tinjau sebagai hasil sementara sebelum digunakan profesional.";
           })
           .catch(()=>{});
-        const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
+        const rec=makeCard("7. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
         const recordSessionsByKey=new Map(sessionKeys.map(key=>[key,[]]));
         (r.sessions||[]).forEach(item=>{const key=sessionKeyFromRecordSession(item);if(key&&recordSessionsByKey.has(key))recordSessionsByKey.get(key).push(item);});
         sessionKeys.forEach(sessionKey=>{
@@ -579,12 +614,12 @@
           rec.append(article);
         });
         shell.append(rec);
-        const soapCard=makeCard("7. HASIL SESUAI SOAP","Catatan ditampilkan sesuai dokumentasi pemeriksa; bagian yang kosong tidak diisi dengan asumsi.");
+        const soapCard=makeCard("8. HASIL SESUAI SOAP","Catatan ditampilkan sesuai dokumentasi pemeriksa; bagian yang kosong tidak diisi dengan asumsi.");
         let soapCount=0;
         (r.sessions||[]).forEach(s=>{const soap=s.clinicalDraft?.soap||{};if(!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(s.label||"Sesi "+s.sessionNumber)+" · "+(s.date||"")}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
         clinicalAssessments.forEach(item=>{const soap=item.review?.clinicalSummary?.soap;if(!soap||!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(item.sessionKey||"Asesmen")+" · SOAP pemeriksa"}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
         if(!soapCount)soapCard.append(el("p",{class:"cw-muted",text:"Belum ada catatan SOAP tersimpan."}));shell.append(soapCard);
-        const footer=el("div",{class:"cw-report-footer"});footer.append(el("strong",{text:"Status Laporan: DRAF — Belum Disahkan"}),el("p",{class:"cw-muted",text:"Seluruh isi perlu ditinjau dan disahkan oleh pemeriksa yang berwenang. Sumber data tetap tersimpan terpisah dan ditautkan menggunakan Client ID."}));shell.append(footer);
+        const footer=el("div",{class:"cw-report-footer"});footer.append(el("strong",{text:"Status Dokumen Terintegrasi: DRAF — Belum Disahkan"}),el("p",{class:"cw-muted",text:"Status laporan klinis tiap sesi ditampilkan terpisah berdasarkan data server. Dokumen terintegrasi ini tetap memerlukan tinjauan dan pengesahan tersendiri oleh pemeriksa yang berwenang."}));shell.append(footer);
        }catch(error){
          if(!selected||selected.clientId!==r.clientId||!shell.isConnected)return;
          const failure=el("p",{class:"cw-report-muted-box",role:"alert",text:"Laporan belum dapat dirender lengkap: "+(error.message||"Terjadi kesalahan saat menyiapkan laporan.")});

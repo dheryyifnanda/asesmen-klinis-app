@@ -16,7 +16,7 @@ test("Hasil Asesmen aggregates all twenty-five sessions in canonical order acros
   assert.match(clientRecords,/Urutan sesi selalu Sesi 1–25/);
   assert.match(clientRecords,/sessionKeys\.forEach\(sessionKey=>\{[\s\S]{0,500}scoreRowsBySession/);
   assert.match(clientRecords,/const psych=makeCard\("3\. Hasil Asesmen Psikologis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
-  assert.match(clientRecords,/const rec=makeCard\("6\. Rekomendasi Arah Intervensi Klinis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
+  assert.match(clientRecords,/const rec=makeCard\("7\. Rekomendasi Arah Intervensi Klinis"[\s\S]*?sessionKeys\.forEach\(sessionKey=>\{/);
   assert.match(clientRecords,/Belum diisi/);
   assert.match(clientRecords,/Belum tersedia/);
 });

@@ -245,7 +245,24 @@
       [["subjective","S — Subjective"],["objective","O — Objective"],["assessment","A — Assessment"],["plan","P — Plan"]].map(([key,label]) => '<div class="soapitem"><b>' + esc(label) + '</b>' + para(item.soap && item.soap[key]) + '</div>').join("") +
       '</div></article>').join("");
   }
-  function renderDocument(record,journal,clinical,hiv,tat,ssct,drawing) {
+  function buildSessionReportWorkflow(snapshots) {
+    const labels={draft:"Draf",submitted:"Dikirim untuk ditinjau",pending_review:"Menunggu tinjauan",in_review:"Sedang ditinjau",approved:"Disetujui / final",archived:"Diarsipkan",legacy_unverified:"Final lama — perlu verifikasi"};
+    const sectionLabels={scoringResult:"Ringkasan Skor & Hasil Instrumen",recommendationDirection:"Rekomendasi Arah Intervensi Klinis",normAndCutoffInterpretation:"Interpretasi Skor terhadap Norma & Batasan Klinis",protocolValidityEvaluation:"Evaluasi Validitas Protokol & Kualitas Respons",crossValidationTriangulation:"Validitas Silang (Triangulasi Data)",caseConceptualization:"Formulasi Kasus",clinicalIssuesAndFollowUp:"Rumusan Masalah Klinis & Rencana Tindak Lanjut"};
+    if(!Array.isArray(snapshots)||!snapshots.length)return panel("Laporan Klinis per Sesi",'<p class="muted">Belum ada sesi yang memiliki laporan tersimpan.</p>');
+    const body=snapshots.map(snapshot=>{
+      const session=esc(snapshot.sessionKey||"Sesi tidak diketahui");
+      if(snapshot.error)return '<article class="recommend"><h3>'+session+' · Status tidak tersedia</h3><p>'+esc(snapshot.error)+'</p></article>';
+      const data=snapshot.data&&snapshot.data.record||snapshot.data||{};
+      const state=data.state||snapshot.data&&snapshot.data.state||{};
+      const status=String(state.status||data.status||"draft");
+      const sections=data.sections||data.draft&&data.draft.sections||{};
+      const examiner=state.finalizedBy?'<p class="muted">Pemeriksa: '+esc(state.finalizedBy)+(state.finalizedAt?' · Disahkan: '+esc(fmtDate(state.finalizedAt)):"")+'</p>':"";
+      const content=Object.entries(sectionLabels).filter(([key])=>String(sections[key]||"").trim()).map(([key,label])=>'<h3>'+esc(label)+'</h3>'+para(sections[key])).join("");
+      return '<article class="recommend"><h3>'+session+' · '+esc(labels[status]||("Status: "+status))+'</h3>'+examiner+(content||'<p class="muted">Isi laporan belum tersedia.</p>')+'</article>';
+    }).join("");
+    return panel("Laporan Klinis per Sesi",'<p class="muted">Status dan isi tujuh bagian diambil dari penyimpanan laporan server. Dokumen terintegrasi ini tetap memerlukan pengesahan tersendiri.</p>'+body);
+  }
+  function renderDocument(record,journal,clinical,hiv,tat,ssct,drawing,reportSnapshots) {
     const identity=record.identity||{},clientName=identity.fullName||journal.client_name||"Nama tidak tercatat";
     const clientId=record.clientId||"",legacyRows=legacyInstrumentRows(record),newRows=newAssessmentRows(clinical.assessments||[]);
     const journalReport=buildJournal(journal);
@@ -268,6 +285,7 @@
       '<footer>Dokumen ini bersifat rahasia dan hanya untuk tujuan layanan yang sah. Ringkasan skor dan jurnal bersifat deskriptif; bukan diagnosis tunggal.</footer>',
       '<header class="brand"><div>'+logo+'<span><b>Asesmen Klinis</b><small>Peduli · Pahami · Dukung</small></span></div><div class="doc-title"><b>LAPORAN HASIL ASESMEN TERINTEGRASI</b><small>Rekomendasi, formulasi SOAP, dan pengesahan</small></div><div class="date">Client ID<br><b>'+esc(clientId)+'</b></div></header>'+
       panel("6. Makna Hasil & Formulasi",para(aiSummary,"Belum ada formulasi kasus tersimpan. Bagian ini memerlukan tinjauan pemeriksa."))+
+      buildSessionReportWorkflow(reportSnapshots)+
       panel("7. Rekomendasi Arah Intervensi Klinis",buildRecommendations(record,clinical))+
       panel("8. HASIL SESUAI SOAP",buildSoap(record,clinical)+buildDrawingSoap(drawing))+
       panel("9. Catatan Pemeriksa dan Pengesahan",'<p><b>Status laporan:</b> DRAF — belum disahkan</p><p><b>Pemeriksa:</b> '+esc(record.examinerName||"Belum tercatat")+'</p><p><b>Tanggal:</b> '+esc(fmtDate(new Date().toISOString()))+'</p><p class="muted">Tanda tangan dan pengesahan dilakukan oleh pemeriksa yang berwenang setelah memeriksa sumber data, interpretasi, rekomendasi, dan catatan SOAP.</p><div class="sign"><div>Nama / tanda tangan pemeriksa</div><div>Tanggal pengesahan</div></div>')+
@@ -297,6 +315,19 @@
       if(!journal||String(journal.client_id||"")!==String(clientId))throw new Error("Data jurnaling tidak cocok dengan Client ID yang dipilih. PDF tidak dibuat agar sumber tidak tertukar.");
       if(!clinical||String(clinical.clientId||"")!==String(clientId)||!Array.isArray(clinical.assessments))throw new Error("Arsip hasil asesmen tidak cocok dengan Client ID atau formatnya tidak valid. PDF tidak dibuat agar hasil tidak terlewat.");
       const record=client.record;
+      const canonicalSession=value=>{
+        const match=String(value||"").trim().toLowerCase().match(/^sesi[_ -]?([1-9]|1[0-9]|2[0-5])$/);
+        return match?"sesi"+match[1]:"";
+      };
+      const reportKeys=[...new Set([
+        ...Object.entries(record.questionnaires||{}).filter(([,submission])=>submission&&submission.completed===true).map(([key])=>canonicalSession(key)),
+        ...(Array.isArray(record.sessions)?record.sessions.map(item=>{const n=Number(item&&item.sessionNumber);return Number.isInteger(n)&&n>=1&&n<=25?"sesi"+n:"";}):[]),
+        ...(Array.isArray(clinical.assessments)?clinical.assessments.map(item=>canonicalSession(item&& (item.sessionKey||item.session||item.sessionLabel))):[])
+      ].filter(Boolean))];
+      const reportSnapshots=await Promise.all(reportKeys.map(async sessionKey=>{
+        try{return {sessionKey,data:await api("/api/report?clientId="+encodeURIComponent(clientId)+"&sessionKey="+encodeURIComponent(sessionKey))};}
+        catch(error){return {sessionKey,error:error.message||"Status laporan tidak dapat dimuat."};}
+      }));
       let drawing={assessments:[]};
       try { drawing=await api("/api/drawing/integrated?clientId="+encodeURIComponent(clientId)); }
       catch (drawingError) { if (!/Psikolog Klinis|akses|403/i.test(String(drawingError.message||""))) throw drawingError; }
@@ -306,7 +337,7 @@
         hiv=await api("/api/hiv-psychosocial/results?clientId="+encodeURIComponent(clientId));
         if(!hiv||String(hiv.clientId||"")!==String(clientId)||!Array.isArray(hiv.assessments))throw new Error("Arsip HIV/psikososial tidak cocok dengan Client ID atau formatnya tidak valid.");
       }
-      const html=renderDocument(record,journal,clinical,hiv,tat,ssct,drawing);
+      const html=renderDocument(record,journal,clinical,hiv,tat,ssct,drawing,reportSnapshots);
       popup.document.open();popup.document.write(html);popup.document.close();
       reportOpened=true;
       button.textContent="Cetak Laporan A4";
