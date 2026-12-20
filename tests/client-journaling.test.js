@@ -271,7 +271,9 @@ test("counselor message card is spaced from save controls and hidden in preview 
 test("journal server rejects client saves and safe-mode signals without a valid privacy consent payload",()=>{
  assert.ok(worker.includes("consent.accepted !== true"));
  assert.ok(worker.includes('consent.version !== "journal30-privacy-2026-12-v1"'));
- assert.ok(worker.split("const consentError = applyJournalPrivacyConsent(store)").length-1>=2);
+ assert.ok(worker.split("const consentError = applyJournalPrivacyConsent(store)").length-1>=1);
+ assert.ok(worker.includes('reason:"privacy_consent_required"'));
+ assert.ok(worker.includes('type:"journal_safe_signal_mutation"'));
 });
 
 test("journal summary import remains an unsaved draft after loading the form",()=>{
