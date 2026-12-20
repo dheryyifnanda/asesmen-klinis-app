@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { createProfessionalAccountsApi, verifyProfessionalCredentials } from "../professional-accounts-worker.js";
 
 function toHex(buffer) {
@@ -112,4 +113,24 @@ test("Account creation rejects weak passwords and owner username collisions", as
     username: "owner", name: "Owner", profession: "Psikiater", temporaryPassword: "SecurePass123"
   }), new URL("https://app.test/api/admin/professionals"), env);
   assert.equal(collision.status, 409);
+});
+
+const workerSource = fs.readFileSync("worker.js", "utf8");
+
+test("professional collaborator login stays fail-closed until client-scoped RBAC is ready", () => {
+  assert.match(workerSource, /const PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED = false;/);
+  const loginStart = workerSource.indexOf("async function handleLogin(request, env)");
+  const loginEnd = workerSource.indexOf("async function handleLogout", loginStart);
+  const login = workerSource.slice(loginStart, loginEnd);
+  assert.match(login, /professional && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED/);
+  assert.match(login, /PROFESSIONAL_ACCESS_NOT_READY/);
+  assert.match(login, /}, 403\\)/);
+});
+
+test("existing professional bearer and cookie sessions are rejected while scoped RBAC is disabled", () => {
+  const authStart = workerSource.indexOf("async function authenticateCounselor(request, env)");
+  const authEnd = workerSource.indexOf("async function getReportEditLock", authStart);
+  const auth = workerSource.slice(authStart, authEnd);
+  assert.match(auth, /actor\\.role !== "counselor" && !PROFESSIONAL_CLIENT_SCOPED_RBAC_ENABLED/);
+  assert.match(auth, /if \\(actor\\.role === "counselor"\\) return actor/);
 });
