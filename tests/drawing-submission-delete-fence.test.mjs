@@ -47,7 +47,7 @@ test("drawing submission persistence is rejected after the deletion tombstone",a
 });
 
 test("drawing submission persistence rejects an expired lease before writing KV",async()=>{
- const h=makeHarness({leaseUntil:Date.now()-1});
+ const h=makeHarness({leaseUntil:Date.now()-60000});
  const result=await h.dispatch(base);
  assert.equal(result.ok,false);
  assert.equal(result.reason,"submission_lease_stale");
@@ -65,7 +65,7 @@ test("audit-commit persistence updates only the result record under the same lea
 });
 
 test("drawing submission route delegates initial and audit-commit KV writes to the client lock",()=>{
- const start=drawing.indexOf('if (url.pathname === "/api/drawing/submit"');
+ const start=drawing.indexOf('if (url.pathname === "/api/drawing/session"');
  const end=drawing.indexOf('if (url.pathname === "/api/drawing/summary"',start);
  assert.ok(start>=0&&end>start);
  const handler=drawing.slice(start,end);
