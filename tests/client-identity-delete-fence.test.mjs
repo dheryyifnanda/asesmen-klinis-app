@@ -12,8 +12,12 @@ function harness({deleted=false,client=true,index=null}={}) {
   const start=worker.indexOf('if (body.type === "client_identity_register")'),end=worker.indexOf('if (body.type === "client_notification_eligibility")',start);
   assert.ok(start>=0&&end>start,"client identity DO operation exists");
   const operation=worker.slice(start,end);
-  const box={Date,JSON,String,Number,Boolean,Array,Object,RegExp,Response,normalizeClientIdentityName:value=>String(value||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase(),sha256Hex:async value=>createHash("sha256").update(value).digest("hex")};
-  vm.runInNewContext("async function run(body){"+operation+"return {ok:false,reason:'unhandled'}};globalThis.run=run",box);
+  const helperStart=worker.indexOf("async function registerClientIdentityIndex(env, clientId, fullName, source) {");
+  const helperEnd=worker.indexOf("\\nasync function registerClientIdentity(env, clientId, fullName, source)",helperStart);
+  assert.ok(helperStart>=0&&helperEnd>helperStart,"identity index helper exists");
+  const helper=worker.slice(helperStart,helperEnd);
+  const box={Date,JSON,String,Number,Boolean,Array,Object,RegExp,Response,normalizeClientIdentityName:value=>String(value||"").normalize("NFKC").trim().replace(/\\s+/g," ").toLowerCase(),sha256Hex:async value=>createHash("sha256").update(value).digest("hex")};
+  vm.runInNewContext(helper+"\\nasync function run(body){"+operation+"return {ok:false,reason:'unhandled'}};globalThis.run=run",box);
   const ctx={storage:{async get(k){return deleted&&k==="client:deleted"?{deletedAt:1}:undefined}},async blockConcurrencyWhile(fn){return fn()}};
   return {values,writes,key,async call(){const r=await box.run.call({ctx,env:{ASESMEN_KV:kv}},{type:"client_identity_register",clientId:id,fullName:"Nama Sintetis",source:"test"});return r instanceof Response?r.json():r}};
 }
