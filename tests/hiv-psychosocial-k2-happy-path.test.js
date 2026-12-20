@@ -42,6 +42,21 @@ function createHarness() {
     clinicalAssessmentOpaqueToken: () => tokenQueue.shift() || "Z".repeat(48),
     callClientAccessLock: async (name, env, action) => {
       const current = locks.get(name) || {};
+      if (action.type === "client_record_hiv_assessment_link_add") {
+        const currentRecord = JSON.parse(storage.get("client:" + name) || "null") ||
+          { clientId: name, hivPsychosocialAssessmentIds: [] };
+        const ids = Array.isArray(currentRecord.hivPsychosocialAssessmentIds)
+          ? currentRecord.hivPsychosocialAssessmentIds : [];
+        const existing = ids.find(item => item && item.assessmentId === action.assessmentId);
+        if (existing && existing.instrument !== action.instrument) return {ok:false,reason:"assessment_id_conflict"};
+        if (!existing) {
+          ids.push({assessmentId:action.assessmentId,instrument:action.instrument,createdAt:new Date(action.now).toISOString()});
+          currentRecord.hivPsychosocialAssessmentIds = ids.slice(-40);
+          currentRecord.updatedAt = new Date(action.now).toISOString();
+          storage.set("client:" + name, JSON.stringify(currentRecord));
+        }
+        return {ok:true,record:currentRecord,idempotent:Boolean(existing)};
+      }
       if (action.type === "issue") {
         locks.set(name, { tokenHash: action.tokenHash, deviceHash: null });
         return { ok: true };
