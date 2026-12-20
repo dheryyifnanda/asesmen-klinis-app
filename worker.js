@@ -106,9 +106,11 @@ async function handleCreateClinicalAssessmentLink(request, env) {
       type:"issue",tokenHash:accessTokenHash,expiresAt
     });
     if (!lock || !lock.ok) throw new Error("Pengunci perangkat tidak berhasil dibuat.");
-    await env.ASESMEN_KV.put(clinicalAssessmentInvitationKey(codeHash),JSON.stringify(invitation),{
+    const invitationSaved=await callClientAccessLock(clientId,env,{
+      type:"client_clinical_assessment_invitation_create",clientId,codeHash,invitation,
       expirationTtl:7*24*60*60
     });
+    if(!invitationSaved||invitationSaved.ok!==true)throw new Error("Penyimpanan tautan asesmen ditolak: "+String(invitationSaved&&invitationSaved.reason||"unknown"));
     await appendClinicalAudit(env,clientId,actor,"issue_clinical_assessment_session_link",[sessionKey,"7_days"]);
   } catch (_) {
     try { await callClientAccessLock(clinicalAssessmentLockName(invitation),env,{type:"revoke"}); } catch (ignored) {}
@@ -8401,7 +8403,32 @@ export class ClientAccessLock {
       });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
       return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
-        if (body.type === "client_telehealth_session_create") {
+        if (body.type === "client_clinical_assessment_invitation_create") {
+      let result;
+      try { result=await this.ctx.blockConcurrencyWhile(async()=>{
+        if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+        const id=String(body.clientId||""),hash=String(body.codeHash||""),invitation=body.invitation,ttl=Number(body.expirationTtl);
+        if(!/^[A-Za-z0-9_-]{1,100}$/.test(id)||!/^[a-f0-9]{64}$/.test(hash)||
+           !invitation||typeof invitation!=="object"||Array.isArray(invitation)||
+           invitation.clientId!==id||typeof invitation.assessmentId!=="string"||!/^[A-Za-z0-9_-]{8,80}$/.test(invitation.assessmentId)||
+           !["both","sesi1","sesi2"].includes(invitation.sessionKey)||
+           typeof invitation.accessTokenHash!=="string"||!/^[a-f0-9]{64}$/i.test(invitation.accessTokenHash)||
+           !Number.isFinite(invitation.expiresAt)||invitation.expiresAt<=Date.now()||
+           !Number.isInteger(ttl)||ttl<60||ttl>604800)return {ok:false,reason:"invalid_payload"};
+        const kv=this.env.ASESMEN_KV;if(!kv)return {ok:false,reason:"storage_unavailable"};
+        let raw;try{raw=await kv.get("client:"+id);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(!raw)return {ok:false,reason:"client_not_found"};
+        let client;try{client=JSON.parse(raw);}catch(_){return {ok:false,reason:"client_unreadable"};}
+        if(!client||typeof client!=="object"||Array.isArray(client)||(client.clientId&&String(client.clientId)!==id))return {ok:false,reason:"client_unreadable"};
+        const key=clinicalAssessmentInvitationKey(hash);
+        let existing;try{existing=await kv.get(key);}catch(_){return {ok:false,reason:"storage_unavailable"};}
+        if(existing!==null&&existing!==undefined)return {ok:false,reason:"invitation_collision"};
+        await kv.put(key,JSON.stringify(invitation),{expirationTtl:ttl});
+        return {ok:true};
+      });}catch(_){return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});}
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "client_telehealth_session_create") {
       let result;
       try { result=await this.ctx.blockConcurrencyWhile(async()=>{
         if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
