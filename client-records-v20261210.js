@@ -519,7 +519,7 @@
             hivLoad.disabled=false;
           }
         });
-        const journalCard=makeCard("5. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
+        const journalCard=makeCard("6. Ringkasan Jurnal Klien",journalError?"Jurnal tidak dapat dimuat: "+journalError:entries.length+" entri jurnal tersimpan.");
         if(!journalError){
           const metrics=el("div",{class:"cw-report-grid cw-report-grid-2"});
           const emotionBox=el("div",{class:"cw-report-note"});emotionBox.append(el("strong",{text:"Mood & Intensitas Emosi (rata-rata)"}));
@@ -578,7 +578,7 @@
             aiJournalStatus.textContent="Draf ringkasan AI tersimpan. Tinjau sebagai hasil sementara sebelum digunakan profesional.";
           })
           .catch(()=>{});
-        const rec=makeCard("6. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
+        const rec=makeCard("7. Rekomendasi Arah Intervensi Klinis","Rekomendasi ditampilkan per sesi berdasarkan draf dan catatan pemeriksa yang tersimpan. Seluruh arah intervensi tetap memerlukan tinjauan dan persetujuan konselor. Urutan sesi selalu Sesi 1–25.");
         const recordSessionsByKey=new Map(sessionKeys.map(key=>[key,[]]));
         (r.sessions||[]).forEach(item=>{const key=sessionKeyFromRecordSession(item);if(key&&recordSessionsByKey.has(key))recordSessionsByKey.get(key).push(item);});
         sessionKeys.forEach(sessionKey=>{
@@ -614,7 +614,7 @@
           rec.append(article);
         });
         shell.append(rec);
-        const soapCard=makeCard("7. HASIL SESUAI SOAP","Catatan ditampilkan sesuai dokumentasi pemeriksa; bagian yang kosong tidak diisi dengan asumsi.");
+        const soapCard=makeCard("8. HASIL SESUAI SOAP","Catatan ditampilkan sesuai dokumentasi pemeriksa; bagian yang kosong tidak diisi dengan asumsi.");
         let soapCount=0;
         (r.sessions||[]).forEach(s=>{const soap=s.clinicalDraft?.soap||{};if(!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(s.label||"Sesi "+s.sessionNumber)+" · "+(s.date||"")}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
         clinicalAssessments.forEach(item=>{const soap=item.review?.clinicalSummary?.soap;if(!soap||!["S","O","A","P"].some(k=>String(soap[k]||"").trim()))return;const note=el("article",{class:"cw-report-note"});note.append(el("strong",{text:(item.sessionKey||"Asesmen")+" · SOAP pemeriksa"}));const grid=el("div",{class:"cw-report-grid cw-report-grid-2"});["S","O","A","P"].forEach(k=>{const cell=el("div",{class:"cw-report-soap"});cell.append(el("b",{text:({S:"S — Subjective",O:"O — Objective",A:"A — Assessment",P:"P — Plan"})[k]}),el("p",{text:soap[k]||"Belum dicatat."}));grid.append(cell);});note.append(grid);soapCard.append(note);soapCount++;});
