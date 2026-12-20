@@ -55,7 +55,7 @@ test("new client IDs are generated on the authenticated server and durably store
   assert.match(handler, /crypto\.getRandomValues\(new Uint8Array\(12\)\)/);
   assert.match(handler, /ASESMEN_KV\.get\(key\)/);
   assert.match(handler, /createdByCounselor: true/);
-  assert.match(handler, /ASESMEN_KV\.put\(key, JSON\.stringify\(record\)\)/);
+  assert.match(handler, /callClientAccessLock\(clientId,env,\{/);\n  assert.match(handler, /type:"client_record_registration_create"/);\n  assert.doesNotMatch(handler, /ASESMEN_KV\.put\(key, JSON\.stringify\(record\)\)/);
   assert.match(handler, /auditRecorded/);
   assert.match(worker, /url\.pathname === "\/api\/client-register" && request\.method === "POST"/);
   assert.match(app, /fetch\("\/api\/client-register"/);
