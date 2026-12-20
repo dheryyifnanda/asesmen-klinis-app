@@ -29,7 +29,7 @@ function harness(options={}) {
   const ctx={storage,blockConcurrencyWhile(fn){const next=queue.then(fn);queue=next.catch(()=>{});return next;}};
   let sent=0;\n  const sandbox={Date,JSON,String,Number,Boolean,Array,Object,Math,Response,isAllowedJournalPushEndpoint:value=>typeof value==="string"&&value.startsWith("https://"),localJournalClock:()=>({date:"2026-12-20",hour:21,minute:0}),previousLocalDate:()=> "2026-12-19",sendWebPush:async()=>{sent++;return "sent";},QUESTIONNAIRE_SESSION_KEYS:["sesi1","sesi2","sesi3"]};
   vm.runInNewContext("async function dispatch(body){"+operations+"return {ok:false,reason:'unhandled'};}globalThis.dispatch=dispatch;",sandbox);
-  const instance={ctx,env:{ASESMEN_KV:kv}};
+  const instance={ctx,env:{ASESMEN_KV:kv,VAPID_PRIVATE_KEY:"synthetic"}};
   const run=async body=>{const result=await sandbox.dispatch.call(instance,body);return result instanceof Response?result.json():result;};
   const base={clientId:"CLI-SYNTHETIC",tokenHash:"a".repeat(64),now:1000};
   return {run,base,storageValues,kvValues,get sent(){return sent;}};
