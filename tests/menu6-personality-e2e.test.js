@@ -82,6 +82,20 @@ const sandbox = {
   authenticateCounselor: async () => ({ user: "synthetic-counselor" }),
   authorizeClientRequest: async () => "counselor",
   readJson: async request => ({ body: request.body }),
+  callClientAccessLock: async (clientId, env, operation) => {
+    if(operation.type==="client_questionnaire_link_create"){
+      if(!await env.ASESMEN_KV.get("client:"+clientId))return {ok:false,reason:"client_not_found"};
+      await env.ASESMEN_KV.put("questionnaire-link:"+operation.codeHash,JSON.stringify(operation.linkRecord));
+      return {ok:true};
+    }
+    return {ok:true};
+  },
+  persistClientRecordsGuarded: async (clientId,env,writes) => {
+    if(!await env.ASESMEN_KV.get("client:"+clientId))return {ok:false,reason:"client_not_found"};
+    for(const item of writes){if(item.ifAbsent&&await env.ASESMEN_KV.get(item.key)!==null)return {ok:false,reason:"already_exists"};}
+    for(const item of writes)await env.ASESMEN_KV.put(item.key,item.value);
+    return {ok:true,written:writes.length};
+  },
   appendClinicalAudit: async () => {},
   jsonResponse: (body, status = 200) => ({ body, status })
 };

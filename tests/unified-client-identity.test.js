@@ -36,6 +36,14 @@ function createLinkHarness(initialRecord) {
     readJson: async request => ({ body: request.body }),
     validClientId: value => /^[A-Za-z0-9_-]{1,100}$/.test(String(value || "")),
     defaultClientRecord: clientId => ({ clientId, allowedSession: "none", completedSessions: [] }),
+    callClientAccessLock: async (clientId,env,operation) => {
+      if(operation.type==="client_questionnaire_link_create"){
+        if(!await env.ASESMEN_KV.get("client:"+clientId))return {ok:false,reason:"client_not_found"};
+        await env.ASESMEN_KV.put("questionnaire-link:"+operation.codeHash,JSON.stringify(operation.linkRecord));
+        return {ok:true};
+      }
+      return {ok:true};
+    },
     sha256Hex: async value => createHash("sha256").update(value).digest("hex"),
     appendClinicalAudit: async () => {},
     jsonResponse: (body, status = 200) => ({ body, status })
