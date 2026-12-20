@@ -1694,33 +1694,10 @@ async function notifyCounselorOfEvent(env, details) {
     severity: urgent ? "urgent" : "normal", urgency: urgent,
     createdAt: new Date().toISOString()
   };
-  const raw = await env.ASESMEN_KV.get("notifications:recent");
-  let history = [];
-  try { history = raw ? JSON.parse(raw) : []; } catch (_) {}
-  if (!Array.isArray(history)) history = [];
-  const duplicateWindowMs = 90 * 1000;
-  const duplicate = history.find(item => item &&
-    item.clientId === notification.clientId &&
-    item.eventType === notification.eventType &&
-    item.sessionKey === notification.sessionKey &&
-    item.title === notification.title &&
-    item.body === notification.body &&
-    Number.isFinite(Date.parse(item.createdAt || "")) &&
-    Date.now() - Date.parse(item.createdAt) <= duplicateWindowMs);
-  if (duplicate) return;
-  history.unshift(notification);
-  await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(history.slice(0, 50)));
-  if (!await env.ASESMEN_KV.get("client:" + details.clientId)) {
-    const currentRaw = await env.ASESMEN_KV.get("notifications:recent");
-    let currentHistory = [];
-    try { currentHistory = currentRaw ? JSON.parse(currentRaw) : []; } catch (_) {}
-    if (Array.isArray(currentHistory)) {
-      await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(
-        currentHistory.filter(item => !item || item.id !== id).slice(0, 50)
-      ));
-    }
-    return;
-  }
+  const mutation=await callClientAccessLock("notifications:recent",env,{
+    type:"counselor_notification_append",notification
+  });
+  if(!mutation||mutation.ok!==true||mutation.duplicate===true)return;
   const rawSubs = await env.ASESMEN_KV.get("push:subscriptions");
   let subscriptions = [];
   try { subscriptions = rawSubs ? JSON.parse(rawSubs) : []; } catch (_) {}
@@ -3115,17 +3092,10 @@ async function handleDeleteClient(request, url, env) {
       personalityCursor = nextPersonalityCursor;
     } while (personalityCursor);
 
-    const notificationRaw = await env.ASESMEN_KV.get("notifications:recent");
-    if (notificationRaw) {
-      let notificationHistory;
-      try { notificationHistory = JSON.parse(notificationRaw); }
-      catch (_) { throw new Error("NOTIFICATION_HISTORY_UNREADABLE"); }
-      if (!Array.isArray(notificationHistory)) throw new Error("NOTIFICATION_HISTORY_INVALID");
-      const remaining = notificationHistory.filter(item => !item || item.clientId !== clientId);
-      if (remaining.length !== notificationHistory.length) {
-        await env.ASESMEN_KV.put("notifications:recent", JSON.stringify(remaining.slice(0, 50)));
-      }
-    }
+    const notificationCleanup=await callClientAccessLock("notifications:recent",env,{
+      type:"counselor_notification_remove_client",clientId
+    });
+    if(!notificationCleanup||notificationCleanup.ok!==true)throw new Error("NOTIFICATION_HISTORY_CLEANUP_FAILED");
 
     // Remove the redundant KV lookup index, but retain the per-phone Durable
     // Object deletion tombstone. That tombstone prevents a deleted registration
@@ -7266,6 +7236,83 @@ export class ClientAccessLock {
     let body;
     try { body = await request.json(); } catch (_) {
       return new Response(JSON.stringify({ ok: false }), { status: 400 });
+    }
+    if (body.type === "client_notification_eligibility") {
+      let result;
+      try {
+        result=await this.ctx.blockConcurrencyWhile(async()=>{
+          if(await this.ctx.storage.get("client:deleted"))return {ok:false,reason:"client_deleted"};
+          const clientId=String(body.clientId||"");
+          if(!validClientId(clientId))return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if(!kv)return {ok:false,reason:"storage_unavailable"};
+          const raw=await kv.get("client:"+clientId);
+          return raw?{ok:true}:{ok:false,reason:"client_not_found"};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "counselor_notification_append") {
+      let result;
+      try {
+        result=await this.ctx.blockConcurrencyWhile(async()=>{
+          const notification=body.notification;
+          if(!notification||typeof notification!=="object"||Array.isArray(notification)||
+             typeof notification.id!=="string"||!/^[A-Fa-f0-9-]{8,100}$/.test(notification.id)||
+             !validClientId(String(notification.clientId||""))||
+             typeof notification.createdAt!=="string"||!Number.isFinite(Date.parse(notification.createdAt))) {
+            return {ok:false,reason:"invalid_payload"};
+          }
+          const eligible=await callClientAccessLock(String(notification.clientId),this.env,{
+            type:"client_notification_eligibility",clientId:String(notification.clientId)
+          });
+          if(!eligible||eligible.ok!==true)return {ok:false,reason:eligible&&eligible.reason||"client_not_available"};
+          const kv=this.env.ASESMEN_KV;
+          if(!kv)return {ok:false,reason:"storage_unavailable"};
+          const raw=await kv.get("notifications:recent");
+          let history=[];
+          try{history=raw?JSON.parse(raw):[];}catch(_){return {ok:false,reason:"invalid_notification_history"};}
+          if(!Array.isArray(history))return {ok:false,reason:"invalid_notification_history"};
+          const duplicateWindowMs=90*1000;
+          const duplicate=history.find(item=>item&&item.clientId===notification.clientId&&
+            item.eventType===notification.eventType&&item.sessionKey===notification.sessionKey&&
+            item.title===notification.title&&item.body===notification.body&&
+            Number.isFinite(Date.parse(item.createdAt||""))&&
+            Date.now()-Date.parse(item.createdAt)<=duplicateWindowMs);
+          if(duplicate)return {ok:true,duplicate:true};
+          history.unshift(notification);
+          await kv.put("notifications:recent",JSON.stringify(history.slice(0,50)));
+          return {ok:true,duplicate:false};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+    }
+    if (body.type === "counselor_notification_remove_client") {
+      let result;
+      try {
+        result=await this.ctx.blockConcurrencyWhile(async()=>{
+          const clientId=String(body.clientId||"");
+          if(!validClientId(clientId))return {ok:false,reason:"invalid_payload"};
+          const kv=this.env.ASESMEN_KV;
+          if(!kv)return {ok:false,reason:"storage_unavailable"};
+          const raw=await kv.get("notifications:recent");
+          if(raw===null||raw===undefined)return {ok:true,removed:0};
+          let history;
+          try{history=JSON.parse(raw);}catch(_){return {ok:false,reason:"invalid_notification_history"};}
+          if(!Array.isArray(history))return {ok:false,reason:"invalid_notification_history"};
+          const remaining=history.filter(item=>!item||item.clientId!==clientId);
+          const removed=history.length-remaining.length;
+          if(removed)await kv.put("notifications:recent",JSON.stringify(remaining.slice(0,50)));
+          return {ok:true,removed};
+        });
+      } catch (_) {
+        return new Response(JSON.stringify({ok:false,reason:"storage_unavailable"}),{status:503,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+      }
+      return new Response(JSON.stringify(result),{status:200,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
     }
     if (body.type === "clinical_session_save") {
       let result;

@@ -373,7 +373,7 @@ test("client deletion removes journal after notification cleanup and before regi
  const end=worker.indexOf("async function handleClientRetention",start);
  const handler=worker.slice(start,end);
  const journal=handler.indexOf('await env.ASESMEN_KV.delete("journal30:" + clientId)');
- const notifications=handler.indexOf('await env.ASESMEN_KV.get("notifications:recent")');
+ const notifications=handler.indexOf('type:"counselor_notification_remove_client"');
  const registry=handler.indexOf('await env.ASESMEN_KV.delete("client:" + clientId)');
  assert.ok(notifications>=0 && journal>notifications && registry>journal);
 });
