@@ -2504,11 +2504,9 @@ async function handleCreateClientShare(request, env) {
   try {
     const lockResult = await callClientAccessLock(clientId, env, { type: "issue", tokenHash, expiresAt });
     if (!lockResult || !lockResult.ok) throw new Error("Gagal mengaktifkan token baru.");
-    await env.ASESMEN_KV.put("client-share:" + clientId, JSON.stringify({
-      tokenHash, createdAt: new Date(now).toISOString(), expiresAt, claimPolicy: "first-device"
-    }), { expirationTtl: daysValid * 24 * 60 * 60 });
     const metadataResult = await callClientAccessLock(clientId, env, {
-      type:"client_record_share_update", clientId, daysValid, expiresAt, now
+      type:"client_record_share_update", clientId, daysValid, expiresAt, now, tokenHash,
+      createdAt:new Date(now).toISOString()
     });
     if (!metadataResult || metadataResult.ok !== true) {
       throw new Error("Metadata tautan klien belum berhasil diperbarui.");
@@ -3223,15 +3221,11 @@ async function handleClientRetention(request, env) {
     if(!shareRaw) return jsonResponse({ok:false,message:"Metadata tautan aktif tidak ditemukan. Terbitkan ulang tautan terlebih dahulu."},409);
     let share; try {share=JSON.parse(shareRaw);} catch (_) {return jsonResponse({ok:false,message:"Metadata tautan rusak."},500);}
     const expiresAt=Date.now()+days*86400000;
-    const lock=await callClientAccessLock(clientId,env,{type:"extend_expiry",tokenHash:share.tokenHash,expiresAt});
-    if(!lock||!lock.ok) return jsonResponse({ok:false,message:"Masa berlaku tautan belum dapat diperbarui."},503);
     const metadataResult=await callClientAccessLock(clientId,env,{
       type:"client_record_share_update",clientId,daysValid:days,expiresAt,now:Date.now()
     });
     if(!metadataResult||metadataResult.ok!==true) return jsonResponse({ok:false,message:"Metadata masa berlaku tautan belum dapat disimpan."},503);
     record=metadataResult.record;
-    share.expiresAt=expiresAt;
-    await env.ASESMEN_KV.put(shareKey,JSON.stringify(share),{expirationTtl:days*86400});
     await appendClinicalAudit(env,clientId,actor,"set_client_link_ttl",["linkExpiresAt"]);
   } else if (action==="save_clinical_packet") {
     const review=body.clinicalReview, soap=body.soapNote;
@@ -7899,9 +7893,35 @@ export class ClientAccessLock {
               (record.clientId && String(record.clientId) !== clientId)) {
             return {ok:false,reason:"invalid_client_record"};
           }
+          const now = Number(body.now) || Date.now();
+          const shareKey = "client-share:" + clientId;
+          const shareRaw = await kv.get(shareKey);
+          let share = null;
+          if (shareRaw !== null && shareRaw !== undefined) {
+            try { share = JSON.parse(shareRaw); } catch (_) { return {ok:false,reason:"invalid_share_record"}; }
+          }
+          const tokenHash = typeof body.tokenHash === "string" ? body.tokenHash : "";
+          if (tokenHash) {
+            if (!/^[a-f0-9]{64}$/i.test(tokenHash)) return {ok:false,reason:"invalid_payload"};
+            const active = await this.ctx.storage.get("active");
+            if (!active || active.tokenHash !== tokenHash) return {ok:false,reason:"share_token_mismatch"};
+            active.expiresAt = expiresAt;
+            await this.ctx.storage.put("active", active);
+            share = {tokenHash,createdAt:typeof body.createdAt === "string" ? body.createdAt : new Date(now).toISOString(),expiresAt,claimPolicy:"first-device"};
+          } else {
+            if (!share || typeof share.tokenHash !== "string" || !/^[a-f0-9]{64}$/i.test(share.tokenHash)) return {ok:false,reason:"share_record_missing"};
+            const active = await this.ctx.storage.get("active");
+            if (!active || active.tokenHash !== share.tokenHash) return {ok:false,reason:"share_token_mismatch"};
+            active.expiresAt = expiresAt;
+            await this.ctx.storage.put("active", active);
+            share.expiresAt = expiresAt;
+          }
           record.linkDaysValid = daysValid;
           record.linkExpiresAt = new Date(expiresAt).toISOString();
-          record.updatedAt = new Date(Number(body.now) || Date.now()).toISOString();
+          record.updatedAt = new Date(now).toISOString();
+          // KV does not provide a cross-key transaction. Keep these writes
+          // serialized with this client's tombstone fence and active token.
+          await kv.put(shareKey, JSON.stringify(share), {expirationTtl:daysValid * 86400});
           await kv.put(key, JSON.stringify(record));
           return {ok:true,record};
         });
