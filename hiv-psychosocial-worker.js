@@ -344,7 +344,17 @@ export function createHivPsychosocialApi(deps) {
       createdAt:existing?.createdAt||now,updatedAt:now,submittedAt:body.completed?(existing?.submittedAt||now):null
     };
     try{
-      await env.ASESMEN_KV.put(key,JSON.stringify(record));
+      const persisted=await callClientAccessLock(clientId,env,{
+        type:"client_record_hiv_assessment_record_save",clientId,instrument,assessmentId:inv.assessmentId,
+        key,record,expectedUpdatedAt:existing&&existing.updatedAt?existing.updatedAt:null
+      });
+      if(!persisted||persisted.ok!==true){
+        const reason=persisted&&persisted.reason;
+        if(reason==="client_deleted")return jsonResponse({ok:false,code:"CLIENT_DELETED",message:"Akses asesmen sudah ditutup karena data klien sedang dihapus."},410);
+        if(reason==="record_conflict"||reason==="already_completed")return jsonResponse({ok:false,code:"ASSESSMENT_WRITE_CONFLICT",message:"Data asesmen berubah atau sudah dikirim pada perangkat lain. Muat ulang sebelum melanjutkan."},409);
+        if(reason==="client_not_found")return jsonResponse({ok:false,message:"Data klien tidak ditemukan. Jawaban tidak disimpan."},404);
+        throw new Error("HIV_ASSESSMENT_RECORD_SAVE_FAILED");
+      }
       await appendClinicalAudit(env,clientId,{user:"client"},"submit_hiv_psychosocial_"+instrument,[inv.assessmentId,body.completed?"completed":"draft"]);
     }catch(_){return jsonResponse({ok:false,message:"Jawaban belum berhasil disimpan. Periksa koneksi lalu coba kembali."},503);}
     const safetyPriority=scoringResult.flags.some(f=>f.id==="suicide_risk_protocol");
@@ -356,8 +366,17 @@ export function createHivPsychosocialApi(deps) {
           title:"Perlu peninjauan keselamatan",
           body:"Ada respons K1 yang memerlukan tindak lanjut langsung. Buka dashboard konselor melalui sesi aman."
         });
-        record.safetyAlertedAt=now;
-        await env.ASESMEN_KV.put(key,JSON.stringify(record));
+        const currentForAlert=await env.ASESMEN_KV.get(key);
+        const alertRecord=JSON.parse(currentForAlert||"null");
+        if(alertRecord && alertRecord.clientId===clientId && alertRecord.assessmentId===inv.assessmentId){
+          alertRecord.safetyAlertedAt=now;
+          const alertPersisted=await callClientAccessLock(clientId,env,{
+            type:"client_record_hiv_assessment_record_save",clientId,instrument,assessmentId:inv.assessmentId,
+            key,record:alertRecord,expectedUpdatedAt:alertRecord.updatedAt||null
+          });
+          if(!alertPersisted||alertPersisted.ok!==true)throw new Error("HIV_SAFETY_ALERT_STATE_SAVE_FAILED");
+          record.safetyAlertedAt=now;
+        }
       }catch(_){}
     }
     return jsonResponse({ok:true,status:record.status,submittedAt:record.submittedAt,answeredCount:scoringResult.answeredCount,totalItems:scoringResult.totalItems,safetyPriority});
@@ -438,6 +457,7 @@ export function createHivPsychosocialApi(deps) {
     if(markApproved&&reviewNotes.length<10)return jsonResponse({ok:false,message:"Persetujuan memerlukan catatan pemeriksa minimal 10 karakter."},422);
     if(markApproved&&required.some(id=>!checked.includes(id)))return jsonResponse({ok:false,message:"Tinjau dan centang seluruh tindakan keselamatan yang relevan sebelum persetujuan."},422);
     if(markApproved&&REPORT_KEYS.some(key=>!sections[key].trim()))return jsonResponse({ok:false,code:"REPORT_INCOMPLETE",message:"Tujuh bagian laporan wajib terisi sebelum persetujuan.",emptySections:REPORT_KEYS.filter(key=>!sections[key].trim())},422);
+    const expectedRecordUpdatedAt=record.updatedAt||null;
     const now=new Date().toISOString();
     record.sections=sections;
     record.review={
@@ -455,8 +475,20 @@ export function createHivPsychosocialApi(deps) {
     if(action==="reopen"||action==="reopen_legacy"){record.finalizedAt=null;record.finalizedBy="";record.archivedAt=null;}
     if(action==="archive")record.archivedAt=now;
     record.updatedAt=now;
-    try{await env.ASESMEN_KV.put(key,JSON.stringify(record));await appendClinicalAudit(env,clientId,actor,"transition_hiv_psychosocial_report",[instrument,assessmentId,action,record.reportStatus]);}
-    catch(_){return jsonResponse({ok:false,message:"Laporan pemeriksa belum berhasil disimpan."},503);}
+    try{
+      const persisted=await callClientAccessLock(clientId,env,{
+        type:"client_record_hiv_assessment_record_save",clientId,instrument,assessmentId,key,record,
+        expectedUpdatedAt:expectedRecordUpdatedAt
+      });
+      if(!persisted||persisted.ok!==true){
+        const reason=persisted&&persisted.reason;
+        if(reason==="client_deleted")return jsonResponse({ok:false,code:"CLIENT_DELETED",message:"Laporan tidak dapat diubah karena data klien sedang dihapus."},410);
+        if(reason==="record_conflict")return jsonResponse({ok:false,code:"REPORT_WRITE_CONFLICT",message:"Hasil asesmen berubah selama proses peninjauan. Muat ulang sebelum menyimpan."},409);
+        if(reason==="client_not_found")return jsonResponse({ok:false,message:"Data klien tidak ditemukan."},404);
+        throw new Error("HIV_REPORT_SAVE_FAILED");
+      }
+      await appendClinicalAudit(env,clientId,actor,"transition_hiv_psychosocial_report",[instrument,assessmentId,action,record.reportStatus]);
+    }catch(_){return jsonResponse({ok:false,message:"Laporan pemeriksa belum berhasil disimpan."},503);}
     return jsonResponse({ok:true,reportStatus:record.reportStatus,review:record.review,updatedAt:now,finalizedAt:record.finalizedAt||null,archivedAt:record.archivedAt||null});
   }
   async function deleteClientRecords(clientId,env) {
