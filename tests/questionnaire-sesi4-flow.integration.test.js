@@ -126,6 +126,7 @@ function buildWorkerHarness() {
     '  return request.headers.get("X-Client-Share-Token") === "test-share-token" && request.headers.get("X-Client-Device-ID") === "test-device-token" ? "client" : null;',
     "}",
     "async function callClientAccessLock(clientId, env, operation) {",
+    '  if (operation.type === "client_questionnaire_link_create") { const raw = await env.ASESMEN_KV.get("client:" + clientId); if (!raw) return { ok:false, reason:"client_not_found" }; await env.ASESMEN_KV.put("questionnaire-link:" + operation.codeHash, JSON.stringify(operation.linkRecord)); return { ok:true }; }',
     '  if (operation.type === "client_record_session_progress_save") {',
     '    const key = "client:" + clientId;',
     '    const raw = await env.ASESMEN_KV.get(key);',
@@ -172,6 +173,8 @@ function buildWorkerHarness() {
 
   const sandbox = {
     callClientAccessLock: async (clientId, env, operation) => {
+      if(operation.type==="client_questionnaire_link_create"){if(!await env.ASESMEN_KV.get("client:"+clientId))return {ok:false,reason:"client_not_found"};await env.ASESMEN_KV.put("questionnaire-link:"+operation.codeHash,JSON.stringify(operation.linkRecord));return {ok:true};}
+
       if (operation.type === "client_record_session_progress_save") {
         const key="client:"+clientId;
         const raw=await env.ASESMEN_KV.get(key);
