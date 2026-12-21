@@ -62,10 +62,25 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
-  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js"'));
+  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
+});
+
+
+test("production smoke verifies the new alternative catalog is loaded, counselor-review-only, and disabled", () => {
+  const alternativeCatalog = fs.readFileSync("exploratory-alternative-instruments.js", "utf8");
+  const clinicalDashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
+  assert.ok(html.includes("exploratory-alternative-instruments.js?v=20261222-disabled-review-v1"));
+  assert.ok(serviceWorker.includes("/exploratory-alternative-instruments.js?v=20261222-disabled-review-v1"));
+  assert.ok(workflow.includes("exploratory-alternative-instruments.js?v=20261222-disabled-review-v1"));
+  assert.ok(alternativeCatalog.includes("label: STATUS_LABEL"));
+  assert.ok(alternativeCatalog.includes('responseType: "location-multi"'));
+  assert.ok(alternativeCatalog.includes("requiresCounselorReview"));
+  assert.ok(alternativeCatalog.includes("enabled: false"));
+  assert.ok(clinicalDashboard.includes("mountExploratoryAlternativeReviewCatalog"));
+  assert.ok(clinicalDashboard.includes("psikolog/konselor penanggung jawab sebelum aktivasi"));
 });
 
 test("production smoke verifies RuangTeduh split-screen login, clean workspace, and removal of the clear button", () => {
