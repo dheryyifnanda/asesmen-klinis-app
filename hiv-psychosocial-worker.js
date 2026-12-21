@@ -99,6 +99,11 @@ export function createHivPsychosocialApi(deps) {
         }
         clean.q19=q19;
       }
+      // Enforce the q08/q09 dependency at the trust boundary, not only in the browser.
+      if(own("q09")&&raw.q09==="tidak_berlaku"&&raw.q08!=="tidak_aktif")
+        return {ok:false,message:"Jawaban q09 'tidak berlaku' hanya sah jika q08 menyatakan tidak aktif secara seksual."};
+      if(own("q08")&&raw.q08==="tidak_aktif"&&own("q09")&&raw.q09!=="tidak_berlaku")
+        return {ok:false,message:"Jika q08 menyatakan tidak aktif secara seksual, q09 harus bernilai tidak berlaku."};
     }else if(instrument==="K2"){
       if(Object.keys(raw).some(key=>!/^k2_(0[1-9]|1[0-9]|2[0-4])$/.test(key)))return {ok:false,message:"Ada butir yang tidak termasuk Kuesioner 2."};
       for(const [key,value]of Object.entries(raw)){
