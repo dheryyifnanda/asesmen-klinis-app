@@ -120,43 +120,32 @@ test("publishing a per-session invitation never changes the generic client sessi
     "Each session must receive a distinct invitation code");
 });
 
-test("the counsellor UI publishes the matching session key in every copied URL", async () => {
+test("the counsellor UI fails closed before issuing questionnaire URLs while general intake is paused", async () => {
   const creatorSource = between(
     app,
     "async function createAndCopyQuestionnaireLink(type, shouldCopy) {",
-    "\nwindow.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;"
+    "\\nwindow.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;"
   );
-  const linkInput = { value: "", dataset: {} };
-  const statusNode = { textContent: "" };
   const frontEndSandbox = {
     state: { counselorToken: "synthetic-token", clientId },
     SESSION_KEYS: sessionKeys,
     SESSION_CONFIG: sessionConfig,
-    ensureClientShareToken: async () => "synthetic-share-token",
-    fetch: async (_url, options) => {
-      const requestBody = JSON.parse(options.body);
-      const data = issuedBySession.get(requestBody.type);
-      return { ok: true, json: async () => data };
+    ensureClientShareToken: async () => {
+      throw new Error("The paused questionnaire flow must not request a client share token.");
     },
-    el: id => id === "client-share-link-input" ? linkInput :
-      id === "questionnaire-link-status" ? statusNode : null,
-    window: { location: { href: "https://asesmenklinis.my.id/?client=old&session=sesi13" } },
-    navigator: { clipboard: null },
-    URL
+    fetch: async () => {
+      throw new Error("The paused questionnaire flow must not call the link API.");
+    }
   };
   vm.runInNewContext(
-    creatorSource + "\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
+    "const QUESTIONNAIRE_ENTRY_ENABLED = false;\\n" +
+      creatorSource + "\\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
     frontEndSandbox
   );
-
-  for (const sessionKey of sessionKeys) {
-    const result = await frontEndSandbox.__createClientUrl(sessionKey, false);
-    const url = new URL(result.url);
-    assert.equal(result.sessionKey, sessionKey, sessionKey + " UI result session");
-    assert.equal(url.searchParams.get("client"), clientId, sessionKey + " client ID");
-    assert.equal(url.searchParams.get("q"), issuedBySession.get(sessionKey).code, sessionKey + " signed code");
-    assert.equal(url.searchParams.get("session"), sessionKey, sessionKey + " URL session marker");
-  }
+  await assert.rejects(
+    () => frontEndSandbox.__createClientUrl("sesi1", false),
+    /Penerbitan tautan kuesioner umum sedang dijeda \\(HTTP 410\\)/
+  );
 });
 
 test("a resolved session link builds only that session's question queue", () => {
