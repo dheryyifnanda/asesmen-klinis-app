@@ -1190,8 +1190,10 @@ export default {
     // the questionnaire entry endpoints are paused. K1/K2 remain on their
     // separate HIV/psychosocial intake routes above.
     if (url.pathname === "/api/questionnaire-link" && ["GET","POST"].includes(request.method)) {
+      if (!(await questionnaireLinkRequestAllowed(request, url, env))) {
       return jsonResponse({ok:false,disabled:true,code:"QUESTIONNAIRE_ENTRY_PAUSED",
         message:"Penerbitan dan pembukaan tautan kuesioner sedang dinonaktifkan sampai verifikasi kesiapan, persetujuan instrumen, dan keselamatan operasional selesai. Intake K1/K2 tetap melalui jalur khusus."},410);
+    }
     }
     if (url.pathname === "/api/personality-submission" && request.method === "POST") {
       return jsonResponse({ok:false,disabled:true,code:"QUESTIONNAIRE_ENTRY_PAUSED",
@@ -1247,7 +1249,18 @@ export default {
     if (url.pathname === "/api/client" && request.method === "DELETE") return handleDeleteClient(request, url, env);
     if (url.pathname === "/api/client-retention" && request.method === "POST") return handleClientRetention(request, env);
     if (url.pathname === "/api/client-session" && request.method === "GET") return handleGetClientSession(request, url, env);
-    if (url.pathname === "/api/client-session" && request.method === "POST") return handleSaveClientProgress(request, env, ctx);
+    // Draf, consent, dan kirim dari klien mengikuti gerbang sesi yang sama dengan penerbitan tautan.
+    if (url.pathname === "/api/client-session" && request.method === "POST") {
+      let body = {};
+      try { body = await request.clone().json() || {}; } catch (_) {}
+      const sessionKey = String(body.sessionKey || "").trim();
+      if (QUESTIONNAIRE_SESSION_KEYS.includes(sessionKey) && !sessionEntryAllowed(sessionKey) &&
+          (body.completed === true || body.submission || body.consentLog) &&
+          !(await authenticateCounselor(request, env))) {
+        return jsonResponse({ ok:false, disabled:true, code:"QUESTIONNAIRE_ENTRY_PAUSED", message:"Sesi belum diizinkan untuk pengisian." }, 410);
+      }
+      return handleSaveClientProgress(request, env, ctx);
+    }
     if (url.pathname === "/api/client-psychological-summary" && request.method === "GET") return handleGetClientPsychologicalSummary(request, url, env);
     if (url.pathname === "/api/client-psychological-summary" && request.method === "POST") return handleSaveClientPsychologicalSummary(request, env);
     if (url.pathname === "/api/report" && request.method === "GET") return handleGetReportSnapshot(request, url, env);
@@ -1263,6 +1276,7 @@ export default {
     if (url.pathname === "/api/allow-questionnaire" && request.method === "POST") return handleAllowQuestionnaire(request, env);
     if (url.pathname === "/api/questionnaire-link" && request.method === "POST") return handleCreateQuestionnaireLink(request, env);
     if (url.pathname === "/api/questionnaire-link" && request.method === "GET") return handleResolveQuestionnaireLink(url, env);
+    if (url.pathname === "/api/questionnaire-link" && request.method === "POST") return handleCreateQuestionnaireLink(request, env);
     if (url.pathname === "/api/personality-submission" && request.method === "POST") return handleSavePersonalitySubmission(request, env);
     if (url.pathname === "/api/personality-submission" && request.method === "GET") return handleGetPersonalitySubmissions(request, url, env);
     if (url.pathname.startsWith("/api/drawing/")) {
@@ -5017,6 +5031,34 @@ async function handleAllowQuestionnaire(request, env) {
 }
 
 const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4","sesi5","sesi6","sesi7","sesi8","sesi9","sesi10","sesi11","sesi12","sesi13","sesi14","sesi15","sesi16","sesi17","sesi18","sesi19","sesi20","sesi21","sesi22","sesi23","sesi24","sesi25"]);
+
+// Allowlist server per instrumen (fail-closed). Sesi baru terbuka bila enabled === true
+// DAN seluruh instrumen dalam skema sesi itu tercantum di allowedInstruments.
+const QUESTIONNAIRE_SERVER_POLICY = Object.freeze(Object.fromEntries(QUESTIONNAIRE_SESSION_KEYS.map(
+  key => [key, Object.freeze({ enabled:false, mode:"pending_review", allowedInstruments:Object.freeze([]) })])));
+
+const QUESTIONNAIRE_SESSION_INSTRUMENTS = Object.freeze({"sesi1":["DERS-16","LEC-5","PCL-5"],"sesi2":["ACES","POLA-ASUH","BULLYING"],"sesi3":["PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","WHODAS-2-12"],"sesi4":["KONDISI-TERKINI-25"],"sesi5":["EKSPLORASI-AFEK-15"],"sesi6":["EKSPLORASI-MOOD-16"],"sesi7":["EKSPLORASI-TEMPERAMEN-15"],"sesi8":["EKSPLORASI-KEPRIBADIAN-15"],"sesi9":["EKSPLORASI-RELASI-15"],"sesi10":["EKSPLORASI-DUKUNGAN-16"],"sesi11":["EKSPLORASI-INTERPERSONAL-16"],"sesi12":["EKSPLORASI-KELUARGA-16"],"sesi13":["EKSPLORASI-RENCANA-DUKUNGAN-16"],"sesi14":["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"],"sesi15":["EKSPLORASI-RELASI-SEKSUAL-28"],"sesi16":["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15","PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"],"sesi17":["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"],"sesi18":["S18-DMA-01","S18-CSA-02","S18-PRA-03","S18-AA-04","S18-PBA-05","S18-ISPA-06","S18-CRA-07"],"sesi19":["IPTP-24"],"sesi20":["DKA-24"],"sesi21":["FAKP-24"],"sesi22":["PMNT-24"],"sesi23":["KSD-24"],"sesi24":["KSM-24"],"sesi25":["ACE-IQ-ID-29","MACE-52-WORKING-ID","CECAQ-ID-WORKING","TAT-ADMIN-20","SSCT-SACKS-60-ID","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]});
+
+function getServerQuestionnairePolicy(sessionKey, instruments, policies = QUESTIONNAIRE_SERVER_POLICY) {
+  const policy = Object.hasOwn(policies, sessionKey) ? policies[sessionKey] : null;
+  const allowed = Boolean(policy && policy.enabled === true && Array.isArray(instruments) && instruments.length &&
+    instruments.every(id => policy.allowedInstruments.includes(id)));
+  return allowed ? { allowed:true, policy } : { allowed:false, reason:"Sesi belum diizinkan untuk pengisian." };
+}
+
+function sessionEntryAllowed(sessionKey) {
+  return getServerQuestionnairePolicy(sessionKey, QUESTIONNAIRE_SESSION_INSTRUMENTS[sessionKey]).allowed;
+}
+
+async function questionnaireLinkRequestAllowed(request, url, env) {
+  try {
+    if (request.method === "POST") return sessionEntryAllowed(String((await request.clone().json()).type || ""));
+    const code = String(url.searchParams.get("code") || "");
+    if (!/^[A-Za-z0-9_-]{40,80}$/.test(code)) return false;
+    const link = JSON.parse(await env.ASESMEN_KV.get("questionnaire-link:" + await sha256Hex(code)) || "null");
+    return Boolean(link && link.module === "session" && sessionEntryAllowed(link.sessionKey));
+  } catch (_) { return false; }
+}
 
 const PERSONALITY_EXPLORATORY_CONFIGS = Object.freeze({
   big5:{moduleId:"personality-big5",title:"Big Five — Eksplorasi Lima Dimensi",itemCount:30,dimensions:[

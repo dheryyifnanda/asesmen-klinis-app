@@ -12,10 +12,10 @@ const readme = fs.readFileSync("README.md", "utf8");
 
 test("general questionnaire catalog is marked paused in both application sources", () => {
   for (const source of [app, bundle]) {
-    assert.ok(source.includes("const QUESTIONNAIRE_ENTRY_ENABLED = false;"));
-    assert.ok(source.includes('enabled: QUESTIONNAIRE_ENTRY_ENABLED, status: QUESTIONNAIRE_ENTRY_ENABLED ? "available" : "paused"'));
-    assert.ok(source.includes('statusLabel: QUESTIONNAIRE_ENTRY_ENABLED ? "Siap dibagikan" : "Pengisian dijeda"'));
-    assert.ok(source.includes('if (!QUESTIONNAIRE_ENTRY_ENABLED) throw new Error("Penerbitan tautan kuesioner umum sedang dijeda (HTTP 410).'));
+    assert.ok(source.includes("const QUESTIONNAIRE_SESSION_POLICY"));
+    assert.ok(source.includes('enabled: policy.enabled === true, status: policy.enabled === true ? "available" : "paused"'));
+    assert.ok(source.includes('statusLabel: policy.enabled === true ? "Siap dibagikan" : "Belum tersedia"'));
+    assert.ok(source.includes('if (!policy.enabled) throw new Error(policy.reason);'));
   }
 });
 
@@ -29,11 +29,11 @@ test("counselor questionnaire cards explain the HTTP 410 pause and omit issue co
 });
 
 test("served application and installed PWA request the refreshed paused-state assets", () => {
-  assert.ok(html.includes("app-v20261210.js?v=20261221-questionnaire-pause-ui-v1"));
-  assert.ok(html.includes("psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-pause-ui-v1"));
-  assert.ok(serviceWorker.includes("asesmen-klinis-shell-v79-questionnaire-pause-ui-v1-"));
-  assert.ok(serviceWorker.includes("/app-v20261210.js?v=20261221-questionnaire-pause-ui-v1"));
-  assert.ok(serviceWorker.includes("/psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-pause-ui-v1"));
+  assert.ok(html.includes("app-v20261210.js?v=20261221-questionnaire-policy-v1"));
+  assert.ok(html.includes("psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-policy-v1"));
+  assert.ok(serviceWorker.includes("asesmen-klinis-shell-v79-questionnaire-policy-v1-"));
+  assert.ok(serviceWorker.includes("/app-v20261210.js?v=20261221-questionnaire-policy-v1"));
+  assert.ok(serviceWorker.includes("/psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-policy-v1"));
 });
 
 test("README distinguishes the 25-session code catalog from active respondent intake", () => {
