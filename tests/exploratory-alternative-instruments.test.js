@@ -119,9 +119,17 @@ test("PRPS-8 and PRNT-8 are narrative-only, accept voluntary skips, and expose n
 test("catalog cannot issue respondent links or change the existing questionnaire gate", () => {
   const app = fs.readFileSync("app-v20261210.js", "utf8");
   const worker = fs.readFileSync("worker.js", "utf8");
+  const dashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
+  const index = fs.readFileSync("index.html", "utf8");
+  const sw = fs.readFileSync("sw-v11.js", "utf8");
   assert.doesNotMatch(app, /P3K-10|PRP-12|KSR-8|PRPS-8|PRNT-8/);
   assert.match(app, /enabled: false, mode: "pending_review"/);
   assert.match(worker, /pausedQuestionnaireApi/);
   assert.match(worker, /QUESTIONNAIRE_ENTRY_PAUSED/);
   assert.doesNotMatch(worker, /P3K-10|PRP-12|KSR-8|PRPS-8|PRNT-8/);
+  assert.match(dashboard, /mountExploratoryAlternativeReviewCatalog/);
+  assert.match(dashboard, /psikolog\/konselor penanggung jawab/);
+  assert.match(index, /exploratory-alternative-instruments\.js\?v=20261222-disabled-review-v1/);
+  assert.match(index, /clinical-assessment-dashboard\.js\?v=20261214-session25-examiner-panels-v1/);
+  assert.match(sw, /exploratory-alternative-instruments\.js\?v=20261222-disabled-review-v1/);
 });
