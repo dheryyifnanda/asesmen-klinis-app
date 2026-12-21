@@ -18,7 +18,7 @@ function completeK1(overrides = {}) {
     q06: ["tidak_ada"],
     q07: "tersupresi",
     q08: "tidak_aktif",
-    q09: "selalu",
+    q09: "tidak_berlaku",
     q10: "tidak_relevan",
     q11: "tidak",
     q12: 4,
@@ -76,6 +76,18 @@ test("K1 applies q17 reverse scoring, ARV mapping, sexual protection and q19 dis
   assert.equal(score.dimensions[3].score, 0);
   assert.equal(score.total.score, 18);
   assert.equal(score.flags.length, 0);
+});
+
+test("K1 marks condom frequency not applicable when q08 says there was no sexual activity", () => {
+  const notActive=core.score("K1",completeK1({q08:"tidak_aktif",q09:"tidak_berlaku"}));
+  assert.equal(notActive.dimensions[1].score,3);
+  assert.equal(notActive.complete,true);
+  const activeButNotApplicable=core.score("K1",completeK1({q08:"aktif_satu",q09:"tidak_berlaku"}));
+  assert.equal(activeButNotApplicable.dimensions[1].score,null);
+  assert.equal(activeButNotApplicable.complete,false);
+  const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
+  assert.match(client,/if\(value==="tidak_aktif"\)answers\.q09="tidak_berlaku"/);
+  assert.match(client,/value==="tidak_aktif"\?value==="tidak_berlaku":value!=="tidak_berlaku"/);
 });
 
 test("K1 q19e positive response sets a safety flag even when the q19 group is incomplete", () => {
@@ -224,7 +236,7 @@ test("K1 and K2 respondent page restores consent and questionnaire UI with safet
   const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
   assert.ok(page.includes('id="consent-panel"'));
   assert.ok(page.includes('id="quiz-panel"'));
-  assert.ok(page.includes("hiv-psychosocial-client.js?v=20261213-saveflow-v1"));
+  assert.ok(page.includes("hiv-psychosocial-client.js?v=20261221-k1-q09-na-v1"));
   assert.ok(worker.includes('instrument !== "K1" && instrument !== "K2"'));
   assert.ok(!worker.includes("K1 tetap menunggu protokol tindak lanjut manusia"));
   assert.ok(worker.includes("hivPsychosocialApi.createLink"));
@@ -267,7 +279,7 @@ test("K1 and K2 use secure shareable links and K2 generates a local client-speci
   assert.ok(dashboard.includes("new window.QRCode"));
   assert.ok(!dashboard.includes("createK2QrDialog"));
   assert.ok(serviceWorker.includes("qrcodejs.js?v=20261211-k2-qr-v1"));
-  assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261213-saveflow-v1"));
+  assert.ok(serviceWorker.includes("hiv-psychosocial-client.js?v=20261221-k1-q09-na-v1"));
 });
 
 test("historical HIV results and Jurnaling Klien remain available alongside K2 intake", () => {
