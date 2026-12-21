@@ -87,7 +87,7 @@ test("K1 marks condom frequency not applicable when q08 says there was no sexual
   assert.equal(activeButNotApplicable.complete,false);
   const client=fs.readFileSync("hiv-psychosocial-client.js","utf8");
   assert.match(client,/if\(value==="tidak_aktif"\)answers\.q09="tidak_berlaku"/);
-  assert.match(client,/value==="tidak_aktif"\?value==="tidak_berlaku":value!=="tidak_berlaku"/);
+  assert.match(client,/answers\.q08==="tidak_aktif"\?value==="tidak_berlaku":value!=="tidak_berlaku"/);
 });
 
 test("K1 q19e positive response sets a safety flag even when the q19 group is incomplete", () => {
