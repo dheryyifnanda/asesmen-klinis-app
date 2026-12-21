@@ -130,6 +130,6 @@ test("catalog cannot issue respondent links or change the existing questionnaire
   assert.match(dashboard, /mountExploratoryAlternativeReviewCatalog/);
   assert.match(dashboard, /psikolog\/konselor penanggung jawab/);
   assert.match(index, /exploratory-alternative-instruments\.js\?v=20261222-disabled-review-v1/);
-  assert.match(index, /clinical-assessment-dashboard\.js\?v=20261214-session25-examiner-panels-v1/);
+  assert.match(index, /clinical-assessment-dashboard\.js\?v=20261222-exploratory-review-v1/);
   assert.match(sw, /exploratory-alternative-instruments\.js\?v=20261222-disabled-review-v1/);
 });
