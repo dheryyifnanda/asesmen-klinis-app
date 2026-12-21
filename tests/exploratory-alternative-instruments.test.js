@@ -24,7 +24,7 @@ test("catalog is registered as exploratory, unvalidated, disabled, and hidden fr
 test("P3K-10 assigns item-specific response types and validates single, frequency, and multi-select answers", () => {
   const p3k = catalog.get("P3K-10");
   assert.equal(p3k.items.length, 10);
-  assert.deepEqual(p3k.items.map(item => item.responseType), [
+  assert.deepEqual(Array.from(p3k.items, item => item.responseType), [
     "single", "single", "single", "single", "frequency", "single", "multi", "multi", "single", "single"
   ]);
   assert.deepEqual(p3k.items[0].options.map(option => option.value), ["yes", "no"]);
