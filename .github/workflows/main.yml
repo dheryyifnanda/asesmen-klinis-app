@@ -1074,7 +1074,7 @@ jobs:
           test "$drawing_results_status" = "403"
           drawing_permissions_status="$(curl --silent --show-error --location --max-time 15 -o /tmp/drawing-permissions-response.json -w '%{http_code}' "$base/api/drawing/permissions")"
           test "$drawing_permissions_status" = "401"
-          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' 'www HTML with the current RuangTeduh dashboard stylesheet')"
+          www_html="$(wait_for_page_content "https://www.asesmenklinis.my.id/" 'psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-pause-ui-v1' 'www HTML with the current questionnaire pause UI release')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$www_html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$www_html"
