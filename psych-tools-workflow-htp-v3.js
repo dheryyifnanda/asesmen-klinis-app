@@ -267,7 +267,7 @@
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda (HTTP 410). Jangan gunakan tautan lama. K1 dan K2 tetap tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda (HTTP 410). Jangan gunakan tautan lama. K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
