@@ -29,8 +29,8 @@ test("P3K-10 assigns item-specific response types and validates single, frequenc
   ]);
   assert.deepEqual(Array.from(p3k.items[0].options, option => option.value), ["yes", "no"]);
   assert.deepEqual(Array.from(p3k.items[4].options, option => option.value), ["never", "once", "2-3_times", "monthly", "weekly_or_more"]);
-  assert.equal(p3k.items[6].responseType, "multi");
-  assert.equal(p3k.items[7].responseType, "multi");
+  assert.equal(p3k.items[6].responseType, "location-multi");
+  assert.equal(p3k.items[7].responseType, "multi-select");
 
   const answers = {
     P3K_01: "yes", P3K_02: "no", P3K_03: "no", P3K_04: "yes",
