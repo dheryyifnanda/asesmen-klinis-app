@@ -138,13 +138,13 @@ test("the counsellor UI fails closed before issuing questionnaire URLs while gen
     }
   };
   vm.runInNewContext(
-    "const QUESTIONNAIRE_ENTRY_ENABLED = false;\n" +
+    "const getQuestionnaireSessionPolicy = () => ({ enabled:false, reason:'Sesi belum diizinkan' });\n" +
       creatorSource + "\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
     frontEndSandbox
   );
   await assert.rejects(
     () => frontEndSandbox.__createClientUrl("sesi1", false),
-    /Penerbitan tautan kuesioner umum sedang dijeda \(HTTP 410\)/
+    /Sesi belum diizinkan/
   );
 });
 

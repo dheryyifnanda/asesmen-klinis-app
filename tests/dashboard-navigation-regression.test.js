@@ -100,7 +100,7 @@ test("desktop and landscape layouts use the clean shell without a bottom dock", 
   assert.equal(manifest.orientation, "any");
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /dashboard-ui\.js\?v=20261216-telehealth-legacy-route-v1/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v79-questionnaire-pause-ui-v1-/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v79-questionnaire-policy-v1-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261216-desktop-slide-v7/);
 });
 
