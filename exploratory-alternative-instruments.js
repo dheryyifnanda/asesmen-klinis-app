@@ -24,7 +24,7 @@
         { id: "P3K_02", text: "Apakah seseorang berulang kali mengucilkan, menyebarkan rumor, atau mengajak orang lain menjauhi Anda?", responseType: "single", options: yesNo },
         { id: "P3K_03", text: "Apakah seseorang mengancam, mendorong, memukul, merusak barang, atau melakukan tindakan fisik terhadap Anda?", responseType: "single", options: yesNo, safetyFlagOn: ["yes"] },
         { id: "P3K_04", text: "Apakah orang yang melakukan tindakan tersebut memiliki kuasa, dukungan kelompok, atau posisi yang membuat Anda sulit membela diri?", responseType: "single", options: yesNo },
-        { id: "P3K_05", text: "Seberapa sering tindakan tersebut terjadi dalam periode yang Anda ingat?", responseType: "single", options: [
+        { id: "P3K_05", text: "Seberapa sering tindakan tersebut terjadi dalam periode yang Anda ingat?", responseType: "frequency", options: [
           { value: "never", label: "Tidak pernah" }, { value: "once", label: "Satu kali" },
           { value: "2-3_times", label: "2–3 kali" }, { value: "monthly", label: "Sekitar sebulan sekali" },
           { value: "weekly_or_more", label: "Sekitar setiap minggu atau lebih sering" }
@@ -188,7 +188,7 @@
     this.items.forEach(function (item) {
       var value = answers[item.id];
       if (value === null || value === undefined || value === "") return;
-      if (item.responseType === "single") {
+      if (item.responseType === "single" || item.responseType === "frequency") {
         if (!item.options.some(function (option) { return option.value === value; })) invalid.push(item.id);
         else answered++;
       } else if (item.responseType === "multi") {
