@@ -157,7 +157,7 @@
     instrument.groups.forEach(function (group) {
       var values = group.itemIndexes.map(function (index) { return answers[index]; }).filter(function (value) { return Number.isInteger(value); });
       groups[group.id] = {
-        label: group.label, answeredCount: values.length, totalItems: group.itemIndexes.length,
+        id: group.id, label: group.label, answeredCount: values.length, totalItems: group.itemIndexes.length,
         mean: values.length ? Number((values.reduce(function (sum, value) { return sum + value; }, 0) / values.length).toFixed(2)) : null,
         itemResponses: group.itemIndexes.map(function (index) { return { id: instrument.items[index].id, value: answers[index] ?? null }; })
       };
