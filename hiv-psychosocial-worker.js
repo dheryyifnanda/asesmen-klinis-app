@@ -16,7 +16,7 @@ export function createHivPsychosocialApi(deps) {
     q05:["0","1_2","3_5","lebih_5"],
     q07:["tersupresi","terdeteksi","lebih_1_tahun","belum_pernah"],
     q08:["aktif_satu","aktif_multi","tidak_aktif"],
-    q09:["selalu","sering","kadang","tidak_pernah"],
+    q09:["selalu","sering","kadang","tidak_pernah","tidak_berlaku"],
     q10:["sudah_diberitahu","belum_takut","tidak_relevan"],
     q11:["tidak","sudah_diobati","belum_diperiksa"],
     q20:["menerima","mulai_menerima","sulit_menerima","menghindar"]
