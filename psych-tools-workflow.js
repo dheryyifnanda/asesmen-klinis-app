@@ -263,11 +263,11 @@
     selectCard.append(idStatus);
     grid.append(selectCard);
 
-    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Terdapat 25 sesi kuesioner dengan tautan terpisah. Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif/kepribadian (442 butir); MBTI 40 butir tersedia terpisah pada Menu 5, sedangkan Sesi 17 memuat empat instrumen orisinal (80 butir) untuk EI/EQ, empati, pemecahan masalah, dan pengelolaan kemarahan; Sesi 22 memuat PMNT-24 untuk eksplorasi makna hidup, nilai, dan tujuan pribadi; Sesi 23 memuat KSD-24 untuk eksplorasi kesejahteraan digital; Sesi 24 memuat KSM-24 untuk pemetaan kesejahteraan sosial masyarakat; Sesi 25 memuat eksplorasi naratif orisinal untuk klien dewasa. Seluruh formulir eksploratif belum tervalidasi.");
+    const questionnaireCard = createCard("psych-tools-questionnaire-card", "3. Kuesioner", "Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server (HTTP 410). Sesi 5–13 dan 15 adalah formulir eksploratif orisinal aplikasi; Sesi 14 memuat tujuh instrumen Psikologi Komunikasi (140 butir); Sesi 16 memuat 19 instrumen laporan diri Psikologi Kognitif/kepribadian (442 butir); MBTI 40 butir tersedia terpisah pada Menu 5, sedangkan Sesi 17 memuat empat instrumen orisinal (80 butir) untuk EI/EQ, empati, pemecahan masalah, dan pengelolaan kemarahan; Sesi 22 memuat PMNT-24 untuk eksplorasi makna hidup, nilai, dan tujuan pribadi; Sesi 23 memuat KSD-24 untuk eksplorasi kesejahteraan digital; Sesi 24 memuat KSM-24 untuk pemetaan kesejahteraan sosial masyarakat; Sesi 25 memuat eksplorasi naratif orisinal untuk klien dewasa. Seluruh formulir eksploratif belum tervalidasi.");
     const questionnaireList = element("div", "ptw-list");
     questionnaireList.id = "psych-tools-questionnaire-list";
     questionnaireCard.append(questionnaireList);
-    const questionnaireNotice = element("div", "ptw-lock-note", "Sesi 1–25 dapat dibagikan secara terpisah. K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
+    const questionnaireNotice = element("div", "ptw-lock-note", "Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda (HTTP 410). Jangan gunakan tautan lama. K1 dan K2 tetap tersedia pada bagian Khusus HIV & Psikososial HIV dengan tautan, persetujuan, dan penyimpanan tersendiri.");
     questionnaireNotice.id = "psych-tools-questionnaire-notice";
     questionnaireCard.append(questionnaireNotice);
     grid.append(questionnaireCard);
