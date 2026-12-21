@@ -124,7 +124,7 @@ test("the counsellor UI fails closed before issuing questionnaire URLs while gen
   const creatorSource = between(
     app,
     "async function createAndCopyQuestionnaireLink(type, shouldCopy) {",
-    "\\nwindow.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;"
+    "\nwindow.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink;"
   );
   const frontEndSandbox = {
     state: { counselorToken: "synthetic-token", clientId },
@@ -138,13 +138,13 @@ test("the counsellor UI fails closed before issuing questionnaire URLs while gen
     }
   };
   vm.runInNewContext(
-    "const QUESTIONNAIRE_ENTRY_ENABLED = false;\\n" +
-      creatorSource + "\\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
+    "const QUESTIONNAIRE_ENTRY_ENABLED = false;\n" +
+      creatorSource + "\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
     frontEndSandbox
   );
   await assert.rejects(
     () => frontEndSandbox.__createClientUrl("sesi1", false),
-    /Penerbitan tautan kuesioner umum sedang dijeda \\(HTTP 410\\)/
+    /Penerbitan tautan kuesioner umum sedang dijeda \(HTTP 410\)/
   );
 });
 
