@@ -106,7 +106,7 @@
       id: "PRPS-8", title: "Panduan Riwayat Pengalaman Sulit",
       session: "Sesi 2/25", status: STATUS_LABEL, enabled: false, respondentVisible: false,
       administration: "narrative-interview", scoring: "none",
-      instruction: "Panduan percakapan naratif untuk responden dewasa tentang pengalaman sebelum usia 18 tahun. Tidak ada skala angka. Anda boleh melewati pertanyaan, tidak menjelaskan detail, atau menghentikan percakapan kapan pun.",
+      instruction: "Panduan percakapan naratif untuk responden dewasa tentang pengalaman sebelum usia 18 tahun. Jawab dengan kata-kata Anda sendiri; Anda boleh melewati pertanyaan, tidak menjelaskan detail, atau menghentikan percakapan kapan pun.",
       items: [
         "Siapa saja orang dewasa yang berperan penting dalam merawat atau mendampingi Anda ketika tumbuh?",
         "Bagaimana Anda biasanya memperoleh perhatian, perlindungan, dan bantuan saat mengalami kesulitan?",
@@ -124,7 +124,7 @@
       id: "PRNT-8", title: "Panduan Refleksi Naratif Terstruktur",
       session: "Sesi 25", status: STATUS_LABEL, enabled: false, respondentVisible: false,
       administration: "narrative-reflection", scoring: "none",
-      instruction: "Gunakan situasi nyata yang dipilih responden. Tidak ada skala angka atau jawaban benar/salah. Responden boleh menjawab singkat, melewati pertanyaan, atau menghentikan pengisian.",
+      instruction: "Gunakan situasi nyata yang dipilih responden dan jawab dengan kata-kata sendiri. Responden boleh menjawab singkat, melewati pertanyaan, atau menghentikan pengisian.",
       items: [
         "Ceritakan satu situasi baru-baru ini yang cukup menyita pikiran Anda.",
         "Apa yang menurut Anda paling penting untuk dipahami orang lain tentang situasi tersebut?",
