@@ -343,7 +343,7 @@ test("K1 requires human-coverage acknowledgement and completes a protected 24-ho
   const answers = {
     q01: "positif", q02: "lebih_3_tahun", q03: ["lsl"],
     q04: "rutin", q05: "0", q06: ["tidak_ada"],
-    q07: "tersupresi", q08: "tidak_aktif", q09: "selalu",
+    q07: "tersupresi", q08: "tidak_aktif", q09: "tidak_berlaku",
     q10: "tidak_relevan", q11: "tidak",
     q12: 4, q13: 4, q14: 4, q15: 4, q16: 4, q17: 1,
     q18: ["menerima"],
