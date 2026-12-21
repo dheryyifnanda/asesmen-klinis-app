@@ -933,7 +933,7 @@ function announceCounselorNotification(item) {
 }
 function mountAsesmenPwaControls() {
   if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register("/sw-v11.js",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
+    navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1",{scope:"/",updateViaCache:"none"}).catch(function(error){console.warn("PWA service worker registration failed:",error);});
     navigator.serviceWorker.addEventListener("message",function(event){
       if(!event.data||!state.counselorToken)return;
       if(event.data.type==="asesmen-push-notification"){
@@ -1093,7 +1093,7 @@ async function enableCounselorPushNotifications() {
       return;
     }
     setNotificationStatus("Menyiapkan notifikasi pada perangkat...");
-    var registration = await navigator.serviceWorker.register("/sw-v11.js", { scope: "/", updateViaCache: "none" });
+    var registration = await navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1", { scope: "/", updateViaCache: "none" });
     await navigator.serviceWorker.ready;
     var subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
