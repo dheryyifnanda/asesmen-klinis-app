@@ -25,7 +25,7 @@ test("P3K-10 assigns item-specific response types and validates single, frequenc
   const p3k = catalog.get("P3K-10");
   assert.equal(p3k.items.length, 10);
   assert.deepEqual(p3k.items.map(item => item.responseType), [
-    "single", "single", "single", "single", "single", "single", "multi", "multi", "single", "single"
+    "single", "single", "single", "single", "frequency", "single", "multi", "multi", "single", "single"
   ]);
   assert.deepEqual(p3k.items[0].options.map(option => option.value), ["yes", "no"]);
   assert.deepEqual(p3k.items[4].options.map(option => option.value), ["never", "once", "2-3_times", "monthly", "weekly_or_more"]);
