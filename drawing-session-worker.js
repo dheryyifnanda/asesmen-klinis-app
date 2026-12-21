@@ -30,7 +30,7 @@ async function queueAndCleanupDrawingPhotos(env, clientId, sessionId, keys) {
     attempts:0, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
   };
   if (!isSafeDrawingCleanupTask(task)) {
-    console.error("drawing_photo_cleanup_rejected", {clientId, sessionId});
+    console.error("drawing_photo_cleanup_rejected");
     return {pending:true, reason:"invalid_task"};
   }
   let queued = false;
@@ -38,7 +38,7 @@ async function queueAndCleanupDrawingPhotos(env, clientId, sessionId, keys) {
     await env.ASESMEN_KV.put(taskKey, JSON.stringify(task));
     queued = true;
   } catch (_) {
-    console.error("drawing_photo_cleanup_queue_unavailable", {clientId, sessionId});
+    console.error("drawing_photo_cleanup_queue_unavailable");
   }
   let failed = false;
   for (const key of task.keys) {
@@ -57,7 +57,7 @@ async function queueAndCleanupDrawingPhotos(env, clientId, sessionId, keys) {
     task.lastAttemptAt = new Date().toISOString();
     try { await env.ASESMEN_KV.put(taskKey, JSON.stringify(task)); } catch (_) {}
   }
-  console.error("drawing_photo_cleanup_deferred", {clientId, sessionId, queued});
+  console.error("drawing_photo_cleanup_deferred", {queued});
   return {pending:true};
 }
 
@@ -116,7 +116,7 @@ export async function dispatchDrawingPhotoCleanup(env) {
     if (!isSafeDrawingCleanupTask(task) ||
         taskKey !== DRAWING_CLEANUP_PREFIX + task.clientId + ":" + task.sessionId) {
       failed += 1;
-      console.error("drawing_photo_cleanup_task_invalid", {taskKey});
+      console.error("drawing_photo_cleanup_task_invalid");
       continue;
     }
     let taskFailed = false;
