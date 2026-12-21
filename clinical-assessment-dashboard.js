@@ -42,6 +42,52 @@
     appendText(notice,"h3","mt-1 text-sm font-bold text-slate-900","Pengisian sesi klinis sedang dijeda");
     appendText(notice,"p","mt-1 text-xs leading-relaxed text-slate-700","Sesi 1–4 masih tercatat dalam skema lama, tetapi tautan klien belum tersedia. Pengaktifan kembali dilakukan per instrumen setelah hak penggunaan digital, versi Bahasa Indonesia, skoring, persetujuan, dan protokol keselamatan diverifikasi. Arsip hasil lama tetap dapat ditinjau pada panel Hasil. K1 dan K2 memiliki alur terpisah pada menu HIV/Psikososial.");
     root.appendChild(notice);
+    mountExploratoryAlternativeReviewCatalog(root);
+  }
+  function mountExploratoryAlternativeReviewCatalog(root) {
+    if (!root || root.querySelector("#exploratory-alternative-review-catalog")) return;
+    const catalog = window.ExploratoryAlternativeCatalog;
+    const panel = makeCard("rounded-2xl border border-slate-200 bg-white/90 p-4 sm:p-5");
+    panel.id = "exploratory-alternative-review-catalog";
+    appendText(panel,"p","text-xs font-bold uppercase tracking-wider text-indigo-700","TELAAH INSTRUMEN ALTERNATIF");
+    appendText(panel,"h3","mt-1 text-sm font-bold text-slate-900","Katalog eksploratif — belum tersedia untuk klien");
+    appendText(panel,"p","mt-1 text-xs leading-relaxed text-slate-600",
+      "Semua instrumen di bawah berstatus nonaktif dan hanya ditampilkan untuk telaah penanggung jawab. Butir sensitif, khususnya riwayat trauma dan keamanan, harus dibaca serta disetujui psikolog/konselor penanggung jawab sebelum aktivasi. Tidak ada tautan pengisian klien atau skoring diagnostik.");
+    if (!catalog || !Array.isArray(catalog.instrumentIds)) {
+      appendText(panel,"p","mt-3 text-xs text-amber-800","Katalog instrumen alternatif belum berhasil dimuat.");
+      root.appendChild(panel);
+      return;
+    }
+    catalog.instrumentIds.forEach(id => {
+      const instrument = catalog.get(id);
+      if (!instrument) return;
+      const details = document.createElement("details");
+      details.className = "mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3";
+      const summary = document.createElement("summary");
+      summary.className = "cursor-pointer text-sm font-semibold text-slate-900";
+      summary.textContent = instrument.id + " — " + instrument.title + " • " + instrument.session;
+      details.appendChild(summary);
+      appendText(details,"p","mt-2 text-xs font-semibold text-amber-800",instrument.status + " • NONAKTIF");
+      appendText(details,"p","mt-1 text-xs text-slate-600","Tujuan administrasi: " + instrument.administration + " • Skoring: " + instrument.scoring);
+      appendText(details,"p","mt-1 text-xs text-slate-600",instrument.instruction);
+      const list = document.createElement("ol");
+      list.className = "mt-2 list-decimal space-y-2 pl-5";
+      instrument.items.forEach(item => {
+        const li = document.createElement("li");
+        li.className = "text-xs leading-relaxed text-slate-700";
+        li.textContent = item.id + " — " + item.text + " [" + item.responseType + "]";
+        list.appendChild(li);
+      });
+      details.appendChild(list);
+      if (instrument.alertPolicy) appendText(details,"p","mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs leading-relaxed text-amber-900",instrument.alertPolicy);
+      if (instrument.groups) {
+        instrument.groups.forEach(group => appendText(details,"p","mt-2 text-xs text-slate-700",group.label + ": butir " + group.itemIndexes.map(index => index + 1).join(", ")));
+        appendText(details,"p","mt-2 text-xs text-slate-600","Indikator positif dan hambatan/kekhawatiran ditampilkan terpisah; tidak ada rerata gabungan.");
+      }
+      if (instrument.scoring === "none") appendText(details,"p","mt-2 text-xs text-slate-600","Jawaban naratif saja. Tanpa skala angka dan tanpa skor numerik.");
+      panel.appendChild(details);
+    });
+    root.appendChild(panel);
   }
   function appendText(parent,tag,className,textValue) {
     const node = document.createElement(tag);
