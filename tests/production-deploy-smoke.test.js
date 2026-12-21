@@ -38,7 +38,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /Retired special questionnaire UI is still present in production assets/);
   assert.match(workflow, /summary-journaling-card-v20261210\.js/);
   assert.match(workflow, /client-records-v20261210\.js/);
-  assert.match(workflow, /Terdapat 25 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item.key, true\)/);
   assert.ok(workflow.includes("grep -Fq '2[0-5]' <<< \"$workflow_js\""));
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
@@ -58,7 +58,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v78-uiux-precache-repair-v2-/);
+  assert.match(workflow, /asesmen-klinis-shell-v79-questionnaire-pause-ui-v1-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
@@ -72,7 +72,7 @@ test("production smoke verifies RuangTeduh split-screen login, clean workspace, 
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v78-uiux-precache-repair-v2-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v79-questionnaire-pause-ui-v1-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
 });

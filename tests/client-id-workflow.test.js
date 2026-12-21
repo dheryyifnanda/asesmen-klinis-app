@@ -39,7 +39,7 @@ test("Alat Tes Psikologi has five principal cards including standalone Menu 5 in
   assert.match(workflow, /item\.detail/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Terdapat 25 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -114,7 +114,7 @@ test("questionnaire links are issued independently for all twenty-five implement
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Siap dibagikan/);
-  assert.match(workflow, /Terdapat 25 sesi kuesioner dengan tautan terpisah/);
+  assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-5\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);

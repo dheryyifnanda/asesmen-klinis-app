@@ -36,7 +36,7 @@ test("counselor dashboard retains all seven primary workspaces", () => {
   assert.doesNotMatch(recovery,/clinician-lgbtq-tools|nodes:\[integratedResultsHost, affirmative\]/);
   assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
   assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
-  assert.match(psychTools,/Sesi 1–25 dapat dibagikan secara terpisah\./);
+  assert.match(psychTools,/Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda \(HTTP 410\)\./);
   assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace]"));
   assert.ok(dashboard.includes("nodes:[adultRecord,documentation]"));
@@ -51,7 +51,7 @@ test("counselor dashboard retains all seven primary workspaces", () => {
   assert.doesNotMatch(recovery,/clinician-lgbtq-tools|nodes:\[integratedResultsHost, affirmative\]/);
   assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
   assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
-  assert.match(psychTools,/Sesi 1–25 dapat dibagikan secara terpisah\./);
+  assert.match(psychTools,/Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda \(HTTP 410\)\./);
   assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
@@ -100,7 +100,7 @@ test("desktop and landscape layouts use the clean shell without a bottom dock", 
   assert.equal(manifest.orientation, "any");
   assert.match(html, /clinical-workspace-clean\.css\?v=20261216-clean-shell-v1/);
   assert.match(html, /dashboard-ui\.js\?v=20261216-telehealth-legacy-route-v1/);
-  assert.match(serviceWorker, /asesmen-klinis-shell-v78-uiux-precache-repair-v2-/);
+  assert.match(serviceWorker, /asesmen-klinis-shell-v79-questionnaire-pause-ui-v1-/);
   assert.match(serviceWorker, /dashboard-drawer-navigation\.js\?v=20261216-desktop-slide-v7/);
 });
 
