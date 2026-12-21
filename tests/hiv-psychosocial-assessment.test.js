@@ -360,6 +360,14 @@ test("K1 server endpoint refuses completion until all five grouped q19 answers e
     return api.save(request,env);
   };
 
+  const activeNotApplicable=await send(completeK1({q08:"aktif_satu",q09:"tidak_berlaku"}),false);
+  assert.equal(activeNotApplicable.status,400);
+  assert.match((await activeNotApplicable.json()).message,/hanya sah jika q08/);
+
+  const inactiveWithFrequency=await send(completeK1({q08:"tidak_aktif",q09:"selalu"}),false);
+  assert.equal(inactiveWithFrequency.status,400);
+  assert.match((await inactiveWithFrequency.json()).message,/q09 harus bernilai tidak berlaku/);
+
   const partial=completeK1({q19:{q19e:1}});
   const draftResponse=await send(partial,false);
   assert.equal(draftResponse.status,200);
