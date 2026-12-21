@@ -94,7 +94,7 @@ test("counselor profile stays at the top-left without an intrusive install contr
  assert.ok(app.includes('textContent="AsesmenKlinisApp v.1.44"'));
  assert.ok(app.includes('replace(/^v\\.?/i,"")'));
  assert.doesNotMatch(app,/btn-install-asesmen-pwa|deferredAsesmenInstallPrompt/);
- assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
+ assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1"'));
  assert.ok(worker.includes('version:"1.44"'));
  assert.match(androidBuild,/versionCode 25/);
  assert.match(androidBuild,/versionName '1.44'/);
@@ -114,7 +114,7 @@ test("PWA uses a path-versioned service worker and rotates its offline cache",()
  assert.ok(fs.existsSync("sw-v11.js"));
  assert.ok(sw.includes('CACHE_PREFIX = "asesmen-klinis-shell-v79-questionnaire-policy-v1-"'));
  assert.ok(sw.includes('client-journaling-v20261210.js'));
- assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js"'));
+ assert.ok(app.includes('navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1"'));
  assert.ok(journalApp.includes('navigator.serviceWorker.register("/jurnal/sw.js"'));
 });
 

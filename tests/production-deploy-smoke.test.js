@@ -14,7 +14,7 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /wait_for_api_release "\$base" "1\.44" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.44" "www domain"/);
   assert.match(workflow, /wait_for_page_content "\$base\/" 'psych-tools-workflow-htp-v3\.js\?v=20261221-questionnaire-policy-v1'/);
-  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261221-questionnaire-policy-v1" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
   assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'psych-tools-workflow-htp-v3\.js\?v=20261221-questionnaire-policy-v1'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
@@ -44,7 +44,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
-  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js"/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261221-questionnaire-policy-v1"/);
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
   assert.match(workflow, /session18-self-protection-instruments\.js\?v=20261212-sesi18-v1/);
   assert.ok(workflow.includes("session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1"));
