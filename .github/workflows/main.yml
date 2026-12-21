@@ -1503,7 +1503,7 @@ jobs:
           grep -Fq 'Cari Klien' <<< "$journal_card_js"
           grep -Fq 'MAX_CLIENTS = 5' <<< "$journal_card_js"
           grep -Fq 'ClientJournaling.selectExaminerClient(client.clientId)' <<< "$journal_card_js"
-          clinical_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-assessment-dashboard.js?v=20261209-summary-soap-v1")"
+          clinical_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/clinical-assessment-dashboard.js?v=20261214-session25-examiner-panels-v1&catalog=20261210-active-readiness1")"
           grep -Fq '#assessment-results-psychological' <<< "$clinical_results_js"
           hiv_results_js="$(curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 2 "$base/hiv-psychosocial-dashboard.js?v=20261211-k2-qr-popup-v1")"
           grep -Fq '#assessment-results-research' <<< "$hiv_results_js"
