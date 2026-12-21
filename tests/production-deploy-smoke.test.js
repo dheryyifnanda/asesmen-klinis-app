@@ -70,7 +70,7 @@ test("production smoke verifies the exact integrated results scripts and Service
 
 
 test("production smoke verifies the new alternative catalog is loaded, counselor-review-only, and disabled", () => {
-  assert.ok(workflow.includes("clinical-assessment-dashboard.js?v=20261214-session25-examiner-panels-v1&catalog=20261210-active-readiness1"));
+  assert.ok(workflow.includes("clinical-assessment-dashboard.js?v=20261222-exploratory-review-v1"));
   const alternativeCatalog = fs.readFileSync("exploratory-alternative-instruments.js", "utf8");
   const clinicalDashboard = fs.readFileSync("clinical-assessment-dashboard.js", "utf8");
   assert.ok(html.includes("exploratory-alternative-instruments.js?v=20261222-disabled-review-v1"));
