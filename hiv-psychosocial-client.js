@@ -80,6 +80,10 @@
   function updateAnswer(question,value) {
     if(!isAnswered(value)){delete answers[question.id];return;}
     answers[question.id]=value;
+    if(instrument==="K1"&&question.id==="q08"){
+      if(value==="tidak_aktif")answers.q09="tidak_berlaku";
+      else if(answers.q09==="tidak_berlaku")delete answers.q09;
+    }
   }
   function renderCurrentQuestion() {
     const question=definition.questions[step];
@@ -144,7 +148,10 @@
       }
     } else {
       const numeric=question.type==="likert"||question.type==="frequency";
-      question.options.forEach(([value,label])=>{
+      const options=question.id==="q09"
+        ?question.options.filter(([value])=>answers.q08==="tidak_aktif"?value==="tidak_berlaku":value!=="tidak_berlaku")
+        :question.options;
+      options.forEach(([value,label])=>{
         const checked=existing!==undefined&&String(existing)===String(value);
         host.appendChild(createOption("radio",question.id,value,label,checked,input=>{
           updateAnswer(question,numeric?Number(input.value):input.value);
