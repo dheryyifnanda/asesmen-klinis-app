@@ -30,13 +30,13 @@
           { value: "weekly_or_more", label: "Sekitar setiap minggu atau lebih sering" }
         ] },
         { id: "P3K_06", text: "Apakah Anda menerima pesan, unggahan, penyebaran gambar, atau ancaman digital yang tidak Anda inginkan?", responseType: "single", options: yesNo, safetyFlagOn: ["yes"] },
-        { id: "P3K_07", text: "Di mana kejadian berlangsung? Pilih semua yang sesuai.", responseType: "multi", options: [
+        { id: "P3K_07", text: "Di mana kejadian berlangsung? Pilih semua yang sesuai.", responseType: "location-multi", options: [
           { value: "school", label: "Sekolah/kampus" }, { value: "work", label: "Tempat kerja" },
           { value: "home", label: "Rumah/keluarga" }, { value: "community", label: "Komunitas/pertemanan" },
           { value: "public", label: "Ruang publik" }, { value: "online", label: "Internet/media sosial" },
           { value: "other", label: "Tempat lain" }, { value: "unsure", label: "Tidak yakin" }
         ] },
-        { id: "P3K_08", text: "Dampak apa yang Anda rasakan? Pilih semua yang sesuai.", responseType: "multi", options: [
+        { id: "P3K_08", text: "Dampak apa yang Anda rasakan? Pilih semua yang sesuai.", responseType: "multi-select", options: [
           { value: "safety_current", label: "Saat ini saya merasa tidak aman atau terancam" },
           { value: "sleep", label: "Tidur terganggu" }, { value: "concentration", label: "Konsentrasi terganggu" },
           { value: "avoidance", label: "Menghindari tempat/kegiatan/orang tertentu" },
@@ -191,7 +191,7 @@
       if (item.responseType === "single" || item.responseType === "frequency") {
         if (!item.options.some(function (option) { return option.value === value; })) invalid.push(item.id);
         else answered++;
-      } else if (item.responseType === "multi") {
+      } else if (item.responseType === "multi" || item.responseType === "location-multi" || item.responseType === "multi-select") {
         var allowed = item.options.map(function (option) { return option.value; });
         if (!Array.isArray(value) || value.some(function (entry) { return !allowed.includes(entry); }) ||
             new Set(value).size !== value.length ||
