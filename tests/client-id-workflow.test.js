@@ -101,7 +101,7 @@ test("client tools stay locked until the selected Client ID is verified by the s
   assert.match(workflow,/ID Klien aktif telah dimuat dan diverifikasi dari server/);
 });
 
-test("questionnaire links are issued independently for all twenty-five implemented sessions", () => {
+test("questionnaire catalog retains 25 sessions while client links are limited to sessions 1-24", () => {
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi25"\]\)/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
@@ -113,7 +113,7 @@ test("questionnaire links are issued independently for all twenty-five implement
   assert.doesNotMatch(worker, /Pengiriman kuisioner klien sedang dinonaktifkan/);
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
-  assert.match(app, /Siap dibagikan/);
+  assert.match(app, /Terbuka · eksploratif/);
   assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-5\]\)\$\/\.test\(item\.key\)/);

@@ -3826,6 +3826,10 @@ async function handleSaveClientProgress(request, env, ctx) {
       if (!questionnaireLink || questionnaireLink.clientId !== clientId || (questionnaireLink.expiresAt && Date.now() > Number(questionnaireLink.expiresAt))) {
         return jsonResponse({ ok:false, message:"Kode tautan kuisioner tidak valid atau sudah kedaluwarsa." }, 403);
       }
+      if (questionnaireLink.module === "session" && !sessionEntryAllowed(questionnaireLink.sessionKey)) {
+        return jsonResponse({ ok:false, disabled:true, code:"QUESTIONNAIRE_SESSION_EXCLUDED",
+          message:"Sesi ini tidak tersedia untuk pengisian klien." }, 410);
+      }
       if (questionnaireLink.module === "session" && questionnaireLink.sessionKey !== sessionKey) {
         return jsonResponse({ ok:false, message:"Kode tautan ini hanya berlaku untuk sesi yang diterbitkan konselor." }, 403);
       }
@@ -5034,10 +5038,20 @@ const QUESTIONNAIRE_SESSION_KEYS = Object.freeze(["sesi1","sesi2","sesi3","sesi4
 
 // Allowlist server per instrumen (fail-closed). Sesi baru terbuka bila enabled === true
 // DAN seluruh instrumen dalam skema sesi itu tercantum di allowedInstruments.
-const QUESTIONNAIRE_SERVER_POLICY = Object.freeze(Object.fromEntries(QUESTIONNAIRE_SESSION_KEYS.map(
-  key => [key, Object.freeze({ enabled:false, mode:"pending_review", allowedInstruments:Object.freeze([]) })])));
-
 const QUESTIONNAIRE_SESSION_INSTRUMENTS = Object.freeze({"sesi1":["DERS-16","LEC-5","PCL-5"],"sesi2":["ACES","POLA-ASUH","BULLYING"],"sesi3":["PANAS-20","WHO-5","PHQ-9","GAD-7","DASS-21","WHODAS-2-12"],"sesi4":["KONDISI-TERKINI-25"],"sesi5":["EKSPLORASI-AFEK-15"],"sesi6":["EKSPLORASI-MOOD-16"],"sesi7":["EKSPLORASI-TEMPERAMEN-15"],"sesi8":["EKSPLORASI-KEPRIBADIAN-15"],"sesi9":["EKSPLORASI-RELASI-15"],"sesi10":["EKSPLORASI-DUKUNGAN-16"],"sesi11":["EKSPLORASI-INTERPERSONAL-16"],"sesi12":["EKSPLORASI-KELUARGA-16"],"sesi13":["EKSPLORASI-RENCANA-DUKUNGAN-16"],"sesi14":["PK-KKI-01","PK-KK-02","PK-KD-03","PK-AK-04","PK-HKI-05","PK-PIR-06","PK-KKD-07"],"sesi15":["EKSPLORASI-RELASI-SEKSUAL-28"],"sesi16":["KOG-MK-01","KOG-PS-02","KOG-KI-03","KOG-FK-04","KOG-PP-05","KOG-PPN-06","KOG-PL-07","KOG-PM-08","KOG-MT-09","KOG-BK-10","KOG-PA-11","KOG-DK-12","KOG-RK-13","KOG-PK-14","KOG-PR-15","PREF-KEPRIBADIAN-32","IPIP-BIG5-50-ID","EKSPLORASI-ENAM-DIMENSI-36","EKSPLORASI-KEKUATAN-KARAKTER-24"],"sesi17":["S17-EI-01","S17-EMP-02","S17-PS-03","S17-AM-04"],"sesi18":["S18-DMA-01","S18-CSA-02","S18-PRA-03","S18-AA-04","S18-PBA-05","S18-ISPA-06","S18-CRA-07"],"sesi19":["IPTP-24"],"sesi20":["DKA-24"],"sesi21":["FAKP-24"],"sesi22":["PMNT-24"],"sesi23":["KSD-24"],"sesi24":["KSM-24"],"sesi25":["ACE-IQ-ID-29","MACE-52-WORKING-ID","CECAQ-ID-WORKING","TAT-ADMIN-20","SSCT-SACKS-60-ID","SCT-EKSPLORASI-08","NARASI-TEMATIK-04"]});
+
+// Owner-approved client intake policy: sessions 1-24 are exploratory/non-diagnostic;
+// session 25 is excluded from client intake. Instrument allowlists are derived from the
+// canonical session catalog so client and server cannot silently diverge.
+const QUESTIONNAIRE_SERVER_POLICY = Object.freeze(Object.fromEntries(QUESTIONNAIRE_SESSION_KEYS.map(key => {
+  const enabled = key !== "sesi25" && Array.isArray(QUESTIONNAIRE_SESSION_INSTRUMENTS[key]) && QUESTIONNAIRE_SESSION_INSTRUMENTS[key].length > 0;
+  return [key, Object.freeze({
+    enabled,
+    mode: enabled ? "exploratory" : "excluded",
+    nonDiagnostic: enabled,
+    allowedInstruments: Object.freeze(enabled ? QUESTIONNAIRE_SESSION_INSTRUMENTS[key].slice() : [])
+  })];
+})));
 
 function getServerQuestionnairePolicy(sessionKey, instruments, policies = QUESTIONNAIRE_SERVER_POLICY) {
   const policy = Object.hasOwn(policies, sessionKey) ? policies[sessionKey] : null;

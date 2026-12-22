@@ -1,29 +1,30 @@
-import test from "node:test";import assert from "node:assert/strict";import fs from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
 const worker=fs.readFileSync("worker.js","utf8");
 const workflow=fs.readFileSync(".github/workflows/main.yml","utf8");
 const fetchStart=worker.indexOf("async fetch(request, env, ctx)");
 const hivRoute=worker.indexOf("if (hivIntakeRoute)",fetchStart);
 const linkGate=worker.indexOf('if (url.pathname === "/api/questionnaire-link" && ["GET","POST"].includes(request.method))',fetchStart);
-const personalityGate=worker.indexOf('if (url.pathname === "/api/personality-submission" && request.method === "POST")',fetchStart);
 const linkRoute=worker.indexOf('if (url.pathname === "/api/questionnaire-link" && request.method === "POST")',linkGate+20);
-const personalityRoute=worker.indexOf('if (url.pathname === "/api/personality-submission" && request.method === "POST") return handleSavePersonalitySubmission',personalityGate+20);
-test("questionnaire link resolution and issuance fail closed while entry is paused",()=>{
+test("general questionnaire entry gate allows only owner-approved sessions 1-24",()=>{
  assert.ok(fetchStart>=0&&linkGate>hivRoute&&linkRoute>linkGate);
- assert.ok(worker.slice(linkGate,linkRoute).includes("QUESTIONNAIRE_ENTRY_PAUSED"));
- assert.ok(worker.slice(linkGate,linkRoute).includes("},410)"));
+ assert.ok(worker.slice(linkGate,linkRoute).includes("questionnaireLinkRequestAllowed"));
+ assert.ok(worker.includes('key !== "sesi25"'));
+ assert.ok(worker.includes("QUESTIONNAIRE_SESSION_EXCLUDED"));
 });
-test("personality submission POST cannot bypass the questionnaire pause",()=>{
- assert.ok(personalityGate>linkGate&&personalityRoute>personalityGate);
- assert.ok(worker.slice(personalityGate,personalityRoute).includes("QUESTIONNAIRE_ENTRY_PAUSED"));
- assert.ok(worker.slice(personalityGate,personalityRoute).includes("},410)"));
+test("standalone personality submission remains independently fail-closed",()=>{
+ const gate=worker.indexOf('if (url.pathname === "/api/personality-submission" && request.method === "POST")',fetchStart);
+ assert.ok(gate>linkGate&&gate<linkRoute);
+ assert.ok(worker.slice(gate,gate+500).includes("QUESTIONNAIRE_ENTRY_PAUSED"));
 });
-test("production smoke workflow checks the paused questionnaire HTTP status",()=>{
- assert.match(workflow,/test "\$questionnaire_issue_status" = "410"/);
- assert.match(workflow,/test "\$questionnaire_resolve_status" = "410"/);
- assert.match(workflow,/personality_submit_status=/);
- assert.match(workflow,/test "\$personality_submit_status" = "410"/);
+test("production smoke distinguishes an authenticated session route from excluded session 25",()=>{
+ assert.match(workflow,/questionnaire_issue_status/);
+ assert.match(workflow,/test "\$questionnaire_issue_status" = "401"/);
+ assert.match(workflow,/questionnaire_excluded_status/);
+ assert.match(workflow,/test "\$questionnaire_excluded_status" = "410"/);
 });
-test("separate K1/K2 intake remains routed before the general questionnaire pause",()=>{
+test("separate K1/K2 intake remains routed before the general questionnaire gate",()=>{
  assert.ok(hivRoute>=0&&hivRoute<linkGate);
  assert.ok(worker.slice(hivRoute,linkGate).includes("hivPsychosocialApi.createLink"));
 });

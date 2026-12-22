@@ -5,7 +5,8 @@
   "use strict";
   var QUEUE_PREFIX = "asesmen_clinical_queue_v2_";
   var CLIENT_QUEUE_PREFIX = "asesmen_client_queue_v2_";
-  var CLIENT_SESSION_KEYS = Object.freeze(Array.from({ length: 25 }, function (_, index) { return "sesi" + (index + 1); }));
+  var CLIENT_SESSION_KEYS = Object.freeze(Array.from({ length: 24 }, function (_, index) { return "sesi" + (index + 1); }));
+  var LEGACY_CLIENT_SESSION_KEYS = Object.freeze(Array.from({ length: 25 }, function (_, index) { return "sesi" + (index + 1); }));
   var KEY_PREFIX = "asesmen_clinical_key_v2_";
   var timer = null, clientTimer = null, active = null, clientContext = null;
   var latestPayload = null, inFlight = false, clientInFlight = false, clientFlushRequested = false, storageChain = Promise.resolve();
@@ -118,7 +119,7 @@
   }
   function clearClientSubmissionQueue(clientId, sessionKey) {
     if (!clientId) return;
-    var sessionsToClear = isClientSessionKey(sessionKey) ? [sessionKey] : CLIENT_SESSION_KEYS;
+    var sessionsToClear = isClientSessionKey(sessionKey) ? [sessionKey] : LEGACY_CLIENT_SESSION_KEYS;
     if (!isClientSessionKey(sessionKey)) clearQueue(clientId, "client");
     sessionsToClear.forEach(function (key) { clearQueue(clientId, "client", key); });
     try {
@@ -145,7 +146,7 @@
           var tx = db.transaction("keys", "readwrite"), store = tx.objectStore("keys");
           store.delete(encryptionKeyId(clientId));
           store.delete(encryptionKeyId(clientId, "client"));
-          CLIENT_SESSION_KEYS.forEach(function (sessionKey) { store.delete(encryptionKeyId(clientId, "client", sessionKey)); });
+          LEGACY_CLIENT_SESSION_KEYS.forEach(function (sessionKey) { store.delete(encryptionKeyId(clientId, "client", sessionKey)); });
           tx.oncomplete = function () { db.close(); };
         } else db.close();
       };

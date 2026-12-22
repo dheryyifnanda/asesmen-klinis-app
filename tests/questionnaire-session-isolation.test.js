@@ -118,18 +118,21 @@ test("Session 15 shows the non-applicable choice only for sexual-experience item
   assert.equal(sandbox.state.queue[24].scale.length,4);
 });
 
-test("offline queue and encryption key identifiers are unique for each client session", () => {
+test("offline queue accepts only sessions 1-24 and keeps legacy session-25 keys outside the client namespace", () => {
   const helpers = between(bootstrap, "function isClientSessionKey(sessionKey)", "function storeEncrypted(");
   const sandbox = {
-    CLIENT_SESSION_KEYS: sessionKeys,
+    CLIENT_SESSION_KEYS: sessionKeys.filter(key => key !== "sesi25"),
     CLIENT_QUEUE_PREFIX: "client-queue:",
     QUEUE_PREFIX: "clinical-queue:"
   };
   vm.runInNewContext(helpers + "\nglobalThis.__queueKey = queueKey; globalThis.__encryptionKeyId = encryptionKeyId;", sandbox);
-  const queueKeys = sessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
-  const encryptionKeys = sessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
-  assert.equal(new Set(queueKeys).size, 25);
-  assert.equal(new Set(encryptionKeys).size, 25);
+  const clientSessionKeys = sessionKeys.filter(key => key !== "sesi25");
+  const queueKeys = clientSessionKeys.map(key => sandbox.__queueKey("CLI-TEST", "client", key));
+  const encryptionKeys = clientSessionKeys.map(key => sandbox.__encryptionKeyId("CLI-TEST", "client", key));
+  assert.equal(new Set(queueKeys).size, 24);
+  assert.equal(sandbox.__queueKey("CLI-TEST", "client", "sesi25"), "client-queue:CLI-TEST");
+  assert.equal(new Set(encryptionKeys).size, 24);
+  assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client", "sesi25"), "client:CLI-TEST");
   assert.equal(sandbox.__queueKey("CLI-TEST", "client"), "client-queue:CLI-TEST");
   assert.equal(sandbox.__encryptionKeyId("CLI-TEST", "client"), "client:CLI-TEST");
 });
@@ -224,7 +227,7 @@ test("active client queue flush reads only its own session and refuses mismatche
 });
 
 test("completing one session clears only that session's offline draft", () => {
-  assert.match(bootstrap, /var sessionsToClear = isClientSessionKey\(sessionKey\) \? \[sessionKey\] : CLIENT_SESSION_KEYS/);
+  assert.match(bootstrap, /var sessionsToClear = isClientSessionKey\(sessionKey\) \? \[sessionKey\] : LEGACY_CLIENT_SESSION_KEYS/);
   assert.match(app, /clearClientSubmissionQueue\(requestContext\.clientId, requestContext\.sessionKey\)/);
 });
 
@@ -234,16 +237,16 @@ test("service worker and HTML invalidate and pre-cache the isolated session asse
   assert.match(html, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(html, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(html, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(html, /app-v20261210\.js\?v=20261221-questionnaire-policy-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
-  assert.match(sw, /asesmen-klinis-shell-v79-questionnaire-policy-v1-/);
-  assert.match(sw, /app-v20261210\.js\?v=20261221-questionnaire-policy-v1/);
+  assert.match(html, /app-v20261210\.js\?v=20261222-session-1-24-exploratory-v1/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=16-session25-client-queue-exclusion/);
+  assert.match(sw, /asesmen-klinis-shell-v80-session-1-24-exploratory-v1-/);
+  assert.match(sw, /app-v20261210\.js\?v=20261222-session-1-24-exploratory-v1/);
   assert.match(sw, /instruments\.js\?v=20261215-sesi25-explicit-skip-v2/);
   assert.match(sw, /communication-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /cognitive-instruments\.js\?v=20261212-sesi16-v1/);
   assert.match(sw, /session16-personality-instruments\.js\?v=20261212-sesi16-personality-v1/);
   assert.match(sw, /session16-counselor-guide\.js\?v=20261212-sesi16-guide-v1/);
-  assert.match(sw, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
+  assert.match(sw, /clinical-hub-bootstrap\.js\?v=16-session25-client-queue-exclusion/);
 });
 
 

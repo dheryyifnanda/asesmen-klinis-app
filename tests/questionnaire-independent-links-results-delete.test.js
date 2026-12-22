@@ -11,7 +11,7 @@ const records = fs.readFileSync("client-records.js", "utf8");
 const journalPage = fs.readFileSync("jurnal/index.html", "utf8");
 const journalClient = fs.readFileSync("client-journaling.js", "utf8");
 
-test("questionnaire link issuance supports all twenty-five implemented sessions with strict session scope", () => {
+test("questionnaire catalog retains 25 sessions but client link issuance is limited to 1-24", () => {
   assert.match(worker, /\["\/api\/allow-session","\/api\/allow-questionnaire"\]\.includes\(url\.pathname\)/);
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi25"\]\)/);
   assert.match(worker, /questionnaireLink\.sessionKey !== sessionKey/);

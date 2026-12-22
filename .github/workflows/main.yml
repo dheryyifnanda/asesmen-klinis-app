@@ -80,8 +80,8 @@ jobs:
           grep -q 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' index.html
           grep -q 'hasil-asesmen-responsive.css?v=20261219-fullwidth-flat-v5' index.html
           grep -q 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' index.html
-          grep -q 'app-v20261210.js?v=20261221-questionnaire-policy-v1' index.html
-          grep -q '/app-v20261210.js?v=20261221-questionnaire-policy-v1' sw-v11.js
+          grep -q 'app-v20261210.js?v=20261222-session-1-24-exploratory-v1' index.html
+          grep -q '/app-v20261210.js?v=20261222-session-1-24-exploratory-v1' sw-v11.js
           grep -q 'dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' index.html
           grep -q '/dashboard-ui.js?v=20261216-telehealth-legacy-route-v1-journal-single-owner-v3' sw-v11.js
           grep -q '/ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' sw-v11.js
@@ -92,7 +92,7 @@ jobs:
           grep -q 'AsesmenKlinisApp v.1.44' app-v20261210.js
           grep -Fq 'const QUESTIONNAIRE_SESSION_POLICY' app.js
           grep -Fq 'const QUESTIONNAIRE_SESSION_POLICY' app-v20261210.js
-          grep -q 'asesmen-klinis-shell-v79-questionnaire-policy-v1-' sw-v11.js
+          grep -q 'asesmen-klinis-shell-v80-session-1-24-exploratory-v1-' sw-v11.js
           node --test tests/hasil-asesmen-responsive.test.mjs
           grep -q "versionName '1.44'" android/app/build.gradle
           grep -q "versionCode 25" android/app/build.gradle
@@ -448,7 +448,7 @@ jobs:
               dashboardUi.includes("Hasil Asesmen Klinis &amp; Psikososial HIV") || !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("renderReportEditor") ||
               !hivDashboard.includes("createResultsShell")) {
-            throw new Error("Session-scoped catalog mapping and archived result access must remain intact while general intake is paused.");
+            throw new Error("Session-scoped catalog mapping and archived result access must remain intact under the owner-approved session policy.");
           }
           if (!html.includes('id="retired-questionnaire-controls"') ||
               !html.includes('id="questionnaires-disabled-notice"') ||
@@ -461,7 +461,7 @@ jobs:
               !readFileSync("integrated-assessment-report-v20261210.js", "utf8").includes("Apakah Anda ingin menyertakan arsip asesmen HIV/psikososial") ||
               !hivDashboard.includes("hiv-psychosocial-link-tools") ||
               !hivDashboard.includes("hiv-psychosocial-results-ui")) {
-            throw new Error("All twenty-five catalog sessions must remain distinct; the general intake pause, separate K1/K2 route, and Jurnaling Klien isolation must remain intact.");
+            throw new Error("All twenty-five catalog sessions must remain distinct; sessions 1-24 are exploratory client intake, session 25 is excluded, and K1/K2 plus Jurnaling Klien remain isolated.");
           }
           if (
               (!dashboardUi.includes("nodes:[summary]") || !dashboardUi.includes("nodes:[journalPanel]") || !dashboardUi.includes("nodes:[sessionTools]")) ||
@@ -1056,7 +1056,7 @@ jobs:
             echo "::error::${label} did not expose expected content after 30 propagation checks: ${expected}"
             return 1
           }
-          html="$(wait_for_page_content "$base/" 'psych-tools-workflow-htp-v3.js?v=20261221-questionnaire-policy-v1' 'apex HTML with the current questionnaire pause UI release')"
+          html="$(wait_for_page_content "$base/" 'psych-tools-workflow-htp-v3.js?v=20261222-session-1-24-exploratory-v1' 'apex HTML with the current questionnaire pause UI release')"
           grep -Fq 'clinical-workspace-clean.css?v=20261216-clean-shell-v1' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.css?v=20261216-responsive-layout-v4' <<< "$html"
           grep -Fq 'ruangteduh-dashboard.js?v=20261216-rt-dashboard-v1' <<< "$html"
@@ -1121,9 +1121,9 @@ jobs:
           ! grep -Fq '5. Jurnaling Klien' <<< "$workflow_js"
           grep -Fq '5. Kepribadian, Preferensi & Pola Relasi' <<< "$workflow_js"
           grep -Fq 'psych-tools-questionnaire-card' <<< "$workflow_js"
-          grep -Fq 'Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server (HTTP 410).' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–24 terbuka untuk pengisian klien secara eksploratif dan non-diagnostik; Sesi 25 dikeluarkan dari pengisian klien.' <<< "$workflow_js"
           grep -Fq 'createAndCopyQuestionnaireLink(item.key, true)' <<< "$workflow_js"
-          grep -Fq 'Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda (HTTP 410).' <<< "$workflow_js"
+          grep -Fq 'Sesi 1–24 dapat dibagikan per sesi sebagai eksplorasi non-diagnostik. Sesi 25 tidak tersedia untuk pengisian klien.' <<< "$workflow_js"
           grep -Fq 'K1 dan K2 tersedia pada bagian Khusus HIV & Psikososial HIV' <<< "$workflow_js"
           if grep -Eq 'Kuesioner Khusus|data-special-questionnaire|Aktifkan Izin & Buat Tautan|LGBTQ\\+ dan HIV Awareness|Penelitian HIV, IMS, dan Sikap Sosial' <<< "$workflow_js"; then
             echo 'Retired special questionnaire UI is still present in production assets.'
@@ -1288,7 +1288,7 @@ jobs:
           grep -Fq 'session16-counselor-guide.js?v=20261212-sesi16-guide-v1' <<< "$html"
           grep -Fq 'session17-soft-skills-instruments.js?v=20261212-sesi17-v1' <<< "$html"
           grep -Fq 'session18-self-protection-instruments.js?v=20261212-sesi18-v1' <<< "$html"
-          # Sesi 1–25 remain an isolated catalog; general questionnaire link issuance is paused by the Worker gate.
+          # Sesi 1–24 are exploratory client intake; Sesi 25 remains catalogued but excluded by the Worker gate.
           grep -Fq 'session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1' <<< "$html"
           grep -Fq 'session20-grief-adaptation-instruments.js?v=20261212-sesi20-v1' <<< "$html"
           grep -Fq 'session21-academic-occupational-instruments.js?v=20261212-sesi21-v1' <<< "$html"
@@ -1298,7 +1298,7 @@ jobs:
           grep -Fq 'session25-clinical-instruments.js?v=20261215-sesi25-ssct60-v1' <<< "$html"
           grep -Fq 'session25-narrative-exploration.js?v=20261214-sesi25-v2' <<< "$html"
           grep -Fq 'app-v20261210.js?v=20261221-questionnaire-policy-v1' <<< "$html"
-          grep -Fq 'clinical-hub-bootstrap.js?v=15-sessions25-narrative' <<< "$html"
+          grep -Fq 'clinical-hub-bootstrap.js?v=16-session25-client-queue-exclusion' <<< "$html"
           grep -Fq 'persistCounselorNotificationSeenIds' <<< "$app_js"
           grep -Fq 'navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1"' <<< "$app_js"
           grep -Fq 'exploratory-alternative-instruments.js?v=20261222-disabled-review-v1' <<< "$html"
@@ -1339,7 +1339,9 @@ jobs:
           login_status="$(curl --silent --show-error --location --output /tmp/login-smoke.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"username":"__deployment_smoke_invalid__","password":"__deployment_smoke_invalid__"}' "$base/api/login")"
           test "$login_status" = "401"
           questionnaire_issue_status="$(curl --silent --show-error --location --output /tmp/questionnaire-link-smoke.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"clientId":"DEPLOY-SMOKE-TEST","type":"sesi4"}' "$base/api/questionnaire-link")"
-          test "$questionnaire_issue_status" = "410"
+          test "$questionnaire_issue_status" = "401"
+          questionnaire_excluded_status="$(curl --silent --show-error --location --output /tmp/questionnaire-25-smoke.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"clientId":"DEPLOY-SMOKE-TEST","type":"sesi25"}' "$base/api/questionnaire-link")"
+          test "$questionnaire_excluded_status" = "410"
           questionnaire_resolve_status="$(curl --silent --show-error --location --output /tmp/questionnaire-resolve-smoke.json --write-out '%{http_code}' "$base/api/questionnaire-link?code=invalid")"
           test "$questionnaire_resolve_status" = "410"
           personality_submit_status="$(curl --silent --show-error --location --output /tmp/personality-submit-smoke.json --write-out '%{http_code}' -H 'Content-Type: application/json' --data '{"clientId":"DEPLOY-SMOKE-TEST","code":"invalid","instrumentId":"mbti40"}' "$base/api/personality-submission")"
@@ -1519,5 +1521,5 @@ jobs:
           grep -Fq 'function buildSections' <<< "$hiv_core_js"
           grep -Fq 'section.observasiSOAP' <<< "$hiv_core_js"
           grep -Fq 'bukan diagnosis' <<< "$hiv_core_js"
-          echo "Production smoke test passed: Worker API v1.44 and app shell v1.44, 25 catalog session definitions with general intake paused (HTTP 410), unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
+          echo "Production smoke test passed: Worker API v1.44 and app shell v1.44, 25 catalog session definitions, sessions 1-24 exploratory intake, session 25 excluded, unified GitHub Actions, explicit Copilot privacy acknowledgement, client results card containment, six dashboard menus, separate K1/K2 results, seven-part editable HIV reports, tailored recommendations, SOAP notes, print/PDF action, clinical session results, responsive navigation, and core UI assets are served from asesmenklinis.my.id."
 # RuangTeduh responsive workspace regression guards.

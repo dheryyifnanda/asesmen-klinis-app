@@ -120,7 +120,7 @@ test("publishing a per-session invitation never changes the generic client sessi
     "Each session must receive a distinct invitation code");
 });
 
-test("the counsellor UI fails closed before issuing questionnaire URLs while general intake is paused", async () => {
+test("the counsellor UI allows sessions 1-24 and rejects session 25 before issuing a URL", async () => {
   const creatorSource = between(
     app,
     "async function createAndCopyQuestionnaireLink(type, shouldCopy) {",
@@ -138,14 +138,15 @@ test("the counsellor UI fails closed before issuing questionnaire URLs while gen
     }
   };
   vm.runInNewContext(
-    "const getQuestionnaireSessionPolicy = () => ({ enabled:false, reason:'Sesi belum diizinkan' });\n" +
+    "const getQuestionnaireSessionPolicy = key => ({ enabled:key !== 'sesi25', reason:'Sesi 25 dikeluarkan dari pengisian klien.' });\n" +
       creatorSource + "\nglobalThis.__createClientUrl = createAndCopyQuestionnaireLink;",
     frontEndSandbox
   );
   await assert.rejects(
-    () => frontEndSandbox.__createClientUrl("sesi1", false),
-    /Sesi belum diizinkan/
+    () => frontEndSandbox.__createClientUrl("sesi25", false),
+    /Sesi 25 dikeluarkan/
   );
+  assert.equal(sessionKeys.filter(key => key !== "sesi25").length, 24);
 });
 
 test("a resolved session link builds only that session's question queue", () => {

@@ -37,7 +37,7 @@ test("counselor dashboard retains all seven primary workspaces", () => {
   assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
   assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
   assert.match(psychTools,/Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda \(HTTP 410\)\./);
-  assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
+  assert.match(psychTools,/K1 dan K2 tetap berada pada bagian Khusus HIV/);
   assert.ok(dashboard.includes("nodes:[clientSummaryMenu,clientSummaryWorkspace]"));
   assert.ok(dashboard.includes("nodes:[adultRecord,documentation]"));
   assert.ok(dashboard.includes('data-overview-section="worksheets"'));
@@ -52,7 +52,7 @@ test("counselor dashboard retains all seven primary workspaces", () => {
   assert.doesNotMatch(html,/id="clinician-lgbtq-tools"/);
   assert.doesNotMatch(psychTools,/Kuesioner Khusus|data-special-questionnaire|createAndCopySpecialQuestionnaireLink/);
   assert.match(psychTools,/Pengisian umum Sesi 1–25 dan penerbitan tautan sedang dijeda \(HTTP 410\)\./);
-  assert.match(psychTools,/K1 dan K2 tersedia pada bagian Khusus HIV/);
+  assert.match(psychTools,/K1 dan K2 tetap berada pada bagian Khusus HIV/);
   assert.ok(dashboard.includes('id:"documentation",label:"Hasil Asesmen"'));
   assert.doesNotMatch(dashboard,/data-results-tab="psychological"|data-results-tab="research"/);
   assert.doesNotMatch(dashboard,/Hasil Alat Tes Psikologi|Hasil Asesmen Klinis &amp; Psikososial HIV/);

@@ -13,9 +13,9 @@ test("production smoke test waits for the new Worker API release on both custom 
   assert.match(workflow, /sleep 2/);
   assert.match(workflow, /wait_for_api_release "\$base" "1\.44" "apex domain"/);
   assert.match(workflow, /wait_for_api_release "https:\/\/www\.asesmenklinis\.my\.id" "1\.44" "www domain"/);
-  assert.match(workflow, /wait_for_page_content "\$base\/" 'psych-tools-workflow-htp-v3\.js\?v=20261221-questionnaire-policy-v1'/);
-  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261221-questionnaire-policy-v1" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
-  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'psych-tools-workflow-htp-v3\.js\?v=20261221-questionnaire-policy-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/" 'psych-tools-workflow-htp-v3\.js\?v=20261222-session-1-24-exploratory-v1'/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261222-session-1-24-exploratory-v1" '\/clinical-workspace-clean\.css\?v=20261216-clean-shell-v1'/);
+  assert.match(workflow, /wait_for_page_content "https:\/\/www\.asesmenklinis\.my\.id\/" 'psych-tools-workflow-htp-v3\.js\?v=20261222-session-1-24-exploratory-v1'/);
   assert.match(workflow, /did not expose API release/);
   assert.doesNotMatch(workflow, /d\.get\("version"\) == "1\.22"/);
 });
@@ -44,7 +44,7 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.ok(workflow.includes("grep -Fq 'KSD-24' <<< \"$workflow_js\""));
   assert.match(workflow, /questionnaire_issue_status/);
   assert.match(workflow, /questionnaire_resolve_status/);
-  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261221-questionnaire-policy-v1"/);
+  assert.match(workflow, /wait_for_page_content "\$base\/sw-v11\.js\?v=20261222-session-1-24-exploratory-v1"/);
   assert.ok(workflow.includes("client-journaling-v20261210.js"));
   assert.match(workflow, /session18-self-protection-instruments\.js\?v=20261212-sesi18-v1/);
   assert.ok(workflow.includes("session19-sleep-recovery-instruments.js?v=20261212-sesi19-v1"));
@@ -58,11 +58,11 @@ test("production smoke verifies the exact integrated results scripts and Service
   assert.match(workflow, /25 ordered sessions, 73 instruments, 1572 prompts/);
   assert.match(workflow, /printf '%s' "\$session21_instruments_js" > \/tmp\/production-session21-instruments\.js/);
   assert.match(workflow, /printf '%s' "\$session25_instruments_js" > \/tmp\/production-session25-instruments\.js/);
-  assert.match(workflow, /asesmen-klinis-shell-v79-questionnaire-policy-v1-/);
+  assert.match(workflow, /asesmen-klinis-shell-v80-session-1-24-exploratory-v1-/);
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("assets/counseling-illustration.svg"));
   assert.ok(workflow.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
-  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js?v=20261221-questionnaire-policy-v1"'));
+  assert.ok(workflow.includes('navigator.serviceWorker.register("/sw-v11.js?v=20261222-session-1-24-exploratory-v1"'));
   assert.match(workflow, /window\.mountIntegratedClientResults\(\)/);
   assert.match(workflow, /window\.mountIntegratedClientResults=start/);
   assert.match(workflow, /typeof state!==\"undefined\"/);
@@ -91,7 +91,7 @@ test("production smoke verifies RuangTeduh split-screen login, clean workspace, 
   assert.ok(workflow.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(workflow.includes("clinical-workspace-clean.css?v=20261216-clean-shell-v1"));
   assert.ok(workflow.includes('<button id="btn-cancel-pin"'));
-  assert.ok(workflow.includes("asesmen-klinis-shell-v79-questionnaire-policy-v1-"));
+  assert.ok(workflow.includes("asesmen-klinis-shell-v80-session-1-24-exploratory-v1-"));
   assert.ok(workflow.includes("counselor-login-glass.css?v=20261216-ruangteduh-v1"));
   assert.ok(workflow.includes("Ruang tenang untuk bercerita dan menjaga dirimu."));
 });

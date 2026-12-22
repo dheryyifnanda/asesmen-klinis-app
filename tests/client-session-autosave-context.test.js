@@ -106,14 +106,16 @@ test("queued autosave status events are not rendered in the client questionnaire
 
 test("autosave code changes invalidate cached app and bootstrap scripts", () => {
   assert.match(html, /app-v20261210\.js/);
-  assert.ok(html.includes("clinical-hub-bootstrap.js?v=15-sessions25-narrative"));
+  assert.ok(html.includes("clinical-hub-bootstrap.js?v=16-session25-client-queue-exclusion"));
 });
 
 
-test("encrypted client draft queue accepts all 25 counselling sessions", () => {
+test("encrypted client draft queue accepts only sessions 1-24 and still clears legacy session-25 drafts", () => {
   const allowlist = bootstrap.match(/var CLIENT_SESSION_KEYS = Object\.freeze\(([^;]+)\);/);
   assert.ok(allowlist, "client session allowlist exists");
-  assert.match(allowlist[1], /length: 25/);
+  assert.match(allowlist[1], /length: 24/);
+  assert.match(bootstrap, /LEGACY_CLIENT_SESSION_KEYS/);
+  assert.match(bootstrap, /LEGACY_CLIENT_SESSION_KEYS\\.forEach/);
   assert.match(bootstrap, /function isClientSessionKey\(sessionKey\)/);
 });
 
@@ -125,7 +127,7 @@ test("final submit is not blocked by a failed best-effort draft flush", () => {
   assert.ok(complete.indexOf("pushClientProgressToServer({") > complete.indexOf("flushClientQueueAndWait"));
 });
 
-test("static assets use fresh cache keys for the session 1-25 submission fix", () => {
-  assert.match(html, /app-v20261210\.js\?v=20261221-questionnaire-policy-v1/);
-  assert.match(html, /clinical-hub-bootstrap\.js\?v=15-sessions25-narrative/);
+test("static assets use fresh cache keys for the 1-24 client autosave policy", () => {
+  assert.match(html, /app-v20261210\.js\?v=20261222-session-1-24-exploratory-v1/);
+  assert.match(html, /clinical-hub-bootstrap\.js\?v=16-session25-client-queue-exclusion/);
 });
