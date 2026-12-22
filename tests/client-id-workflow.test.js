@@ -39,7 +39,7 @@ test("Alat Tes Psikologi has five principal cards including standalone Menu 5 in
   assert.match(workflow, /item\.detail/);
   assert.match(workflow, /psych-tools-created-client-id/);
   assert.match(workflow, /legacyClientStatus\) idCard\.append\(legacyClientStatus\)/);
-  assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
+  assert.match(workflow, /Sesi 1–24 terbuka untuk pengisian klien secara eksploratif dan non-diagnostik/);
   assert.match(workflow, /Buat & Salin Tautan/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(app, /window\.createAndCopyQuestionnaireLink = createAndCopyQuestionnaireLink/);
@@ -103,6 +103,8 @@ test("client tools stay locked until the selected Client ID is verified by the s
 
 test("questionnaire catalog retains 25 sessions while client links are limited to sessions 1-24", () => {
   assert.match(worker, /const QUESTIONNAIRE_SESSION_KEYS = Object\.freeze\(\[[^\]]*"sesi25"\]\)/);
+  assert.match(worker, /key !== "sesi25"/);
+  assert.match(worker, /QUESTIONNAIRE_SESSION_EXCLUDED/);
   assert.match(worker, /const sessionKeys = QUESTIONNAIRE_SESSION_KEYS/);
   assert.doesNotMatch(worker, /record\.allowedSession = type/);
   assert.match(worker, /sessionKey:\s*type/);
