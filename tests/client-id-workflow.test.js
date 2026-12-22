@@ -116,7 +116,7 @@ test("questionnaire catalog retains 25 sessions while client links are limited t
   assert.doesNotMatch(worker, /Penerimaan jawaban kuesioner dinonaktifkan sementara/);
   assert.match(app, /SESSION_KEYS\.indexOf\(signedLink\.sessionKey\) !== -1/);
   assert.match(app, /Terbuka · eksploratif/);
-  assert.match(workflow, /Katalog memuat 25 sesi kuesioner; pengisian umum dan penerbitan tautan sedang dijeda oleh pengaman server \(HTTP 410\)\./);
+  assert.match(workflow, /Sesi 1–24 terbuka untuk pengisian klien secara eksploratif dan non-diagnostik/);
   assert.match(workflow, /createAndCopyQuestionnaireLink\(item\.key, true\)/);
   assert.match(workflow, /\^sesi\(\?:\[1-9\]\|1\[0-9\]\|2\[0-5\]\)\$\/\.test\(item\.key\)/);
   assert.match(hivDashboard, /SESI AKTIF/);
