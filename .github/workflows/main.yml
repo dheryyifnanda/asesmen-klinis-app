@@ -3,7 +3,7 @@ name: Repository validation
 # RuangTeduh login integration: verify the minimal branded login, hidden compatibility hooks, and PWA cache entry.
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/*']
   pull_request:
     branches: [main]
   workflow_dispatch:
